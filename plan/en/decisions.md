@@ -58,21 +58,109 @@ The problem: with N entities that move and V viewers in the same crowd, telling 
 
 ### How events reach clients
 
-Every event declares its audience, and an audience resolves to channels. A channel is a key and the list of events of a tick that belong to it.
+Status: agreed (owner, 2026-11-28), except what is marked pending approval. It replaces the first version of this section, in which the engine wrote the channels itself when it emitted. The wire is in [protocol.md](protocol.md), the parts to build are in [proposed-designs.md](proposed-designs.md#early-playable-slice-phase-2).
+
+Every event declares its audience, and an audience resolves to channels. This is the mechanism that carries the events to the connections, whatever the game is: the platform has the mechanism, and the game says only what its events, its channels and its tags are.
+
+**Words**
+
+| Word | What it is |
+|---|---|
+| Subject | a thing with a name that lasts and that a connection may hold: a character, with the key `CharacterID`; others later. It is not an entity: an `EntityID` names a body in one state, and a character that goes to another zonelayer gets another one |
+| Tags | what is true of a subject now, as pairs `(kind, number)`: `layer 5`, `zone 1`, `sect 9`. They belong to the game; the platform never reads them |
+| Claim | a connection holds a subject alone: a subject has one connection, and a connection holds one subject of each kind. The tags of a connection are the tags of the subjects it holds |
+| Channel | an engine and a key (`public`, `private to character 7`, later `cell` and `sect`). The events of one tick that belong to it are one block |
+| Block | the events of one channel at one tick, encoded once: the same bytes go to every connection that listens to the channel |
+| Beat | what the dispatcher gets from an engine at every tick, with or without events: the engine and the tick |
+| Generation | a number for a connection and an engine; it goes up whenever the channels that the connection listens to in that engine change |
+| TagDirectory | the table `subject → tags`, kept by the adapter of the game |
+
+**Three pieces**
+
+| Piece | Where | Knows |
+|---|---|---|
+| Delivery | `platform/runtime/delivery` (the name is pending approval) | connections, claims (keys it never reads), channels, blocks, generations, the queue of requests for a state; no network and no game |
+| Gateway | `server/gateway` | WebSocket, frames, the heartbeat, the login; tells the adapter that a connection came or went; no game |
+| Adapter of the game | `server/adapters/` | the game: the TagDirectory, `ApplyEvent`, `Interest`, `Resolve`, `Encode` (of events and of views), the commands that it sends into the game; it manages no connection |
+
+**The way of an event**
+
+```
+engine (a goroutine of its own)
+  end of a tick:  Emit(engine, tick, events)   every tick, with no events as well
+                  Publish(copy of the state)   may be asynchronous
+        |
+        v   one FIFO queue: a Go channel read by a goroutine that appends to a list
+DISPATCHER of delivery (one goroutine)
+  for each Emit:
+    1  adapter.ApplyEvent(engine, event)    the tags of subjects change in the TagDirectory
+         a subject that a connection holds, and its tags changed:
+           adapter.Interest(tags) gives the channels to listen to; the difference with the
+           channels it listens to is made: listen to the new ones, stop the old ones,
+           generation + 1, and the client is told (Subscribed)
+    2  adapter.Resolve(event)               the keys of the channels of the event
+    3  adapter.Encode                       one block for each channel, once
+    4  the block goes to the bounded queue of each connection that listens to the channel
+  in the same queue and in the same order: a connection that comes or goes, a claim,
+  a channel to listen to
+        |
+        v
+gateway: one frame for each tick of each engine, made of the shared blocks, to the WebSocket
+```
+
+The dispatcher has one goroutine and one queue on purpose. What one engine emitted before it sent a message to another is seen before what the other emits after (see the TagDirectory), and a change of channels cuts the stream of an engine at one exact place.
 
 | Audience | Channel | Built | Sent to |
 |---|---|---|---|
-| Everyone (world, zone or zonelayer) | the public channel of that scope | once for the whole scope | every connection in the scope, the same bytes |
-| In sight of an area | a grid block, one for each block the area covers | once for each block | the viewers that see the block |
-| Characters or players | a private channel of each recipient | for each recipient | that recipient only |
-| A group (a sect, later a sect inside a zone) | the channel of the group | once for the group | the members of the group, in the zone when the group is limited to one |
+| Everyone (world, zone or zonelayer) | the public channel of that scope | once for the whole scope | every connection that listens to the scope, the same bytes |
+| In sight of an area | a grid block, for each block the area covers (phase 3); until then the public channel of the zonelayer | once for each block | the viewers that see the block |
+| Characters or players | a private channel of each recipient, in the engine that emitted | for each recipient | that recipient only |
+| A group (a sect, later a sect inside a zone) | the channel of the group | once for the group | the members of the group |
 
-How it runs:
-- The write phase is in the engine at emit time: for each event, in order, the audience resolves to channel keys and the event is appended to each channel (by reference, never copied). It is a few appends, so it fits in the tick.
-- The send phase is on the gateway side, off the goroutine of the engine: each channel's list is encoded once, and each viewer is sent the shared responses of the channels it listens to, plus its own private one. The response of a public channel is the same for everyone, so it is built once and broadcast.
-- A viewer listens to the public channels of its world, zone and zonelayer, the blocks around it, its private channel and its groups. Moving changes the blocks it listens to; when a block is gained, the viewer also gets the entities that are in it, and the ones in a block it left are removed (the known-sets).
-- A viewer may receive several responses in a tick (shared ones and its own). Each carries the tick and a sequence number of its events, so the client can put them in order.
-- The audience kinds are a table, so a new kind of group is a new entry and the code that routes and sends does not change (R0).
+One event may have several channels; a connection that listens to two of them gets it twice, and each event carries its number in the tick of its engine, so the client drops the copy. The audience kinds are a table, so a new kind of group is a new entry and the code that routes and sends does not change (R0).
+
+**How a connection syncs with an engine.** The client does not wait for a snapshot to start: it keeps what it gets, asks for a state, and applies what comes after the state.
+
+1. The adapter says which channels the connection listens to. Delivery starts them at an exact place of the stream (the dispatcher does it, so the cut is exact) and tells the client `Subscribed(engine, generation)`.
+2. From then on the client gets a frame for each tick of the engine (the beat makes sure there is one with no events). It keeps the frames and does not apply them yet.
+3. For each engine that it has no state of, the client asks `StateRequest(engine, generation, min_tick)`, where `min_tick` is the tick of the first frame it got, minus one.
+4. The gateway checks it: the generation is the current one; `min_tick` is not above the latest tick it has seen of the engine by more than N ticks (a config variable; nothing is held for long); one request for each engine and generation, a repeated one is ignored. It holds the request until the stable tick of the engine is at least `min_tick`, for at most a time, and answers a bounded number of requests in each period, so a crowd that enters together does not stop the server.
+5. The state is made by the state itself: the adapter reads the tags of the connection, calls `View(tags)` of the published copy (a method of each state of the game, which returns a plain value of what a viewer with those tags may see, since only the state knows what it may show), and encodes it. The copy is immutable, so this runs off the goroutine of the engine. The response says its tick `T`, the tick of the copy it used (`T` may be above `min_tick`).
+6. The client drops the frames it kept with a tick up to `T`, applies the others in order, and goes on with the live ones. The sync of an engine is over when the client has caught up with the live frames. It is a state of each engine and not a step of connecting: the other engines go on syncing, and what the client shows for an engine that is not done (nothing, or a loading state) is the client's own.
+
+Why this loses no event: the frames that the connection did not get are those before its first frame, which have a tick below it; a state at the tick of the first frame minus one or later holds them, and every frame from the first one up is kept. A tick that jumps in the frames of an engine means a frame was lost, and the client syncs again from the start. The order of the engine's publish and emit does not matter to this; the wait of the gateway makes it true when they are asynchronous.
+
+**A new generation.** When a channel is added to an engine that is synced, the client needs a new state: a channel that has content (the members of a sect, a block of the grid) holds events that apply to data that the client's state does not have, and the system cannot know that a channel is empty. A new generation says so: the client asks again, and a request of an old generation is refused. A kind of channel that has no part in the state (the chat of a zone) needs none: the adapter says so for each kind. A new channel of a state that is small may later get a smaller state of its own (phase 3).
+
+**A connection that comes, goes or is replaced.** The adapter manages no connection; the gateway tells it what happened, and the adapter decides what the game does.
+
+```
+Hello --> gateway: login (the port Accounts)
+gateway --"what does this connection hold?"--> adapter --> its claims (player, character)
+gateway looks at the claims in delivery:
+   held by an older connection?
+     yes: 1  the gateway closes the older one (4006)
+          2  gateway --"released"--> adapter --> what a leaving is to the game
+     3  the gateway attaches the new connection to the claims
+     4  gateway --"attached"--> adapter --> what an arrival is to the game
+a connection that closes: gateway --"released"--> adapter
+```
+
+The close of a connection that was already replaced is ignored, so the adapter is not told twice. An arrival does not always mean the character shows at once: the adapter decides.
+
+**TagDirectory.** A table in memory, kept by the adapter: for each character, its tags. It is derived, never saved: the truth is in the states (R12), and the table is built again at each start.
+
+- **At the start,** after `Recover` and `Handover` the cluster exists and has not run, and each engine that ran has published its state. The adapter reads the published copies of the zonelayers and fills the table, and only then `Cluster.Run` starts. No event can come between, so none is kept or compared by tick. The replay of a recovery emits nothing.
+- **After that,** `ApplyEvent` keeps it: `CharacterEntered` sets the layer and the zone of a character (the event carries both, so no copy has to be read, even for a zonelayer that was just made), `CharacterLeft` clears the layer, and the last `CharacterEntered` wins. When a character takes an exit, the zonelayer it leaves emits `CharacterLeft` before it sends the message to the other zonelayer, so the single queue gives the table the `Left` before the `Entered`; if the other zonelayer cannot take it and puts it back, the `Entered` of the first one comes after, and the table is right.
+- **A row goes** when an event says that the subject left the state for good. A death is not that: the entity stays in the zonelayer with no health until something removes it (today only a character and an item have an event for it).
+- **Needs of the simulation (each is the owner's, R5):** `CharacterLeft` carries the `CharacterID` (it keeps the `EntityID`, which the client needs to remove the body); `CharacterEntered` carries the `ZoneID`; a `Character` has a `PlayerID`, 0 when no person plays it. The type `Tags` is the game's, next to `Audience` in `server/game/sim/state`.
+- **A subject that a connection holds** whose tags changed makes its channels change; the others change only the row.
+
+**What the game defines.** The type `Tags`; for each state, `View(tags)`; and in the adapter, `ApplyEvent` (events to changes of tags), `Interest` (tags to channels, and which kinds of channel have a part in the state), `Resolve` (an event to the keys of its channels, from its `Audience()`), `Encode` (an event and a view to bytes), what a claim is, and what attaching and releasing do in the game. Everything else is the platform's.
+
+**What is a warning, and what is not.** An abnormal case is logged as a warning, once for each period, and the system goes on; nothing is dropped or refused because of it. The queue from the engines to the dispatcher is a list with no limit; it logs a warning above a threshold, and an engine waits only when the goroutine that reads it cannot keep up, which is not expected. The same for a request that waited long for the stable tick, and a stable tick that is behind by more than N. What is bounded is what a client sends (the commands, the requests for a state, the size of a frame) and the queue of each connection: when it is full the connection is closed (4003); when a connection has not finished syncing an engine in a time, it is closed (4007).
+
+**A character that has a player and no connection (game logic, later).** It must not stand in a zonelayer. The owner designs for it an engine that holds hidden characters, as an archive: it does almost nothing, so it ticks at a wider period. Hiding is a command that sends the character to it, and showing brings it back to the place where it left, or another zonelayer, or at last the sect (forced). The adapter, not the platform, sends the commands: when a connection is released, when a character with a player appears with no connection (it is seen by `ApplyEvent`, and by the read at the start), and on a graceful stop, for every character with a player. It is not built until the owner and the plan agree on its design. Until then, in phase 2, the same rule is kept with a different command: an action makes the character of a guest leave the world when its connection is released, and at the start of the server the adapter sends it for every character that has a player (the same read that fills the TagDirectory); when the engine exists, the command changes from leaving to hiding and the rule stays.
 
 ### AI for NPCs and monsters
 
