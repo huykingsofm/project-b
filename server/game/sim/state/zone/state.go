@@ -82,7 +82,9 @@ func (s *State) ExitEntityByID(entityID state.EntityID) (entity.ExitEntity, bool
 // View returns what a viewer may see of the zone: its map and its exits, which every viewer sees.
 func (s *State) View(_ state.Tags) ZoneView {
 	view := ZoneView{
-		WidthTiles: s.tiles.Width(), HeightTiles: s.tiles.Height(), Walls: s.tiles.WallBits(),
+		WidthTiles:  s.tiles.WidthTiles(),
+		HeightTiles: s.tiles.HeightTiles(),
+		Walls:       s.tiles.WallBits(),
 	}
 	for _, e := range s.entities.All() {
 		if exit, ok := e.(entity.ExitEntity); ok {

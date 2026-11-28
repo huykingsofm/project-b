@@ -182,7 +182,7 @@ func (s *State) InventorySlots(characterID state.CharacterID) []InventorySlot {
 // the tags name, and nothing of another character.
 func (s *State) View(tags state.Tags) WorldView {
 	var view WorldView
-	id, ok := tags.Get(state.CharacterTag)
+	id, ok := tags.IDOfKind(state.CharacterTagKind)
 	if !ok {
 		return view
 	}

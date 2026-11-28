@@ -6,7 +6,7 @@ Conventions and how to run: [index](index.md). Behavior: [delivery](../delivery.
 
 | Name | Package | Measures |
 |---|---|---|
-| `BenchmarkPorts/<case>` | `server/adapters/deliverygame` | what the hub asks of the game for an event and for a change of what a connection holds, with 2,000 characters in the directory |
+| `BenchmarkGame/<case>` | `server/adapters/deliverygame` | what the hub asks of the game for an event and for a change of what a connection holds, with 2,000 characters in the directory |
 
 ## Results
 

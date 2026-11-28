@@ -278,11 +278,11 @@ func (m *TileMap) canMove(from, to state.Vec, radius int32) bool {
 
 var _ ReadOnlyTileMap = (*TileMap)(nil)
 
-// Width is the width of the map, in tiles.
-func (m *TileMap) Width() int32 { return m.width }
+// WidthTiles is the width of the map, in tiles.
+func (m *TileMap) WidthTiles() int32 { return m.width }
 
-// Height is the height of the map, in tiles.
-func (m *TileMap) Height() int32 { return m.height }
+// HeightTiles is the height of the map, in tiles.
+func (m *TileMap) HeightTiles() int32 { return m.height }
 
 // WallBits is the walls of the map as one bit for each tile, row by row, the first tile in the
 // lowest bit of the first byte: a copy that nothing changes.
@@ -301,8 +301,8 @@ func (m *TileMap) WallBits() []byte {
 // ReadOnlyTileMap is the read methods of a TileMap, which is what an action may use of the map of a
 // zone it reads from the stable view. The map never changes after it is made, and this says so.
 type ReadOnlyTileMap interface {
-	Width() int32
-	Height() int32
+	WidthTiles() int32
+	HeightTiles() int32
 	WallBits() []byte
 	SpawnPosition() state.Vec
 	Free(v state.Vec) bool

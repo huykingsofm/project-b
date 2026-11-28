@@ -263,7 +263,7 @@ func TestFlushReturnsWhenWhatWasSentBeforeIsHandled(t *testing.T) {
 		hub.Emit(toyEngine, tick, nil)
 	}
 
-	hub.Flush()
+	hub.WaitUntilCaughtUp()
 
 	if hub.Backlog() != 0 || len(c.Out()) != 51 { // the engine is told, and a frame for each tick
 		t.Fatalf("backlog %d, %d frames; want 0 and 51", hub.Backlog(), len(c.Out()))

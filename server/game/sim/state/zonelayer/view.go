@@ -28,8 +28,8 @@ type EntityView struct {
 // its own body when it holds a character that is there. It is a value that shares nothing with the
 // state it was made from.
 type ZoneLayerView struct {
-	ZoneID          sim.StateID
-	SelfCharacterID state.CharacterID // 0 when the viewer holds no character in the zonelayer
-	SelfEntityID    state.EntityID
-	Entities        []EntityView
+	ZoneID            sim.StateID
+	ViewerCharacterID state.CharacterID // 0 when the viewer holds no character in the zonelayer
+	ViewerEntityID    state.EntityID
+	Entities          []EntityView
 }

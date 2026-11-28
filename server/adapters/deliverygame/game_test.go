@@ -24,19 +24,19 @@ import (
 type theWorld struct {
 	cluster   *testkit.Cluster
 	hub       *delivery.Hub[state.Tags]
-	directory *deliverygame.Directory
-	game      *deliverygame.Ports
+	directory *deliverygame.CharacterDirectory
+	game      *deliverygame.Game
 	store     *stable.StateStore
 }
 
 func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	t.Helper()
 	store := stable.NewStateStore()
-	directory := deliverygame.NewDirectory()
-	game := deliverygame.NewPorts(testkit.World, directory, deliverygametest.TextEncoder{})
+	directory := deliverygame.NewCharacterDirectory()
+	game := deliverygame.NewGame(testkit.World, directory, deliverygametest.TextEncoder{})
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
-		Views: game, Copies: store, StateEvery: time.Millisecond,
+		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -94,23 +94,24 @@ func enginesOf(subscribing map[sim.StateID]uint64) []sim.StateID {
 	return engines
 }
 
-func TestTheDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t *testing.T) {
+func TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
 	testkit.Enter(t, w.cluster, testkit.Zone1, 2, "Binh")
 	testkit.Enter(t, w.cluster, testkit.Zone2, 3, "Cuong")
-	w.hub.Flush()
+	w.hub.WaitUntilCaughtUp()
 
-	read := deliverygame.NewDirectory()
-	read.Load(w.store, []sim.StateID{testkit.Layer1, testkit.Layer2, testkit.Layer3})
+	read := deliverygame.NewCharacterDirectory()
+	read.LoadFromCopies(w.store, []sim.StateID{testkit.Layer1, testkit.Layer2, testkit.Layer3})
 
 	for _, id := range []state.CharacterID{1, 2, 3} {
-		kept, loaded := w.directory.TagsOf(id).All(), read.TagsOf(id).All()
+		kept, loaded := w.directory.TagsOfCharacter(id).All(), read.TagsOfCharacter(id).All()
 		if len(kept) != 2 || !slices.Equal(kept, loaded) {
 			t.Fatalf("the character %d is %v by the events and %v by the copies", id, kept, loaded)
 		}
 	}
-	if layer, _ := w.directory.TagsOf(3).Get(state.ZoneLayerTag); layer != uint64(testkit.Layer3) {
+	tags := w.directory.TagsOfCharacter(3)
+	if layer, _ := tags.IDOfKind(state.ZoneLayerTagKind); layer != uint64(testkit.Layer3) {
 		t.Fatalf("the character 3 is in the zonelayer %d, want %d", layer, testkit.Layer3)
 	}
 }
@@ -119,10 +120,12 @@ func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIs
 	w := aWorldWhoseEventsGoToAHub(t)
 	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
 	testkit.Enter(t, w.cluster, testkit.Zone1, 2, "Binh")
-	w.hub.Flush()
+	w.hub.WaitUntilCaughtUp()
 
 	c := w.hub.Open()
-	claims := []delivery.ClaimKey{deliverygame.PlayerClaim(31), deliverygame.CharacterClaim(1)}
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
+	}
 	if err := w.hub.Attach(c, claims); err != nil {
 		t.Fatal(err)
 	}
@@ -153,9 +156,11 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	testkit.WalkToTheEastExit(t, w.cluster, 1)
-	w.hub.Flush()
+	w.hub.WaitUntilCaughtUp()
 	c := w.hub.Open()
-	claims := []delivery.ClaimKey{deliverygame.PlayerClaim(31), deliverygame.CharacterClaim(1)}
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
+	}
 	if err := w.hub.Attach(c, claims); err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +174,7 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 		CharacterID: 1, ExitEntityID: testkit.EastExit,
 	})
 	testkit.Steps(t, w.cluster, 10)
-	w.hub.Flush()
+	w.hub.WaitUntilCaughtUp()
 
 	// the engines it subscribed to before are told, so the whole of what it subscribes to is read
 	// again
@@ -196,19 +201,21 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 	}
 }
 
-func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheDirectory(t *testing.T) {
+func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheCharacterDirectory(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
-	w.hub.Flush()
+	w.hub.WaitUntilCaughtUp()
 	c := w.hub.Open()
-	claims := []delivery.ClaimKey{deliverygame.PlayerClaim(31), deliverygame.CharacterClaim(1)}
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
+	}
 	if err := w.hub.Attach(c, claims); err != nil {
 		t.Fatal(err)
 	}
 	subscribedTo(t, c)
 
 	w.hub.EngineRetired(testkit.Layer1)
-	w.hub.Flush()
+	w.hub.WaitUntilCaughtUp()
 
 	subscribing := map[sim.StateID]uint64{testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1}
 	for len(c.Out()) > 0 {
@@ -220,14 +227,14 @@ func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheDirectory(t *testing
 	if got, want := enginesOf(subscribing), []sim.StateID{testkit.World}; !slices.Equal(got, want) {
 		t.Fatalf("the connection subscribes to %v after its zonelayer retired, want %v", got, want)
 	}
-	if got := w.directory.TagsOf(1).All(); len(got) != 0 {
+	if got := w.directory.TagsOfCharacter(1).All(); len(got) != 0 {
 		t.Fatalf("the directory still places the character: %v", got)
 	}
 }
 
 func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
-	game := deliverygame.NewPorts(
-		testkit.World, deliverygame.NewDirectory(), deliverygametest.TextEncoder{},
+	game := deliverygame.NewGame(
+		testkit.World, deliverygame.NewCharacterDirectory(), deliverygametest.TextEncoder{},
 	)
 	public := game.Resolve(0, zonelayerevent.ChatMessageSent{})
 	if len(public) != 1 {

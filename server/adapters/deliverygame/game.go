@@ -12,11 +12,11 @@ import (
 )
 
 var (
-	_ delivery.TagTracker              = (*Ports)(nil)
-	_ delivery.SubscriptionMaker       = (*Ports)(nil)
-	_ delivery.EventRouter             = (*Ports)(nil)
-	_ delivery.EventEncoder            = (*Ports)(nil)
-	_ delivery.ViewBuilder[state.Tags] = (*Ports)(nil)
+	_ delivery.TagTracker              = (*Game)(nil)
+	_ delivery.SubscriptionMaker       = (*Game)(nil)
+	_ delivery.EventRouter             = (*Game)(nil)
+	_ delivery.EventEncoder            = (*Game)(nil)
+	_ delivery.ViewBuilder[state.Tags] = (*Game)(nil)
 )
 
 // publicChannelKeys is the list of the one channel for everyone. The hub only reads what Resolve
@@ -25,22 +25,22 @@ var publicChannelKeys = []delivery.ChannelKey{publicChannelKey()}
 
 // tagsOfClaimKind says, for each kind of claim, the tags of what is held: who it is, and for a
 // character where it is. A new kind of claim is a new entry.
-var tagsOfClaimKind = map[uint16]func(d *Directory, id uint64) []state.Tag{
-	playerClaimKind: func(_ *Directory, id uint64) []state.Tag {
-		return []state.Tag{{Kind: state.PlayerTag, ID: id}}
+var tagsOfClaimKind = map[uint16]func(d *CharacterDirectory, id uint64) []state.Tag{
+	playerClaimKind: func(_ *CharacterDirectory, id uint64) []state.Tag {
+		return []state.Tag{{Kind: state.PlayerTagKind, ID: id}}
 	},
-	characterClaimKind: func(d *Directory, id uint64) []state.Tag {
+	characterClaimKind: func(d *CharacterDirectory, id uint64) []state.Tag {
 		return append(
-			[]state.Tag{{Kind: state.CharacterTag, ID: id}},
-			d.TagsOf(state.CharacterID(id)).All()...,
+			[]state.Tag{{Kind: state.CharacterTagKind, ID: id}},
+			d.TagsOfCharacter(state.CharacterID(id)).All()...,
 		)
 	},
 }
 
-// channelsOfAudience says, for each kind of audience, the channels of an engine that an event of
+// channelKeysOfAudience says, for each kind of audience, the channels of an engine that an event of
 // that audience goes to. Whoever can see an area is everyone who subscribes to the engine, until
 // the grid of the map is built. A new kind of audience is a new entry.
-var channelsOfAudience = map[state.AudienceKind]func(a state.Audience) []delivery.ChannelKey{
+var channelKeysOfAudience = map[state.AudienceKind]func(a state.Audience) []delivery.ChannelKey{
 	state.EveryoneKind:  func(state.Audience) []delivery.ChannelKey { return publicChannelKeys },
 	state.InSightOfKind: func(state.Audience) []delivery.ChannelKey { return publicChannelKeys },
 	state.CharactersKind: func(a state.Audience) []delivery.ChannelKey {
@@ -62,68 +62,68 @@ var channelsOfAudience = map[state.AudienceKind]func(a state.Audience) []deliver
 // viewBuilderByType says, for each type of state, how a viewer's view of a published copy of it is
 // made and written. A new type of state is a new entry.
 var viewBuilderByType = map[sim.StateType]func(
-	p *Ports, from sim.StateID, published sim.State, tags state.Tags,
+	g *Game, from sim.StateID, published sim.State, tags state.Tags,
 ) ([]byte, error){
 	state.ZoneLayerType: func(
-		p *Ports, from sim.StateID, published sim.State, tags state.Tags,
+		g *Game, from sim.StateID, published sim.State, tags state.Tags,
 	) ([]byte, error) {
 		layer, ok := published.(*zonelayer.State)
 		if !ok {
-			return nil, notOfItsType(from, published)
+			return nil, newWrongStateTypeError(from, published)
 		}
-		return p.encoder.EncodeZoneLayerView(from, layer.View(tags))
+		return g.encoder.EncodeZoneLayerView(from, layer.View(tags))
 	},
 	state.ZoneType: func(
-		p *Ports, from sim.StateID, published sim.State, tags state.Tags,
+		g *Game, from sim.StateID, published sim.State, tags state.Tags,
 	) ([]byte, error) {
 		z, ok := published.(*zone.State)
 		if !ok {
-			return nil, notOfItsType(from, published)
+			return nil, newWrongStateTypeError(from, published)
 		}
-		return p.encoder.EncodeZoneView(from, z.View(tags))
+		return g.encoder.EncodeZoneView(from, z.View(tags))
 	},
 	state.WorldType: func(
-		p *Ports, from sim.StateID, published sim.State, tags state.Tags,
+		g *Game, from sim.StateID, published sim.State, tags state.Tags,
 	) ([]byte, error) {
 		w, ok := published.(*world.State)
 		if !ok {
-			return nil, notOfItsType(from, published)
+			return nil, newWrongStateTypeError(from, published)
 		}
-		return p.encoder.EncodeWorldView(from, w.View(tags))
+		return g.encoder.EncodeWorldView(from, w.View(tags))
 	},
 }
 
-// Ports is every port of the delivery for this game: it keeps the directory of the characters
+// Game is every port of the delivery for this game: it keeps the directory of the characters
 // by the events, says where an event goes and what a connection subscribes to, and makes the views.
 // Its methods that the hub calls on its own goroutine are not for another goroutine to call.
-type Ports struct {
+type Game struct {
 	worldID   sim.StateID
-	directory *Directory
+	directory *CharacterDirectory
 	encoder   ClientEncoder
 }
 
-// NewPorts makes the game of the world with the ID, with the directory that it keeps and the
+// NewGame makes the game of the world with the ID, with the directory that it keeps and the
 // encoder that writes what it tells.
-func NewPorts(worldID sim.StateID, directory *Directory, encoder ClientEncoder) *Ports {
-	return &Ports{worldID: worldID, directory: directory, encoder: encoder}
+func NewGame(worldID sim.StateID, directory *CharacterDirectory, encoder ClientEncoder) *Game {
+	return &Game{worldID: worldID, directory: directory, encoder: encoder}
 }
 
 // ApplyEvent takes the event into the directory, and returns the claims on the characters whose
 // place changed.
-func (p *Ports) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey {
+func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
-	for _, id := range p.directory.Apply(from, event) {
-		changed = append(changed, CharacterClaim(id))
+	for _, id := range g.directory.ApplyEvent(from, event) {
+		changed = append(changed, CharacterClaimKey(id))
 	}
 	return changed
 }
 
-// EngineRetired makes the directory forget the engine, and returns the claims on the characters
-// that were there.
-func (p *Ports) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
+// ApplyEngineRetirement makes the directory forget the engine, and returns the claims on the
+// characters that were there.
+func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
-	for _, id := range p.directory.EngineRetired(engine) {
-		changed = append(changed, CharacterClaim(id))
+	for _, id := range g.directory.ApplyEngineRetirement(engine) {
+		changed = append(changed, CharacterClaimKey(id))
 	}
 	return changed
 }
@@ -131,17 +131,17 @@ func (p *Ports) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
 // ChannelsOf says what a connection that holds the claims subscribes to: in the world, in the zone
 // and in the zonelayer that its character is in, the channel for everyone, the one of the character
 // and the one of the person who plays it.
-func (p *Ports) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
-	tags := p.tagsOf(claims)
-	engines := []sim.StateID{p.worldID}
-	for _, kind := range []state.TagKind{state.ZoneTag, state.ZoneLayerTag} {
-		if id, ok := tags.Get(kind); ok {
+func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
+	tags := g.tagsOfClaims(claims)
+	engines := []sim.StateID{g.worldID}
+	for _, kind := range []state.TagKind{state.ZoneTagKind, state.ZoneLayerTagKind} {
+		if id, ok := tags.IDOfKind(kind); ok {
 			engines = append(engines, sim.StateID(id))
 		}
 	}
 	var channels []delivery.Channel
 	for _, engine := range engines {
-		for _, key := range channelKeysOf(tags) {
+		for _, key := range channelKeysOfTags(tags) {
 			channels = append(channels, delivery.Channel{Engine: engine, Key: key})
 		}
 	}
@@ -150,13 +150,13 @@ func (p *Ports) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 
 // Resolve says which channels of the engine an event goes to, by the audience it declares. An event
 // that declares none goes nowhere.
-func (p *Ports) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
+func (g *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
 	declared, ok := event.(interface{ Audience() state.Audience })
 	if !ok {
 		return nil
 	}
 	audience := declared.Audience()
-	channels, ok := channelsOfAudience[audience.Kind]
+	channels, ok := channelKeysOfAudience[audience.Kind]
 	if !ok {
 		return nil
 	}
@@ -164,16 +164,16 @@ func (p *Ports) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
 }
 
 // EncodeEvent writes the event.
-func (p *Ports) EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte {
-	return p.encoder.EncodeEvent(from, number, event)
+func (g *Game) EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte {
+	return g.encoder.EncodeEvent(from, number, event)
 }
 
 // ViewerOf is the tags of what the claims hold, which the state is given to decide what the
 // connection may see of it.
-func (p *Ports) ViewerOf(claims []delivery.ClaimKey) state.Tags { return p.tagsOf(claims) }
+func (g *Game) ViewerOf(claims []delivery.ClaimKey) state.Tags { return g.tagsOfClaims(claims) }
 
 // BuildState writes what the viewer may see of a published copy of an engine.
-func (p *Ports) BuildState(
+func (g *Game) BuildState(
 	from sim.StateID, published sim.State, viewer state.Tags,
 ) ([]byte, error) {
 	build, ok := viewBuilderByType[from.Type()]
@@ -181,38 +181,38 @@ func (p *Ports) BuildState(
 		return nil, fmt.Errorf("deliverygame: no view for the engine %d of the type %d",
 			from, from.Type())
 	}
-	return build(p, from, published, viewer)
+	return build(g, from, published, viewer)
 }
 
-// tagsOf is the tags of what the claims hold, in the order the claims are given: a character
+// tagsOfClaims is the tags of what the claims hold, in the order the claims are given: a character
 // brings where it is, which the directory knows.
-func (p *Ports) tagsOf(claims []delivery.ClaimKey) state.Tags {
+func (g *Game) tagsOfClaims(claims []delivery.ClaimKey) state.Tags {
 	var tags state.Tags
 	for _, claim := range claims {
 		if of, ok := tagsOfClaimKind[claim.Kind]; ok {
-			for _, tag := range of(p.directory, claim.ID) {
-				tags = tags.With(tag)
+			for _, tag := range of(g.directory, claim.ID) {
+				tags = tags.WithTag(tag)
 			}
 		}
 	}
 	return tags
 }
 
-func notOfItsType(from sim.StateID, published sim.State) error {
+func newWrongStateTypeError(from sim.StateID, published sim.State) error {
 	return fmt.Errorf(
 		"deliverygame: the copy of the engine %d is a %T, not the state of its type",
 		from, published,
 	)
 }
 
-// channelKeysOf is what a viewer with the tags subscribes to in an engine: the channel for
+// channelKeysOfTags is what a viewer with the tags subscribes to in an engine: the channel for
 // everyone, the channel of its character and the channel of the person who plays it.
-func channelKeysOf(tags state.Tags) []delivery.ChannelKey {
+func channelKeysOfTags(tags state.Tags) []delivery.ChannelKey {
 	keys := []delivery.ChannelKey{publicChannelKey()}
-	if id, ok := tags.Get(state.CharacterTag); ok {
+	if id, ok := tags.IDOfKind(state.CharacterTagKind); ok {
 		keys = append(keys, characterChannelKey(state.CharacterID(id)))
 	}
-	if id, ok := tags.Get(state.PlayerTag); ok {
+	if id, ok := tags.IDOfKind(state.PlayerTagKind); ok {
 		keys = append(keys, playerChannelKey(state.PlayerID(id)))
 	}
 	return keys

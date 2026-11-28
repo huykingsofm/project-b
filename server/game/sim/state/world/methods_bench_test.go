@@ -72,7 +72,7 @@ func BenchmarkView(b *testing.B) {
 			st.AddItemToCharacter(state.CharacterID(c+1), state.ItemID(item+1), 3, 20, 99)
 		}
 	}
-	tags := state.NewTags(state.Tag{Kind: state.CharacterTag, ID: 1000})
+	tags := state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: 1000})
 	b.ReportAllocs()
 	for b.Loop() {
 		st.View(tags)

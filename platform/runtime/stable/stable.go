@@ -19,13 +19,24 @@ type Store interface {
 	View(reader sim.StateID, eventLog eventlog.Log) *View
 }
 
-var _ Store = (*StateStore)(nil)
+var (
+	_ Store            = (*StateStore)(nil)
+	_ CopySource       = (*StateStore)(nil)
+	_ LatestCopySource = (*StateStore)(nil)
+)
 
 // CopySource says which copy of an engine a StableView finds when its engine reads one at a tick. A
 // store that runs gives the latest; a replay gives the one that was read. It returns nil for an
 // engine that published none.
 type CopySource interface {
 	Copy(reader sim.StateID, tick uint64, id sim.StateID) sim.State
+}
+
+// LatestCopySource gives the latest copy that an engine published, for code that is not an engine
+// and is not replayed (what reads the states to tell the clients): there is no reader and no tick
+// to name. It returns nil for an engine that published none, or was retired.
+type LatestCopySource interface {
+	LatestCopy(id sim.StateID) sim.State
 }
 
 // StateStore is the store of the states that the engines published: the latest copy of the
@@ -56,8 +67,13 @@ func (s *StateStore) View(reader sim.StateID, eventLog eventlog.Log) *View {
 	return NewView(s, reader, eventLog)
 }
 
-// Copy returns the latest published copy, or nil.
+// Copy returns the latest published copy, or nil: whoever reads, and at whatever tick.
 func (s *StateStore) Copy(_ sim.StateID, _ uint64, id sim.StateID) sim.State {
+	return s.LatestCopy(id)
+}
+
+// LatestCopy returns the latest published copy of the engine, or nil.
+func (s *StateStore) LatestCopy(id sim.StateID) sim.State {
 	st, _ := s.states.Get(id)
 	return st
 }

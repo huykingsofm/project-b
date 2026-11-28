@@ -12,17 +12,19 @@ import (
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
-// BenchmarkPorts is what the hub asks of the game for each event and for each change of what a
+// BenchmarkGame is what the hub asks of the game for each event and for each change of what a
 // connection holds, with 2,000 characters in the directory.
-func BenchmarkPorts(b *testing.B) {
-	directory := deliverygame.NewDirectory()
+func BenchmarkGame(b *testing.B) {
+	directory := deliverygame.NewCharacterDirectory()
 	for i := range 2000 {
-		directory.Apply(testkit.Layer1, zonelayerevent.CharacterEntered{
+		directory.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 			CharacterID: state.CharacterID(i + 1), ZoneID: testkit.Zone1,
 		})
 	}
-	ports := deliverygame.NewPorts(testkit.World, directory, deliverygametest.TextEncoder{})
-	claims := []delivery.ClaimKey{deliverygame.PlayerClaim(31), deliverygame.CharacterClaim(1000)}
+	ports := deliverygame.NewGame(testkit.World, directory, deliverygametest.TextEncoder{})
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1000),
+	}
 
 	b.Run("ApplyEvent of a character that enters", func(b *testing.B) {
 		b.ReportAllocs()

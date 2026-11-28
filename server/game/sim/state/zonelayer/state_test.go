@@ -355,11 +355,11 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	anBody := st.AddCharacterEntity(an, state.Vec{X: 5500, Y: 3500})
 	sword := st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
 
-	view := st.View(state.NewTags(state.Tag{Kind: state.CharacterTag, ID: 7}))
+	view := st.View(state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: 7}))
 
-	if view.ZoneID != 1 || view.SelfCharacterID != 7 || view.SelfEntityID != binhBody {
+	if view.ZoneID != 1 || view.ViewerCharacterID != 7 || view.ViewerEntityID != binhBody {
 		t.Fatalf("the view is of the zone %d, with the self %d and %d; want 1, 7 and %d",
-			view.ZoneID, view.SelfCharacterID, view.SelfEntityID, binhBody)
+			view.ZoneID, view.ViewerCharacterID, view.ViewerEntityID, binhBody)
 	}
 	byID := map[state.EntityID]zonelayer.EntityView{}
 	for _, e := range view.Entities {
@@ -385,9 +385,9 @@ func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
 	}
 	st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
 	for _, tags := range []state.Tags{
-		{}, state.NewTags(state.Tag{Kind: state.CharacterTag, ID: 99}),
+		{}, state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: 99}),
 	} {
-		if view := st.View(tags); view.SelfCharacterID != 0 || view.SelfEntityID != 0 {
+		if view := st.View(tags); view.ViewerCharacterID != 0 || view.ViewerEntityID != 0 {
 			t.Fatalf("a viewer that is not here has a self: %+v", view)
 		}
 	}

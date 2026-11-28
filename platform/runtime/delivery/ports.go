@@ -2,21 +2,15 @@ package delivery
 
 import "github.com/huykingsofm/project-b/platform/sim"
 
-// PublishedCopies is where the hub reads the copies that the engines published: the state store of
-// the cluster. A copy is never changed; nil is no copy yet, or an engine that retired.
-type PublishedCopies interface {
-	Copy(reader sim.StateID, tick uint64, id sim.StateID) sim.State
-}
-
 // TagTracker is how the game keeps what is true of the things that connections hold. It is called
 // on the goroutine of the Hub.
 type TagTracker interface {
 	// ApplyEvent takes the event into what the game keeps, and returns the claims whose tags it
 	// changed. It is called for every event of every engine, in the order they were emitted.
 	ApplyEvent(from sim.StateID, event sim.Event) []ClaimKey
-	// EngineRetired forgets what the game kept about the engine, which retired and will emit no
-	// more, and returns the claims whose tags that changed.
-	EngineRetired(engine sim.StateID) []ClaimKey
+	// ApplyEngineRetirement forgets what the game kept about the engine, which retired and will
+	// emit no more, and returns the claims whose tags that changed.
+	ApplyEngineRetirement(engine sim.StateID) []ClaimKey
 }
 
 // SubscriptionMaker is how the game says what a connection subscribes to. It is called on the

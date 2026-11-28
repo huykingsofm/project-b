@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/huykingsofm/project-b/platform/runtime/stable"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/shared/channels"
 	"github.com/huykingsofm/project-b/shared/logging"
@@ -27,8 +28,9 @@ type HubConfig[V any] struct {
 	EventEncoder EventEncoder
 	// Views makes the state of an engine that a connection asks for
 	Views ViewBuilder[V]
-	// Copies is where the published copies of the engines are read: the StateStore of the cluster
-	Copies PublishedCopies
+	// LatestCopySource is where the published copies of the engines are read: the StateStore of the
+	// cluster
+	LatestCopySource stable.LatestCopySource
 
 	// QueueSize is how many frames wait for a connection that does not read, before it is
 	// closed (256)
@@ -69,7 +71,8 @@ type Hub[V any] struct {
 // NewHub makes a hub. It returns an error when a port of the game is missing.
 func NewHub[V any](config HubConfig[V]) (*Hub[V], error) {
 	if config.Tags == nil || config.Subscriptions == nil || config.Routes == nil ||
-		config.EventEncoder == nil || config.Views == nil || config.Copies == nil {
+		config.EventEncoder == nil || config.Views == nil ||
+		config.LatestCopySource == nil {
 		return nil, errors.New("delivery: a hub needs every port of the game and the copies")
 	}
 	config.QueueSize = withDefault(config.QueueSize, 256)
@@ -174,9 +177,9 @@ func (h *Hub[V]) RequestState(c *Connection, engine sim.StateID, generation, min
 	h.inbox.Send(func() { h.takeStateRequest(c, engine, generation, minTick) })
 }
 
-// Flush returns when everything that was sent to the hub before the call has been handled; Run
-// must be running. A test or a stop uses it to know that the hub has caught up.
-func (h *Hub[V]) Flush() {
+// WaitUntilCaughtUp returns when everything that was sent to the hub before the call has been
+// handled; Run must be running. Only a test uses it, to know that the hub has caught up.
+func (h *Hub[V]) WaitUntilCaughtUp() {
 	handled := make(chan struct{})
 	if h.inbox.Send(func() { close(handled) }) {
 		<-handled
@@ -259,7 +262,7 @@ func (h *Hub[V]) forgetRetiredEngine(engine sim.StateID) {
 		h.unsubscribeFromEngine(c, engine)
 	}
 	delete(h.lastTick, engine)
-	h.refreshClaimHolders(h.config.Tags.EngineRetired(engine))
+	h.refreshClaimHolders(h.config.Tags.ApplyEngineRetirement(engine))
 }
 
 // refreshClaimHolders makes the connections that hold the claims subscribe to what they should.

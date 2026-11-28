@@ -24,7 +24,7 @@ func (TextEncoder) EncodeZoneLayerView(
 	_ sim.StateID, view zonelayer.ZoneLayerView,
 ) ([]byte, error) {
 	return fmt.Appendf(nil, "zonelayer zone=%d self=%d entities=%d",
-		view.ZoneID, view.SelfCharacterID, len(view.Entities)), nil
+		view.ZoneID, view.ViewerCharacterID, len(view.Entities)), nil
 }
 
 // EncodeZoneView writes the size of the map and the number of exits.

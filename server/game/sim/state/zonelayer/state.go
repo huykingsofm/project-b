@@ -22,9 +22,9 @@ import (
 	"github.com/huykingsofm/project-b/shared/table"
 )
 
-// entityViewers says, for each kind of entity, what a view holds of it beyond what every entity
-// has. A new kind of entity is a new entry.
-var entityViewers = map[state.KindID]func(s *State, e state.Entity, view *EntityView){
+// entityViewFillerByKind says, for each kind of entity, what a view holds of it beyond what every
+// entity has. A new kind of entity is a new entry.
+var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, view *EntityView){
 	state.CharacterKindID: func(s *State, e state.Entity, view *EntityView) {
 		body := e.(entity.CharacterEntity)
 		view.Health, view.MaxHealth = body.Health(), body.MaxHealth()
@@ -314,17 +314,17 @@ func (s *State) WorldID() sim.StateID { return s.worldID }
 // a viewer yet; what will be, is left out here.
 func (s *State) View(tags state.Tags) ZoneLayerView {
 	view := ZoneLayerView{ZoneID: s.zoneID}
-	if id, ok := tags.Get(state.CharacterTag); ok {
+	if id, ok := tags.IDOfKind(state.CharacterTagKind); ok {
 		if entityID, found := s.bodies.GetByV1(state.CharacterID(id)); found {
-			view.SelfCharacterID, view.SelfEntityID = state.CharacterID(id), entityID
+			view.ViewerCharacterID, view.ViewerEntityID = state.CharacterID(id), entityID
 		}
 	}
 	for _, e := range s.entities.All() {
 		entityView := EntityView{
 			ID: e.ID(), Kind: e.KindID(), Pos: e.Position(), Radius: e.Radius(),
 		}
-		if describe, ok := entityViewers[e.KindID()]; ok {
-			describe(s, e, &entityView)
+		if fillView, ok := entityViewFillerByKind[e.KindID()]; ok {
+			fillView(s, e, &entityView)
 		}
 		view.Entities = append(view.Entities, entityView)
 	}

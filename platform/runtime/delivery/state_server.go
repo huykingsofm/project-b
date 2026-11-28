@@ -65,7 +65,7 @@ func (s *stateServer[V]) round(now time.Time) {
 		if job.connection.isClosed() {
 			continue
 		}
-		published := s.hub.config.Copies.Copy(0, 0, job.engine)
+		published := s.hub.config.LatestCopySource.LatestCopy(job.engine)
 		switch {
 		case published == nil || published.Tick() < job.minTick:
 			if now.After(job.deadline) {
