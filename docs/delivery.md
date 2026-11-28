@@ -17,7 +17,7 @@
 | `hub.RequestState(c, engine, generation, minTick)` | asks for a state; the answer is a `StateReady` or a `StateRefused` in the queue of the connection |
 | `hub.Backlog()` | what waits to be handled |
 | `c.Out()`, `c.Done()`, `c.Err()` | the frames the hub gave the connection, in order; closed when it is closed; why (`ErrQueueFull`, `ErrConnectionClosed`, `ErrHubStopped`) |
-| `block.Encode(encode)` | the block as the bytes of the wire: `encode` makes them once, and every connection gets the same (the function must always be the same one) |
+| `block.Count`, `block.Bytes` | how many events a block holds, and their entries put one after the other: every connection that subscribes to the channel gets the same bytes |
 
 ## What the game gives (`HubConfig`)
 
@@ -26,7 +26,7 @@
 | `TagTracker` | `ApplyEvent(from, event) []ClaimKey`; `EngineRetired(engine) []ClaimKey` | `ApplyEvent` for every event of every engine, in order, on the goroutine of the hub; `EngineRetired` when an engine retired; both return the claims whose tags changed |
 | `SubscriptionMaker` | `ChannelsOf(claims) []Channel` | when a connection opens, is given claims, or a claim it holds changed; the channels it subscribes to |
 | `EventRouter` | `Resolve(from, event) []ChannelKey` | for every event; the channels of the engine it belongs to |
-| `EventEncoder` | `EncodeEvent(from, event) []byte` | once for an event, and only when a connection subscribes to one of its channels |
+| `EventEncoder` | `EncodeEvent(from, number, event) []byte` | once for an event, and only when a connection subscribes to one of its channels; it returns the event with its number in the tick as an entry of a frame, which the hub joins with the others without looking inside |
 | `ViewBuilder[V]` | `ViewerOf(claims) V`; `BuildState(from, copy, viewer) ([]byte, error)` | `ViewerOf` on the goroutine of the hub when a request is taken; `BuildState` off it, on an immutable copy |
 | `PublishedCopies` | `Copy(reader, tick, id) sim.State` | where the copies of the engines are read: the state store of the cluster |
 
