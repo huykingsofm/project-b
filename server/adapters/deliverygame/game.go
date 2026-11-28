@@ -19,41 +19,17 @@ var (
 	_ delivery.ViewBuilder[state.Tags] = (*Game)(nil)
 )
 
-// listening is a channel of an engine that a viewer listens to, and whether it is part of the state
-// of the engine: what the state tells it holds what the channel's events change.
-type listening struct {
-	key          delivery.ChannelKey
-	carriesState bool
-}
-
-// listeningByType says, for each type of state, what a viewer with the tags listens to in an
-// engine of that type. A new type of state is a new entry.
-var listeningByType = map[sim.StateType]func(tags state.Tags) []listening{
-	// the world tells a viewer the items of its character, so that channel is part of the state
-	state.WorldType: func(tags state.Tags) []listening { return listeningOf(tags, false, true) },
-	// a zone and a zonelayer tell a viewer what everyone who is there sees, so that is the state
-	state.ZoneType:      listenToWhatEveryoneSees,
-	state.ZoneLayerType: listenToWhatEveryoneSees,
-}
-
-func listenToWhatEveryoneSees(tags state.Tags) []listening {
-	return listeningOf(tags, true, false)
-}
-
-// listeningOf is the public channel, the channel of the character of the viewer and the channel of
-// the person who plays it, each with whether it is part of the state of its engine (the one of the
-// person is never).
-func listeningOf(tags state.Tags, publicCarriesState, characterCarriesState bool) []listening {
-	out := []listening{{key: publicChannelKey(), carriesState: publicCarriesState}}
+// channelKeysOf is what a viewer with the tags listens to in an engine: the channel for everyone,
+// the channel of its character and the channel of the person who plays it.
+func channelKeysOf(tags state.Tags) []delivery.ChannelKey {
+	keys := []delivery.ChannelKey{publicChannelKey()}
 	if id, ok := tags.Get(state.CharacterTag); ok {
-		out = append(out, listening{
-			key: characterChannelKey(state.CharacterID(id)), carriesState: characterCarriesState,
-		})
+		keys = append(keys, characterChannelKey(state.CharacterID(id)))
 	}
 	if id, ok := tags.Get(state.PlayerTag); ok {
-		out = append(out, listening{key: playerChannelKey(state.PlayerID(id))})
+		keys = append(keys, playerChannelKey(state.PlayerID(id)))
 	}
-	return out
+	return keys
 }
 
 // tagsOfClaimKind says, for each kind of claim, the tags of what is held: who it is, and for a
@@ -158,7 +134,7 @@ func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey
 // Interest says what a connection that holds the claims listens to: in the world, in the zone and
 // in the zonelayer that its character is in, the channel for everyone, the one of the character
 // and the one of the person who plays it.
-func (g *Game) Interest(claims []delivery.ClaimKey) []delivery.Interest {
+func (g *Game) Interest(claims []delivery.ClaimKey) []delivery.Channel {
 	tags := g.tagsOf(claims)
 	engines := []sim.StateID{g.worldID}
 	for _, kind := range []state.TagKind{state.ZoneTag, state.ZoneLayerTag} {
@@ -166,20 +142,13 @@ func (g *Game) Interest(claims []delivery.ClaimKey) []delivery.Interest {
 			engines = append(engines, sim.StateID(id))
 		}
 	}
-	var interests []delivery.Interest
+	var channels []delivery.Channel
 	for _, engine := range engines {
-		listeningOfEngine, ok := listeningByType[engine.Type()]
-		if !ok {
-			continue
-		}
-		for _, l := range listeningOfEngine(tags) {
-			interests = append(interests, delivery.Interest{
-				Channel:      delivery.Channel{Engine: engine, Key: l.key},
-				CarriesState: l.carriesState,
-			})
+		for _, key := range channelKeysOf(tags) {
+			channels = append(channels, delivery.Channel{Engine: engine, Key: key})
 		}
 	}
-	return interests
+	return channels
 }
 
 // Resolve says which channels of the engine an event goes to, by the audience it declares. An event

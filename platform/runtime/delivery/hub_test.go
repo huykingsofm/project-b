@@ -253,7 +253,7 @@ func TestACloseFreesTheClaimsAtOnceAndTheConnectionStopsGettingFrames(t *testing
 
 func TestFlushReturnsWhenWhatWasSentBeforeIsHandled(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := hub.Open()
 	if err := hub.Attach(c, []delivery.ClaimKey{playerOne}); err != nil {
