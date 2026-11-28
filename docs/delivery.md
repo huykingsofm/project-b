@@ -55,3 +55,19 @@
 - `TestAConnectionThatDoesNotReadIsClosedAndTheOthersGoOn`: a full queue closes only its connection.
 - `TestAnEventThatNoConnectionListensToIsNotEncoded`, `TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatListens`: an event is encoded once and its block shared.
 - Benchmarks: [delivery](benchmark/delivery.md).
+
+## The game's side
+
+`server/adapters/deliverygame` implements the ports of this game; its `Encoder` (the bytes of an event and of a view) is for the protocol files to give.
+
+| Part | What it does |
+|---|---|
+| `PlayerClaim(id)`, `CharacterClaim(id)` | the two claims of a connection: the person who plays, and a character |
+| `Directory` | for each character, the tags of its zone and its zonelayer; read from the published copies of the zonelayers before `Cluster.Run` (`Load`), then kept by `CharacterEntered` and `CharacterLeft` (`Apply`): the last entry wins, and a `CharacterLeft` of a zonelayer that is not the one it is in changes nothing |
+| `Game.ApplyEvent` | `Directory.Apply`, and the claims on the characters it changed |
+| `Game.Interest` | the world, the zone and the zonelayer of the claims: in each, the channel for everyone, the one of the character and the one of the person; the public channel of a zone and of a zonelayer, and the channel of the character in the world, are part of the state |
+| `Game.Resolve` | the channels of an event from its audience: everyone, and whoever sees an area (until the grid is built), go to the public channel; a list of characters or of persons goes to the channel of each |
+| `Game.ViewerOf`, `Game.BuildState` | the tags of the claims, and `View(tags)` of the published copy, written by the `Encoder` |
+
+- Tests: `TestTheDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies`, and the connection of a character that is told its world, zone and zonelayer, and moves with it through an exit, on the test world and a running hub.
+

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
+	"github.com/huykingsofm/project-b/platform/runtime/stable"
 	"github.com/huykingsofm/project-b/platform/sim"
 )
 
@@ -21,8 +22,11 @@ type Options struct {
 	Engines              *EngineRegistry
 
 	// where the engines write what a replay needs, and what changed in their states, and their
-	// checkpoints; nil is none: nothing is written, discarded, or taken
+	// checkpoints; nil is none: nothing is written, discarded, or taken. StableStore is where they
+	// publish their states: nil makes a new one, and a caller that needs it before the cluster
+	// (whoever reads the copies for the clients) gives its own.
 	EventLog         eventlog.Log
 	Emitter          Emitter
 	CheckpointWriter CheckpointWriter
+	StableStore      *stable.StateStore
 }

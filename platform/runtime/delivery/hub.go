@@ -155,6 +155,15 @@ func (h *Hub[V]) RequestState(c *Connection, engine sim.StateID, generation, min
 	h.inbox.Send(func() { h.takeStateRequest(c, engine, generation, minTick) })
 }
 
+// Flush returns when everything that was sent to the hub before the call has been handled; Run
+// must be running. A test or a stop uses it to know that the hub has caught up.
+func (h *Hub[V]) Flush() {
+	handled := make(chan struct{})
+	if h.inbox.Send(func() { close(handled) }) {
+		<-handled
+	}
+}
+
 // Backlog is how many events, claims and requests wait to be handled.
 func (h *Hub[V]) Backlog() int { return h.inbox.Backlog() }
 

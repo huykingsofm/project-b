@@ -45,8 +45,12 @@ func NewEnvironment(o Options) *Environment {
 	if o.Emitter != nil {
 		emitter = o.Emitter
 	}
+	var store stable.Store = stable.NewStateStore()
+	if o.StableStore != nil {
+		store = o.StableStore
+	}
 	return &Environment{
-		Router: router.NewRouter(), EventLog: log, StableStore: stable.NewStateStore(),
+		Router: router.NewRouter(), EventLog: log, StableStore: store,
 		Codecs:         o.Codecs,
 		EngineRegistry: o.Engines, Seed: o.Seed, QueueSize: o.QueueSize, Emitter: emitter,
 		MessageBacklogWarnAt: o.MessageBacklogWarnAt,

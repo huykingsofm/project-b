@@ -258,3 +258,22 @@ func TestACloseFreesTheClaimsAtOnceAndTheConnectionStopsGettingFrames(t *testing
 		t.Fatalf("a freed claim was not given: %v", err)
 	}
 }
+
+func TestFlushReturnsWhenWhatWasSentBeforeIsHandled(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetInterests(playerOne, stateInterest(publicChannel))
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	c := hub.Open()
+	if err := hub.Attach(c, []delivery.ClaimKey{playerOne}); err != nil {
+		t.Fatal(err)
+	}
+	for tick := uint64(1); tick <= 50; tick++ {
+		hub.Emit(toyEngine, tick, nil)
+	}
+
+	hub.Flush()
+
+	if hub.Backlog() != 0 || len(c.Out()) != 51 { // the engine is told, and a frame for each tick
+		t.Fatalf("backlog %d, %d deliveries; want 0 and 51", hub.Backlog(), len(c.Out()))
+	}
+}
