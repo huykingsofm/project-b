@@ -23,8 +23,8 @@ type HubConfig[V any] struct {
 	Subscriptions SubscriptionMaker
 	// Routes says which channels an event goes to
 	Routes EventRouter
-	// Events writes an event as bytes
-	Events EventEncoder
+	// EventEncoder writes an event as bytes
+	EventEncoder EventEncoder
 	// Views makes the state of an engine that a connection asks for
 	Views ViewBuilder[V]
 	// Copies is where the published copies of the engines are read: the StateStore of the cluster
@@ -69,7 +69,7 @@ type Hub[V any] struct {
 // NewHub makes a hub. It returns an error when a port of the game is missing.
 func NewHub[V any](config HubConfig[V]) (*Hub[V], error) {
 	if config.Tags == nil || config.Subscriptions == nil || config.Routes == nil ||
-		config.Events == nil || config.Views == nil || config.Copies == nil {
+		config.EventEncoder == nil || config.Views == nil || config.Copies == nil {
 		return nil, errors.New("delivery: a hub needs every port of the game and the copies")
 	}
 	config.QueueSize = withDefault(config.QueueSize, 256)
@@ -224,7 +224,7 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 				continue
 			}
 			if !isEncoded {
-				entry, isEncoded = h.config.Events.EncodeEvent(from, uint32(i), event), true
+				entry, isEncoded = h.config.EventEncoder.EncodeEvent(from, uint32(i), event), true
 			}
 			block := index[channel]
 			if block == nil {
@@ -279,20 +279,20 @@ func (h *Hub[V]) refresh(c *Connection) {
 	if c.isClosed() {
 		return
 	}
-	wanted := map[sim.StateID]map[ChannelKey]struct{}{}
+	newSubscription := map[sim.StateID]map[ChannelKey]struct{}{}
 	for _, channel := range h.config.Subscriptions.ChannelsOf(h.claims.ClaimsOf(c.id)) {
-		if wanted[channel.Engine] == nil {
-			wanted[channel.Engine] = map[ChannelKey]struct{}{}
+		if newSubscription[channel.Engine] == nil {
+			newSubscription[channel.Engine] = map[ChannelKey]struct{}{}
 		}
-		wanted[channel.Engine][channel.Key] = struct{}{}
+		newSubscription[channel.Engine][channel.Key] = struct{}{}
 	}
 	for _, engine := range slices.Sorted(maps.Keys(c.links)) {
-		if _, ok := wanted[engine]; !ok {
+		if _, ok := newSubscription[engine]; !ok {
 			h.unsubscribeFromEngine(c, engine)
 		}
 	}
-	for _, engine := range slices.Sorted(maps.Keys(wanted)) {
-		h.setSubscriptionsInEngine(c, engine, wanted[engine])
+	for _, engine := range slices.Sorted(maps.Keys(newSubscription)) {
+		h.setSubscriptionsInEngine(c, engine, newSubscription[engine])
 	}
 }
 
