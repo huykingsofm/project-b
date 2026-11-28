@@ -4,11 +4,12 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
+	"github.com/huykingsofm/project-b/platform/runtime/engine/emittertest"
 	"github.com/huykingsofm/project-b/platform/runtime/testkit"
 )
 
 func TestAnEngineCallsItsEmitterAtEveryTickWithNoEventsAsWell(t *testing.T) {
-	emitter := &testkit.CallRecordingEmitter{}
+	emitter := &emittertest.CallRecordingEmitter{}
 	env := testkit.NewToyEnv(t)
 	env.Emitter = emitter
 	e := engine.NewEngine(testkit.NewToyStateAtTick(40), 7, env)

@@ -15,7 +15,7 @@ const (
 // The kinds of channel of an engine. A new kind is added at the end, and a number is never changed
 // or reused.
 const (
-	// publicChannelKind is for everyone who listens to the engine.
+	// publicChannelKind is for everyone who subscribes to the engine.
 	publicChannelKind uint16 = iota + 1
 	// characterChannelKind is for one character: its number is a CharacterID.
 	characterChannelKind

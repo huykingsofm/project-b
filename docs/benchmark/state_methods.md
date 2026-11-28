@@ -9,6 +9,7 @@ Conventions and how to run: [index](index.md). Behavior: [actions](../action/ind
 | `BenchmarkMethods/<method>` | `server/game/sim/state/zonelayer` | each method of a zonelayer that an action calls, on a zonelayer of 150 characters with an item on the ground by each |
 | `BenchmarkMethods/<method>` | `server/game/sim/state/zone` | the same on a zone of 200 by 200 tiles with 10 exits and 4 zonelayers |
 | `BenchmarkMethods/<method>` | `server/game/sim/state/world` | the same on a world of 2,000 characters with an inventory of 20 slots each, 3 zones and 6 zonelayers |
+| `BenchmarkView` | `server/game/sim/state/zonelayer`, `zone`, `world` | `View(tags)` of each, on the same states: the entities of a zonelayer of 150 characters, the map of 200 by 200 tiles with its 10 exits, and the 20 slots of one character of the world |
 
 - A method that makes something is measured with the one that takes it away, in the same run (`AddCharacterEntity and RemoveCharacterEntity`), so that the state is the same at each run; the number is of both.
 - A method that gives back one field, with no work (`CharacterCount`, `EntityCount`, `TileMap`, `ZoneIDs`, ...), is not here: the compiler takes the call out and the benchmark would say 0.5 ns. `AdvanceTick`, `Tick`, `Type`, `Clone`, `TakeEvents`, `Encode` and `Hash` are the ones that every engine calls on every state: the copy and the hash are in [checkpoint](checkpoint.md), the move in [move](move.md).
@@ -32,6 +33,7 @@ A zonelayer:
 | AddCharacterEntity and RemoveCharacterEntity | 538 | 152 | 5 |
 | EntityIDsOfKind | 2,809 | 4,192 | 13 |
 | HealAllEntities | 3,121 | 0 | 0 |
+| View | 39,482 | 58,688 | 309 |
 
 A zone:
 
@@ -42,6 +44,7 @@ A zone:
 | AddZoneLayer and RemoveZoneLayer | 33.5 | 0 | 0 |
 | SendMessage | 43.0 | 48 | 2 |
 | AddExit | 181 | 247 | 3 |
+| View | 10,894 | 12,000 | 7 |
 
 A world:
 
@@ -52,6 +55,7 @@ A world:
 | SendPrivateMessage | 54.6 | 64 | 2 |
 | InventorySlots | 65.1 | 160 | 1 |
 | AddItemToCharacter | 124 | 192 | 3 |
+| View (20 slots of one character) | 398 | 664 | 7 |
 
 ## Reading
 
@@ -59,3 +63,4 @@ A world:
 - **`HealAllEntities` walks every entity:** 3.1 µs for 300 entities (150 characters and 150 items), about 10 ns for each, when every character is at full health, so none is changed; each that is healed adds a copy and an event.
 - **`EntityIDsOfKind` gives a list that it grows as it walks:** 2.8 µs, 13 allocations and 4.2 KB for the 150 items. The owner of the action that calls it can size the list first.
 - **Adding an entity is 300 to 540 ns with its removal:** the table, the index of the kinds and the event that tells the clients.
+- **A `View` makes a copy of what the viewer is told:** the 300 entities of a zonelayer are 309 allocations and 39 µs, which is a viewer that enters, not every tick; the walls of a zone are 5,000 bytes of bits, copied twice; the world copies the 20 slots of one character and nothing of the other 1,999.

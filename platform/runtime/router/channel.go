@@ -53,7 +53,7 @@ func (c IncomingChannel) Close() {
 }
 
 // OutgoingChannel is the sending end of the same two queues. The router holds it, to carry
-// messages to the engine: it never waits, and it is refused only when the engine has ended.
+// messages to the engine: it never waits, and it is refused only when the engine has retired.
 type OutgoingChannel struct {
 	id   sim.StateID
 	in   *channels.Unbounded[sim.Message]
@@ -66,9 +66,9 @@ func (o OutgoingChannel) StateID() sim.StateID { return o.id }
 // Waiting is how many messages wait for the engine to take them.
 func (o OutgoingChannel) Waiting() int { return o.in.Backlog() }
 
-// Send puts a message in the In queue of the engine. It reports false when the engine has ended.
+// Send puts a message in the In queue of the engine. It reports false when the engine has retired.
 func (o OutgoingChannel) Send(m sim.Message) bool { return o.in.Send(m) }
 
 // SendBack puts a returned message in the Back queue of the engine. It reports false when the
-// engine has ended.
+// engine has retired.
 func (o OutgoingChannel) SendBack(r ReturnedMessage) bool { return o.back.Send(r) }

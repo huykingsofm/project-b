@@ -22,6 +22,25 @@ import (
 	"github.com/huykingsofm/project-b/shared/table"
 )
 
+// entityViewers says, for each kind of entity, what a view holds of it beyond what every entity
+// has. A new kind of entity is a new entry.
+var entityViewers = map[state.KindID]func(s *State, e state.Entity, view *EntityView){
+	state.CharacterKindID: func(s *State, e state.Entity, view *EntityView) {
+		body := e.(entity.CharacterEntity)
+		view.Health, view.MaxHealth = body.Health(), body.MaxHealth()
+		if characterID, ok := s.bodies.GetByV2(body.ID()); ok {
+			view.CharacterID = characterID
+			if c, found := s.characters.Get(characterID); found {
+				view.Name = c.name
+			}
+		}
+	},
+	state.ItemKindID: func(_ *State, e state.Entity, view *EntityView) {
+		item := e.(entity.ItemEntity)
+		view.ItemID, view.Count = item.ItemID(), item.Count()
+	},
+}
+
 // State is the state of a zonelayer.
 type State struct {
 	// Data.
@@ -310,25 +329,6 @@ func (s *State) View(tags state.Tags) ZoneLayerView {
 		view.Entities = append(view.Entities, entityView)
 	}
 	return view
-}
-
-// entityViewers says, for each kind of entity, what a view holds of it beyond what every entity
-// has. A new kind of entity is a new entry.
-var entityViewers = map[state.KindID]func(s *State, e state.Entity, view *EntityView){
-	state.CharacterKindID: func(s *State, e state.Entity, view *EntityView) {
-		body := e.(entity.CharacterEntity)
-		view.Health, view.MaxHealth = body.Health(), body.MaxHealth()
-		if characterID, ok := s.bodies.GetByV2(body.ID()); ok {
-			view.CharacterID = characterID
-			if c, found := s.characters.Get(characterID); found {
-				view.Name = c.name
-			}
-		}
-	},
-	state.ItemKindID: func(_ *State, e state.Entity, view *EntityView) {
-		item := e.(entity.ItemEntity)
-		view.ItemID, view.Count = item.ItemID(), item.Count()
-	},
 }
 
 // CharacterIDs returns the IDs of the characters in the zonelayer, in the stable order of the

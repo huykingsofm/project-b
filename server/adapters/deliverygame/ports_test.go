@@ -25,7 +25,7 @@ type theWorld struct {
 	cluster   *testkit.Cluster
 	hub       *delivery.Hub[state.Tags]
 	directory *deliverygame.Directory
-	game      *deliverygame.Game
+	game      *deliverygame.Ports
 	store     *stable.StateStore
 }
 
@@ -33,9 +33,9 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewDirectory()
-	game := deliverygame.NewGame(testkit.World, directory, deliverygametest.TextEncoder{})
-	hub, err := delivery.NewHub(delivery.Config[state.Tags]{
-		Tags: game, Interests: game, Routes: game, Events: game, Views: game, Copies: store,
+	game := deliverygame.NewPorts(testkit.World, directory, deliverygametest.TextEncoder{})
+	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
+		Tags: game, Subscriptions: game, Routes: game, Events: game, Views: game, Copies: store,
 		StateEvery: time.Millisecond,
 	})
 	if err != nil {
@@ -59,35 +59,35 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	}
 }
 
-// listenedTo reads what the connection is given until nothing comes for a while, and returns the
-// engines it listens to at the end, each with the generation, and the states it was given.
-func listenedTo(
+// subscribedTo reads what the connection is given until nothing comes for a while, and returns the
+// engines it subscribes to at the end, each with the generation, and the states it was given.
+func subscribedTo(
 	t *testing.T, c *delivery.Connection,
 ) (map[sim.StateID]uint64, map[sim.StateID]string) {
 	t.Helper()
-	listening, states := map[sim.StateID]uint64{}, map[sim.StateID]string{}
+	subscribing, states := map[sim.StateID]uint64{}, map[sim.StateID]string{}
 	for {
 		select {
 		case d := <-c.Out():
 			switch d := d.(type) {
 			case delivery.Subscribed:
-				listening[d.Engine] = d.Generation
+				subscribing[d.Engine] = d.Generation
 			case delivery.Unsubscribed:
-				delete(listening, d.Engine)
+				delete(subscribing, d.Engine)
 			case delivery.StateReady:
 				states[d.Engine] = string(d.View)
 			case delivery.StateRefused:
 				t.Fatalf("a state was refused: %+v", d)
 			}
 		case <-time.After(150 * time.Millisecond):
-			return listening, states
+			return subscribing, states
 		}
 	}
 }
 
-func enginesOf(listening map[sim.StateID]uint64) []sim.StateID {
-	engines := make([]sim.StateID, 0, len(listening))
-	for engine := range listening {
+func enginesOf(subscribing map[sim.StateID]uint64) []sim.StateID {
+	engines := make([]sim.StateID, 0, len(subscribing))
+	for engine := range subscribing {
 		engines = append(engines, engine)
 	}
 	slices.Sort(engines)
@@ -115,7 +115,7 @@ func TestTheDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t *testing
 	}
 }
 
-func TestAConnectionThatHoldsACharacterListensToItsWorldZoneAndZonelayerAndIsTold(t *testing.T) {
+func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIsTold(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
 	testkit.Enter(t, w.cluster, testkit.Zone1, 2, "Binh")
@@ -126,15 +126,15 @@ func TestAConnectionThatHoldsACharacterListensToItsWorldZoneAndZonelayerAndIsTol
 	if err := w.hub.Attach(c, claims); err != nil {
 		t.Fatal(err)
 	}
-	listening, _ := listenedTo(t, c)
+	subscribing, _ := subscribedTo(t, c)
 	want := []sim.StateID{testkit.World, testkit.Zone1, testkit.Layer1}
-	if got := enginesOf(listening); !slices.Equal(got, want) {
-		t.Fatalf("the connection listens to %v, want %v", got, want)
+	if got := enginesOf(subscribing); !slices.Equal(got, want) {
+		t.Fatalf("the connection subscribes to %v, want %v", got, want)
 	}
-	for engine, generation := range listening {
+	for engine, generation := range subscribing {
 		w.hub.RequestState(c, engine, generation, 0)
 	}
-	_, states := listenedTo(t, c)
+	_, states := subscribedTo(t, c)
 
 	wantStates := map[sim.StateID]string{
 		testkit.World:  "world items=0",
@@ -159,10 +159,10 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 	if err := w.hub.Attach(c, claims); err != nil {
 		t.Fatal(err)
 	}
-	if listening, _ := listenedTo(t, c); !slices.Equal(
-		enginesOf(listening), []sim.StateID{testkit.World, testkit.Zone1, testkit.Layer1},
+	if subscribing, _ := subscribedTo(t, c); !slices.Equal(
+		enginesOf(subscribing), []sim.StateID{testkit.World, testkit.Zone1, testkit.Layer1},
 	) {
-		t.Fatalf("before the exit the connection listens to %v", enginesOf(listening))
+		t.Fatalf("before the exit the connection subscribes to %v", enginesOf(subscribing))
 	}
 
 	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(command.ZoneLayerCharacterExitToCommand{
@@ -171,8 +171,9 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 	testkit.Steps(t, w.cluster, 10)
 	w.hub.Flush()
 
-	// the engines it listened to before are told, so the whole of what it listens to is read again
-	listening := map[sim.StateID]uint64{
+	// the engines it subscribed to before are told, so the whole of what it subscribes to is read
+	// again
+	subscribing := map[sim.StateID]uint64{
 		testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1,
 	}
 	for {
@@ -180,9 +181,9 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 		case d := <-c.Out():
 			switch d := d.(type) {
 			case delivery.Subscribed:
-				listening[d.Engine] = d.Generation
+				subscribing[d.Engine] = d.Generation
 			case delivery.Unsubscribed:
-				delete(listening, d.Engine)
+				delete(subscribing, d.Engine)
 			}
 			continue
 		case <-time.After(150 * time.Millisecond):
@@ -190,8 +191,8 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 		break
 	}
 	want := []sim.StateID{testkit.World, testkit.Zone2, testkit.Layer3}
-	if got := enginesOf(listening); !slices.Equal(got, want) {
-		t.Fatalf("after the exit the connection listens to %v, want %v", got, want)
+	if got := enginesOf(subscribing); !slices.Equal(got, want) {
+		t.Fatalf("after the exit the connection subscribes to %v, want %v", got, want)
 	}
 }
 
@@ -204,20 +205,20 @@ func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheDirectory(t *testing
 	if err := w.hub.Attach(c, claims); err != nil {
 		t.Fatal(err)
 	}
-	listenedTo(t, c)
+	subscribedTo(t, c)
 
 	w.hub.EngineRetired(testkit.Layer1)
 	w.hub.Flush()
 
-	listening := map[sim.StateID]uint64{testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1}
+	subscribing := map[sim.StateID]uint64{testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1}
 	for len(c.Out()) > 0 {
 		if gone, ok := (<-c.Out()).(delivery.Unsubscribed); ok {
-			delete(listening, gone.Engine)
+			delete(subscribing, gone.Engine)
 		}
 	}
 	// the character is in no place now, so the connection keeps its world only
-	if got, want := enginesOf(listening), []sim.StateID{testkit.World}; !slices.Equal(got, want) {
-		t.Fatalf("the connection listens to %v after its zonelayer retired, want %v", got, want)
+	if got, want := enginesOf(subscribing), []sim.StateID{testkit.World}; !slices.Equal(got, want) {
+		t.Fatalf("the connection subscribes to %v after its zonelayer retired, want %v", got, want)
 	}
 	if got := w.directory.TagsOf(1).All(); len(got) != 0 {
 		t.Fatalf("the directory still places the character: %v", got)
@@ -225,7 +226,7 @@ func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheDirectory(t *testing
 }
 
 func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
-	game := deliverygame.NewGame(
+	game := deliverygame.NewPorts(
 		testkit.World, deliverygame.NewDirectory(), deliverygametest.TextEncoder{},
 	)
 	public := game.Resolve(0, zonelayerevent.ChatMessageSent{})

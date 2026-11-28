@@ -61,7 +61,7 @@ func (d *Directory) Apply(from sim.StateID, event sim.Event) []state.CharacterID
 	return nil
 }
 
-// EngineRetired forgets the characters that were in a zonelayer, or in a zone, that ended, and
+// EngineRetired forgets the characters that were in a zonelayer, or in a zone, that retired, and
 // returns them: the place is gone, and so is what the directory kept of them.
 func (d *Directory) EngineRetired(engine sim.StateID) []state.CharacterID {
 	var gone []state.CharacterID

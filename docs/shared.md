@@ -1,6 +1,6 @@
 # Small shared libraries
 
-Three libraries of `shared` that import nothing of the project but `shared` itself: `atomicfile`, `rand` and `bitset`. The larger ones have a document of their own: [logging](logging.md) and [segmentlog](segmentlog.md); the others are listed in [simulation](simulation.md#shared-libraries-and-configuration).
+Four libraries of `shared` that import nothing of the project but `shared` itself: `atomicfile`, `rand`, `bitset` and `channels`. The larger ones have a document of their own: [logging](logging.md) and [segmentlog](segmentlog.md); the others are listed in [simulation](simulation.md#shared-libraries-and-configuration).
 
 ## atomicfile
 
@@ -56,3 +56,26 @@ Three libraries of `shared` that import nothing of the project but `shared` itse
 - Not safe for a writer and a reader at the same time; an `Array` that is no longer changed can be read by many goroutines.
 
 Benchmarks against `[]bool`: [bitset](benchmark/bitset.md).
+
+## channels
+
+`shared/channels`. Small helpers for queues between goroutines.
+
+### Entry points
+
+| Call | What it does |
+|---|---|
+| `channels.Drain(ch)` | takes what is in a Go channel when it is called, and no more |
+| `channels.NewUnbounded[T]()` | a queue with no limit: any goroutine fills it, one takes from it |
+| `u.Send(v)` | puts a value in; never waits; false once the queue is closed |
+| `u.TakeNow()` | takes everything that waits, in order, without waiting |
+| `u.Take(ctx)` | waits for something and takes it all; false when the context ends or the queue is closed and empty |
+| `u.Recycle(batch)` | gives back a batch that was taken and is no longer used, so that a queue taken at a steady rate allocates nothing |
+| `u.Ready()`, `u.Closed()` | a channel that gets a value when something was sent or the queue closed, for a goroutine that waits on this and something else; whether `Close` was called |
+| `u.WarnAbove(limit, every, warn)` | calls `warn` with the length when a send makes it longer than `limit`, at most once in `every`; set before use |
+| `u.Backlog()`, `u.Close()` | how many wait; stops the queue: what was sent stays to be taken |
+
+- A value that was sent is there to be taken at once: it is a list under a lock, with no goroutine of its own.
+
+Benchmarks: [channels](benchmark/channels.md).
+

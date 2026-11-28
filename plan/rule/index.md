@@ -20,7 +20,7 @@ A layer never carries the business of another: inner layers offer mechanisms tha
 
 ### [R3. Where shared code lives (hard)](r03-shared-code.md)
 
-Use an external library when one exists; only what none provides is written in `shared`, as its own package that imports nothing of the project. `platform` is what any game that runs in ticks is made of, `server/game` is this game. Being common to several engines does not make something shared.
+Generic code that the project writes is in `shared`, each as its own package that imports nothing of the project. `platform` is what any game that runs in ticks is made of, `server/game` is this game. Being common to several engines does not make something shared.
 
 ### [R4. What the design makes essential is built now, and its shape is made for what is coming (hard)](r04-essentials-built-now.md)
 

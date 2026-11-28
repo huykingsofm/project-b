@@ -8,8 +8,7 @@ import (
 	"github.com/huykingsofm/project-b/shared/channels"
 )
 
-// queueLogger puts an entry into its queue, which has no limit, so a log call never waits and never
-// holds a tick.
+// queueLogger puts an entry into its queue, which has no limit, so a log call never waits.
 type queueLogger struct {
 	q      *queue
 	fields []any

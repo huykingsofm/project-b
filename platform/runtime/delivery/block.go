@@ -11,19 +11,19 @@ type EncodedEvent struct {
 }
 
 // Block is the events of one channel at one tick, in the order they happened. It is made once and
-// shared by every connection that listens to the channel, and nothing changes it after.
+// shared by every connection that subscribes to the channel, and nothing changes it after.
 type Block struct {
 	Channel Channel
 	Tick    uint64
 	Events  []EncodedEvent
 
-	once sync.Once
-	wire []byte
+	once  sync.Once
+	cache []byte
 }
 
-// Wire returns the block as the bytes of the wire, made by the function the first time and kept
+// Encode returns the block as the bytes of the wire, made by the function the first time and kept
 // for every connection after. The function must always be the same one.
-func (b *Block) Wire(encode func(events []EncodedEvent) []byte) []byte {
-	b.once.Do(func() { b.wire = encode(b.Events) })
-	return b.wire
+func (b *Block) Encode(encode func(events []EncodedEvent) []byte) []byte {
+	b.once.Do(func() { b.cache = encode(b.Events) })
+	return b.cache
 }

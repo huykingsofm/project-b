@@ -71,3 +71,19 @@ func BenchmarkMethods(b *testing.B) {
 		}
 	})
 }
+
+// BenchmarkView is what a viewer is told of a zone of 200 by 200 tiles with 10 exits: the walls as
+// bits (5,000 bytes) and the exits.
+func BenchmarkView(b *testing.B) {
+	tiles := tilemaptest.New(b, 200, 200, tilemap.Tile{}, nil)
+	st := zone.NewState(sim.NewStateID(state.WorldType, 1), tiles)
+	for i := range 10 {
+		left := int32(1000 * (i + 1))
+		area := state.Rect{Min: state.Vec{X: left, Y: 1000}, Max: state.Vec{X: left + 500, Y: 1500}}
+		st.AddExit(area, sim.NewStateID(state.ZoneType, 2), state.Vec{X: 500, Y: 500})
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		st.View(state.Tags{})
+	}
+}

@@ -18,7 +18,7 @@ func TestABlockIsMadeIntoWireBytesOnceWhoeverAsks(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			if got := block.Wire(encode); string(got) != "a" {
+			if got := block.Encode(encode); string(got) != "a" {
 				t.Errorf("the wire is %q, want a", got)
 			}
 		})
