@@ -131,6 +131,16 @@ func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey
 	return changed
 }
 
+// EngineRetired makes the directory forget the engine, and returns the claims on the characters
+// that were there.
+func (g *Game) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
+	var changed []delivery.ClaimKey
+	for _, id := range g.directory.EngineRetired(engine) {
+		changed = append(changed, CharacterClaim(id))
+	}
+	return changed
+}
+
 // Interest says what a connection that holds the claims listens to: in the world, in the zone and
 // in the zonelayer that its character is in, the channel for everyone, the one of the character
 // and the one of the person who plays it.

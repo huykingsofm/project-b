@@ -195,6 +195,35 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 	}
 }
 
+func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheDirectory(t *testing.T) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
+	w.hub.Flush()
+	c := w.hub.Open()
+	claims := []delivery.ClaimKey{deliverygame.PlayerClaim(31), deliverygame.CharacterClaim(1)}
+	if err := w.hub.Attach(c, claims); err != nil {
+		t.Fatal(err)
+	}
+	listenedTo(t, c)
+
+	w.hub.EngineRetired(testkit.Layer1)
+	w.hub.Flush()
+
+	listening := map[sim.StateID]uint64{testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1}
+	for len(c.Out()) > 0 {
+		if gone, ok := (<-c.Out()).(delivery.Unsubscribed); ok {
+			delete(listening, gone.Engine)
+		}
+	}
+	// the character is in no place now, so the connection keeps its world only
+	if got, want := enginesOf(listening), []sim.StateID{testkit.World}; !slices.Equal(got, want) {
+		t.Fatalf("the connection listens to %v after its zonelayer retired, want %v", got, want)
+	}
+	if got := w.directory.TagsOf(1).All(); len(got) != 0 {
+		t.Fatalf("the directory still places the character: %v", got)
+	}
+}
+
 func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
 	game := deliverygame.NewGame(
 		testkit.World, deliverygame.NewDirectory(), deliverygametest.TextEncoder{},
