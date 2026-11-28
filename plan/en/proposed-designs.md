@@ -218,7 +218,7 @@ Part 6 can be written and tested on the cluster alone from the start; the others
 
 | Choice | Options | Proposed |
 |---|---|---|
-| WebSocket library | `coder/websocket`; `gorilla/websocket`; `golang.org/x/net/websocket` | `coder/websocket`: maintained, takes a context, small ([R3](../rule/r03-shared-code.md)) |
+| WebSocket library (agreed: the one with the highest performance) | `lxzan/gws`; `gobwas/ws`; `coder/websocket`; `gorilla/websocket` | the one that a benchmark of this gateway measures as the fastest, chosen when the gateway is built and written here ([R3](../rule/r03-shared-code.md)) |
 | Where the gateway and the delivery live (agreed) | in `server/` as a layer of the game server, with its ports; or in `platform/` | the network in `server/gateway`; the delivery, which has no network and no game, in `platform/runtime/delivery`; the adapters in `server/adapters/`; only `cmd` imports the adapters ([R1](../rule/r01-layer-dependency.md)) |
 | Login in phase 2 | a guest with a token only; or a guest and an account with a password (argon2id) | a guest and a token now; the account with a password in phase 7 |
 | The player and the character (agreed) | the session holds the character, and the client never says which one it acts as; or the client names it | the connection holds a claim on the character, and the adapter puts it in each command; a test that a command cannot name another character |
@@ -227,10 +227,10 @@ Part 6 can be written and tested on the cluster alone from the start; the others
 | An event for several channels (agreed) | one channel for each event; or several | several: the event carries its number in the tick of its engine and the client drops what it gets twice |
 | Two connections that hold the same character (agreed) | refuse the new one; or close the older | close the older (4006), tell the adapter, then attach the new one |
 | A character whose connection closed, before the hidden engine exists (agreed) | it stays; or an action removes the character of a guest; or the hidden engine is built in this phase | an action removes it, at the close and at the start for every character with a player; the hidden engine of the game comes later and takes its place, with the same rule ([decisions.md](decisions.md#how-events-reach-clients)); the action is the owner's to approve (R5) |
-| The first monster | an action of the zonelayer that sets itself again; or an engine of its own | an action of the zonelayer, as a sample; the design of the AI is open ([decisions.md](decisions.md)) and waits for phase 9 |
-| The client | the new TypeScript client of the plan; or the prototype in `client/` with its world replaced by the network | the new client, small; the prototype stays as the reference for art and for rendering |
+| The first monster (agreed) | an action of the zonelayer that sets itself again; or an engine of its own | an action of the zonelayer, set when the zonelayer is made, as a sample: every 10 seconds it makes one monster at a random place when the zonelayer has none, and waits 10 seconds again when it has one; a monster that dies drops one random item with a chance of 30%; the design of the AI is open ([decisions.md](decisions.md)) and waits for phase 9 |
+| The client (agreed) | the new TypeScript client of the plan; or the prototype in `client/` with its world replaced by the network | a sample and a draft, made from the assets the owner has in `client/` and `output/`; the prototype stays the reference for art and rendering |
 | The tick of the server | how many ticks a second | the period that the code that runs the cluster gives `Cluster.Run`; the client interpolates between the ticks it receives |
-| The tools in `make ci` | `buf` and Node in the checks; or targets of their own | targets of their own (`make proto`, `make client`), so that `make ci` of the Go code needs no Node |
+| The tools in `make ci` (agreed: protobuf) | `buf` and Node in the checks; or targets of their own | protobuf with `buf`, `protoc-gen-go` and `google.golang.org/protobuf`, in targets of their own (`make proto`, `make client`), so that `make ci` of the Go code needs no Node |
 
 The rows that are marked (agreed) are the choices of the owner of 2026-11-28; the others wait, and each is chosen when the work reaches it. What the slice needs from the simulation (the `View` of the states, two fields of two events, a `PlayerID`, the removal action, `Emit` at every tick) is in [protocol.md](protocol.md#what-it-needs-from-the-simulation-the-owner-decides-r5); each is the owner's to approve.
 
