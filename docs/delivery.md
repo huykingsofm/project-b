@@ -9,7 +9,7 @@
 | `delivery.NewHub(config)` | makes a `Hub`; an error when a port of the game or the copies are missing |
 | `hub.Run(ctx)` | handles the events, claims and requests in order until the context ends, and starts the goroutine that answers the requests for a state; at the end it handles what was sent before, closes every connection with `ErrHubStopped` and frees its claims |
 | `hub.Emit(from, tick, events)` | what an engine gives its events to: the `engine.Emitter` of the cluster; called at every tick, with no events as well; never waits |
-| `hub.EngineRetired(engine)` | an engine retired: every connection that subscribed to it is told `Unsubscribed`, and the game forgets it (`TagTracker.EngineRetired`); an engine tells the emitter that has this method when it retires (`engine.EngineRetirementListener`), and the hub is that emitter |
+| `hub.EngineRetired(engine)` | an engine retired: every connection that subscribed to it is told `Unsubscribed`, and the game forgets it (`TagTracker.ApplyEngineRetirement`); an engine tells the emitter that has this method when it retires (`engine.EngineRetirementListener`), and the hub is that emitter |
 | `hub.Open()` | makes a `Connection`; one made after the hub stopped is closed with `ErrHubStopped` |
 | `hub.Close(c)` | closes it at once (`ErrConnectionClosed`), frees its claims at once, and drops its subscriptions |
 | `hub.Attach(c, claims)` | gives the claims to the connection, all or none (an error that wraps `ErrClaimHeld` or `ErrClaimKindHeld`, or `ErrHubStopped`); from the next event of the stream it subscribes to what the game says its claims subscribe to |
@@ -23,12 +23,12 @@
 
 | Port | Method | Called |
 |---|---|---|
-| `TagTracker` | `ApplyEvent(from, event) []ClaimKey`; `EngineRetired(engine) []ClaimKey` | `ApplyEvent` for every event of every engine, in order, on the goroutine of the hub; `EngineRetired` when an engine retired; both return the claims whose tags changed |
+| `TagTracker` | `ApplyEvent(from, event) []ClaimKey`; `ApplyEngineRetirement(engine) []ClaimKey` | `ApplyEvent` for every event of every engine, in order, on the goroutine of the hub; `ApplyEngineRetirement` when an engine retired; both return the claims whose tags changed |
 | `SubscriptionMaker` | `ChannelsOf(claims) []Channel` | when a connection opens, is given claims, or a claim it holds changed; the channels it subscribes to |
 | `EventRouter` | `Resolve(from, event) []ChannelKey` | for every event; the channels of the engine it belongs to |
 | `EventEncoder` | `EncodeEvent(from, number, event) []byte` | once for an event, and only when a connection subscribes to one of its channels; it returns the event with its number in the tick as an entry of a frame, which the hub joins with the others without looking inside |
 | `ViewBuilder[V]` | `ViewerOf(claims) V`; `BuildState(from, copy, viewer) ([]byte, error)` | `ViewerOf` on the goroutine of the hub when a request is taken; `BuildState` off it, on an immutable copy |
-| `PublishedCopies` | `Copy(reader, tick, id) sim.State` | where the copies of the engines are read: the state store of the cluster |
+| `stable.LatestCopySource` | `LatestCopy(id) sim.State` | where the copies of the engines are read: the state store of the cluster; the hub and the directory are not engines and are not replayed, so there is no reader or tick to name |
 
 ## What a connection is given (`Frame`)
 
@@ -58,3 +58,20 @@
 - `TestAnEventThatNoConnectionSubscribesToIsNotEncoded`, `TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatSubscribes`: an event is encoded once and its block shared.
 - `TestAnEngineThatRetiresIsLetGoOfByEveryConnectionThatSubscribedToIt`, `TestWhenTheHubStopsItHandlesWhatWasSentClosesEveryConnectionAndFreesItsClaims`: an engine that retires and a hub that stops.
 - Benchmarks: [delivery](benchmark/delivery.md).
+
+## The game's side
+
+`server/adapters/deliverygame` implements the ports of this game; its `ClientEncoder` (the bytes of an event and of a view) is for the protocol files to give.
+
+| Part | What it does |
+|---|---|
+| `PlayerClaimKey(id)`, `CharacterClaimKey(id)` | the two claims of a connection: the person who plays, and a character |
+| `CharacterDirectory` | for each character, the tags of its zone and its zonelayer; read from the published copies of the zonelayers before `Cluster.Run` (`LoadFromCopies`), then kept by `CharacterEntered` and `CharacterLeft` (`ApplyEvent`): the last entry wins, and a `CharacterLeft` of a zonelayer that is not the one it is in changes nothing |
+| `Game.ApplyEvent` | `CharacterDirectory.ApplyEvent`, and the claims on the characters it changed |
+| `Game.ChannelsOf` | the world, the zone and the zonelayer of the claims: in each, the channel for everyone, the one of the character and the one of the person |
+| `Game.ApplyEngineRetirement` | the directory forgets the characters that were in a zonelayer or zone that retired, and the claims on them are returned, so the hub changes what their connections subscribe to |
+| `Game.Resolve` | the channels of an event from its audience: everyone, and whoever sees an area (until the grid is built), go to the public channel; a list of characters or of persons goes to the channel of each |
+| `Game.ViewerOf`, `Game.BuildState` | the tags of the claims, and `View(tags)` of the published copy, written by the `ClientEncoder` |
+
+- Tests: `TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies`, and the connection of a character that is told its world, zone and zonelayer, and moves with it through an exit, on the test world and a running hub.
+- Benchmarks: [deliverygame](benchmark/deliverygame.md).

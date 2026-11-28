@@ -251,6 +251,25 @@ func TestACloseFreesTheClaimsAtOnceAndTheConnectionStopsGettingFrames(t *testing
 	}
 }
 
+func TestFlushReturnsWhenWhatWasSentBeforeIsHandled(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	c := hub.Open()
+	if err := hub.Attach(c, []delivery.ClaimKey{claimA}); err != nil {
+		t.Fatal(err)
+	}
+	for tick := uint64(1); tick <= 50; tick++ {
+		hub.Emit(toyEngine, tick, nil)
+	}
+
+	hub.WaitUntilCaughtUp()
+
+	if hub.Backlog() != 0 || len(c.Out()) != 51 { // the engine is told, and a frame for each tick
+		t.Fatalf("backlog %d, %d frames; want 0 and 51", hub.Backlog(), len(c.Out()))
+	}
+}
+
 func TestAnEngineThatRetiresIsLetGoOfByEveryConnectionThatSubscribedToIt(t *testing.T) {
 	const otherEngine sim.StateID = 2
 	otherChannel := delivery.Channel{Engine: otherEngine, Key: publicKey}

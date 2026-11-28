@@ -22,6 +22,25 @@ import (
 	"github.com/huykingsofm/project-b/shared/table"
 )
 
+// entityViewFillerByKind says, for each kind of entity, what a view holds of it beyond what every
+// entity has. A new kind of entity is a new entry.
+var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, view *EntityView){
+	state.CharacterKindID: func(s *State, e state.Entity, view *EntityView) {
+		body := e.(entity.CharacterEntity)
+		view.Health, view.MaxHealth = body.Health(), body.MaxHealth()
+		if characterID, ok := s.bodies.GetByV2(body.ID()); ok {
+			view.CharacterID = characterID
+			if c, found := s.characters.Get(characterID); found {
+				view.Name = c.name
+			}
+		}
+	},
+	state.ItemKindID: func(_ *State, e state.Entity, view *EntityView) {
+		item := e.(entity.ItemEntity)
+		view.ItemID, view.Count = item.ItemID(), item.Count()
+	},
+}
+
 // State is the state of a zonelayer.
 type State struct {
 	// Data.
@@ -289,6 +308,32 @@ func (s *State) ZoneID() sim.StateID { return s.zoneID }
 
 // WorldID is the ID of the world that the zonelayer is in.
 func (s *State) WorldID() sim.StateID { return s.worldID }
+
+// View returns what a viewer with the tags may see of the zonelayer: every entity in it, and the
+// body of the character that the tags name when it is there. Nothing in a zonelayer is hidden from
+// a viewer yet; what will be, is left out here.
+func (s *State) View(tags state.Tags) ZoneLayerView {
+	view := ZoneLayerView{ZoneID: s.zoneID}
+	if id, ok := tags.IDOfKind(state.CharacterTagKind); ok {
+		if entityID, found := s.bodies.GetByV1(state.CharacterID(id)); found {
+			view.ViewerCharacterID, view.ViewerEntityID = state.CharacterID(id), entityID
+		}
+	}
+	for _, e := range s.entities.All() {
+		entityView := EntityView{
+			ID: e.ID(), Kind: e.KindID(), Pos: e.Position(), Radius: e.Radius(),
+		}
+		if fillView, ok := entityViewFillerByKind[e.KindID()]; ok {
+			fillView(s, e, &entityView)
+		}
+		view.Entities = append(view.Entities, entityView)
+	}
+	return view
+}
+
+// CharacterIDs returns the IDs of the characters in the zonelayer, in the stable order of the
+// table.
+func (s *State) CharacterIDs() []state.CharacterID { return s.characters.Keys() }
 
 // EntityCount is how many entities stand in the zonelayer.
 func (s *State) EntityCount() int { return s.entities.Len() }

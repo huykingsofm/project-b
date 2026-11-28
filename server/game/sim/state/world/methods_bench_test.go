@@ -62,3 +62,19 @@ func BenchmarkMethods(b *testing.B) {
 		}
 	})
 }
+
+// BenchmarkView is what a viewer is told of a world of 2,000 characters with 20 slots each: the 20
+// slots of its own character.
+func BenchmarkView(b *testing.B) {
+	st := world.NewState()
+	for c := range 2000 {
+		for item := range 20 {
+			st.AddItemToCharacter(state.CharacterID(c+1), state.ItemID(item+1), 3, 20, 99)
+		}
+	}
+	tags := state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: 1000})
+	b.ReportAllocs()
+	for b.Loop() {
+		st.View(tags)
+	}
+}

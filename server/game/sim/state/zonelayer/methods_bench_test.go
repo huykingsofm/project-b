@@ -103,3 +103,17 @@ func BenchmarkMethods(b *testing.B) {
 		}
 	})
 }
+
+// BenchmarkView is what a viewer is told of a zonelayer of 150 characters with an item by each (300
+// entities).
+func BenchmarkView(b *testing.B) {
+	st, _, _ := aPopulatedZoneLayer()
+	tags := state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: 75})
+
+	b.Run("View", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			st.View(tags)
+		}
+	})
+}

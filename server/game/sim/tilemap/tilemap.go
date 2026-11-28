@@ -278,10 +278,32 @@ func (m *TileMap) canMove(from, to state.Vec, radius int32) bool {
 
 var _ ReadOnlyTileMap = (*TileMap)(nil)
 
+// WidthTiles is the width of the map, in tiles.
+func (m *TileMap) WidthTiles() int32 { return m.width }
+
+// HeightTiles is the height of the map, in tiles.
+func (m *TileMap) HeightTiles() int32 { return m.height }
+
+// WallBits is the walls of the map as one bit for each tile, row by row, the first tile in the
+// lowest bit of the first byte: a copy that nothing changes.
+func (m *TileMap) WallBits() []byte {
+	words := m.blocked.Words()
+	bytes := make([]byte, 0, len(words)*8)
+	for _, word := range words {
+		for shift := 0; shift < 64; shift += 8 {
+			bytes = append(bytes, byte(word>>shift))
+		}
+	}
+	return bytes[:(int(m.width)*int(m.height)+7)/8]
+}
+
 // SpawnPosition is where characters appear: the middle of the spawn tile, which is never a wall.
 // ReadOnlyTileMap is the read methods of a TileMap, which is what an action may use of the map of a
 // zone it reads from the stable view. The map never changes after it is made, and this says so.
 type ReadOnlyTileMap interface {
+	WidthTiles() int32
+	HeightTiles() int32
+	WallBits() []byte
 	SpawnPosition() state.Vec
 	Free(v state.Vec) bool
 	FreeForBody(position state.Vec, radius int32) bool

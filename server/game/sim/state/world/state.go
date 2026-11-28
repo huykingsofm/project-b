@@ -178,6 +178,24 @@ func (s *State) InventorySlots(characterID state.CharacterID) []InventorySlot {
 	return slices.Clone(inventory.slots)
 }
 
+// View returns what a viewer with the tags may see of the world: the items of the character that
+// the tags name, and nothing of another character.
+func (s *State) View(tags state.Tags) WorldView {
+	var view WorldView
+	id, ok := tags.IDOfKind(state.CharacterTagKind)
+	if !ok {
+		return view
+	}
+	for _, slot := range s.InventorySlots(state.CharacterID(id)) {
+		if slot.Count() > 0 {
+			view.Items = append(
+				view.Items, ItemStackView{ItemID: slot.ItemID(), Count: slot.Count()},
+			)
+		}
+	}
+	return view
+}
+
 // Encode writes the data of the state: its tick, the zones and zonelayers it knows, the IDs
 // it gives the states it makes, the private messages, and the inventory of every character. The
 // events are not data (R9) and are not written.

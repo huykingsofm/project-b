@@ -41,6 +41,13 @@ The simulation core touches nothing outside: no gateway, no database, no network
 
 - A private event is never addressed to everyone.
 - Events do not name connections; whatever sends events to clients, or to an NPC that must decide, resolves the audience.
+- Each state of the three scopes has `View(tags state.Tags)`, which returns what a viewer with those tags may see of it as a plain value that shares nothing with the state, so a secret is kept by the state that owns it and not by a reader of its getters. `state.Tags` is what is true of the viewer (the person, the character, the zone and the zonelayer it stands in), at most one tag of each kind:
+
+| State | `View` holds |
+|---|---|
+| zonelayer (`ZoneLayerView`) | its zone, every entity (position, radius, and for a body its character, name and health, and for an item its kind and count), and the body of the viewer's own character when it is there |
+| zone (`ZoneView`) | the size of the map, its walls as bits, and the exits |
+| world (`WorldView`) | the items of the viewer's character, and nothing of another character |
 - Every datum in a state is a value or has `Clone` (R13).
 
 ## One tick of an engine

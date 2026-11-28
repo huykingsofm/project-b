@@ -40,7 +40,7 @@ func StartHub(
 	t.Helper()
 	config := delivery.HubConfig[string]{
 		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
-		Views: game, Copies: store, StateEvery: 2 * time.Millisecond,
+		Views: game, LatestCopySource: store, StateEvery: 2 * time.Millisecond,
 	}
 	if adjust != nil {
 		adjust(&config)
@@ -120,9 +120,9 @@ func (g *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
 	return changed
 }
 
-// EngineRetired takes the engine out of what every claim subscribes to, and returns the claims that
-// subscribed to it.
-func (g *Game) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
+// ApplyEngineRetirement takes the engine out of what every claim subscribes to, and returns the
+// claims that subscribed to it.
+func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	var changed []delivery.ClaimKey

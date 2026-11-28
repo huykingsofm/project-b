@@ -33,11 +33,12 @@ What has been built and what is to be built, in the order it is done. The platfo
 | The benchmarks on one and two cores, of many zonelayers in parallel, of the router, and of every action and state method (`docs/benchmark/`) | `done` |
 | `Engine.Step` calls the emitter at the end of every tick, with no events as well, so the delivery has a beat of each engine | `done` |
 | No queue of the program is full: the log, the checkpoints to write, the batches of the event log and the messages between the engines have no limit (`channels.Unbounded`), a long one is a warning in the log, and `DeliveryFailureFull` is gone; the commands that the clients send are the one bounded queue ([logged problems](../../docs/logged_problems.md#queues-with-no-limit)) | `done` |
+| `View(tags)` of the zonelayer, the zone and the world, the read methods of the map they need, and the adapter of the game that the delivery is given (`server/adapters/deliverygame`) | `done` |
 | The delivery of events of the platform: a dispatcher, the channels and blocks built once, the claims, the channels that start at an exact cut, the generations, the requests for a state, and the warnings ([delivery](../../docs/delivery.md)); a `PlayerID` of a character, and the zone and the character in the events of a character that comes and goes | `done` |
 
 ## To build
 
-In the order they are done. 1 is the design of phase 2, and what is left of the phase after the delivery of events: the `View(tags)` of the states and the adapter of the game, then the protocol files, the gateway, the sample slice, the client and the bot.
+In the order they are done. 1 is the design of phase 2, and what is left of the phase after the delivery of events and the adapter of the game: the protocol files with protobuf, the removal of the character of a guest, the gateway, the sample slice (the monster that an action makes, and its drop), the client and the bot.
 
 | # | Piece | What it is | Status |
 |---|---|---|---|

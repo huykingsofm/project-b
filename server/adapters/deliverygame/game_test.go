@@ -1,0 +1,257 @@
+package deliverygame_test
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/huykingsofm/project-b/platform/runtime/delivery"
+	"github.com/huykingsofm/project-b/platform/runtime/stable"
+	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame/deliverygametest"
+	"github.com/huykingsofm/project-b/server/game/sim/command"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
+	"github.com/huykingsofm/project-b/server/game/testkit"
+)
+
+// theWorld is the test world of the game with its events going to a hub that runs, and the
+// directory and the game that the hub is given.
+type theWorld struct {
+	cluster   *testkit.Cluster
+	hub       *delivery.Hub[state.Tags]
+	directory *deliverygame.CharacterDirectory
+	game      *deliverygame.Game
+	store     *stable.StateStore
+}
+
+func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
+	t.Helper()
+	store := stable.NewStateStore()
+	directory := deliverygame.NewCharacterDirectory()
+	game := deliverygame.NewGame(testkit.World, directory, deliverygametest.TextEncoder{})
+	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
+		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		hub.Run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+	o := testkit.Options(t, 7)
+	o.Emitter, o.StableStore = hub, store
+	return theWorld{
+		cluster: testkit.NewCluster(t, o, 0), hub: hub, directory: directory, game: game,
+		store: store,
+	}
+}
+
+// subscribedTo reads what the connection is given until nothing comes for a while, and returns the
+// engines it subscribes to at the end, each with the generation, and the states it was given.
+func subscribedTo(
+	t *testing.T, c *delivery.Connection,
+) (map[sim.StateID]uint64, map[sim.StateID]string) {
+	t.Helper()
+	subscribing, states := map[sim.StateID]uint64{}, map[sim.StateID]string{}
+	for {
+		select {
+		case d := <-c.Out():
+			switch d := d.(type) {
+			case delivery.Subscribed:
+				subscribing[d.Engine] = d.Generation
+			case delivery.Unsubscribed:
+				delete(subscribing, d.Engine)
+			case delivery.StateReady:
+				states[d.Engine] = string(d.View)
+			case delivery.StateRefused:
+				t.Fatalf("a state was refused: %+v", d)
+			}
+		case <-time.After(150 * time.Millisecond):
+			return subscribing, states
+		}
+	}
+}
+
+func enginesOf(subscribing map[sim.StateID]uint64) []sim.StateID {
+	engines := make([]sim.StateID, 0, len(subscribing))
+	for engine := range subscribing {
+		engines = append(engines, engine)
+	}
+	slices.Sort(engines)
+	return engines
+}
+
+func TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t *testing.T) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
+	testkit.Enter(t, w.cluster, testkit.Zone1, 2, "Binh")
+	testkit.Enter(t, w.cluster, testkit.Zone2, 3, "Cuong")
+	w.hub.WaitUntilCaughtUp()
+
+	read := deliverygame.NewCharacterDirectory()
+	read.LoadFromCopies(w.store, []sim.StateID{testkit.Layer1, testkit.Layer2, testkit.Layer3})
+
+	for _, id := range []state.CharacterID{1, 2, 3} {
+		kept, loaded := w.directory.TagsOfCharacter(id).All(), read.TagsOfCharacter(id).All()
+		if len(kept) != 2 || !slices.Equal(kept, loaded) {
+			t.Fatalf("the character %d is %v by the events and %v by the copies", id, kept, loaded)
+		}
+	}
+	tags := w.directory.TagsOfCharacter(3)
+	if layer, _ := tags.IDOfKind(state.ZoneLayerTagKind); layer != uint64(testkit.Layer3) {
+		t.Fatalf("the character 3 is in the zonelayer %d, want %d", layer, testkit.Layer3)
+	}
+}
+
+func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIsTold(t *testing.T) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
+	testkit.Enter(t, w.cluster, testkit.Zone1, 2, "Binh")
+	w.hub.WaitUntilCaughtUp()
+
+	c := w.hub.Open()
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
+	}
+	if err := w.hub.Attach(c, claims); err != nil {
+		t.Fatal(err)
+	}
+	subscribing, _ := subscribedTo(t, c)
+	want := []sim.StateID{testkit.World, testkit.Zone1, testkit.Layer1}
+	if got := enginesOf(subscribing); !slices.Equal(got, want) {
+		t.Fatalf("the connection subscribes to %v, want %v", got, want)
+	}
+	for engine, generation := range subscribing {
+		w.hub.RequestState(c, engine, generation, 0)
+	}
+	_, states := subscribedTo(t, c)
+
+	wantStates := map[sim.StateID]string{
+		testkit.World:  "world items=0",
+		testkit.Zone1:  "zone map=10x5 exits=1",
+		testkit.Layer1: fmt.Sprintf("zonelayer zone=%d self=1 entities=2", testkit.Zone1),
+	}
+	for engine, text := range wantStates {
+		if states[engine] != text {
+			t.Fatalf("the state of %v is %q, want %q", engine, states[engine], text)
+		}
+	}
+}
+
+func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArrivesIn(
+	t *testing.T,
+) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	testkit.WalkToTheEastExit(t, w.cluster, 1)
+	w.hub.WaitUntilCaughtUp()
+	c := w.hub.Open()
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
+	}
+	if err := w.hub.Attach(c, claims); err != nil {
+		t.Fatal(err)
+	}
+	if subscribing, _ := subscribedTo(t, c); !slices.Equal(
+		enginesOf(subscribing), []sim.StateID{testkit.World, testkit.Zone1, testkit.Layer1},
+	) {
+		t.Fatalf("before the exit the connection subscribes to %v", enginesOf(subscribing))
+	}
+
+	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(command.ZoneLayerCharacterExitToCommand{
+		CharacterID: 1, ExitEntityID: testkit.EastExit,
+	})
+	testkit.Steps(t, w.cluster, 10)
+	w.hub.WaitUntilCaughtUp()
+
+	// the engines it subscribed to before are told, so the whole of what it subscribes to is read
+	// again
+	subscribing := map[sim.StateID]uint64{
+		testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1,
+	}
+	for {
+		select {
+		case d := <-c.Out():
+			switch d := d.(type) {
+			case delivery.Subscribed:
+				subscribing[d.Engine] = d.Generation
+			case delivery.Unsubscribed:
+				delete(subscribing, d.Engine)
+			}
+			continue
+		case <-time.After(150 * time.Millisecond):
+		}
+		break
+	}
+	want := []sim.StateID{testkit.World, testkit.Zone2, testkit.Layer3}
+	if got := enginesOf(subscribing); !slices.Equal(got, want) {
+		t.Fatalf("after the exit the connection subscribes to %v, want %v", got, want)
+	}
+}
+
+func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheCharacterDirectory(t *testing.T) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
+	w.hub.WaitUntilCaughtUp()
+	c := w.hub.Open()
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
+	}
+	if err := w.hub.Attach(c, claims); err != nil {
+		t.Fatal(err)
+	}
+	subscribedTo(t, c)
+
+	w.hub.EngineRetired(testkit.Layer1)
+	w.hub.WaitUntilCaughtUp()
+
+	subscribing := map[sim.StateID]uint64{testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1}
+	for len(c.Out()) > 0 {
+		if gone, ok := (<-c.Out()).(delivery.Unsubscribed); ok {
+			delete(subscribing, gone.Engine)
+		}
+	}
+	// the character is in no place now, so the connection keeps its world only
+	if got, want := enginesOf(subscribing), []sim.StateID{testkit.World}; !slices.Equal(got, want) {
+		t.Fatalf("the connection subscribes to %v after its zonelayer retired, want %v", got, want)
+	}
+	if got := w.directory.TagsOfCharacter(1).All(); len(got) != 0 {
+		t.Fatalf("the directory still places the character: %v", got)
+	}
+}
+
+func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
+	game := deliverygame.NewGame(
+		testkit.World, deliverygame.NewCharacterDirectory(), deliverygametest.TextEncoder{},
+	)
+	public := game.Resolve(0, zonelayerevent.ChatMessageSent{})
+	if len(public) != 1 {
+		t.Fatalf("an event for everyone goes to %v, want the public channel", public)
+	}
+	if got := game.Resolve(0, zonelayerevent.EntityMoved{}); !slices.Equal(got, public) {
+		t.Fatalf("an event for whoever sees an area goes to %v, want the public channel", got)
+	}
+	private := game.Resolve(0, worldevent.CharacterItemAdded{CharacterID: 7})
+	if len(private) != 1 || slices.Equal(private, public) {
+		t.Fatalf("an event for a character goes to %v, want its own channel", private)
+	}
+	other := game.Resolve(0, worldevent.CharacterItemAdded{CharacterID: 8})
+	if slices.Equal(other, private) {
+		t.Fatal("two characters have the same channel")
+	}
+	if nothing := game.Resolve(0, "not an event of the game"); nothing != nil {
+		t.Fatalf("a value that declares no audience goes to %v", nothing)
+	}
+}
