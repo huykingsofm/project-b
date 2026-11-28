@@ -33,7 +33,7 @@ func BenchmarkHubTickOfOneEngine(b *testing.B) {
 				last := uint64(b.N)
 				for i := range connections {
 					claim := delivery.ClaimKey{Kind: 1, ID: uint64(i)}
-					game.SetInterests(claim, stateInterest(publicChannel))
+					game.SetInterests(claim, publicChannel)
 					c := hub.Open()
 					if err := hub.Attach(c, []delivery.ClaimKey{claim}); err != nil {
 						b.Fatal(err)
