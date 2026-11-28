@@ -32,7 +32,7 @@ func connect(
 	return c
 }
 
-func receive(t *testing.T, c *delivery.Connection) delivery.Delivery {
+func receive(t *testing.T, c *delivery.Connection) delivery.Frame {
 	t.Helper()
 	select {
 	case d := <-c.Out():
@@ -43,7 +43,7 @@ func receive(t *testing.T, c *delivery.Connection) delivery.Delivery {
 	}
 }
 
-func receiveAs[D delivery.Delivery](t *testing.T, c *delivery.Connection) D {
+func receiveAs[D delivery.Frame](t *testing.T, c *delivery.Connection) D {
 	t.Helper()
 	d := receive(t, c)
 	got, ok := d.(D)
@@ -67,12 +67,12 @@ func toyEvent(text string, keys ...delivery.ChannelKey) sim.Event {
 	return deliverytest.Event{Text: text, To: keys}
 }
 
-func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatListens(t *testing.T) {
+func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatSubscribes(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
-	game.SetInterests(characterSix, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
+	game.SetSubscriptions(claimB, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	a, b := connect(t, hub, playerOne), connect(t, hub, characterSix)
+	a, b := connect(t, hub, claimA), connect(t, hub, claimB)
 
 	hub.Emit(toyEngine, 1, []sim.Event{toyEvent("hit", publicKey)})
 
@@ -88,11 +88,11 @@ func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatListens(t *tes
 	}
 }
 
-func TestAnEngineWithNoEventsStillGivesEveryListenerABeatAtEveryTick(t *testing.T) {
+func TestAnEngineWithNoEventsStillGivesEverySubscriberABeatAtEveryTick(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 
 	for tick := uint64(1); tick <= 3; tick++ {
 		hub.Emit(toyEngine, tick, nil)
@@ -106,12 +106,12 @@ func TestAnEngineWithNoEventsStillGivesEveryListenerABeatAtEveryTick(t *testing.
 	}
 }
 
-func TestAnEventOfAPrivateChannelIsGivenOnlyToTheConnectionThatListensToIt(t *testing.T) {
+func TestAnEventOfAPrivateChannelIsGivenOnlyToTheConnectionThatSubscribesToIt(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel, privateChannel)
-	game.SetInterests(characterSix, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel, privateChannel)
+	game.SetSubscriptions(claimB, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	owner, other := connect(t, hub, playerOne), connect(t, hub, characterSix)
+	owner, other := connect(t, hub, claimA), connect(t, hub, claimB)
 
 	hub.Emit(toyEngine, 1, []sim.Event{toyEvent("secret", privateKey), toyEvent("open", publicKey)})
 
@@ -124,11 +124,11 @@ func TestAnEventOfAPrivateChannelIsGivenOnlyToTheConnectionThatListensToIt(t *te
 	}
 }
 
-func TestAnEventThatNoConnectionListensToIsNotEncoded(t *testing.T) {
+func TestAnEventThatNoConnectionSubscribesToIsNotEncoded(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 
 	hub.Emit(toyEngine, 1, []sim.Event{toyEvent("nobody", privateKey)})
 	receiveAs[delivery.TickFrame](t, c)
@@ -138,16 +138,16 @@ func TestAnEventThatNoConnectionListensToIsNotEncoded(t *testing.T) {
 	}
 }
 
-func TestWhatAConnectionListensToChangesAtAnExactPlaceOfTheStream(t *testing.T) {
+func TestWhatAConnectionSubscribesToChangesAtAnExactPlaceOfTheStream(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 
 	hub.Emit(toyEngine, 1, []sim.Event{
 		toyEvent("before", privateKey),
-		deliverytest.Event{Listen: []deliverytest.Listening{{
-			Claim: playerOne, Interests: []delivery.Channel{
+		deliverytest.Event{Subscribe: []deliverytest.Subscribing{{
+			Claim: claimA, Channels: []delivery.Channel{
 				publicChannel, privateChannel,
 			},
 		}}},
@@ -170,12 +170,12 @@ func TestWhatAConnectionListensToChangesAtAnExactPlaceOfTheStream(t *testing.T) 
 
 func TestAChannelThatStopsMakesANewGenerationLikeOneThatStarts(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel, privateChannel)
+	game.SetSubscriptions(claimA, publicChannel, privateChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 
-	hub.Emit(toyEngine, 1, []sim.Event{deliverytest.Event{Listen: []deliverytest.Listening{{
-		Claim: playerOne, Interests: []delivery.Channel{publicChannel},
+	hub.Emit(toyEngine, 1, []sim.Event{deliverytest.Event{Subscribe: []deliverytest.Subscribing{{
+		Claim: claimA, Channels: []delivery.Channel{publicChannel},
 	}}}})
 
 	receiveAs[delivery.TickFrame](t, c)
@@ -184,14 +184,14 @@ func TestAChannelThatStopsMakesANewGenerationLikeOneThatStarts(t *testing.T) {
 	}
 }
 
-func TestAConnectionThatStopsListeningToAnEngineIsToldAndGetsNoMoreOfIt(t *testing.T) {
+func TestAConnectionThatStopsSubscribingToAnEngineIsToldAndGetsNoMoreOfIt(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 
-	hub.Emit(toyEngine, 1, []sim.Event{deliverytest.Event{Listen: []deliverytest.Listening{{
-		Claim: playerOne,
+	hub.Emit(toyEngine, 1, []sim.Event{deliverytest.Event{Subscribe: []deliverytest.Subscribing{{
+		Claim: claimA,
 	}}}})
 	hub.Emit(toyEngine, 2, nil)
 
@@ -204,12 +204,12 @@ func TestAConnectionThatStopsListeningToAnEngineIsToldAndGetsNoMoreOfIt(t *testi
 
 func TestAConnectionThatDoesNotReadIsClosedAndTheOthersGoOn(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
-	game.SetInterests(characterSix, publicChannel)
-	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), func(c *delivery.Config[string]) {
-		c.QueueSize = 4
-	})
-	slow, fast := connect(t, hub, playerOne), connect(t, hub, characterSix)
+	game.SetSubscriptions(claimA, publicChannel)
+	game.SetSubscriptions(claimB, publicChannel)
+	hub := deliverytest.RunHub(
+		t, game, stable.NewStateStore(), func(c *delivery.HubConfig[string]) { c.QueueSize = 4 },
+	)
+	slow, fast := connect(t, hub, claimA), connect(t, hub, claimB)
 
 	const ticks = 30
 	for tick := uint64(1); tick <= ticks; tick++ {
@@ -226,27 +226,118 @@ func TestAConnectionThatDoesNotReadIsClosedAndTheOthersGoOn(t *testing.T) {
 	if slow.Err() != delivery.ErrQueueFull {
 		t.Fatalf("the reason is %v, want %v", slow.Err(), delivery.ErrQueueFull)
 	}
-	if _, held := hub.Holder(playerOne); held {
+	if _, held := hub.Holder(claimA); held {
 		t.Fatal("the claim of a closed connection is still held")
 	}
 }
 
 func TestACloseFreesTheClaimsAtOnceAndTheConnectionStopsGettingFrames(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 
 	hub.Close(c)
 
-	if _, held := hub.Holder(playerOne); held {
+	if _, held := hub.Holder(claimA); held {
 		t.Fatal("the claim is held after the close")
 	}
 	if c.Err() != delivery.ErrConnectionClosed {
 		t.Fatalf("the reason is %v, want %v", c.Err(), delivery.ErrConnectionClosed)
 	}
 	replacement := hub.Open()
-	if err := hub.Attach(replacement, []delivery.ClaimKey{playerOne}); err != nil {
+	if err := hub.Attach(replacement, []delivery.ClaimKey{claimA}); err != nil {
 		t.Fatalf("a freed claim was not given: %v", err)
 	}
+}
+
+func TestAnEngineThatRetiresIsLetGoOfByEveryConnectionThatSubscribedToIt(t *testing.T) {
+	const otherEngine sim.StateID = 2
+	otherChannel := delivery.Channel{Engine: otherEngine, Key: publicKey}
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel, otherChannel)
+	game.SetSubscriptions(claimB, publicChannel)
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	both, onlyOne := connect(t, hub, claimA), connect(t, hub, claimB)
+	receiveAs[delivery.Subscribed](t, both) // the second engine
+
+	hub.EngineRetired(toyEngine)
+
+	for name, c := range map[string]*delivery.Connection{"both": both, "only one": onlyOne} {
+		if gone := receiveAs[delivery.Unsubscribed](t, c); gone.Engine != toyEngine {
+			t.Fatalf("the connection %s was told %v, want %v", name, gone.Engine, toyEngine)
+		}
+	}
+	hub.Emit(toyEngine, 1, nil)
+	hub.Emit(otherEngine, 1, nil)
+	if frame := receiveAs[delivery.TickFrame](t, both); frame.Engine != otherEngine {
+		t.Fatalf("the connection that subscribes to both was given %v after the retire, want %v",
+			frame.Engine, otherEngine)
+	}
+	receiveNothing(t, onlyOne)
+}
+
+func TestWhenTheHubStopsItHandlesWhatWasSentClosesEveryConnectionAndFreesItsClaims(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	hub, stop := deliverytest.StartHub(t, game, stable.NewStateStore(), nil)
+	c := connect(t, hub, claimA)
+	const ticks = 5
+	for tick := uint64(1); tick <= ticks; tick++ {
+		hub.Emit(toyEngine, tick, nil)
+	}
+
+	stop()
+
+	select {
+	case <-c.Done():
+	default:
+		t.Fatal("the connection was not closed when the hub stopped")
+	}
+	if c.Err() != delivery.ErrHubStopped {
+		t.Fatalf("the reason is %v, want %v", c.Err(), delivery.ErrHubStopped)
+	}
+	if got := len(c.Out()); got != ticks {
+		t.Fatalf("%d frames wait for the connection, want the %d that were sent before the stop",
+			got, ticks)
+	}
+	if _, held := hub.Holder(claimA); held {
+		t.Fatal("the claim of a connection of a hub that stopped is still held")
+	}
+}
+
+func TestAConnectionOpenedOrAttachedAfterTheHubStoppedIsRefused(t *testing.T) {
+	game := deliverytest.NewGame()
+	hub, stop := deliverytest.StartHub(t, game, stable.NewStateStore(), nil)
+	early := hub.Open()
+	stop()
+
+	late := hub.Open()
+	if late.Err() != delivery.ErrHubStopped {
+		t.Fatalf("a connection opened after the stop has the reason %v", late.Err())
+	}
+	if err := hub.Attach(early, []delivery.ClaimKey{claimA}); err != delivery.ErrHubStopped {
+		t.Fatalf("a claim given after the stop gave %v, want %v", err, delivery.ErrHubStopped)
+	}
+	if _, held := hub.Holder(claimA); held {
+		t.Fatal("a claim was kept by a hub that stopped")
+	}
+	hub.Emit(toyEngine, 1, nil) // nothing waits for it, and it does not wait
+	hub.RequestState(early, toyEngine, 1, 0)
+}
+
+func TestAStateAskedForByAConnectionThatWasClosedIsNeverGiven(t *testing.T) {
+	store := stable.NewStateStore()
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	hub := deliverytest.RunHub(t, game, store, nil)
+	deliverytest.PublishToy(store, toyEngine, 3, 30)
+	c := connect(t, hub, claimA)
+	hub.Emit(toyEngine, 3, nil)
+	receiveAs[delivery.TickFrame](t, c)
+	hub.Close(c)
+
+	hub.RequestState(c, toyEngine, 1, 0)
+
+	receiveNothing(t, c)
 }

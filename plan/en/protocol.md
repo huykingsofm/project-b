@@ -25,7 +25,7 @@ A game message goes inside a transport frame as `bytes` (the serialized `game.v1
 | 1 | the client opens a WebSocket (`wss` in production); the server waits for the first frame for a short time and closes the connection when none comes |
 | 2 | the client sends `Hello`: the protocol version, the name of the client build, and one of two credentials: a guest (a name) or a token |
 | 3 | the server answers `Welcome`: the version, the length of a tick, the limits of the connection, and a token to come back with; or closes with a code (below). **This is the only authentication:** a later frame carries no credential |
-| 4 | the client sends `EnterWorld`; the adapter makes the character and the gateway attaches what the connection holds; the server tells `Subscribed` for each engine that the connection listens to and from then on sends a frame for each tick of each of them; the client asks for a state of each engine and syncs ([the method](#entering-and-the-state-how-a-client-syncs)) |
+| 4 | the client sends `EnterWorld`; the adapter makes the character and the gateway attaches what the connection holds; the server tells `Subscribed` for each engine that the connection subscribes to and from then on sends a frame for each tick of each of them; the client asks for a state of each engine and syncs ([the method](#entering-and-the-state-how-a-client-syncs)) |
 | 5 | `Ping` and `Pong` carry the time of the client back, for the round trip; a connection that sends nothing for two periods of the heartbeat is closed |
 
 Every frame is one WebSocket binary message, at most the size that `Welcome` says. Compression of the message is off: a batch is small, and the cost of the compression is paid on the goroutine of the gateway for every connection.
@@ -59,9 +59,9 @@ The abilities of the game (the shield is the only one built, as a sample) are no
 
 ## What the server tells
 
-**One frame for one tick of one engine.** A viewer may listen to several engines (its zonelayer, its zone, the world), and they tick at their own pace, so there is no clock for the whole connection. A frame `EventBatch` holds the engine, its kind (world, zone or zonelayer), the tick, the generation of the connection for that engine, and the events of that tick that the connection may see, each as bytes with its number in the tick of the engine (the same for every viewer, so the client puts events of different channels in order and drops one that came twice). A frame with no event is the beat: the server sends one at every tick, to every connection that listens to the engine, so the client always knows where the engine is. The frame is made of blocks that are built once for a channel and shared ([decisions.md](decisions.md#how-events-reach-clients)): a protobuf message that is the bytes of another message put one after the other has the repeated fields joined, so the gateway writes a small header for the connection and then the shared blocks, with no encoding again.
+**One frame for one tick of one engine.** A viewer may subscribe to several engines (its zonelayer, its zone, the world), and they tick at their own pace, so there is no clock for the whole connection. A frame `EventBatch` holds the engine, its kind (world, zone or zonelayer), the tick, the generation of the connection for that engine, and the events of that tick that the connection may see, each as bytes with its number in the tick of the engine (the same for every viewer, so the client puts events of different channels in order and drops one that came twice). A frame with no event is the beat: the server sends one at every tick, to every connection that subscribes to the engine, so the client always knows where the engine is. The frame is made of blocks that are built once for a channel and shared ([decisions.md](decisions.md#how-events-reach-clients)): a protobuf message that is the bytes of another message put one after the other has the repeated fields joined, so the gateway writes a small header for the connection and then the shared blocks, with no encoding again.
 
-Besides the events of the game, the transport has frames of its own: `Subscribed` (the connection started to listen to an engine, with its generation), `Unsubscribed` (it stopped), `StateRequest` (the client) and `StateResponse` (the server).
+Besides the events of the game, the transport has frames of its own: `Subscribed` (the connection started to subscribe to an engine, with its generation), `Unsubscribed` (it stopped), `StateRequest` (the client) and `StateResponse` (the server).
 
 | Event | Fields | Comes from |
 |---|---|---|
@@ -104,7 +104,7 @@ The client applies the move rule itself and moves at once, as [R8](../rule/r08-p
 
 ## Size and speed
 
-- A beat is a header of about ten bytes for each engine that a connection listens to, at every tick. If the beats cost too much when measured, a beat may be sent only to a connection that has not finished syncing, and every few ticks to the others.
+- A beat is a header of about ten bytes for each engine that a connection subscribes to, at every tick. If the beats cost too much when measured, a beat may be sent only to a connection that has not finished syncing, and every few ticks to the others.
 - A frame `EventBatch` of one tick is the sum of its events. An `EntityMoved` is about 15 bytes; with 150 entities that move, about 2.3 KB for a tick and a viewer, before the grid of phase 3 takes it down. This is an estimate, to be measured with the bots.
 - The limits are config variables sent in `Welcome`: the largest frame, the commands for each tick, the queue of a connection, the length of a chat text.
 - A viewer that cannot keep up is closed (4003), never slowed: the engine only appends to a bounded queue.
@@ -169,18 +169,18 @@ message Pong { uint64 client_time_ms = 1; uint64 server_time_ms = 2; }
 
 enum Scope { SCOPE_UNSPECIFIED = 0; SCOPE_WORLD = 1; SCOPE_ZONE = 2; SCOPE_ZONELAYER = 3; }
 
-// The connection started to listen to an engine, or the channels it listens to in it changed.
+// The connection started to subscribe to an engine, or the channels it subscribes to in it changed.
 message Subscribed {
   uint64 engine_id = 1;
   Scope scope = 2;
   uint64 generation = 3;
 }
 
-// The connection does not listen to an engine any more: the client drops what it has of it.
+// The connection does not subscribe to an engine any more: the client drops what it has of it.
 message Unsubscribed { uint64 engine_id = 1; }
 
 // One tick of one engine. It has no event on a beat. The events are the blocks of the channels
-// that the connection listens to, one after the other: they are built once and shared.
+// that the connection subscribes to, one after the other: they are built once and shared.
 message EventBatch {
   uint64 engine_id = 1;
   Scope scope = 2;

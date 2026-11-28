@@ -4,8 +4,8 @@
 //
 // A Hub gets the events of every engine at every tick, in one queue and from one goroutine. For
 // each event the game says which channels it belongs to; the events of a channel at a tick are one
-// Block, built once and shared by every connection that listens to the channel. What a connection
-// holds (its claims) and what it listens to are the game's to say, and a change in them takes
-// effect at one exact place of the stream, which is what lets a client keep the frames it gets, ask
-// for a state, and apply the frames after it without losing an event.
+// Block, built once and shared by every connection that subscribes to the channel. What a
+// connection holds (its claims) and what it subscribes to are the game's to say, and a change in
+// them takes effect at one exact place of the stream. That is what lets a client keep the frames it
+// gets, ask for a state, and apply the frames after it without losing an event.
 package delivery

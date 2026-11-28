@@ -70,18 +70,18 @@ Every event declares its audience, and an audience resolves to channels. This is
 | Tags | what is true of a subject now, as pairs `(kind, number)`: `layer 5`, `zone 1`, `sect 9`. They belong to the game; the platform never reads them |
 | Claim | a connection holds a subject alone: a subject has one connection, and a connection holds one subject of each kind. The tags of a connection are the tags of the subjects it holds |
 | Channel | an engine and a key (`public`, `private to character 7`, later `cell` and `sect`). The events of one tick that belong to it are one block |
-| Block | the events of one channel at one tick, encoded once: the same bytes go to every connection that listens to the channel |
+| Block | the events of one channel at one tick, encoded once: the same bytes go to every connection that subscribes to the channel |
 | Beat | what the dispatcher gets from an engine at every tick, with or without events: the engine and the tick |
-| Generation | a number for a connection and an engine; it goes up whenever the channels that the connection listens to in that engine change |
+| Generation | a number for a connection and an engine; it goes up whenever the channels that the connection subscribes to in that engine change |
 | TagDirectory | the table `subject → tags`, kept by the adapter of the game |
 
 **Three pieces**
 
 | Piece | Where | Knows |
 |---|---|---|
-| Delivery | `platform/runtime/delivery` (the name is pending approval) | connections, claims (keys it never reads), channels, blocks, generations, the queue of requests for a state; no network and no game |
+| Delivery | `platform/runtime/delivery` | connections, claims (keys it never reads), channels, blocks, generations, the queue of requests for a state; no network and no game |
 | Gateway | `server/gateway` | WebSocket, frames, the heartbeat, the login; tells the adapter that a connection came or went; no game |
-| Adapter of the game | `server/adapters/` | the game: the TagDirectory, `ApplyEvent`, `Interest`, `Resolve`, `Encode` (of events and of views), the commands that it sends into the game; it manages no connection |
+| Adapter of the game | `server/adapters/` | the game: the TagDirectory, `ApplyEvent`, `ChannelsOf`, `Resolve`, `Encode` (of events and of views), the commands that it sends into the game; it manages no connection |
 
 **The way of an event**
 
@@ -95,14 +95,14 @@ DISPATCHER of delivery (one goroutine)
   for each Emit:
     1  adapter.ApplyEvent(engine, event)    the tags of subjects change in the TagDirectory
          a subject that a connection holds, and its tags changed:
-           adapter.Interest(tags) gives the channels to listen to; the difference with the
-           channels it listens to is made: listen to the new ones, stop the old ones,
+           adapter.ChannelsOf(claims) gives the channels to subscribe to; the difference with the
+           channels it subscribes to is made: subscribe to the new ones, stop the old ones,
            generation + 1, and the client is told (Subscribed)
     2  adapter.Resolve(event)               the keys of the channels of the event
     3  adapter.Encode                       one block for each channel, once
-    4  the block goes to the bounded queue of each connection that listens to the channel
+    4  the block goes to the bounded queue of each connection that subscribes to the channel
   in the same queue and in the same order: a connection that comes or goes, a claim,
-  a channel to listen to
+  a channel to subscribe to
         |
         v
 gateway: one frame for each tick of each engine, made of the shared blocks, to the WebSocket
@@ -112,16 +112,16 @@ The dispatcher has one goroutine and one queue on purpose. What one engine emitt
 
 | Audience | Channel | Built | Sent to |
 |---|---|---|---|
-| Everyone (world, zone or zonelayer) | the public channel of that scope | once for the whole scope | every connection that listens to the scope, the same bytes |
+| Everyone (world, zone or zonelayer) | the public channel of that scope | once for the whole scope | every connection that subscribes to the scope, the same bytes |
 | In sight of an area | a grid block, for each block the area covers (phase 3); until then the public channel of the zonelayer | once for each block | the viewers that see the block |
 | Characters or players | a private channel of each recipient, in the engine that emitted | for each recipient | that recipient only |
 | A group (a sect, later a sect inside a zone) | the channel of the group | once for the group | the members of the group |
 
-One event may have several channels; a connection that listens to two of them gets it twice, and each event carries its number in the tick of its engine, so the client drops the copy. The audience kinds are a table, so a new kind of group is a new entry and the code that routes and sends does not change (R0).
+One event may have several channels; a connection that subscribes to two of them gets it twice, and each event carries its number in the tick of its engine, so the client drops the copy. The audience kinds are a table, so a new kind of group is a new entry and the code that routes and sends does not change (R0).
 
 **How a connection syncs with an engine.** The client does not wait for a snapshot to start: it keeps what it gets, asks for a state, and applies what comes after the state.
 
-1. The adapter says which channels the connection listens to. Delivery starts them at an exact place of the stream (the dispatcher does it, so the cut is exact) and tells the client `Subscribed(engine, generation)`.
+1. The adapter says which channels the connection subscribes to. Delivery starts them at an exact place of the stream (the dispatcher does it, so the cut is exact) and tells the client `Subscribed(engine, generation)`.
 2. From then on the client gets a frame for each tick of the engine (the beat makes sure there is one with no events). It keeps the frames and does not apply them yet.
 3. For each engine that it has no state of, the client asks `StateRequest(engine, generation, min_tick)`, where `min_tick` is the tick of the first frame it got, minus one.
 4. The gateway checks it: the generation is the current one; `min_tick` is not above the latest tick it has seen of the engine by more than N ticks (a config variable; nothing is held for long); one request for each engine and generation, a repeated one is ignored. It holds the request until the stable tick of the engine is at least `min_tick`, for at most a time, and answers a bounded number of requests in each period, so a crowd that enters together does not stop the server.
@@ -156,7 +156,7 @@ The close of a connection that was already replaced is ignored, so the adapter i
 - **Needs of the simulation (each is the owner's, R5):** `CharacterLeft` carries the `CharacterID` (it keeps the `EntityID`, which the client needs to remove the body); `CharacterEntered` carries the `ZoneID`; a `Character` has a `PlayerID`, 0 when no person plays it. The type `Tags` is the game's, next to `Audience` in `server/game/sim/state`.
 - **A subject that a connection holds** whose tags changed makes its channels change; the others change only the row.
 
-**What the game defines.** The type `Tags`; for each state, `View(tags)`; and in the adapter, `ApplyEvent` (events to changes of tags), `Interest` (tags to channels), `EngineRetired` (what to forget of an engine that ended), `Resolve` (an event to the keys of its channels, from its `Audience()`), `Encode` (an event and a view to bytes), what a claim is, and what attaching and releasing do in the game. Everything else is the platform's.
+**What the game defines.** The type `Tags`; for each state, `View(tags)`; and in the adapter, `ApplyEvent` (events to changes of tags), `ChannelsOf` (claims to channels), `EngineRetired` (what to forget of an engine that ended), `Resolve` (an event to the keys of its channels, from its `Audience()`), `Encode` (an event and a view to bytes), what a claim is, and what attaching and releasing do in the game. Everything else is the platform's.
 
 **What is a warning, and what is not.** An abnormal case is logged as a warning, once for each period, and the system goes on; nothing is dropped or refused because of it. The queue from the engines to the dispatcher is a list with no limit (`channels.Unbounded`): an engine never waits to send to it, and it logs a warning when it is longer than a threshold. The same for a request that waited long for the stable tick, and a stable tick that is behind by more than N. What is bounded is what a client sends (the commands, the requests for a state, the size of a frame) and the queue of each connection: when it is full the connection is closed (4003); when a connection has not finished syncing an engine in a time, it is closed (4007).
 

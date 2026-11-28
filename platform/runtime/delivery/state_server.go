@@ -2,7 +2,6 @@ package delivery
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"time"
 
@@ -74,7 +73,7 @@ func (s *stateServer[V]) round(now time.Time) {
 					"a state was not ready in time", "connection", job.connection.id,
 					"engine", job.engine, "tick", job.minTick,
 				)
-				s.deliver(job.connection, StateRefused{
+				s.hub.give(job.connection, StateRefused{
 					Engine: job.engine, Generation: job.generation, Reason: ErrStateTimedOut,
 				})
 				continue
@@ -91,13 +90,12 @@ func (s *stateServer[V]) round(now time.Time) {
 					"a state could not be made", "connection", job.connection.id,
 					"engine", job.engine, "err", err,
 				)
-				s.deliver(job.connection, StateRefused{
-					Engine: job.engine, Generation: job.generation,
-					Reason: fmt.Errorf("the state of the engine %d: %w", job.engine, err),
+				s.hub.give(job.connection, StateRefused{
+					Engine: job.engine, Generation: job.generation, Reason: ErrStateNotMade,
 				})
 				continue
 			}
-			s.deliver(job.connection, StateReady{
+			s.hub.give(job.connection, StateReady{
 				Engine: job.engine, Generation: job.generation, Tick: published.Tick(), View: view,
 			})
 		}
@@ -120,11 +118,5 @@ func (s *stateServer[V]) warnWhenCopyIsBehind(job *stateJob[V], published sim.St
 			"the published copy is behind the engine", "engine", job.engine, "copy", tick,
 			"emitted", job.emitted,
 		)
-	}
-}
-
-func (s *stateServer[V]) deliver(c *Connection, d Delivery) {
-	if !c.push(d) {
-		s.hub.inbox.Send(func() { s.hub.closeConnection(c, ErrQueueFull) })
 	}
 }

@@ -1,5 +1,5 @@
 // Package deliverytest is a toy game for the tests of the delivery: events that name their
-// channels and change what claims listen to, and a state that is a number.
+// channels and change what claims subscribe to, and a state that is a number.
 package deliverytest
 
 import (
@@ -18,35 +18,35 @@ import (
 )
 
 // Event is an event of the toy game: the keys of the channels of its engine that it belongs to, and
-// the changes of what claims listen to that it makes when the game takes it in.
+// the changes of what claims subscribe to that it makes when the game takes it in.
 type Event struct {
-	Text   string
-	To     []delivery.ChannelKey
-	Listen []Listening
+	Text      string
+	To        []delivery.ChannelKey
+	Subscribe []Subscribing
 }
 
-// Listening says what a claim listens to from now on.
-type Listening struct {
-	Claim     delivery.ClaimKey
-	Interests []delivery.Channel
+// Subscribing says what a claim subscribes to from now on.
+type Subscribing struct {
+	Claim    delivery.ClaimKey
+	Channels []delivery.Channel
 }
 
-// Game is every port of the delivery for the toy game. A claim listens to what was set for it, and
-// nothing else.
+// Game is every port of the delivery for the toy game. A claim subscribes to what was set for it,
+// and nothing else.
 type Game struct {
-	mu        sync.Mutex
-	interests map[delivery.ClaimKey][]delivery.Channel
-	encodes   atomic.Int64
+	mu            sync.Mutex
+	subscriptions map[delivery.ClaimKey][]delivery.Channel
+	encodes       atomic.Int64
 }
 
-// NewGame makes a game in which no claim listens to anything.
-func NewGame() *Game { return &Game{interests: map[delivery.ClaimKey][]delivery.Channel{}} }
+// NewGame makes a game in which no claim subscribes to anything.
+func NewGame() *Game { return &Game{subscriptions: map[delivery.ClaimKey][]delivery.Channel{}} }
 
-// SetInterests sets what the claim listens to.
-func (g *Game) SetInterests(claim delivery.ClaimKey, channels ...delivery.Channel) {
+// SetSubscriptions sets what the claim subscribes to.
+func (g *Game) SetSubscriptions(claim delivery.ClaimKey, channels ...delivery.Channel) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.interests[claim] = channels
+	g.subscriptions[claim] = channels
 }
 
 // EncodeCalls is how many events were encoded.
@@ -59,20 +59,20 @@ func (g *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
 		return nil
 	}
 	var changed []delivery.ClaimKey
-	for _, listening := range toy.Listen {
-		g.SetInterests(listening.Claim, listening.Interests...)
-		changed = append(changed, listening.Claim)
+	for _, subscribing := range toy.Subscribe {
+		g.SetSubscriptions(subscribing.Claim, subscribing.Channels...)
+		changed = append(changed, subscribing.Claim)
 	}
 	return changed
 }
 
-// EngineRetired takes the engine out of what every claim listens to, and returns the claims that
-// listened to it.
+// EngineRetired takes the engine out of what every claim subscribes to, and returns the claims that
+// subscribed to it.
 func (g *Game) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	var changed []delivery.ClaimKey
-	for claim, channels := range g.interests {
+	for claim, channels := range g.subscriptions {
 		kept := channels[:0:0]
 		for _, channel := range channels {
 			if channel.Engine != engine {
@@ -80,7 +80,7 @@ func (g *Game) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
 			}
 		}
 		if len(kept) != len(channels) {
-			g.interests[claim] = kept
+			g.subscriptions[claim] = kept
 			changed = append(changed, claim)
 		}
 	}
@@ -88,14 +88,14 @@ func (g *Game) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
 	return changed
 }
 
-// Interest is the union of what the claims listen to, in the order they are given.
-func (g *Game) Interest(claims []delivery.ClaimKey) []delivery.Channel {
+// ChannelsOf is the union of what the claims subscribe to, in the order they are given.
+func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	var all []delivery.Channel
 	seen := map[delivery.Channel]bool{}
 	for _, claim := range claims {
-		for _, channel := range g.interests[claim] {
+		for _, channel := range g.subscriptions[claim] {
 			if !seen[channel] {
 				seen[channel] = true
 				all = append(all, channel)
@@ -135,7 +135,7 @@ func (g *Game) BuildState(_ sim.StateID, published sim.State, _ string) ([]byte,
 
 var (
 	_ delivery.TagTracker          = (*Game)(nil)
-	_ delivery.InterestMaker       = (*Game)(nil)
+	_ delivery.SubscriptionMaker   = (*Game)(nil)
 	_ delivery.EventRouter         = (*Game)(nil)
 	_ delivery.EventEncoder        = (*Game)(nil)
 	_ delivery.ViewBuilder[string] = (*Game)(nil)
@@ -151,11 +151,11 @@ func PublishToy(store *stable.StateStore, engine sim.StateID, tick uint64, total
 // StartHub makes a hub of the game on the store and runs it, and returns it with the function that
 // stops it and waits until it has stopped.
 func StartHub(
-	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.Config[string]),
+	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.HubConfig[string]),
 ) (*delivery.Hub[string], func()) {
 	t.Helper()
-	config := delivery.Config[string]{
-		Tags: game, Interests: game, Routes: game, Events: game, Views: game, Copies: store,
+	config := delivery.HubConfig[string]{
+		Tags: game, Subscriptions: game, Routes: game, Events: game, Views: game, Copies: store,
 		StateEvery: 2 * time.Millisecond,
 	}
 	if adjust != nil {
@@ -179,7 +179,7 @@ func StartHub(
 
 // RunHub makes a hub of the game on the store, runs it until the test ends, and returns it.
 func RunHub(
-	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.Config[string]),
+	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.HubConfig[string]),
 ) *delivery.Hub[string] {
 	t.Helper()
 	hub, stop := StartHub(t, game, store, adjust)

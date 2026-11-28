@@ -16,10 +16,10 @@ import (
 func TestAStateWaitsForThePublishedCopyToReachTheTickThatWasAsked(t *testing.T) {
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 	deliverytest.PublishToy(store, toyEngine, 3, 30)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 	hub.Emit(toyEngine, 5, nil)
 	receiveAs[delivery.TickFrame](t, c)
 
@@ -36,9 +36,9 @@ func TestAStateWaitsForThePublishedCopyToReachTheTickThatWasAsked(t *testing.T) 
 
 func TestARequestWithAStaleGenerationOrTooFarAheadIsRefusedWithItsReason(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 	hub.Emit(toyEngine, 5, nil)
 	receiveAs[delivery.TickFrame](t, c)
 
@@ -59,10 +59,10 @@ func TestARequestWithAStaleGenerationOrTooFarAheadIsRefusedWithItsReason(t *test
 func TestARepeatedRequestForTheSameGenerationIsAnsweredOnce(t *testing.T) {
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 	deliverytest.PublishToy(store, toyEngine, 2, 20)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 	hub.Emit(toyEngine, 2, nil)
 	receiveAs[delivery.TickFrame](t, c)
 
@@ -75,11 +75,13 @@ func TestARepeatedRequestForTheSameGenerationIsAnsweredOnce(t *testing.T) {
 
 func TestAStateThatIsNotReadyInTimeIsRefused(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
-	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), func(c *delivery.Config[string]) {
-		c.StateWait = 20 * time.Millisecond
-	})
-	c := connect(t, hub, playerOne)
+	game.SetSubscriptions(claimA, publicChannel)
+	hub := deliverytest.RunHub(
+		t, game, stable.NewStateStore(), func(c *delivery.HubConfig[string]) {
+			c.StateWait = 20 * time.Millisecond
+		},
+	)
+	c := connect(t, hub, claimA)
 	hub.Emit(toyEngine, 5, nil)
 	receiveAs[delivery.TickFrame](t, c)
 
@@ -95,17 +97,17 @@ func TestAStateThatIsNotReadyInTimeIsRefused(t *testing.T) {
 func TestAStateIsMadeForANewGenerationAfterAChannelWasAdded(t *testing.T) {
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 	deliverytest.PublishToy(store, toyEngine, 3, 30)
-	c := connect(t, hub, playerOne)
+	c := connect(t, hub, claimA)
 	hub.Emit(toyEngine, 1, nil)
 	receiveAs[delivery.TickFrame](t, c)
 	hub.RequestState(c, toyEngine, 1, 0)
 	receiveAs[delivery.StateReady](t, c)
 
-	hub.Emit(toyEngine, 2, []sim.Event{deliverytest.Event{Listen: []deliverytest.Listening{{
-		Claim: playerOne, Interests: []delivery.Channel{
+	hub.Emit(toyEngine, 2, []sim.Event{deliverytest.Event{Subscribe: []deliverytest.Subscribing{{
+		Claim: claimA, Channels: []delivery.Channel{
 			publicChannel, privateChannel,
 		},
 	}}}})
@@ -142,7 +144,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 	}
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, publicChannel)
+	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 
 	reached, stop := make(chan struct{}), make(chan struct{})
@@ -185,7 +187,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 	}
 
 	c := hub.Open()
-	if err := hub.Attach(c, []delivery.ClaimKey{playerOne}); err != nil {
+	if err := hub.Attach(c, []delivery.ClaimKey{claimA}); err != nil {
 		t.Fatal(err)
 	}
 	var (

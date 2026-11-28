@@ -7,52 +7,54 @@
 | Call | What it does |
 |---|---|
 | `delivery.NewHub(config)` | makes a `Hub`; an error when a port of the game or the copies are missing |
-| `hub.Run(ctx)` | handles the events, claims and requests in order until the context ends, and starts the goroutine that answers the requests for a state; when the context ends it handles what was sent before, then closes every connection with `ErrHubStopped` and frees its claims |
+| `hub.Run(ctx)` | handles the events, claims and requests in order until the context ends, and starts the goroutine that answers the requests for a state; at the end it handles what was sent before, closes every connection with `ErrHubStopped` and frees its claims |
 | `hub.Emit(from, tick, events)` | what an engine gives its events to: the `engine.Emitter` of the cluster; called at every tick, with no events as well; never waits |
-| `hub.EngineRetired(engine)` | tells the hub that an engine ended: every connection that listened to it is told `Unsubscribed`, and the game forgets it (`TagTracker.EngineRetired`); an engine tells the emitter that has this method when it retires (`engine.EngineRetirementListener`), and the hub is that emitter |
+| `hub.EngineRetired(engine)` | an engine retired: every connection that subscribed to it is told `Unsubscribed`, and the game forgets it (`TagTracker.EngineRetired`); an engine tells the emitter that has this method when it retires (`engine.EngineRetirementListener`), and the hub is that emitter |
 | `hub.Open()` | makes a `Connection`; one made after the hub stopped is closed with `ErrHubStopped` |
-| `hub.Close(c)` | closes it at once (`ErrConnectionClosed`), frees its claims at once, and stops listening for it |
-| `hub.Attach(c, claims)` | gives the claims to the connection, all or none; an error that wraps `ErrClaimHeld` or `ErrClaimKindHeld`; from the next event of the stream the connection listens to what the game says its claims listen to; `ErrHubStopped` once the hub stopped |
+| `hub.Close(c)` | closes it at once (`ErrConnectionClosed`), frees its claims at once, and drops its subscriptions |
+| `hub.Attach(c, claims)` | gives the claims to the connection, all or none (an error that wraps `ErrClaimHeld` or `ErrClaimKindHeld`, or `ErrHubStopped`); from the next event of the stream it subscribes to what the game says its claims subscribe to |
 | `hub.Holder(claim)` | the connection that holds the claim |
 | `hub.RequestState(c, engine, generation, minTick)` | asks for a state; the answer is a `StateReady` or a `StateRefused` in the queue of the connection |
 | `hub.Backlog()` | what waits to be handled |
-| `c.Out()`, `c.Done()`, `c.Err()` | what the Hub gave the connection, in order; closed when it is closed; why it was closed (`ErrQueueFull`, `ErrConnectionClosed`, `ErrHubStopped`) |
-| `block.Wire(encode)` | the block as the bytes of the wire, made by `encode` once and kept for every connection |
+| `c.Out()`, `c.Done()`, `c.Err()` | the frames the hub gave the connection, in order; closed when it is closed; why (`ErrQueueFull`, `ErrConnectionClosed`, `ErrHubStopped`) |
+| `block.Encode(encode)` | the block as the bytes of the wire: `encode` makes them once, and every connection gets the same (the function must always be the same one) |
 
-## What the game gives (`Config`)
+## What the game gives (`HubConfig`)
 
 | Port | Method | Called |
 |---|---|---|
-| `TagTracker` | `ApplyEvent(from, event) []ClaimKey`; `EngineRetired(engine) []ClaimKey` | `ApplyEvent` for every event of every engine, in order, on the goroutine of the Hub; `EngineRetired` when an engine ended; both return the claims whose tags changed |
-| `InterestMaker` | `Interest(claims) []Channel` | when a connection opens, when it is given claims, and when a claim it holds changed; the channels it should listen to |
+| `TagTracker` | `ApplyEvent(from, event) []ClaimKey`; `EngineRetired(engine) []ClaimKey` | `ApplyEvent` for every event of every engine, in order, on the goroutine of the hub; `EngineRetired` when an engine retired; both return the claims whose tags changed |
+| `SubscriptionMaker` | `ChannelsOf(claims) []Channel` | when a connection opens, is given claims, or a claim it holds changed; the channels it subscribes to |
 | `EventRouter` | `Resolve(from, event) []ChannelKey` | for every event; the channels of the engine it belongs to |
-| `EventEncoder` | `EncodeEvent(from, event) []byte` | once for an event, and only when a connection listens to one of its channels |
-| `ViewBuilder[V]` | `ViewerOf(claims) V`; `BuildState(from, copy, viewer) ([]byte, error)` | `ViewerOf` on the goroutine of the Hub when a request is taken; `BuildState` off it, on an immutable copy |
+| `EventEncoder` | `EncodeEvent(from, event) []byte` | once for an event, and only when a connection subscribes to one of its channels |
+| `ViewBuilder[V]` | `ViewerOf(claims) V`; `BuildState(from, copy, viewer) ([]byte, error)` | `ViewerOf` on the goroutine of the hub when a request is taken; `BuildState` off it, on an immutable copy |
+| `PublishedCopies` | `Copy(reader, tick, id) sim.State` | where the copies of the engines are read: the state store of the cluster |
 
-## What a connection is given
+## What a connection is given (`Frame`)
 
-| Delivery | Meaning |
+| Frame | Meaning |
 |---|---|
-| `Subscribed{Engine, Generation}` | it listens to the engine, or what it listens to changed in a way that needs a new state |
-| `Unsubscribed{Engine}` | it does not listen to the engine any more |
+| `Subscribed{Engine, Generation}` | it subscribes to the engine, or what it subscribes to in it changed |
+| `Unsubscribed{Engine}` | it does not subscribe to the engine any more |
 | `TickFrame{Engine, Tick, Generation, Blocks}` | one tick of the engine: the blocks of its channels that had events; no block is a beat |
 | `StateReady{Engine, Generation, Tick, View}` | the state it asked for, from the copy at `Tick` |
-| `StateRefused{Engine, Generation, Reason}` | a request that was not taken (`ErrStaleGeneration`, `ErrTooFarAhead`) or not answered in time (`ErrStateTimedOut`), or a state that could not be made |
+| `StateRefused{Engine, Generation, Reason}` | a request that was not taken (`ErrStaleGeneration`, `ErrTooFarAhead`), not answered in time (`ErrStateTimedOut`), or whose state could not be made (`ErrStateNotMade`) |
 
 ## Rules
 
-- **One goroutine, one queue:** every event, claim, open, close and request goes through one list, so what an engine emitted before it sent a message to another is handled before what the other emits after.
-- **The cut is exact:** a change of what a connection listens to takes effect for the next `Emit` handled; the frame of the tick that caused it is built with the old channels.
-- **Generation:** a connection has one for each engine; it goes up when it starts listening to the engine or when a channel is added or removed; a request of another generation is refused, and a repeated one is ignored.
-- **A state waits for its copy:** the request is held until the published copy of the engine is at `minTick`, at most `StateWait`; at most `StateBuildsPerRound` states are made in a round of `StateEvery`; a request for a tick more than `StateMaxTicksAhead` above the latest tick of the engine is refused.
-- **A state may come before frames of its own ticks:** the copy can be published before the Hub has handled the events up to its tick, so a client drops every frame with a tick up to the tick of the state, those it kept and those that come.
-- **Bounded:** the queue of a connection holds `QueueSize` deliveries; a connection that does not read is closed (`ErrQueueFull`) and its claims freed. What comes from the engines is not bounded: the list is watched, and logged as a warning above `BacklogWarnAt` ([logged problems](logged_problems.md#queues-with-no-limit)).
-- **Warnings, not errors:** a long list, a copy behind its engine by more than `CopyLagWarnTicks`, a state that was not ready in time, a state that could not be made, and a connection closed because it did not read are logged, and nothing is dropped for them.
-- **A block is shared:** its events are never changed after it is made, so every connection that listens to the channel is given the same one.
+- One goroutine and one queue handle every event, claim, open, close and request, in the order they came.
+- A change of subscriptions takes effect at the next `Emit` handled: the frame of the tick that caused it is built with the old channels.
+- A connection has a generation for each engine, which goes up when it starts to subscribe to the engine or a channel is added or removed; a request of another generation is refused, and a repeated one is ignored.
+- A request for a state waits at most `StateWait` for the published copy to reach `minTick`; a round of `StateEvery` makes at most `StateBuildsPerRound` states; a `minTick` more than `StateMaxTicksAhead` above the latest tick of the engine is refused.
+- A client drops every frame with a tick up to the tick of its state, those it kept and those that come: the copy can be published before the hub has handled the events up to its tick.
+- The queue of a connection holds `QueueSize` frames; a connection that does not read is closed at once (`ErrQueueFull`) and the hub drops its subscriptions and claims. The queue from the engines has no limit: above `BacklogWarnAt` it is a warning ([logged problems](logged_problems.md#queues-with-no-limit)).
+- A copy behind its engine by more than `CopyLagWarnTicks`, a state not ready in time, and a state that could not be made are warnings, and nothing is dropped for them.
+- The events of a block are never changed after it is made, so every connection that subscribes to the channel gets the same block.
 
 ## Tests
 
 - `TestAClientThatKeepsTheFramesAsksForAStateAndAppliesTheRestLosesNoEvent`: a client that follows the protocol, joining at any tick, with the copy up to three ticks behind the engine, ends with the number of events that were emitted.
 - `TestAConnectionThatDoesNotReadIsClosedAndTheOthersGoOn`: a full queue closes only its connection.
-- `TestAnEventThatNoConnectionListensToIsNotEncoded`, `TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatListens`: an event is encoded once and its block shared.
+- `TestAnEventThatNoConnectionSubscribesToIsNotEncoded`, `TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatSubscribes`: an event is encoded once and its block shared.
+- `TestAnEngineThatRetiresIsLetGoOfByEveryConnectionThatSubscribedToIt`, `TestWhenTheHubStopsItHandlesWhatWasSentClosesEveryConnectionAndFreesItsClaims`: an engine that retires and a hub that stops.
 - Benchmarks: [delivery](benchmark/delivery.md).
