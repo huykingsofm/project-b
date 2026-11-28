@@ -164,8 +164,8 @@ func (p *Ports) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
 }
 
 // EncodeEvent writes the event.
-func (p *Ports) EncodeEvent(from sim.StateID, event sim.Event) []byte {
-	return p.encoder.EncodeEvent(from, event)
+func (p *Ports) EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte {
+	return p.encoder.EncodeEvent(from, number, event)
 }
 
 // ViewerOf is the tags of what the claims hold, which the state is given to decide what the

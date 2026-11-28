@@ -15,7 +15,7 @@ import (
 type TextEncoder struct{}
 
 // EncodeEvent writes the name of the type of the event.
-func (TextEncoder) EncodeEvent(_ sim.StateID, event sim.Event) []byte {
+func (TextEncoder) EncodeEvent(_ sim.StateID, _ uint32, event sim.Event) []byte {
 	return fmt.Appendf(nil, "%T", event)
 }
 
