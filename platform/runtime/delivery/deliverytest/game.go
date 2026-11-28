@@ -17,6 +17,60 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 )
 
+var (
+	_ delivery.TagTracker          = (*Game)(nil)
+	_ delivery.SubscriptionMaker   = (*Game)(nil)
+	_ delivery.EventRouter         = (*Game)(nil)
+	_ delivery.EventEncoder        = (*Game)(nil)
+	_ delivery.ViewBuilder[string] = (*Game)(nil)
+)
+
+// PublishToy publishes a toy state of the engine at the tick, with the number as its total.
+func PublishToy(store *stable.StateStore, engine sim.StateID, tick uint64, total int64) {
+	state := testkit.NewToyStateAtTick(tick)
+	state.Total = total
+	store.Publish(engine, state)
+}
+
+// StartHub makes a hub of the game on the store and runs it, and returns it with the function that
+// stops it and waits until it has stopped.
+func StartHub(
+	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.HubConfig[string]),
+) (*delivery.Hub[string], func()) {
+	t.Helper()
+	config := delivery.HubConfig[string]{
+		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Views: game, Copies: store, StateEvery: 2 * time.Millisecond,
+	}
+	if adjust != nil {
+		adjust(&config)
+	}
+	hub, err := delivery.NewHub(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		hub.Run(ctx)
+	}()
+	return hub, func() {
+		cancel()
+		<-done
+	}
+}
+
+// RunHub makes a hub of the game on the store, runs it until the test ends, and returns it.
+func RunHub(
+	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.HubConfig[string]),
+) *delivery.Hub[string] {
+	t.Helper()
+	hub, stop := StartHub(t, game, store, adjust)
+	t.Cleanup(stop)
+	return hub
+}
+
 // Event is an event of the toy game: the keys of the channels of its engine that it belongs to, and
 // the changes of what claims subscribe to that it makes when the game takes it in.
 type Event struct {
@@ -131,58 +185,4 @@ func (g *Game) BuildState(_ sim.StateID, published sim.State, _ string) ([]byte,
 		return nil, fmt.Errorf("deliverytest: the copy is a %T, not a toy state", published)
 	}
 	return fmt.Appendf(nil, "%d", toy.Total), nil
-}
-
-var (
-	_ delivery.TagTracker          = (*Game)(nil)
-	_ delivery.SubscriptionMaker   = (*Game)(nil)
-	_ delivery.EventRouter         = (*Game)(nil)
-	_ delivery.EventEncoder        = (*Game)(nil)
-	_ delivery.ViewBuilder[string] = (*Game)(nil)
-)
-
-// PublishToy publishes a toy state of the engine at the tick, with the number as its total.
-func PublishToy(store *stable.StateStore, engine sim.StateID, tick uint64, total int64) {
-	state := testkit.NewToyStateAtTick(tick)
-	state.Total = total
-	store.Publish(engine, state)
-}
-
-// StartHub makes a hub of the game on the store and runs it, and returns it with the function that
-// stops it and waits until it has stopped.
-func StartHub(
-	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.HubConfig[string]),
-) (*delivery.Hub[string], func()) {
-	t.Helper()
-	config := delivery.HubConfig[string]{
-		Tags: game, Subscriptions: game, Routes: game, Events: game, Views: game, Copies: store,
-		StateEvery: 2 * time.Millisecond,
-	}
-	if adjust != nil {
-		adjust(&config)
-	}
-	hub, err := delivery.NewHub(config)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		hub.Run(ctx)
-	}()
-	return hub, func() {
-		cancel()
-		<-done
-	}
-}
-
-// RunHub makes a hub of the game on the store, runs it until the test ends, and returns it.
-func RunHub(
-	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.HubConfig[string]),
-) *delivery.Hub[string] {
-	t.Helper()
-	hub, stop := StartHub(t, game, store, adjust)
-	t.Cleanup(stop)
-	return hub
 }
