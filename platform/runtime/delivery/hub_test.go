@@ -80,7 +80,7 @@ func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatSubscribes(t *
 	if len(frameA.Blocks) != 1 || len(frameB.Blocks) != 1 || frameA.Blocks[0] != frameB.Blocks[0] {
 		t.Fatalf("the two connections were not given one block: %+v and %+v", frameA, frameB)
 	}
-	if got := string(frameA.Blocks[0].Events[0].Bytes); got != "hit" {
+	if got := string(frameA.Blocks[0].Bytes); got != "hit" || frameA.Blocks[0].Count != 1 {
 		t.Fatalf("the event is %q, want hit", got)
 	}
 	if game.EncodeCalls() != 1 {
@@ -340,4 +340,23 @@ func TestAStateAskedForByAConnectionThatWasClosedIsNeverGiven(t *testing.T) {
 	hub.RequestState(c, toyEngine, 1, 0)
 
 	receiveNothing(t, c)
+}
+
+func TestTheEntriesOfABlockAreJoinedInOrderAndAnEventForAChannelTwiceIsAddedOnce(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	c := connect(t, hub, claimA)
+
+	hub.Emit(toyEngine, 1, []sim.Event{
+		toyEvent("one", publicKey, publicKey), toyEvent("two", publicKey),
+	})
+
+	frame := receiveAs[delivery.TickFrame](t, c)
+	if len(frame.Blocks) != 1 {
+		t.Fatalf("the frame holds %d blocks, want 1", len(frame.Blocks))
+	}
+	if block := frame.Blocks[0]; string(block.Bytes) != "onetwo" || block.Count != 2 {
+		t.Fatalf("the block is %q with %d events, want onetwo with 2", block.Bytes, block.Count)
+	}
 }

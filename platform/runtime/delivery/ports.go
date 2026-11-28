@@ -32,10 +32,15 @@ type EventRouter interface {
 	Resolve(from sim.StateID, event sim.Event) []ChannelKey
 }
 
-// EventEncoder is how the game turns an event into bytes. It is called on the goroutine of the
-// Hub, once for an event, and only for an event that a connection subscribes to.
+// EventEncoder is how the game turns an event into the entry that goes in a frame. It is called on
+// the goroutine of the Hub, once for an event, and only for an event that a connection subscribes
+// to.
 type EventEncoder interface {
-	EncodeEvent(from sim.StateID, event sim.Event) []byte
+	// EncodeEvent returns the event with its number in the tick of its engine (the same for every
+	// connection) as an entry of a frame. The entries of a block are put one after the other, then
+	// after a header of the connection, and the whole must be a frame: the bytes of the entry are
+	// joined as they are, so they must be bytes that can be.
+	EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte
 }
 
 // ViewBuilder is how the game makes the state that a connection asks for.

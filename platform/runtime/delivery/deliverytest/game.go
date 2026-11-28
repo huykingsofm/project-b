@@ -115,7 +115,7 @@ func (g *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
 }
 
 // EncodeEvent is the text of the event.
-func (g *Game) EncodeEvent(_ sim.StateID, event sim.Event) []byte {
+func (g *Game) EncodeEvent(_ sim.StateID, _ uint32, event sim.Event) []byte {
 	g.encodes.Add(1)
 	toy, _ := event.(Event)
 	return []byte(toy.Text)

@@ -207,7 +207,7 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 	var blocks []*Block
 	index := map[Channel]*Block{}
 	for i, event := range events {
-		var encoded []byte
+		var entry []byte
 		isEncoded := false
 		for _, key := range h.config.Routes.Resolve(from, event) {
 			channel := Channel{Engine: from, Key: key}
@@ -215,7 +215,7 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 				continue
 			}
 			if !isEncoded {
-				encoded, isEncoded = h.config.Events.EncodeEvent(from, event), true
+				entry, isEncoded = h.config.Events.EncodeEvent(from, uint32(i), event), true
 			}
 			block := index[channel]
 			if block == nil {
@@ -223,10 +223,7 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 				index[channel] = block
 				blocks = append(blocks, block)
 			}
-			if n := len(block.Events); n > 0 && block.Events[n-1].Number == uint32(i) {
-				continue // the same channel twice for one event
-			}
-			block.Events = append(block.Events, EncodedEvent{Number: uint32(i), Bytes: encoded})
+			block.add(uint32(i), entry)
 		}
 	}
 	return blocks
