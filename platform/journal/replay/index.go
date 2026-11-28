@@ -17,8 +17,8 @@ type copyKey struct {
 // small: a number for each message and a count for each copy that is read. It is made by one pass
 // over each log, from the tick an engine starts at.
 type index struct {
-	// maxQueueSize is how many commands or messages the busiest tick of any engine takes in, and so
-	// how large a queue has to be for the replay to put them all in before the tick runs.
+	// maxQueueSize is how many commands the busiest tick of any engine takes in, and so how large
+	// the queue of commands has to be for the replay to put them all in before the tick runs.
 	maxQueueSize int
 	// copyReads is how many reads there are of each copy: the copy is kept until all have been
 	// made.
@@ -73,7 +73,7 @@ func (idx *index) add(logs Logs, address sim.StateID, seed, start uint64) error 
 	defer src.Close()
 	var tick uint64
 	// what the engine takes in at the tick: commands, messages, messages that came back
-	takenMsgs := 0
+	takenCommands := 0
 	recordsOfTheTick := 0
 	first := true
 	for src.Next() {
@@ -90,7 +90,7 @@ func (idx *index) add(logs Logs, address sim.StateID, seed, start uint64) error 
 			continue
 		}
 		if rec.Tick != tick {
-			tick, takenMsgs, recordsOfTheTick = rec.Tick, 0, 0
+			tick, takenCommands, recordsOfTheTick = rec.Tick, 0, 0
 		}
 		if _, retired := idx.retiredAt[address]; retired {
 			return fmt.Errorf("a record of the tick %d is after the engine was retired", rec.Tick)
@@ -106,21 +106,19 @@ func (idx *index) add(logs Logs, address sim.StateID, seed, start uint64) error 
 			idx.retiredAt[address] = rec.Tick
 		case eventlog.Inbound:
 			idx.inboundMessageHash[keyOf(body.Message.Head())] = eventlog.HashMessage(body.Message)
-			takenMsgs++
-		case eventlog.Command, eventlog.Directive:
-			takenMsgs++
+		case eventlog.Command:
+			takenCommands++
 		case eventlog.Init:
 			idx.inits[address] = body
 		case eventlog.Returned:
 			idx.msgsToBeReturned[keyOf(body.Header)] = true
-			takenMsgs++
 		case eventlog.StableRead:
 			if body.CopyTick > 0 {
 				idx.copyReads[copyKey{body.Source, body.CopyTick}]++
 			}
 		}
 		// all of them are in the queue before the tick runs
-		idx.maxQueueSize = max(idx.maxQueueSize, takenMsgs+1)
+		idx.maxQueueSize = max(idx.maxQueueSize, takenCommands+1)
 	}
 	return src.Err()
 }

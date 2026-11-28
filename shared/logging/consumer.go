@@ -13,7 +13,8 @@ func NewWriterConsumer(w io.Writer) Consumer { return &writerConsumer{w: w} }
 // own, so a Consumer is never called by two goroutines at a time.
 type Consumer interface {
 	// Consume handles a batch of entries, in the order they were made. An error is reported on
-	// stderr and the batch is not offered again.
+	// stderr and the batch is not offered again. The slice is the log's to fill again once Consume
+	// returns, so it is not kept: what is to be kept is copied.
 	Consume(entries []Entry) error
 }
 

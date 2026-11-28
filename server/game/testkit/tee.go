@@ -17,7 +17,9 @@ func NewTeeWorld(
 	t.Helper()
 	mem := &eventlog.MemLog{}
 	file := eventlog.NewFileLog(
-		dir, eventlog.FileLogOptions{Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, Backlog: 8},
+		dir, eventlog.FileLogOptions{
+			Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,
+		},
 	)
 	o := Options(t, 7)
 	o.EventLog = teeLog{mem, file}

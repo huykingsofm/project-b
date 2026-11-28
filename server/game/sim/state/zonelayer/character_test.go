@@ -15,6 +15,7 @@ func playedCharacter() zonelayer.Character {
 		panic(err)
 	}
 	c.SetHealth(80)
+	c.SetPlayerID(31)
 	c.SetCooldown(9, 1_000_006)
 	c.SetCooldown(2, 52_004)
 	return c
@@ -45,6 +46,7 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 	var big binary.Writer
 	big.Uvarint(1)
 	big.String("x")
+	big.Uvarint(0) // no player
 	for range 4 {
 		big.Varint(1)
 	}

@@ -6,12 +6,22 @@
 
 | What happened | Where | The warning |
 |---|---|---|
-| a message found the channel of its receiver full (`DeliveryFailureFull`); its sender handles it by its `OnFail` | `Router.Deliver` | `message refused: the channel of its receiver is full`, with `from` and `dest` |
+| more than `engine.Options.MessageBacklogWarnAt` (4096) messages wait for an engine, which takes them at its tick | `router.NewChannel` | `the messages that wait for an engine are many`, with `engine` and `waiting`, at most once in 10 seconds |
 | a message came back to a sender that is gone | `Router.Return` | `returned sim lost: its sender is gone`, with `from`, `dest` and `reason` |
-| a message came back to a sender whose back channel is full | `Router.Return` | `returned sim lost: the back channel of its sender is full`, with `from`, `dest` and `reason` |
 
-- These are not expected, so each is logged each time: a log that fills with them says that a receiver is too slow or a queue too small, which is to be solved, not to be hidden by a count. A message to an engine that is retired or not started yet is an ordinary refusal and is not logged.
-- A refused message is not lost: its sender holds it until it is acked and sends it again. A message that is lost is one that its sender cannot take back.
+- These are not expected, so each is logged: a log that fills with them says that a receiver is too slow, which is to be solved, not to be hidden by a count. The queues of messages have no limit, so no message is refused for a full queue and none is lost for it; a message to an engine that is retired or not started yet is an ordinary refusal and is not logged.
+- A message that is lost is one that its sender cannot take back, because the sender is gone.
+
+## Queues with no limit
+
+| Queue | Where | The warning, when more than the length wait |
+|---|---|---|
+| the log of the program | `shared/logging` | `the queue of the log is long`, with `backlog`; `WithBacklogWarnAt` (4096) |
+| the checkpoints to write | `checkpoint.FileWriter` | `the checkpoints that wait to be written are many`, with `waiting`; the second argument of `NewFileWriter` |
+| the batches of the event log to write | `segmentlog.Writer` | `the writer of the log is behind`, with `dir` and `batches`; `Options.BacklogWarnAt` |
+| the events of the engines for the connections | `delivery.Hub` | `the queue of the dispatcher is long`, with `backlog`; `Config.BacklogWarnAt` |
+
+- Each warns at most once in 10 seconds (the log, once in a flush period) and nothing is dropped or refused for it: what is long is for whoever reads the log to find out why. The one queue that is bounded is what the clients send: the commands of an engine (`QueueSize`).
 
 ## Time of the ticks
 

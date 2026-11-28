@@ -14,7 +14,7 @@ Status: proposed, for the owner to choose in the last section. No file of `proto
 | Layer | Package | Knows | Changes when |
 |---|---|---|---|
 | Transport | `transport.v1` | a connection: hello, welcome, ping, a batch of what happened in one engine at one tick, a refusal, a close | the platform changes |
-| Game | `game.v1` | this game: the commands of a player, and the events and the snapshot a player is told | the game changes |
+| Game | `game.v1` | this game: the commands of a player, and the events and the states a player is told | the game changes |
 
 A game message goes inside a transport frame as `bytes` (the serialized `game.v1.ClientMessage` or `ServerMessage`). So the gateway carries and batches without knowing the game, and the adapter of the game is the only code that makes and reads game messages. An event is serialized once and the same bytes go to every viewer of its channel: the response of a channel is built once ([decisions.md](decisions.md)). A new feature of the game adds a case to a `oneof` of `game.v1` and touches nothing of `transport.v1`.
 
@@ -25,7 +25,7 @@ A game message goes inside a transport frame as `bytes` (the serialized `game.v1
 | 1 | the client opens a WebSocket (`wss` in production); the server waits for the first frame for a short time and closes the connection when none comes |
 | 2 | the client sends `Hello`: the protocol version, the name of the client build, and one of two credentials: a guest (a name) or a token |
 | 3 | the server answers `Welcome`: the version, the length of a tick, the limits of the connection, and a token to come back with; or closes with a code (below). **This is the only authentication:** a later frame carries no credential |
-| 4 | the client sends `EnterWorld`; the server answers with a `Snapshot` and from then on a batch for each tick of each engine that the client watches |
+| 4 | the client sends `EnterWorld`; the adapter makes the character and the gateway attaches what the connection holds; the server tells `Subscribed` for each engine that the connection subscribes to and from then on sends a frame for each tick of each of them; the client asks for a state of each engine and syncs ([the method](#entering-and-the-state-how-a-client-syncs)) |
 | 5 | `Ping` and `Pong` carry the time of the client back, for the round trip; a connection that sends nothing for two periods of the heartbeat is closed |
 
 Every frame is one WebSocket binary message, at most the size that `Welcome` says. Compression of the message is off: a batch is small, and the cost of the compression is paid on the goroutine of the gateway for every connection.
@@ -37,9 +37,10 @@ Every frame is one WebSocket binary message, at most the size that `Welcome` say
 | 4001 | the version is not the one of the server (the answer carries the version it wants) |
 | 4002 | the credentials are refused |
 | 4003 | the connection does not read and its queue is full |
+| 4007 | the connection did not finish syncing an engine in time |
 | 4004 | too many commands |
 | 4005 | the server is stopping |
-| 4006 | the account was entered somewhere else |
+| 4006 | what the connection held (the player or the character) was taken by a newer connection |
 
 ## What a client says
 
@@ -58,7 +59,9 @@ The abilities of the game (the shield is the only one built, as a sample) are no
 
 ## What the server tells
 
-**One frame for one tick of one engine.** A viewer may watch several engines (its zonelayer, its zone, the world), and they tick at their own pace, so there is no clock for the whole connection. A frame `EventBatch` holds: the engine, its kind (world, zone or zonelayer), the tick, `engine_seq` (the number of the batch among the batches of that engine), and the events of that tick that the viewer may see, each as bytes.
+**One frame for one tick of one engine.** A viewer may subscribe to several engines (its zonelayer, its zone, the world), and they tick at their own pace, so there is no clock for the whole connection. A frame `EventBatch` holds the engine, its kind (world, zone or zonelayer), the tick, the generation of the connection for that engine, and the events of that tick that the connection may see, each as bytes with its number in the tick of the engine (the same for every viewer, so the client puts events of different channels in order and drops one that came twice). A frame with no event is the beat: the server sends one at every tick, to every connection that subscribes to the engine, so the client always knows where the engine is. The frame is made of blocks that are built once for a channel and shared ([decisions.md](decisions.md#how-events-reach-clients)): a protobuf message that is the bytes of another message put one after the other has the repeated fields joined, so the gateway writes a small header for the connection and then the shared blocks, with no encoding again.
+
+Besides the events of the game, the transport has frames of its own: `Subscribed` (the connection started to subscribe to an engine, with its generation), `Unsubscribed` (it stopped), `StateRequest` (the client) and `StateResponse` (the server).
 
 | Event | Fields | Comes from |
 |---|---|---|
@@ -76,29 +79,24 @@ The abilities of the game (the shield is the only one built, as a sample) are no
 - **A move may be told more than once for an entity in a tick**, and the protocol does not care: one `EntityMoved` for each entity a tick, with the first `from` and the last `to`, is an option of [decisions.md](decisions.md) that the delivery can take later without a change of the wire.
 - **The audience is not on the wire.** The server uses it to choose the channels of a frame, and a client is sent only what it may see.
 
-## Entering, and the snapshot: the method that loses no event
+## Entering, and the state: how a client syncs
 
-The snapshot is the published copy of an engine at a tick `T`: for the zonelayer, the map, the entities (with the fields of `EntityAppeared`), the exits and the character of the session. The rule of the client is: **after a snapshot of an engine at `T`, only the batches of that engine with a tick above `T` count.** What makes the rule true, and loses nothing:
+The server does not stop the stream to make a snapshot. The client keeps the frames it gets, asks for a state of each engine, and applies what comes after the state. The rules of the client, for each engine:
 
-1. **The order of the engine** (decided): at the end of a tick `t`, `Engine.Step` publishes the copy of `t` first and emits the events of `t` after. Today it emits first; this is a change of the platform ([roadmap.md](roadmap.md)).
-2. **The adapter that is the `Emitter`** gives each batch of an engine a number `engine_seq`, one more than the batch before it of the same engine, and keeps for each engine a list of subscribers, each with a bounded queue. `Emit` numbers the batch and appends it to every queue, under a lock.
-3. **To enter,** for each engine the session watches:
-   - subscribe: a queue is made that will get every batch emitted from now on;
-   - then read the latest published copy of the engine, at the tick `T`;
-   - build the snapshot with the mark `(engine, T)` and send it;
-   - then send the queue, leaving out the batches with a tick not above `T`.
-4. **Why no batch is missed.** A batch of a tick `t` above `T` is emitted after the copy of `t` was published (the order above). That publish came after the read, because a read made after it would have returned `t` or later, not `T`. And the read came after the subscription. So the batch is emitted after the subscription, and it is in the queue. A batch with a tick up to `T` may be in the queue too (the events of `T` are emitted after the copy of `T`); it is left out, since the copy already holds what it did.
-5. **The engine keeps no event.** The only memory of events is the queue of each subscriber. When a queue is full (a client that does not read), the connection is closed (4003) and the client enters again with a new snapshot: no batch is skipped without the client knowing.
-6. **A gap is found, not guessed.** An engine emits no batch for a tick that has no events, so the ticks of two batches are not one apart. The client checks `engine_seq` instead: in the batches of an engine it goes up by exactly one. A jump means a batch was lost, and the client enters again.
-7. **A mark for each engine.** A session watches more than one engine (the zonelayer, its zone for the exits and the chat of the zone, the world for what is private to the character), and each has its own clock, so the snapshot carries a mark `(engine, tick)` for each, and the rule of the client is applied to each engine alone.
+1. On `Subscribed(engine, generation)`: a record with no state and an empty list of kept frames.
+2. A frame of the engine while there is no state: keep it, and check that its tick is one above the one before (a jump is a lost frame: the client closes and enters again).
+3. Ask once `StateRequest(engine, generation, min_tick)`, with `min_tick` the tick of the first kept frame, minus one. The server may take some time to answer: it waits for the stable tick of the engine, and answers a few requests in each period.
+4. On `StateResponse(engine, generation, tick T, view)`: build the state; drop the kept frames with a tick up to `T`; apply the others in the order of tick and number; then apply each live frame as it comes, and drop a live frame with a tick up to `T` (the state may come before the frames of the ticks it holds). The engine is synced when the client has caught up with the live frames. Until then the client may show a loading state for it, or nothing.
+5. On a new `Subscribed` of an engine with a higher generation (a channel with content was added): what the client has of the engine stays as it was at the tick before the change; the frames of the new generation are kept, and it asks again; the new state replaces the old one and the kept frames above its tick are applied.
+6. A session that goes to another zonelayer gets `Subscribed` for the new engine, and syncs with it as any other; for the old engine it gets `Unsubscribed`, and the client drops its state and its kept frames.
 
-**Why not keep the events of a tick until a copy of a higher tick is published.** A reader that read the copy `T` and subscribes later would find the batches above `T` in that store, but only while they are kept: a reader that is slower than one tick finds the batch of `T+1` gone, because the copy of `T+2` was published. To make that sure the store would need a lease for each reader (the events kept until each reader says it has them), which is the queue of the subscriber, kept in the engine instead of the adapter. Subscribing first needs no store in the engine and no lease.
+The server side, and why no event is lost, is in [decisions.md](decisions.md#how-events-reach-clients): the frames the connection did not get are those before its first frame; a state at the tick of the first frame minus one or later holds them; and every frame from the first one up is kept by the client.
 
-A session that goes to another zonelayer (an exit) enters the zonelayer that it arrives in by the same steps, and its frames of the old engine stop.
+**Why the server does not keep the events of a tick until a copy of a higher tick is published.** A reader that is slower than one tick would find the events gone. To make it sure, the engine would need a lease for each reader (the events kept until each reader says it has them). Here the client keeps the frames, and the server keeps nothing for it.
 
 ## The map
 
-`TileMap` never changes. The snapshot carries its size in tiles and its walls as one bit for each tile (200 by 200 tiles is 5 KB, 1,000 by 1,000 is 125 KB); the client keeps it for the zone. Where the map is a file the client fetches (phase 3), the snapshot carries the name and the hash of the map instead; the choice is below.
+`TileMap` never changes. The state of a zone (the map belongs to the zone, not to its zonelayers) carries its size in tiles and its walls as one bit for each tile (200 by 200 tiles is 5 KB, 1,000 by 1,000 is 125 KB); the client keeps it for the zone. Where the map is a file the client fetches (phase 3), the state carries the name and the hash of the map instead; the choice is below.
 
 ## Time and the move of the client
 
@@ -106,6 +104,7 @@ The client applies the move rule itself and moves at once, as [R8](../rule/r08-p
 
 ## Size and speed
 
+- A beat is a header of about ten bytes for each engine that a connection subscribes to, at every tick. If the beats cost too much when measured, a beat may be sent only to a connection that has not finished syncing, and every few ticks to the others.
 - A frame `EventBatch` of one tick is the sum of its events. An `EntityMoved` is about 15 bytes; with 150 entities that move, about 2.3 KB for a tick and a viewer, before the grid of phase 3 takes it down. This is an estimate, to be measured with the bots.
 - The limits are config variables sent in `Welcome`: the largest frame, the commands for each tick, the queue of a connection, the length of a chat text.
 - A viewer that cannot keep up is closed (4003), never slowed: the engine only appends to a bounded queue.
@@ -124,7 +123,8 @@ message ClientFrame {
   oneof body {
     Hello hello = 1;
     Ping ping = 2;
-    bytes game = 3; // a game.v1.ClientMessage
+    StateRequest state_request = 3;
+    bytes game = 4; // a game.v1.ClientMessage
   }
 }
 
@@ -132,9 +132,11 @@ message ServerFrame {
   oneof body {
     Welcome welcome = 1;
     Pong pong = 2;
-    EventBatch batch = 3;
-    bytes game = 4; // a game.v1.ServerMessage that is not an event: the snapshot
-    Refusal refusal = 5;
+    Subscribed subscribed = 3;
+    Unsubscribed unsubscribed = 4;
+    EventBatch batch = 5;
+    StateResponse state = 6;
+    Refusal refusal = 7;
   }
 }
 
@@ -167,12 +169,42 @@ message Pong { uint64 client_time_ms = 1; uint64 server_time_ms = 2; }
 
 enum Scope { SCOPE_UNSPECIFIED = 0; SCOPE_WORLD = 1; SCOPE_ZONE = 2; SCOPE_ZONELAYER = 3; }
 
+// The connection started to subscribe to an engine, or the channels it subscribes to in it changed.
+message Subscribed {
+  uint64 engine_id = 1;
+  Scope scope = 2;
+  uint64 generation = 3;
+}
+
+// The connection does not subscribe to an engine any more: the client drops what it has of it.
+message Unsubscribed { uint64 engine_id = 1; }
+
+// One tick of one engine. It has no event on a beat. The events are the blocks of the channels
+// that the connection subscribes to, one after the other: they are built once and shared.
 message EventBatch {
   uint64 engine_id = 1;
   Scope scope = 2;
   uint64 tick = 3;
-  uint64 engine_seq = 4;        // goes up by one in the batches of this engine
-  repeated bytes events = 5;    // each a game.v1.ServerMessage, serialized once
+  uint64 generation = 4;
+  repeated Event events = 5;
+}
+
+message Event {
+  uint32 number = 1;            // in the tick of the engine, the same for every viewer
+  bytes message = 2;            // a game.v1.ServerMessage, serialized once
+}
+
+message StateRequest {
+  uint64 engine_id = 1;
+  uint64 generation = 2;
+  uint64 min_tick = 3;          // a state at this tick or later
+}
+
+message StateResponse {
+  uint64 engine_id = 1;
+  uint64 generation = 2;
+  uint64 tick = 3;              // the tick of the copy it was made from: events up to it are in it
+  bytes view = 4;               // a game.v1.EngineView
 }
 
 message Refusal {
@@ -219,15 +251,14 @@ message Chat { ChatScope scope = 1; string text = 2; }
 
 message ServerMessage {
   oneof body {
-    Snapshot snapshot = 1;
-    EntityAppeared entity_appeared = 2;
-    EntityDisappeared entity_disappeared = 3;
-    EntityMoved entity_moved = 4;
-    HealthChanged health_changed = 5;
-    EntityDied entity_died = 6;
-    ChatMessage chat = 7;
-    ItemsReceived items_received = 8;
-    ExitAdded exit_added = 9;
+    EntityAppeared entity_appeared = 1;
+    EntityDisappeared entity_disappeared = 2;
+    EntityMoved entity_moved = 3;
+    HealthChanged health_changed = 4;
+    EntityDied entity_died = 5;
+    ChatMessage chat = 6;
+    ItemsReceived items_received = 7;
+    ExitAdded exit_added = 8;
   }
 }
 
@@ -242,23 +273,31 @@ message Entity {
 message CharacterDetail { uint64 character_id = 1; string name = 2; int32 health = 3; int32 max_health = 4; }
 message ItemDetail { uint32 item_id = 1; uint32 count = 2; }
 
-message EngineMark {
-  uint64 engine_id = 1;
-  uint64 tick = 2;              // only the batches of this engine above this tick count
-  uint64 engine_seq = 3;        // the number of the first batch the client is sent
+// What a connection is told of one engine, as a state: the adapter makes it from the published
+// copy of the engine and the tags of the connection.
+message EngineView {
+  oneof body {
+    ZoneLayerView zonelayer = 1;
+    ZoneView zone = 2;
+    WorldView world = 3;
+  }
 }
 
-message Snapshot {
-  repeated EngineMark marks = 1;
-  uint64 zone_id = 2;
-  uint64 zonelayer_id = 3;
-  uint64 self_character_id = 4;
-  uint64 self_entity_id = 5;
-  uint32 width_tiles = 6;
-  uint32 height_tiles = 7;
-  bytes walls = 8;               // one bit for each tile, row by row
-  repeated Entity entities = 9;
+message ZoneLayerView {
+  uint64 zone_id = 1;
+  uint64 zonelayer_id = 2;
+  uint64 self_character_id = 3;  // 0 when the connection holds no character
+  uint64 self_entity_id = 4;
+  repeated Entity entities = 5;
 }
+
+message ZoneView {
+  uint32 width_tiles = 1;
+  uint32 height_tiles = 2;
+  bytes walls = 3;               // one bit for each tile, row by row
+  repeated ExitAdded exits = 4;
+}
+message WorldView { repeated ItemsReceived items = 1; }
 
 message EntityAppeared { Entity entity = 1; }
 message EntityDisappeared { uint64 entity_id = 1; Vec at = 2; }
@@ -272,10 +311,12 @@ message ExitAdded { uint64 entity_id = 1; Vec min = 2; Vec max = 3; uint64 to_zo
 
 ## What it needs from the simulation (the owner decides, [R5](../rule/r05-pattern-exemplar.md))
 
-1. **Read methods of `zonelayer.State` for the snapshot:** its entities (kind, position, radius, and for a character its ID, name, health and maximum), its zone and its map. Today the read-only interface of a zonelayer has only `CharacterCount`.
-2. **How a guest becomes a character** and which zone it starts in: the command `EnterWorld` becomes a command of the world or of a zone that makes the `Character` with its defaults (a sample, R2).
-3. **The order of the end of a tick:** `Engine.Step` publishes the copy of the tick, then emits its events (decided; today it is the other way). Without it the method of the snapshot has a gap.
-4. **A way for an action to refuse in a way a session can be told:** an action does not fail ([R10](../rule/r10-errors.md)) but may say a refusal through the state; the protocol has `CommandRejected` for the gateway's own refusals, and the refusals of the simulation come when an event for them exists.
+1. **`View(tags)` of `zonelayer.State`, `zone.State` and `world.State`, and the read methods it needs:** the entities of a zonelayer (kind, position, radius, and for a character its ID, name, health and maximum), its zone and its map; the exits of a zone; the items of a character. A `View` is a plain Go value of what a viewer with those tags may see; the state decides what it shows. The type `Tags` is the game's. Today the read-only interface of a zonelayer has only `CharacterCount`.
+2. **How a guest becomes a character** and which zone it starts in: the command `EnterWorld` becomes a command of the world or of a zone that makes the `Character` with its defaults (a sample, R2). A `Character` has a `PlayerID`, 0 when no person plays it.
+3. **`Emit` at every tick:** `Engine.Step` calls the emitter at the end of each tick, with no events as well (today only when there is one), so the dispatcher has a beat. The order of publish and emit is not a condition of the protocol: the gateway waits for the stable tick, so the engine may make them asynchronous.
+4. **`CharacterLeft` carries the `CharacterID`,** beside the `EntityID`, which the client needs to remove the body; **`CharacterEntered` carries the `ZoneID`,** so the delivery learns the zone of a layer from the event.
+5. **An action that makes the character of a guest leave the world,** for when its connection is released; the hidden engine of the game replaces it later ([decisions.md](decisions.md#how-events-reach-clients)).
+6. **A way for an action to refuse in a way a session can be told:** an action does not fail ([R10](../rule/r10-errors.md)) but may say a refusal through the state; the protocol has `Refusal` for the gateway's own refusals, and the refusals of the simulation come when an event for them exists.
 
 ## Choices of the owner
 
@@ -284,7 +325,7 @@ message ExitAdded { uint64 entity_id = 1; Vec min = 2; Vec max = 3; uint64 to_zo
 | Where the game's bytes go | typed `oneof` of the game inside the transport frame (the gateway imports the game); or `bytes` that the adapter fills | `bytes`: the gateway stays generic and an event is serialized once for every viewer |
 | One frame for what | one frame for each tick of each engine; or one frame for each tick of the connection with a list of engines | one for each tick of each engine: it follows the channels, and no clock is invented |
 | Ack of a command | none, the events show the result; or an `ack` with the last `seq` that the engine took | none now; add the `ack` if the correction of the client needs it, which needs the engine to report it |
-| The map in the snapshot | the walls inline; or the name and hash of a file the client fetches | inline for phase 2 (small maps), the file with the map reader of phase 3 |
+| The map in the state | the walls inline; or the name and hash of a file the client fetches | inline for phase 2 (small maps), the file with the map reader of phase 3 |
 | Reconnect | a new connection is a new enter; or the token brings the session back for a time | a new enter in phase 2; the token is in `Welcome` so the wire does not change in phase 7 |
 | Generated code | committed to the repository, with a check that it is up to date; or generated by the build | committed (`go build` needs no `buf`), checked by `make proto` |
 | Names of the packages and files | `proto/transport/v1`, `proto/game/v1`; or one package | the two layers, as above |

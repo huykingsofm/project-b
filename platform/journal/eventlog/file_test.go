@@ -16,7 +16,7 @@ import (
 )
 
 var testFileLogOptions = eventlog.FileLogOptions{
-	Seed: 42, SegmentBytes: 1 << 20, SyncEvery: time.Hour, Backlog: 4,
+	Seed: 42, SegmentBytes: 1 << 20, SyncEvery: time.Hour, BacklogWarnAt: 4,
 }
 
 func readLog(t *testing.T, dir string, engine sim.StateID, from uint64) ([]eventlog.Record, error) {
@@ -54,7 +54,7 @@ func recordsOfEveryKind(log eventlog.Log, engine sim.StateID, tick uint64) []eve
 	log.Append(engine, tick, eventlog.Hash{Value: 5})
 	log.Append(engine, tick, eventlog.Inbound{Message: inbound})
 	log.Append(engine, tick, eventlog.Returned{
-		Header: sim.Header{From: from, Seq: tick*10 + 1}, Reason: sim.DeliveryFailureFull,
+		Header: sim.Header{From: from, Seq: tick*10 + 1}, Reason: sim.DeliveryFailureStopping,
 	})
 	log.Append(engine, tick, eventlog.Command{Command: chat})
 	log.Append(engine, tick, eventlog.Command{Command: enter})
@@ -77,7 +77,8 @@ func recordsOfEveryKind(log eventlog.Log, engine sim.StateID, tick uint64) []eve
 			Engine: engine,
 			Tick:   tick,
 			Body: eventlog.Returned{
-				Header: sim.Header{From: from, Seq: tick*10 + 1}, Reason: sim.DeliveryFailureFull,
+				Header: sim.Header{From: from, Seq: tick*10 + 1},
+				Reason: sim.DeliveryFailureStopping,
 			},
 		},
 		{Engine: engine, Tick: tick, Body: eventlog.Command{Command: chat}},

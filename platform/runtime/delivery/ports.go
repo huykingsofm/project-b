@@ -1,0 +1,55 @@
+package delivery
+
+import "github.com/huykingsofm/project-b/platform/sim"
+
+// PublishedCopies is where the hub reads the copies that the engines published: the state store of
+// the cluster. A copy is never changed; nil is no copy yet, or an engine that retired.
+type PublishedCopies interface {
+	Copy(reader sim.StateID, tick uint64, id sim.StateID) sim.State
+}
+
+// TagTracker is how the game keeps what is true of the things that connections hold. It is called
+// on the goroutine of the Hub.
+type TagTracker interface {
+	// ApplyEvent takes the event into what the game keeps, and returns the claims whose tags it
+	// changed. It is called for every event of every engine, in the order they were emitted.
+	ApplyEvent(from sim.StateID, event sim.Event) []ClaimKey
+	// EngineRetired forgets what the game kept about the engine, which retired and will emit no
+	// more, and returns the claims whose tags that changed.
+	EngineRetired(engine sim.StateID) []ClaimKey
+}
+
+// SubscriptionMaker is how the game says what a connection subscribes to. It is called on the
+// goroutine of the Hub.
+type SubscriptionMaker interface {
+	// ChannelsOf returns the channels that a connection that holds the claims subscribes to.
+	ChannelsOf(claims []ClaimKey) []Channel
+}
+
+// EventRouter is how the game says where an event goes. It is called on the goroutine of the Hub.
+type EventRouter interface {
+	// Resolve returns the keys of the channels of the engine that the event belongs to.
+	Resolve(from sim.StateID, event sim.Event) []ChannelKey
+}
+
+// EventEncoder is how the game turns an event into the entry that goes in a frame. It is called on
+// the goroutine of the Hub, once for an event, and only for an event that a connection subscribes
+// to.
+type EventEncoder interface {
+	// EncodeEvent returns the event with its number in the tick of its engine (the same for every
+	// connection) as an entry of a frame. The entries of a block are put one after the other, then
+	// after a header of the connection, and the whole must be a frame: the bytes of the entry are
+	// joined as they are, so they must be bytes that can be.
+	EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte
+}
+
+// ViewBuilder is how the game makes the state that a connection asks for.
+type ViewBuilder[V any] interface {
+	// ViewerOf returns what the game needs to know of the connection that holds the claims, to
+	// make a state for it. It is called on the goroutine of the Hub, and what it returns is not
+	// changed after.
+	ViewerOf(claims []ClaimKey) V
+	// BuildState returns the bytes of what the viewer may see of a published copy of an engine. It
+	// is called off the goroutine of the engine, on a copy that is never changed.
+	BuildState(from sim.StateID, published sim.State, viewer V) ([]byte, error)
+}

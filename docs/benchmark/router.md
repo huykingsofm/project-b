@@ -16,18 +16,18 @@ Conventions and how to run: [index](index.md). Behavior: [delivery of messages](
 
 | Benchmark | CPUs | ns/op | B/op | allocs/op |
 |---|---|---|---|---|
-| Deliver | 1 | 30.4 | 0 | 0 |
-| Deliver | 2 | 30.4 | 0 | 0 |
-| Deliver | 4 | 30.7 | 0 | 0 |
-| DeliverFromManyEngines | 1 | 29.6 | 0 | 0 |
-| DeliverFromManyEngines | 2 | 23.6 | 0 | 0 |
-| DeliverFromManyEngines | 4 | 19.1 | 0 | 0 |
-| Return | 1 | 30.5 | 0 | 0 |
-| Return | 2 | 30.4 | 0 | 0 |
-| Return | 4 | 30.2 | 0 | 0 |
+| Deliver | 1 | 25.8 | 0 | 0 |
+| Deliver | 2 | 25.7 | 0 | 0 |
+| Deliver | 4 | 25.7 | 0 | 0 |
+| DeliverFromManyEngines | 1 | 25.4 | 0 | 0 |
+| DeliverFromManyEngines | 2 | 24.5 | 0 | 0 |
+| DeliverFromManyEngines | 4 | 12.1 | 0 | 0 |
+| Return | 1 | 26.8 | 0 | 0 |
+| Return | 2 | 26.7 | 0 | 0 |
+| Return | 4 | 26.7 | 0 | 0 |
 
 ## Reading
 
-- **A send is 30 ns and allocates nothing:** the table of channels is read without a lock, and the channel takes the message without waiting; most of the 30 ns is the send and the read on the channel.
-- **From many engines the time of one send falls from 30 to 19 ns with 4 CPUs,** since each engine has a channel of its own and the router holds no lock: more engines do not make one wait for another. A run of several senders to one receiver would wait on its channel, and is not measured here.
+- **A send is 26 ns and allocates nothing:** the table of channels is read without a lock, and the queue of the engine (`channels.Unbounded`) takes the message under its own lock and never waits; the engine gives the batch it took back to the queue (`Recycle`), so a queue that is taken at a steady rate allocates nothing. Before the queue had no limit, a send was 30 ns on a Go channel that could be full.
+- **From many engines the time of one send falls from 25 to 12 ns with 4 CPUs,** since each engine has a channel of its own and the router holds no lock: more engines do not make one wait for another. Several senders to one receiver share the lock of its queue for the time of an append, and are not measured here.
 - A tick of an engine is 40 µs to 0.2 ms, so a message costs a thousandth of it.

@@ -14,7 +14,7 @@
 | `checkpoint.Archive(dir, id, tick, archiveDir)` | moves the checkpoint file of an engine at a tick to `archiveDir`: it is no longer a checkpoint, and is not deleted; the file is named `ckpt-<tick>.<now>.snap` there (`atomicfile.Stamped`), so that two moves never meet |
 | `replay.CheckpointSource` | which checkpoint each engine of a replay starts from (`Checkpoint(id)`); the files under the directory of the logs are the one of a recovery |
 | `engine.EngineRegistry.Restore(env, data)` | makes the engine of a checkpoint without knowing its type: the type is in the ID of the header |
-| `checkpoint.NewFileWriter(dir, queue)` | the `engine.CheckpointWriter` of a cluster: one goroutine that writes the checkpoints of every engine to files under `dir`, with a queue of `queue`; `Close` writes what waits and stops it |
+| `checkpoint.NewFileWriter(dir, warnAbove)` | the `engine.CheckpointWriter` of a cluster: one goroutine that writes the checkpoints of every engine to files under `dir`, with a queue that has no limit and is warned of above `warnAbove`; `Close` writes what waits and stops it |
 | `checkpoint.Ticks(dir, id)` | the ticks at which an engine has a checkpoint file, in rising order |
 | `checkpoint.Read(dir, id, tick)` | the bytes of the checkpoint of an engine at a tick |
 
@@ -105,7 +105,8 @@ Each engine takes its own checkpoints, with no set for the cluster: no checkpoin
 | how it is written | with `atomicfile.Write` ([atomicfile](shared.md#atomicfile)): to `ckpt-<tick>.snap.tmp`, synced, renamed, then the directory is synced: a file with the name of a checkpoint is whole |
 | a temporary file left by a crash | not a checkpoint; written over when the same tick is written again |
 | order | one writer for the cluster, in the order the checkpoints were offered |
-| a full queue, or a writer that is closed | the checkpoint is dropped, logged and counted (`Dropped`); the engine goes on, and its next checkpoint is a period later |
+| more than `warnAbove` checkpoints wait | a warning, at most once in 10 seconds; none is dropped |
+| a writer that is closed | the checkpoint is dropped, logged and counted (`Dropped`); the engine goes on, and its next checkpoint is a period later |
 | a checkpoint that cannot be encoded or written | logged and counted (`Failed`); no file is left |
 | deleted | never: all are kept for now; the ones above the recovery line go to the archive of the cut ([replay](replay.md#cut)) |
 

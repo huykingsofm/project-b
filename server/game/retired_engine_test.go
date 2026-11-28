@@ -40,7 +40,7 @@ func aWorldInWhichAnEngineWasRetiredBy(
 	t.Helper()
 	store := config.NewStore()
 	file := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
-		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, Backlog: 8,
+		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,
 		OnSafe: replay.NewLineCacheWriter(dir, store),
 	})
 	files := checkpoint.NewFileWriter(dir, 64)
@@ -206,7 +206,7 @@ func TestAClusterThatRunsOnItsOwnAndRetiresAnEngineWritesLogsThatRecover(
 	dir := t.TempDir()
 	store := config.NewStore()
 	file := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
-		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, Backlog: 8,
+		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,
 		OnSafe: replay.NewLineCacheWriter(dir, store),
 	})
 	files := checkpoint.NewFileWriter(dir, 64)

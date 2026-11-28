@@ -53,7 +53,7 @@ func TestKillChild(t *testing.T) {
 	log := eventlog.NewFileLog(
 		dir,
 		eventlog.FileLogOptions{
-			Seed: 1, SegmentBytes: 8 << 20, SyncEvery: 10 * time.Millisecond, Backlog: 8,
+			Seed: 1, SegmentBytes: 8 << 20, SyncEvery: 10 * time.Millisecond, BacklogWarnAt: 8,
 		},
 	)
 	var wg sync.WaitGroup
@@ -168,7 +168,7 @@ func killRounds(t *testing.T, records int) {
 	// the log can be written to again by this process too, and reads as one log
 	log := eventlog.NewFileLog(
 		dir, eventlog.FileLogOptions{Seed: 1, SegmentBytes: 8 << 20, SyncEvery: time.Second,
-			Backlog: 8},
+			BacklogWarnAt: 8},
 	)
 	engine := killEngines[0]
 	r := newTickRecorder(log, engine, records)

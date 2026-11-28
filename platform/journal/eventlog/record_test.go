@@ -17,8 +17,8 @@ func TestTwoBodiesAreTheSameWhenTheyAreOfOneKindAndSayTheSame(t *testing.T) {
 		{eventlog.Hash{Value: 9}, eventlog.Hash{Value: 9}},
 		{eventlog.StableRead{Source: other, CopyTick: 4}, eventlog.StableRead{Source: other,
 			CopyTick: 4}},
-		{eventlog.Returned{Reason: sim.DeliveryFailureFull},
-			eventlog.Returned{Reason: sim.DeliveryFailureFull}},
+		{eventlog.Returned{Reason: sim.DeliveryFailureStopping},
+			eventlog.Returned{Reason: sim.DeliveryFailureStopping}},
 		{
 			eventlog.Init{Creator: 2, CreatorTick: 5, DirectiveID: 1, Snapshot: []byte{9}},
 			eventlog.Init{Creator: 2, CreatorTick: 5, DirectiveID: 1, Snapshot: []byte{9}},
@@ -39,7 +39,7 @@ func TestTwoBodiesAreTheSameWhenTheyAreOfOneKindAndSayTheSame(t *testing.T) {
 		{eventlog.Hash{Value: 9}, eventlog.Hash{Value: 10}},
 		{eventlog.StableRead{Source: other, CopyTick: 4}, eventlog.StableRead{Source: other,
 			CopyTick: 5}},
-		{eventlog.Returned{Reason: sim.DeliveryFailureFull},
+		{eventlog.Returned{Reason: sim.DeliveryFailureStopping},
 			eventlog.Returned{Reason: sim.DeliveryFailureRetired}},
 		{
 			eventlog.Init{Creator: 2, CreatorTick: 5, DirectiveID: 1, Snapshot: []byte{9}},

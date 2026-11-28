@@ -9,7 +9,6 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/router"
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
 	"github.com/huykingsofm/project-b/platform/sim"
-	"github.com/huykingsofm/project-b/shared/channels"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/logging"
@@ -61,10 +60,10 @@ type peer struct {
 // newPeer makes the peer of the engine with the ID, which reads the other engines through the view.
 // Its channel is not known to the router until the engine joins it (joinMessageRouter).
 func newPeer(
-	me sim.StateID, messages router.MessageRouter, view *stable.View, queue int,
+	me sim.StateID, messages router.MessageRouter, view *stable.View, backlogWarnAt int,
 	acks *stable.AckBoard, directives router.EngineDirectives,
 ) peer {
-	in, outgoing := router.NewChannel(me, queue)
+	in, outgoing := router.NewChannel(me, backlogWarnAt)
 	return peer{
 		me: me, messageRouter: messages, in: in, view: view, ackBoard: acks, directives: directives,
 		outgoing: outgoing,
@@ -124,12 +123,14 @@ func (c *peer) configSnapshot() config.ReadOnlySnapshot {
 // is not sent again (which would run what it says to do a second time).
 func (c *peer) handleReturnedMessages(tick uint64, rpl eventlog.Log) {
 	cfg := c.configSnapshot()
-	for _, r := range channels.Drain(c.in.Back) {
+	returned := c.in.Back.TakeNow()
+	for _, r := range returned {
 		header := r.Message.Head()
 		rpl.Append(c.me, tick, eventlog.Returned{Header: header, Reason: r.Reason})
 		c.data.unsettledMessages.ForgetSent(header.Seq)
 		c.bounce.handle(cfg, r.Message, r.Reason)
 	}
+	c.in.Back.Recycle(returned)
 }
 
 // receivedMessages takes the messages that other engines sent since the last tick, in the order
@@ -137,7 +138,8 @@ func (c *peer) handleReturnedMessages(tick uint64, rpl eventlog.Log) {
 // event log.
 func (c *peer) receivedMessages(tick uint64, rpl eventlog.Log) []sim.Message {
 	var messages []sim.Message
-	for _, m := range channels.Drain(c.in.In) {
+	arrived := c.in.In.TakeNow()
+	for _, m := range arrived {
 		if c.seenBefore(m.Head()) {
 			continue
 		}
@@ -152,6 +154,7 @@ func (c *peer) receivedMessages(tick uint64, rpl eventlog.Log) []sim.Message {
 		}
 		messages = append(messages, m)
 	}
+	c.in.In.Recycle(arrived)
 	return messages
 }
 
@@ -284,7 +287,8 @@ func (c *peer) leaveRoutersForGood() {
 		seq  uint64
 	}
 	returned := map[messageKey]bool{}
-	for _, m := range channels.Drain(c.in.In) {
+	c.in.Close()
+	for _, m := range c.in.In.TakeNow() {
 		header := m.Head()
 		key := messageKey{header.From, header.Seq}
 		if header.Seq != 0 && returned[key] {

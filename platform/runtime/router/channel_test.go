@@ -9,31 +9,34 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim/onfail"
 )
 
-func TestWhatTheOutgoingChannelSendsTheIncomingChannelReadsAndAFullChannelRefuses(t *testing.T) {
-	in, out := router.NewChannel(1, 1)
+func TestWhatTheOutgoingChannelSendsTheIncomingChannelTakesAndNothingIsRefusedUntilEnd(
+	t *testing.T,
+) {
+	in, out := router.NewChannel(1, 0)
 	if out.StateID() != 1 {
 		t.Fatalf("id = %v", out.StateID())
 	}
 	m := sim.NewActionMessage[*testkit.ToyState](1, onfail.Drop{})
-	if !out.Send(m) {
-		t.Fatal("the first message was refused")
+	for range 10000 {
+		if !out.Send(m) {
+			t.Fatal("a message was refused")
+		}
 	}
-	if out.Send(m) {
-		t.Fatal("a full channel took a message")
-	}
-	if got := <-in.In; got != m {
-		t.Fatal("the incoming channel did not give what was sent")
+	if got := in.In.TakeNow(); len(got) != 10000 || got[0] != m {
+		t.Fatalf("the incoming channel gave %d messages, want 10000 of what was sent", len(got))
 	}
 
-	r := router.ReturnedMessage{Message: m, Reason: sim.DeliveryFailureFull}
+	r := router.ReturnedMessage{Message: m, Reason: sim.DeliveryFailureRetired}
 	if !out.SendBack(r) {
 		t.Fatal("the returned message was refused")
 	}
-	if out.SendBack(r) {
-		t.Fatal("a full back channel took a message")
+	if got := in.Back.TakeNow(); len(got) != 1 || got[0] != r {
+		t.Fatalf("the incoming channel gave %v, want what came back", got)
 	}
-	if got := <-in.Back; got != r {
-		t.Fatal("the incoming channel did not give what came back")
+
+	in.Close()
+	if out.Send(m) || out.SendBack(r) {
+		t.Fatal("an engine that has ended took a message")
 	}
 }
 

@@ -83,7 +83,7 @@ func TestATemporaryFileThatACrashLeftIsNotACheckpointAndIsWrittenOver(t *testing
 	}
 }
 
-func TestACheckpointThatFindsTheQueueFullIsDroppedAndTheOthersAreWritten(t *testing.T) {
+func TestEveryCheckpointThatWaitsIsWrittenWhateverHowManyWait(t *testing.T) {
 	dir := t.TempDir()
 	w := checkpoint.NewFileWriter(dir, 1)
 	started, release := make(chan struct{}), make(chan struct{})
@@ -93,15 +93,16 @@ func TestACheckpointThatFindsTheQueueFullIsDroppedAndTheOthersAreWritten(t *test
 		return []byte("1"), nil
 	})
 	<-started
-	w.Offer(engineA, 2, bytesOf([]byte("2"))) // waits in the queue
-	w.Offer(engineA, 3, bytesOf([]byte("3"))) // finds it full
+	for tick := uint64(2); tick <= 50; tick++ {
+		w.Offer(engineA, tick, bytesOf([]byte("n"))) // all wait in the queue
+	}
 	close(release)
 	w.Close()
-	if w.Written() != 2 || w.Dropped() != 1 {
-		t.Fatalf("written %d, dropped %d: want 2 and 1", w.Written(), w.Dropped())
+	if w.Written() != 50 || w.Dropped() != 0 {
+		t.Fatalf("written %d, dropped %d: want 50 and 0", w.Written(), w.Dropped())
 	}
-	if ticks, _ := checkpoint.Ticks(dir, engineA); !slices.Equal(ticks, []uint64{1, 2}) {
-		t.Fatalf("the ticks are %v, want 1 and 2", ticks)
+	if ticks, _ := checkpoint.Ticks(dir, engineA); len(ticks) != 50 {
+		t.Fatalf("%d checkpoint files, want 50", len(ticks))
 	}
 }
 

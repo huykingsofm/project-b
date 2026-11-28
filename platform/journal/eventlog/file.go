@@ -30,10 +30,10 @@ type SafeObserver interface {
 type FileLogOptions struct {
 	// Seed is the seed of the cluster, written in the meta of every segment: a replay needs it.
 	Seed uint64
-	// SegmentBytes, SyncEvery and Backlog are those of segmentlog.Options.
-	SegmentBytes int64
-	SyncEvery    time.Duration
-	Backlog      int
+	// SegmentBytes, SyncEvery and BacklogWarnAt are those of segmentlog.Options.
+	SegmentBytes  int64
+	SyncEvery     time.Duration
+	BacklogWarnAt int
 	// OnSafe is told what is safe for every engine each time it moves, and once more when the log
 	// is closed. It is called on the goroutine that works out what is safe, so it must not wait
 	// long. Nil: no one is told.
@@ -217,9 +217,10 @@ func (f *FileLog) log(engine sim.StateID) (*engineLog, error) {
 	}
 	logDir := filepath.Join(f.dir, engineDirName(engine))
 	w, err := segmentlog.Open(logDir, segmentlog.Options{
-		SegmentBytes: f.opts.SegmentBytes, SyncEvery: f.opts.SyncEvery, Backlog: f.opts.Backlog,
-		Meta:   segmentMeta(engine, f.opts.Seed),
-		OnSync: f.wake,
+		SegmentBytes: f.opts.SegmentBytes, SyncEvery: f.opts.SyncEvery,
+		BacklogWarnAt: f.opts.BacklogWarnAt,
+		Meta:          segmentMeta(engine, f.opts.Seed),
+		OnSync:        f.wake,
 	})
 	l := &engineLog{w: w, openErr: err}
 	// what is in the log already is on the disk, and the engine goes on after its last frame

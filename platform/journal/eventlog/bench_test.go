@@ -84,7 +84,7 @@ func benchFile(b *testing.B) *eventlog.FileLog {
 	return eventlog.NewFileLog(
 		b.TempDir(),
 		eventlog.FileLogOptions{Seed: 1, SegmentBytes: 64 << 20, SyncEvery: time.Second,
-			Backlog: 64},
+			BacklogWarnAt: 64},
 	)
 }
 

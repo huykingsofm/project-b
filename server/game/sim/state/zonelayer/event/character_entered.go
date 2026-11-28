@@ -1,13 +1,15 @@
 package event
 
 import (
+	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 )
 
-// CharacterEntered says a character got a body in the zonelayer.
+// CharacterEntered says a character got a body in the zonelayer, which is of the zone it names.
 type CharacterEntered struct {
 	EntityID    state.EntityID
 	CharacterID state.CharacterID
+	ZoneID      sim.StateID
 	Name        string
 	Pos         state.Vec
 	Radius      int32 // of the body

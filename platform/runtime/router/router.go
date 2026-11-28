@@ -65,6 +65,15 @@ func (rt *Router) MarkRetired(a sim.StateID) {
 	})
 }
 
+// Waiting is how many messages wait for the engine with the ID, and 0 when it is not reachable.
+func (rt *Router) Waiting(a sim.StateID) int {
+	ch, ok := rt.data.Load().chans[a]
+	if !ok {
+		return 0
+	}
+	return ch.Waiting()
+}
+
 // Stop makes every later delivery bounce as Stopping.
 func (rt *Router) Stop() { rt.stopping.Store(true) }
 
@@ -83,20 +92,14 @@ func (rt *Router) Deliver(l sim.Message) (sim.DeliveryFailure, bool) {
 		return sim.DeliveryFailureNotStarted, false
 	}
 	if !ch.Send(l) {
-		logging.Warn(
-			"message refused: the channel of its receiver is full",
-			"from",
-			l.Head().From,
-			"dest",
-			l.Dest(),
-		)
-		return sim.DeliveryFailureFull, false
+		// the engine retired while the router was finding its channel
+		return sim.DeliveryFailureRetired, false
 	}
 	return 0, true
 }
 
 // Return gives a message that its receiver could not take back to its sender. A sender that
-// is gone or full loses it, and it is logged.
+// is gone loses it, and it is logged.
 func (rt *Router) Return(l sim.Message, r sim.DeliveryFailure) {
 	from := l.Head().From
 	ch, ok := rt.data.Load().chans[from]
@@ -114,7 +117,7 @@ func (rt *Router) Return(l sim.Message, r sim.DeliveryFailure) {
 	}
 	if !ch.SendBack(ReturnedMessage{Message: l, Reason: r}) {
 		logging.Warn(
-			"returned sim lost: the back channel of its sender is full",
+			"returned sim lost: its sender is gone",
 			"from",
 			from,
 			"dest",

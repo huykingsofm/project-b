@@ -74,7 +74,7 @@ func startsOf(dir string) (map[sim.StateID]uint64, error) {
 const lineCacheFile = "recovery-line"
 
 var testFileLogOptions = eventlog.FileLogOptions{
-	Seed: 42, SegmentBytes: 1 << 20, SyncEvery: time.Hour, Backlog: 4,
+	Seed: 42, SegmentBytes: 1 << 20, SyncEvery: time.Hour, BacklogWarnAt: 4,
 }
 
 // ticks writes the ticks 1 to to of an engine, each with the record that at says (none for a tick

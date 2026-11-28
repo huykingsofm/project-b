@@ -22,28 +22,44 @@ func TestReturnLogsAWarningWhenTheSenderIsGone(t *testing.T) {
 	}
 }
 
-func TestAMessageThatFindsTheChannelOfItsReceiverFullIsRefusedAndLogged(t *testing.T) {
-	finish := testkit.RecordLogs(t)
-	_, out := router.NewChannel(5, 1)
+func TestAMessageForAnEngineThatEndedWhileTheRouterFoundItBouncesAsRetired(t *testing.T) {
+	in, out := router.NewChannel(5, 0)
 	rt := router.NewRouter()
 	rt.Register(out)
 	if reason, ok := rt.Deliver(testkit.ToyMessage(5, 1)); !ok {
 		t.Fatalf("the first message was refused: %v", reason)
 	}
-	if reason, ok := rt.Deliver(testkit.ToyMessage(5, 2)); ok || reason != sim.DeliveryFailureFull {
-		t.Fatalf("the second message: %v, %v, want it refused as full", reason, ok)
+	in.Close() // the engine retires, and the router has not been told yet
+	reason, ok := rt.Deliver(testkit.ToyMessage(5, 2))
+	if ok || reason != sim.DeliveryFailureRetired {
+		t.Fatalf("the second message: %v, %v, want it bounced as retired", reason, ok)
 	}
-	// an engine that is not there is another refusal, which is not logged here
-	reason, ok := rt.Deliver(testkit.ToyMessage(9, 3))
+	// an engine that is not there is another refusal
+	reason, ok = rt.Deliver(testkit.ToyMessage(9, 3))
 	if ok || reason != sim.DeliveryFailureNotStarted {
 		t.Fatalf("a message for an engine that is not there: %v, %v", reason, ok)
 	}
+}
+
+func TestManyMessagesThatWaitForAnEngineAreAllKeptAndLoggedOnceAsAWarning(t *testing.T) {
+	finish := testkit.RecordLogs(t)
+	in, out := router.NewChannel(5, 2)
+	rt := router.NewRouter()
+	rt.Register(out)
+	for seq := uint64(1); seq <= 6; seq++ {
+		if reason, ok := rt.Deliver(testkit.ToyMessage(5, seq)); !ok {
+			t.Fatalf("the message %d was refused: %v", seq, reason)
+		}
+	}
 	entries := finish()
 
-	if len(entries) != 1 || entries[0].Level != logging.LevelWarn {
-		t.Fatalf("entries %+v, want one warning, for the message refused as full", entries)
+	if got := len(in.In.TakeNow()); got != 6 {
+		t.Fatalf("%d messages wait, want 6", got)
 	}
-	if dest, _ := testkit.LogField(entries[0], "dest"); dest != sim.StateID(5) {
-		t.Fatalf("the warning says the message was for %v, want 5", dest)
+	if len(entries) != 1 || entries[0].Level != logging.LevelWarn {
+		t.Fatalf("entries %+v, want one warning", entries)
+	}
+	if engine, _ := testkit.LogField(entries[0], "engine"); engine != sim.StateID(5) {
+		t.Fatalf("the warning says the engine is %v, want 5", engine)
 	}
 }

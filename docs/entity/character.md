@@ -30,6 +30,7 @@ Its fields are private too:
 |---|---|
 | `CharacterID()` | the character |
 | `Name()` | name |
+| `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
 | `Speed()` | units moved in one tick |
 | `Radius()` | radius of the body, in units; not negative (`NewCharacter` returns an error otherwise) |
 | `Health()`, `MaxHealth()` | health and most health |
@@ -41,8 +42,8 @@ Its fields are private too:
 
 | Method | Effect | Events |
 |---|---|---|
-| `AddCharacterEntity(character, at)` | gives the character a new body at `at`; returns its ID | `CharacterEntered` |
-| `RemoveCharacterEntity(characterID)` | takes the character and its body out, whole | `CharacterLeft` |
+| `AddCharacterEntity(character, at)` | gives the character a new body at `at`; returns its ID | `CharacterEntered` (the entity, the character, the zone of the zonelayer, the name, the place) |
+| `RemoveCharacterEntity(characterID)` | takes the character and its body out, whole | `CharacterLeft` (the entity and the character, and where the body was) |
 | `CharacterEntityByCharacterID(characterID)` | the body of a character | |
 | `CharacterByID(characterID)` | the character, health taken from the body | |
 | `MoveEntity(tiles, id, dir, distance)` | moves any entity by `distance` units towards `dir`, as far as its body (its radius) can go without touching a tile that cannot be stood on (`TileMap.Reach`) | `EntityMoved` |

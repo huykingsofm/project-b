@@ -25,8 +25,6 @@ const (
 	DeliveryFailureNotStarted
 	// DeliveryFailureStopping: the engine, or the cluster, is stopping.
 	DeliveryFailureStopping
-	// DeliveryFailureFull: the inbox of the engine is full.
-	DeliveryFailureFull
 )
 
 // Bouncer is what an OnFail may ask of the engine that sent a message that could not be delivered.
@@ -96,8 +94,6 @@ func (r DeliveryFailure) String() string {
 		return "not started"
 	case DeliveryFailureStopping:
 		return "stopping"
-	case DeliveryFailureFull:
-		return "full"
 	}
 	return "unknown"
 }

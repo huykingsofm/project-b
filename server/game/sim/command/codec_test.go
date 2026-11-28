@@ -194,6 +194,7 @@ func TestANumberThatIsNotACommandOrTooLargeForACooldownKeyIsAnError(t *testing.T
 	w2.Uvarint(2) // ZoneCharacterEnterCommand
 	w2.Uvarint(1)
 	w2.String("x")
+	w2.Uvarint(0) // no player
 	w2.Varint(1)
 	w2.Varint(1)
 	w2.Varint(1)
@@ -210,6 +211,7 @@ func TestANumberThatIsNotACommandOrTooLargeForACooldownKeyIsAnError(t *testing.T
 	w3.Uvarint(2)
 	w3.Uvarint(1)
 	w3.String("x")
+	w3.Uvarint(0) // no player
 	w3.Varint(1)
 	w3.Varint(1)
 	w3.Varint(1)

@@ -23,7 +23,7 @@ func handedOver(
 	t.Helper()
 	result = recoverTheWorld(t, dir, everySeventhTick)
 	file := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
-		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, Backlog: 8,
+		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,
 	})
 	o := testkit.Options(t, 7)
 	o.EventLog = file
