@@ -4,12 +4,13 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
+	"github.com/huykingsofm/project-b/platform/runtime/engine/emittertest"
 	"github.com/huykingsofm/project-b/platform/runtime/testkit"
 	"github.com/huykingsofm/project-b/platform/sim"
 )
 
-func TestAnEngineThatRetiresTellsTheEmitterThatListens(t *testing.T) {
-	emitter := &testkit.CallRecordingEmitter{}
+func TestAnEngineThatRetiresTellsTheEmitterThatHasTheListenerMethod(t *testing.T) {
+	emitter := &emittertest.CallRecordingEmitter{}
 	env := testkit.NewToyEnv(t)
 	env.Emitter = emitter
 	e := engine.NewEngine(testkit.NewToyStateAtTick(0), 7, env)
@@ -27,7 +28,7 @@ func TestAnEngineThatRetiresTellsTheEmitterThatListens(t *testing.T) {
 	}
 }
 
-func TestAnEngineThatRetiresWithAnEmitterThatDoesNotListenRetiresAsBefore(t *testing.T) {
+func TestAnEngineThatRetiresWithAnEmitterThatHasNoListenerMethodRetiresAsBefore(t *testing.T) {
 	e := engine.NewEngine(testkit.NewToyStateAtTick(0), 7, testkit.NewToyEnv(t))
 	e.Retire()
 	if _, retired := e.IsRetired(); !retired {
