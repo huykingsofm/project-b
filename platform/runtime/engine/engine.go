@@ -325,9 +325,7 @@ func (e *Engine[S]) Step() error {
 		e.actionScheduler.At(t.At, t.Action)
 	}
 
-	if events := e.st.TakeEvents(); len(events) > 0 {
-		e.emitter.Emit(e.peer.me, e.tick, events)
-	}
+	e.emitter.Emit(e.peer.me, e.tick, e.st.TakeEvents())
 	published := e.st.Clone().(S)
 	e.stableStore.Publish(e.peer.me, published)
 	for _, a := range e.acknowledgementsToPublish {

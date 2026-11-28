@@ -28,9 +28,10 @@ type CooldownKey uint16
 // zonelayer they are on the body (the health on a damageable entity, entity.DamageableEntity), and
 // CharacterByID reads them from there.
 type Character struct {
-	// who it is, and how much health it has
+	// who it is, which person plays it (0: none), and how much health it has
 	characterID state.CharacterID
 	name        string
+	playerID    state.PlayerID
 	health      int32
 	maxHealth   int32
 
@@ -72,6 +73,7 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 	c := Character{
 		characterID: r.Uint[state.CharacterID](),
 		name:        r.String(),
+		playerID:    r.Uint[state.PlayerID](),
 		health:      r.Int[int32](),
 		maxHealth:   r.Int[int32](),
 		radius:      r.Int[int32](),
@@ -103,6 +105,7 @@ func (c Character) Clone() Character {
 func (c Character) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(c.characterID))
 	w.String(c.name)
+	w.Uvarint(uint64(c.playerID))
 	w.Varint(int64(c.health))
 	w.Varint(int64(c.maxHealth))
 	w.Varint(int64(c.radius))
@@ -119,6 +122,9 @@ func (c Character) CharacterID() state.CharacterID { return c.characterID }
 
 // Name is the name of the character.
 func (c Character) Name() string { return c.name }
+
+// PlayerID is the person who plays the character, and 0 when none does.
+func (c Character) PlayerID() state.PlayerID { return c.playerID }
 
 // Health is the health of the character; once it is in a zonelayer it is on the body.
 func (c Character) Health() int32 { return c.health }
@@ -145,6 +151,9 @@ func (c Character) CooldownKeys() []CooldownKey { return c.cooldowns.Keys() }
 func (c *Character) SetCooldown(key CooldownKey, until uint64) {
 	c.cooldowns.Set(key, until)
 }
+
+// SetPlayerID sets the person who plays the character.
+func (c *Character) SetPlayerID(playerID state.PlayerID) { c.playerID = playerID }
 
 // SetHealth sets the health of the character, before it enters a zonelayer.
 func (c *Character) SetHealth(health int32) { c.health = health }

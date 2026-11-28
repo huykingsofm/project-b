@@ -52,7 +52,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 2. Build the plan: what was scheduled for this tick (what the engine set for itself in the last tick included), the messages of other engines, the commands.
 3. Run the plan, one action after another, on the state, in place.
 4. Tell the actions that were cancelled; put what the actions set for the engine in the scheduler.
-5. Hand the events to the emitter.
+5. Hand the events to the emitter, at every tick: the list is empty when the tick has none.
 6. Publish a `Clone` of the state (other engines read the latest copy).
 7. Send the messages the actions put in the outbox; a message that cannot be delivered is decided by its own `OnFail`; send again the unsettled messages that went and were not acked ([unsettled messages](unsettled_messages.md));
 8. Write the hash when it is due, and close the tick for the event log; say to the senders what is safe.
@@ -135,7 +135,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 | `shared/registry` | the latest published copy under a key |
 | `shared/codec` | a register of kinds told apart by a number, each with the function that reads it, and `Version`, the version of the data that a `Decode` reads; it refuses a number or a Go type that two kinds share |
 | `shared/bimap` | two-way map (the zonelayer state links characters and bodies with it) |
-| `shared/channels` | `Drain` |
+| `shared/channels` | `Drain`; `Unbounded`, a queue with no limit that a goroutine fills and another takes by batches |
 | `shared/logging` | key=value log lines; a call only fills a channel ([logging](logging.md)) |
 | `shared/bitset` | K bits, the walls of a `TileMap` ([bitset](shared.md#bitset)) |
 | `shared/atomicfile`, `shared/rand` | a file written whole or not at all; the random numbers of an owner with their place in bytes ([shared](shared.md)) |

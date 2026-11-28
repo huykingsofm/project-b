@@ -317,3 +317,26 @@ func TestTheBodyOfACharacterThatLeavesGetsANewIDWhenItComesBack(t *testing.T) {
 		t.Fatalf("the body that came back got the ID of the one that left, %d", body)
 	}
 }
+
+func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *testing.T) {
+	st := newState() // the zone 1
+	character, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entityID := st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
+	if _, ok := st.RemoveCharacterEntity(7); !ok {
+		t.Fatal("the character could not be removed")
+	}
+	events := st.TakeEvents()
+	if len(events) != 2 {
+		t.Fatalf("%d events, want 2", len(events))
+	}
+	entered, left := events[0].(event.CharacterEntered), events[1].(event.CharacterLeft)
+	if entered.CharacterID != 7 || entered.ZoneID != 1 || entered.EntityID != entityID {
+		t.Fatalf("entered = %+v, want character 7, zone 1, entity %d", entered, entityID)
+	}
+	if left.CharacterID != 7 || left.EntityID != entityID {
+		t.Fatalf("left = %+v, want character 7 with the entity %d", left, entityID)
+	}
+}

@@ -61,7 +61,7 @@ The abilities of the game (the shield is the only one built, as a sample) are no
 
 **One frame for one tick of one engine.** A viewer may listen to several engines (its zonelayer, its zone, the world), and they tick at their own pace, so there is no clock for the whole connection. A frame `EventBatch` holds the engine, its kind (world, zone or zonelayer), the tick, the generation of the connection for that engine, and the events of that tick that the connection may see, each as bytes with its number in the tick of the engine (the same for every viewer, so the client puts events of different channels in order and drops one that came twice). A frame with no event is the beat: the server sends one at every tick, to every connection that listens to the engine, so the client always knows where the engine is. The frame is made of blocks that are built once for a channel and shared ([decisions.md](decisions.md#how-events-reach-clients)): a protobuf message that is the bytes of another message put one after the other has the repeated fields joined, so the gateway writes a small header for the connection and then the shared blocks, with no encoding again.
 
-Besides the events of the game, the transport has three frames of its own: `Subscribed` (the connection started to listen to an engine, with its generation), `StateRequest` (the client) and `StateResponse` (the server).
+Besides the events of the game, the transport has frames of its own: `Subscribed` (the connection started to listen to an engine, with its generation), `Unsubscribed` (it stopped), `StateRequest` (the client) and `StateResponse` (the server).
 
 | Event | Fields | Comes from |
 |---|---|---|
@@ -86,9 +86,9 @@ The server does not stop the stream to make a snapshot. The client keeps the fra
 1. On `Subscribed(engine, generation)`: a record with no state and an empty list of kept frames.
 2. A frame of the engine while there is no state: keep it, and check that its tick is one above the one before (a jump is a lost frame: the client closes and enters again).
 3. Ask once `StateRequest(engine, generation, min_tick)`, with `min_tick` the tick of the first kept frame, minus one. The server may take some time to answer: it waits for the stable tick of the engine, and answers a few requests in each period.
-4. On `StateResponse(engine, generation, tick T, view)`: build the state; drop the kept frames with a tick up to `T`; apply the others in the order of tick and number; then apply each live frame as it comes. The engine is synced when the client has caught up with the live frames. Until then the client may show a loading state for it, or nothing.
+4. On `StateResponse(engine, generation, tick T, view)`: build the state; drop the kept frames with a tick up to `T`; apply the others in the order of tick and number; then apply each live frame as it comes, and drop a live frame with a tick up to `T` (the state may come before the frames of the ticks it holds). The engine is synced when the client has caught up with the live frames. Until then the client may show a loading state for it, or nothing.
 5. On a new `Subscribed` of an engine with a higher generation (a channel with content was added): what the client has of the engine stays as it was at the tick before the change; the frames of the new generation are kept, and it asks again; the new state replaces the old one and the kept frames above its tick are applied.
-6. A session that goes to another zonelayer gets `Subscribed` for the new engine, and syncs with it as any other; its frames of the old engine stop and the client drops its state.
+6. A session that goes to another zonelayer gets `Subscribed` for the new engine, and syncs with it as any other; for the old engine it gets `Unsubscribed`, and the client drops its state and its kept frames.
 
 The server side, and why no event is lost, is in [decisions.md](decisions.md#how-events-reach-clients): the frames the connection did not get are those before its first frame; a state at the tick of the first frame minus one or later holds them; and every frame from the first one up is kept by the client.
 
@@ -96,7 +96,7 @@ The server side, and why no event is lost, is in [decisions.md](decisions.md#how
 
 ## The map
 
-`TileMap` never changes. The state of a zonelayer carries its size in tiles and its walls as one bit for each tile (200 by 200 tiles is 5 KB, 1,000 by 1,000 is 125 KB); the client keeps it for the zone. Where the map is a file the client fetches (phase 3), the state carries the name and the hash of the map instead; the choice is below.
+`TileMap` never changes. The state of a zone (the map belongs to the zone, not to its zonelayers) carries its size in tiles and its walls as one bit for each tile (200 by 200 tiles is 5 KB, 1,000 by 1,000 is 125 KB); the client keeps it for the zone. Where the map is a file the client fetches (phase 3), the state carries the name and the hash of the map instead; the choice is below.
 
 ## Time and the move of the client
 
@@ -133,9 +133,10 @@ message ServerFrame {
     Welcome welcome = 1;
     Pong pong = 2;
     Subscribed subscribed = 3;
-    EventBatch batch = 4;
-    StateResponse state = 5;
-    Refusal refusal = 6;
+    Unsubscribed unsubscribed = 4;
+    EventBatch batch = 5;
+    StateResponse state = 6;
+    Refusal refusal = 7;
   }
 }
 
@@ -174,6 +175,9 @@ message Subscribed {
   Scope scope = 2;
   uint64 generation = 3;
 }
+
+// The connection does not listen to an engine any more: the client drops what it has of it.
+message Unsubscribed { uint64 engine_id = 1; }
 
 // One tick of one engine. It has no event on a beat. The events are the blocks of the channels
 // that the connection listens to, one after the other: they are built once and shared.
@@ -284,13 +288,15 @@ message ZoneLayerView {
   uint64 zonelayer_id = 2;
   uint64 self_character_id = 3;  // 0 when the connection holds no character
   uint64 self_entity_id = 4;
-  uint32 width_tiles = 5;
-  uint32 height_tiles = 6;
-  bytes walls = 7;               // one bit for each tile, row by row
-  repeated Entity entities = 8;
+  repeated Entity entities = 5;
 }
 
-message ZoneView { repeated ExitAdded exits = 1; }
+message ZoneView {
+  uint32 width_tiles = 1;
+  uint32 height_tiles = 2;
+  bytes walls = 3;               // one bit for each tile, row by row
+  repeated ExitAdded exits = 4;
+}
 message WorldView { repeated ItemsReceived items = 1; }
 
 message EntityAppeared { Entity entity = 1; }

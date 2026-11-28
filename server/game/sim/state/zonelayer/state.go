@@ -151,7 +151,8 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	s.bodies.Link(c.characterID, e.ID())
 	s.events.Add(
 		event.CharacterEntered{
-			EntityID: e.ID(), CharacterID: c.characterID, Name: c.name, Pos: at, Radius: e.Radius(),
+			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
+			Pos: at, Radius: e.Radius(),
 		},
 	)
 	return e.ID()
@@ -170,7 +171,10 @@ func (s *State) RemoveCharacterEntity(characterID state.CharacterID) (Character,
 	s.characters.Delete(characterID)
 	s.bodies.UnlinkByV1(characterID)
 	s.events.Add(
-		event.CharacterLeft{EntityID: entityID, At: body.Position(), Radius: body.Radius()},
+		event.CharacterLeft{
+			EntityID: entityID, CharacterID: characterID,
+			At: body.Position(), Radius: body.Radius(),
+		},
 	)
 	return c, true
 }
@@ -361,6 +365,7 @@ func (s *State) Hash() uint64 {
 	for _, c := range s.characters.All() {
 		h.U64(uint64(c.characterID))
 		h.String(c.name)
+		h.U64(uint64(c.playerID))
 		h.U64(uint64(uint32(c.speed)))
 		for key, until := range c.cooldowns.All() {
 			h.U64(uint64(key))

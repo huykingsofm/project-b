@@ -1,0 +1,155 @@
+// Package deliverytest is a toy game for the tests of the delivery: events that name their
+// channels and change what claims listen to, and a state that is a number.
+package deliverytest
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/huykingsofm/project-b/platform/runtime/delivery"
+	"github.com/huykingsofm/project-b/platform/runtime/stable"
+	"github.com/huykingsofm/project-b/platform/runtime/testkit"
+	"github.com/huykingsofm/project-b/platform/sim"
+)
+
+// Event is an event of the toy game: the keys of the channels of its engine that it belongs to, and
+// the changes of what claims listen to that it makes when the game takes it in.
+type Event struct {
+	Text   string
+	To     []delivery.ChannelKey
+	Listen []Listening
+}
+
+// Listening says what a claim listens to from now on.
+type Listening struct {
+	Claim     delivery.ClaimKey
+	Interests []delivery.Interest
+}
+
+// Game is every port of the delivery for the toy game. A claim listens to what was set for it, and
+// nothing else.
+type Game struct {
+	mu        sync.Mutex
+	interests map[delivery.ClaimKey][]delivery.Interest
+	encodes   atomic.Int64
+}
+
+// NewGame makes a game in which no claim listens to anything.
+func NewGame() *Game { return &Game{interests: map[delivery.ClaimKey][]delivery.Interest{}} }
+
+// SetInterests sets what the claim listens to.
+func (g *Game) SetInterests(claim delivery.ClaimKey, interests ...delivery.Interest) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.interests[claim] = interests
+}
+
+// EncodeCalls is how many events were encoded.
+func (g *Game) EncodeCalls() int64 { return g.encodes.Load() }
+
+// ApplyEvent sets what the event says, and returns the claims it changed.
+func (g *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
+	toy, ok := event.(Event)
+	if !ok {
+		return nil
+	}
+	var changed []delivery.ClaimKey
+	for _, listening := range toy.Listen {
+		g.SetInterests(listening.Claim, listening.Interests...)
+		changed = append(changed, listening.Claim)
+	}
+	return changed
+}
+
+// Interest is the union of what the claims listen to, in the order they are given.
+func (g *Game) Interest(claims []delivery.ClaimKey) []delivery.Interest {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	var all []delivery.Interest
+	seen := map[delivery.Channel]bool{}
+	for _, claim := range claims {
+		for _, interest := range g.interests[claim] {
+			if !seen[interest.Channel] {
+				seen[interest.Channel] = true
+				all = append(all, interest)
+			}
+		}
+	}
+	return all
+}
+
+// Resolve is the channels that the event names.
+func (g *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
+	toy, ok := event.(Event)
+	if !ok {
+		return nil
+	}
+	return toy.To
+}
+
+// EncodeEvent is the text of the event.
+func (g *Game) EncodeEvent(_ sim.StateID, event sim.Event) []byte {
+	g.encodes.Add(1)
+	toy, _ := event.(Event)
+	return []byte(toy.Text)
+}
+
+// ViewerOf is the claims, as text.
+func (g *Game) ViewerOf(claims []delivery.ClaimKey) string { return fmt.Sprint(claims) }
+
+// BuildState is the number that the published toy state holds, as text.
+func (g *Game) BuildState(_ sim.StateID, published sim.State, _ string) ([]byte, error) {
+	toy, ok := published.(*testkit.ToyState)
+	if !ok {
+		return nil, fmt.Errorf("deliverytest: the copy is a %T, not a toy state", published)
+	}
+	return fmt.Appendf(nil, "%d", toy.Total), nil
+}
+
+var (
+	_ delivery.TagTracker          = (*Game)(nil)
+	_ delivery.InterestMaker       = (*Game)(nil)
+	_ delivery.EventRouter         = (*Game)(nil)
+	_ delivery.EventEncoder        = (*Game)(nil)
+	_ delivery.ViewBuilder[string] = (*Game)(nil)
+)
+
+// PublishToy publishes a toy state of the engine at the tick, with the number as its total.
+func PublishToy(store *stable.StateStore, engine sim.StateID, tick uint64, total int64) {
+	state := testkit.NewToyStateAtTick(tick)
+	state.Total = total
+	store.Publish(engine, state)
+}
+
+// RunHub makes a hub of the game on the store, runs it until the test ends, and returns it.
+func RunHub(
+	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.Config[string]),
+) *delivery.Hub[string] {
+	t.Helper()
+	config := delivery.Config[string]{
+		Tags: game, Interests: game, Routes: game, Events: game, Views: game, Copies: store,
+		StateEvery: 2 * time.Millisecond,
+	}
+	if adjust != nil {
+		adjust(&config)
+	}
+	hub, err := delivery.NewHub(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		hub.Run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+	return hub
+}

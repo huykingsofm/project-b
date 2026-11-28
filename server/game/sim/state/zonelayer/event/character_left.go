@@ -4,11 +4,14 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 )
 
-// CharacterLeft says the body of a character is gone from the zonelayer.
+// CharacterLeft says the body of a character is gone from the zonelayer. It names the entity, which
+// a client needs to take the body off its screen, and the character, which whoever follows where
+// the characters are needs.
 type CharacterLeft struct {
-	EntityID state.EntityID
-	At       state.Vec // where the body was
-	Radius   int32     // of the body
+	EntityID    state.EntityID
+	CharacterID state.CharacterID
+	At          state.Vec // where the body was
+	Radius      int32     // of the body
 }
 
 func (CharacterLeft) ID() ID { return CharacterLeftID }
