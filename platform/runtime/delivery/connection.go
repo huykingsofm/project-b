@@ -11,6 +11,9 @@ import (
 // given: its queue was full.
 var ErrQueueFull = errors.New("delivery: the queue of the connection is full")
 
+// ErrHubStopped is the reason of a connection that is closed because the hub stopped.
+var ErrHubStopped = errors.New("delivery: the hub has stopped")
+
 // ErrConnectionClosed is the reason of a connection that was closed on request.
 var ErrConnectionClosed = errors.New("delivery: the connection is closed")
 

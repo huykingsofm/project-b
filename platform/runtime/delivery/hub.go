@@ -92,7 +92,8 @@ func NewHub[V any](config Config[V]) (*Hub[V], error) {
 }
 
 // Run handles the events, the claims and the requests until the context ends, and answers the
-// requests for a state on a goroutine of its own. What is still in the queue when it ends is lost.
+// requests for a state on a goroutine of its own. When the context ends it handles what was sent
+// before, and then closes every connection with ErrHubStopped and frees its claims.
 func (h *Hub[V]) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	wg.Go(func() { h.states.run(ctx) })
@@ -101,12 +102,13 @@ func (h *Hub[V]) Run(ctx context.Context) {
 		if !ok {
 			break
 		}
-		for _, step := range batch {
-			step()
-			h.closeOverflowed()
-		}
+		h.handle(batch)
 	}
 	h.inbox.Close()
+	h.handle(h.inbox.TakeNow())
+	for _, id := range sortedConnectionIDs(h.connections) {
+		h.closeConnection(h.connections[id], ErrHubStopped)
+	}
 	wg.Wait()
 }
 
@@ -116,13 +118,23 @@ func (h *Hub[V]) Emit(from sim.StateID, tick uint64, events []sim.Event) {
 	h.inbox.Send(func() { h.fanOut(from, tick, events) })
 }
 
-// Open makes a connection, which listens to what the game says an empty one listens to.
+// EngineRetired tells the hub that an engine ended and will emit no more (an engine tells the
+// emitter that has this method when it retires): the connections that listened to it are told
+// Unsubscribed, and the game forgets what it kept about it.
+func (h *Hub[V]) EngineRetired(engine sim.StateID) {
+	h.inbox.Send(func() { h.dropEngine(engine) })
+}
+
+// Open makes a connection, which listens to what the game says an empty one listens to. A
+// connection made after the hub stopped is closed with ErrHubStopped.
 func (h *Hub[V]) Open() *Connection {
 	c := newConnection(ConnectionID(h.nextID.Add(1)), h.config.QueueSize)
-	h.inbox.Send(func() {
+	if !h.inbox.Send(func() {
 		h.connections[c.id] = c
 		h.refresh(c)
-	})
+	}) {
+		c.close(ErrHubStopped)
+	}
 	return c
 }
 
@@ -136,12 +148,15 @@ func (h *Hub[V]) Close(c *Connection) {
 
 // Attach gives the claims to the connection, and from the next event of the stream on it listens
 // to what the game says those claims listen to. It returns an error that wraps ErrClaimHeld or
-// ErrClaimKindHeld and changes nothing when it cannot.
+// ErrClaimKindHeld and changes nothing when it cannot, and ErrHubStopped when the hub has stopped.
 func (h *Hub[V]) Attach(c *Connection, claims []ClaimKey) error {
 	if err := h.claims.Attach(c.id, claims); err != nil {
 		return err
 	}
-	h.inbox.Send(func() { h.refresh(c) })
+	if !h.inbox.Send(func() { h.refresh(c) }) {
+		h.claims.Release(c.id)
+		return ErrHubStopped
+	}
 	return nil
 }
 
@@ -157,6 +172,14 @@ func (h *Hub[V]) RequestState(c *Connection, engine sim.StateID, generation, min
 
 // Backlog is how many events, claims and requests wait to be handled.
 func (h *Hub[V]) Backlog() int { return h.inbox.Backlog() }
+
+// handle runs the steps in order, and closes the connections that did not read after each.
+func (h *Hub[V]) handle(steps []func()) {
+	for _, step := range steps {
+		step()
+		h.closeOverflowed()
+	}
+}
 
 func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 	h.lastTick[from] = tick
@@ -217,7 +240,22 @@ func (h *Hub[V]) followTags(from sim.StateID, events []sim.Event) {
 			}
 		}
 	}
-	for _, claim := range changed {
+	h.refreshClaimHolders(changed)
+}
+
+// dropEngine ends the listening of every connection to an engine that retired, and lets the game
+// forget it.
+func (h *Hub[V]) dropEngine(engine sim.StateID) {
+	for _, c := range slices.Clone(h.listeners.ofEngine[engine]) {
+		h.stopEngine(c, engine)
+	}
+	delete(h.lastTick, engine)
+	h.refreshClaimHolders(h.config.Tags.EngineRetired(engine))
+}
+
+// refreshClaimHolders makes the connections that hold the claims listen to what they should.
+func (h *Hub[V]) refreshClaimHolders(claims []ClaimKey) {
+	for _, claim := range claims {
 		if id, ok := h.claims.Holder(claim); ok {
 			if c := h.connections[id]; c != nil {
 				h.refresh(c)
@@ -346,6 +384,15 @@ func (h *Hub[V]) closeConnection(c *Connection, reason error) {
 		h.dropLink(c, engine)
 	}
 	h.claims.Release(c.id)
+}
+
+func sortedConnectionIDs(connections map[ConnectionID]*Connection) []ConnectionID {
+	ids := make([]ConnectionID, 0, len(connections))
+	for id := range connections {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 func sortedEngines[T any](byEngine map[sim.StateID]T) []sim.StateID {

@@ -7,22 +7,23 @@
 | Call | What it does |
 |---|---|
 | `delivery.NewHub(config)` | makes a `Hub`; an error when a port of the game or the copies are missing |
-| `hub.Run(ctx)` | handles the events, claims and requests in order until the context ends, and starts the goroutine that answers the requests for a state |
+| `hub.Run(ctx)` | handles the events, claims and requests in order until the context ends, and starts the goroutine that answers the requests for a state; when the context ends it handles what was sent before, then closes every connection with `ErrHubStopped` and frees its claims |
 | `hub.Emit(from, tick, events)` | what an engine gives its events to: the `engine.Emitter` of the cluster; called at every tick, with no events as well; never waits |
-| `hub.Open()` | makes a `Connection` |
+| `hub.EngineRetired(engine)` | tells the hub that an engine ended: every connection that listened to it is told `Unsubscribed`, and the game forgets it (`TagTracker.EngineRetired`); an engine tells the emitter that has this method when it retires (`engine.EngineRetirementListener`), and the hub is that emitter |
+| `hub.Open()` | makes a `Connection`; one made after the hub stopped is closed with `ErrHubStopped` |
 | `hub.Close(c)` | closes it at once (`ErrConnectionClosed`), frees its claims at once, and stops listening for it |
-| `hub.Attach(c, claims)` | gives the claims to the connection, all or none; an error that wraps `ErrClaimHeld` or `ErrClaimKindHeld`; from the next event of the stream the connection listens to what the game says its claims listen to |
+| `hub.Attach(c, claims)` | gives the claims to the connection, all or none; an error that wraps `ErrClaimHeld` or `ErrClaimKindHeld`; from the next event of the stream the connection listens to what the game says its claims listen to; `ErrHubStopped` once the hub stopped |
 | `hub.Holder(claim)` | the connection that holds the claim |
 | `hub.RequestState(c, engine, generation, minTick)` | asks for a state; the answer is a `StateReady` or a `StateRefused` in the queue of the connection |
 | `hub.Backlog()` | what waits to be handled |
-| `c.Out()`, `c.Done()`, `c.Err()` | what the Hub gave the connection, in order; closed when it is closed; why it was closed (`ErrQueueFull`, `ErrConnectionClosed`) |
+| `c.Out()`, `c.Done()`, `c.Err()` | what the Hub gave the connection, in order; closed when it is closed; why it was closed (`ErrQueueFull`, `ErrConnectionClosed`, `ErrHubStopped`) |
 | `block.Wire(encode)` | the block as the bytes of the wire, made by `encode` once and kept for every connection |
 
 ## What the game gives (`Config`)
 
 | Port | Method | Called |
 |---|---|---|
-| `TagTracker` | `ApplyEvent(from, event) []ClaimKey` | for every event of every engine, in order, on the goroutine of the Hub; returns the claims whose tags changed |
+| `TagTracker` | `ApplyEvent(from, event) []ClaimKey`; `EngineRetired(engine) []ClaimKey` | `ApplyEvent` for every event of every engine, in order, on the goroutine of the Hub; `EngineRetired` when an engine ended; both return the claims whose tags changed |
 | `InterestMaker` | `Interest(claims) []Channel` | when a connection opens, when it is given claims, and when a claim it holds changed; the channels it should listen to |
 | `EventRouter` | `Resolve(from, event) []ChannelKey` | for every event; the channels of the engine it belongs to |
 | `EventEncoder` | `EncodeEvent(from, event) []byte` | once for an event, and only when a connection listens to one of its channels |
