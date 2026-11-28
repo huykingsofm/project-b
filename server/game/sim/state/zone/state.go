@@ -79,6 +79,22 @@ func (s *State) ExitEntityByID(entityID state.EntityID) (entity.ExitEntity, bool
 	return exit, ok
 }
 
+// View returns what a viewer may see of the zone: its map and its exits, which every viewer sees.
+func (s *State) View(_ state.Tags) ZoneView {
+	view := ZoneView{
+		WidthTiles: s.tiles.Width(), HeightTiles: s.tiles.Height(), Walls: s.tiles.WallBits(),
+	}
+	for _, e := range s.entities.All() {
+		if exit, ok := e.(entity.ExitEntity); ok {
+			view.Exits = append(view.Exits, ExitView{
+				ID: exit.ID(), Area: exit.Area(), ToZoneID: exit.ToZoneID(),
+				Arrival: exit.Arrival(),
+			})
+		}
+	}
+	return view
+}
+
 // TileMap returns the map of the zone.
 func (s *State) TileMap() tilemap.ReadOnlyTileMap { return s.tiles }
 

@@ -22,6 +22,8 @@
 
 | Method | Result |
 |---|---|
+| `Width()`, `Height()` | the size of the map, in tiles |
+| `WallBits()` | the walls as one bit for each tile, row by row, the first tile in the lowest bit of the first byte; a copy |
 | `SpawnPosition()` | the middle of the spawn tile |
 | `Free(point)` | the point is in the map and not on a wall |
 | `FreeForBody(position, radius)` | every tile the body (a square reaching `radius` from `position` on every side) touches is in the map and not a wall; a radius of 0 is a point; a negative radius fits nowhere |

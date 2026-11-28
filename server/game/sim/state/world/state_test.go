@@ -152,3 +152,18 @@ func TestOnlyAZoneLayerOfTheWorldCanBeRemoved(t *testing.T) {
 		}
 	}
 }
+
+func TestAViewHoldsTheItemsOfTheViewersCharacterAndNothingOfAnother(t *testing.T) {
+	st := world.NewState()
+	st.AddItemToCharacter(7, 4, 3, 10, 99)
+	st.AddItemToCharacter(8, 5, 6, 10, 99)
+
+	view := st.View(state.NewTags(state.Tag{Kind: state.CharacterTag, ID: 7}))
+
+	if len(view.Items) != 1 || view.Items[0].ItemID != 4 || view.Items[0].Count != 3 {
+		t.Fatalf("the items are %+v, want 3 of the item 4 and none of the character 8", view.Items)
+	}
+	if got := st.View(state.Tags{}); len(got.Items) != 0 {
+		t.Fatalf("a viewer with no character was given items: %+v", got.Items)
+	}
+}

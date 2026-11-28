@@ -340,3 +340,65 @@ func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *test
 		t.Fatalf("left = %+v, want character 7 with the entity %d", left, entityID)
 	}
 }
+
+func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
+	st := newState() // the zone 1
+	binh, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	an, err := zonelayer.NewCharacter(8, "An", 90, 250, 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	binhBody := st.AddCharacterEntity(binh, state.Vec{X: 3500, Y: 3500})
+	anBody := st.AddCharacterEntity(an, state.Vec{X: 5500, Y: 3500})
+	sword := st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
+
+	view := st.View(state.NewTags(state.Tag{Kind: state.CharacterTag, ID: 7}))
+
+	if view.ZoneID != 1 || view.SelfCharacterID != 7 || view.SelfEntityID != binhBody {
+		t.Fatalf("the view is of the zone %d, with the self %d and %d; want 1, 7 and %d",
+			view.ZoneID, view.SelfCharacterID, view.SelfEntityID, binhBody)
+	}
+	byID := map[state.EntityID]zonelayer.EntityView{}
+	for _, e := range view.Entities {
+		byID[e.ID] = e
+	}
+	if len(byID) != 3 {
+		t.Fatalf("the view holds %d entities, want 3", len(byID))
+	}
+	other := byID[anBody]
+	if other.CharacterID != 8 || other.Name != "An" || other.Health != 90 || other.MaxHealth != 90 {
+		t.Fatalf("the body of the other character is %+v", other)
+	}
+	if e := byID[sword]; e.ItemID != 4 || e.Count != 2 || e.Pos != (state.Vec{X: 7500, Y: 3500}) {
+		t.Fatalf("the item is %+v", e)
+	}
+}
+
+func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
+	st := newState()
+	character, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
+	for _, tags := range []state.Tags{
+		{}, state.NewTags(state.Tag{Kind: state.CharacterTag, ID: 99}),
+	} {
+		if view := st.View(tags); view.SelfCharacterID != 0 || view.SelfEntityID != 0 {
+			t.Fatalf("a viewer that is not here has a self: %+v", view)
+		}
+	}
+}
+
+func TestAViewSharesNothingWithTheState(t *testing.T) {
+	st := newState()
+	st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
+	view := st.View(state.Tags{})
+	view.Entities[0].Count = 99
+	if again := st.View(state.Tags{}); again.Entities[0].Count != 2 {
+		t.Fatal("changing a view changed the state")
+	}
+}
