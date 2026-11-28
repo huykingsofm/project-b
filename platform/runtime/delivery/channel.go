@@ -14,11 +14,3 @@ type Channel struct {
 	Engine sim.StateID
 	Key    ChannelKey
 }
-
-// Interest says that a connection should listen to a channel, and whether what the channel
-// carries is part of the state of its engine: a channel that is, makes a client that listens to it
-// ask for a new state.
-type Interest struct {
-	Channel      Channel
-	CarriesState bool
-}

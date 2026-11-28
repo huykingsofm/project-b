@@ -14,7 +14,7 @@ type TagTracker interface {
 // of the Hub.
 type InterestMaker interface {
 	// Interest returns the channels that a connection that holds the claims should listen to.
-	Interest(claims []ClaimKey) []Interest
+	Interest(claims []ClaimKey) []Channel
 }
 
 // EventRouter is how the game says where an event goes. It is called on the goroutine of the Hub.

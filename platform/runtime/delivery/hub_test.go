@@ -19,10 +19,6 @@ var (
 	privateChannel = delivery.Channel{Engine: toyEngine, Key: privateKey}
 )
 
-func stateInterest(channel delivery.Channel) delivery.Interest {
-	return delivery.Interest{Channel: channel, CarriesState: true}
-}
-
 // connect opens a connection, gives it the claim, and waits for the engine to be told to it.
 func connect(
 	t *testing.T, hub *delivery.Hub[string], claim delivery.ClaimKey,
@@ -73,8 +69,8 @@ func toyEvent(text string, keys ...delivery.ChannelKey) sim.Event {
 
 func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatListens(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
-	game.SetInterests(characterSix, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
+	game.SetInterests(characterSix, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	a, b := connect(t, hub, playerOne), connect(t, hub, characterSix)
 
@@ -94,7 +90,7 @@ func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatListens(t *tes
 
 func TestAnEngineWithNoEventsStillGivesEveryListenerABeatAtEveryTick(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, playerOne)
 
@@ -112,8 +108,8 @@ func TestAnEngineWithNoEventsStillGivesEveryListenerABeatAtEveryTick(t *testing.
 
 func TestAnEventOfAPrivateChannelIsGivenOnlyToTheConnectionThatListensToIt(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel), stateInterest(privateChannel))
-	game.SetInterests(characterSix, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel, privateChannel)
+	game.SetInterests(characterSix, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	owner, other := connect(t, hub, playerOne), connect(t, hub, characterSix)
 
@@ -130,7 +126,7 @@ func TestAnEventOfAPrivateChannelIsGivenOnlyToTheConnectionThatListensToIt(t *te
 
 func TestAnEventThatNoConnectionListensToIsNotEncoded(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, playerOne)
 
@@ -144,15 +140,15 @@ func TestAnEventThatNoConnectionListensToIsNotEncoded(t *testing.T) {
 
 func TestWhatAConnectionListensToChangesAtAnExactPlaceOfTheStream(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, playerOne)
 
 	hub.Emit(toyEngine, 1, []sim.Event{
 		toyEvent("before", privateKey),
 		deliverytest.Event{Listen: []deliverytest.Listening{{
-			Claim: playerOne, Interests: []delivery.Interest{
-				stateInterest(publicChannel), stateInterest(privateChannel),
+			Claim: playerOne, Interests: []delivery.Channel{
+				publicChannel, privateChannel,
 			},
 		}}},
 	})
@@ -172,29 +168,25 @@ func TestWhatAConnectionListensToChangesAtAnExactPlaceOfTheStream(t *testing.T) 
 	}
 }
 
-func TestAChannelThatIsNotPartOfTheStateMakesNoNewGeneration(t *testing.T) {
+func TestAChannelThatStopsMakesANewGenerationLikeOneThatStarts(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel, privateChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, playerOne)
 
 	hub.Emit(toyEngine, 1, []sim.Event{deliverytest.Event{Listen: []deliverytest.Listening{{
-		Claim: playerOne, Interests: []delivery.Interest{
-			stateInterest(publicChannel), {Channel: privateChannel},
-		},
+		Claim: playerOne, Interests: []delivery.Channel{publicChannel},
 	}}}})
-	hub.Emit(toyEngine, 2, []sim.Event{toyEvent("chat", privateKey)})
 
 	receiveAs[delivery.TickFrame](t, c)
-	frame := receiveAs[delivery.TickFrame](t, c)
-	if frame.Generation != 1 || len(frame.Blocks) != 1 {
-		t.Fatalf("the frame is %+v, want the same generation with the new block", frame)
+	if sub := receiveAs[delivery.Subscribed](t, c); sub.Generation != 2 {
+		t.Fatalf("the generation is %d, want 2", sub.Generation)
 	}
 }
 
 func TestAConnectionThatStopsListeningToAnEngineIsToldAndGetsNoMoreOfIt(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, playerOne)
 
@@ -212,8 +204,8 @@ func TestAConnectionThatStopsListeningToAnEngineIsToldAndGetsNoMoreOfIt(t *testi
 
 func TestAConnectionThatDoesNotReadIsClosedAndTheOthersGoOn(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
-	game.SetInterests(characterSix, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
+	game.SetInterests(characterSix, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), func(c *delivery.Config[string]) {
 		c.QueueSize = 4
 	})
@@ -241,7 +233,7 @@ func TestAConnectionThatDoesNotReadIsClosedAndTheOthersGoOn(t *testing.T) {
 
 func TestACloseFreesTheClaimsAtOnceAndTheConnectionStopsGettingFrames(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, playerOne)
 

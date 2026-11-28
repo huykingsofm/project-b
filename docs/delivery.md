@@ -23,7 +23,7 @@
 | Port | Method | Called |
 |---|---|---|
 | `TagTracker` | `ApplyEvent(from, event) []ClaimKey` | for every event of every engine, in order, on the goroutine of the Hub; returns the claims whose tags changed |
-| `InterestMaker` | `Interest(claims) []Interest` | when a connection opens, when it is given claims, and when a claim it holds changed; the channels it should listen to, each with whether it is part of the state |
+| `InterestMaker` | `Interest(claims) []Channel` | when a connection opens, when it is given claims, and when a claim it holds changed; the channels it should listen to |
 | `EventRouter` | `Resolve(from, event) []ChannelKey` | for every event; the channels of the engine it belongs to |
 | `EventEncoder` | `EncodeEvent(from, event) []byte` | once for an event, and only when a connection listens to one of its channels |
 | `ViewBuilder[V]` | `ViewerOf(claims) V`; `BuildState(from, copy, viewer) ([]byte, error)` | `ViewerOf` on the goroutine of the Hub when a request is taken; `BuildState` off it, on an immutable copy |
@@ -42,7 +42,7 @@
 
 - **One goroutine, one queue:** every event, claim, open, close and request goes through one list, so what an engine emitted before it sent a message to another is handled before what the other emits after.
 - **The cut is exact:** a change of what a connection listens to takes effect for the next `Emit` handled; the frame of the tick that caused it is built with the old channels.
-- **Generation:** a connection has one for each engine; it goes up when it starts listening to the engine or when a channel with `CarriesState` is added or removed; a request of another generation is refused, and a repeated one is ignored.
+- **Generation:** a connection has one for each engine; it goes up when it starts listening to the engine or when a channel is added or removed; a request of another generation is refused, and a repeated one is ignored.
 - **A state waits for its copy:** the request is held until the published copy of the engine is at `minTick`, at most `StateWait`; at most `StateBuildsPerRound` states are made in a round of `StateEvery`; a request for a tick more than `StateMaxTicksAhead` above the latest tick of the engine is refused.
 - **A state may come before frames of its own ticks:** the copy can be published before the Hub has handled the events up to its tick, so a client drops every frame with a tick up to the tick of the state, those it kept and those that come.
 - **Bounded:** the queue of a connection holds `QueueSize` deliveries; a connection that does not read is closed (`ErrQueueFull`) and its claims freed. What comes from the engines is not bounded: the list is watched, and logged as a warning above `BacklogWarnAt` ([logged problems](logged_problems.md#queues-with-no-limit)).

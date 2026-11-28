@@ -16,7 +16,7 @@ import (
 func TestAStateWaitsForThePublishedCopyToReachTheTickThatWasAsked(t *testing.T) {
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 	deliverytest.PublishToy(store, toyEngine, 3, 30)
 	c := connect(t, hub, playerOne)
@@ -36,7 +36,7 @@ func TestAStateWaitsForThePublishedCopyToReachTheTickThatWasAsked(t *testing.T) 
 
 func TestARequestWithAStaleGenerationOrTooFarAheadIsRefusedWithItsReason(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, playerOne)
 	hub.Emit(toyEngine, 5, nil)
@@ -59,7 +59,7 @@ func TestARequestWithAStaleGenerationOrTooFarAheadIsRefusedWithItsReason(t *test
 func TestARepeatedRequestForTheSameGenerationIsAnsweredOnce(t *testing.T) {
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 	deliverytest.PublishToy(store, toyEngine, 2, 20)
 	c := connect(t, hub, playerOne)
@@ -75,7 +75,7 @@ func TestARepeatedRequestForTheSameGenerationIsAnsweredOnce(t *testing.T) {
 
 func TestAStateThatIsNotReadyInTimeIsRefused(t *testing.T) {
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), func(c *delivery.Config[string]) {
 		c.StateWait = 20 * time.Millisecond
 	})
@@ -92,10 +92,10 @@ func TestAStateThatIsNotReadyInTimeIsRefused(t *testing.T) {
 	}
 }
 
-func TestAStateIsMadeForANewGenerationAfterAChannelOfTheStateWasAdded(t *testing.T) {
+func TestAStateIsMadeForANewGenerationAfterAChannelWasAdded(t *testing.T) {
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 	deliverytest.PublishToy(store, toyEngine, 3, 30)
 	c := connect(t, hub, playerOne)
@@ -105,8 +105,8 @@ func TestAStateIsMadeForANewGenerationAfterAChannelOfTheStateWasAdded(t *testing
 	receiveAs[delivery.StateReady](t, c)
 
 	hub.Emit(toyEngine, 2, []sim.Event{deliverytest.Event{Listen: []deliverytest.Listening{{
-		Claim: playerOne, Interests: []delivery.Interest{
-			stateInterest(publicChannel), stateInterest(privateChannel),
+		Claim: playerOne, Interests: []delivery.Channel{
+			publicChannel, privateChannel,
 		},
 	}}}})
 	receiveAs[delivery.TickFrame](t, c)
@@ -142,7 +142,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 	}
 	store := stable.NewStateStore()
 	game := deliverytest.NewGame()
-	game.SetInterests(playerOne, stateInterest(publicChannel))
+	game.SetInterests(playerOne, publicChannel)
 	hub := deliverytest.RunHub(t, game, store, nil)
 
 	reached, stop := make(chan struct{}), make(chan struct{})

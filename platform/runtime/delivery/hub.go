@@ -241,13 +241,12 @@ func (h *Hub[V]) refresh(c *Connection) {
 	if c.isClosed() {
 		return
 	}
-	wanted := map[sim.StateID]map[ChannelKey]bool{}
-	for _, interest := range h.config.Interests.Interest(h.claims.ClaimsOf(c.id)) {
-		engine := interest.Channel.Engine
-		if wanted[engine] == nil {
-			wanted[engine] = map[ChannelKey]bool{}
+	wanted := map[sim.StateID]map[ChannelKey]struct{}{}
+	for _, channel := range h.config.Interests.Interest(h.claims.ClaimsOf(c.id)) {
+		if wanted[channel.Engine] == nil {
+			wanted[channel.Engine] = map[ChannelKey]struct{}{}
 		}
-		wanted[engine][interest.Channel.Key] = interest.CarriesState
+		wanted[channel.Engine][channel.Key] = struct{}{}
 	}
 	for _, engine := range sortedEngines(c.links) {
 		if _, ok := wanted[engine]; !ok {
@@ -260,32 +259,33 @@ func (h *Hub[V]) refresh(c *Connection) {
 }
 
 // syncEngine changes what the connection listens to in the engine to the wanted channels. When the
-// connection starts with the engine, or a channel that is part of the state starts or stops, it is
-// a new generation and the connection is told.
-func (h *Hub[V]) syncEngine(c *Connection, engine sim.StateID, wanted map[ChannelKey]bool) {
+// connection starts with the engine, or a channel starts or stops, it is a new generation and the
+// connection is told: the events of a channel change the state of the engine, so what a client has
+// of it is not enough for the channels it listens to now.
+func (h *Hub[V]) syncEngine(c *Connection, engine sim.StateID, wanted map[ChannelKey]struct{}) {
 	link := c.links[engine]
-	newGeneration := false
+	changed := false
 	if link == nil {
-		link = &engineLink{carriesState: map[ChannelKey]bool{}}
+		link = &engineLink{channels: map[ChannelKey]struct{}{}}
 		c.links[engine] = link
 		h.listeners.addEngine(engine, c)
-		newGeneration = true
+		changed = true
 	}
-	for key, carries := range link.carriesState {
+	for key := range link.channels {
 		if _, ok := wanted[key]; !ok {
 			h.listeners.removeChannel(Channel{Engine: engine, Key: key}, c)
-			delete(link.carriesState, key)
-			newGeneration = newGeneration || carries
+			delete(link.channels, key)
+			changed = true
 		}
 	}
-	for key, carries := range wanted {
-		if _, ok := link.carriesState[key]; !ok {
+	for key := range wanted {
+		if _, ok := link.channels[key]; !ok {
 			h.listeners.addChannel(Channel{Engine: engine, Key: key}, c)
-			link.carriesState[key] = carries
-			newGeneration = newGeneration || carries
+			link.channels[key] = struct{}{}
+			changed = true
 		}
 	}
-	if newGeneration {
+	if changed {
 		c.generations[engine]++
 		link.generation, link.requested = c.generations[engine], false
 		h.push(c, Subscribed{Engine: engine, Generation: link.generation})
@@ -302,7 +302,7 @@ func (h *Hub[V]) dropLink(c *Connection, engine sim.StateID) {
 	if link == nil {
 		return
 	}
-	for key := range link.carriesState {
+	for key := range link.channels {
 		h.listeners.removeChannel(Channel{Engine: engine, Key: key}, c)
 	}
 	h.listeners.removeEngine(engine, c)

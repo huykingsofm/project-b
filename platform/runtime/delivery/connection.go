@@ -17,8 +17,8 @@ var ErrConnectionClosed = errors.New("delivery: the connection is closed")
 // engineLink is what one connection listens to in one engine.
 type engineLink struct {
 	generation uint64
-	// carriesState says, for each channel it listens to, whether the channel is part of the state
-	carriesState map[ChannelKey]bool
+	// channels is the channels of the engine that the connection listens to
+	channels map[ChannelKey]struct{}
 	// requested says that the state of this generation was asked for
 	requested bool
 }

@@ -27,25 +27,25 @@ type Event struct {
 // Listening says what a claim listens to from now on.
 type Listening struct {
 	Claim     delivery.ClaimKey
-	Interests []delivery.Interest
+	Interests []delivery.Channel
 }
 
 // Game is every port of the delivery for the toy game. A claim listens to what was set for it, and
 // nothing else.
 type Game struct {
 	mu        sync.Mutex
-	interests map[delivery.ClaimKey][]delivery.Interest
+	interests map[delivery.ClaimKey][]delivery.Channel
 	encodes   atomic.Int64
 }
 
 // NewGame makes a game in which no claim listens to anything.
-func NewGame() *Game { return &Game{interests: map[delivery.ClaimKey][]delivery.Interest{}} }
+func NewGame() *Game { return &Game{interests: map[delivery.ClaimKey][]delivery.Channel{}} }
 
 // SetInterests sets what the claim listens to.
-func (g *Game) SetInterests(claim delivery.ClaimKey, interests ...delivery.Interest) {
+func (g *Game) SetInterests(claim delivery.ClaimKey, channels ...delivery.Channel) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.interests[claim] = interests
+	g.interests[claim] = channels
 }
 
 // EncodeCalls is how many events were encoded.
@@ -66,16 +66,16 @@ func (g *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
 }
 
 // Interest is the union of what the claims listen to, in the order they are given.
-func (g *Game) Interest(claims []delivery.ClaimKey) []delivery.Interest {
+func (g *Game) Interest(claims []delivery.ClaimKey) []delivery.Channel {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	var all []delivery.Interest
+	var all []delivery.Channel
 	seen := map[delivery.Channel]bool{}
 	for _, claim := range claims {
-		for _, interest := range g.interests[claim] {
-			if !seen[interest.Channel] {
-				seen[interest.Channel] = true
-				all = append(all, interest)
+		for _, channel := range g.interests[claim] {
+			if !seen[channel] {
+				seen[channel] = true
+				all = append(all, channel)
 			}
 		}
 	}
