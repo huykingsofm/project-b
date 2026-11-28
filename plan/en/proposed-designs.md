@@ -63,7 +63,7 @@ What crosses from one engine to another (the only thing a replay needs besides t
 |---|---|
 | A message (sender, `Seq`) taken by an engine at its tick | the whole message, at the receiver (`Inbound`), its actions by their codecs |
 | A copy of another engine read in a tick (`StableRead`) | the tick of the copy |
-| A message that came back (`DeliveryFailureFull`, `DeliveryFailureRetired`) and was settled at a tick | the tick, the header of the message and the reason (`Returned`) |
+| A message that came back (`DeliveryFailureRetired`, `DeliveryFailureNotStarted`, `DeliveryFailureStopping`) and was settled at a tick | the tick, the header of the message and the reason (`Returned`) |
 | An engine made or ended while running | the records `Init`, `Started` and `Retired` in the log of that engine |
 | The version of the configuration | the command that the coordinator engine took (`UpdateConfigCommand`), in its own log |
 
@@ -82,7 +82,7 @@ The log:
 The checkpoint:
 
 - **One file for each engine, at the tick of its own offset** (the hash of its ID, as the hash of the log has), so the engines do not write at the same time. What is written, in a file: the tick; the state data, by the codec of its scope; the scheduler (the actions set for each tick, in order); the self list; the state of the random generator; the sequence number of its messages and the last number it took from each sender; the version of the configuration read. Not the map of a zone (its ID finds it). What an engine does again and again is an action that sets itself again, so it is in the scheduler and nothing else is written for it.
-- **Taken at the end of the tick, written outside the goroutine.** At its checkpoint tick the engine makes a `Checkpoint`: the clone it publishes as the state, and a clone of what is outside the state (the scheduler with each action, the random numbers, what its peer knows with each unsettled message), so it shares nothing with the engine; it hands its `Encode` to one writer goroutine for the cluster; the write is a temporary file, a sync and a rename. A writer whose queue is full drops the checkpoint and logs it. The log of the engine has the hash at the checkpoint tick, and no marker.
+- **Taken at the end of the tick, written outside the goroutine.** At its checkpoint tick the engine makes a `Checkpoint`: the clone it publishes as the state, and a clone of what is outside the state (the scheduler with each action, the random numbers, what its peer knows with each unsettled message), so it shares nothing with the engine; it hands its `Encode` to one writer goroutine for the cluster; the write is a temporary file, a sync and a rename. A writer whose queue is long logs a warning, and drops no checkpoint. The log of the engine has the hash at the checkpoint tick, and no marker.
 - **Staggered ticks are not a consistent cut,** so the replay chooses where each engine starts: the start tick of an engine is its latest snapshot not later than the smallest copy of it that another engine reads after that engine's own start, and the choice is repeated until it stops changing. It ends, at worst at tick 0. A start that goes far back is accepted: exactness comes before the time a replay takes, and how far each start went is a metric. A message in flight at the cut does not matter: its receiver has it in its log, with its actions.
 - **Nothing is deleted.** Segments and snapshots stay where they are; storage and archive are a separate job, planned later.
 - **Loading is the replay:** after a stop, the cluster starts as the replay runner does, plays every log to its end in dependency order, and goes live with each engine at its own tick.
@@ -100,7 +100,7 @@ Messages in flight when the server stops (the reason a transfer of an item betwe
 - **Not duplicated:** the logs of two engines reach the disk at different times, so a receiver may have recorded a message whose cause the sender did not. The recovery line cuts the log of the receiver at the first record that the sender, replayed to the end of its durable log, does not produce; the receiver loses what follows and nothing is duplicated. The runner finds it as it plays the engines in order.
 - **What the log cannot give:** the last interval before a stop (`SyncEvery`) may be lost. What a player must not lose (an item) is saved in the store of phase 6, where an item has exactly one owner and a transfer is one transaction.
 
-A message that came back (`DeliveryFailureFull`, `DeliveryFailureRetired`) depends on how busy the receiver was, so it cannot be worked out again: the log records the tick, the header of the message and the reason, and the replay of the sender settles it at that tick.
+A message that came back (`DeliveryFailureRetired`, `DeliveryFailureNotStarted`, `DeliveryFailureStopping`) depends on when the receiver ended or began, so it cannot be worked out again: the log records the tick, the header of the message and the reason, and the replay of the sender settles it at that tick.
 
 Replay is the engines running again, not a second implementation:
 
@@ -241,7 +241,7 @@ The graceful stop, so that a server stops without losing a message, and the coun
 ### Risks
 
 - **The cost of telling clients** ([decisions.md](decisions.md)): this phase sends everything of a zonelayer to everyone in it, up to 22,500 deliveries a tick for 150 characters; the slice is measured with that, and phase 3 reduces it.
-- **The emitter is called on the goroutine of an engine:** it gives the events to the queue of the dispatcher, a list with no limit that a goroutine fills, so the engine waits only when that goroutine cannot keep up, which is not expected; it logs a warning above a threshold and nothing is dropped. Each connection has a bounded queue ([decisions.md](decisions.md#how-events-reach-clients)).
+- **The emitter is called on the goroutine of an engine:** it gives the events to the queue of the dispatcher, a list with no limit, so the engine never waits; it logs a warning above a threshold and nothing is dropped. Each connection has a bounded queue ([decisions.md](decisions.md#how-events-reach-clients)).
 - **One goroutine for the dispatcher:** every event of the cluster passes through it. It is estimated to be enough for 2,000 players, and it is not measured; the benchmark of part 3 decides, and the way to make it faster (the blocks made asynchronously for each group of channels, the tags still in order) is in the roadmap.
 - **A beat at every tick for every engine a connection listens to:** about ten bytes each; measured with the bots, and if it costs too much it is sent less often to a connection that is synced.
 - **A command that names a character that is not the session's:** closed by the adapter, and tested.

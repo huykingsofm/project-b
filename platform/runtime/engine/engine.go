@@ -111,8 +111,8 @@ func NewEngine[S sim.State](st S, me sim.StateID, env *Environment) *Engine[S] {
 func newEngine[S sim.State](st S, me sim.StateID, env *Environment) *Engine[S] {
 	e := &Engine[S]{
 		peer: newPeer(
-			me, env.Router, env.StableStore.View(me, env.EventLog), env.QueueSize, env.AckBoard,
-			env.DirectiveRouter,
+			me, env.Router, env.StableStore.View(me, env.EventLog), env.MessageBacklogWarnAt,
+			env.AckBoard, env.DirectiveRouter,
 		), st: st, tick: st.Tick(),
 		// the seed of the cluster and the ID of the engine decide the random numbers, so the same
 		// inputs give the same run

@@ -34,7 +34,6 @@ One directory for each log. A segment is `seg-<index>.pbsl`, the index in 20 dig
 | `Commit()` | hands the batch to the goroutine that writes; returns the first error of the log, if any |
 | `Close()` | commits what is pending, waits until everything is written and synced; later calls return `ErrClosed` |
 | `Err()` | the first error of writing or syncing, or nil |
-| `Stalled()` | how many `Commit` calls had to wait for the goroutine that writes |
 | `Options.OnSync` | `func()`, called by the goroutine that writes, after records were forced to disk (only when there were some), so that whoever waits for them need not look again and again; `Synced()` says which |
 | `Synced()` | the ID of the last record that is on the disk (written and forced), or 0; what was in the log when it was opened counts; behind the records handed over by at most what one `SyncEvery` holds; it stops where it was when the writer has failed |
 
@@ -42,10 +41,10 @@ One directory for each log. A segment is `seg-<index>.pbsl`, the index in 20 dig
 |---|---|
 | `SegmentBytes` | a segment is closed when it reaches this size, at the end of a batch |
 | `SyncEvery` | period of the sync to disk (group commit) |
-| `Backlog` | batches that can wait for the goroutine that writes; at least 1 |
+| `BacklogWarnAt` | how many batches may wait for the goroutine that writes before it is logged that it is behind (once in 10 seconds); at least 1 |
 | `Meta` | the meta that is written in the header of every new segment; nil is an empty meta; a longer one than 64 KiB is cut |
 
-- `Append` and `Commit` do no I/O: the file is written, and synced every `SyncEvery`, by the goroutine of the Writer. A `Commit` waits only when `Backlog` batches are already waiting: a log does not drop records.
+- `Append` and `Commit` do no I/O: the file is written, and synced every `SyncEvery`, by the goroutine of the Writer. A `Commit` never waits: the batches that wait have no limit, and a log does not drop records.
 - A batch (what one `Commit` hands over) is its records and then a commit, written with one `Write`; a segment is never split inside a batch.
 - A batch is all or nothing: a `Write` can be cut by a crash or by a process that is killed (the kernel copies a large `Write` in pages, and a kill stops it between two of them), which leaves part of a batch. The commit that is missing, or whose count is not the records before it, says so, and the batch is not read and is cut from the file.
 - After the first write or sync error nothing more is written, and the error is returned by `Commit` and `Close`; it is also logged.

@@ -25,7 +25,7 @@ func aWorldThatWroteItsFilesAndStopped(
 	store := config.NewStore()
 	cache := replay.NewLineCacheWriter(dir, store)
 	file := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
-		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, Backlog: 8,
+		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,
 		OnSafe: cache,
 	})
 	files := checkpoint.NewFileWriter(dir, 64)

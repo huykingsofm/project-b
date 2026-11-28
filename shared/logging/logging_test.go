@@ -140,19 +140,17 @@ func TestTheConsumerIsCalledOnItsOwnEveryFlushPeriod(t *testing.T) {
 	}
 }
 
-func TestAFullQueueDropsAndTheNextBatchSaysHowMany(t *testing.T) {
+func TestAQueueThatIsLongSaysSoAndKeepsEveryEntry(t *testing.T) {
 	r := &recorder{}
-	closeLogs := start(t, r, logging.WithCapacity(2))
-	for i := range 5 {
-		logging.Info("m", "i", i)
+	closeLogs := start(t, r, logging.WithBacklogWarnAt(2))
+	for range 5 {
+		logging.Info("m")
 	}
 	closeLogs()
-	es := r.got()
-	if got := strings.Join(messages(es), " "); got != "warn:log entries dropped info:m info:m" {
-		t.Fatalf("got %q", got)
-	}
-	if es[0].Fields[1] != uint64(3) {
-		t.Fatalf("dropped %v, want 3", es[0].Fields[1])
+	got := strings.Join(messages(r.got()), " ")
+	want := "info:m info:m info:m warn:the queue of the log is long info:m info:m"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 
@@ -169,7 +167,7 @@ func TestAFailingConsumerDoesNotStopTheLog(t *testing.T) {
 func TestManyGoroutinesLogWhileTheLogFlushes(t *testing.T) {
 	r := &recorder{}
 	closeLogs, err := logging.Init(
-		r, logging.WithFlushEvery(time.Millisecond), logging.WithCapacity(1<<16),
+		r, logging.WithFlushEvery(time.Millisecond), logging.WithBacklogWarnAt(1<<16),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -293,7 +291,8 @@ func (discardConsumer) Consume([]logging.Entry) error { return nil }
 
 func BenchmarkGlobalCall(b *testing.B) {
 	closeLogs, _ := logging.Init(
-		discardConsumer{}, logging.WithCapacity(b.N+1), logging.WithFlushEvery(time.Hour),
+		discardConsumer{}, logging.WithBacklogWarnAt(1<<30),
+		logging.WithFlushEvery(10*time.Millisecond),
 	)
 	defer closeLogs()
 	b.ReportAllocs()
@@ -305,7 +304,8 @@ func BenchmarkGlobalCall(b *testing.B) {
 
 func BenchmarkWithLoggerCall(b *testing.B) {
 	closeLogs, _ := logging.Init(
-		discardConsumer{}, logging.WithCapacity(b.N+1), logging.WithFlushEvery(time.Hour),
+		discardConsumer{}, logging.WithBacklogWarnAt(1<<30),
+		logging.WithFlushEvery(10*time.Millisecond),
 	)
 	defer closeLogs()
 	l := logging.With("zone", 1)

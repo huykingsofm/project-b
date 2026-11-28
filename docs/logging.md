@@ -1,6 +1,6 @@
 # Logging
 
-`shared/logging`. Log lines as `key=value` pairs. A call puts an entry into a channel and returns; a goroutine that `Init` starts gives the entries to a `Consumer` every flush period. The package imports only `shared/channels`. The capacity and the flush period are not config: the caller decides them with `WithCapacity` and `WithFlushEvery`, and the package uses 4096 and one second when it is not told.
+`shared/logging`. Log lines as `key=value` pairs. A call puts an entry into a queue with no limit and returns; a goroutine that `Init` starts gives the entries to a `Consumer` every flush period. The package imports only `shared/channels`. The length that is warned of and the flush period are not config: the caller decides them with `WithBacklogWarnAt` and `WithFlushEvery`, and the package uses 4096 and one second when it is not told.
 
 ## Use
 
@@ -59,7 +59,7 @@ time=2026-11-21T10:00:00.123456Z level=warn msg="config snapshot mismatch" var=z
 | `With(kv...)` | `Global().With(kv...)` |
 | `Global()` | the global logger |
 | `NewWriterConsumer(w)` | a `Consumer` that encodes a batch as lines and writes it with one `Write` |
-| `WithCapacity(n)` | entries that wait for a flush; default 4096 |
+| `WithBacklogWarnAt(n)` | how many entries may wait for a flush before the log says its queue is long; default 4096 |
 | `WithFlushEvery(d)` | flush period; default 1 second |
 
 ## Behavior
@@ -67,7 +67,7 @@ time=2026-11-21T10:00:00.123456Z level=warn msg="config snapshot mismatch" var=z
 - Before `Init` and after `close` the global logger is synchronous: each call is encoded and written to stderr at once, in the goroutine of the caller, so no line is lost. A logger made by `With` while the log runs writes to its queue, and after `close` nobody reads that queue.
 - `Init` returns `ErrNoConsumer` for a nil consumer and `ErrAlreadyInitialized` while an earlier `Init` is not closed; it changes nothing then.
 - `close` makes the global logger drop, flushes what is left and waits for the goroutine; calling it again does nothing.
-- A full queue drops the entry and counts it; the next batch starts with `level=warn msg="log entries dropped" dropped=N`.
+- The queue has no limit and no entry is dropped; when more than the warned length wait, the log puts an entry `level=warn msg="the queue of the log is long" backlog=N` in it, at most once in every flush period.
 - A `Consume` that returns an error loses its batch and is reported on stderr; the log goes on.
 - No level filter: every call is kept.
 

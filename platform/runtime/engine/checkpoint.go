@@ -11,7 +11,7 @@ import (
 
 // CheckpointWriter writes, out of the goroutines of the engines, the checkpoints that they take at
 // the end of a tick. Offer does not wait: it is called by the goroutine of the engine, and a
-// checkpoint that it cannot take now is dropped, which the writer says itself. encode makes the
+// checkpoint that it cannot take, which the writer says itself, is dropped. encode makes the
 // bytes of the checkpoint (Checkpoint.Encode) and is called once, on the goroutine of the
 // writer.
 type CheckpointWriter interface {

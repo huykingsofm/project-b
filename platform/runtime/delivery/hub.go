@@ -28,9 +28,6 @@ type Config[V any] struct {
 	// QueueSize is how many deliveries wait for a connection that does not read, before it is
 	// closed (256)
 	QueueSize int
-	// EntryCapacity is the capacity of the channel that the engines send their events to, before
-	// a goroutine moves them to the list of the dispatcher (4096)
-	EntryCapacity int
 	// BacklogWarnAt is the length of the list of the dispatcher above which it is logged (100000),
 	// and WarnEvery how often at most (10 seconds)
 	BacklogWarnAt int
@@ -63,7 +60,6 @@ type Hub[V any] struct {
 	listeners   *listeners
 	lastTick    map[sim.StateID]uint64
 	overflowed  []*Connection
-	lastWarn    time.Time
 }
 
 // NewHub makes a hub. It returns an error when a port of the game is missing.
@@ -73,7 +69,6 @@ func NewHub[V any](config Config[V]) (*Hub[V], error) {
 		return nil, errors.New("delivery: a hub needs every port of the game and the copies")
 	}
 	config.QueueSize = orDefault(config.QueueSize, 256)
-	config.EntryCapacity = orDefault(config.EntryCapacity, 4096)
 	config.BacklogWarnAt = orDefault(config.BacklogWarnAt, 100000)
 	config.WarnEvery = orDefault(config.WarnEvery, 10*time.Second)
 	config.StateEvery = orDefault(config.StateEvery, 10*time.Millisecond)
@@ -84,11 +79,14 @@ func NewHub[V any](config Config[V]) (*Hub[V], error) {
 	h := &Hub[V]{
 		config:      config,
 		claims:      NewClaimTable(),
-		inbox:       channels.NewUnbounded[func()](config.EntryCapacity),
+		inbox:       channels.NewUnbounded[func()](),
 		connections: map[ConnectionID]*Connection{},
 		listeners:   newListeners(),
 		lastTick:    map[sim.StateID]uint64{},
 	}
+	h.inbox.WarnAbove(config.BacklogWarnAt, config.WarnEvery, func(backlog int) {
+		logging.Warn("the queue of the dispatcher is long", "backlog", backlog)
+	})
 	h.states = newStateServer(h)
 	return h, nil
 }
@@ -103,7 +101,6 @@ func (h *Hub[V]) Run(ctx context.Context) {
 		if !ok {
 			break
 		}
-		h.warnWhenBehind()
 		for _, step := range batch {
 			step()
 			h.closeOverflowed()
@@ -113,8 +110,8 @@ func (h *Hub[V]) Run(ctx context.Context) {
 	wg.Wait()
 }
 
-// Emit is what an engine gives its events to, at every tick, with no events as well. It waits
-// only when the entry channel of the queue is full.
+// Emit is what an engine gives its events to, at every tick, with no events as well. It never
+// waits.
 func (h *Hub[V]) Emit(from sim.StateID, tick uint64, events []sim.Event) {
 	h.inbox.Send(func() { h.fanOut(from, tick, events) })
 }
@@ -349,14 +346,6 @@ func (h *Hub[V]) closeConnection(c *Connection, reason error) {
 		h.dropLink(c, engine)
 	}
 	h.claims.Release(c.id)
-}
-
-func (h *Hub[V]) warnWhenBehind() {
-	if backlog := h.inbox.Backlog(); backlog > h.config.BacklogWarnAt &&
-		time.Since(h.lastWarn) >= h.config.WarnEvery {
-		h.lastWarn = time.Now()
-		logging.Warn("the queue of the dispatcher is long", "backlog", backlog)
-	}
 }
 
 func sortedEngines[T any](byEngine map[sim.StateID]T) []sim.StateID {

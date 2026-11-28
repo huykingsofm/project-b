@@ -8,7 +8,7 @@
 |---|---|
 | `delivery.NewHub(config)` | makes a `Hub`; an error when a port of the game or the copies are missing |
 | `hub.Run(ctx)` | handles the events, claims and requests in order until the context ends, and starts the goroutine that answers the requests for a state |
-| `hub.Emit(from, tick, events)` | what an engine gives its events to: the `engine.Emitter` of the cluster; called at every tick, with no events as well; waits only when the entry channel is full |
+| `hub.Emit(from, tick, events)` | what an engine gives its events to: the `engine.Emitter` of the cluster; called at every tick, with no events as well; never waits |
 | `hub.Open()` | makes a `Connection` |
 | `hub.Close(c)` | closes it at once (`ErrConnectionClosed`), frees its claims at once, and stops listening for it |
 | `hub.Attach(c, claims)` | gives the claims to the connection, all or none; an error that wraps `ErrClaimHeld` or `ErrClaimKindHeld`; from the next event of the stream the connection listens to what the game says its claims listen to |
@@ -45,7 +45,7 @@
 - **Generation:** a connection has one for each engine; it goes up when it starts listening to the engine or when a channel with `CarriesState` is added or removed; a request of another generation is refused, and a repeated one is ignored.
 - **A state waits for its copy:** the request is held until the published copy of the engine is at `minTick`, at most `StateWait`; at most `StateBuildsPerRound` states are made in a round of `StateEvery`; a request for a tick more than `StateMaxTicksAhead` above the latest tick of the engine is refused.
 - **A state may come before frames of its own ticks:** the copy can be published before the Hub has handled the events up to its tick, so a client drops every frame with a tick up to the tick of the state, those it kept and those that come.
-- **Bounded:** the queue of a connection holds `QueueSize` deliveries; a connection that does not read is closed (`ErrQueueFull`) and its claims freed. What comes from the engines is not bounded: the list is watched, and logged as a warning above `BacklogWarnAt`.
+- **Bounded:** the queue of a connection holds `QueueSize` deliveries; a connection that does not read is closed (`ErrQueueFull`) and its claims freed. What comes from the engines is not bounded: the list is watched, and logged as a warning above `BacklogWarnAt` ([logged problems](logged_problems.md#queues-with-no-limit)).
 - **Warnings, not errors:** a long list, a copy behind its engine by more than `CopyLagWarnTicks`, a state that was not ready in time, a state that could not be made, and a connection closed because it did not read are logged, and nothing is dropped for them.
 - **A block is shared:** its events are never changed after it is made, so every connection that listens to the channel is given the same one.
 

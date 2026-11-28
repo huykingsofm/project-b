@@ -127,7 +127,7 @@ func main() {
 	flag.Parse()
 
 	closeLogs, err := logging.Init(logging.NewWriterConsumer(os.Stderr),
-		logging.WithCapacity(4096),
+		logging.WithBacklogWarnAt(4096),
 		logging.WithFlushEvery(time.Second))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -172,7 +172,7 @@ func main() {
 		options.CheckpointWriter = checkpointFiles
 
 		replayFile = eventlog.NewFileLog(dir, eventlog.FileLogOptions{
-			Seed: seed, SegmentBytes: 1 << 20, SyncEvery: time.Second, Backlog: 64,
+			Seed: seed, SegmentBytes: 1 << 20, SyncEvery: time.Second, BacklogWarnAt: 64,
 		})
 		options.EventLog = replayFile
 	}

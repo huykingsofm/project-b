@@ -190,7 +190,7 @@ func TestAnEngineThatIsRetiredEndsItsLogWithAFrameThatSaysSo(t *testing.T) {
 	dir := t.TempDir()
 	env := testkit.NewToyEnv(t)
 	log := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
-		SegmentBytes: 1 << 20, SyncEvery: time.Hour, Backlog: 4,
+		SegmentBytes: 1 << 20, SyncEvery: time.Hour, BacklogWarnAt: 4,
 	})
 	env.EventLog = log
 	c := testkit.NewCluster(t, env)

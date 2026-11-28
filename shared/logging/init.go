@@ -31,7 +31,7 @@ func Init(c Consumer, opts ...Option) (func(), error) {
 	if c == nil {
 		return nil, ErrNoConsumer
 	}
-	o := options{capacity: 4096, flushEvery: time.Second}
+	o := options{warnAbove: 4096, flushEvery: time.Second}
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -42,7 +42,7 @@ func Init(c Consumer, opts ...Option) (func(), error) {
 	}
 	initialized = true
 
-	q := &queue{entries: make(chan Entry, o.capacity)}
+	q := newQueue(o.warnAbove, o.flushEvery)
 	root := &queueLogger{q: q}
 	setGlobal(root)
 	stop, done := make(chan struct{}), make(chan struct{})
@@ -56,25 +56,27 @@ func Init(c Consumer, opts ...Option) (func(), error) {
 			setGlobal(defaultLogger())
 			close(stop)
 			<-done
+			q.entries.Close()
 			initialized = false
 		})
 	}, nil
 }
 
 type options struct {
-	capacity   int
+	warnAbove  int
 	flushEvery time.Duration
 }
 
 // Option changes how Init sets the log up.
 type Option func(*options)
 
-// WithCapacity sets how many entries wait for the next flush (4096 by default); a value below one
-// is ignored. A full queue drops the entry and the next flush says how many were dropped.
-func WithCapacity(n int) Option {
+// WithBacklogWarnAt sets how many entries may wait for the next flush before the log says that
+// its queue is long (4096 by default); a value below one is ignored. The queue has no limit and
+// no entry is dropped.
+func WithBacklogWarnAt(n int) Option {
 	return func(o *options) {
 		if n >= 1 {
-			o.capacity = n
+			o.warnAbove = n
 		}
 	}
 }

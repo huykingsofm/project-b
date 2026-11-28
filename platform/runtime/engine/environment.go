@@ -25,12 +25,13 @@ type Environment struct {
 	Emitter          Emitter
 	CheckpointWriter CheckpointWriter
 
-	// what an engine is made with: the codecs, the registry of the states, the seed, and the size
-	// of the queues
-	Codecs         *sim.Codecs
-	EngineRegistry *EngineRegistry
-	Seed           uint64
-	QueueSize      int
+	// what an engine is made with: the codecs, the registry of the states, the seed, how many
+	// commands may wait for an engine, and how many messages before it is logged (see Options)
+	Codecs               *sim.Codecs
+	EngineRegistry       *EngineRegistry
+	Seed                 uint64
+	QueueSize            int
+	MessageBacklogWarnAt int
 }
 
 // NewEnvironment makes the environment of a cluster that runs: a router, the published states, the
@@ -48,7 +49,8 @@ func NewEnvironment(o Options) *Environment {
 		Router: router.NewRouter(), EventLog: log, StableStore: stable.NewStateStore(),
 		Codecs:         o.Codecs,
 		EngineRegistry: o.Engines, Seed: o.Seed, QueueSize: o.QueueSize, Emitter: emitter,
-		AckBoard: stable.NewAckBoard(), CheckpointWriter: o.CheckpointWriter,
+		MessageBacklogWarnAt: o.MessageBacklogWarnAt,
+		AckBoard:             stable.NewAckBoard(), CheckpointWriter: o.CheckpointWriter,
 		DirectiveRouter: router.NewDirectiveRouter(),
 	}
 }

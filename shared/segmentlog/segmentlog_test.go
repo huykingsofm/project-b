@@ -18,7 +18,7 @@ import (
 // opts has a meta of 8 bytes in every segment. The payloads of most of these tests start with a
 // tick; the records of a log that starts at the tick 1 have the tick as their ID.
 var opts = segmentlog.Options{
-	SegmentBytes: 1 << 20, SyncEvery: time.Hour, Backlog: 4, Meta: []byte("testmeta"),
+	SegmentBytes: 1 << 20, SyncEvery: time.Hour, BacklogWarnAt: 4, Meta: []byte("testmeta"),
 }
 
 // headerSize is the size of the header of a segment of a log made with opts.
@@ -363,10 +363,10 @@ func TestAWriterThatCannotWriteReportsItsFirstErrorAndWritesNothingMore(t *testi
 	}
 }
 
-func TestACommitThatFindsTheWriterBehindWaitsAndLosesNothing(t *testing.T) {
+func TestACommitNeverWaitsForAWriterThatIsBehindAndNothingIsLost(t *testing.T) {
 	dir := t.TempDir()
 	o := opts
-	o.Backlog = 1
+	o.BacklogWarnAt = 1
 	w := open(t, dir, o)
 	const n = 3000
 	write(t, w, 0, n)
@@ -378,7 +378,6 @@ func TestACommitThatFindsTheWriterBehindWaitsAndLosesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantTicks(t, got, 0, n)
-	t.Logf("commits that had to wait: %d", w.Stalled())
 }
 
 func TestManyGoroutinesAppendAndCommitAndTheyAreAllThere(t *testing.T) {
@@ -421,7 +420,7 @@ func TestCloseWhileAnotherGoroutineCommitsNeverPanics(t *testing.T) {
 func BenchmarkAppendOnly(b *testing.B) {
 	w, err := segmentlog.Open(
 		b.TempDir(),
-		segmentlog.Options{SegmentBytes: 64 << 20, SyncEvery: time.Second, Backlog: 64},
+		segmentlog.Options{SegmentBytes: 64 << 20, SyncEvery: time.Second, BacklogWarnAt: 64},
 	)
 	if err != nil {
 		b.Fatal(err)
@@ -445,15 +444,17 @@ func BenchmarkAppendOnly(b *testing.B) {
 }
 
 // BenchmarkAppendAndCommit is the throughput of the whole path, to a file: records, a Commit for
-// each batch, and the goroutine that writes. When the goroutine that writes is the slower one the
-// time is its time, not the caller's, and "stalls" counts the Commits that had to wait for it;
-// BenchmarkAppendOnly is what the caller pays.
+// each batch, and the goroutine that writes, up to the Close that waits until all is written. The
+// caller never waits for the goroutine that writes, so what is measured is the time of that
+// goroutine when it is the slower one; BenchmarkAppendOnly is what the caller pays.
 func BenchmarkAppendAndCommit(b *testing.B) {
 	for _, perTick := range []int{1, 100, 1000} {
 		b.Run(fmt.Sprintf("records per tick=%d", perTick), func(b *testing.B) {
 			w, err := segmentlog.Open(
 				b.TempDir(),
-				segmentlog.Options{SegmentBytes: 64 << 20, SyncEvery: time.Second, Backlog: 64},
+				segmentlog.Options{
+					SegmentBytes: 64 << 20, SyncEvery: time.Second, BacklogWarnAt: 64,
+				},
 			)
 			if err != nil {
 				b.Fatal(err)
@@ -467,11 +468,9 @@ func BenchmarkAppendAndCommit(b *testing.B) {
 				}
 				w.AsyncCommit()
 			}
-			b.StopTimer()
 			if err := w.Close(); err != nil {
 				b.Fatal(err)
 			}
-			b.ReportMetric(float64(w.Stalled()), "stalls")
 		})
 	}
 }
@@ -479,7 +478,7 @@ func BenchmarkAppendAndCommit(b *testing.B) {
 func BenchmarkRead(b *testing.B) {
 	dir := b.TempDir()
 	w, _ := segmentlog.Open(
-		dir, segmentlog.Options{SegmentBytes: 64 << 20, SyncEvery: time.Second, Backlog: 64},
+		dir, segmentlog.Options{SegmentBytes: 64 << 20, SyncEvery: time.Second, BacklogWarnAt: 64},
 	)
 	rec := bytes.Repeat([]byte{'x'}, 100)
 	for i := range 1 << 16 {

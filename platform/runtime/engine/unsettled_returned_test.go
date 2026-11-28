@@ -7,6 +7,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
+	"github.com/huykingsofm/project-b/platform/runtime/router"
 	"github.com/huykingsofm/project-b/platform/runtime/testkit"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/platform/sim/onfail"
@@ -44,20 +45,9 @@ func returnedCount(c *cluster.Cluster, engine sim.StateID) int {
 	return n
 }
 
-// waitingFor is how many messages wait in the channel of the engine, which takes none: it is found
-// by sending messages that cost nothing until the channel refuses one, and it is full after it.
-func waitingFor(t *testing.T, c *cluster.Cluster, id sim.StateID) int {
-	t.Helper()
-	size := c.Env.QueueSize
-	for accepted := range size + 1 {
-		probe := sim.NewActionMessage[*testkit.ToyState](id, onfail.Drop{}, testkit.ToyAction{}).
-			Stamp(sim.Header{From: 98, Seq: uint64(accepted) + 1})
-		if _, ok := c.Env.Router.Deliver(probe); !ok {
-			return size - accepted
-		}
-	}
-	t.Fatal("the channel of the engine took more messages than it holds")
-	return 0
+// waitingFor is how many messages wait in the channel of the engine, which takes none.
+func waitingFor(c *cluster.Cluster, id sim.StateID) int {
+	return c.Env.Router.(*router.Router).Waiting(id)
 }
 
 func stepAll(t *testing.T, engines []*engine.Engine[*testkit.ToyState], ticks int) {
@@ -117,26 +107,6 @@ func TestACompensationRunsOnceWhenTheReceiverIsRetiredWhileTheMessageWaits(t *te
 	}
 }
 
-func TestAFullReceiverRefusesAtTheSendAndTheMessageGoesOnceWithANewNumber(t *testing.T) {
-	c, a, b, _ := threeToys(t)
-	size := c.Env.QueueSize
-	for range size + 1 { // one more than b's channel holds
-		a.ScheduleAt(1, testkit.ForwardAction{To: 2, N: 1})
-	}
-	stepAll(t, []*engine.Engine[*testkit.ToyState]{a}, 1)
-	if got := returnedCount(c, 1); got != 1 {
-		t.Fatalf("%d messages came back at the send, want the 1 that did not fit", got)
-	}
-	if got := len(a.GetSentMessages()); got != size {
-		t.Fatalf("a holds %d sent messages, want %d: the refused one never went", got, size)
-	}
-	stepAll(t, []*engine.Engine[*testkit.ToyState]{b, a, b},
-		1) // b makes room, a sends the refused one again
-	if b.State().Total != int64(size)+1 {
-		t.Fatalf("b has %d, want %d: every message once", b.State().Total, size+1)
-	}
-}
-
 func TestAMessageForAnEngineThatHasNotStartedIsSentAgainTheMostTimesAndThenDropped(t *testing.T) {
 	c, a, _, _ := threeToys(t)
 	most := sim.MaxAttempts.Get(config.Defaults())
@@ -163,23 +133,23 @@ func TestAnAckThatComesBeforeAMessageIsDueStopsItFromBeingSentAgain(t *testing.T
 		t.Fatalf("a holds %d messages after the ack, want none", len(a.GetSentMessages()))
 	}
 	stepAll(t, []*engine.Engine[*testkit.ToyState]{a}, int(first)+5)
-	if got := waitingFor(t, c, 2); got != 1 {
+	if got := waitingFor(c, 2); got != 1 {
 		t.Fatalf("%d messages wait for b, want the first only: an acked message is not sent again",
 			got)
 	}
 }
 
-func TestAMessageThatFindsTheChannelFullWhenItIsSentAgainWaitsAndIsNotReturned(t *testing.T) {
+func TestACopyOfAMessageThatWaitsIsSentAgainAndTheReceiverTakesTheMessageOnce(t *testing.T) {
 	c, a, b, _ := threeToys(t)
 	first := uint64(resendFirstTicks)
 	size := c.Env.QueueSize
 	a.ScheduleAt(1, testkit.ForwardAction{To: 2, N: 1})
-	for range size - 1 { // the channel of b is full, with the first message among them
+	for range size - 1 { // size messages wait for b, the first among them
 		a.ScheduleAt(2, testkit.ForwardAction{To: 2, N: 1})
 	}
 	stepAll(t, []*engine.Engine[*testkit.ToyState]{a}, int(first)+3)
 	if got := returnedCount(c, 1); got != 0 {
-		t.Fatalf("%d messages came back, want none: a full channel makes a copy wait", got)
+		t.Fatalf("%d messages came back, want none: a copy that waits is not returned", got)
 	}
 	if len(a.GetSentMessages()) != size {
 		t.Fatalf("a holds %d messages, want %d", len(a.GetSentMessages()), size)
@@ -226,7 +196,7 @@ func TestACompensationRunsOnceWhenTheMessageWasSentAgainBeforeItsReceiverWasReti
 	a.ScheduleAt(1, compensatedForwardAction{To: 2, Back: 3, N: 7})
 	// b takes nothing: the message is sent again, and two copies wait in its channel
 	stepAll(t, []*engine.Engine[*testkit.ToyState]{a}, int(first)+2)
-	if got := waitingFor(t, c, 2); got != 2 {
+	if got := waitingFor(c, 2); got != 2 {
 		t.Fatalf("%d copies wait for b, want 2", got)
 	}
 	b.Retire()

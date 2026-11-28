@@ -135,7 +135,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 | `shared/registry` | the latest published copy under a key |
 | `shared/codec` | a register of kinds told apart by a number, each with the function that reads it, and `Version`, the version of the data that a `Decode` reads; it refuses a number or a Go type that two kinds share |
 | `shared/bimap` | two-way map (the zonelayer state links characters and bodies with it) |
-| `shared/channels` | `Drain`; `Unbounded`, a queue with no limit that a goroutine fills and another takes by batches |
+| `shared/channels` | `Drain`; `Unbounded`, a queue with no limit that any goroutine fills, never waiting, and one takes by batches |
 | `shared/logging` | key=value log lines; a call only fills a channel ([logging](logging.md)) |
 | `shared/bitset` | K bits, the walls of a `TileMap` ([bitset](shared.md#bitset)) |
 | `shared/atomicfile`, `shared/rand` | a file written whole or not at all; the random numbers of an owner with their place in bytes ([shared](shared.md)) |

@@ -8,8 +8,15 @@ import (
 	"time"
 
 	"github.com/huykingsofm/project-b/shared/atomicfile"
+	"github.com/huykingsofm/project-b/shared/channels"
 	"github.com/huykingsofm/project-b/shared/logging"
 )
+
+// freeBuffers is how many buffers of written batches the writer keeps to fill again.
+const freeBuffers = 8
+
+// warnEvery is how often the writer says that it is behind.
+const warnEvery = 10 * time.Second
 
 // Options are the settings of a Writer.
 type Options struct {
@@ -19,8 +26,10 @@ type Options struct {
 	// SyncEvery is how often what was written is forced to disk (group commit), whatever the number
 	// of batches in that time.
 	SyncEvery time.Duration
-	// Backlog is how many batches can wait for the goroutine that writes; at least one.
-	Backlog int
+	// BacklogWarnAt is how many batches may wait for the goroutine that writes before it is logged
+	// that it is behind (once in 10 seconds at most); at least one. The batches that wait have no
+	// limit: a log must not lose records, and the caller does not wait for the disk.
+	BacklogWarnAt int
 	// Meta is written in the header of every new segment: what the user of the log wants to know
 	// of a segment without reading its records (an engine, a seed). Nil means an empty meta. A meta
 	// is at most 64 KiB; a longer one is cut.
@@ -40,7 +49,7 @@ type batch struct {
 
 // Writer appends records to the segments of a log. Append and Commit only fill and hand over a
 // buffer: the file is written, and synced every SyncEvery, by a goroutine of the Writer, so the
-// caller never waits for the disk unless that goroutine is more than Backlog batches behind. The
+// caller never waits for the disk, however far behind that goroutine is. The
 // methods can be called from any goroutine, one at a time; the engine that owns the log calls them
 // from its own.
 type Writer struct {
@@ -60,13 +69,11 @@ type Writer struct {
 	// the goroutine that writes the batches: the index of the next segment (used by that goroutine
 	// only), the batches to write, the buffers given back, and done, closed when it ends
 	next    uint64
-	batches chan batch
+	batches *channels.Unbounded[batch]
 	free    chan []byte
 	done    chan struct{}
 
-	// what happened: how many times the writer stalled, the ID of the last record on the disk (0
-	// for none), and the first failure
-	stalled atomic.Uint64
+	// what happened: the ID of the last record on the disk (0 for none), and the first failure
 	synced  atomic.Uint64
 	failure atomic.Pointer[error]
 }
@@ -79,7 +86,7 @@ func Open(dir string, opts Options) (*Writer, error) {
 	if opts.SegmentBytes <= 0 || opts.SyncEvery <= 0 {
 		return nil, ErrBadOptions
 	}
-	opts.Backlog = max(opts.Backlog, 1)
+	opts.BacklogWarnAt = max(opts.BacklogWarnAt, 1)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -92,10 +99,13 @@ func Open(dir string, opts Options) (*Writer, error) {
 	}
 	w := &Writer{
 		dir: dir, opts: opts,
-		batches: make(chan batch, opts.Backlog),
-		free:    make(chan []byte, opts.Backlog+1),
+		batches: channels.NewUnbounded[batch](),
+		free:    make(chan []byte, freeBuffers),
 		done:    make(chan struct{}),
 	}
+	w.batches.WarnAbove(opts.BacklogWarnAt, warnEvery, func(waiting int) {
+		logging.Warn("the writer of the log is behind", "dir", dir, "batches", waiting)
+	})
 	if len(segments) > 0 {
 		w.next = segments[len(segments)-1].Index + 1
 	}
@@ -158,9 +168,6 @@ func (w *Writer) AsyncCommit() error {
 // most the batches of one SyncEvery. When the writer has failed it stops where it was.
 func (w *Writer) Synced() uint64 { return w.synced.Load() }
 
-// Stalled is how many times Commit had to wait because the goroutine that writes was behind.
-func (w *Writer) Stalled() uint64 { return w.stalled.Load() }
-
 // Err is the first error that writing or syncing the log has had, or nil.
 func (w *Writer) Err() error {
 	if p := w.failure.Load(); p != nil {
@@ -179,7 +186,7 @@ func (w *Writer) Close() error {
 	}
 	w.closed = true
 	w.handOver()
-	close(w.batches)
+	w.batches.Close()
 	w.mu.Unlock()
 	<-w.done
 	return w.Err()
@@ -200,13 +207,7 @@ func (w *Writer) handOver() {
 	default:
 		w.pending = nil
 	}
-	select {
-	case w.batches <- b:
-	default:
-		w.stalled.Add(1)
-		// the goroutine that writes is behind: wait for it, a log must not lose records
-		w.batches <- b
-	}
+	w.batches.Send(b)
 }
 
 func (w *Writer) fail(err error) {
@@ -247,38 +248,43 @@ func (w *Writer) run() {
 		}
 		f = nil
 	}
+	writeBatch := func(b batch) {
+		if w.Err() == nil {
+			if f != nil && size >= w.opts.SegmentBytes {
+				closeFile()
+			}
+			if f == nil {
+				var err error
+				if f, size, err = w.create(b.firstID); err != nil {
+					w.fail(err)
+				}
+			}
+			if f != nil && w.Err() == nil {
+				if _, err := f.Write(b.buf); err != nil {
+					w.fail(err)
+				} else {
+					size += int64(len(b.buf))
+					dirty = true
+					written = b.lastID
+				}
+			}
+		}
+		select {
+		case w.free <- b.buf[:0]:
+		default:
+		}
+	}
 	ticker := time.NewTicker(w.opts.SyncEvery)
 	defer ticker.Stop()
 	for {
 		select {
-		case b, ok := <-w.batches:
-			if !ok {
+		case <-w.batches.Ready():
+			for _, b := range w.batches.TakeNow() {
+				writeBatch(b)
+			}
+			if w.batches.Closed() && w.batches.Backlog() == 0 {
 				closeFile()
 				return
-			}
-			if w.Err() == nil {
-				if f != nil && size >= w.opts.SegmentBytes {
-					closeFile()
-				}
-				if f == nil {
-					var err error
-					if f, size, err = w.create(b.firstID); err != nil {
-						w.fail(err)
-					}
-				}
-				if f != nil && w.Err() == nil {
-					if _, err := f.Write(b.buf); err != nil {
-						w.fail(err)
-					} else {
-						size += int64(len(b.buf))
-						dirty = true
-						written = b.lastID
-					}
-				}
-			}
-			select {
-			case w.free <- b.buf[:0]:
-			default:
 			}
 		case <-ticker.C:
 			if f != nil && dirty {

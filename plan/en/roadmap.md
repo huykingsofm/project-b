@@ -32,6 +32,7 @@ What has been built and what is to be built, in the order it is done. The platfo
 | A refused or lost message is logged by the router where it happens, and not counted; the time of the ticks of an engine is logged as a summary ([logged problems](../../docs/logged_problems.md)) | `done` |
 | The benchmarks on one and two cores, of many zonelayers in parallel, of the router, and of every action and state method (`docs/benchmark/`) | `done` |
 | `Engine.Step` calls the emitter at the end of every tick, with no events as well, so the delivery has a beat of each engine | `done` |
+| No queue of the program is full: the log, the checkpoints to write, the batches of the event log and the messages between the engines have no limit (`channels.Unbounded`), a long one is a warning in the log, and `DeliveryFailureFull` is gone; the commands that the clients send are the one bounded queue ([logged problems](../../docs/logged_problems.md#queues-with-no-limit)) | `done` |
 | The delivery of events of the platform: a dispatcher, the channels and blocks built once, the claims, the channels that start at an exact cut, the generations, the requests for a state, and the warnings ([delivery](../../docs/delivery.md)); a `PlayerID` of a character, and the zone and the character in the events of a character that comes and goes | `done` |
 
 ## To build

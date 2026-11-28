@@ -3,14 +3,13 @@ package logging
 import (
 	"fmt"
 	"os"
-	"sync/atomic"
 	"time"
 
 	"github.com/huykingsofm/project-b/shared/channels"
 )
 
-// queueLogger puts an entry into the channel of its queue; when the channel is full it counts the
-// entry and drops it, because a log call must never hold a tick.
+// queueLogger puts an entry into its queue, which has no limit, so a log call never waits and never
+// holds a tick.
 type queueLogger struct {
 	q      *queue
 	fields []any
@@ -29,19 +28,28 @@ func (l *queueLogger) With(kv ...any) Logger {
 }
 
 func (l *queueLogger) log(level Level, msg string, kv []any) {
-	select {
-	case l.q.entries <- Entry{
+	l.q.entries.Send(Entry{
 		Time: time.Now(), Level: level, Message: msg, Fields: appendFields(l.fields, kv),
-	}:
-	default:
-		l.q.dropped.Add(1)
-	}
+	})
 }
 
-// queue is the channel between the loggers and the goroutine of Init.
+// queue is what lies between the loggers and the goroutine of Init: the entries that wait for the
+// next flush.
 type queue struct {
-	entries chan Entry
-	dropped atomic.Uint64
+	entries *channels.Unbounded[Entry]
+}
+
+// newQueue makes the queue. When more than warnAbove entries wait, an entry that says so is put in
+// it, at most once in every warnEvery.
+func newQueue(warnAbove int, warnEvery time.Duration) *queue {
+	q := &queue{entries: channels.NewUnbounded[Entry]()}
+	q.entries.WarnAbove(warnAbove, warnEvery, func(backlog int) {
+		q.entries.Send(Entry{
+			Time: time.Now(), Level: LevelWarn, Message: "the queue of the log is long",
+			Fields: []any{"backlog", backlog},
+		})
+	})
+	return q
 }
 
 // run gives the entries to c every period, and once more when it is told to stop.
@@ -60,23 +68,9 @@ func (q *queue) run(c Consumer, every time.Duration, stop <-chan struct{}, done 
 	}
 }
 
-// flush gives c the entries that are in the channel now. When entries were dropped since the last
-// flush, the batch starts with a warn entry that says how many.
+// flush gives c the entries that wait now.
 func (q *queue) flush(c Consumer) {
-	entries := channels.Drain(q.entries)
-	if dropped := q.dropped.Swap(0); dropped > 0 {
-		entries = append(
-			[]Entry{
-				{
-					Time:    time.Now(),
-					Level:   LevelWarn,
-					Message: "log entries dropped",
-					Fields:  []any{"dropped", dropped},
-				},
-			},
-			entries...,
-		)
-	}
+	entries := q.entries.TakeNow()
 	if len(entries) == 0 {
 		return
 	}
@@ -88,4 +82,5 @@ func (q *queue) flush(c Consumer) {
 			err,
 		)
 	}
+	q.entries.Recycle(entries)
 }
