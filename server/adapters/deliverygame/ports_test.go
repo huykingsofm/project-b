@@ -35,8 +35,8 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	directory := deliverygame.NewDirectory()
 	game := deliverygame.NewPorts(testkit.World, directory, deliverygametest.TextEncoder{})
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
-		Tags: game, Subscriptions: game, Routes: game, Events: game, Views: game, Copies: store,
-		StateEvery: time.Millisecond,
+		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Views: game, Copies: store, StateEvery: time.Millisecond,
 	})
 	if err != nil {
 		t.Fatal(err)
