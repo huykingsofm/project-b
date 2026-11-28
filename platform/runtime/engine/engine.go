@@ -141,6 +141,9 @@ func (e *Engine[S]) Retire() {
 	e.eventLog.EndTick(e.peer.me, e.tick)
 	e.retiredTick.Store(e.tick)
 	e.cleanUpRegistrations()
+	if listener, ok := e.emitter.(EngineRetirementListener); ok {
+		listener.EngineRetired(e.peer.me)
+	}
 }
 
 // Adopt tells an engine that a request made, and that has run its tick 1 only, that the engine that

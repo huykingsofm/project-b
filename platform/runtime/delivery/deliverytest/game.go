@@ -5,6 +5,7 @@ package deliverytest
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -62,6 +63,28 @@ func (g *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
 		g.SetInterests(listening.Claim, listening.Interests...)
 		changed = append(changed, listening.Claim)
 	}
+	return changed
+}
+
+// EngineRetired takes the engine out of what every claim listens to, and returns the claims that
+// listened to it.
+func (g *Game) EngineRetired(engine sim.StateID) []delivery.ClaimKey {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	var changed []delivery.ClaimKey
+	for claim, channels := range g.interests {
+		kept := channels[:0:0]
+		for _, channel := range channels {
+			if channel.Engine != engine {
+				kept = append(kept, channel)
+			}
+		}
+		if len(kept) != len(channels) {
+			g.interests[claim] = kept
+			changed = append(changed, claim)
+		}
+	}
+	slices.SortFunc(changed, func(a, b delivery.ClaimKey) int { return int(a.ID) - int(b.ID) })
 	return changed
 }
 
@@ -125,10 +148,11 @@ func PublishToy(store *stable.StateStore, engine sim.StateID, tick uint64, total
 	store.Publish(engine, state)
 }
 
-// RunHub makes a hub of the game on the store, runs it until the test ends, and returns it.
-func RunHub(
+// StartHub makes a hub of the game on the store and runs it, and returns it with the function that
+// stops it and waits until it has stopped.
+func StartHub(
 	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.Config[string]),
-) *delivery.Hub[string] {
+) (*delivery.Hub[string], func()) {
 	t.Helper()
 	config := delivery.Config[string]{
 		Tags: game, Interests: game, Routes: game, Events: game, Views: game, Copies: store,
@@ -147,9 +171,18 @@ func RunHub(
 		defer close(done)
 		hub.Run(ctx)
 	}()
-	t.Cleanup(func() {
+	return hub, func() {
 		cancel()
 		<-done
-	})
+	}
+}
+
+// RunHub makes a hub of the game on the store, runs it until the test ends, and returns it.
+func RunHub(
+	t testing.TB, game *Game, store *stable.StateStore, adjust func(*delivery.Config[string]),
+) *delivery.Hub[string] {
+	t.Helper()
+	hub, stop := StartHub(t, game, store, adjust)
+	t.Cleanup(stop)
 	return hub
 }

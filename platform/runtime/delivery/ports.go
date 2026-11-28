@@ -8,6 +8,9 @@ type TagTracker interface {
 	// ApplyEvent takes the event into what the game keeps, and returns the claims whose tags it
 	// changed. It is called for every event of every engine, in the order they were emitted.
 	ApplyEvent(from sim.StateID, event sim.Event) []ClaimKey
+	// EngineRetired forgets what the game kept about the engine, which ended and will emit no more,
+	// and returns the claims whose tags that changed.
+	EngineRetired(engine sim.StateID) []ClaimKey
 }
 
 // InterestMaker is how the game says what a connection listens to. It is called on the goroutine

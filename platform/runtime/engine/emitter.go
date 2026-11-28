@@ -12,6 +12,13 @@ type Emitter interface {
 	Emit(from sim.StateID, tick uint64, events []sim.Event)
 }
 
+// EngineRetirementListener is what an emitter implements to be told when an engine retires, which
+// is when it emits no more: whoever holds something for the engine lets it go. The engine tells it
+// after its own registrations are gone.
+type EngineRetirementListener interface {
+	EngineRetired(engine sim.StateID)
+}
+
 // NopEmitter discards the events.
 type NopEmitter struct{}
 
