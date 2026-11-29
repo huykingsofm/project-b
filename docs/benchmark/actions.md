@@ -12,6 +12,7 @@ Conventions and how to run: [index](index.md). Behavior: [actions](../action/ind
 | `.../the copy of the state` | `server/game/sim/action` | the copy alone (`Clone` of the state), with nothing applied |
 
 - The copy is made for each run, because an action changes the state and the next run needs it as it was; so the number of an action holds the copy, and the table gives the copy and what is left when it is taken away.
+- `CharactersRemove` is measured with two characters in the zonelayer, so it takes both out and sends the world two messages.
 - `ExitTo`, `ItemPickup`, `Enter`, `NormalAttackTrigger` and `ShieldGrant` take the path in which they act (they send a message, add a character, add to the plan or set themselves again), not the one in which they find nothing to do.
 - The states are small: what an action costs by itself is what it does with the tables, not with the size of the state.
 
@@ -24,6 +25,7 @@ A zonelayer (the copy: 1,075 ns, 1,776 B, 24 allocations):
 | Damage | 1,268 | 193 | 1,968 | 28 |
 | Enter | 1,792 | 717 | 2,640 | 35 |
 | ExitTo | 2,038 | 963 | 2,560 | 38 |
+| CharactersRemove | 1,908 | 854 | 2,256 | 35 |
 | ItemPickup | 1,665 | 590 | 2,216 | 35 |
 | Move | 1,608 | 533 | 2,176 | 32 |
 | NormalAttackTrigger | 1,614 | 539 | 2,152 | 32 |
@@ -48,6 +50,7 @@ The world (the copy: 106 ns, 192 B, 2 allocations):
 | Action | ns/op with the copy | ns/op without it | B/op | allocs/op |
 |---|---|---|---|---|
 | CharacterItemAdd | 682 | 577 | 1,064 | 15 |
+| CharacterItemsClear | 158 | 61 | 304 | 3 |
 | ChatPrivateSend | 254 | 149 | 416 | 6 |
 | ZoneAdd | 294 | 188 | 641 | 6 |
 | ZoneExitAdd | 251 | 146 | 448 | 7 |

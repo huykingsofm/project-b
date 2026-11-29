@@ -157,6 +157,11 @@ func (s *State) AddItemToCharacter(
 	return left
 }
 
+// RemoveCharacterInventory forgets the inventory of a character, with the items in it.
+func (s *State) RemoveCharacterInventory(characterID state.CharacterID) {
+	s.inventories.Delete(characterID)
+}
+
 // PrivateMessageCount is how many private messages the world keeps.
 func (s *State) PrivateMessageCount() int { return s.privateChat.Len() }
 

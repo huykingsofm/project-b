@@ -23,6 +23,7 @@
 
 | Port | Method | Called |
 |---|---|---|
+| `ClaimObserver` | `ClaimsReleased(claims)` | when a connection that held claims is closed (by its owner, because its queue was full, or because a newer connection took its place); not when the hub stops, nor for a connection with no claim |
 | `TagTracker` | `ApplyEvent(from, event) []ClaimKey`; `ApplyEngineRetirement(engine) []ClaimKey` | `ApplyEvent` for every event of every engine, in order, on the goroutine of the hub; `ApplyEngineRetirement` when an engine retired; both return the claims whose tags changed |
 | `SubscriptionMaker` | `ChannelsOf(claims) []Channel` | when a connection opens, is given claims, or a claim it holds changed; the channels it subscribes to |
 | `EventRouter` | `Resolve(from, event) []ChannelKey` | for every event; the channels of the engine it belongs to |
@@ -66,12 +67,15 @@
 | Part | What it does |
 |---|---|
 | `PlayerClaimKey(id)`, `CharacterClaimKey(id)` | the two claims of a connection: the person who plays, and a character |
-| `CharacterDirectory` | for each character, the tags of its zone and its zonelayer; read from the published copies of the zonelayers before `Cluster.Run` (`LoadFromCopies`), then kept by `CharacterEntered` and `CharacterLeft` (`ApplyEvent`): the last entry wins, and a `CharacterLeft` of a zonelayer that is not the one it is in changes nothing |
-| `Game.ApplyEvent` | `CharacterDirectory.ApplyEvent`, and the claims on the characters it changed |
+| `CharacterDirectory` | for each character, the tags of its zone and its zonelayer; read from the published copies of the zonelayers before `Cluster.Run` (`LoadFromCopies`, which also returns the characters that a person plays), then kept by `CharacterEntered` and `CharacterLeft` (`ApplyEvent`): the last entry wins, and a `CharacterLeft` of a zonelayer that is not the one it is in changes nothing |
+| `Game.ApplyEvent` | `CharacterDirectory.ApplyEvent`, and the claims on the characters it changed; then the remover sees the event |
+| `Game.ClaimsReleased` | the remover asks for the removal of the characters of a person whose connection is gone |
+| `GuestCharacterRemover` | takes the characters that a person plays out of the world, until they can be hidden: a command to the zonelayer that holds the character, by `CharacterRemovalSender`; a character that is on its way to another zonelayer when it is asked for stays in `pending`, is asked of the zonelayer it enters, and is forgotten when `CharacterLeft` says it left the world; a refusal is a warning; `RemovePlayedCharacters` is for the start of the server, with what `LoadFromCopies` returns, one command for each zonelayer |
+| `deliverygamecluster.ZoneLayerCommandSender` | the `CharacterRemovalSender` on a cluster: `ZoneLayerCharactersRemoveCommand` to the engine of the zonelayer; it is given the cluster when it exists (`SetCluster`) |
 | `Game.ChannelsOf` | the world, the zone and the zonelayer of the claims: in each, the channel for everyone, the one of the character and the one of the person |
 | `Game.ApplyEngineRetirement` | the directory forgets the characters that were in a zonelayer or zone that retired, and the claims on them are returned, so the hub changes what their connections subscribe to |
 | `Game.Resolve` | the channels of an event from its audience: everyone, and whoever sees an area (until the grid is built), go to the public channel; a list of characters or of persons goes to the channel of each |
 | `Game.ViewerOf`, `Game.BuildState` | the tags of the claims, and `View(tags)` of the published copy, written by the `ClientEncoder` |
 
-- Tests: `TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies`, and the connection of a character that is told its world, zone and zonelayer, and moves with it through an exit, on the test world and a running hub.
+- Tests: `TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies`, and the connection of a character that is told its world, zone and zonelayer, and moves with it through an exit, on the test world and a running hub; a guest taken out when its connection closes, one whose connection closes while it takes an exit, a character that no person plays that stays, and the start of the server.
 - Benchmarks: [deliverygame](benchmark/deliverygame.md).

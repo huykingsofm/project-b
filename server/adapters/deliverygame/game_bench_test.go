@@ -6,6 +6,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/delivery"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/deliverygametest"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
 	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
@@ -21,7 +22,12 @@ func BenchmarkGame(b *testing.B) {
 			CharacterID: state.CharacterID(i + 1), ZoneID: testkit.Zone1,
 		})
 	}
-	ports := deliverygame.NewGame(testkit.World, directory, deliverygametest.TextEncoder{})
+	remover := deliverygame.NewGuestCharacterRemover(
+		directory, deliverygamecluster.NewZoneLayerCommandSender(),
+	)
+	ports := deliverygame.NewGame(
+		testkit.World, directory, deliverygametest.TextEncoder{}, remover,
+	)
 	claims := []delivery.ClaimKey{
 		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1000),
 	}

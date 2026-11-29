@@ -13,6 +13,7 @@ import (
 
 var (
 	_ delivery.TagTracker              = (*Game)(nil)
+	_ delivery.ClaimObserver           = (*Game)(nil)
 	_ delivery.SubscriptionMaker       = (*Game)(nil)
 	_ delivery.EventRouter             = (*Game)(nil)
 	_ delivery.EventEncoder            = (*Game)(nil)
@@ -100,21 +101,26 @@ type Game struct {
 	worldID   sim.StateID
 	directory *CharacterDirectory
 	encoder   ClientEncoder
+	remover   *GuestCharacterRemover
 }
 
-// NewGame makes the game of the world with the ID, with the directory that it keeps and the
-// encoder that writes what it tells.
-func NewGame(worldID sim.StateID, directory *CharacterDirectory, encoder ClientEncoder) *Game {
-	return &Game{worldID: worldID, directory: directory, encoder: encoder}
+// NewGame makes the game of the world with the ID, with the directory that it keeps, the encoder
+// that writes what it tells, and the remover of the characters that no connection holds.
+func NewGame(
+	worldID sim.StateID, directory *CharacterDirectory, encoder ClientEncoder,
+	remover *GuestCharacterRemover,
+) *Game {
+	return &Game{worldID: worldID, directory: directory, encoder: encoder, remover: remover}
 }
 
 // ApplyEvent takes the event into the directory, and returns the claims on the characters whose
-// place changed.
+// place changed. The remover sees it after the directory does.
 func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
 	for _, id := range g.directory.ApplyEvent(from, event) {
 		changed = append(changed, CharacterClaimKey(id))
 	}
+	g.remover.ApplyEventToPendingRemovals(from, event)
 	return changed
 }
 
@@ -126,6 +132,12 @@ func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 		changed = append(changed, CharacterClaimKey(id))
 	}
 	return changed
+}
+
+// ClaimsReleased asks for the removal of the characters that a person played through the connection
+// that let go of the claims.
+func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
+	g.remover.RemoveCharactersOfReleasedClaims(claims)
 }
 
 // ChannelsOf says what a connection that holds the claims subscribes to: in the world, in the zone

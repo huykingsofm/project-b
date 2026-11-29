@@ -108,10 +108,22 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   2. Nothing if the zone is not published, the exit entity does not exist, or the character is not inside its `Area`.
   3. Nothing if the target zone is not published.
   4. Picks the first zonelayer of the target zone, in its order, with fewer characters than its capacity (unpublished counts as empty); nothing if none.
-  5. `RemoveCharacterEntity`.
+  5. `RemoveCharacterEntityToMove`.
   6. Sends [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction) to the picked zonelayer, asking for the exit's `Arrival`.
 - Note: two characters at the same tick may both find room for one; a zonelayer may hold one more than its capacity for a moment.
 - Example: east exit of zone 1; zone 2 has one zonelayer of capacity 1, empty: the character leaves and appears at the arrival. If it already holds one, nothing happens. If the zonelayer was removed after it published, the message comes back and the character stays where it was.
+
+### ZoneLayerCharactersRemoveAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharactersRemoveCommand{CharacterIDs}`
+- Fields: `CharacterIDs`
+- Steps:
+  1. For each ID, in the order given: nothing if the character is not in the zonelayer (it may be on its way to another one).
+  2. `RemoveCharacterEntityFromWorld`: the body and the character are gone, and the event says that the character left the world.
+  3. Sends [`WorldCharacterItemsClearAction`](world.md#worldcharacteritemsclearaction) for the character; dropped if not delivered.
+- Example: the connection of the guest 1, who stands in the zonelayer, closes; the command comes with `{1}`; at the next tick the body is gone, `CharacterLeft` says that it left the world, and the world forgets its items. The command for `{1, 7}` where 7 is in transit takes out 1 and leaves 7 alone; it is sent again to the zonelayer that 7 enters.
 
 ## Item
 

@@ -19,10 +19,10 @@ var ErrUnknownCooldownKey = errors.New("zonelayer: the number is not one of a co
 type CooldownKey uint16
 
 // Character is a character that has a body in a zonelayer, and everything the zonelayer knows of
-// it, its health included. It travels whole from one zonelayer to another: RemoveCharacterEntity
-// returns it and AddCharacterEntity takes it, and the body it had (an entity) is made again when it
-// is added, so the character does not know which entity is its body: the state does. Its cooldowns
-// travel with it.
+// it, its health included. It travels whole from one zonelayer to another:
+// RemoveCharacterEntityToMove returns it and AddCharacterEntity takes it, and the body it had (an
+// entity) is made again when it is added, so the character does not know which entity is its body:
+// the state does. Its cooldowns travel with it.
 //
 // Health, MaxHealth and Radius are those of the character while it is outside a zonelayer. In a
 // zonelayer they are on the body (the health on a damageable entity, entity.DamageableEntity), and

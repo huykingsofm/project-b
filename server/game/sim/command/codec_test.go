@@ -59,6 +59,8 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: anEntityID(9)},
 	command.ZoneLayerCharacterItemPickupCommand{CharacterID: 2, ItemEntityID: anEntityID(1 << 40)},
 	command.ZoneLayerCharacterShieldGrantCommand{CharacterID: 2, Duration: 100},
+	command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{3, 1 << 40, 9}},
+	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},
 	command.WorldZoneLayerAddCommand{ZoneID: 3, Capacity: 40, RegenEvery: 10},
 	command.WorldZoneExitAddCommand{

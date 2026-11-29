@@ -13,6 +13,15 @@ type TagTracker interface {
 	ApplyEngineRetirement(engine sim.StateID) []ClaimKey
 }
 
+// ClaimObserver is how the game learns that a connection let go of what it held. It is called on
+// the goroutine of the Hub.
+type ClaimObserver interface {
+	// ClaimsReleased is called when a connection that held claims is closed, by the one that
+	// opened it, or because its queue was full, or because a newer connection took its place.
+	// It is not called when the hub stops, nor for a connection that held no claim.
+	ClaimsReleased(claims []ClaimKey)
+}
+
 // SubscriptionMaker is how the game says what a connection subscribes to. It is called on the
 // goroutine of the Hub.
 type SubscriptionMaker interface {

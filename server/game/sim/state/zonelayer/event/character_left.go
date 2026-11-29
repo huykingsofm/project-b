@@ -12,6 +12,9 @@ type CharacterLeft struct {
 	CharacterID state.CharacterID
 	At          state.Vec // where the body was
 	Radius      int32     // of the body
+	// LeftTheWorld is true when the character is out of the world, and false when it is on its way
+	// to another zonelayer, where it will enter.
+	LeftTheWorld bool
 }
 
 func (CharacterLeft) ID() ID { return CharacterLeftID }

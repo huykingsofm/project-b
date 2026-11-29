@@ -167,3 +167,20 @@ func TestAViewHoldsTheItemsOfTheViewersCharacterAndNothingOfAnother(t *testing.T
 		t.Fatalf("a viewer with no character was given items: %+v", got.Items)
 	}
 }
+
+func TestRemovingTheInventoryOfACharacterLeavesTheOthersAndIsDoneTwiceWithNoHarm(t *testing.T) {
+	st := world.NewState()
+	st.AddItemToCharacter(1, 7, 4, 3, 10)
+	st.AddItemToCharacter(2, 7, 5, 3, 10)
+
+	st.RemoveCharacterInventory(1)
+	st.RemoveCharacterInventory(1)
+	st.RemoveCharacterInventory(99)
+
+	if got := st.ItemsHeld(1, 7); got != 0 {
+		t.Fatalf("the character 1 still holds %d", got)
+	}
+	if got := st.ItemsHeld(2, 7); got != 5 {
+		t.Fatalf("the character 2 holds %d, want 5", got)
+	}
+}

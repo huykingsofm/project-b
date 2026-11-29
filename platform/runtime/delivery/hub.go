@@ -20,6 +20,8 @@ import (
 type HubConfig[V any] struct {
 	// Tags keeps what is true of the things that connections hold
 	Tags TagTracker
+	// ClaimObserver is told when a connection lets go of its claims
+	ClaimObserver ClaimObserver
 	// Subscriptions says what a connection subscribes to
 	Subscriptions SubscriptionMaker
 	// Routes says which channels an event goes to
@@ -70,8 +72,8 @@ type Hub[V any] struct {
 
 // NewHub makes a hub. It returns an error when a port of the game is missing.
 func NewHub[V any](config HubConfig[V]) (*Hub[V], error) {
-	if config.Tags == nil || config.Subscriptions == nil || config.Routes == nil ||
-		config.EventEncoder == nil || config.Views == nil ||
+	if config.Tags == nil || config.ClaimObserver == nil || config.Subscriptions == nil ||
+		config.Routes == nil || config.EventEncoder == nil || config.Views == nil ||
 		config.LatestCopySource == nil {
 		return nil, errors.New("delivery: a hub needs every port of the game and the copies")
 	}
@@ -114,7 +116,7 @@ func (h *Hub[V]) Run(ctx context.Context) {
 	h.inbox.Close()
 	h.runSteps(h.inbox.TakeNow())
 	for _, id := range slices.Sorted(maps.Keys(h.connections)) {
-		h.closeConnection(h.connections[id], ErrHubStopped)
+		h.closeConnection(h.connections[id], ErrHubStopped, nil)
 	}
 	wg.Wait()
 }
@@ -149,8 +151,8 @@ func (h *Hub[V]) Open() *Connection {
 // subscribing for it.
 func (h *Hub[V]) Close(c *Connection) {
 	c.close(ErrConnectionClosed)
-	h.claims.Release(c.id)
-	h.inbox.Send(func() { h.closeConnection(c, ErrConnectionClosed) })
+	releasedBefore := h.claims.Release(c.id)
+	h.inbox.Send(func() { h.closeConnection(c, ErrConnectionClosed, releasedBefore) })
 }
 
 // Attach gives the claims to the connection, and from the next event of the stream on it subscribes
@@ -229,6 +231,9 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 			}
 			if !isEncoded {
 				entry, isEncoded = h.config.EventEncoder.EncodeEvent(from, uint32(i), event), true
+			}
+			if len(entry) == 0 {
+				break
 			}
 			block := index[channel]
 			if block == nil {
@@ -382,17 +387,23 @@ func (h *Hub[V]) takeStateRequest(c *Connection, engine sim.StateID, generation,
 func (h *Hub[V]) give(c *Connection, f Frame) {
 	if c.offer(f) {
 		logging.Warn("a connection does not read and is closed", "connection", c.id)
-		h.inbox.Send(func() { h.closeConnection(c, ErrQueueFull) })
+		h.inbox.Send(func() { h.closeConnection(c, ErrQueueFull, nil) })
 	}
 }
 
-func (h *Hub[V]) closeConnection(c *Connection, reason error) {
+// closeConnection ends the connection and frees what it held. The claims that it held before are
+// given, since a close that is asked for frees them at once, and the game is told of all of them,
+// except when the hub stops.
+func (h *Hub[V]) closeConnection(c *Connection, reason error, releasedBefore []ClaimKey) {
 	c.close(reason)
 	delete(h.connections, c.id)
 	for _, engine := range slices.Sorted(maps.Keys(c.links)) {
 		h.forgetLink(c, engine)
 	}
-	h.claims.Release(c.id)
+	released := append(releasedBefore, h.claims.Release(c.id)...)
+	if reason != ErrHubStopped && len(released) > 0 {
+		h.config.ClaimObserver.ClaimsReleased(released)
+	}
 }
 
 // withDefault is the value, or the fallback when the value is the zero value of its type.

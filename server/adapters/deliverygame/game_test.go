@@ -12,6 +12,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/deliverygametest"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
@@ -26,6 +27,7 @@ type theWorld struct {
 	hub       *delivery.Hub[state.Tags]
 	directory *deliverygame.CharacterDirectory
 	game      *deliverygame.Game
+	remover   *deliverygame.GuestCharacterRemover
 	store     *stable.StateStore
 }
 
@@ -33,9 +35,13 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	game := deliverygame.NewGame(testkit.World, directory, deliverygametest.TextEncoder{})
+	commands := deliverygamecluster.NewZoneLayerCommandSender()
+	remover := deliverygame.NewGuestCharacterRemover(directory, commands)
+	game := deliverygame.NewGame(
+		testkit.World, directory, deliverygametest.TextEncoder{}, remover,
+	)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
-		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
 	})
 	if err != nil {
@@ -53,8 +59,10 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	})
 	o := testkit.Options(t, 7)
 	o.Emitter, o.StableStore = hub, store
+	cluster := testkit.NewCluster(t, o, 0)
+	commands.SetCluster(cluster.Cluster)
 	return theWorld{
-		cluster: testkit.NewCluster(t, o, 0), hub: hub, directory: directory, game: game,
+		cluster: cluster, hub: hub, directory: directory, game: game, remover: remover,
 		store: store,
 	}
 }
@@ -233,8 +241,12 @@ func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheCharacterDirectory(t
 }
 
 func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
+	directory := deliverygame.NewCharacterDirectory()
 	game := deliverygame.NewGame(
-		testkit.World, deliverygame.NewCharacterDirectory(), deliverygametest.TextEncoder{},
+		testkit.World, directory, deliverygametest.TextEncoder{},
+		deliverygame.NewGuestCharacterRemover(
+			directory, deliverygamecluster.NewZoneLayerCommandSender(),
+		),
 	)
 	public := game.Resolve(0, zonelayerevent.ChatMessageSent{})
 	if len(public) != 1 {

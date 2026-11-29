@@ -86,7 +86,7 @@ func TestTheHealthOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 		t.Fatalf("health after a heal = %d, want 10", c.Health())
 	}
 	st.DamageEntity(id, 3)
-	out, _ := st.RemoveCharacterEntity(1)
+	out, _ := st.RemoveCharacterEntityToMove(1)
 	if out.Health() != 7 || out.MaxHealth() != 10 {
 		t.Fatalf(
 			"the character left with %d of %d health, want 7 of 10", out.Health(), out.MaxHealth(),
@@ -178,7 +178,7 @@ func TestTheRadiusOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 	if c, _ := st.CharacterByID(1); c.Radius() != 300 {
 		t.Fatalf("the character says a radius of %d, want 300", c.Radius())
 	}
-	c, _ := st.RemoveCharacterEntity(1)
+	c, _ := st.RemoveCharacterEntityToMove(1)
 	if c.Radius() != 300 {
 		t.Fatalf("the character that left has a radius of %d, want 300", c.Radius())
 	}
@@ -308,7 +308,7 @@ func TestTheBodyOfACharacterThatLeavesGetsANewIDWhenItComesBack(t *testing.T) {
 	st := zonelayer.NewState(1, 9)
 	at := state.Vec{X: 1500, Y: 1500}
 	body := st.AddCharacterEntity(newCharacter(1, "a", 10, 1000, 0), at)
-	if _, ok := st.RemoveCharacterEntity(1); !ok {
+	if _, ok := st.RemoveCharacterEntityToMove(1); !ok {
 		t.Fatal("the character was not taken out")
 	}
 	st.AdvanceTick()
@@ -325,7 +325,7 @@ func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *test
 		t.Fatal(err)
 	}
 	entityID := st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
-	if _, ok := st.RemoveCharacterEntity(7); !ok {
+	if _, ok := st.RemoveCharacterEntityToMove(7); !ok {
 		t.Fatal("the character could not be removed")
 	}
 	events := st.TakeEvents()
@@ -400,5 +400,53 @@ func TestAViewSharesNothingWithTheState(t *testing.T) {
 	view.Entities[0].Count = 99
 	if again := st.View(state.Tags{}); again.Entities[0].Count != 2 {
 		t.Fatal("changing a view changed the state")
+	}
+}
+
+func TestAnEventSaysWhetherACharacterLeftTheWorldOrIsOnItsWayToAnotherZonelayer(t *testing.T) {
+	st := newState()
+	for id := state.CharacterID(1); id <= 2; id++ {
+		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
+	}
+	st.TakeEvents()
+
+	if _, ok := st.RemoveCharacterEntityToMove(1); !ok {
+		t.Fatal("the character 1 was not removed")
+	}
+	if _, ok := st.RemoveCharacterEntityFromWorld(2); !ok {
+		t.Fatal("the character 2 was not removed")
+	}
+	if _, ok := st.RemoveCharacterEntityFromWorld(2); ok {
+		t.Fatal("a character was removed twice")
+	}
+
+	var left []event.CharacterLeft
+	for _, e := range st.TakeEvents() {
+		left = append(left, e.(event.CharacterLeft))
+	}
+	if len(left) != 2 || left[0].CharacterID != 1 || left[0].LeftTheWorld ||
+		left[1].CharacterID != 2 || !left[1].LeftTheWorld {
+		t.Fatalf("the events are %+v, want 1 on its way and 2 out of the world", left)
+	}
+}
+
+func TestCharacterIDsWithPlayerAreThoseThatAPersonPlaysInTheOrderOfTheState(t *testing.T) {
+	st := newState()
+	for id, player := range map[state.CharacterID]state.PlayerID{4: 31, 2: 0, 7: 32, 5: 0} {
+		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		if err != nil {
+			t.Fatal(err)
+		}
+		character.SetPlayerID(player)
+		st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
+	}
+	played := st.CharacterIDsWithPlayer()
+	want := map[state.CharacterID]bool{4: true, 7: true}
+	if len(played) != 2 || !want[played[0]] || !want[played[1]] || played[0] == played[1] {
+		t.Fatalf("the played characters are %v, want 4 and 7", played)
 	}
 }

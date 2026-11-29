@@ -65,12 +65,26 @@ func BenchmarkMethods(b *testing.B) {
 			st.EntityIDsOfKind(state.ItemKindID)
 		}
 	})
-	b.Run("AddCharacterEntity and RemoveCharacterEntity", func(b *testing.B) {
+	b.Run("AddCharacterEntity and RemoveCharacterEntityToMove", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			st.AddCharacterEntity(extra, at)
-			st.RemoveCharacterEntity(extra.CharacterID())
+			st.RemoveCharacterEntityToMove(extra.CharacterID())
 			st.TakeEvents()
+		}
+	})
+	b.Run("AddCharacterEntity and RemoveCharacterEntityFromWorld", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			st.AddCharacterEntity(extra, at)
+			st.RemoveCharacterEntityFromWorld(extra.CharacterID())
+			st.TakeEvents()
+		}
+	})
+	b.Run("CharacterIDsWithPlayer", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			st.CharacterIDsWithPlayer()
 		}
 	})
 	b.Run("AddItemEntity and RemoveItemEntity", func(b *testing.B) {

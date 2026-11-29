@@ -27,7 +27,8 @@ proto:
 # buf generate makes of the .proto files.
 proto-check:
 	buf lint
-	@dir=$$(mktemp -d) && buf generate --output "$$dir" && diff -r -x '*.proto' "$$dir/proto" proto \
+	@dir=$$(mktemp -d) && trap 'rm -rf "$$dir"' EXIT \
+		&& buf generate --output "$$dir" && diff -r -x '*.proto' "$$dir/proto" proto \
 		|| { echo "the Go code of proto/ is out of date: run make proto"; exit 1; }
 
 test:

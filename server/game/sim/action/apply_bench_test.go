@@ -103,6 +103,10 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterExitToAction{CharacterID: 1, ExitEntityID: exitEntity},
 		), 10)
+	benchApply(b, "CharactersRemove", layer, stable,
+		sim.Action[*zonelayerstate.State](
+			action.ZoneLayerCharactersRemoveAction{CharacterIDs: []state.CharacterID{1, 2}},
+		), 10)
 	benchApply(b, "ItemPickup", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterItemPickupAction{CharacterID: 1, ItemEntityID: item},
@@ -170,6 +174,8 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 			CharacterID: 1, ItemID: 7, Count: 2, FromZoneLayerID: benchLayerID,
 			At: state.Vec{X: 2500, Y: 2500},
 		}), 10)
+	benchApply(b, "CharacterItemsClear", world, nil,
+		sim.Action[*worldstate.State](action.WorldCharacterItemsClearAction{CharacterID: 1}), 10)
 	benchApply(b, "ChatPrivateSend", world, nil,
 		sim.Action[*worldstate.State](
 			action.WorldChatPrivateSendAction{FromID: 10, ToID: 20, Text: "psst"},

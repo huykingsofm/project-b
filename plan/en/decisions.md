@@ -132,7 +132,7 @@ Why this loses no event: the frames that the connection did not get are those be
 
 **A new generation.** When a channel is added to an engine that is synced, or one is taken away, the client needs a new state: every event is a change of the state of its engine (R9), so a channel that has content (the members of a sect, a block of the grid) holds events that apply to data that the client's state does not have, and the system cannot know that a channel is empty. A new generation says so: the client asks again, and a request of an old generation is refused. A new channel of a state that is small may later get a smaller state of its own (phase 3).
 
-**A connection that comes, goes or is replaced.** The adapter manages no connection; the gateway tells it what happened, and the adapter decides what the game does.
+**A connection that comes, goes or is replaced.** The adapter manages no connection; the gateway closes and attaches, and the hub tells the game what was released (`ClaimObserver`, on the goroutine of the hub, where the directory is), so no other goroutine reads it. The game decides what it means. (Decided 2026-11-29: the plan first had the gateway tell the adapter.)
 
 ```
 Hello --> gateway: login (the port Accounts)
@@ -140,10 +140,10 @@ gateway --"what does this connection hold?"--> adapter --> its claims (player, c
 gateway looks at the claims in delivery:
    held by an older connection?
      yes: 1  the gateway closes the older one (4006)
-          2  gateway --"released"--> adapter --> what a leaving is to the game
+          2  hub --"released"--> game --> what a leaving is to the game
      3  the gateway attaches the new connection to the claims
      4  gateway --"attached"--> adapter --> what an arrival is to the game
-a connection that closes: gateway --"released"--> adapter
+a connection that closes: hub --"released"--> game
 ```
 
 The close of a connection that was already replaced is ignored, so the adapter is not told twice. An arrival does not always mean the character shows at once: the adapter decides.
@@ -161,6 +161,8 @@ The close of a connection that was already replaced is ignored, so the adapter i
 **What is a warning, and what is not.** An abnormal case is logged as a warning, once for each period, and the system goes on; nothing is dropped or refused because of it. The queue from the engines to the dispatcher is a list with no limit (`channels.Unbounded`): an engine never waits to send to it, and it logs a warning when it is longer than a threshold. The same for a request that waited long for the stable tick, and a stable tick that is behind by more than N. What is bounded is what a client sends (the commands, the requests for a state, the size of a frame) and the queue of each connection: when it is full the connection is closed (4003); when a connection has not finished syncing an engine in a time, it is closed (4007).
 
 **A character that has a player and no connection (game logic, later).** It must not stand in a zonelayer. The owner designs for it an engine that holds hidden characters, as an archive: it does almost nothing, so it ticks at a wider period. Hiding is a command that sends the character to it, and showing brings it back to the place where it left, or another zonelayer, or at last the sect (forced). The adapter, not the platform, sends the commands: when a connection is released, when a character with a player appears with no connection (it is seen by `ApplyEvent`, and by the read at the start), and on a graceful stop, for every character with a player. It is not built until the owner and the plan agree on its design. Until then, in phase 2, the same rule is kept with a different command: an action makes the character of a guest leave the world when its connection is released, and at the start of the server the adapter sends it for every character that has a player (the same read that fills the TagDirectory); when the engine exists, the command changes from leaving to hiding and the rule stays.
+
+Built (2026-11-29): `ZoneLayerCharactersRemoveCommand{CharacterIDs}` and its action take the characters that stand in the zonelayer out of the world, and tell the world to forget their items (`WorldCharacterItemsClearAction`); one command can carry many characters, so the start of the server gives one to each zonelayer. `CharacterLeft` says in `LeftTheWorld` whether the character is out of the world or on its way to another zonelayer. `GuestCharacterRemover` (the adapter) asks for the characters of a connection that held a player when it is released; a character that no zonelayer holds then (on its way) stays in a set and is asked of the zonelayer it enters, until `CharacterLeft` says that it left the world. A zonelayer that does not take the command is a warning, and the start of the server is the net.
 
 ### Sight: what a client holds, and what it is told (phase 3)
 

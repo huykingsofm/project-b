@@ -30,4 +30,6 @@ const (
 	ZoneZoneLayerAddActionID
 	ZoneExitAddActionID
 	WorldZoneExitAddActionID
+	ZoneLayerCharactersRemoveActionID
+	WorldCharacterItemsClearActionID
 )

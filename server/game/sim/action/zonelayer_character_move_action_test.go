@@ -96,7 +96,7 @@ func TestACooldownKeyOfOneActionIsNotTheKeyOfAnother(t *testing.T) {
 func TestACharacterMovesByItsOwnSpeedEachTick(t *testing.T) {
 	for _, speed := range []int32{250, 1000, 3000} {
 		st, reg := newMoveTestWorld(t, true)
-		ch, _ := st.RemoveCharacterEntity(1)
+		ch, _ := st.RemoveCharacterEntityToMove(1)
 		ch.SetSpeed(speed)
 		st.AddCharacterEntity(ch, state.Vec{X: 1500, Y: 2500})
 		start, _ := st.CharacterEntityByCharacterID(1)
@@ -124,7 +124,7 @@ func TestACharacterMovesByItsOwnSpeedEachTick(t *testing.T) {
 
 func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 	st, reg := newMoveTestWorld(t, true)
-	ch, _ := st.RemoveCharacterEntity(1)
+	ch, _ := st.RemoveCharacterEntityToMove(1)
 	ch.SetSpeed(0)
 	st.AddCharacterEntity(ch, state.Vec{X: 1500, Y: 2500})
 	(action.ZoneLayerCharacterMoveAction{CharacterID: 1, Dir: state.East, Ticks: 3}).Apply(
