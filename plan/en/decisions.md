@@ -97,7 +97,7 @@ DISPATCHER of delivery (one goroutine)
          a subject that a connection holds, and its tags changed:
            adapter.ChannelsOf(claims) gives the channels to subscribe to; the difference with the
            channels it subscribes to is made: subscribe to the new ones, stop the old ones,
-           generation + 1, and the client is told (Subscribed)
+           generation + 1, and the client is told (SubscribedFrame)
     2  adapter.Resolve(event)               the keys of the channels of the event
     3  adapter.Encode                       one block for each channel, once
     4  the block goes to the bounded queue of each connection that subscribes to the channel
@@ -161,6 +161,28 @@ The close of a connection that was already replaced is ignored, so the adapter i
 **What is a warning, and what is not.** An abnormal case is logged as a warning, once for each period, and the system goes on; nothing is dropped or refused because of it. The queue from the engines to the dispatcher is a list with no limit (`channels.Unbounded`): an engine never waits to send to it, and it logs a warning when it is longer than a threshold. The same for a request that waited long for the stable tick, and a stable tick that is behind by more than N. What is bounded is what a client sends (the commands, the requests for a state, the size of a frame) and the queue of each connection: when it is full the connection is closed (4003); when a connection has not finished syncing an engine in a time, it is closed (4007).
 
 **A character that has a player and no connection (game logic, later).** It must not stand in a zonelayer. The owner designs for it an engine that holds hidden characters, as an archive: it does almost nothing, so it ticks at a wider period. Hiding is a command that sends the character to it, and showing brings it back to the place where it left, or another zonelayer, or at last the sect (forced). The adapter, not the platform, sends the commands: when a connection is released, when a character with a player appears with no connection (it is seen by `ApplyEvent`, and by the read at the start), and on a graceful stop, for every character with a player. It is not built until the owner and the plan agree on its design. Until then, in phase 2, the same rule is kept with a different command: an action makes the character of a guest leave the world when its connection is released, and at the start of the server the adapter sends it for every character that has a player (the same read that fills the TagDirectory); when the engine exists, the command changes from leaving to hiding and the rule stays.
+
+### Sight: what a client holds, and what it is told (phase 3)
+
+Status: agreed (owner, 2026-11-29); built in phase 3. It is a design only until then: phase 2 has one public channel for each engine, and no cell.
+
+**The problem.** A client holds a state and applies events to it. With sight, something comes into what the client sees with no base to apply events to: another character walks into view (its events name an entity that the client does not know), or the viewer walks to a place where something stands still (no event is ever emitted for it).
+
+**The rule.** An event is sent only to a viewer that holds the base it applies to. The base of a viewer is the state of each channel it subscribes to.
+
+- **A channel is a cell, or a cell of a group** (a cell and a sect). A connection subscribes to the cells around its character and, for each cell, to the cell of each group it belongs to. Its channels change only when its character crosses the border of a cell: the game keeps the cell as a tag of the character, from the events of a move. A ring wider than what is seen is subscribed and dropped later, so a character that stands on a border does not flap.
+- **A state is asked for each channel that is gained,** with the generation, the minimum tick and the exact cut of an engine, kept for each channel instead of each engine. The client drops a channel that is lost as a whole: it does not need to know the shape of the cells.
+- **When an entity changes cells,** the zonelayer emits `EntityLeft` to each cell it left and `EntityEntered` to each cell it entered, in the tick of its `EntityMoved` and after it. `EntityEntered` carries the whole base of the entity for that channel, so the client asks for nothing. A client ignores an event for an entity it does not know: its `EntityEntered` comes later in the same tick.
+- **Events carry absolute values** (the position it is at, the health now), so an entity that stands in two cells is applied twice with the same result.
+
+**Levels of detail.** An audience says the channels it goes to (a union), the tags it requires (an intersection) and the tags it excludes (a negative): the hub takes the connections of the channels, keeps those whose tags match, and builds one block for each (channel, required tags, excluded tags). There is no channel for a negative. One fact that groups see in different detail is a layer of events: the coarse one for everyone who sees it, and one for each group with the detail, written in separate fields of the entity of the client (a higher layer contains a lower one, so the client reads the finest it has). The exclusion is for what a group must not receive at all (a disguise). A tag that changes always makes a new generation, even when the channels do not change, because `View(tags)` changed.
+
+**Test.** The events that a viewer is sent, applied to its `View(tags)` at tick T, give its `View(tags)` at tick T+k, for every combination of tags. It is the no-leak test of phase 3.
+
+| Not chosen | Why |
+|---|---|
+| A set of the entities it knows, for each viewer | state for each connection, and the blocks are not shared |
+| The client asks for each entity by ID | it cannot ask for what it does not know (a thing that stands still), it adds a round trip, a client can ask for every ID, and the answer tells whether an ID exists |
 
 ### AI for NPCs and monsters
 

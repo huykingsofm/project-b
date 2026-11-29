@@ -1,0 +1,219 @@
+// What this game says between the client and the server, which goes inside transport.v1 as bytes:
+// the commands of a player, the events a player is told, and the state of an engine that it asks
+// for. Nothing a viewer may not see is in a message that is sent to it.
+syntax = "proto3";
+
+package game.v1;
+
+message Vec {
+  sint32 x = 1;
+  sint32 y = 2;
+}
+
+message Rect {
+  Vec min = 1;
+  Vec max = 2;
+}
+
+enum Dir {
+  DIR_UNSPECIFIED = 0;
+  DIR_NORTH = 1;
+  DIR_NORTH_EAST = 2;
+  DIR_EAST = 3;
+  DIR_SOUTH_EAST = 4;
+  DIR_SOUTH = 5;
+  DIR_SOUTH_WEST = 6;
+  DIR_WEST = 7;
+  DIR_NORTH_WEST = 8;
+}
+
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_CHARACTER = 1;
+  ENTITY_KIND_ITEM = 2;
+}
+
+enum ChatScope {
+  CHAT_SCOPE_UNSPECIFIED = 0;
+  CHAT_SCOPE_ZONELAYER = 1;
+  CHAT_SCOPE_ZONE = 2;
+}
+
+// ClientMessage is a command of a player: an intent, never a position or a result. The acting
+// character is never in it: the session holds it.
+message ClientMessage {
+  // counted up by the client, and returned in a refusal
+  uint32 seq = 1;
+  oneof body {
+    EnterWorld enter_world = 2;
+    Move move = 3;
+    Attack attack = 4;
+    PickUp pick_up = 5;
+    TakeExit take_exit = 6;
+    Chat chat = 7;
+  }
+}
+
+message EnterWorld {
+  string name = 1;
+}
+
+// Move runs the character in a direction for that many ticks, at its speed.
+message Move {
+  Dir dir = 1;
+  uint32 ticks = 2;
+}
+
+message Attack {
+  uint64 target_character_id = 1;
+}
+
+message PickUp {
+  uint64 item_entity_id = 1;
+}
+
+message TakeExit {
+  uint64 exit_entity_id = 1;
+}
+
+message Chat {
+  ChatScope scope = 1;
+  string text = 2;
+}
+
+// ServerMessage is one event that a player is told. Each is what the game's event of the same
+// name says, or the two of them that say the same to a client.
+message ServerMessage {
+  oneof body {
+    EntityAppeared entity_appeared = 1;
+    EntityDisappeared entity_disappeared = 2;
+    EntityMoved entity_moved = 3;
+    HealthChanged health_changed = 4;
+    EntityDied entity_died = 5;
+    ChatMessage chat_message = 6;
+    PrivateChatMessage private_chat_message = 7;
+    CharacterItemAdded character_item_added = 8;
+    ExitAdded exit_added = 9;
+  }
+}
+
+// Entity is an entity that stands in a zonelayer, with all that a viewer is told of it.
+message Entity {
+  uint64 entity_id = 1;
+  EntityKind kind = 2;
+  Vec pos = 3;
+  sint32 radius = 4;
+  oneof detail {
+    CharacterDetail character = 5;
+    ItemDetail item = 6;
+  }
+}
+
+message CharacterDetail {
+  uint64 character_id = 1;
+  string name = 2;
+  int32 health = 3;
+  int32 max_health = 4;
+}
+
+message ItemDetail {
+  uint32 item_id = 1;
+  uint32 count = 2;
+}
+
+message Exit {
+  uint64 entity_id = 1;
+  Rect area = 2;
+  uint64 to_zone_id = 3;
+  Vec arrival = 4;
+}
+
+message EntityAppeared {
+  Entity entity = 1;
+}
+
+message EntityDisappeared {
+  uint64 entity_id = 1;
+  // where it was
+  Vec at = 2;
+}
+
+message EntityMoved {
+  uint64 entity_id = 1;
+  Vec from = 2;
+  Vec to = 3;
+}
+
+message HealthChanged {
+  uint64 entity_id = 1;
+  // negative for damage
+  int32 change = 2;
+  // the health now
+  int32 health = 3;
+}
+
+message EntityDied {
+  uint64 entity_id = 1;
+  Vec at = 2;
+}
+
+message ChatMessage {
+  ChatScope scope = 1;
+  uint64 from_character_id = 2;
+  string text = 3;
+  uint64 tick = 4;
+}
+
+message PrivateChatMessage {
+  uint64 from_player_id = 1;
+  uint64 to_player_id = 2;
+  string text = 3;
+  uint64 tick = 4;
+}
+
+// CharacterItemAdded is private to the character that got the items.
+message CharacterItemAdded {
+  uint64 character_id = 1;
+  uint32 item_id = 2;
+  uint32 count = 3;
+}
+
+message ExitAdded {
+  Exit exit = 1;
+}
+
+// EngineView is the state of one engine that a viewer asks for: what the game makes of the
+// published copy and the tags of the viewer.
+message EngineView {
+  oneof body {
+    ZoneLayerView zonelayer = 1;
+    ZoneView zone = 2;
+    WorldView world = 3;
+  }
+}
+
+message ZoneLayerView {
+  uint64 zone_id = 1;
+  // 0 when the viewer holds no character in the zonelayer
+  uint64 viewer_character_id = 2;
+  uint64 viewer_entity_id = 3;
+  repeated Entity entities = 4;
+}
+
+message ZoneView {
+  uint32 width_tiles = 1;
+  uint32 height_tiles = 2;
+  // one bit for each tile, row by row, the first tile in the lowest bit of the first byte
+  bytes walls = 3;
+  repeated Exit exits = 4;
+}
+
+// WorldView is what the viewer is told of the world: the items of its own character.
+message WorldView {
+  repeated ItemStack items = 1;
+}
+
+message ItemStack {
+  uint32 item_id = 1;
+  uint32 count = 2;
+}

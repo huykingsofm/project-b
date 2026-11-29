@@ -21,6 +21,7 @@ The results of the benchmarks, as of the code now. Rule: [ways of working](../..
 | [channels.md](channels.md) | a send to a queue with no limit, from one and from many goroutines | `shared/channels` |
 | [deliverygame.md](deliverygame.md) | the calls that the hub of the delivery makes to the game for an event and for a connection | `server/adapters/deliverygame` |
 | [delivery.md](delivery.md) | one tick of one engine through the hub of the delivery, for 150 and 2,000 connections | `platform/runtime/delivery` |
+| [protocol.md](protocol.md) | the bytes of an event and of a state, and the frame of a tick for a connection | `server/adapters/deliverygame/protobufencoder`, `server/gateway/frames` |
 | [cores.md](cores.md) | zonelayers in parallel on 1, 2 and 4 CPUs, and the single-goroutine benchmarks on 1 and 2 | `server/game` |
 
 ## Run
@@ -42,6 +43,7 @@ The results of the benchmarks, as of the code now. Rule: [ways of working](../..
 | the router | `platform/runtime/router` |
 | the delivery | `platform/runtime/delivery` |
 | the adapter of the game | `server/adapters/deliverygame` |
+| the protocol | `server/adapters/deliverygame/protobufencoder`, `server/gateway/frames` |
 | the queue with no limit | `shared/channels` |
 
 - Record the median of the runs.

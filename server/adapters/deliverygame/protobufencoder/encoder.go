@@ -1,0 +1,218 @@
+// Package protobufencoder writes what this game tells a client in the protocol of proto/game/v1:
+// the events of the zonelayers, the zones and the world, and the state that each of them gives.
+package protobufencoder
+
+import (
+	"strings"
+
+	"google.golang.org/protobuf/proto"
+
+	"github.com/huykingsofm/project-b/platform/sim"
+	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
+	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/world"
+	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
+	"github.com/huykingsofm/project-b/server/game/sim/state/zone"
+	zoneevent "github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
+	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
+)
+
+var _ deliverygame.ClientEncoder = Encoder{}
+
+// Encoder is the ClientEncoder of the game that writes the protocol.
+type Encoder struct{}
+
+// EncodeEvent writes the event as a game.v1.ServerMessage, inside the entry of a frame of the
+// transport: a transport.v1.EventBatch that holds that event alone, whose bytes are the field
+// events of any EventBatch, so the gateway joins the entries of a block as they are. It gives no
+// bytes for an event that a client is never told.
+func (Encoder) EncodeEvent(_ sim.StateID, number uint32, event sim.Event) []byte {
+	message := serverMessageOf(event)
+	if message == nil {
+		return nil
+	}
+	body, err := proto.Marshal(message)
+	if err != nil {
+		return nil
+	}
+	entry, err := proto.Marshal(&transportv1.EventBatch{
+		Events: []*transportv1.Event{{Number: number, Message: body}},
+	})
+	if err != nil {
+		return nil
+	}
+	return entry
+}
+
+// EncodeZoneLayerView writes the state of a zonelayer as a game.v1.EngineView.
+func (Encoder) EncodeZoneLayerView(
+	_ sim.StateID, view zonelayer.ZoneLayerView,
+) ([]byte, error) {
+	entities := make([]*gamev1.Entity, 0, len(view.Entities))
+	for _, entityView := range view.Entities {
+		entities = append(entities, entityOf(entityView))
+	}
+	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{
+		Zonelayer: &gamev1.ZoneLayerView{
+			ZoneId:            uint64(view.ZoneID),
+			ViewerCharacterId: uint64(view.ViewerCharacterID),
+			ViewerEntityId:    uint64(view.ViewerEntityID),
+			Entities:          entities,
+		},
+	}})
+}
+
+// EncodeZoneView writes the state of a zone as a game.v1.EngineView.
+func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error) {
+	exits := make([]*gamev1.Exit, 0, len(view.Exits))
+	for _, exit := range view.Exits {
+		exits = append(exits, exitOf(exit.ID, exit.Area, exit.ToZoneID, exit.Arrival))
+	}
+	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zone{
+		Zone: &gamev1.ZoneView{
+			WidthTiles:  uint32(view.WidthTiles),
+			HeightTiles: uint32(view.HeightTiles),
+			Walls:       view.Walls,
+			Exits:       exits,
+		},
+	}})
+}
+
+// EncodeWorldView writes the state of the world as a game.v1.EngineView.
+func (Encoder) EncodeWorldView(_ sim.StateID, view world.WorldView) ([]byte, error) {
+	items := make([]*gamev1.ItemStack, 0, len(view.Items))
+	for _, item := range view.Items {
+		items = append(items, &gamev1.ItemStack{ItemId: uint32(item.ItemID), Count: item.Count})
+	}
+	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_World{
+		World: &gamev1.WorldView{Items: items},
+	}})
+}
+
+// serverMessageOf is the message of an event, and nil for an event that a client is never told.
+func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
+	switch e := event.(type) {
+	case zonelayerevent.CharacterEntered:
+		return appeared(&gamev1.Entity{
+			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_CHARACTER,
+			Pos: vecOf(e.Pos), Radius: e.Radius,
+			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
+				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
+				Health: e.Health, MaxHealth: e.MaxHealth,
+			}},
+		})
+	case zonelayerevent.ItemAppeared:
+		return appeared(&gamev1.Entity{
+			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_ITEM,
+			Pos: vecOf(e.Pos),
+			Detail: &gamev1.Entity_Item{Item: &gamev1.ItemDetail{
+				ItemId: uint32(e.ItemID), Count: e.Count,
+			}},
+		})
+	case zonelayerevent.CharacterLeft:
+		return disappeared(e.EntityID, e.At)
+	case zonelayerevent.ItemDisappeared:
+		return disappeared(e.EntityID, e.At)
+	case zonelayerevent.EntityMoved:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
+			EntityMoved: &gamev1.EntityMoved{
+				EntityId: uint64(e.EntityID), From: vecOf(e.From), To: vecOf(e.To),
+			},
+		}}
+	case zonelayerevent.EntityHealthChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_HealthChanged{
+			HealthChanged: &gamev1.HealthChanged{
+				EntityId: uint64(e.EntityID), Change: e.Change, Health: e.Health,
+			},
+		}}
+	case zonelayerevent.EntityDied:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDied{
+			EntityDied: &gamev1.EntityDied{EntityId: uint64(e.EntityID), At: vecOf(e.At)},
+		}}
+	case zonelayerevent.ChatMessageSent:
+		return chatMessage(gamev1.ChatScope_CHAT_SCOPE_ZONELAYER, e.FromID, e.Text, e.Tick)
+	case zoneevent.ChatMessageSent:
+		return chatMessage(gamev1.ChatScope_CHAT_SCOPE_ZONE, e.FromID, e.Text, e.Tick)
+	case zoneevent.ExitAdded:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ExitAdded{
+			ExitAdded: &gamev1.ExitAdded{
+				Exit: exitOf(e.EntityID, e.Area, e.ToZoneID, e.Arrival),
+			},
+		}}
+	case worldevent.CharacterItemAdded:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_CharacterItemAdded{
+			CharacterItemAdded: &gamev1.CharacterItemAdded{
+				CharacterId: uint64(e.CharacterID), ItemId: uint32(e.ItemID), Count: e.Count,
+			},
+		}}
+	case worldevent.PrivateChatMessageSent:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PrivateChatMessage{
+			PrivateChatMessage: &gamev1.PrivateChatMessage{
+				FromPlayerId: uint64(e.FromID), ToPlayerId: uint64(e.ToID),
+				Text: text(e.Text), Tick: e.Tick,
+			},
+		}}
+	}
+	return nil
+}
+
+func appeared(entity *gamev1.Entity) *gamev1.ServerMessage {
+	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
+		EntityAppeared: &gamev1.EntityAppeared{Entity: entity},
+	}}
+}
+
+func disappeared(id state.EntityID, at state.Vec) *gamev1.ServerMessage {
+	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
+		EntityDisappeared: &gamev1.EntityDisappeared{EntityId: uint64(id), At: vecOf(at)},
+	}}
+}
+
+func chatMessage(
+	scope gamev1.ChatScope, from state.CharacterID, words string, tick uint64,
+) *gamev1.ServerMessage {
+	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ChatMessage{
+		ChatMessage: &gamev1.ChatMessage{
+			Scope: scope, FromCharacterId: uint64(from), Text: text(words), Tick: tick,
+		},
+	}}
+}
+
+// entityOf is an entity of a view: the same as the one that an event tells of when it appears.
+func entityOf(view zonelayer.EntityView) *gamev1.Entity {
+	entity := &gamev1.Entity{
+		EntityId: uint64(view.ID), Pos: vecOf(view.Pos), Radius: view.Radius,
+	}
+	switch view.Kind {
+	case state.CharacterKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_CHARACTER
+		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
+			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
+			Health: view.Health, MaxHealth: view.MaxHealth,
+		}}
+	case state.ItemKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM
+		entity.Detail = &gamev1.Entity_Item{Item: &gamev1.ItemDetail{
+			ItemId: uint32(view.ItemID), Count: view.Count,
+		}}
+	}
+	return entity
+}
+
+func exitOf(id state.EntityID, area state.Rect, to sim.StateID, arrival state.Vec) *gamev1.Exit {
+	return &gamev1.Exit{
+		EntityId: uint64(id),
+		Area:     &gamev1.Rect{Min: vecOf(area.Min), Max: vecOf(area.Max)},
+		ToZoneId: uint64(to),
+		Arrival:  vecOf(arrival),
+	}
+}
+
+func vecOf(v state.Vec) *gamev1.Vec { return &gamev1.Vec{X: v.X, Y: v.Y} }
+
+// text is what a client reads as text: a string of the protocol holds valid UTF-8 only, and what a
+// player wrote may not be.
+func text(s string) string { return strings.ToValidUTF8(s, "�") }

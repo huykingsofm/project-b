@@ -5,7 +5,8 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 )
 
-// CharacterEntered says a character got a body in the zonelayer, which is of the zone it names.
+// CharacterEntered says a character got a body in the zonelayer, which is of the zone it names. It
+// carries all that anyone who sees the body is told of it, since it is how they come to know it.
 type CharacterEntered struct {
 	EntityID    state.EntityID
 	CharacterID state.CharacterID
@@ -13,6 +14,8 @@ type CharacterEntered struct {
 	Name        string
 	Pos         state.Vec
 	Radius      int32 // of the body
+	Health      int32 // of the body
+	MaxHealth   int32 // of the body
 }
 
 func (CharacterEntered) ID() ID { return CharacterEnteredID }

@@ -1,0 +1,47 @@
+# Protocol between the client and the server
+
+`proto/`, `server/gateway/frames`, `server/adapters/deliverygame/protobufencoder`. What the client and the server say to each other, as protobuf, in two layers. Design and reasons: [protocol](../plan/en/protocol.md); the delivery that makes the frames: [delivery](delivery.md).
+
+## The files
+
+| File | Layer | Holds |
+|---|---|---|
+| `proto/transport/v1/transport.proto` | a connection, no game | `ClientFrame` and `ServerFrame` (one WebSocket binary message each), `Hello`, `Welcome`, `Ping`, `Subscribed`, `Unsubscribed`, `EventBatch` (one tick of one engine), `StateRequest`, `StateResponse`, `StateRefusal`, `Refusal` |
+| `proto/game/v1/game.proto` | this game | `ClientMessage` (the commands of a player), `ServerMessage` (an event that a player is told), `EngineView` (the state of one engine) |
+
+- A game message goes inside a transport frame as `bytes`, so the gateway carries and batches without knowing the game.
+- The Go code is made by `make proto` (`buf generate`, with `buf.yaml` and `buf.gen.yaml` at the root) and committed beside the files. `make ci` runs `proto-check`: `buf lint`, and the code of `proto/` must be what `buf generate` makes of the files now.
+- `proto/` may be imported by every layer, like `sim`: it is the contract that the gateway and the adapter share ([R1](../plan/rule/r01-layer-dependency.md)).
+
+## A frame of a tick, made once for a channel
+
+The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as the entry of a frame: the bytes of a `transport.v1.EventBatch` that holds that event alone, which are the field `events` (number 4) of any `EventBatch`. The hub joins the entries of a block as they are. For a connection, `frames.AppendServerFrame` writes the tag of the `batch` field of `ServerFrame`, the length, the header (the engine, the tick, the generation) and the blocks of the connection as they are, with no event encoded again. That is a valid `ServerFrame` because the bytes of two messages put one after the other are the one message with the repeated fields joined.
+
+| Part | What it does |
+|---|---|
+| `frames.AppendServerFrame(dst, frame)` | a frame of the delivery (`SubscribedFrame`, `UnsubscribedFrame`, `TickFrame`, `StateReadyFrame`, `StateRefusedFrame`) as the bytes of a `ServerFrame`; an error for another frame |
+| `protobufencoder.Encoder` | the `ClientEncoder` of the game: `EncodeEvent` (a `game.v1.ServerMessage` in an entry; no bytes for an event that a client is never told), and `EncodeZoneLayerView`, `EncodeZoneView`, `EncodeWorldView` (a `game.v1.EngineView`) |
+
+- The text of a message is valid UTF-8 (what a player wrote that is not, is written with the replacement character), because a string of the protocol holds nothing else.
+- An engine ID is the ID of a state of the platform: the top 8 bits are its type (`state.WorldType`, `ZoneType`, `ZoneLayerType`), so no field says what kind of engine a frame is of.
+
+## What an event is told as
+
+| Event | Message |
+|---|---|
+| `zonelayer.CharacterEntered`, `ItemAppeared` | `EntityAppeared`, with the whole entity |
+| `zonelayer.CharacterLeft`, `ItemDisappeared` | `EntityDisappeared` |
+| `zonelayer.EntityMoved`, `EntityHealthChanged`, `EntityDied` | `EntityMoved`, `HealthChanged`, `EntityDied` |
+| `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |
+| `zone.ExitAdded` | `ExitAdded` |
+| `world.CharacterItemAdded`, `PrivateChatMessageSent` | `CharacterItemAdded`, `PrivateChatMessage` |
+
+## Tests and benchmarks
+
+- `frames_test`: the header and the blocks joined as they are equal the `EventBatch` that the library makes of the same events (random blocks); a beat; every other frame; the reason of a refused state; no frame is an error.
+- `protobufencoder`: every event that a client is told is its message; entries put one after the other are one `EventBatch`; an event with no form gives no bytes; text that is not UTF-8; the three views; and a real world with a running hub, whose frames, written by `frames`, are read back as the state of the three engines and the moves of a character.
+- Benchmarks: [protocol](benchmark/protocol.md).
+
+## Not built yet
+
+The commands of a player (`ClientMessage`) are defined and not read: turning them into the commands of the simulation needs a session and its character, which come with the gateway. The generated code for TypeScript comes with the client.

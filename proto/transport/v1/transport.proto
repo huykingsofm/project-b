@@ -1,0 +1,157 @@
+// The layer of a connection. It knows a connection, and nothing of the game: what the game says
+// goes inside it as bytes (a game.v1 message), so the gateway carries and batches without knowing
+// the game.
+syntax = "proto3";
+
+package transport.v1;
+
+// ClientFrame is one WebSocket binary message from the client.
+message ClientFrame {
+  oneof body {
+    Hello hello = 1;
+    Ping ping = 2;
+    StateRequest state_request = 3;
+    // a game.v1.ClientMessage
+    bytes game = 4;
+  }
+}
+
+// ServerFrame is one WebSocket binary message from the server.
+message ServerFrame {
+  oneof body {
+    Welcome welcome = 1;
+    Pong pong = 2;
+    Subscribed subscribed = 3;
+    Unsubscribed unsubscribed = 4;
+    EventBatch batch = 5;
+    StateResponse state = 6;
+    StateRefusal state_refusal = 7;
+    Refusal refusal = 8;
+  }
+}
+
+// Hello is the first frame of a client, and the only authentication: a later frame carries no
+// credentials.
+message Hello {
+  uint32 protocol_version = 1;
+  // the build of the client
+  string client = 2;
+  oneof credentials {
+    Guest guest = 3;
+    string token = 4;
+  }
+}
+
+message Guest {
+  string name = 1;
+}
+
+message Welcome {
+  uint32 protocol_version = 1;
+  uint32 tick_period_ms = 2;
+  // the token to come back with
+  string token = 3;
+  Limits limits = 4;
+}
+
+message Limits {
+  uint32 max_frame_bytes = 1;
+  uint32 max_commands_per_tick = 2;
+  uint32 max_text_bytes = 3;
+}
+
+message Ping {
+  uint64 client_time_ms = 1;
+}
+
+message Pong {
+  uint64 client_time_ms = 1;
+  uint64 server_time_ms = 2;
+}
+
+// Subscribed says that the connection subscribes to an engine, or that what it subscribes to in
+// it changed. The client keeps the frames of the engine from now on and asks for a state of the
+// generation.
+//
+// An engine_id is the ID of a state of the platform: the top 8 bits are its type (the game says
+// what each type is), and the rest is its number among the states of that type.
+message Subscribed {
+  uint64 engine_id = 1;
+  uint64 generation = 2;
+}
+
+// Unsubscribed says that the connection does not subscribe to the engine any more: the client
+// drops what it has of it.
+message Unsubscribed {
+  uint64 engine_id = 1;
+}
+
+// EventBatch is one tick of one engine, with the events that the connection may see; it has no
+// event on a beat.
+//
+// The events are the blocks of the channels that the connection subscribes to, one after the
+// other: a block is built once for a channel and shared by every connection, so the gateway writes
+// the three fields before events for the connection, and then the bytes of the blocks as they are.
+// An entry of events is a whole field of this message (its tag, its length, and an Event), which is
+// what the encoder of the game gives for an event: the field events is number 4, and a change of
+// that number is a change of the encoder.
+message EventBatch {
+  uint64 engine_id = 1;
+  uint64 tick = 2;
+  uint64 generation = 3;
+  repeated Event events = 4;
+}
+
+// Event is one event of the engine in a tick.
+message Event {
+  // in the tick of the engine, the same for every connection: the client puts the events of
+  // different channels in order, and drops one that came twice
+  uint32 number = 1;
+  // a game.v1.ServerMessage, serialized once
+  bytes message = 2;
+}
+
+// StateRequest asks for the state of an engine, as it was at the tick min_tick or later.
+message StateRequest {
+  uint64 engine_id = 1;
+  uint64 generation = 2;
+  uint64 min_tick = 3;
+}
+
+// StateResponse is the state that was asked for.
+message StateResponse {
+  uint64 engine_id = 1;
+  uint64 generation = 2;
+  // the tick of the copy it was made from: every event up to it is in it
+  uint64 tick = 3;
+  // a game.v1.EngineView
+  bytes view = 4;
+}
+
+enum StateRefusalReason {
+  STATE_REFUSAL_REASON_UNSPECIFIED = 0;
+  // the generation is not the current one
+  STATE_REFUSAL_REASON_STALE_GENERATION = 1;
+  // the tick is too far above the tick of the engine
+  STATE_REFUSAL_REASON_TOO_FAR_AHEAD = 2;
+  // the state was not ready in time
+  STATE_REFUSAL_REASON_TIMED_OUT = 3;
+  // the game could not make the state
+  STATE_REFUSAL_REASON_NOT_MADE = 4;
+}
+
+// StateRefusal says that a request for a state was not taken, or not answered.
+message StateRefusal {
+  uint64 engine_id = 1;
+  uint64 generation = 2;
+  StateRefusalReason reason = 3;
+}
+
+// Refusal says that the gateway did not take a command: it is too large, too fast or not allowed.
+message Refusal {
+  // the seq of the command
+  uint32 client_seq = 1;
+  uint32 code = 2;
+  // for the localization of a later phase
+  string text_key = 3;
+}
