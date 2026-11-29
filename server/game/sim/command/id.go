@@ -21,4 +21,5 @@ const (
 	WorldZoneAddCommandID
 	WorldZoneLayerAddCommandID
 	WorldZoneExitAddCommandID
+	ZoneLayerCharactersRemoveCommandID
 )

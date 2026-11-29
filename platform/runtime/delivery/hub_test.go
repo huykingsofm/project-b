@@ -102,6 +102,19 @@ func TestAnEventThatTheEncoderGivesNoBytesForIsLeftOutOfTheBlock(t *testing.T) {
 	}
 }
 
+func TestATickWhoseOnlyEventsHaveNoBytesIsABeatWithNoBlock(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	a := connect(t, hub, claimA)
+
+	hub.Emit(toyEngine, 1, []sim.Event{toyEvent("", publicKey)})
+
+	if frame := receiveAs[delivery.TickFrame](t, a); frame.Tick != 1 || len(frame.Blocks) != 0 {
+		t.Fatalf("the frame is %+v, want a beat at tick 1 with no block", frame)
+	}
+}
+
 func TestAnEngineWithNoEventsStillGivesEverySubscriberABeatAtEveryTick(t *testing.T) {
 	game := deliverytest.NewGame()
 	game.SetSubscriptions(claimA, publicChannel)
@@ -391,5 +404,46 @@ func TestTheEntriesOfABlockAreJoinedInOrderAndAnEventForAChannelTwiceIsAddedOnce
 	}
 	if block := frame.Blocks[0]; string(block.Bytes) != "onetwo" || block.Count != 2 {
 		t.Fatalf("the block is %q with %d events, want onetwo with 2", block.Bytes, block.Count)
+	}
+}
+
+func TestTheGameIsToldTheClaimsOfAConnectionThatIsClosedAndOfOneWhoseQueueIsFull(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	game.SetSubscriptions(claimB, publicChannel)
+	hub := deliverytest.RunHub(
+		t, game, stable.NewStateStore(), func(c *delivery.HubConfig[string]) { c.QueueSize = 2 },
+	)
+	closed, slow := connect(t, hub, claimA), connect(t, hub, claimB)
+	hub.Close(closed)
+	hub.Close(closed) // a second close frees nothing, and tells nothing
+	hub.WaitUntilCaughtUp()
+	if got := game.Released(); len(got) != 1 || len(got[0]) != 1 || got[0][0] != claimA {
+		t.Fatalf("the game was told %v, want the claim A alone", got)
+	}
+
+	for tick := uint64(1); tick <= 10; tick++ {
+		hub.Emit(toyEngine, tick, nil)
+	}
+	hub.WaitUntilCaughtUp()
+	<-slow.Done()
+	hub.WaitUntilCaughtUp()
+	if got := game.Released(); len(got) != 2 || got[1][0] != claimB {
+		t.Fatalf("the game was told %v, want the claim B after the claim A", got)
+	}
+}
+
+func TestTheGameIsNotToldWhenTheHubStopsNorOfAConnectionThatHeldNoClaim(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	hub, stop := deliverytest.StartHub(t, game, stable.NewStateStore(), nil)
+	connect(t, hub, claimA)
+	hub.Close(hub.Open())
+	hub.WaitUntilCaughtUp()
+
+	stop()
+
+	if got := game.Released(); len(got) != 0 {
+		t.Fatalf("the game was told %v, want nothing", got)
 	}
 }

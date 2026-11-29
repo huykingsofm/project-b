@@ -25,14 +25,19 @@ func NewCharacterDirectory() *CharacterDirectory {
 
 // LoadFromCopies reads the characters that the published copies of the zonelayers hold, which is
 // how the directory starts after a restart: the cluster has been made and has not run, so no event
-// comes between the read and the run. A zonelayer that published no copy has no character.
+// comes between the read and the run. A zonelayer that published no copy has no character. It
+// returns the characters that a person plays, for each zonelayer that holds any.
 func (d *CharacterDirectory) LoadFromCopies(
 	source stable.LatestCopySource, zoneLayerIDs []sim.StateID,
-) {
+) map[sim.StateID][]state.CharacterID {
+	played := map[sim.StateID][]state.CharacterID{}
 	for _, id := range zoneLayerIDs {
 		layer, ok := source.LatestCopy(id).(*zonelayer.State)
 		if !ok {
 			continue
+		}
+		if ids := layer.PlayedCharacterIDs(); len(ids) > 0 {
+			played[id] = ids
 		}
 		for _, characterID := range layer.CharacterIDs() {
 			d.tagsOfCharacter[characterID] = state.NewTags(
@@ -41,6 +46,7 @@ func (d *CharacterDirectory) LoadFromCopies(
 			)
 		}
 	}
+	return played
 }
 
 // ApplyEvent takes an event of the engine into the directory and returns the characters whose tags

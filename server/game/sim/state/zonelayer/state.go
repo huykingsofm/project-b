@@ -177,25 +177,16 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	return e.ID()
 }
 
-// RemoveCharacterEntity takes a character and its body out of the zonelayer and returns the
-// character, whole.
+// RemoveCharacterEntity takes a character and its body out of the zonelayer, on its way to another
+// one, and returns the character, whole.
 func (s *State) RemoveCharacterEntity(characterID state.CharacterID) (Character, bool) {
-	c, ok := s.CharacterByID(characterID)
-	if !ok {
-		return Character{}, false
-	}
-	entityID, _ := s.bodies.GetByV1(characterID)
-	body, _ := s.entities.Get(entityID)
-	s.entities.Delete(entityID)
-	s.characters.Delete(characterID)
-	s.bodies.UnlinkByV1(characterID)
-	s.events.Add(
-		event.CharacterLeft{
-			EntityID: entityID, CharacterID: characterID,
-			At: body.Position(), Radius: body.Radius(),
-		},
-	)
-	return c, true
+	return s.removeCharacterEntity(characterID, false)
+}
+
+// RemoveCharacterEntityFromWorld takes a character and its body out of the zonelayer for good, and
+// returns the character, whole: it is not on its way anywhere.
+func (s *State) RemoveCharacterEntityFromWorld(characterID state.CharacterID) (Character, bool) {
+	return s.removeCharacterEntity(characterID, true)
 }
 
 // AddItemEntity puts count items of a kind on the ground at a position, for expiry ticks (0: for
@@ -335,6 +326,18 @@ func (s *State) View(tags state.Tags) ZoneLayerView {
 // table.
 func (s *State) CharacterIDs() []state.CharacterID { return s.characters.Keys() }
 
+// PlayedCharacterIDs returns the IDs of the characters that a person plays, in the order of
+// CharacterIDs.
+func (s *State) PlayedCharacterIDs() []state.CharacterID {
+	var played []state.CharacterID
+	for _, id := range s.characters.Keys() {
+		if c, _ := s.characters.Get(id); c.playerID != 0 {
+			played = append(played, id)
+		}
+	}
+	return played
+}
+
 // EntityCount is how many entities stand in the zonelayer.
 func (s *State) EntityCount() int { return s.entities.Len() }
 
@@ -430,6 +433,27 @@ func (s *State) clone() *State {
 		bodies:       s.bodies.Clone(),
 		lastEntityID: s.lastEntityID,
 	}
+}
+
+func (s *State) removeCharacterEntity(
+	characterID state.CharacterID, leftTheWorld bool,
+) (Character, bool) {
+	c, ok := s.CharacterByID(characterID)
+	if !ok {
+		return Character{}, false
+	}
+	entityID, _ := s.bodies.GetByV1(characterID)
+	body, _ := s.entities.Get(entityID)
+	s.entities.Delete(entityID)
+	s.characters.Delete(characterID)
+	s.bodies.UnlinkByV1(characterID)
+	s.events.Add(
+		event.CharacterLeft{
+			EntityID: entityID, CharacterID: characterID,
+			At: body.Position(), Radius: body.Radius(), LeftTheWorld: leftTheWorld,
+		},
+	)
+	return c, true
 }
 
 var _ ReadOnlyZoneLayerState = (*State)(nil)

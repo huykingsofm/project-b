@@ -73,6 +73,20 @@ func BenchmarkMethods(b *testing.B) {
 			st.TakeEvents()
 		}
 	})
+	b.Run("AddCharacterEntity and RemoveCharacterEntityFromWorld", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			st.AddCharacterEntity(extra, at)
+			st.RemoveCharacterEntityFromWorld(extra.CharacterID())
+			st.TakeEvents()
+		}
+	})
+	b.Run("PlayedCharacterIDs", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			st.PlayedCharacterIDs()
+		}
+	})
 	b.Run("AddItemEntity and RemoveItemEntity", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {

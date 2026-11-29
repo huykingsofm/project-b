@@ -402,3 +402,51 @@ func TestAViewSharesNothingWithTheState(t *testing.T) {
 		t.Fatal("changing a view changed the state")
 	}
 }
+
+func TestAnEventSaysWhetherACharacterLeftTheWorldOrIsOnItsWayToAnotherZonelayer(t *testing.T) {
+	st := newState()
+	for id := state.CharacterID(1); id <= 2; id++ {
+		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
+	}
+	st.TakeEvents()
+
+	if _, ok := st.RemoveCharacterEntity(1); !ok {
+		t.Fatal("the character 1 was not removed")
+	}
+	if _, ok := st.RemoveCharacterEntityFromWorld(2); !ok {
+		t.Fatal("the character 2 was not removed")
+	}
+	if _, ok := st.RemoveCharacterEntityFromWorld(2); ok {
+		t.Fatal("a character was removed twice")
+	}
+
+	var left []event.CharacterLeft
+	for _, e := range st.TakeEvents() {
+		left = append(left, e.(event.CharacterLeft))
+	}
+	if len(left) != 2 || left[0].CharacterID != 1 || left[0].LeftTheWorld ||
+		left[1].CharacterID != 2 || !left[1].LeftTheWorld {
+		t.Fatalf("the events are %+v, want 1 on its way and 2 out of the world", left)
+	}
+}
+
+func TestPlayedCharacterIDsAreThoseThatAPersonPlaysInTheOrderOfTheState(t *testing.T) {
+	st := newState()
+	for id, player := range map[state.CharacterID]state.PlayerID{4: 31, 2: 0, 7: 32, 5: 0} {
+		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		if err != nil {
+			t.Fatal(err)
+		}
+		character.SetPlayerID(player)
+		st.AddCharacterEntity(character, state.Vec{X: 3500, Y: 3500})
+	}
+	played := st.PlayedCharacterIDs()
+	want := map[state.CharacterID]bool{4: true, 7: true}
+	if len(played) != 2 || !want[played[0]] || !want[played[1]] || played[0] == played[1] {
+		t.Fatalf("the played characters are %v, want 4 and 7", played)
+	}
+}

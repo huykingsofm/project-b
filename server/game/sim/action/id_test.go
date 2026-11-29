@@ -27,6 +27,7 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.WorldZoneAddAction{}, action.WorldZoneLayerAddAction{},
 		action.ZoneLayerAnnounceToZoneAction{}, action.ZoneZoneLayerAddAction{},
 		action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
+		action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterItemsClearAction{},
 	}
 }
 

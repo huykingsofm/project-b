@@ -46,6 +46,14 @@ func BenchmarkMethods(b *testing.B) {
 			st.TakeEvents()
 		}
 	})
+	b.Run("AddItemToCharacter and RemoveCharacterInventory", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			st.AddItemToCharacter(5000, 7, 1, 20, 99)
+			st.RemoveCharacterInventory(5000)
+			st.TakeEvents()
+		}
+	})
 	b.Run("AddZoneLayer and RemoveZoneLayer", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {

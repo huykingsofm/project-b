@@ -19,6 +19,7 @@ import (
 
 var (
 	_ delivery.TagTracker          = (*Game)(nil)
+	_ delivery.ClaimObserver       = (*Game)(nil)
 	_ delivery.SubscriptionMaker   = (*Game)(nil)
 	_ delivery.EventRouter         = (*Game)(nil)
 	_ delivery.EventEncoder        = (*Game)(nil)
@@ -39,7 +40,7 @@ func StartHub(
 ) (*delivery.Hub[string], func()) {
 	t.Helper()
 	config := delivery.HubConfig[string]{
-		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Tags: game, Claims: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: 2 * time.Millisecond,
 	}
 	if adjust != nil {
@@ -90,6 +91,7 @@ type Subscribing struct {
 type Game struct {
 	mu            sync.Mutex
 	subscriptions map[delivery.ClaimKey][]delivery.Channel
+	released      [][]delivery.ClaimKey
 	encodes       atomic.Int64
 }
 
@@ -101,6 +103,20 @@ func (g *Game) SetSubscriptions(claim delivery.ClaimKey, channels ...delivery.Ch
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.subscriptions[claim] = channels
+}
+
+// ClaimsReleased keeps the claims that a connection let go of.
+func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.released = append(g.released, slices.Clone(claims))
+}
+
+// Released is the claims that connections let go of, in the order they were told.
+func (g *Game) Released() [][]delivery.ClaimKey {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return slices.Clone(g.released)
 }
 
 // EncodeCalls is how many events were encoded.

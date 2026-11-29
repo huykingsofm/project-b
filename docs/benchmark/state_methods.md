@@ -31,6 +31,8 @@ A zonelayer:
 | CharacterByID | 53.5 | 0 | 0 |
 | AddItemEntity and RemoveItemEntity | 299 | 136 | 5 |
 | AddCharacterEntity and RemoveCharacterEntity | 538 | 152 | 5 |
+| AddCharacterEntity and RemoveCharacterEntityFromWorld | 522 | 176 | 5 |
+| PlayedCharacterIDs (150 characters) | 1,483 | 0 | 0 |
 | EntityIDsOfKind | 2,809 | 4,192 | 13 |
 | HealAllEntities | 3,121 | 0 | 0 |
 | View | 39,482 | 58,688 | 309 |
@@ -55,6 +57,7 @@ A world:
 | SendPrivateMessage | 54.6 | 64 | 2 |
 | InventorySlots | 65.1 | 160 | 1 |
 | AddItemToCharacter | 124 | 192 | 3 |
+| AddItemToCharacter and RemoveCharacterInventory | 316 | 536 | 8 |
 | View (20 slots of one character) | 398 | 664 | 7 |
 
 ## Reading

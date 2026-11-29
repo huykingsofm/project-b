@@ -13,6 +13,7 @@ import (
 	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/testkit"
@@ -22,9 +23,11 @@ import (
 func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *testing.T) {
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{})
+	commands := deliverygamecluster.NewZoneLayerCommands()
+	remover := deliverygame.NewGuestCharacterRemover(directory, commands)
+	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, remover)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
-		Tags: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Tags: game, Claims: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
 	})
 	if err != nil {
@@ -43,6 +46,7 @@ func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *t
 	o := testkit.Options(t, 7)
 	o.Emitter, o.StableStore = hub, store
 	cluster := testkit.NewCluster(t, o, 0)
+	commands.SetCluster(cluster.Cluster)
 	testkit.Enter(t, cluster, testkit.Zone1, 1, "An")
 	hub.WaitUntilCaughtUp()
 

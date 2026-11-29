@@ -24,6 +24,16 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
   2. What does not fit goes to `FromZoneLayerID` in a [`ZoneLayerItemEntityAddAction`](zonelayer.md#zonelayeritementityaddaction) with the same place and expiry.
 - Example: slots of 99, one holds 90 of kind 7; a stack of 20 arrives: that slot 99, an empty slot 11, nothing returns. With every slot full, all 20 return.
 
+## WorldCharacterItemsClearAction
+
+- Kind: message
+- Priority: `PriorityResolve`
+- Fields: `CharacterID`
+- Sent by: [`ZoneLayerCharactersRemoveAction`](zonelayer.md#zonelayercharactersremoveaction); dropped if not delivered
+- Steps:
+  1. `RemoveCharacterInventory`: the inventory and its items are forgotten; nothing happens for a character that has none.
+- Example: the guest 1 holds 4 of kind 7; it leaves the world; the world no longer holds an inventory for 1.
+
 ## WorldZoneAddAction
 
 - Kind: intent

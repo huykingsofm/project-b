@@ -119,7 +119,7 @@ The two layers are `proto/transport/v1/transport.proto` and `proto/game/v1/game.
 
 ## What it needs from the simulation (the owner decides, [R5](../rule/r05-pattern-exemplar.md))
 
-Built: 1, 3 and 4 (with the health in `CharacterEntered`). Not built: 2, 5 and 6.
+Built: 1, 3, 4 (with the health in `CharacterEntered`) and 5. Not built: 2 and 6.
 
 1. **`View(tags)` of `zonelayer.State`, `zone.State` and `world.State`, and the read methods it needs:** the entities of a zonelayer (kind, position, radius, and for a character its ID, name, health and maximum), its zone and its map; the exits of a zone; the items of a character. A `View` is a plain Go value of what a viewer with those tags may see; the state decides what it shows. The type `Tags` is the game's. Today the read-only interface of a zonelayer has only `CharacterCount`.
 2. **How a guest becomes a character** and which zone it starts in: the command `EnterWorld` becomes a command of the world or of a zone that makes the `Character` with its defaults (a sample, R2). A `Character` has a `PlayerID`, 0 when no person plays it.

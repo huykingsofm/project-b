@@ -82,6 +82,12 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldZoneExitAddActionID: action.WorldZoneExitAddAction{
 			FromZoneID: 6, Area: area, ToZoneID: 5, Arrival: state.Vec{X: 3, Y: -4},
 		},
+		action.ZoneLayerCharactersRemoveActionID: action.ZoneLayerCharactersRemoveAction{
+			CharacterIDs: []state.CharacterID{3, 1 << 40, 9},
+		},
+		action.WorldCharacterItemsClearActionID: action.WorldCharacterItemsClearAction{
+			CharacterID: 3,
+		},
 	}
 }
 
@@ -101,7 +107,7 @@ func codecs(t testing.TB) *sim.Codecs {
 
 func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
 	actions, c := everyAction(), codecs(t)
-	for id := sim.ActionID(1); id <= action.WorldZoneExitAddActionID; id++ { // the last ID
+	for id := sim.ActionID(1); id <= action.WorldCharacterItemsClearActionID; id++ { // the last ID
 		a, ok := actions[id]
 		if !ok {
 			t.Fatalf("the action with the ID %d has no sample in this test", id)
