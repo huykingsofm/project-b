@@ -298,8 +298,6 @@ func (x *Rect) GetMax() *Vec {
 // character is never in it: the session holds it.
 type ClientMessage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// counted up by the client, and returned in a refusal
-	Seq uint32 `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
 	// Types that are valid to be assigned to Body:
 	//
 	//	*ClientMessage_EnterWorld
@@ -341,13 +339,6 @@ func (x *ClientMessage) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ClientMessage.ProtoReflect.Descriptor instead.
 func (*ClientMessage) Descriptor() ([]byte, []int) {
 	return file_game_v1_game_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *ClientMessage) GetSeq() uint32 {
-	if x != nil {
-		return x.Seq
-	}
-	return 0
 }
 
 func (x *ClientMessage) GetBody() isClientMessage_Body {
@@ -416,27 +407,27 @@ type isClientMessage_Body interface {
 }
 
 type ClientMessage_EnterWorld struct {
-	EnterWorld *EnterWorld `protobuf:"bytes,2,opt,name=enter_world,json=enterWorld,proto3,oneof"`
+	EnterWorld *EnterWorld `protobuf:"bytes,1,opt,name=enter_world,json=enterWorld,proto3,oneof"`
 }
 
 type ClientMessage_Move struct {
-	Move *Move `protobuf:"bytes,3,opt,name=move,proto3,oneof"`
+	Move *Move `protobuf:"bytes,2,opt,name=move,proto3,oneof"`
 }
 
 type ClientMessage_Attack struct {
-	Attack *Attack `protobuf:"bytes,4,opt,name=attack,proto3,oneof"`
+	Attack *Attack `protobuf:"bytes,3,opt,name=attack,proto3,oneof"`
 }
 
 type ClientMessage_PickUp struct {
-	PickUp *PickUp `protobuf:"bytes,5,opt,name=pick_up,json=pickUp,proto3,oneof"`
+	PickUp *PickUp `protobuf:"bytes,4,opt,name=pick_up,json=pickUp,proto3,oneof"`
 }
 
 type ClientMessage_TakeExit struct {
-	TakeExit *TakeExit `protobuf:"bytes,6,opt,name=take_exit,json=takeExit,proto3,oneof"`
+	TakeExit *TakeExit `protobuf:"bytes,5,opt,name=take_exit,json=takeExit,proto3,oneof"`
 }
 
 type ClientMessage_Chat struct {
-	Chat *Chat `protobuf:"bytes,7,opt,name=chat,proto3,oneof"`
+	Chat *Chat `protobuf:"bytes,6,opt,name=chat,proto3,oneof"`
 }
 
 func (*ClientMessage_EnterWorld) isClientMessage_Body() {}
@@ -2088,16 +2079,15 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x01y\x18\x02 \x01(\x11R\x01y\"F\n" +
 	"\x04Rect\x12\x1e\n" +
 	"\x03min\x18\x01 \x01(\v2\f.game.v1.VecR\x03min\x12\x1e\n" +
-	"\x03max\x18\x02 \x01(\v2\f.game.v1.VecR\x03max\"\xb4\x02\n" +
-	"\rClientMessage\x12\x10\n" +
-	"\x03seq\x18\x01 \x01(\rR\x03seq\x126\n" +
-	"\venter_world\x18\x02 \x01(\v2\x13.game.v1.EnterWorldH\x00R\n" +
+	"\x03max\x18\x02 \x01(\v2\f.game.v1.VecR\x03max\"\xa2\x02\n" +
+	"\rClientMessage\x126\n" +
+	"\venter_world\x18\x01 \x01(\v2\x13.game.v1.EnterWorldH\x00R\n" +
 	"enterWorld\x12#\n" +
-	"\x04move\x18\x03 \x01(\v2\r.game.v1.MoveH\x00R\x04move\x12)\n" +
-	"\x06attack\x18\x04 \x01(\v2\x0f.game.v1.AttackH\x00R\x06attack\x12*\n" +
-	"\apick_up\x18\x05 \x01(\v2\x0f.game.v1.PickUpH\x00R\x06pickUp\x120\n" +
-	"\ttake_exit\x18\x06 \x01(\v2\x11.game.v1.TakeExitH\x00R\btakeExit\x12#\n" +
-	"\x04chat\x18\a \x01(\v2\r.game.v1.ChatH\x00R\x04chatB\x06\n" +
+	"\x04move\x18\x02 \x01(\v2\r.game.v1.MoveH\x00R\x04move\x12)\n" +
+	"\x06attack\x18\x03 \x01(\v2\x0f.game.v1.AttackH\x00R\x06attack\x12*\n" +
+	"\apick_up\x18\x04 \x01(\v2\x0f.game.v1.PickUpH\x00R\x06pickUp\x120\n" +
+	"\ttake_exit\x18\x05 \x01(\v2\x11.game.v1.TakeExitH\x00R\btakeExit\x12#\n" +
+	"\x04chat\x18\x06 \x01(\v2\r.game.v1.ChatH\x00R\x04chatB\x06\n" +
 	"\x04body\" \n" +
 	"\n" +
 	"EnterWorld\x12\x12\n" +

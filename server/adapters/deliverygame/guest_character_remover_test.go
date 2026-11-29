@@ -45,10 +45,35 @@ func waitUntilSettled(t *testing.T, w theWorld) {
 func attachConnection(t *testing.T, w theWorld, claims ...delivery.ClaimKey) *delivery.Connection {
 	t.Helper()
 	c := w.hub.Open()
-	if err := w.hub.Attach(c, claims); err != nil {
+	if err := w.hub.Takeover(c, claims); err != nil {
 		t.Fatal(err)
 	}
 	return c
+}
+
+func TestACharacterStaysWhenANewerConnectionTakesItsClaimsFromTheOlderOne(t *testing.T) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	enterCharacterWithPlayer(t, w, 1, 31, testkit.Zone1)
+	w.hub.WaitUntilCaughtUp()
+	claims := []delivery.ClaimKey{
+		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
+	}
+	older := attachConnection(t, w, claims...)
+
+	newer := attachConnection(t, w, claims...)
+	waitUntilSettled(t, w)
+
+	if older.Err() != delivery.ErrReplaced {
+		t.Fatalf("the older connection was closed with %v, want ErrReplaced", older.Err())
+	}
+	if got := characterIDsIn(w, testkit.Layer1); !slices.Equal(got, []state.CharacterID{1}) {
+		t.Fatalf("the zonelayer holds %v, want the character 1: the claims were never free", got)
+	}
+	w.hub.Close(newer)
+	waitUntilSettled(t, w)
+	if got := characterIDsIn(w, testkit.Layer1); len(got) != 0 {
+		t.Fatalf("the zonelayer holds %v after the last connection closed, want none", got)
+	}
 }
 
 func TestAGuestIsTakenOutOfTheWorldWhenItsConnectionCloses(t *testing.T) {

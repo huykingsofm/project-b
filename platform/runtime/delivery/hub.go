@@ -155,14 +155,21 @@ func (h *Hub[V]) Close(c *Connection) {
 	h.inbox.Send(func() { h.closeConnection(c, ErrConnectionClosed, releasedBefore) })
 }
 
-// Attach gives the claims to the connection, and from the next event of the stream on it subscribes
-// to what the game says those claims subscribe to. It returns an error that wraps ErrClaimHeld or
-// ErrClaimKindHeld and changes nothing when it cannot, and ErrHubStopped when the hub has stopped.
-func (h *Hub[V]) Attach(c *Connection, claims []ClaimKey) error {
-	if err := h.claims.Attach(c.id, claims); err != nil {
+// Takeover gives the claims to the connection, and from the next event of the stream on it
+// subscribes to what the game says those claims subscribe to. A claim that another connection holds
+// is taken from it, and that connection is closed with ErrReplaced; the game is told nothing of the
+// claims that were taken, since they were never free, and is told of the others that the older
+// connection held. It returns an error that wraps ErrClaimKindHeld and changes nothing when the
+// connection would hold two claims of one kind, and ErrHubStopped when the hub has stopped.
+func (h *Hub[V]) Takeover(c *Connection, claims []ClaimKey) error {
+	replaced, err := h.claims.Take(c.id, claims)
+	if err != nil {
 		return err
 	}
-	if !h.inbox.Send(func() { h.refresh(c) }) {
+	if !h.inbox.Send(func() {
+		h.closeReplaced(replaced)
+		h.refresh(c)
+	}) {
 		h.claims.Release(c.id)
 		return ErrHubStopped
 	}
@@ -388,6 +395,16 @@ func (h *Hub[V]) give(c *Connection, f Frame) {
 	if c.offer(f) {
 		logging.Warn("a connection does not read and is closed", "connection", c.id)
 		h.inbox.Send(func() { h.closeConnection(c, ErrQueueFull, nil) })
+	}
+}
+
+// closeReplaced closes the connections that lost a claim to a newer one. The claims that they still
+// hold are freed, and the game is told of them.
+func (h *Hub[V]) closeReplaced(ids []ConnectionID) {
+	for _, id := range ids {
+		if older, ok := h.connections[id]; ok {
+			h.closeConnection(older, ErrReplaced, nil)
+		}
 	}
 }
 

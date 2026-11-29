@@ -42,15 +42,13 @@ enum ChatScope {
 // ClientMessage is a command of a player: an intent, never a position or a result. The acting
 // character is never in it: the session holds it.
 message ClientMessage {
-  // counted up by the client, and returned in a refusal
-  uint32 seq = 1;
   oneof body {
-    EnterWorld enter_world = 2;
-    Move move = 3;
-    Attack attack = 4;
-    PickUp pick_up = 5;
-    TakeExit take_exit = 6;
-    Chat chat = 7;
+    EnterWorld enter_world = 1;
+    Move move = 2;
+    Attack attack = 3;
+    PickUp pick_up = 4;
+    TakeExit take_exit = 5;
+    Chat chat = 6;
   }
 }
 

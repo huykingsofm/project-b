@@ -134,7 +134,7 @@ func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIs
 	claims := []delivery.ClaimKey{
 		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
 	}
-	if err := w.hub.Attach(c, claims); err != nil {
+	if err := w.hub.Takeover(c, claims); err != nil {
 		t.Fatal(err)
 	}
 	subscribing, _ := subscribedTo(t, c)
@@ -169,7 +169,7 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 	claims := []delivery.ClaimKey{
 		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
 	}
-	if err := w.hub.Attach(c, claims); err != nil {
+	if err := w.hub.Takeover(c, claims); err != nil {
 		t.Fatal(err)
 	}
 	if subscribing, _ := subscribedTo(t, c); !slices.Equal(
@@ -217,7 +217,7 @@ func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheCharacterDirectory(t
 	claims := []delivery.ClaimKey{
 		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
 	}
-	if err := w.hub.Attach(c, claims); err != nil {
+	if err := w.hub.Takeover(c, claims); err != nil {
 		t.Fatal(err)
 	}
 	subscribedTo(t, c)

@@ -3,11 +3,9 @@ package delivery
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 )
-
-// ErrClaimHeld is returned when a claim is held by another connection.
-var ErrClaimHeld = errors.New("delivery: the claim is held by another connection")
 
 // ErrClaimKindHeld is returned when a connection already holds a claim of the same kind.
 var ErrClaimKindHeld = errors.New("delivery: the connection already holds a claim of that kind")
@@ -25,10 +23,11 @@ func NewClaimTable() *ClaimTable {
 	return &ClaimTable{holders: map[ClaimKey]ConnectionID{}, held: map[ConnectionID][]ClaimKey{}}
 }
 
-// Attach gives the claims to the connection, all or none. It returns an error that wraps
-// ErrClaimHeld when another connection holds one of them, and one that wraps ErrClaimKindHeld when
-// the connection holds, or is given twice, a claim of the same kind.
-func (t *ClaimTable) Attach(connection ConnectionID, claims []ClaimKey) error {
+// Take gives the claims to the connection, all or none, and takes each from the connection that
+// holds it, if there is one. It returns the connections that lost a claim, in the order of their
+// IDs. It returns an error that wraps ErrClaimKindHeld, and changes nothing, when the connection
+// holds, or is given twice, a claim of the same kind.
+func (t *ClaimTable) Take(connection ConnectionID, claims []ClaimKey) ([]ConnectionID, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	kinds := map[uint16]bool{}
@@ -36,24 +35,29 @@ func (t *ClaimTable) Attach(connection ConnectionID, claims []ClaimKey) error {
 		kinds[claim.Kind] = true
 	}
 	for _, claim := range claims {
-		if holder, ok := t.holders[claim]; ok && holder != connection {
-			return fmt.Errorf(
-				"claim %v is held by the connection %d: %w", claim, holder, ErrClaimHeld,
-			)
-		}
 		if kinds[claim.Kind] {
-			return fmt.Errorf(
+			return nil, fmt.Errorf(
 				"the connection %d holds a claim of the kind %d: %w",
 				connection, claim.Kind, ErrClaimKindHeld,
 			)
 		}
 		kinds[claim.Kind] = true
 	}
+	var losers []ConnectionID
 	for _, claim := range claims {
+		if holder, ok := t.holders[claim]; ok {
+			t.held[holder] = slices.DeleteFunc(t.held[holder], func(held ClaimKey) bool {
+				return held == claim
+			})
+			if !slices.Contains(losers, holder) {
+				losers = append(losers, holder)
+			}
+		}
 		t.holders[claim] = connection
 		t.held[connection] = append(t.held[connection], claim)
 	}
-	return nil
+	slices.Sort(losers)
+	return losers, nil
 }
 
 // Release takes every claim from the connection and returns them, in the order they were given.

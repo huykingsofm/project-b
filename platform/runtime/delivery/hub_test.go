@@ -1,6 +1,7 @@
 package delivery_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -25,7 +26,7 @@ func connect(
 ) *delivery.Connection {
 	t.Helper()
 	c := hub.Open()
-	if err := hub.Attach(c, []delivery.ClaimKey{claim}); err != nil {
+	if err := hub.Takeover(c, []delivery.ClaimKey{claim}); err != nil {
 		t.Fatal(err)
 	}
 	receiveAs[delivery.SubscribedFrame](t, c)
@@ -273,8 +274,89 @@ func TestACloseFreesTheClaimsAtOnceAndTheConnectionStopsGettingFrames(t *testing
 		t.Fatalf("the reason is %v, want %v", c.Err(), delivery.ErrConnectionClosed)
 	}
 	replacement := hub.Open()
-	if err := hub.Attach(replacement, []delivery.ClaimKey{claimA}); err != nil {
+	if err := hub.Takeover(replacement, []delivery.ClaimKey{claimA}); err != nil {
 		t.Fatalf("a freed claim was not given: %v", err)
+	}
+}
+
+// holdBoth opens a connection and gives it the claims A and B.
+func holdBoth(t *testing.T, hub *delivery.Hub[string]) *delivery.Connection {
+	t.Helper()
+	c := hub.Open()
+	if err := hub.Takeover(c, []delivery.ClaimKey{claimA, claimB}); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestAConnectionThatTakesTheClaimsOfAnotherClosesItAndTheGameIsToldNothingOfThem(
+	t *testing.T,
+) {
+	game := deliverytest.NewGame()
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	older := holdBoth(t, hub)
+	newer := hub.Open()
+
+	if err := hub.Takeover(newer, []delivery.ClaimKey{claimA, claimB}); err != nil {
+		t.Fatalf("the claims of an older connection were not taken: %v", err)
+	}
+	hub.WaitUntilCaughtUp()
+
+	if older.Err() != delivery.ErrReplaced {
+		t.Fatalf("the reason is %v, want %v", older.Err(), delivery.ErrReplaced)
+	}
+	if holder, _ := hub.Holder(claimA); holder != newer.ID() {
+		t.Fatalf("the holder of the claim A is %d, want %d", holder, newer.ID())
+	}
+	if got := game.ReleasedClaims(); len(got) != 0 {
+		t.Fatalf("the game was told %v, want nothing: the claims were never free", got)
+	}
+}
+
+func TestTheGameIsToldOfTheClaimsThatAReplacedConnectionStillHolds(t *testing.T) {
+	game := deliverytest.NewGame()
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	older := holdBoth(t, hub)
+	newer := hub.Open()
+
+	if err := hub.Takeover(newer, []delivery.ClaimKey{claimA}); err != nil {
+		t.Fatal(err)
+	}
+	hub.WaitUntilCaughtUp()
+
+	if older.Err() != delivery.ErrReplaced {
+		t.Fatalf("the reason is %v, want %v", older.Err(), delivery.ErrReplaced)
+	}
+	if got := game.ReleasedClaims(); len(got) != 1 || len(got[0]) != 1 || got[0][0] != claimB {
+		t.Fatalf("the game was told %v, want the claim B alone", got)
+	}
+	hub.Close(older) // the close of a connection that was replaced tells nothing more
+	hub.WaitUntilCaughtUp()
+	if got := game.ReleasedClaims(); len(got) != 1 {
+		t.Fatalf("the game was told %v, want it told once", got)
+	}
+}
+
+func TestATakeoverThatWouldGiveTwoClaimsOfAKindChangesNothing(t *testing.T) {
+	game := deliverytest.NewGame()
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	older := holdBoth(t, hub)
+	newer := hub.Open()
+	if err := hub.Takeover(newer, []delivery.ClaimKey{claimC}); err != nil {
+		t.Fatal(err)
+	}
+
+	err := hub.Takeover(newer, []delivery.ClaimKey{claimA, claimB})
+
+	if !errors.Is(err, delivery.ErrClaimKindHeld) {
+		t.Fatalf("the takeover gave %v, want ErrClaimKindHeld", err)
+	}
+	hub.WaitUntilCaughtUp()
+	if older.Err() != nil {
+		t.Fatalf("the older connection was closed with %v", older.Err())
+	}
+	if holder, _ := hub.Holder(claimA); holder != older.ID() {
+		t.Fatalf("the holder of the claim A is %d, want %d", holder, older.ID())
 	}
 }
 
@@ -283,7 +365,7 @@ func TestFlushReturnsWhenWhatWasSentBeforeIsHandled(t *testing.T) {
 	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := hub.Open()
-	if err := hub.Attach(c, []delivery.ClaimKey{claimA}); err != nil {
+	if err := hub.Takeover(c, []delivery.ClaimKey{claimA}); err != nil {
 		t.Fatal(err)
 	}
 	for tick := uint64(1); tick <= 50; tick++ {
@@ -362,7 +444,7 @@ func TestAConnectionOpenedOrAttachedAfterTheHubStoppedIsRefused(t *testing.T) {
 	if late.Err() != delivery.ErrHubStopped {
 		t.Fatalf("a connection opened after the stop has the reason %v", late.Err())
 	}
-	if err := hub.Attach(early, []delivery.ClaimKey{claimA}); err != delivery.ErrHubStopped {
+	if err := hub.Takeover(early, []delivery.ClaimKey{claimA}); err != delivery.ErrHubStopped {
 		t.Fatalf("a claim given after the stop gave %v, want %v", err, delivery.ErrHubStopped)
 	}
 	if _, held := hub.Holder(claimA); held {

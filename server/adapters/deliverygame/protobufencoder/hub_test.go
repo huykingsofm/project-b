@@ -51,7 +51,7 @@ func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *t
 	hub.WaitUntilCaughtUp()
 
 	c := hub.Open()
-	err = hub.Attach(c, []delivery.ClaimKey{
+	err = hub.Takeover(c, []delivery.ClaimKey{
 		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
 	})
 	if err != nil {

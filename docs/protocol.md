@@ -6,10 +6,10 @@
 
 | File | Layer | Holds |
 |---|---|---|
-| `proto/transport/v1/transport.proto` | a connection, no game | `ClientFrame` and `ServerFrame` (one WebSocket binary message each), `Hello`, `Welcome`, `Ping`, `Subscribed`, `Unsubscribed`, `EventBatch` (one tick of one engine), `StateRequest`, `StateResponse`, `StateRefusal`, `Refusal` |
+| `proto/transport/v1/transport.proto` | a connection, no game | `ClientFrame` and `ServerFrame` (one WebSocket binary message each), `Hello`, `GameCommand` (a game message with the `seq` of the command), `Welcome`, `Ping`, `Subscribed`, `Unsubscribed`, `EventBatch` (one tick of one engine), `StateRequest`, `StateResponse`, `StateRefusal`, `Refusal` |
 | `proto/game/v1/game.proto` | this game | `ClientMessage` (the commands of a player), `ServerMessage` (an event that a player is told), `EngineView` (the state of one engine) |
 
-- A game message goes inside a transport frame as `bytes`, so the gateway carries and batches without knowing the game.
+- A game message goes inside a transport frame as `bytes`, so the gateway carries and batches without knowing the game. The `seq` of a command is in the frame (`GameCommand`) and not in the game message, since the gateway, which refuses a command that is too large or too fast, must send it back without reading the game.
 - The Go code is made by `make proto` (`buf generate`, with `buf.yaml` and `buf.gen.yaml` at the root) and committed beside the files. `make ci` runs `proto-check`: `buf lint`, and the code of `proto/` must be what `buf generate` makes of the files now.
 - `proto/` may be imported by every layer, like `sim`: it is the contract that the gateway and the adapter share ([R1](../plan/rule/r01-layer-dependency.md)).
 

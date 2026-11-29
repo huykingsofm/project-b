@@ -162,7 +162,7 @@ func (x *ClientFrame) GetStateRequest() *StateRequest {
 	return nil
 }
 
-func (x *ClientFrame) GetGame() []byte {
+func (x *ClientFrame) GetGame() *GameCommand {
 	if x != nil {
 		if x, ok := x.Body.(*ClientFrame_Game); ok {
 			return x.Game
@@ -188,8 +188,7 @@ type ClientFrame_StateRequest struct {
 }
 
 type ClientFrame_Game struct {
-	// a game.v1.ClientMessage
-	Game []byte `protobuf:"bytes,4,opt,name=game,proto3,oneof"`
+	Game *GameCommand `protobuf:"bytes,4,opt,name=game,proto3,oneof"`
 }
 
 func (*ClientFrame_Hello) isClientFrame_Body() {}
@@ -199,6 +198,63 @@ func (*ClientFrame_Ping) isClientFrame_Body() {}
 func (*ClientFrame_StateRequest) isClientFrame_Body() {}
 
 func (*ClientFrame_Game) isClientFrame_Body() {}
+
+// GameCommand is a command of the game, with the number that the client gave it. The seq is for
+// the connection and not for the game: it pairs an answer with a command, and the gateway, which
+// refuses a command that is too large or too fast without reading the game, sends it back.
+type GameCommand struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// counted up by the client, and returned in a refusal
+	Seq uint32 `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
+	// a game.v1.ClientMessage
+	Message       []byte `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GameCommand) Reset() {
+	*x = GameCommand{}
+	mi := &file_transport_v1_transport_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GameCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GameCommand) ProtoMessage() {}
+
+func (x *GameCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_transport_v1_transport_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GameCommand.ProtoReflect.Descriptor instead.
+func (*GameCommand) Descriptor() ([]byte, []int) {
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GameCommand) GetSeq() uint32 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *GameCommand) GetMessage() []byte {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
 
 // ServerFrame is one WebSocket binary message from the server.
 type ServerFrame struct {
@@ -220,7 +276,7 @@ type ServerFrame struct {
 
 func (x *ServerFrame) Reset() {
 	*x = ServerFrame{}
-	mi := &file_transport_v1_transport_proto_msgTypes[1]
+	mi := &file_transport_v1_transport_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -232,7 +288,7 @@ func (x *ServerFrame) String() string {
 func (*ServerFrame) ProtoMessage() {}
 
 func (x *ServerFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[1]
+	mi := &file_transport_v1_transport_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -245,7 +301,7 @@ func (x *ServerFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerFrame.ProtoReflect.Descriptor instead.
 func (*ServerFrame) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{1}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ServerFrame) GetBody() isServerFrame_Body {
@@ -397,7 +453,7 @@ type Hello struct {
 
 func (x *Hello) Reset() {
 	*x = Hello{}
-	mi := &file_transport_v1_transport_proto_msgTypes[2]
+	mi := &file_transport_v1_transport_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -409,7 +465,7 @@ func (x *Hello) String() string {
 func (*Hello) ProtoMessage() {}
 
 func (x *Hello) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[2]
+	mi := &file_transport_v1_transport_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -422,7 +478,7 @@ func (x *Hello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hello.ProtoReflect.Descriptor instead.
 func (*Hello) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{2}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Hello) GetProtocolVersion() uint32 {
@@ -489,7 +545,7 @@ type Guest struct {
 
 func (x *Guest) Reset() {
 	*x = Guest{}
-	mi := &file_transport_v1_transport_proto_msgTypes[3]
+	mi := &file_transport_v1_transport_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -501,7 +557,7 @@ func (x *Guest) String() string {
 func (*Guest) ProtoMessage() {}
 
 func (x *Guest) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[3]
+	mi := &file_transport_v1_transport_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -514,7 +570,7 @@ func (x *Guest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Guest.ProtoReflect.Descriptor instead.
 func (*Guest) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{3}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Guest) GetName() string {
@@ -537,7 +593,7 @@ type Welcome struct {
 
 func (x *Welcome) Reset() {
 	*x = Welcome{}
-	mi := &file_transport_v1_transport_proto_msgTypes[4]
+	mi := &file_transport_v1_transport_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -549,7 +605,7 @@ func (x *Welcome) String() string {
 func (*Welcome) ProtoMessage() {}
 
 func (x *Welcome) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[4]
+	mi := &file_transport_v1_transport_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -562,7 +618,7 @@ func (x *Welcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Welcome.ProtoReflect.Descriptor instead.
 func (*Welcome) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{4}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Welcome) GetProtocolVersion() uint32 {
@@ -604,7 +660,7 @@ type Limits struct {
 
 func (x *Limits) Reset() {
 	*x = Limits{}
-	mi := &file_transport_v1_transport_proto_msgTypes[5]
+	mi := &file_transport_v1_transport_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -616,7 +672,7 @@ func (x *Limits) String() string {
 func (*Limits) ProtoMessage() {}
 
 func (x *Limits) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[5]
+	mi := &file_transport_v1_transport_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -629,7 +685,7 @@ func (x *Limits) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Limits.ProtoReflect.Descriptor instead.
 func (*Limits) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{5}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Limits) GetMaxFrameBytes() uint32 {
@@ -662,7 +718,7 @@ type Ping struct {
 
 func (x *Ping) Reset() {
 	*x = Ping{}
-	mi := &file_transport_v1_transport_proto_msgTypes[6]
+	mi := &file_transport_v1_transport_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -674,7 +730,7 @@ func (x *Ping) String() string {
 func (*Ping) ProtoMessage() {}
 
 func (x *Ping) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[6]
+	mi := &file_transport_v1_transport_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -687,7 +743,7 @@ func (x *Ping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ping.ProtoReflect.Descriptor instead.
 func (*Ping) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{6}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Ping) GetClientTimeMs() uint64 {
@@ -707,7 +763,7 @@ type Pong struct {
 
 func (x *Pong) Reset() {
 	*x = Pong{}
-	mi := &file_transport_v1_transport_proto_msgTypes[7]
+	mi := &file_transport_v1_transport_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -719,7 +775,7 @@ func (x *Pong) String() string {
 func (*Pong) ProtoMessage() {}
 
 func (x *Pong) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[7]
+	mi := &file_transport_v1_transport_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -732,7 +788,7 @@ func (x *Pong) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pong.ProtoReflect.Descriptor instead.
 func (*Pong) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{7}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Pong) GetClientTimeMs() uint64 {
@@ -765,7 +821,7 @@ type Subscribed struct {
 
 func (x *Subscribed) Reset() {
 	*x = Subscribed{}
-	mi := &file_transport_v1_transport_proto_msgTypes[8]
+	mi := &file_transport_v1_transport_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -777,7 +833,7 @@ func (x *Subscribed) String() string {
 func (*Subscribed) ProtoMessage() {}
 
 func (x *Subscribed) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[8]
+	mi := &file_transport_v1_transport_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -790,7 +846,7 @@ func (x *Subscribed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Subscribed.ProtoReflect.Descriptor instead.
 func (*Subscribed) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{8}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Subscribed) GetEngineId() uint64 {
@@ -818,7 +874,7 @@ type Unsubscribed struct {
 
 func (x *Unsubscribed) Reset() {
 	*x = Unsubscribed{}
-	mi := &file_transport_v1_transport_proto_msgTypes[9]
+	mi := &file_transport_v1_transport_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -830,7 +886,7 @@ func (x *Unsubscribed) String() string {
 func (*Unsubscribed) ProtoMessage() {}
 
 func (x *Unsubscribed) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[9]
+	mi := &file_transport_v1_transport_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -843,7 +899,7 @@ func (x *Unsubscribed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unsubscribed.ProtoReflect.Descriptor instead.
 func (*Unsubscribed) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{9}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Unsubscribed) GetEngineId() uint64 {
@@ -874,7 +930,7 @@ type EventBatch struct {
 
 func (x *EventBatch) Reset() {
 	*x = EventBatch{}
-	mi := &file_transport_v1_transport_proto_msgTypes[10]
+	mi := &file_transport_v1_transport_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -886,7 +942,7 @@ func (x *EventBatch) String() string {
 func (*EventBatch) ProtoMessage() {}
 
 func (x *EventBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[10]
+	mi := &file_transport_v1_transport_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -899,7 +955,7 @@ func (x *EventBatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventBatch.ProtoReflect.Descriptor instead.
 func (*EventBatch) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{10}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *EventBatch) GetEngineId() uint64 {
@@ -944,7 +1000,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_transport_v1_transport_proto_msgTypes[11]
+	mi := &file_transport_v1_transport_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1012,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[11]
+	mi := &file_transport_v1_transport_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -969,7 +1025,7 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{11}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Event) GetNumber() uint32 {
@@ -998,7 +1054,7 @@ type StateRequest struct {
 
 func (x *StateRequest) Reset() {
 	*x = StateRequest{}
-	mi := &file_transport_v1_transport_proto_msgTypes[12]
+	mi := &file_transport_v1_transport_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1010,7 +1066,7 @@ func (x *StateRequest) String() string {
 func (*StateRequest) ProtoMessage() {}
 
 func (x *StateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[12]
+	mi := &file_transport_v1_transport_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1023,7 +1079,7 @@ func (x *StateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StateRequest.ProtoReflect.Descriptor instead.
 func (*StateRequest) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{12}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *StateRequest) GetEngineId() uint64 {
@@ -1062,7 +1118,7 @@ type StateResponse struct {
 
 func (x *StateResponse) Reset() {
 	*x = StateResponse{}
-	mi := &file_transport_v1_transport_proto_msgTypes[13]
+	mi := &file_transport_v1_transport_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1074,7 +1130,7 @@ func (x *StateResponse) String() string {
 func (*StateResponse) ProtoMessage() {}
 
 func (x *StateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[13]
+	mi := &file_transport_v1_transport_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1087,7 +1143,7 @@ func (x *StateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StateResponse.ProtoReflect.Descriptor instead.
 func (*StateResponse) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{13}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *StateResponse) GetEngineId() uint64 {
@@ -1130,7 +1186,7 @@ type StateRefusal struct {
 
 func (x *StateRefusal) Reset() {
 	*x = StateRefusal{}
-	mi := &file_transport_v1_transport_proto_msgTypes[14]
+	mi := &file_transport_v1_transport_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1142,7 +1198,7 @@ func (x *StateRefusal) String() string {
 func (*StateRefusal) ProtoMessage() {}
 
 func (x *StateRefusal) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[14]
+	mi := &file_transport_v1_transport_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,7 +1211,7 @@ func (x *StateRefusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StateRefusal.ProtoReflect.Descriptor instead.
 func (*StateRefusal) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{14}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *StateRefusal) GetEngineId() uint64 {
@@ -1193,7 +1249,7 @@ type Refusal struct {
 
 func (x *Refusal) Reset() {
 	*x = Refusal{}
-	mi := &file_transport_v1_transport_proto_msgTypes[15]
+	mi := &file_transport_v1_transport_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1205,7 +1261,7 @@ func (x *Refusal) String() string {
 func (*Refusal) ProtoMessage() {}
 
 func (x *Refusal) ProtoReflect() protoreflect.Message {
-	mi := &file_transport_v1_transport_proto_msgTypes[15]
+	mi := &file_transport_v1_transport_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1218,7 +1274,7 @@ func (x *Refusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Refusal.ProtoReflect.Descriptor instead.
 func (*Refusal) Descriptor() ([]byte, []int) {
-	return file_transport_v1_transport_proto_rawDescGZIP(), []int{15}
+	return file_transport_v1_transport_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Refusal) GetClientSeq() uint32 {
@@ -1246,13 +1302,16 @@ var File_transport_v1_transport_proto protoreflect.FileDescriptor
 
 const file_transport_v1_transport_proto_rawDesc = "" +
 	"\n" +
-	"\x1ctransport/v1/transport.proto\x12\ftransport.v1\"\xc5\x01\n" +
+	"\x1ctransport/v1/transport.proto\x12\ftransport.v1\"\xe0\x01\n" +
 	"\vClientFrame\x12+\n" +
 	"\x05hello\x18\x01 \x01(\v2\x13.transport.v1.HelloH\x00R\x05hello\x12(\n" +
 	"\x04ping\x18\x02 \x01(\v2\x12.transport.v1.PingH\x00R\x04ping\x12A\n" +
-	"\rstate_request\x18\x03 \x01(\v2\x1a.transport.v1.StateRequestH\x00R\fstateRequest\x12\x14\n" +
-	"\x04game\x18\x04 \x01(\fH\x00R\x04gameB\x06\n" +
-	"\x04body\"\xcd\x03\n" +
+	"\rstate_request\x18\x03 \x01(\v2\x1a.transport.v1.StateRequestH\x00R\fstateRequest\x12/\n" +
+	"\x04game\x18\x04 \x01(\v2\x19.transport.v1.GameCommandH\x00R\x04gameB\x06\n" +
+	"\x04body\"9\n" +
+	"\vGameCommand\x12\x10\n" +
+	"\x03seq\x18\x01 \x01(\rR\x03seq\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\fR\amessage\"\xcd\x03\n" +
 	"\vServerFrame\x121\n" +
 	"\awelcome\x18\x01 \x01(\v2\x15.transport.v1.WelcomeH\x00R\awelcome\x12(\n" +
 	"\x04pong\x18\x02 \x01(\v2\x12.transport.v1.PongH\x00R\x04pong\x12:\n" +
@@ -1351,47 +1410,49 @@ func file_transport_v1_transport_proto_rawDescGZIP() []byte {
 }
 
 var file_transport_v1_transport_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_transport_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_transport_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_transport_v1_transport_proto_goTypes = []any{
 	(StateRefusalReason)(0), // 0: transport.v1.StateRefusalReason
 	(*ClientFrame)(nil),     // 1: transport.v1.ClientFrame
-	(*ServerFrame)(nil),     // 2: transport.v1.ServerFrame
-	(*Hello)(nil),           // 3: transport.v1.Hello
-	(*Guest)(nil),           // 4: transport.v1.Guest
-	(*Welcome)(nil),         // 5: transport.v1.Welcome
-	(*Limits)(nil),          // 6: transport.v1.Limits
-	(*Ping)(nil),            // 7: transport.v1.Ping
-	(*Pong)(nil),            // 8: transport.v1.Pong
-	(*Subscribed)(nil),      // 9: transport.v1.Subscribed
-	(*Unsubscribed)(nil),    // 10: transport.v1.Unsubscribed
-	(*EventBatch)(nil),      // 11: transport.v1.EventBatch
-	(*Event)(nil),           // 12: transport.v1.Event
-	(*StateRequest)(nil),    // 13: transport.v1.StateRequest
-	(*StateResponse)(nil),   // 14: transport.v1.StateResponse
-	(*StateRefusal)(nil),    // 15: transport.v1.StateRefusal
-	(*Refusal)(nil),         // 16: transport.v1.Refusal
+	(*GameCommand)(nil),     // 2: transport.v1.GameCommand
+	(*ServerFrame)(nil),     // 3: transport.v1.ServerFrame
+	(*Hello)(nil),           // 4: transport.v1.Hello
+	(*Guest)(nil),           // 5: transport.v1.Guest
+	(*Welcome)(nil),         // 6: transport.v1.Welcome
+	(*Limits)(nil),          // 7: transport.v1.Limits
+	(*Ping)(nil),            // 8: transport.v1.Ping
+	(*Pong)(nil),            // 9: transport.v1.Pong
+	(*Subscribed)(nil),      // 10: transport.v1.Subscribed
+	(*Unsubscribed)(nil),    // 11: transport.v1.Unsubscribed
+	(*EventBatch)(nil),      // 12: transport.v1.EventBatch
+	(*Event)(nil),           // 13: transport.v1.Event
+	(*StateRequest)(nil),    // 14: transport.v1.StateRequest
+	(*StateResponse)(nil),   // 15: transport.v1.StateResponse
+	(*StateRefusal)(nil),    // 16: transport.v1.StateRefusal
+	(*Refusal)(nil),         // 17: transport.v1.Refusal
 }
 var file_transport_v1_transport_proto_depIdxs = []int32{
-	3,  // 0: transport.v1.ClientFrame.hello:type_name -> transport.v1.Hello
-	7,  // 1: transport.v1.ClientFrame.ping:type_name -> transport.v1.Ping
-	13, // 2: transport.v1.ClientFrame.state_request:type_name -> transport.v1.StateRequest
-	5,  // 3: transport.v1.ServerFrame.welcome:type_name -> transport.v1.Welcome
-	8,  // 4: transport.v1.ServerFrame.pong:type_name -> transport.v1.Pong
-	9,  // 5: transport.v1.ServerFrame.subscribed:type_name -> transport.v1.Subscribed
-	10, // 6: transport.v1.ServerFrame.unsubscribed:type_name -> transport.v1.Unsubscribed
-	11, // 7: transport.v1.ServerFrame.batch:type_name -> transport.v1.EventBatch
-	14, // 8: transport.v1.ServerFrame.state:type_name -> transport.v1.StateResponse
-	15, // 9: transport.v1.ServerFrame.state_refusal:type_name -> transport.v1.StateRefusal
-	16, // 10: transport.v1.ServerFrame.refusal:type_name -> transport.v1.Refusal
-	4,  // 11: transport.v1.Hello.guest:type_name -> transport.v1.Guest
-	6,  // 12: transport.v1.Welcome.limits:type_name -> transport.v1.Limits
-	12, // 13: transport.v1.EventBatch.events:type_name -> transport.v1.Event
-	0,  // 14: transport.v1.StateRefusal.reason:type_name -> transport.v1.StateRefusalReason
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	4,  // 0: transport.v1.ClientFrame.hello:type_name -> transport.v1.Hello
+	8,  // 1: transport.v1.ClientFrame.ping:type_name -> transport.v1.Ping
+	14, // 2: transport.v1.ClientFrame.state_request:type_name -> transport.v1.StateRequest
+	2,  // 3: transport.v1.ClientFrame.game:type_name -> transport.v1.GameCommand
+	6,  // 4: transport.v1.ServerFrame.welcome:type_name -> transport.v1.Welcome
+	9,  // 5: transport.v1.ServerFrame.pong:type_name -> transport.v1.Pong
+	10, // 6: transport.v1.ServerFrame.subscribed:type_name -> transport.v1.Subscribed
+	11, // 7: transport.v1.ServerFrame.unsubscribed:type_name -> transport.v1.Unsubscribed
+	12, // 8: transport.v1.ServerFrame.batch:type_name -> transport.v1.EventBatch
+	15, // 9: transport.v1.ServerFrame.state:type_name -> transport.v1.StateResponse
+	16, // 10: transport.v1.ServerFrame.state_refusal:type_name -> transport.v1.StateRefusal
+	17, // 11: transport.v1.ServerFrame.refusal:type_name -> transport.v1.Refusal
+	5,  // 12: transport.v1.Hello.guest:type_name -> transport.v1.Guest
+	7,  // 13: transport.v1.Welcome.limits:type_name -> transport.v1.Limits
+	13, // 14: transport.v1.EventBatch.events:type_name -> transport.v1.Event
+	0,  // 15: transport.v1.StateRefusal.reason:type_name -> transport.v1.StateRefusalReason
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_transport_v1_transport_proto_init() }
@@ -1405,7 +1466,7 @@ func file_transport_v1_transport_proto_init() {
 		(*ClientFrame_StateRequest)(nil),
 		(*ClientFrame_Game)(nil),
 	}
-	file_transport_v1_transport_proto_msgTypes[1].OneofWrappers = []any{
+	file_transport_v1_transport_proto_msgTypes[2].OneofWrappers = []any{
 		(*ServerFrame_Welcome)(nil),
 		(*ServerFrame_Pong)(nil),
 		(*ServerFrame_Subscribed)(nil),
@@ -1415,7 +1476,7 @@ func file_transport_v1_transport_proto_init() {
 		(*ServerFrame_StateRefusal)(nil),
 		(*ServerFrame_Refusal)(nil),
 	}
-	file_transport_v1_transport_proto_msgTypes[2].OneofWrappers = []any{
+	file_transport_v1_transport_proto_msgTypes[3].OneofWrappers = []any{
 		(*Hello_Guest)(nil),
 		(*Hello_Token)(nil),
 	}
@@ -1425,7 +1486,7 @@ func file_transport_v1_transport_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_transport_v1_transport_proto_rawDesc), len(file_transport_v1_transport_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   16,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

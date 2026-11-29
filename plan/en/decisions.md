@@ -75,12 +75,13 @@ Every event declares its audience, and an audience resolves to channels. This is
 | Generation | a number for a connection and an engine; it goes up whenever the channels that the connection subscribes to in that engine change |
 | TagDirectory | the table `subject → tags`, kept by the adapter of the game |
 
-**Three pieces**
+**The pieces**
 
 | Piece | Where | Knows |
 |---|---|---|
 | Delivery | `platform/runtime/delivery` | connections, claims (keys it never reads), channels, blocks, generations, the queue of requests for a state; no network and no game |
-| Gateway | `server/gateway` | WebSocket, frames, the heartbeat, the login; tells the adapter that a connection came or went; no game |
+| Gateway | `server/gateway` | WebSocket, frames, the heartbeat, the limits of what a client sends; it logs in through `server/service/auth`, takes the claims for the connection and gives the commands to the adapter; no game |
+| Service | `server/service/<name>` | what the server keeps of its people, one service for each thing, with its own data (R12): `auth` is the login (a guest, a token, the accounts), with its store in memory behind a port of its own until phase 6; the gateway uses a service directly (R1) |
 | Adapter of the game | `server/adapters/` | the game: the TagDirectory, `ApplyEvent`, `ChannelsOf`, `Resolve`, `Encode` (of events and of views), the commands that it sends into the game; it manages no connection |
 
 **The way of an event**
@@ -135,16 +136,19 @@ Why this loses no event: the frames that the connection did not get are those be
 **A connection that comes, goes or is replaced.** The adapter manages no connection; the gateway closes and attaches, and the hub tells the game what was released (`ClaimObserver`, on the goroutine of the hub, where the directory is), so no other goroutine reads it. The game decides what it means. (Decided 2026-11-29: the plan first had the gateway tell the adapter.)
 
 ```
-Hello --> gateway: login (the port Accounts)
+Hello --> gateway: login (service/auth: a guest or a token, and it gives the player)
 gateway --"what does this connection hold?"--> adapter --> its claims (player, character)
-gateway looks at the claims in delivery:
-   held by an older connection?
-     yes: 1  the gateway closes the older one (4006)
-          2  hub --"released"--> game --> what a leaving is to the game
-     3  the gateway attaches the new connection to the claims
-     4  gateway --"attached"--> adapter --> what an arrival is to the game
+gateway --> hub.Takeover(connection, claims), in one step on the goroutine of the hub:
+     1  a claim that an older connection holds is taken from it, and that connection is
+        closed (ErrReplaced; the gateway closes the socket with 4006)
+     2  hub --"released"--> game, for the claims that the older connection still held and
+        that the new one did not take; for the ones it took, the game is told nothing
+     3  the new connection subscribes to what its claims say
+gateway --"attached"--> adapter --> what an arrival is to the game
 a connection that closes: hub --"released"--> game
 ```
+
+**Why the claims are taken and not released and attached again (decided 2026-11-29).** A connection that comes back with its token while the older one has not been seen to die holds the same player and the same character. If the older one were closed first, the game would be told that the claims were released and would send the removal of the character; the new connection would then make the character again, and the removal, which was already sent to another engine, could come after and take it out while it enters. Taking the claims in one step leaves the character where it is: the game is told nothing of the claims that the new connection holds all the time, and entering the world with a character that already stands there makes no new one.
 
 The close of a connection that was already replaced is ignored, so the adapter is not told twice. An arrival does not always mean the character shows at once: the adapter decides.
 
