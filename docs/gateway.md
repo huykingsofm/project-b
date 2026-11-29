@@ -1,6 +1,6 @@
 # Gateway
 
-`server/gateway`, with the login in `server/service/auth`. The network face of the server: it takes a WebSocket from a client, logs it in, gives the game the commands it sends, and writes what the delivery gives its connection as frames. It knows nothing of the game: a command or an event is bytes. Design and reasons: [decisions](../plan/en/decisions.md#how-events-reach-clients), [protocol](../plan/en/protocol.md); the frames: [protocol](protocol.md); the hub that gives them: [delivery](delivery.md).
+`server/gateway`, with the login in `server/service/auth`. The network face of the server: it takes a WebSocket from a client, logs it in, gives the game the commands it sends, and writes what the delivery gives its connection as frames. It knows nothing of the game: a command or an event is bytes. Design and reasons: [decisions](../plan/en/decisions.md#how-events-reach-clients), [protocol](../plan/en/protocol.md); the frames: [protocol](protocol.md); the hub that gives them: [delivery](delivery.md); the program that wires it all: [server](server.md).
 
 ## Entry points
 

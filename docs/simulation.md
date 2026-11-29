@@ -107,7 +107,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 
 ## Engine
 
-`platform/runtime/engine` (the engine), `platform/runtime/router` (the routers), `platform/runtime/stable` (the published states) and `platform/runtime/cluster` (the cluster); the cluster of this game is made by the code that runs it (`cmd/world`, `server/game/testkit`): it sends the coordinator engine a command for the world, and the world asks for the rest ([engine lifecycle](engine_lifecycle.md)).
+`platform/runtime/engine` (the engine), `platform/runtime/router` (the routers), `platform/runtime/stable` (the published states) and `platform/runtime/cluster` (the cluster); the cluster of this game is made by the code that runs it (`cmd/game`, `server/game/testkit`): it sends the coordinator engine a command for the world, and the world asks for the rest ([engine lifecycle](engine_lifecycle.md)).
 
 | Part | What it is |
 |---|---|

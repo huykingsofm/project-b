@@ -89,6 +89,6 @@ The orchestrator gives the numbers and keeps the highest of each type in a file,
 | `Started` lost | the ticks that depend on what the engine did are cut, and the engine is run on from `Init` |
 | `Init` lost | the response that depends on it is cut with the tick of the engine that took it, so the request waits and is published again |
 
-## Starting `cmd/world`
+## Starting `cmd/game`
 
-`-new-dir DIR` starts a new cluster that writes under `DIR`, which must hold no log: it sends the coordinator engine `CreateEngineCommand` for the world and steps until the world runs. `-replay-dir DIR` cuts the logs under `DIR` to the recovery line, runs each engine on its log, compares it with what was recorded (a divergence is an error), and goes on live, writing after the cut.
+`-dir DIR` is the directory of the logs. A directory that holds the log of no engine starts a new cluster that writes under `DIR`: it sends the coordinator engine `CreateEngineCommand` for the world, steps until the world runs, and makes the sample world ([game/sample](../server/game/sample)). A directory that holds a cluster cuts the logs under `DIR` to the recovery line, runs each engine on its log, compares it with what was recorded (a divergence is an error), and goes on live, writing after the cut; the seed of the run has to be the one of the logs. Then the characters that a person played are taken out of the world, and the server runs ([server](server.md)).
