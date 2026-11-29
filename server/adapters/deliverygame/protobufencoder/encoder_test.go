@@ -134,6 +134,12 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
+			worldevent.PlayerJoined{PlayerID: 7, CharacterID: 3, Name: "An"},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerJoined{
+				PlayerJoined: &gamev1.PlayerJoined{CharacterId: 3, Name: "An"},
+			}},
+		},
+		{
 			worldevent.PrivateChatMessageSent{FromID: 7, ToID: 8, Text: "psst", Tick: 12},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PrivateChatMessage{
 				PrivateChatMessage: &gamev1.PrivateChatMessage{
@@ -168,9 +174,14 @@ func TestTheEntriesOfSeveralEventsPutOneAfterTheOtherAreOneEventBatch(t *testing
 }
 
 func TestAnEventThatAClientIsNeverToldGivesNoBytes(t *testing.T) {
-	entry := protobufencoder.Encoder{}.EncodeEvent(0, 0, struct{ Hidden int }{})
-	if len(entry) != 0 {
-		t.Fatalf("the entry is %d bytes, want none", len(entry))
+	events := []sim.Event{
+		struct{ Hidden int }{},
+		worldevent.PlayerLeft{PlayerID: 7, CharacterID: 3}, // only the adapter is told
+	}
+	for _, e := range events {
+		if entry := (protobufencoder.Encoder{}).EncodeEvent(0, 0, e); len(entry) != 0 {
+			t.Fatalf("the entry of %T is %d bytes, want none", e, len(entry))
+		}
 	}
 }
 

@@ -2,6 +2,7 @@ package world_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -173,14 +174,78 @@ func TestRemovingTheInventoryOfACharacterLeavesTheOthersAndIsDoneTwiceWithNoHarm
 	st.AddItemToCharacter(1, 7, 4, 3, 10)
 	st.AddItemToCharacter(2, 7, 5, 3, 10)
 
-	st.RemoveCharacterInventory(1)
-	st.RemoveCharacterInventory(1)
-	st.RemoveCharacterInventory(99)
+	st.ForgetCharacter(1)
+	st.ForgetCharacter(1)
+	st.ForgetCharacter(99)
 
 	if got := st.ItemsHeld(1, 7); got != 0 {
 		t.Fatalf("the character 1 still holds %d", got)
 	}
 	if got := st.ItemsHeld(2, 7); got != 5 {
 		t.Fatalf("the character 2 holds %d, want 5", got)
+	}
+}
+
+func TestAPlayerGetsTheNextIDOnceAndTheSameCharacterWhenItJoinsAgain(t *testing.T) {
+	st := world.NewState()
+
+	first, isNew := st.JoinPlayer(5, "An")
+	second, _ := st.JoinPlayer(6, "Binh")
+	again, isNewAgain := st.JoinPlayer(5, "another name")
+
+	if first != 1 || !isNew || second != 2 || again != 1 || isNewAgain {
+		t.Fatalf("the characters are %d (%v), %d and %d (%v); want 1, 2 and 1 again",
+			first, isNew, second, again, isNewAgain)
+	}
+	if got, ok := st.CharacterOfPlayer(6); !ok || got != 2 {
+		t.Fatalf("the player 6 plays %d, %v; want 2", got, ok)
+	}
+	if got, ok := st.PlayerOfCharacter(1); !ok || got != 5 {
+		t.Fatalf("the character 1 is played by %d, %v; want 5", got, ok)
+	}
+	want := []sim.Event{
+		event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"},
+		event.PlayerJoined{PlayerID: 6, CharacterID: 2, Name: "Binh"},
+		event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"},
+	}
+	if got := st.TakeEvents(); !slices.Equal(got, want) {
+		t.Fatalf("the events are %v, want %v: a player that joins again keeps its name", got, want)
+	}
+}
+
+func TestAForgottenCharacterFreesItsPlayerAndItsIDIsNeverGivenAgain(t *testing.T) {
+	st := world.NewState()
+	st.JoinPlayer(5, "An")
+	st.TakeEvents()
+
+	st.ForgetCharacter(1)
+	st.ForgetCharacter(1)
+	rejoined, isNew := st.JoinPlayer(5, "An")
+
+	if _, ok := st.PlayerOfCharacter(1); ok {
+		t.Fatal("the character 1 is still played")
+	}
+	if rejoined != 2 || !isNew {
+		t.Fatalf("the player got %d (%v) when it joined after it left, want a new character, 2",
+			rejoined, isNew)
+	}
+	want := []sim.Event{
+		event.PlayerLeft{PlayerID: 5, CharacterID: 1},
+		event.PlayerJoined{PlayerID: 5, CharacterID: 2, Name: "An"},
+	}
+	if got := st.TakeEvents(); !slices.Equal(got, want) {
+		t.Fatalf("the events are %v, want %v: the player is told once that it left", got, want)
+	}
+}
+
+func TestACharacterThatNoPlayerPlaysIsForgottenWithNoEvent(t *testing.T) {
+	st := world.NewState()
+	st.AddItemToCharacter(7, 1, 3, 4, 10)
+	st.TakeEvents()
+
+	st.ForgetCharacter(7)
+
+	if events := st.TakeEvents(); len(events) != 0 {
+		t.Fatalf("the events are %v, want none", events)
 	}
 }

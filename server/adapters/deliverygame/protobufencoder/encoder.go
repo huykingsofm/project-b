@@ -148,6 +148,12 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				CharacterId: uint64(e.CharacterID), ItemId: uint32(e.ItemID), Count: e.Count,
 			},
 		}}
+	case worldevent.PlayerJoined:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerJoined{
+			PlayerJoined: &gamev1.PlayerJoined{
+				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
+			},
+		}}
 	case worldevent.PrivateChatMessageSent:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PrivateChatMessage{
 			PrivateChatMessage: &gamev1.PrivateChatMessage{

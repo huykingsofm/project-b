@@ -92,6 +92,7 @@ message ServerMessage {
     PrivateChatMessage private_chat_message = 7;
     CharacterItemAdded character_item_added = 8;
     ExitAdded exit_added = 9;
+    PlayerJoined player_joined = 10;
   }
 }
 
@@ -174,6 +175,13 @@ message CharacterItemAdded {
   uint64 character_id = 1;
   uint32 item_id = 2;
   uint32 count = 3;
+}
+
+// PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
+// to that player alone, also when it asked to enter again.
+message PlayerJoined {
+  uint64 character_id = 1;
+  string name = 2;
 }
 
 message ExitAdded {

@@ -48,7 +48,7 @@ func TestCharactersThatStandInTheZonelayerLeaveTheWorldAndTheWorldIsToldToForget
 	}
 	for i, id := range []state.CharacterID{1, 2} {
 		message := messages[i].(*sim.ActionMessage[*worldstate.State])
-		if message.To != 9 || message.Actions[0] != (action.WorldCharacterItemsClearAction{
+		if message.To != 9 || message.Actions[0] != (action.WorldCharacterForgetAction{
 			CharacterID: id,
 		}) {
 			t.Fatalf("message %d is %+v, want the world 9 to forget the items of %d",
@@ -60,7 +60,7 @@ func TestCharactersThatStandInTheZonelayerLeaveTheWorldAndTheWorldIsToldToForget
 func TestTheWorldForgetsTheItemsOfACharacterThatLeft(t *testing.T) {
 	st := worldstate.NewState()
 	st.AddItemToCharacter(1, 7, 4, 3, 10)
-	clear := action.WorldCharacterItemsClearAction{CharacterID: 1}
+	clear := action.WorldCharacterForgetAction{CharacterID: 1}
 
 	clear.Apply(&sim.Context{Tick: 10}, st, &sim.ActionRegistry[*worldstate.State]{},
 		sim.NewPlan[*worldstate.State]())

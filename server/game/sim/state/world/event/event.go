@@ -11,6 +11,8 @@ import (
 const (
 	PrivateChatMessageSentID ID = iota + 1
 	CharacterItemAddedID
+	PlayerJoinedID
+	PlayerLeftID
 )
 
 // ID names a kind of event of the world, so that a client or an encoder can tell the kinds apart by

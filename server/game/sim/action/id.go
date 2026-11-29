@@ -31,5 +31,6 @@ const (
 	ZoneExitAddActionID
 	WorldZoneExitAddActionID
 	ZoneLayerCharactersRemoveActionID
-	WorldCharacterItemsClearActionID
+	WorldCharacterForgetActionID
+	WorldPlayerJoinActionID
 )

@@ -45,16 +45,17 @@ A zone (the copy: 248 ns, 456 B, 5 allocations):
 | ExitAdd | 584 | 336 | 896 | 13 |
 | ZoneLayerAdd | 406 | 158 | 616 | 8 |
 
-The world (the copy: 106 ns, 192 B, 2 allocations):
+The world (the copy: 156 ns, 336 B, 2 allocations):
 
 | Action | ns/op with the copy | ns/op without it | B/op | allocs/op |
 |---|---|---|---|---|
-| CharacterItemAdd | 682 | 577 | 1,064 | 15 |
-| CharacterItemsClear | 158 | 61 | 304 | 3 |
-| ChatPrivateSend | 254 | 149 | 416 | 6 |
-| ZoneAdd | 294 | 188 | 641 | 6 |
-| ZoneExitAdd | 251 | 146 | 448 | 7 |
-| ZoneLayerAdd | 473 | 368 | 928 | 12 |
+| CharacterItemAdd | 680 | 524 | 1,208 | 15 |
+| CharacterForget | 213 | 57 | 448 | 3 |
+| ChatPrivateSend | 316 | 160 | 560 | 6 |
+| PlayerJoin | 803 | 647 | 1,264 | 20 |
+| ZoneAdd | 386 | 230 | 785 | 6 |
+| ZoneExitAdd | 316 | 160 | 592 | 7 |
+| ZoneLayerAdd | 520 | 364 | 1,072 | 12 |
 
 ## Reading
 

@@ -63,7 +63,7 @@ func (a ZoneLayerCharactersRemoveAction) Apply(
 ) {
 	for _, id := range a.CharacterIDs {
 		if _, removed := s.RemoveCharacterEntityFromWorld(id); removed {
-			r.Send(s.WorldID(), onfail.Drop{}, WorldCharacterItemsClearAction{CharacterID: id})
+			r.Send(s.WorldID(), onfail.Drop{}, WorldCharacterForgetAction{CharacterID: id})
 		}
 	}
 }

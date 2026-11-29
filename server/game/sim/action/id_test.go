@@ -27,7 +27,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.WorldZoneAddAction{}, action.WorldZoneLayerAddAction{},
 		action.ZoneLayerAnnounceToZoneAction{}, action.ZoneZoneLayerAddAction{},
 		action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
-		action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterItemsClearAction{},
+		action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
+		action.WorldPlayerJoinAction{},
 	}
 }
 
@@ -75,7 +76,8 @@ func TestTheNumbersOfTheIDsAndTheCooldownKeysAreFixedForTheFormatOfTheLog(t *tes
 	// A number that changes breaks every log that was written: add at the end, never renumber.
 	if action.WorldChatPrivateSendActionID != 1 || action.ZoneLayerCharacterMoveActionID != 7 ||
 		action.ZoneLayerItemEntityRemoveActionID != 15 || action.WorldZoneAddActionID != 16 ||
-		action.ZoneZoneLayerAddActionID != 19 || action.WorldZoneExitAddActionID != 21 {
+		action.ZoneZoneLayerAddActionID != 19 || action.WorldZoneExitAddActionID != 21 ||
+		action.WorldPlayerJoinActionID != 24 {
 		t.Fatal("the number of an action ID changed")
 	}
 	if action.ZoneLayerCharacterMoveActionCooldownKey != 1 ||

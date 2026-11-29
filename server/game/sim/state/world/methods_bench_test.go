@@ -25,6 +25,9 @@ func BenchmarkMethods(b *testing.B) {
 			st.AddItemToCharacter(state.CharacterID(c+1), state.ItemID(item+1), 3, 20, 99)
 		}
 	}
+	for p := range 2000 {
+		st.JoinPlayer(state.PlayerID(p+1), "An")
+	}
 	layer := sim.NewStateID(state.ZoneLayerType, 9)
 	text := world.NewPrivateChatMessage(10, 20, "psst", 10)
 
@@ -46,11 +49,24 @@ func BenchmarkMethods(b *testing.B) {
 			st.TakeEvents()
 		}
 	})
-	b.Run("AddItemToCharacter and RemoveCharacterInventory", func(b *testing.B) {
+	b.Run("AddItemToCharacter and ForgetCharacter", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			st.AddItemToCharacter(5000, 7, 1, 20, 99)
-			st.RemoveCharacterInventory(5000)
+			st.ForgetCharacter(5000)
+			st.TakeEvents()
+		}
+	})
+	b.Run("CharacterOfPlayer", func(b *testing.B) {
+		for b.Loop() {
+			st.CharacterOfPlayer(1000)
+		}
+	})
+	b.Run("JoinPlayer and ForgetCharacter", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			characterID, _ := st.JoinPlayer(9000, "An")
+			st.ForgetCharacter(characterID)
 			st.TakeEvents()
 		}
 	})
