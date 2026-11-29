@@ -41,7 +41,7 @@ func characterWithCooldowns() zonelayerstate.Character {
 	}
 	c.SetHealth(80)
 	c.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 1_000_006)
-	c.SetCooldown(action.ZoneLayerCharacterMoveActionCooldownKey, 52_004)
+	c.SetCooldown(zonelayerstate.CooldownKey(2), 52_004)
 	return c
 }
 
@@ -54,7 +54,7 @@ var examples = []sim.BaseCommand{
 		Character: aCharacter(1, "An"),
 	},
 	command.ZoneChatSendCommand{FromID: 1, Text: "hello zone"},
-	command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 5},
+	command.ZoneLayerCharacterMoveToCommand{CharacterID: 1, Points: []state.Vec{{X: 608, Y: 160}}},
 	command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2},
 	command.ZoneLayerChatSendCommand{FromID: 1, Text: "xin chào"},
 	command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: anEntityID(9)},
@@ -202,6 +202,7 @@ func TestANumberThatIsNotACommandOrTooLargeForACooldownKeyIsAnError(t *testing.T
 	w2.Varint(1)
 	w2.Varint(1)
 	w2.Varint(1)
+	w2.Uvarint(0)     // no order
 	w2.Uvarint(1)     // one cooldown
 	w2.Uvarint(70000) // a number that is not one of a key: it is more than 16 bits
 	w2.Uvarint(5)
@@ -330,7 +331,7 @@ func TestTheIDsOfTheCommandsAreFixedForTheFormatOfTheLog(t *testing.T) {
 	// A number that changes breaks every log that was written: add commands at the end, never
 	// renumber.
 	if command.WorldChatPrivateSendCommandID != 1 || command.ZoneCharacterEnterCommandID != 2 ||
-		command.ZoneLayerCharacterMoveCommandID != 4 ||
+		command.ZoneLayerCharacterMoveToCommandID != 4 ||
 		command.ZoneLayerCharacterShieldGrantCommandID != 9 ||
 		command.WorldPlayerJoinCommandID != 14 {
 		t.Fatal("the ID of a command changed")
@@ -381,9 +382,23 @@ func TestTheCloneOfEveryCommandIsTheSameCommandAndSharesNothingWithIt(t *testing
 func TestTheCloneOfACommandThatHoldsCooldownsIsNotChangedByItsSender(t *testing.T) {
 	sent := command.ZoneCharacterEnterCommand{Character: characterWithCooldowns()}
 	kept := sent.Clone().(command.ZoneCharacterEnterCommand)
-	key := action.ZoneLayerCharacterMoveActionCooldownKey
+	key := action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey
 	sent.Character.SetCooldown(key, 999)
 	if until, _ := kept.Character.CooldownUntil(key); until == 999 {
 		t.Fatal("the sender changed the clone")
+	}
+}
+
+func TestAMoveToWhoseCountOfPointsIsMoreThanItsBytesCouldHoldIsAnErrorAndNeverAPanic(t *testing.T) {
+	codecs := sim.NewCodecs()
+	if err := command.Register(codecs); err != nil {
+		t.Fatal(err)
+	}
+	var w binary.Writer
+	w.Uvarint(uint64(command.ZoneLayerCharacterMoveToCommandID))
+	w.Uvarint(1)       // the character
+	w.Uvarint(1 << 40) // a count of points that the bytes cannot hold
+	if _, err := codecs.DecodeCommand(binary.NewReader(w.B), 1); err == nil {
+		t.Fatal("a count of points that the bytes cannot hold was read")
 	}
 }

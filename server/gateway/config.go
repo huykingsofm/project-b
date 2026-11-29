@@ -28,6 +28,9 @@ type Config struct {
 	MaxFrameBytes      uint32
 	MaxCommandsPerTick uint32
 	MaxTextBytes       uint32
+	// PublicConfig is the values of the configuration that the client is told in Welcome, each by
+	// its name, as the text of its JSON value (none)
+	PublicConfig map[string]string
 	// MaxPendingFrames is how many frames may wait to be written to a connection that does not
 	// read, before it is closed (256)
 	MaxPendingFrames int

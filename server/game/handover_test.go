@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/journal/replay"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
@@ -27,7 +26,7 @@ func handedOver(
 	})
 	o := testkit.Options(t, 7)
 	o.EventLog = file
-	live, err := result.Handover(engine.NewEnvironment(o), config.NewStore())
+	live, err := result.Handover(engine.NewEnvironment(o), testkit.ConfigStore(t))
 	if err != nil {
 		t.Fatal(err)
 	}

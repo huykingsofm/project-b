@@ -84,6 +84,8 @@ func (s *State) View(_ state.Tags) ZoneView {
 	view := ZoneView{
 		WidthTiles:  s.tiles.WidthTiles(),
 		HeightTiles: s.tiles.HeightTiles(),
+		WidthCells:  s.tiles.WidthCells(),
+		HeightCells: s.tiles.HeightCells(),
 		Walls:       s.tiles.WallBits(),
 	}
 	for _, e := range s.entities.All() {

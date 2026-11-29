@@ -46,6 +46,8 @@ export class Decoder implements SyncSink {
         const zone = new ZoneModel();
         zone.widthTiles = view.body.value.widthTiles;
         zone.heightTiles = view.body.value.heightTiles;
+        zone.widthCells = view.body.value.widthCells;
+        zone.heightCells = view.body.value.heightCells;
         zone.walls = view.body.value.walls;
         zone.exits = view.body.value.exits.map((exit) => ({
           entityId: exit.entityId,
@@ -102,6 +104,27 @@ export class Decoder implements SyncSink {
         entity.motion = { fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, startedAt: this.now() };
         entity.x = to.x;
         entity.y = to.y;
+        entity.facing = message.body.value.facing;
+        return;
+      }
+      case 'attackStarted': {
+        const attacker = layer.entities.get(message.body.value.attackerEntityId);
+        if (attacker === undefined) return;
+        attacker.facing = message.body.value.facing;
+        const now = this.now();
+        if (attacker.id === layer.viewerEntityId) {
+          // the client of the attacker played the swing when it sent the attack
+          layer.ownAttack = {
+            count: (layer.ownAttack?.count ?? 0) + 1,
+            at: now,
+            hit: message.body.value.hit,
+            cooldown: message.body.value.cooldown,
+          };
+        } else {
+          attacker.swungAt = now;
+        }
+        const target = layer.entities.get(message.body.value.targetEntityId);
+        if (message.body.value.hit && target !== undefined) target.struckAt = now;
         return;
       }
       case 'healthChanged': {
@@ -158,6 +181,7 @@ function entityOf(message: EntityMessage): Entity | undefined {
     x: message.pos?.x ?? 0,
     y: message.pos?.y ?? 0,
     radius: message.radius,
+    facing: message.facing,
     dead: false,
   };
   if (message.kind === EntityKind.CHARACTER && message.detail.case === 'character') {

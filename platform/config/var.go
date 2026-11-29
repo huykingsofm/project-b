@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
+	"strings"
 	"sync"
 
 	"github.com/huykingsofm/project-b/shared/stablemap"
@@ -17,17 +17,17 @@ var std = newRegistry()
 type Var[T any] struct {
 	name string
 	idx  int
-	def  T
 }
 
-// NewVar declares a variable of type T with a default and options (limits, and a parser of its
-// own when json.Unmarshal is not the way the value is written). A default that breaks a limit is
-// a programming error and panics. Call it while the program starts.
-func NewVar[T any](name string, def T, opts ...Option[T]) Var[T] {
-	return declare(std, name, def, opts)
+// NewVar declares a variable of type T with options (limits, flags, and a parser of its own when
+// json.Unmarshal is not the way the value is written). It has no default: the value comes from the
+// document that the configuration is loaded from, which must give every variable. Call it while
+// the program starts.
+func NewVar[T any](name string, opts ...Option[T]) Var[T] {
+	return declare(std, name, opts)
 }
 
-func declare[T any](r *registry, name string, def T, opts []Option[T]) Var[T] {
+func declare[T any](r *registry, name string, opts []Option[T]) Var[T] {
 	s := spec[T]{parse: func(text string) (T, error) {
 		var v T
 		if err := json.Unmarshal([]byte(text), &v); err != nil {
@@ -36,12 +36,9 @@ func declare[T any](r *registry, name string, def T, opts []Option[T]) Var[T] {
 		return v, nil
 	}}
 	for _, o := range opts {
-		o.apply(&s)
+		o(&s)
 	}
-	if err := s.check(def); err != nil {
-		panic(fmt.Sprintf("config: default of %q: %v", name, err))
-	}
-	idx := r.add(declaration{name: name, def: def, parse: func(text string) (any, error) {
+	parse := func(text string) (any, error) {
 		v, err := s.parse(text)
 		if err != nil {
 			return nil, err
@@ -50,29 +47,36 @@ func declare[T any](r *registry, name string, def T, opts []Option[T]) Var[T] {
 			return nil, err
 		}
 		return v, nil
-	}})
-	return Var[T]{name: name, idx: idx, def: def}
+	}
+	idx := r.add(declaration{name: name, fixed: s.fixed, public: s.public, parse: parse})
+	return Var[T]{name: name, idx: idx}
 }
 
 // Name is the name the variable was declared with.
 func (v Var[T]) Name() string { return v.name }
 
-// Get returns the value of the variable in s, or its default when s is nil. A value that is a
-// slice or a map is shared by every reader of the snapshot: do not change it.
+// Get returns the value of the variable in s, or the zero value of its type when s is nil or holds
+// none. A value that is a slice or a map is shared by every reader of the snapshot: do not change
+// it.
 func (v Var[T]) Get(s ReadOnlySnapshot) T {
-	if s != nil {
-		if val, ok := s.lookup(v.idx); ok {
-			return val.(T)
+	var zero T
+	if s == nil {
+		return zero
+	}
+	if val, ok := s.lookup(v.idx); ok {
+		if typed, isT := val.(T); isT {
+			return typed
 		}
 	}
-	return v.def
+	return zero
 }
 
 // declaration is what the registry keeps of a variable. It carries everything that depends on
 // the type of the variable, so the registry and the snapshot never look at a type.
 type declaration struct {
-	name string
-	def  any
+	name   string
+	fixed  bool // the value is never changed after it is first loaded
+	public bool // the value is told to the clients when they log in
 	// parse reads the text of a value into the type of the variable and checks its options.
 	parse func(text string) (any, error)
 }
@@ -115,46 +119,52 @@ func (r *registry) add(d declaration) int {
 	return len(r.decls) - 1
 }
 
-// build makes a snapshot from the defaults and the overrides, which are the text of a JSON value
-// by variable name. Every override is parsed into the type of its variable and checked against
-// its options: if any of them is wrong, no snapshot is made and the error names each one, so a
-// bad document never replaces a good configuration. A name that is not declared is ignored.
-func (r *registry) build(
-	overrides map[string]string,
-) (*Snapshot, error) {
+// build makes a snapshot from the document, which is the text of a JSON value by variable name and
+// must give every declared variable. Every value is parsed into the type of its variable and
+// checked against its options: if any of them is wrong, or a variable is missing, no snapshot is
+// made and the error names each one, so a bad document never replaces a good configuration. A name
+// that is not declared is ignored.
+func (r *registry) build(document map[string]string) (*Snapshot, error) {
 	r.mu.Lock()
 	r.frozen = true
-	decls, byName := r.decls, r.byName
+	decls := r.decls
 	r.mu.Unlock()
 
 	vals := make([]any, len(decls))
-	for i, d := range decls {
-		vals[i] = d.def
-	}
-
-	names := make([]string, 0, len(overrides))
-	for name := range overrides {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-
 	var texts stablemap.Map[string, string]
 	var errs []error
-	for _, name := range names {
-		i, ok := byName[name]
+	var missing []string
+	for i, d := range decls {
+		text, ok := document[d.name]
 		if !ok {
+			missing = append(missing, d.name)
 			continue
 		}
-		v, perr := decls[i].parse(overrides[name])
+		v, perr := d.parse(text)
 		if perr != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", name, perr))
+			errs = append(errs, fmt.Errorf("%s: %w", d.name, perr))
 			continue
 		}
 		vals[i] = v
-		texts.Set(name, overrides[name])
+		texts.Set(d.name, text)
+	}
+	if len(missing) > 0 {
+		errs = append(
+			errs, fmt.Errorf("the document gives no value for %s", strings.Join(missing, ", ")),
+		)
 	}
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
 	}
 	return &Snapshot{vals: vals, texts: texts}, nil
+}
+
+// names returns the names of the declared variables, in the order they were declared.
+func (r *registry) names() []string {
+	decls := r.declarations()
+	names := make([]string, 0, len(decls))
+	for _, d := range decls {
+		names = append(names, d.name)
+	}
+	return names
 }

@@ -1,6 +1,7 @@
 package testkit
 
 import (
+	"github.com/huykingsofm/project-b/platform/config/configtest"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/config"
@@ -30,6 +31,12 @@ var (
 	Layer3 = sim.NewStateID(state.ZoneLayerType, 3)
 )
 
+// EastExitPoint is the middle of the exit on the east edge of Zone1.
+var EastExitPoint = tilemap.Tile{X: 9, Y: 2}.Center()
+
+// Zone1SouthPoint is the middle of the tile at the south edge of Zone1, below the spawn.
+var Zone1SouthPoint = tilemap.Tile{X: 1, Y: 4}.Center()
+
 // EastExit is the ID of the exit on the east edge of Zone1, the first entity that the zone holds.
 const EastExit state.EntityID = 1
 
@@ -45,7 +52,10 @@ func Options(t testing.TB, seed uint64) engine.Options {
 	if err := registerFixtures(codecs); err != nil {
 		t.Fatal(err)
 	}
-	return engine.Options{Seed: seed, QueueSize: 256, Codecs: codecs, Engines: engines}
+	return engine.Options{
+		Seed: seed, QueueSize: 256, Codecs: codecs, Engines: engines,
+		InitialConfig: configtest.Snapshot(t, gameValues),
+	}
 }
 
 // Steps runs n ticks of every engine of the cluster, and fails the test when one fails.
@@ -85,9 +95,11 @@ func WalkToTheEastExit(t *testing.T, c *Cluster, characterID state.CharacterID) 
 	t.Helper()
 	Enter(t, c, Zone1, characterID, "An")
 	c.ZoneLayer(Layer1).SendCommand(
-		command.ZoneLayerCharacterMoveCommand{CharacterID: characterID, Dir: state.East, Ticks: 8},
+		command.ZoneLayerCharacterMoveToCommand{
+			CharacterID: characterID, Points: []state.Vec{EastExitPoint},
+		},
 	)
-	Steps(t, c, 12)
+	Steps(t, c, 40) // 512 units, 15 units a tick at most
 }
 
 // NewCharacter is a character of the values of a test, which are never invalid.
@@ -119,7 +131,7 @@ func Make(
 ) *Cluster {
 	t.Helper()
 	if store == nil {
-		store = config.NewStore()
+		store = ConfigStore(t)
 	}
 	orchestrator, err := cluster.NewOrchestrator(logDirectory(o), store)
 	if err != nil {

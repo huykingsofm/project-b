@@ -24,7 +24,7 @@ import (
 
 // tile is the width of a tile in units; the map keeps it private, so a test that wants to name a
 // place by its tile says it here.
-const tile = 1024
+const tile = 64
 
 func TestEnteringTheWorldPutsTheCharacterInAZoneLayer(t *testing.T) {
 	c, rec, _ := testkit.NewWorld(t, 1, 0)
@@ -49,26 +49,26 @@ func TestAFullZoneLayerSendsTheNextCharacterToAnotherZoneLayer(t *testing.T) {
 	}
 }
 
-func TestRunsOfMovementAreAppliedInOrderThroughTheCooldown(t *testing.T) {
+func TestANewMoveReplacesTheOneThatIsStillGoing(t *testing.T) {
 	c, _, _ := testkit.NewWorld(t, 1, 0)
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	l := c.ZoneLayer(testkit.Layer1)
-	start, _ := l.State().CharacterEntityByCharacterID(1)
 
-	l.SendCommand(command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 3})
-	// arrives while the first runs: it waits its turn
-	l.SendCommand(command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.South, Ticks: 2})
-	testkit.Steps(t, c, 8)
+	l.SendCommand(
+		command.ZoneLayerCharacterMoveToCommand{
+			CharacterID: 1, Points: []state.Vec{testkit.EastExitPoint},
+		},
+	)
+	testkit.Steps(t, c, 2)
+	// arrives while the first is going: the character goes there instead
+	l.SendCommand(command.ZoneLayerCharacterMoveToCommand{
+		CharacterID: 1, Points: []state.Vec{testkit.Zone1SouthPoint},
+	})
+	testkit.Steps(t, c, 12)
 
 	end, _ := l.State().CharacterEntityByCharacterID(1)
-	at := start.Position()
-	if want := (state.Vec{X: at.X + 3000, Y: at.Y + 2000}); end.Position() != want {
-		t.Fatalf("position = %+v, want %+v", end.Position(), want)
-	}
-	if until := l.State().CooldownUntil(
-		1, action.ZoneLayerCharacterMoveActionCooldownKey,
-	); until == 0 {
-		t.Fatal("the movement left no cooldown")
+	if end.Position() != testkit.Zone1SouthPoint {
+		t.Fatalf("position = %+v, want %+v", end.Position(), testkit.Zone1SouthPoint)
 	}
 }
 
@@ -167,7 +167,7 @@ func TestNormalAttackCooldownAndShield(t *testing.T) {
 	}
 
 	// After the cooldown the attack lands again.
-	testkit.Steps(t, c, 6)
+	testkit.Steps(t, c, 16)
 	l.SendCommand(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2})
 	testkit.Steps(t, c, 3)
 	if health(2) != 98 {
@@ -176,17 +176,97 @@ func TestNormalAttackCooldownAndShield(t *testing.T) {
 
 	// A shield stands in the plan, runs before the damage lands, and blocks the first one only.
 	l.SendCommand(command.ZoneLayerCharacterShieldGrantCommand{CharacterID: 2, Duration: 1000})
-	testkit.Steps(t, c, 8)
+	testkit.Steps(t, c, 16)
 	l.SendCommand(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2})
 	testkit.Steps(t, c, 3)
 	if health(2) != 98 {
 		t.Fatalf("a shield did not block a hit: health %d", health(2))
 	}
-	testkit.Steps(t, c, 8)
+	testkit.Steps(t, c, 16)
 	l.SendCommand(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2})
 	testkit.Steps(t, c, 3)
 	if health(2) != 97 {
 		t.Fatalf("the shield blocked a second hit: health %d, want 97", health(2))
+	}
+}
+
+func TestAnAttackOutOfRangeIsToldAsAMissAndOneInRangeAsAHitThatBeginsTheCooldown(t *testing.T) {
+	c, rec, _ := testkit.NewWorld(t, 1, 0)
+	testkit.Enter(t, c, testkit.Zone1, 1, "An")
+	testkit.Enter(t, c, testkit.Zone1, 2, "Binh")
+	l := c.ZoneLayer(testkit.Layer1)
+	health := func() int32 {
+		ch, _ := l.State().CharacterByID(2)
+		return ch.Health()
+	}
+	attacks := func() (told []zonelayerevent.AttackStarted) {
+		for _, call := range rec.Calls() {
+			for _, e := range call.Events {
+				if started, ok := e.(zonelayerevent.AttackStarted); ok {
+					told = append(told, started)
+				}
+			}
+		}
+		return told
+	}
+
+	// Binh goes 128 units south of An: out of the range of a tile
+	l.SendCommand(command.ZoneLayerCharacterMoveToCommand{
+		CharacterID: 2, Points: []state.Vec{testkit.Zone1SouthPoint},
+	})
+	testkit.Steps(t, c, 10)
+	l.SendCommand(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2})
+	testkit.Steps(t, c, 3)
+	missed := attacks()
+	if health() != 100 || len(missed) != 1 || missed[0].Hit || missed[0].Cooldown {
+		t.Fatalf("an attack out of range: health %d, told %+v, want a miss with no cooldown",
+			health(), missed)
+	}
+
+	// An goes up to 38 units from Binh: in range, and the miss did not cost a cooldown
+	l.SendCommand(command.ZoneLayerCharacterMoveToCommand{
+		CharacterID: 1, Points: []state.Vec{{X: 96, Y: 250}},
+	})
+	testkit.Steps(t, c, 10)
+	l.SendCommand(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2})
+	testkit.Steps(t, c, 3)
+	told := attacks()
+	if health() != 99 || len(told) != 2 || !told[1].Hit || !told[1].Cooldown {
+		t.Fatalf("an attack in range: health %d, told %+v, want a hit that begins the cooldown",
+			health(), told)
+	}
+	an, _ := l.State().CharacterEntityByCharacterID(1)
+	if an.Facing() != 4 {
+		t.Fatalf("the attacker looks %d, want south (4), toward the target", an.Facing())
+	}
+
+	// an attack in the cooldown is not told: nothing of it happens
+	l.SendCommand(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2})
+	testkit.Steps(t, c, 3)
+	if len(attacks()) != 2 || health() != 99 {
+		t.Fatalf("an attack in the cooldown was told or hurt: %d told, health %d",
+			len(attacks()), health())
+	}
+}
+
+func TestAnAttackReplacesTheMoveThatTheCharacterIsOn(t *testing.T) {
+	c, _, _ := testkit.NewWorld(t, 1, 0)
+	testkit.Enter(t, c, testkit.Zone1, 1, "An")
+	testkit.Enter(t, c, testkit.Zone1, 2, "Binh")
+	l := c.ZoneLayer(testkit.Layer1)
+
+	l.SendCommand(
+		command.ZoneLayerCharacterMoveToCommand{
+			CharacterID: 1, Points: []state.Vec{testkit.EastExitPoint},
+		},
+	)
+	testkit.Steps(t, c, 2)
+	l.SendCommand(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2})
+	testkit.Steps(t, c, 12)
+
+	an, _ := l.State().CharacterEntityByCharacterID(1)
+	if an.Position().X >= testkit.EastExitPoint.X-63 {
+		t.Fatalf("the character went on to %+v after it attacked", an.Position())
 	}
 }
 
@@ -415,7 +495,9 @@ func TestTheSameInputsGiveTheSameEventLog(t *testing.T) {
 		testkit.Enter(t, c, testkit.Zone1, 1, "An")
 		testkit.Enter(t, c, testkit.Zone1, 2, "Binh")
 		c.ZoneLayer(testkit.Layer1).SendCommand(
-			command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 5},
+			command.ZoneLayerCharacterMoveToCommand{
+				CharacterID: 1, Points: []state.Vec{testkit.EastExitPoint},
+			},
 		)
 		c.ZoneLayer(testkit.Layer1).SendCommand(
 			command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 2, TargetID: 1},
@@ -469,7 +551,7 @@ func TestAPickedUpItemLeavesTheGroundAndArrivesInTheInventoryInTheWorld(t *testi
 	c, rec, _ := testkit.NewWorld(t, 1, 0)
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(7, 1, state.Vec{X: 2500, Y: 2500}, 0)
+		AddItemEntity(7, 1, state.Vec{X: 100, Y: 170}, 0)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
@@ -495,7 +577,7 @@ func TestTwoCharactersGoingForTheSameItemAtOnceOnlyOneGetsIt(t *testing.T) {
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	testkit.Enter(t, c, testkit.Zone1, 2, "Binh")
 	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(7, 1, state.Vec{X: 2500, Y: 2500}, 0)
+		AddItemEntity(7, 1, state.Vec{X: 100, Y: 170}, 0)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
@@ -515,7 +597,7 @@ func TestAnItemThatDoesNotFitInTheInventoryComesBackToTheGroundWhereItWas(t *tes
 	c, _, _ := testkit.NewWorld(t, 1, 0)
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	c.World.State().AddItemToCharacter(1, 9, 20*99, 20, 99) // every slot is full of another kind
-	at := state.Vec{X: 2500, Y: 2500}
+	at := state.Vec{X: 100, Y: 170}
 	itemID := c.ZoneLayer(testkit.Layer1).State().
 		AddItemEntity(7, 3, at, 0)
 
@@ -543,7 +625,7 @@ func TestAnItemThatCameBackToTheGroundIsRemovedWhenItsExpiryEnds(t *testing.T) {
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	c.World.State().AddItemToCharacter(1, 9, 20*99, 20, 99) // every slot is full of another kind
 	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(7, 3, state.Vec{X: 2500, Y: 2500}, 20)
+		AddItemEntity(7, 3, state.Vec{X: 100, Y: 170}, 20)
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
 	)

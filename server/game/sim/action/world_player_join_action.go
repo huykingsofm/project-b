@@ -15,12 +15,15 @@ import (
 // The character that a player gets when it joins is sample content (R2): the values of the
 // character of a test world, which the game of cultivation replaces with its own.
 var (
-	worldPlayerJoinActionMaxHealth = config.NewVar(
-		"world.join.max_health", 100, config.Range(1, 1_000_000),
+	worldPlayerJoinActionMaxHealth = config.NewVar[int](
+		"world.join.max_health", config.Range(1, 1_000_000),
 	)
-	// worldPlayerJoinActionSpeed is in units a tick (a tile is 1,024 units).
-	worldPlayerJoinActionSpeed  = config.NewVar("world.join.speed", 1000, config.Range(1, 32000))
-	worldPlayerJoinActionRadius = config.NewVar("world.join.radius", 0, config.Range(0, 32000))
+	// worldPlayerJoinActionSpeed is in units a tick: 3 is 60 units a second at 20 ticks a second,
+	// a little less than a tile (64 units) a second.
+	worldPlayerJoinActionSpeed = config.NewVar[int]("world.join.speed", config.Range(1, 32000))
+	// worldPlayerJoinActionRadius is how far the body reaches from its middle, in units: the
+	// radius of the art.
+	worldPlayerJoinActionRadius = config.NewVar[int]("world.join.radius", config.Range(0, 32000))
 )
 
 // WorldPlayerJoinAction gives a player a character in the world, and puts it in the first zone that

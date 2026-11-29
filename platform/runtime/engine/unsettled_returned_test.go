@@ -3,7 +3,7 @@ package engine_test
 import (
 	"testing"
 
-	"github.com/huykingsofm/project-b/platform/config"
+	"github.com/huykingsofm/project-b/platform/config/configtest"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
@@ -109,7 +109,7 @@ func TestACompensationRunsOnceWhenTheReceiverIsRetiredWhileTheMessageWaits(t *te
 
 func TestAMessageForAnEngineThatHasNotStartedIsSentAgainTheMostTimesAndThenDropped(t *testing.T) {
 	c, a, _, _ := threeToys(t)
-	most := sim.MaxAttempts.Get(config.Defaults())
+	most := sim.MaxAttempts.Get(configtest.Snapshot(t))
 	a.ScheduleAt(1, testkit.ForwardAction{To: 99, N: 1})
 	stepAll(t, []*engine.Engine[*testkit.ToyState]{a}, most+10)
 	// it is sent again `most` times, so it is tried once more than that

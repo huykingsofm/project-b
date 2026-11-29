@@ -13,7 +13,6 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/logging"
 	"github.com/huykingsofm/project-b/shared/ring"
@@ -172,6 +171,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
+			Facing: e.Facing(),
 		},
 	)
 	return e.ID()
@@ -213,25 +213,64 @@ func (s *State) RemoveItemEntity(entityID state.EntityID) (entity.ItemEntity, bo
 	return item, true
 }
 
-// MoveEntity moves an entity up to distance units in a direction on the given map, as far as its
-// body (its radius) can go without touching a tile that cannot be stood on (tilemap.TileMap.Reach).
-// It reports whether the entity moved. The map is the one of the zone, which the action reads from
-// the state of the zone.
-func (s *State) MoveEntity(
-	tiles tilemap.ReadOnlyTileMap, entityID state.EntityID, dir state.Dir, distance int32,
-) bool {
+// MoveEntityTo moves an entity to a position that the action has found it can reach, and turns a
+// character body the way the action says: the direction of the whole stretch that it is on, since
+// the direction of one short step is rounded to whole units and flickers between two facings. It
+// reports whether the entity moved.
+func (s *State) MoveEntityTo(entityID state.EntityID, to state.Vec, facing state.Facing) bool {
 	e, ok := s.entities.Get(entityID)
 	if !ok {
 		return false
 	}
 	from := e.Position()
-	to := tiles.Reach(from, dir, distance, e.Radius())
 	if to == from {
 		return false
 	}
-	s.entities.Set(entityID, e.MovedTo(to))
-	s.events.Add(event.EntityMoved{EntityID: entityID, From: from, To: to, Radius: e.Radius()})
+	moved := e.MovedTo(to)
+	if body, isBody := moved.(entity.CharacterEntity); isBody {
+		moved = body.FacedTo(facing)
+	}
+	s.entities.Set(entityID, moved)
+	s.events.Add(event.EntityMoved{
+		EntityID: entityID, From: from, To: to, Radius: e.Radius(), Facing: facing,
+	})
 	return true
+}
+
+// StartEntityAttack turns the attacker toward the target and tells the clients that its attack
+// started, and whether it hit and whether it began the cooldown of the attack. The damage is
+// another event, when it lands.
+func (s *State) StartEntityAttack(attackerID, targetID state.EntityID, hit, cooldown bool) {
+	attacker, ok := s.entities.Get(attackerID)
+	target, found := s.entities.Get(targetID)
+	if !ok || !found {
+		return
+	}
+	body, isBody := attacker.(entity.CharacterEntity)
+	if !isBody {
+		return
+	}
+	if turned, ok := state.FacingOf(body.Position(), target.Position()); ok {
+		body = body.FacedTo(turned)
+		s.entities.Set(attackerID, body)
+	}
+	s.events.Add(event.AttackStarted{
+		AttackerID: attackerID, TargetID: targetID, Facing: body.Facing(),
+		AttackerPos: body.Position(), TargetPos: target.Position(), Radius: body.Radius(),
+		Hit: hit, Cooldown: cooldown,
+	})
+}
+
+// GiveOrder numbers a new order for a character, and returns the number: every order that was
+// given before has a number that is no longer the last, which is how it knows it was replaced. It
+// returns 0 when the zonelayer has no such character.
+func (s *State) GiveOrder(characterID state.CharacterID) uint64 {
+	c := s.characters.Ptr(characterID)
+	if c == nil {
+		return 0
+	}
+	c.orderNumber++
+	return c.orderNumber
 }
 
 // DamageEntity takes health from an entity that can be damaged, never below zero, and reports
@@ -415,6 +454,7 @@ func (s *State) Hash() uint64 {
 		h.String(c.name)
 		h.U64(uint64(c.playerID))
 		h.U64(uint64(uint32(c.speed)))
+		h.U64(c.orderNumber)
 		for key, until := range c.cooldowns.All() {
 			h.U64(uint64(key))
 			h.U64(until)

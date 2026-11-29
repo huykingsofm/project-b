@@ -60,7 +60,8 @@ type Cluster struct {
 }
 
 // NewCluster makes a cluster that runs, in the environment: it has its coordinator engine and no
-// other, made from the checkpoint given or, when it is nil, new with every variable at its default.
+// other, made from the checkpoint given or, when it is nil, new with the configuration of the
+// store.
 // The environment gets a directive router when it has none. The environment's codecs and engine
 // registry must know the coordinator engine (see NewCodecs and NewEngineRegistry). The orchestrator
 // gives the IDs of the engines that the cluster makes, and holds the configuration of the world
@@ -73,6 +74,9 @@ func NewCluster(
 	}
 	if env.DirectiveRouter == nil {
 		env.DirectiveRouter = router.NewDirectiveRouter()
+	}
+	if env.InitialConfig == nil && orchestrator.ConfigStore() != nil {
+		env.InitialConfig = orchestrator.ConfigStore().Current().Snapshot
 	}
 	c, err := buildCluster(env, coordinatorCheckpoint)
 	if err != nil {
@@ -93,7 +97,12 @@ func NewReplayCluster(env *engine.Environment, coordinatorCheckpoint []byte) (*C
 func buildCluster(env *engine.Environment, coordinatorCheckpoint []byte) (*Cluster, error) {
 	var coordinatorEngine *engine.Engine[*sim.CoordinatorState]
 	if coordinatorCheckpoint == nil {
-		coordinatorEngine = engine.NewEngine(sim.NewCoordinatorState(), sim.CoordinatorStateID, env)
+		if env.InitialConfig == nil {
+			return nil, errors.New("a cluster made new needs the configuration it starts with")
+		}
+		coordinatorEngine = engine.NewEngine(
+			sim.NewCoordinatorState(env.InitialConfig), sim.CoordinatorStateID, env,
+		)
 	} else {
 		decoded, err := engine.DecodeCheckpoint[*sim.CoordinatorState](
 			coordinatorCheckpoint, env.Codecs,

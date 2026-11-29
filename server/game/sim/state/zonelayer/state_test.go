@@ -1,7 +1,6 @@
 package zonelayer_test
 
 import (
-	"fmt"
 	"reflect"
 	"testing"
 
@@ -16,7 +15,7 @@ import (
 
 // tile is the width of a tile in units; the map keeps it private, so a test that wants to name a
 // place by its tile says it here.
-const tile = 1024
+const tile = 64
 
 const cooldownKey zonelayer.CooldownKey = 1
 
@@ -51,16 +50,82 @@ func TestAnItemAppearsAndDisappearsAndTheEventsSayIt(t *testing.T) {
 
 func TestAnyEntityCanBeMovedIncludingAnItem(t *testing.T) {
 	st := newState()
-	tiles := map10x5(t)
-	item := st.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, 0)
-	if !st.MoveEntity(tiles, item, state.East, 2000) {
+	item := st.AddItemEntity(7, 1, state.Vec{X: 3*tile + tile/2, Y: 3*tile + tile/2}, 0)
+	to := state.Vec{X: 5*tile + tile/2, Y: 3*tile + tile/2}
+	if !st.MoveEntityTo(item, to, 0) {
 		t.Fatal("an item did not move")
 	}
-	if e, _ := st.ItemEntityByID(item); e.Position() != (state.Vec{X: 5500, Y: 3500}) {
-		t.Fatalf("the item is at %+v, want the middle of tile (5,3)", e.Position())
+	if e, _ := st.ItemEntityByID(item); e.Position() != to {
+		t.Fatalf("the item is at %+v, want %+v", e.Position(), to)
 	}
-	if st.MoveEntity(tiles, state.EntityID(999), state.East, 1000) {
+	if st.MoveEntityTo(item, to, 0) {
+		t.Fatal("an entity moved to where it is")
+	}
+	if st.MoveEntityTo(state.EntityID(999), to, 0) {
 		t.Fatal("an entity that does not exist moved")
+	}
+}
+
+func TestACharacterThatMovesLooksTheWayTheActionSaysAndTheEventSaysSo(t *testing.T) {
+	st := newState()
+	at := state.Vec{X: 5 * tile, Y: 5 * tile}
+	id := st.AddCharacterEntity(newCharacter(1, "a", 10, 3, 12), at)
+	st.TakeEvents()
+	for _, c := range []struct {
+		to   state.Vec
+		want state.Facing
+	}{
+		{state.Vec{X: 5*tile + 3, Y: 5 * tile}, 0},
+		{state.Vec{X: 5*tile + 3, Y: 5*tile + 3}, 4},
+		{state.Vec{X: 5*tile + 6, Y: 5*tile + 4}, 1},
+		{state.Vec{X: 5*tile + 3, Y: 5*tile + 1}, 10},
+	} {
+		if !st.MoveEntityTo(id, c.to, c.want) {
+			t.Fatalf("the body did not move to %+v", c.to)
+		}
+		body, _ := st.CharacterEntityByCharacterID(1)
+		moved := st.TakeEvents()[0].(event.EntityMoved)
+		if body.Facing() != c.want || moved.Facing != c.want {
+			t.Fatalf("the body looks %d and the event says %d, want %d",
+				body.Facing(), moved.Facing, c.want)
+		}
+	}
+}
+
+func TestAnAttackTurnsTheAttackerToTheTargetAndIsTold(t *testing.T) {
+	st := newState()
+	st.AddCharacterEntity(newCharacter(1, "a", 10, 3, 12), state.Vec{X: 5 * tile, Y: 5 * tile})
+	target := st.AddCharacterEntity(
+		newCharacter(2, "b", 10, 3, 12), state.Vec{X: 4 * tile, Y: 5 * tile},
+	)
+	attacker, _ := st.CharacterEntityByCharacterID(1)
+	st.TakeEvents()
+
+	st.StartEntityAttack(attacker.ID(), target, true, true)
+
+	body, _ := st.CharacterEntityByCharacterID(1)
+	events := st.TakeEvents()
+	started, ok := events[0].(event.AttackStarted)
+	if len(events) != 1 || !ok || started.AttackerID != attacker.ID() ||
+		started.TargetID != target || started.Facing != 8 || body.Facing() != 8 ||
+		!started.Hit || !started.Cooldown {
+		t.Fatalf("events = %+v and the attacker looks %d, want one attack that faces west (8)",
+			events, body.Facing())
+	}
+}
+
+func TestAnOrderNumberCountsUpForEachOrderOfACharacter(t *testing.T) {
+	st := newState()
+	st.AddCharacterEntity(newCharacter(1, "a", 10, 3, 12), state.Vec{X: tile, Y: tile})
+	first, second := st.GiveOrder(1), st.GiveOrder(1)
+	if first != 1 || second != 2 {
+		t.Fatalf("the numbers are %d and %d, want 1 and 2", first, second)
+	}
+	if c, _ := st.CharacterByID(1); c.OrderNumber() != 2 {
+		t.Fatalf("the character holds the order %d, want 2", c.OrderNumber())
+	}
+	if st.GiveOrder(99) != 0 {
+		t.Fatal("a character that is not there was given an order")
 	}
 }
 
@@ -143,29 +208,6 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 	}
 }
 
-func TestAMoveStopsAtTheLastUnitBeforeAWallAndCanBeShorterThanATile(t *testing.T) {
-	walls := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, []tilemap.Tile{{X: 4, Y: 3}})
-	st := newState()
-	id := st.AddItemEntity(7, 1, state.Vec{X: 2*tile + tile/2, Y: 3*tile + tile/2}, 0)
-	// The item is in the middle of tile (2,3); the wall is tile (4,3), which starts a tile and a
-	// half away.
-	if !st.MoveEntity(walls, id, state.East, 5*tile) {
-		t.Fatal("the item did not move")
-	}
-	want := state.Vec{X: 4*tile - 1, Y: 3*tile + tile/2}
-	if e, _ := st.ItemEntityByID(id); e.Position() != want {
-		t.Fatalf("the item stopped at %+v, want the last unit before the wall", e.Position())
-	}
-	if !st.MoveEntity(walls, id, state.South, tile/4) {
-		t.Fatal("a move of a quarter of a tile did not move")
-	}
-	if e, _ := st.ItemEntityByID(
-		id,
-	); e.Position() != (state.Vec{X: 4*tile - 1, Y: 3*tile + tile/2 + tile/4}) {
-		t.Fatalf("the item is at %+v, want it a quarter of a tile south", e.Position())
-	}
-}
-
 func TestTheRadiusOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 	st := newState()
 	id := st.AddCharacterEntity(
@@ -184,43 +226,16 @@ func TestTheRadiusOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 	}
 }
 
-func TestABodyMovesOnlyAsFarAsItsRadiusAllows(t *testing.T) {
-	walls := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, []tilemap.Tile{{X: 4, Y: 3}})
+func BenchmarkMoveEntityTo(b *testing.B) {
 	st := newState()
-	at := state.Vec{X: 2 * tile, Y: 2*tile + tile/2}
-	point := st.AddCharacterEntity(newCharacter(1, "point", 10, 1000, 0), at)
-	body := st.AddCharacterEntity(newCharacter(2, "body", 10, 1000, 600), at)
-
-	st.MoveEntity(walls, point, state.East, 9*tile)
-	st.MoveEntity(walls, body, state.East, 9*tile)
-	p, _ := st.CharacterEntityByCharacterID(1)
-	b, _ := st.CharacterEntityByCharacterID(2)
-	if p.Position().X != 10*tile-1 {
-		t.Fatalf("the point is at %+v, want it to pass the wall beside its path", p.Position())
-	}
-	if b.Position().X != 4*tile-1-600 {
-		t.Fatalf("the body is at %+v, want it stopped by the wall beside its path", b.Position())
-	}
-}
-
-func BenchmarkMoveEntity(b *testing.B) {
-	tiles := tilemaptest.New(b, 200, 200, tilemap.Tile{}, nil)
-	for _, radius := range []int32{0, 256} {
-		b.Run(fmt.Sprintf("radius %d/a character's step of a tick", radius), func(b *testing.B) {
-			st := newState()
-			id := st.AddCharacterEntity(
-				newCharacter(1, "a", 10, 1000, radius), state.Vec{X: 100 * tile, Y: 100 * tile},
-			)
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				dir := state.East
-				if i%2 == 1 {
-					dir = state.West
-				}
-				st.MoveEntity(tiles, id, dir, 250)
-				st.TakeEvents()
-			}
-		})
+	id := st.AddCharacterEntity(
+		newCharacter(1, "a", 10, 3, 12), state.Vec{X: 100 * tile, Y: 100 * tile},
+	)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		to := state.Vec{X: 100*tile + int32(i%2)*3 + 3, Y: 100 * tile}
+		st.MoveEntityTo(id, to, 0)
+		st.TakeEvents()
 	}
 }
 

@@ -30,9 +30,9 @@ func EnterWorld(seq uint32, name string) *transportv1.ClientFrame {
 	}})
 }
 
-func Move(seq uint32, dir gamev1.Dir, ticks uint32) *transportv1.ClientFrame {
-	return Command(seq, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_Move{
-		Move: &gamev1.Move{Dir: dir, Ticks: ticks},
+func MoveTo(seq uint32, points ...*gamev1.Vec) *transportv1.ClientFrame {
+	return Command(seq, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_MoveTo{
+		MoveTo: &gamev1.MoveTo{Points: points},
 	}})
 }
 

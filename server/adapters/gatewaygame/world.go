@@ -25,25 +25,11 @@ import (
 
 var _ gateway.World = (*World)(nil)
 
-// directionOf is the direction of the simulation for each direction of the protocol; the one that
-// is not here is no direction, and a move needs one.
-var directionOf = map[gamev1.Dir]state.Dir{
-	gamev1.Dir_DIR_NORTH:      state.North,
-	gamev1.Dir_DIR_NORTH_EAST: state.NorthEast,
-	gamev1.Dir_DIR_EAST:       state.East,
-	gamev1.Dir_DIR_SOUTH_EAST: state.SouthEast,
-	gamev1.Dir_DIR_SOUTH:      state.South,
-	gamev1.Dir_DIR_SOUTH_WEST: state.SouthWest,
-	gamev1.Dir_DIR_WEST:       state.West,
-	gamev1.Dir_DIR_NORTH_WEST: state.NorthWest,
-}
-
 // Config is the limits of what a client may ask. A value that is zero takes the one in the
 // comment.
 type Config struct {
-	// MaxMoveTicks is how many ticks a move may hold its direction (20, a second at 20 ticks a
-	// second)
-	MaxMoveTicks uint32
+	// MaxMovePoints is how many points a move may go through at most (32)
+	MaxMovePoints int
 	// MaxNameLength is how many characters the name of a character has at most (24)
 	MaxNameLength int
 	// MaxTextBytes is how many bytes the text of a chat has at most (200)
@@ -74,8 +60,8 @@ type World struct {
 // New makes the world of the gateway: what a connection of a player holds, and the commands that
 // its messages become.
 func New(directory Directory, commands CommandSender, config Config) *World {
-	if config.MaxMoveTicks == 0 {
-		config.MaxMoveTicks = 20
+	if config.MaxMovePoints == 0 {
+		config.MaxMovePoints = 32
 	}
 	if config.MaxNameLength == 0 {
 		config.MaxNameLength = 24
@@ -112,8 +98,8 @@ func (w *World) Command(claims []delivery.ClaimKey, message []byte) gateway.Refu
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_NOT_IN_WORLD)
 	}
 	switch body := clientMessage.GetBody().(type) {
-	case *gamev1.ClientMessage_Move:
-		return w.move(characterID, tags, body.Move)
+	case *gamev1.ClientMessage_MoveTo:
+		return w.moveTo(characterID, tags, body.MoveTo)
 	case *gamev1.ClientMessage_Attack:
 		target := state.CharacterID(body.Attack.GetTargetCharacterId())
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterNormalAttackTriggerCommand{
@@ -145,16 +131,20 @@ func (w *World) enterWorld(playerID state.PlayerID, enter *gamev1.EnterWorld) ga
 	return gateway.RefusalAccepted
 }
 
-func (w *World) move(
-	characterID state.CharacterID, tags state.Tags, move *gamev1.Move,
+func (w *World) moveTo(
+	characterID state.CharacterID, tags state.Tags, move *gamev1.MoveTo,
 ) gateway.RefusalCode {
-	dir, ok := directionOf[move.GetDir()]
-	if !ok || move.GetTicks() == 0 || move.GetTicks() > w.config.MaxMoveTicks {
+	points := move.GetPoints()
+	if len(points) == 0 || len(points) > w.config.MaxMovePoints {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE)
 	}
-	return w.sendToZoneLayer(tags, command.ZoneLayerCharacterMoveCommand{
-		CharacterID: characterID, Dir: dir, Ticks: move.GetTicks(),
-	})
+	vecs := make([]state.Vec, 0, len(points))
+	for _, point := range points {
+		vecs = append(vecs, state.Vec{X: point.GetX(), Y: point.GetY()})
+	}
+	return w.sendToZoneLayer(
+		tags, command.ZoneLayerCharacterMoveToCommand{CharacterID: characterID, Points: vecs},
+	)
 }
 
 func (w *World) chat(

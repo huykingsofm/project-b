@@ -14,14 +14,14 @@ import (
 // message it has taken, so a second copy costs a channel slot and nothing else; the numbers are
 // those of an ack that comes within a sync of the log of the receiver, which is a second or so.
 var (
-	unsettledResendFirst = config.NewVar(
-		"unsettled_messages.resend_first_ticks", 20, config.Range(1, 1000000),
+	unsettledResendFirst = config.NewVar[int](
+		"unsettled_messages.resend_first_ticks", config.Range(1, 1000000),
 	)
-	unsettledResendStep = config.NewVar(
-		"unsettled_messages.resend_step_ticks", 20, config.Range(1, 1000000),
+	unsettledResendStep = config.NewVar[int](
+		"unsettled_messages.resend_step_ticks", config.Range(1, 1000000),
 	)
-	unsettledResendMost = config.NewVar(
-		"unsettled_messages.resend_most_ticks", 200, config.Range(1, 1000000),
+	unsettledResendMost = config.NewVar[int](
+		"unsettled_messages.resend_most_ticks", config.Range(1, 1000000),
 	)
 )
 

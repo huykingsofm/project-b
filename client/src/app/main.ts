@@ -1,13 +1,14 @@
 import { Application } from 'pixi.js';
-import { attack, move } from '../game/commands.js';
-import { watchKeyboard } from '../input/keyboard.js';
-import { MoveController } from '../input/moves.js';
+import { watchPointer } from '../input/pointer.js';
 import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { loadArt } from '../render/assets.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
+import { findPath } from '../game/pathfinding.js';
+import { settingsOf } from '../game/settings.js';
+import { Intent } from './intent.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
 
@@ -41,16 +42,40 @@ async function main(): Promise<void> {
   ui.setStatus('');
 
   const tickMs = session.connection.welcome.tickPeriodMs;
+  let settings;
+  try {
+    settings = settingsOf(session.connection.welcome);
+  } catch (error) {
+    ui.setStatus(error instanceof Error ? error.message : 'The server settings are not usable.');
+    return;
+  }
   const scene = new Scene(app, art, magic, { tickMs, zoom: ZOOM });
-  const moves = new MoveController((dir, ticks) => session.connection.sendCommand(move(dir, ticks)), tickMs);
-  watchKeyboard(window, moves);
-  ui.onChat((text) => say(session, text));
-  app.canvas.addEventListener('pointerdown', (event) => {
-    const target = scene.characterAt(session.world, event.offsetX, event.offsetY);
-    if (target?.character !== undefined) session.connection.sendCommand(attack(target.character.id));
+  const intent = new Intent(
+    session.world,
+    { send: (message) => session.connection.sendCommand(message) },
+    {
+      characterAt: (x, y) => scene.characterAt(session.world, x, y),
+      groundAt: (x, y) => scene.groundAt(x, y),
+    },
+    {
+      path: (from, to, radius) => {
+        const zone = session.world.zoneOfSelf();
+        return zone === undefined ? [to] : findPath(zone, from, to, radius);
+      },
+    },
+    settings,
+    tickMs,
+  );
+  watchPointer(app.canvas, window, {
+    rightClick: (x, y) => intent.rightClick(x, y, performance.now()),
+    leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
+    key: (key) => intent.key(key, performance.now()),
   });
+  ui.onChat((text) => say(session, text));
   app.ticker.add(() => {
-    scene.draw(session.world, performance.now());
+    const now = performance.now();
+    intent.update(now);
+    scene.draw(session.world, now, intent.aiming?.range);
     ui.showChat(session.world.chat);
   });
 }

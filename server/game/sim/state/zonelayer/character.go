@@ -40,6 +40,10 @@ type Character struct {
 	radius int32
 	speed  int32
 
+	// the number of the last order that the character was given (a move or an attack): an order
+	// that goes on over many ticks stops when the number is no longer its own
+	orderNumber uint64
+
 	// for each key, the first tick at which the character is free of what the key stands for (a
 	// key is a number of the register of the cooldown keys, see package action)
 	cooldowns stablemap.Map[CooldownKey, uint64]
@@ -78,6 +82,7 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 		maxHealth:   r.Int[int32](),
 		radius:      r.Int[int32](),
 		speed:       r.Int[int32](),
+		orderNumber: r.Uvarint(),
 	}
 	n := r.Uvarint()
 	for i := uint64(0); i < n && r.Err() == nil; i++ {
@@ -110,6 +115,7 @@ func (c Character) Encode(w *binary.Writer) {
 	w.Varint(int64(c.maxHealth))
 	w.Varint(int64(c.radius))
 	w.Varint(int64(c.speed))
+	w.Uvarint(c.orderNumber)
 	w.Uvarint(uint64(c.cooldowns.Len()))
 	for key, until := range c.cooldowns.All() {
 		w.Uvarint(uint64(key))
@@ -137,6 +143,9 @@ func (c Character) Radius() int32 { return c.radius }
 
 // Speed is how far the character moves in a tick, in units.
 func (c Character) Speed() int32 { return c.speed }
+
+// OrderNumber is the number of the last order that the character was given.
+func (c Character) OrderNumber() uint64 { return c.orderNumber }
 
 // CooldownUntil is the tick at which the character is free of what the key stands for, and false
 // when the character has no cooldown for it.

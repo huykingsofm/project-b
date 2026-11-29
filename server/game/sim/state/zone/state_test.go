@@ -117,9 +117,10 @@ func TestTheTypesOfTheZoneStateObeyTheRuleOfData(t *testing.T) {
 func TestAViewHoldsTheMapAndTheExits(t *testing.T) {
 	st := newState(t) // 10 by 5 tiles, an exit on the east edge
 	view := st.View(state.Tags{})
-	if view.WidthTiles != 10 || view.HeightTiles != 5 || len(view.Walls) != (10*5+7)/8 {
-		t.Fatalf("the map is %d by %d with %d bytes of walls", view.WidthTiles, view.HeightTiles,
-			len(view.Walls))
+	if view.WidthTiles != 10 || view.HeightTiles != 5 ||
+		view.WidthCells != 40 || view.HeightCells != 20 || len(view.Walls) != (40*20+7)/8 {
+		t.Fatalf("the map is %d by %d tiles, %d by %d cells, with %d bytes of walls",
+			view.WidthTiles, view.HeightTiles, view.WidthCells, view.HeightCells, len(view.Walls))
 	}
 	exits := view.Exits
 	if len(exits) != 1 || exits[0].ToZoneID != otherZone || exits[0].Area != eastEdge ||
@@ -128,16 +129,18 @@ func TestAViewHoldsTheMapAndTheExits(t *testing.T) {
 	}
 }
 
-func TestTheWallsOfAViewAreOneBitForEachTileRowByRow(t *testing.T) {
+func TestTheWallsOfAViewAreOneBitForEachCellRowByRow(t *testing.T) {
 	walls := []tilemap.Tile{{X: 3, Y: 0}, {X: 1, Y: 2}}
 	st := zone.NewState(9, tilemaptest.New(t, 10, 5, tilemap.Tile{}, walls))
 	bits := st.View(state.Tags{}).Walls
-	bitOf := func(x, y int) bool { i := y*10 + x; return bits[i/8]&(1<<(i%8)) != 0 }
-	for y := range 5 {
-		for x := range 10 {
-			want := (x == 3 && y == 0) || (x == 1 && y == 2)
+	bitOf := func(x, y int) bool { i := y*40 + x; return bits[i/8]&(1<<(i%8)) != 0 }
+	for y := range 20 {
+		for x := range 40 {
+			// a wall tile is four by four cells
+			tileX, tileY := x/4, y/4
+			want := (tileX == 3 && tileY == 0) || (tileX == 1 && tileY == 2)
 			if bitOf(x, y) != want {
-				t.Fatalf("the tile (%d,%d) is a wall: %v, want %v", x, y, bitOf(x, y), want)
+				t.Fatalf("the cell (%d,%d) is a wall: %v, want %v", x, y, bitOf(x, y), want)
 			}
 		}
 	}

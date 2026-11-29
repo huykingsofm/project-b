@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Decoder } from '../src/game/decoder.js';
 import {
   ChatMessageSchema,
+  AttackStartedSchema,
   ChatScope,
   EngineViewSchema,
   EntityDiedSchema,
@@ -49,6 +50,62 @@ describe('Decoder', () => {
     expect(entity?.motion).toEqual({ fromX: 3500, fromY: 2500, toX: 3600, toY: 2500, startedAt: 1000 });
   });
 
+  it('turns an entity the way the server says, when it moves and when it attacks', () => {
+    const { world, decoder, tick } = started();
+    const layer = world.zoneLayers.get(ZONELAYER);
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'entityMoved', value: create(EntityMovedSchema, { entityId: 12n, from: create(VecSchema, { x: 3500, y: 2500 }), to: create(VecSchema, { x: 3497, y: 2500 }), facing: 8 }) })),
+    ]);
+    expect(layer?.entities.get(12n)?.facing).toBe(8);
+
+    tick(10);
+    decoder.events(ZONELAYER, 7n, [
+      event(1, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 12n, targetEntityId: 11n, facing: 12 }) })),
+    ]);
+    expect(layer?.entities.get(12n)?.facing).toBe(12);
+    expect(layer?.entities.get(12n)?.swungAt).toBe(1010);
+  });
+
+  it('keeps what the server says of the attack of the viewer, and marks the target that is hit', () => {
+    const { world, decoder, tick } = started();
+    const layer = world.zoneLayers.get(ZONELAYER);
+    tick(5);
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0, hit: true, cooldown: true }) })),
+    ]);
+    expect(layer?.ownAttack).toEqual({ count: 1, at: 1005, hit: true, cooldown: true });
+    expect(layer?.entities.get(12n)?.struckAt).toBe(1005);
+
+    decoder.events(ZONELAYER, 7n, [
+      event(1, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0, hit: false, cooldown: false }) })),
+    ]);
+    expect(layer?.ownAttack).toMatchObject({ count: 2, hit: false, cooldown: false });
+  });
+
+  it('marks no target for an attack that missed', () => {
+    const { world, decoder } = started();
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 12n, targetEntityId: 11n, facing: 8, hit: false, cooldown: false }) })),
+    ]);
+
+    expect(world.zoneLayers.get(ZONELAYER)?.entities.get(11n)?.struckAt).toBeUndefined();
+  });
+
+  it('does not play the swing of the viewer again: its own client played it when it sent the attack', () => {
+    const { world, decoder } = started();
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0 }) })),
+    ]);
+
+    const self = world.zoneLayers.get(ZONELAYER)?.entities.get(11n);
+    expect(self?.facing).toBe(0);
+    expect(self?.swungAt).toBeUndefined();
+  });
+
   it('keeps the health that it is told, and what hit the entity, and marks a death', () => {
     const { world, decoder } = started();
 
@@ -86,13 +143,13 @@ describe('Decoder', () => {
     expect(world.selfEntity()?.character?.name).toBe('An');
   });
 
-  it('reads the walls of a zone, one bit for each tile, the first in the lowest bit', () => {
+  it('reads the walls of a zone, one bit for each cell, the first in the lowest bit', () => {
     const { world, decoder } = started();
-    // 4 by 2 tiles: the tiles 0 and 5 are walls
+    // 4 by 2 cells (a tile of the zone is four by four cells): the cells 0 and 5 are walls
     const walls = new Uint8Array([0b0010_0001]);
 
     decoder.state(ZONE, 1n, 5n, toBinary(EngineViewSchema, create(EngineViewSchema, {
-      body: { case: 'zone', value: create(ZoneViewSchema, { widthTiles: 4, heightTiles: 2, walls }) },
+      body: { case: 'zone', value: create(ZoneViewSchema, { widthTiles: 1, heightTiles: 1, widthCells: 4, heightCells: 2, walls }) },
     })));
 
     const zone = world.zones.get(ZONE);

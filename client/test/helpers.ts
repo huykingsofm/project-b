@@ -23,6 +23,8 @@ import {
   type Subscribed,
 } from '../src/proto/transport/v1/transport_pb.js';
 import { StateType } from '../src/world/engineId.js';
+import { CELL, pointAlong, type Collision } from '../src/world/collision.js';
+import { CELLS_PER_TILE, ZoneModel } from '../src/world/model.js';
 
 // engineOf is the ID of an engine of the type with the number.
 export function engineOf(type: number, local: bigint): bigint {
@@ -58,7 +60,7 @@ export function character(entityId: bigint, characterId: bigint, name: string, x
     entityId,
     kind: EntityKind.CHARACTER,
     pos: create(VecSchema, { x, y }),
-    radius: 256,
+    radius: 12,
     detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100 }) },
   });
 }
@@ -73,4 +75,47 @@ export function zoneLayerView(viewerCharacterId: bigint, viewerEntityId: bigint,
       },
     }),
   );
+}
+
+// zoneOf is a zone of width by height tiles with walls at the tiles given.
+export function zoneOf(width: number, height: number, walls: Array<[number, number]>): ZoneModel {
+  const zone = new ZoneModel();
+  zone.widthTiles = width;
+  zone.heightTiles = height;
+  zone.widthCells = width * CELLS_PER_TILE;
+  zone.heightCells = height * CELLS_PER_TILE;
+  zone.walls = new Uint8Array(Math.ceil((zone.widthCells * zone.heightCells) / 8));
+  for (const [x, y] of walls) {
+    for (let cy = 0; cy < CELLS_PER_TILE; cy++) {
+      for (let cx = 0; cx < CELLS_PER_TILE; cx++) {
+        const index = (y * CELLS_PER_TILE + cy) * zone.widthCells + x * CELLS_PER_TILE + cx;
+        zone.walls[index >> 3] = (zone.walls[index >> 3] ?? 0) | (1 << (index & 7));
+      }
+    }
+  }
+  return zone;
+}
+
+// walk is what the server does with the points of a move: from the position the character has
+// when the command reaches it, a stretch to each point along the line from where the stretch began,
+// `speed` units farther each tick, and it ends at the last point or where a step is blocked.
+export function walk(
+  collision: Collision,
+  start: { x: number; y: number },
+  points: Array<{ x: number; y: number }>,
+  speed = 3,
+  radius = 12,
+): { at: { x: number; y: number }; blocked: boolean } {
+  let at = start;
+  for (const point of points) {
+    const began = at;
+    let traveled = 0;
+    while (at.x !== point.x || at.y !== point.y) {
+      traveled += Math.min(speed, CELL - 1);
+      const went = collision.go(at, pointAlong(began, point, traveled), radius);
+      if (!went.moved) return { at, blocked: true };
+      at = went.at;
+    }
+  }
+  return { at, blocked: false };
 }

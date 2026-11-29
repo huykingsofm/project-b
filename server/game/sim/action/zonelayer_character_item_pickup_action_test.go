@@ -21,8 +21,8 @@ func newPickupTestLayer(
 	t *testing.T,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State], state.EntityID) {
 	st, reg := newMoveTestWorld(t, true)
-	st.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 0), state.Vec{X: 9500, Y: 2500})
-	return st, reg, st.AddItemEntity(7, 1, state.Vec{X: 2500, Y: 2500}, 0)
+	st.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 0), state.Vec{X: 600, Y: 160})
+	return st, reg, st.AddItemEntity(7, 1, state.Vec{X: 160, Y: 160}, 0)
 }
 
 func pickup(
@@ -63,13 +63,14 @@ func TestAnItemOutsideTheRadiusStaysOnTheGround(t *testing.T) {
 
 func TestTheReachIsASquareOfUnitsAroundTheItem(t *testing.T) {
 	st, reg, _ := newPickupTestLayer(t)
-	// The character is at (1500, 2500). The reach is 2000 units on every side of the item's point.
-	inside := st.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 4500}, 0)
+	// The character is at (96, 160) with a radius of 12. The reach is 128 units from the edge of
+	// its body, on every side of the item's point.
+	inside := st.AddItemEntity(7, 1, state.Vec{X: 236, Y: 300}, 0)
 	pickup(1, inside, 10, st, reg)
 	if _, ok := st.ItemEntityByID(inside); ok {
 		t.Fatal("an item exactly at the edge of the reach, on the diagonal, was out of reach")
 	}
-	outside := st.AddItemEntity(7, 1, state.Vec{X: 3501, Y: 2500}, 0)
+	outside := st.AddItemEntity(7, 1, state.Vec{X: 237, Y: 160}, 0)
 	pickup(1, outside, 10, st, reg)
 	if _, ok := st.ItemEntityByID(outside); !ok {
 		t.Fatal("an item one unit past the reach was taken")
@@ -78,16 +79,16 @@ func TestTheReachIsASquareOfUnitsAroundTheItem(t *testing.T) {
 
 func TestABigBodyReachesAnItemWithItsEdgeNotItsCentre(t *testing.T) {
 	st, reg, _ := newPickupTestLayer(t)
-	big := newCharacter(5, "boss", 1000, 1000, 1500)
-	st.AddCharacterEntity(big, state.Vec{X: 5500, Y: 4500})
-	// The edge of the body is at 4000 on x, and the reach, 2000 units, is from there; the centre is
-	// 3500 from the item.
-	near := st.AddItemEntity(7, 1, state.Vec{X: 2000, Y: 4500}, 0)
+	big := newCharacter(5, "boss", 1000, 3, 94)
+	st.AddCharacterEntity(big, state.Vec{X: 344, Y: 282})
+	// The edge of the body is at 250 on x, and the reach, 128 units, is from there; the centre is
+	// 222 from the item.
+	near := st.AddItemEntity(7, 1, state.Vec{X: 122, Y: 282}, 0)
 	pickup(5, near, 10, st, reg)
 	if _, ok := st.ItemEntityByID(near); ok {
 		t.Fatal("an item within the reach of the edge of the body was out of reach")
 	}
-	far := st.AddItemEntity(7, 1, state.Vec{X: 1999, Y: 4500}, 0)
+	far := st.AddItemEntity(7, 1, state.Vec{X: 121, Y: 282}, 0)
 	pickup(5, far, 10, st, reg)
 	if _, ok := st.ItemEntityByID(far); !ok {
 		t.Fatal("an item one unit past the reach of the edge of the body was taken")
@@ -96,7 +97,7 @@ func TestABigBodyReachesAnItemWithItsEdgeNotItsCentre(t *testing.T) {
 
 func TestAStackIsPickedUpWholeAndTheWorldGetsItsCountAndWhereItCameFrom(t *testing.T) {
 	st, reg, _ := newPickupTestLayer(t)
-	at := state.Vec{X: 2500, Y: 2500}
+	at := state.Vec{X: 160, Y: 160}
 	stack := st.AddItemEntity(8, 5, at, 40)
 	pickup(1, stack, 10, st, reg)
 	messages := reg.Take()
@@ -121,7 +122,7 @@ func TestAStackIsPickedUpWholeAndTheWorldGetsItsCountAndWhereItCameFrom(t *testi
 
 func TestWhenTheMessageToTheWorldIsNotDeliveredTheItemComesBackAsItWas(t *testing.T) {
 	st, reg, _ := newPickupTestLayer(t)
-	at := state.Vec{X: 2500, Y: 2500}
+	at := state.Vec{X: 160, Y: 160}
 	stack := st.AddItemEntity(8, 5, at, 40)
 	pickup(1, stack, 10, st, reg)
 	sent := reg.Take()[0]
@@ -159,7 +160,7 @@ type entityItem struct {
 
 func TestTwoCharactersPickingUpTheSameItemInOneTickOnlyOneGetsIt(t *testing.T) {
 	st, reg, item := newPickupTestLayer(t)
-	st.AddCharacterEntity(newCharacter(3, "c", 100, 1000, 0), state.Vec{X: 1500, Y: 1500})
+	st.AddCharacterEntity(newCharacter(3, "c", 100, 1000, 0), state.Vec{X: 96, Y: 96})
 	pickup(1, item, 10, st, reg)
 	pickup(3, item, 10, st, reg)
 

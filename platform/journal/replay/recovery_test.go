@@ -1,13 +1,13 @@
 package replay_test
 
 import (
+	"github.com/huykingsofm/project-b/platform/config/configtest"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
 
-	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/checkpoint"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/journal/replay"
@@ -352,8 +352,9 @@ func TestACacheThatIsBadIsAnErrorWhenReadAndNeverAPanic(t *testing.T) {
 
 func TestTheWriterOfTheCacheWritesWhenAnEngineIsAPeriodAheadAndAtTheEnd(t *testing.T) {
 	dir := t.TempDir()
-	store := config.NewStore()
-	if err := store.Apply(map[string]string{"replay.line_cache_every_ticks": "10"}); err != nil {
+	store := configtest.Store(t)
+	every := map[string]string{"replay.line_cache_every_ticks": "10"}
+	if err := store.Apply(configtest.Document(every)); err != nil {
 		t.Fatal(err)
 	}
 	w := replay.NewLineCacheWriter(dir, store)

@@ -1,9 +1,9 @@
 package testkit
 
 import (
+	"github.com/huykingsofm/project-b/platform/config/configtest"
 	"testing"
 
-	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
@@ -71,7 +71,7 @@ func AddEngineOf[S sim.State](t testing.TB, c *cluster.Cluster, st S) *engine.En
 
 func NewCluster(t testing.TB, env *engine.Environment) *cluster.Cluster {
 	t.Helper()
-	orchestrator, err := cluster.NewOrchestrator("", config.NewStore())
+	orchestrator, err := cluster.NewOrchestrator("", configtest.Store(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,11 +82,11 @@ func NewCluster(t testing.TB, env *engine.Environment) *cluster.Cluster {
 	return c
 }
 
-// SetConfig gives the store of the cluster the document, which the cluster sends to the
-// coordinator engine at its next step.
-func SetConfig(t testing.TB, c *cluster.Cluster, document map[string]string) {
+// SetConfig gives the store of the cluster the values of a test world with the overrides on top,
+// which the cluster sends to the coordinator engine at its next step.
+func SetConfig(t testing.TB, c *cluster.Cluster, overrides map[string]string) {
 	t.Helper()
-	if err := c.ConfigStore().Apply(document); err != nil {
+	if err := c.ConfigStore().Apply(configtest.Document(overrides)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -117,6 +117,7 @@ func NewToyEnv(t testing.TB) *engine.Environment {
 		Emitter:         engine.NopEmitter{},
 		AckBoard:        stable.NewAckBoard(),
 		DirectiveRouter: router.NewDirectiveRouter(),
+		InitialConfig:   configtest.Snapshot(t),
 	}
 }
 

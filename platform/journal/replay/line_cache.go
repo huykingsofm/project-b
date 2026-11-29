@@ -25,9 +25,7 @@ const lineCacheVersion = 1
 // lineCacheEvery is how far an engine has to be ahead of what the cache says of it, in ticks,
 // before the cache is written again. It is the period of a checkpoint: a recovery then reads the
 // log from a tick that is about as far back as its checkpoint is, and no more.
-var lineCacheEvery = config.NewVar(
-	"replay.line_cache_every_ticks", 600, config.Range(1, 100000000),
-)
+var lineCacheEvery = config.NewVar[int]("replay.line_cache_every_ticks", config.Range(1, 100000000))
 
 // WriteLineCache writes the cache of the cluster in dir, whole or not at all.
 func WriteLineCache(dir string, c LineCache) error {

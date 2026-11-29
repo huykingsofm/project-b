@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/checkpoint"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/journal/replay"
@@ -38,7 +37,7 @@ func aWorldInWhichAnEngineWasRetiredBy(
 	t *testing.T, dir string, id sim.StateID, before, after int, retire func(*cluster.Cluster),
 ) {
 	t.Helper()
-	store := config.NewStore()
+	store := testkit.ConfigStore(t)
 	file := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
 		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,
 		OnSafe: replay.NewLineCacheWriter(dir, store),
@@ -204,7 +203,7 @@ func TestAClusterThatRunsOnItsOwnAndRetiresAnEngineWritesLogsThatRecover(
 	t *testing.T,
 ) {
 	dir := t.TempDir()
-	store := config.NewStore()
+	store := testkit.ConfigStore(t)
 	file := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
 		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,
 		OnSafe: replay.NewLineCacheWriter(dir, store),

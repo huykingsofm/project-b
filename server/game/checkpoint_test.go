@@ -63,7 +63,11 @@ func aWorldWithActionsThatWait(t testing.TB) *testkit.Cluster {
 	).Stamp(sim.Header{From: 99, Seq: 1}))
 	l := c.ZoneLayer(theLayer)
 	l.SendCommand(command.ZoneLayerCharacterShieldGrantCommand{CharacterID: 1, Duration: 100})
-	l.SendCommand(command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 8})
+	l.SendCommand(
+		command.ZoneLayerCharacterMoveToCommand{
+			CharacterID: 1, Points: []state.Vec{testkit.EastExitPoint},
+		},
+	)
 	testkit.Steps(t, c, 3)
 	c.Zone(testkit.Zone1).SendCommand(command.ZoneChatSendCommand{FromID: 1, Text: "hello"})
 	c.World.SendCommand(command.WorldChatPrivateSendCommand{FromID: 1, ToID: 2, Text: "psst"})

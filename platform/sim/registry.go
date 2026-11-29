@@ -28,6 +28,9 @@ type ActionRegistry[S State] struct {
 	Me     StateID
 	Tick   uint64
 	Stable StableReader
+	// StartConfig is the configuration that Config gives until the coordinator engine has published
+	// its state: the one the cluster started with
+	StartConfig config.ReadOnlySnapshot
 
 	// what an action asks for, until the engine takes it: the actions to schedule, and the requests
 	// to the cluster
@@ -37,14 +40,15 @@ type ActionRegistry[S State] struct {
 
 // Config returns the configuration that the engine of the tick reads: the snapshot in the copy of
 // the coordinator engine that the engine first read in the tick, so every action of the tick sees
-// one configuration, or the defaults when there is none.
+// one configuration, or the one the cluster started with when the coordinator engine has not
+// published yet.
 func (r *ActionRegistry[S]) Config() config.ReadOnlySnapshot {
 	if r.Stable != nil {
 		if cs, err := r.Get[*CoordinatorState](CoordinatorStateID); err == nil {
 			return cs.Snapshot()
 		}
 	}
-	return config.Defaults()
+	return r.StartConfig
 }
 
 // Begin sets the tick that the registry is used at.

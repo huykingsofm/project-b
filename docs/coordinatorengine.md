@@ -15,7 +15,7 @@
 
 | Step | What happens |
 |---|---|
-| 1 | whoever has the configuration of the world outside the game (a file, a service) gives it to the `config.Store` of the cluster: `store.Apply(document)`, the text of the JSON value of each variable that is not at its default, by name. A wrong value is refused there and changes nothing |
+| 1 | whoever has the configuration of the world outside the game (a file, a service) gives it to the `config.Store` of the cluster: `store.Apply(document)`, the text of the JSON value of every variable, by name: a document that leaves one out is refused, and so is one that changes a fixed variable. A wrong value is refused there and changes nothing |
 | 2 | the orchestrator of the cluster sends it (`Orchestrator.SyncConfig`): at the start of every `Step`, and in `Run` when the store signals (`Changed()`) or at every period, it makes the command from the snapshot of the store and what it sent last, `sim.NewUpdateConfigCommand(current, wanted)`, and `CoordinatorEngine().Send(cmd)`. No command when no variable would change; when the engine cannot take it, the next call sends it again. A store that took no document leaves the engine as it is |
 | 3 | `UpdateConfigCommand` translates to `UpdateConfigAction`, which calls `ApplyConfigChange`; the command is in the log of the coordinator engine |
 | 4 | the engine publishes its state at the end of the tick; the other engines read the new copy from their next tick |
@@ -28,5 +28,5 @@
 | an engine, at the start of each tick | the copy of the coordinator engine that its `stable.View` keeps for the tick (the engine reads it with `Registry.Config()`, and its `peer` for the resend of messages); the engine that owns the configuration reads the copy of its last tick like any other, and the log records that read |
 | an action | `Registry.Config()`: the same copy, so every action of a tick sees one configuration |
 | the event log | the first read in a tick is a `StableRead` of `sim.CoordinatorStateID` with the tick of the copy, so a replay gives each tick the copy it read, and the engine depends on that tick of the coordinator engine |
-| no copy published | the defaults (`config.Defaults()`), and the `StableRead` has tick 0 |
+| no copy published | the configuration the cluster started with (`Environment.InitialConfig`), and the `StableRead` has tick 0 |
 | from outside the engines | `Cluster.ConfigStore().Snapshot()` is the configuration of the world outside the game, which the `LineCacheWriter` reads for its period |

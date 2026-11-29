@@ -19,7 +19,7 @@ var allActions = []any{
 	action.WorldChatPrivateSendAction{}, action.WorldCharacterItemAddAction{},
 	action.ZoneChatSendAction{}, action.ZoneCharacterEnterAction{},
 	action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
-	action.ZoneLayerCharacterMoveAction{},
+	action.ZoneLayerCharacterMoveToAction{},
 	action.ZoneLayerCharacterNormalAttackTriggerAction{}, action.ZoneLayerCharacterDamageAction{},
 	action.ZoneLayerCharacterShieldGrantAction{},
 	action.ZoneLayerCharacterRegenAction{}, action.ZoneLayerCharacterExitToAction{},

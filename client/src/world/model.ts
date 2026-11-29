@@ -2,6 +2,9 @@
 // told it. It is changed only by applying a state or an event (see game/decoder.ts), and read by
 // whoever draws or shows it. A position is in units of the ground, as the server says it.
 
+// CELLS_PER_TILE is how many cells a tile is wide and high (a tile is 64 units, a cell 16).
+export const CELLS_PER_TILE = 4;
+
 export interface Motion {
   fromX: number;
   fromY: number;
@@ -28,9 +31,17 @@ export interface Entity {
   x: number;
   y: number;
   radius: number;
+  // facing is the way a body looks, 0 to 15: 0 is east and the numbers go round clockwise on the
+  // screen, so 4 is south, 8 west and 12 north
+  facing: number;
   character?: CharacterDetail;
   item?: ItemDetail;
   motion?: Motion;
+  // swungAt is when it last started an attack, in milliseconds of the clock of the client
+  swungAt?: number;
+  // struckAt is when an attack last hit it, in milliseconds of the clock of the client, for the
+  // effect of the hit to show
+  struckAt?: number;
   dead: boolean;
   // hit is the last damage or heal that it got, for an effect to show
   hit?: { at: number; change: number };
@@ -51,19 +62,37 @@ export class ZoneLayerModel {
   viewerCharacterId = 0n;
   viewerEntityId = 0n;
   entities = new Map<bigint, Entity>();
+  // ownAttack is the last attack of the player's character that the server told: whether it hit and
+  // whether it began the cooldown of the attack; `count` goes up with each, so a reader knows a new one
+  ownAttack?: { count: number; at: number; hit: boolean; cooldown: boolean };
 }
 
 export class ZoneModel {
   widthTiles = 0;
   heightTiles = 0;
-  // walls is one bit for each tile, row by row, the first tile in the lowest bit of the first byte
+  // widthCells and heightCells are the size in cells, the grain of the walls: a tile is a whole
+  // number of cells (CELLS_PER_TILE)
+  widthCells = 0;
+  heightCells = 0;
+  // walls is one bit for each cell, row by row, the first cell in the lowest bit of the first byte
   walls: Uint8Array = new Uint8Array();
   exits: Exit[] = [];
 
-  isWall(tileX: number, tileY: number): boolean {
-    if (tileX < 0 || tileY < 0 || tileX >= this.widthTiles || tileY >= this.heightTiles) return true;
-    const index = tileY * this.widthTiles + tileX;
+  // isWall says whether a cell is a wall; what is outside the map is.
+  isWall(cellX: number, cellY: number): boolean {
+    if (cellX < 0 || cellY < 0 || cellX >= this.widthCells || cellY >= this.heightCells) return true;
+    const index = cellY * this.widthCells + cellX;
     return ((this.walls[index >> 3] ?? 0) >> (index & 7)) & 1 ? true : false;
+  }
+
+  // isWallTile says whether every cell of a tile is a wall.
+  isWallTile(tileX: number, tileY: number): boolean {
+    for (let cy = 0; cy < CELLS_PER_TILE; cy++) {
+      for (let cx = 0; cx < CELLS_PER_TILE; cx++) {
+        if (!this.isWall(tileX * CELLS_PER_TILE + cx, tileY * CELLS_PER_TILE + cy)) return false;
+      }
+    }
+    return true;
   }
 }
 

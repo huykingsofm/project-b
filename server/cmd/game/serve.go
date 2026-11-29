@@ -23,9 +23,9 @@ import (
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygame"
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygamecluster"
 	"github.com/huykingsofm/project-b/server/game"
-	"github.com/huykingsofm/project-b/server/game/sample"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
+	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/service/auth"
 	"github.com/huykingsofm/project-b/server/service/auth/authmemory"
@@ -79,9 +79,10 @@ func openLogs(o options, options engine.Options) (*logs, error) {
 	return l, nil
 }
 
-// makeCluster is the cluster of the replay, ready to run, or a new one with the sample world.
-func (l *logs) makeCluster() (*cluster.Cluster, error) {
-	configStore := config.NewStore()
+// makeCluster is the cluster of the replay, ready to run, or a new one with the world of the file.
+func (l *logs) makeCluster(
+	file *worldfile.File, configStore *config.Store,
+) (*cluster.Cluster, error) {
 	env := engine.NewEnvironment(l.options)
 	if l.result != nil {
 		c, err := l.result.Handover(env, configStore)
@@ -98,8 +99,8 @@ func (l *logs) makeCluster() (*cluster.Cluster, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the cluster cannot be made: %w", err)
 	}
-	if err := sample.Make(c); err != nil {
-		return nil, fmt.Errorf("the sample world cannot be made: %w", err)
+	if err := file.Make(c); err != nil {
+		return nil, fmt.Errorf("the world of the file cannot be made: %w", err)
 	}
 	return c, nil
 }
@@ -121,12 +122,23 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	if err != nil {
 		return fmt.Errorf("the codecs of the game cannot be made: %w", err)
 	}
+	file, err := worldfile.Load(o.world)
+	if err != nil {
+		return err
+	}
+	if err := file.CheckConfig(); err != nil {
+		return err
+	}
+	configStore, err := config.NewStore(file.ConfigDocument())
+	if err != nil {
+		return fmt.Errorf("the config of the world file: %w", err)
+	}
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
 	removals := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
 	remover := deliverygame.NewGuestCharacterRemover(directory, removals)
 	deliveryGame := deliverygame.NewGame(
-		sample.WorldID, directory, protobufencoder.Encoder{}, remover,
+		worldfile.WorldID, directory, protobufencoder.Encoder{}, remover,
 	)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: deliveryGame, ClaimObserver: deliveryGame, Subscriptions: deliveryGame,
@@ -140,17 +152,17 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 
 	logs, err := openLogs(o, engine.Options{
 		Seed: o.seed, QueueSize: queueSize, Codecs: codecs, Engines: engines, Emitter: hub,
-		StableStore: store,
+		StableStore: store, InitialConfig: configStore.Current().Snapshot,
 	})
 	if err != nil {
 		return err
 	}
 	defer logs.close()
-	theCluster, err := logs.makeCluster()
+	theCluster, err := logs.makeCluster(file, configStore)
 	if err != nil {
 		return err
 	}
-	commands := gatewaygamecluster.NewCommandSender(sample.WorldID)
+	commands := gatewaygamecluster.NewCommandSender(worldfile.WorldID)
 	removals.SetCluster(theCluster)
 	commands.SetCluster(theCluster)
 	if err := removeWhoWasPlayed(store, directory, remover); err != nil {
@@ -158,7 +170,9 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	}
 
 	gatewayServer := gateway.New(
-		gateway.Config{TickPeriod: o.tick}, hub, auth.New(authmemory.New()),
+		gateway.Config{
+			TickPeriod: o.tick, PublicConfig: configStore.Current().Snapshot.PublicTexts(),
+		}, hub, auth.New(authmemory.New()),
 		gatewaygame.New(directory, commands, gatewaygame.Config{}),
 	)
 	mux := http.NewServeMux()
@@ -235,11 +249,11 @@ func removeWhoWasPlayed(
 	store *stable.StateStore, directory *deliverygame.CharacterDirectory,
 	remover *deliverygame.GuestCharacterRemover,
 ) error {
-	world, ok := store.LatestCopy(sample.WorldID).(*worldstate.State)
+	world, ok := store.LatestCopy(worldfile.WorldID).(*worldstate.State)
 	if !ok {
 		return errors.New("the world published no copy of its state")
 	}
-	played := directory.LoadFromCopies(store, sample.WorldID, world.ZoneLayerIDs())
+	played := directory.LoadFromCopies(store, worldfile.WorldID, world.ZoneLayerIDs())
 	remover.RemovePlayedCharacters(played)
 	return nil
 }

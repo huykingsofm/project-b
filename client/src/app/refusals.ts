@@ -10,8 +10,6 @@ export function refusalText(code: number): string {
       return 'The server did not understand that.';
     case RefusalReason.BAD_NAME:
       return 'That name is not allowed.';
-    case RefusalReason.BAD_MOVE:
-      return 'That move is not allowed.';
     case RefusalReason.BAD_TEXT:
       return 'That text is not allowed.';
     case RefusalReason.NOT_IN_WORLD:

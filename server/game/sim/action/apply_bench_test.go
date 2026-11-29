@@ -113,7 +113,9 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		), 10)
 	benchApply(b, "Move", layer, stable,
 		sim.Action[*zonelayerstate.State](
-			action.ZoneLayerCharacterMoveAction{CharacterID: 1, Dir: state.East, Ticks: 1},
+			action.ZoneLayerCharacterMoveToAction{
+				CharacterID: 1, Points: []state.Vec{state.Vec{X: 2000, Y: 2000}},
+			},
 		), 10)
 	benchApply(b, "NormalAttackTrigger", layer, stable,
 		sim.Action[*zonelayerstate.State](

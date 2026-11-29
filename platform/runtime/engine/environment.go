@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/router"
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
@@ -32,6 +33,7 @@ type Environment struct {
 	Seed                 uint64
 	QueueSize            int
 	MessageBacklogWarnAt int
+	InitialConfig        *config.Snapshot
 }
 
 // NewEnvironment makes the environment of a cluster that runs: a router, the published states, the
@@ -53,8 +55,8 @@ func NewEnvironment(o Options) *Environment {
 		Router: router.NewRouter(), EventLog: log, StableStore: store,
 		Codecs:         o.Codecs,
 		EngineRegistry: o.Engines, Seed: o.Seed, QueueSize: o.QueueSize, Emitter: emitter,
-		MessageBacklogWarnAt: o.MessageBacklogWarnAt,
-		AckBoard:             stable.NewAckBoard(), CheckpointWriter: o.CheckpointWriter,
+		MessageBacklogWarnAt: o.MessageBacklogWarnAt, InitialConfig: o.InitialConfig,
+		AckBoard: stable.NewAckBoard(), CheckpointWriter: o.CheckpointWriter,
 		DirectiveRouter: router.NewDirectiveRouter(),
 	}
 }

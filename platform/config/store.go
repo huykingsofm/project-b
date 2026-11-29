@@ -20,20 +20,27 @@ type Store struct {
 	changed chan struct{}
 }
 
-// NewStore returns a store that holds no document: its snapshot is the defaults and its generation
-// is 0.
-func NewStore() *Store {
+// NewStore returns a store that holds the document: the text of the value of every variable. It
+// returns an error, and no store, when the document is not a whole configuration.
+func NewStore(document map[string]string) (*Store, error) {
+	snapshot, err := Build(document)
+	if err != nil {
+		return nil, err
+	}
 	s := &Store{changed: make(chan struct{}, 1)}
-	s.cur.Store(&Current{Snapshot: Defaults()})
-	return s
+	s.cur.Store(&Current{Snapshot: snapshot})
+	return s, nil
 }
 
-// Apply takes the document as the whole configuration: a variable that is not named goes back to
-// its default. When a value is wrong it returns the error and changes nothing. One goroutine calls
-// Apply at a time.
+// Apply takes the document as the whole configuration: it must give every variable. When a value
+// is wrong, a variable is missing, or a fixed variable would change, it returns the error and
+// changes nothing. One goroutine calls Apply at a time.
 func (s *Store) Apply(document map[string]string) error {
 	snap, err := Build(document)
 	if err != nil {
+		return err
+	}
+	if err := snap.checkFixed(s.cur.Load().Snapshot); err != nil {
 		return err
 	}
 	s.cur.Store(&Current{Snapshot: snap, Generation: s.cur.Load().Generation + 1})
@@ -44,10 +51,10 @@ func (s *Store) Apply(document map[string]string) error {
 	return nil
 }
 
-// Current returns what the store holds now. A nil store holds the defaults.
+// Current returns what the store holds now. A nil store holds nothing: its snapshot is nil.
 func (s *Store) Current() Current {
 	if s == nil {
-		return Current{Snapshot: Defaults()}
+		return Current{}
 	}
 	return *s.cur.Load()
 }

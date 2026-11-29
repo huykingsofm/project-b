@@ -14,14 +14,21 @@ import (
 const normalAttackDamage = 1
 
 var (
-	zoneLayerCharacterNormalAttackTriggerActionCooldown = config.NewVar(
-		"zonelayer.normal_attack.cooldown_ticks", 6, config.Range(1, 600),
+	// the cooldown of the normal attack, in ticks; the clients are told it, to show the cooldown
+	zoneLayerCharacterNormalAttackTriggerActionCooldown = config.NewVar[int](
+		"zonelayer.normal_attack.cooldown_ticks", config.Range(1, 600), config.Public,
+	)
+	// the range of the normal attack, in units, from the middle of the attacker to the nearest unit
+	// of the body of the target; the clients are told it, to act at once
+	zoneLayerCharacterNormalAttackTriggerActionRange = config.NewVar[int](
+		"zonelayer.normal_attack.range", config.Range(1, 32000), config.Public,
 	)
 )
 
 // ZoneLayerCharacterNormalAttackTriggerAction is the normal attack: a character hitting a target,
-// another character of the zonelayer. It does nothing when the target is not in the zonelayer or
-// has no health, and when the character is still on the cooldown of the attack. The hit itself is
+// another character of the zonelayer. It is an order, so it replaces the move that the character
+// is on. It does nothing more when the target is not in the zonelayer or has no health, when it is
+// out of range, and when the character is still on the cooldown of the attack. The hit itself is
 // the smallest unit of an attack, a ZoneLayerCharacterDamageAction that it adds to the plan behind
 // itself, so effects see the hit before it lands.
 type ZoneLayerCharacterNormalAttackTriggerAction struct {
@@ -66,6 +73,7 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	if !ok {
 		return
 	}
+	s.GiveOrder(a.CharacterID)
 	victim, ok := s.CharacterEntityByCharacterID(a.TargetID)
 	if !ok {
 		return
@@ -73,11 +81,18 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	if target, _ := s.CharacterByID(a.TargetID); target.Health() <= 0 {
 		return
 	}
+	reach := int64(zoneLayerCharacterNormalAttackTriggerActionRange.Get(r.Config()))
+	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
+		// the attack is told all the same, as a miss that costs no cooldown
+		s.StartEntityAttack(source.ID(), victim.ID(), false, false)
+		return
+	}
 	if s.CooldownUntil(
 		a.CharacterID, ZoneLayerCharacterNormalAttackTriggerActionCooldownKey,
 	) > c.Tick {
 		return
 	}
+	s.StartEntityAttack(source.ID(), victim.ID(), true, true)
 	s.SetCooldown(
 		a.CharacterID,
 		ZoneLayerCharacterNormalAttackTriggerActionCooldownKey,

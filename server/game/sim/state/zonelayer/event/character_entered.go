@@ -16,6 +16,7 @@ type CharacterEntered struct {
 	Radius      int32 // of the body
 	Health      int32 // of the body
 	MaxHealth   int32 // of the body
+	Facing      state.Facing
 }
 
 func (CharacterEntered) ID() ID { return CharacterEnteredID }

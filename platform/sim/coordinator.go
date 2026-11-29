@@ -47,8 +47,10 @@ type CoordinatorState struct {
 	snap *config.Snapshot
 }
 
-// NewCoordinatorState makes the state of a configuration that has every variable at its default.
-func NewCoordinatorState() *CoordinatorState { return &CoordinatorState{snap: config.Defaults()} }
+// NewCoordinatorState makes the state of the configuration that the snapshot is.
+func NewCoordinatorState(snap *config.Snapshot) *CoordinatorState {
+	return &CoordinatorState{snap: snap}
+}
 
 // DecodeCoordinatorState reads what Encode wrote. It returns an error for bytes that are cut, or
 // texts that no snapshot can be made of.
@@ -83,15 +85,15 @@ func (*CoordinatorState) TakeEvents() []Event { return nil }
 // Snapshot is the configuration, as a snapshot that no one changes: the only way to read it.
 func (s *CoordinatorState) Snapshot() config.ReadOnlySnapshot { return s.snap }
 
-// ApplyConfigChange sets the variables of set to the text of their value, and puts the variables
-// of unset back to their default (see config.Snapshot.Apply). It returns an error, and changes
-// nothing, when a value is wrong.
-func (s *CoordinatorState) ApplyConfigChange(set []ConfigOverride, unset []string) error {
+// ApplyConfigChange sets the variables of set to the text of their value (see
+// config.Snapshot.Apply). It returns an error, and changes nothing, when a value is wrong or a
+// fixed variable would change.
+func (s *CoordinatorState) ApplyConfigChange(set []ConfigOverride) error {
 	texts := make(map[string]string, len(set))
 	for _, o := range set {
 		texts[o.Name] = o.Text
 	}
-	snap, err := s.snap.Apply(texts, unset)
+	snap, err := s.snap.Apply(texts)
 	if err != nil {
 		return fmt.Errorf("the configuration is refused: %w", err)
 	}
@@ -134,65 +136,57 @@ func (s *CoordinatorState) HandleDirective(
 var _ State = (*CoordinatorState)(nil)
 
 // UpdateConfigCommand is what a config service sends the coordinator engine when the
-// configuration changed: the variables that now have another value, with the text of it, and the
-// variables that went back to their default.
+// configuration changed: the variables that now have another value, with the text of it.
 type UpdateConfigCommand struct {
-	Set   []ConfigOverride
-	Unset []string
+	Set []ConfigOverride
 }
 
 // NewUpdateConfigCommand makes the command that takes the configuration current has to the wanted
-// one: the variables of wanted that have another value, set to their text, and the ones that went
-// back to their default, unset. It says false, with no command, when no variable would change.
+// one: the variables of wanted that have another value, set to their text. It says false, with no
+// command, when no variable would change.
 func NewUpdateConfigCommand(
 	current config.ReadOnlySnapshot, wanted *config.Snapshot,
 ) (UpdateConfigCommand, bool) {
 	texts := maps.Collect(wanted.Texts())
 	var c UpdateConfigCommand
 	for _, name := range wanted.Diff(current) {
-		if text, ok := texts[name]; ok {
-			c.Set = append(c.Set, ConfigOverride{Name: name, Text: text})
-		} else {
-			c.Unset = append(c.Unset, name)
-		}
+		c.Set = append(c.Set, ConfigOverride{Name: name, Text: texts[name]})
 	}
-	return c, len(c.Set)+len(c.Unset) > 0
+	return c, len(c.Set) > 0
 }
 
 func decodeUpdateConfigCommand(r *binary.Reader, _ codec.Version) (UpdateConfigCommand, error) {
-	set, unset, err := decodeChange(r)
-	return UpdateConfigCommand{Set: set, Unset: unset}, err
+	set, err := decodeChange(r)
+	return UpdateConfigCommand{Set: set}, err
 }
 
 func (UpdateConfigCommand) ID() CommandID { return UpdateConfigCommandID }
 
 // Encode writes the fields of the command.
 func (c UpdateConfigCommand) Encode(w *binary.Writer) error {
-	encodeChange(w, c.Set, c.Unset)
+	encodeChange(w, c.Set)
 	return nil
 }
 
 // Translate makes the action that does what the command says.
 func (c UpdateConfigCommand) Translate() []Action[*CoordinatorState] {
-	return []Action[*CoordinatorState]{UpdateConfigAction{Set: c.Set, Unset: c.Unset}}
+	return []Action[*CoordinatorState]{UpdateConfigAction{Set: c.Set}}
 }
 
 // Clone returns a copy that shares neither list with the command.
 func (c UpdateConfigCommand) Clone() Command[*CoordinatorState] {
-	return UpdateConfigCommand{Set: slices.Clone(c.Set), Unset: slices.Clone(c.Unset)}
+	return UpdateConfigCommand{Set: slices.Clone(c.Set)}
 }
 
-// UpdateConfigAction sets the variables of Set and puts the variables of Unset back to their
-// default (see CoordinatorState.ApplyConfigChange). An action does not fail: a change that the
-// configuration refuses is logged and changes nothing.
+// UpdateConfigAction sets the variables of Set (see CoordinatorState.ApplyConfigChange). An action
+// does not fail: a change that the configuration refuses is logged and changes nothing.
 type UpdateConfigAction struct {
-	Set   []ConfigOverride
-	Unset []string
+	Set []ConfigOverride
 }
 
 func decodeUpdateConfigAction(r *binary.Reader, _ codec.Version) (UpdateConfigAction, error) {
-	set, unset, err := decodeChange(r)
-	return UpdateConfigAction{Set: set, Unset: unset}, err
+	set, err := decodeChange(r)
+	return UpdateConfigAction{Set: set}, err
 }
 
 func (UpdateConfigAction) ID() ActionID { return UpdateConfigActionID }
@@ -203,7 +197,7 @@ func (UpdateConfigAction) Actor() any { return nil }
 
 // Clone returns a copy that shares neither list with the action.
 func (a UpdateConfigAction) Clone() Action[*CoordinatorState] {
-	return UpdateConfigAction{Set: slices.Clone(a.Set), Unset: slices.Clone(a.Unset)}
+	return UpdateConfigAction{Set: slices.Clone(a.Set)}
 }
 
 // Apply changes the configuration.
@@ -211,13 +205,13 @@ func (a UpdateConfigAction) Apply(
 	_ *Context, s *CoordinatorState, _ *ActionRegistry[*CoordinatorState],
 	_ *Plan[*CoordinatorState],
 ) {
-	if err := s.ApplyConfigChange(a.Set, a.Unset); err != nil {
+	if err := s.ApplyConfigChange(a.Set); err != nil {
 		logging.Warn("the coordinator engine refused a change", "err", err)
 	}
 }
 
 // Encode writes the fields of the action.
-func (a UpdateConfigAction) Encode(w *binary.Writer) { encodeChange(w, a.Set, a.Unset) }
+func (a UpdateConfigAction) Encode(w *binary.Writer) { encodeChange(w, a.Set) }
 
 // CreateEngineAction asks the cluster for an engine of the state, which runs the actions at its
 // tick 2: the cluster gives it its ID. The coordinator engine is the only engine that is not made
@@ -377,41 +371,26 @@ func (c RetireEngineCommand) Translate() []Action[*CoordinatorState] {
 func (c RetireEngineCommand) Clone() Command[*CoordinatorState] { return c }
 
 // encodeChange writes what an action and a command of the configuration both hold.
-func encodeChange(w *binary.Writer, set []ConfigOverride, unset []string) {
+func encodeChange(w *binary.Writer, set []ConfigOverride) {
 	w.Uvarint(uint64(len(set)))
 	for _, o := range set {
 		w.String(o.Name)
 		w.String(o.Text)
 	}
-	w.Uvarint(uint64(len(unset)))
-	for _, name := range unset {
-		w.String(name)
-	}
 }
 
 // decodeChange reads what encodeChange wrote.
-func decodeChange(r *binary.Reader) ([]ConfigOverride, []string, error) {
+func decodeChange(r *binary.Reader) ([]ConfigOverride, error) {
 	var set []ConfigOverride
-	var unset []string
 	n := r.Uvarint()
 	if err := r.Err(); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if n > uint64(r.Left()) { // an override takes at least two bytes
-		return nil, nil, fmt.Errorf("%w: %d overrides", binary.ErrShort, n)
+		return nil, fmt.Errorf("%w: %d overrides", binary.ErrShort, n)
 	}
 	for range n {
 		set = append(set, ConfigOverride{Name: r.String(), Text: r.String()})
 	}
-	m := r.Uvarint()
-	if err := r.Err(); err != nil {
-		return nil, nil, err
-	}
-	if m > uint64(r.Left()) { // a name takes at least one byte
-		return nil, nil, fmt.Errorf("%w: %d names", binary.ErrShort, m)
-	}
-	for range m {
-		unset = append(unset, r.String())
-	}
-	return set, unset, r.Err()
+	return set, r.Err()
 }

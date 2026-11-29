@@ -16,7 +16,7 @@ A replay always runs on a plan, and a plan is made only by `MakeRecoveryPlan` or
 | `replay.Recover(dir, options)` | `MakeRecoveryPlan`, `Cut` and `Run`; an engine that did not do what its log says is a `*DivergenceError`, returned with the result |
 | `(*Result).Handover(env, store)` | makes the engines again in `env`, the environment of a cluster that runs (`engine.NewEnvironment`), with an orchestrator for the directory of the plan and `store`, and returns the cluster, which has not run yet (below) |
 | `eventlog.NewFileLogs(dir, codecs)`, `eventlog.MemoryLogs`, `eventlog.MemLog` | where the records come from: the files of a `FileLog`, and records in memory (below) |
-| `replay.ReadLineCache(dir)`, `replay.WriteLineCache(dir, cache)`, `replay.NewLineCacheWriter(dir, store)` | the cache of the line (below); `store` is the `config.Store` that the cluster is made with, which gives the period; nil means the default |
+| `replay.ReadLineCache(dir)`, `replay.WriteLineCache(dir, cache)`, `replay.NewLineCacheWriter(dir, store)` | the cache of the line (below); `store` is the `config.Store` that the cluster is made with, which gives the period; a nil store gives a period of 0, so the cache is written at every call |
 
 | Part | Value |
 |---|---|

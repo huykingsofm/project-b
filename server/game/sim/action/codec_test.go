@@ -46,8 +46,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			Text: "hello"},
 		action.ZoneLayerCharacterEnterActionID: action.ZoneLayerCharacterEnterAction{Character: ch,
 			At: at},
-		action.ZoneLayerCharacterMoveActionID: action.ZoneLayerCharacterMoveAction{
-			CharacterID: 3, Dir: state.East, Ticks: 6,
+		action.ZoneLayerCharacterMoveToActionID: action.ZoneLayerCharacterMoveToAction{
+			CharacterID: 3, Points: []state.Vec{state.Vec{X: 900, Y: 450}}, OrderNumber: 4,
 		},
 		action.ZoneLayerCharacterNormalAttackTriggerActionID: normalAttack,
 		action.ZoneLayerCharacterDamageActionID: action.ZoneLayerCharacterDamageAction{
@@ -175,7 +175,7 @@ func aMessageOfEveryKind() []sim.Message {
 	actions := everyAction()
 	layerActions := func() []sim.Action[*zonelayerstate.State] {
 		return []sim.Action[*zonelayerstate.State]{
-			actions[action.ZoneLayerCharacterMoveActionID].(sim.Action[*zonelayerstate.State]),
+			actions[action.ZoneLayerCharacterMoveToActionID].(sim.Action[*zonelayerstate.State]),
 			actions[action.ZoneLayerChatSendActionID].(sim.Action[*zonelayerstate.State]),
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
@@ -20,8 +21,8 @@ func TestACallerThatKeepsTheCharacterItSentCanReadItWhileTheEngineChangesItsCool
 ) {
 	c, _, _ := testkit.NewWorld(t, 1, 0)
 	kept := testkit.NewCharacter(1, "An", 100, 1000, 0)
+	kept.SetCooldown(zonelayerstate.CooldownKey(60000), 7)
 	kept.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 5)
-	kept.SetCooldown(action.ZoneLayerCharacterMoveActionCooldownKey, 7)
 	target := testkit.NewCharacter(2, "Binh", 1000, 1000, 0)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -42,7 +43,9 @@ func TestACallerThatKeepsTheCharacterItSentCanReadItWhileTheEngineChangesItsCool
 			command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2},
 		)
 		c.ZoneLayer(testkit.Layer1).SendCommand(
-			command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 1},
+			command.ZoneLayerCharacterMoveToCommand{
+				CharacterID: 1, Points: []state.Vec{testkit.EastExitPoint},
+			},
 		)
 		// the caller reads what it kept, as a gateway that saves the character would
 		_ = len(kept.CooldownKeys())

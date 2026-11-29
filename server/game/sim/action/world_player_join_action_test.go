@@ -1,6 +1,7 @@
 package action_test
 
 import (
+	"github.com/huykingsofm/project-b/server/game/testkit"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -14,15 +15,15 @@ import (
 
 // aWorldWithTwoZones is a world that knows two zones, and the registry that an action of it is
 // applied with.
-func aWorldWithTwoZones() (*worldstate.State, *sim.ActionRegistry[*worldstate.State]) {
+func aWorldWithTwoZones(t *testing.T) (*worldstate.State, *sim.ActionRegistry[*worldstate.State]) {
 	st := worldstate.NewState()
 	st.AddZone(sim.NewStateID(state.ZoneType, 1))
 	st.AddZone(sim.NewStateID(state.ZoneType, 2))
-	return st, &sim.ActionRegistry[*worldstate.State]{}
+	return st, &sim.ActionRegistry[*worldstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
 }
 
 func TestAPlayerThatJoinsHasACharacterSentToTheFirstZoneAndIsTold(t *testing.T) {
-	st, reg := aWorldWithTwoZones()
+	st, reg := aWorldWithTwoZones(t)
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
 
 	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
@@ -38,7 +39,7 @@ func TestAPlayerThatJoinsHasACharacterSentToTheFirstZoneAndIsTold(t *testing.T) 
 	enter := message.Actions[0].(action.ZoneCharacterEnterAction)
 	character := enter.Character
 	if character.CharacterID() != 1 || character.Name() != "An" || character.PlayerID() != 5 ||
-		character.MaxHealth() != 100 || character.Speed() != 1000 {
+		character.MaxHealth() != 100 || character.Speed() != 3 {
 		t.Fatalf("the character is %+v", character)
 	}
 	joined, want := st.TakeEvents(), event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"}
@@ -48,7 +49,7 @@ func TestAPlayerThatJoinsHasACharacterSentToTheFirstZoneAndIsTold(t *testing.T) 
 }
 
 func TestACharacterThatCannotBeDeliveredToTheZoneIsForgottenAgainByTheWorld(t *testing.T) {
-	st, reg := aWorldWithTwoZones()
+	st, reg := aWorldWithTwoZones(t)
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
 	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
 	st.TakeEvents()
@@ -65,7 +66,7 @@ func TestACharacterThatCannotBeDeliveredToTheZoneIsForgottenAgainByTheWorld(t *t
 }
 
 func TestAPlayerThatJoinsAgainIsToldOfItsCharacterAndNoCharacterIsSent(t *testing.T) {
-	st, reg := aWorldWithTwoZones()
+	st, reg := aWorldWithTwoZones(t)
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
 	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
 	reg.Take()
@@ -84,7 +85,8 @@ func TestAPlayerThatJoinsAgainIsToldOfItsCharacterAndNoCharacterIsSent(t *testin
 }
 
 func TestAWorldThatKnowsNoZoneHasNowhereToPutAPlayer(t *testing.T) {
-	st, reg := worldstate.NewState(), &sim.ActionRegistry[*worldstate.State]{}
+	st := worldstate.NewState()
+	reg := &sim.ActionRegistry[*worldstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
 
 	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())

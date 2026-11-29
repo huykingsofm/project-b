@@ -18,7 +18,7 @@ func benchMessages() map[string]sim.Message {
 	}
 	two := sim.NewActionMessage(
 		layerID, onfail.Drop{},
-		layer(action.ZoneLayerCharacterMoveActionID), layer(action.ZoneLayerChatSendActionID),
+		layer(action.ZoneLayerCharacterMoveToActionID), layer(action.ZoneLayerChatSendActionID),
 	).Stamp(sim.Header{From: 2, Seq: 98765})
 	undo := sim.NewActionMessage(
 		layerID, onfail.Drop{}, layer(action.ZoneLayerItemEntityAddActionID),

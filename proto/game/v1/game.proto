@@ -15,18 +15,6 @@ message Rect {
   Vec max = 2;
 }
 
-enum Dir {
-  DIR_UNSPECIFIED = 0;
-  DIR_NORTH = 1;
-  DIR_NORTH_EAST = 2;
-  DIR_EAST = 3;
-  DIR_SOUTH_EAST = 4;
-  DIR_SOUTH = 5;
-  DIR_SOUTH_WEST = 6;
-  DIR_WEST = 7;
-  DIR_NORTH_WEST = 8;
-}
-
 enum EntityKind {
   ENTITY_KIND_UNSPECIFIED = 0;
   ENTITY_KIND_CHARACTER = 1;
@@ -47,7 +35,7 @@ enum RefusalReason {
   REFUSAL_REASON_BAD_MESSAGE = 100;
   // the name for EnterWorld is empty, too long, or has a control character
   REFUSAL_REASON_BAD_NAME = 101;
-  // the direction is none, or the ticks are none or more than a move may take
+  // a move has no point, or more points than a move may have
   REFUSAL_REASON_BAD_MOVE = 102;
   // the text of a chat is empty, too long, or not UTF-8
   REFUSAL_REASON_BAD_TEXT = 103;
@@ -62,7 +50,7 @@ enum RefusalReason {
 message ClientMessage {
   oneof body {
     EnterWorld enter_world = 1;
-    Move move = 2;
+    MoveTo move_to = 2;
     Attack attack = 3;
     PickUp pick_up = 4;
     TakeExit take_exit = 5;
@@ -74,12 +62,16 @@ message EnterWorld {
   string name = 1;
 }
 
-// Move runs the character in a direction for that many ticks, at its speed.
-message Move {
-  Dir dir = 1;
-  uint32 ticks = 2;
+// MoveTo sends the character through the points, at its speed, in order: the client works out the
+// points, and the server steps straight toward each, so the last one is where the move ends and a
+// wall in the way of a step ends it sooner. It replaces any order the character has, a move or an
+// attack.
+message MoveTo {
+  repeated Vec points = 1;
 }
 
+// Attack is the normal attack on a character. It replaces any order the character has, and the
+// server ignores it when the target is out of range.
 message Attack {
   uint64 target_character_id = 1;
 }
@@ -111,6 +103,7 @@ message ServerMessage {
     CharacterItemAdded character_item_added = 8;
     ExitAdded exit_added = 9;
     PlayerJoined player_joined = 10;
+    AttackStarted attack_started = 11;
   }
 }
 
@@ -120,6 +113,9 @@ message Entity {
   EntityKind kind = 2;
   Vec pos = 3;
   sint32 radius = 4;
+  // the way a character looks, 0 to 15: 0 is east and the numbers go round clockwise on the screen,
+  // so 4 is south, 8 west and 12 north
+  uint32 facing = 7;
   oneof detail {
     CharacterDetail character = 5;
     ItemDetail item = 6;
@@ -159,6 +155,20 @@ message EntityMoved {
   uint64 entity_id = 1;
   Vec from = 2;
   Vec to = 3;
+  // the way it looks now
+  uint32 facing = 4;
+}
+
+// AttackStarted says an entity started its normal attack on another, before the hit lands.
+message AttackStarted {
+  uint64 attacker_entity_id = 1;
+  uint64 target_entity_id = 2;
+  // the way the attacker looks now
+  uint32 facing = 3;
+  // the target was in range, so the attack hits
+  bool hit = 4;
+  // the attack began the cooldown of the attack of the attacker
+  bool cooldown = 5;
 }
 
 message HealthChanged {
@@ -227,7 +237,10 @@ message ZoneLayerView {
 message ZoneView {
   uint32 width_tiles = 1;
   uint32 height_tiles = 2;
-  // one bit for each tile, row by row, the first tile in the lowest bit of the first byte
+  // the size in cells, the grain of the walls: a tile is a whole number of cells
+  uint32 width_cells = 5;
+  uint32 height_cells = 6;
+  // one bit for each cell, row by row, the first cell in the lowest bit of the first byte
   bytes walls = 3;
   repeated Exit exits = 4;
 }

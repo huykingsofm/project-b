@@ -10,8 +10,8 @@ The demo uses the art of the draft that the owner made (`clientdraft/`, kept out
 |---|---|
 | a login as a guest, then entering the world | `Hello`, `EnterWorld`, `PlayerJoined` |
 | the map of the zone, the character of the player and of the others, each in its direction | the states and events of the zonelayer, the zone and the world |
-| walking in the eight directions | `Move`; `EntityMoved` |
-| the normal attack on another character, with its health bar | `Attack`; `HealthChanged`, `EntityDied` |
+| going to a point by the right mouse | `MoveTo`; `EntityMoved` |
+| the normal attack on another character (the right mouse, or A and the left mouse), with its health bar | `Attack`; `AttackStarted`, `HealthChanged`, `EntityDied` |
 | chat in the zonelayer and in the zone | `Chat`; `ChatMessage` |
 | the refusals of the server, as a line of text | `Refusal`, `RefusalReason` |
 
@@ -39,11 +39,11 @@ proto      the code that buf generates from proto/
 | `net` | `Connection`: opens a socket, says `Hello`, reads `Welcome`, answers the heartbeat, counts `seq`, gives each `ServerFrame` as a typed value, and tells why it closed (the codes of the protocol) | the game, the model |
 | `sync` | for each engine: `Subscribed` makes a record, frames are kept and their ticks checked (a jump is a lost frame), a state is asked for once (`min_tick` is the first kept tick minus one), the frames up to the tick of the state are dropped, the others are applied in order of tick and number, a new generation asks again, `Unsubscribed` forgets | what an event means |
 | `world` | the entities of each engine: ID, kind, position, radius, health, name; applies the events and the states that `game` decodes | the network, the screen |
-| `game` | decoders of `ServerMessage` and `EngineView` into the values of `world`; builders of `ClientMessage` (`enterWorld`, `move`, `attack`, `chat`) | the screen, the socket |
+| `game` | decoders of `ServerMessage` and `EngineView` into the values of `world`; builders of `ClientMessage` (`enterWorld`, `moveTo`, `attack`, `chat`); the range of the attack, the facing and the skills of the key map | the screen, the socket |
 | `render` | reads the model and the time, and draws: it is a function of them | the network; it changes nothing of the model |
-| `input` | turns keys and clicks into intents; paces them (a held key is one `Move` after the other, not more than the limits in `Welcome`) | the network |
+| `input` | reports the clicks and the keys as they happen | the game, the network |
 | `ui` | the DOM around the canvas | the model, except what it shows |
-| `app` | makes each piece, gives it what it needs, starts the loop | |
+| `app` | makes each piece, gives it what it needs, starts the loop; `Intent` turns the clicks and keys into commands (the attack, the chase of a target, the aim of a skill) | |
 
 ## Data flow
 
@@ -59,7 +59,7 @@ socket ─► net ─► sync ─► game (decode) ─► world ─► render (e
 
 ## The ground and the screen
 
-The server measures the ground as it is, in units (a tile is 1,024), and knows nothing of the angle of the view. The client draws it tilted: a single module, `render/projection`, turns a ground position into a screen position (`x` as it is, `y` times a ratio, then the camera and the zoom), and the ratio is a constant of the client (the draft uses 0.625). A circle on the ground is then the ellipse that the eye expects. Nothing else in the client knows the ratio.
+The server measures the ground as it is, in units (a tile is 64), and knows nothing of the angle of the view. The client draws it tilted: a single module, `render/projection`, turns a ground position into a screen position (`x` as it is, `y` times a ratio, then the camera and the zoom), and the ratio is a constant of the client (the draft uses 0.625). A circle on the ground is then the ellipse that the eye expects. Nothing else in the client knows the ratio.
 
 ## The art
 

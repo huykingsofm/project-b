@@ -112,8 +112,8 @@ func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *t
 		t.Fatalf("the state of the zonelayer is %v, want the character 1 alone", layer)
 	}
 
-	cluster.ZoneLayer(testkit.Layer1).SendCommand(command.ZoneLayerCharacterMoveCommand{
-		CharacterID: 1, Dir: state.East, Ticks: 3,
+	cluster.ZoneLayer(testkit.Layer1).SendCommand(command.ZoneLayerCharacterMoveToCommand{
+		CharacterID: 1, Points: []state.Vec{testkit.EastExitPoint},
 	})
 	testkit.Steps(t, cluster, 6)
 	hub.WaitUntilCaughtUp()

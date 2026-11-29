@@ -585,8 +585,12 @@ type Welcome struct {
 	ProtocolVersion uint32                 `protobuf:"varint,1,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
 	TickPeriodMs    uint32                 `protobuf:"varint,2,opt,name=tick_period_ms,json=tickPeriodMs,proto3" json:"tick_period_ms,omitempty"`
 	// the token to come back with
-	Token         string  `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
-	Limits        *Limits `protobuf:"bytes,4,opt,name=limits,proto3" json:"limits,omitempty"`
+	Token  string  `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
+	Limits *Limits `protobuf:"bytes,4,opt,name=limits,proto3" json:"limits,omitempty"`
+	// the values of the configuration that the client needs to act at once (the range and the
+	// cooldown of an attack, the size of a tile and of a cell), each by its name, as the text of its
+	// JSON value
+	Config        map[string]string `protobuf:"bytes,5,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -645,6 +649,13 @@ func (x *Welcome) GetToken() string {
 func (x *Welcome) GetLimits() *Limits {
 	if x != nil {
 		return x.Limits
+	}
+	return nil
+}
+
+func (x *Welcome) GetConfig() map[string]string {
+	if x != nil {
+		return x.Config
 	}
 	return nil
 }
@@ -1331,12 +1342,16 @@ const file_transport_v1_transport_proto_rawDesc = "" +
 	"\x05token\x18\x04 \x01(\tH\x00R\x05tokenB\r\n" +
 	"\vcredentials\"\x1b\n" +
 	"\x05Guest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\x9e\x01\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\x94\x02\n" +
 	"\aWelcome\x12)\n" +
 	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12$\n" +
 	"\x0etick_period_ms\x18\x02 \x01(\rR\ftickPeriodMs\x12\x14\n" +
 	"\x05token\x18\x03 \x01(\tR\x05token\x12,\n" +
-	"\x06limits\x18\x04 \x01(\v2\x14.transport.v1.LimitsR\x06limits\"\x89\x01\n" +
+	"\x06limits\x18\x04 \x01(\v2\x14.transport.v1.LimitsR\x06limits\x129\n" +
+	"\x06config\x18\x05 \x03(\v2!.transport.v1.Welcome.ConfigEntryR\x06config\x1a9\n" +
+	"\vConfigEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x89\x01\n" +
 	"\x06Limits\x12&\n" +
 	"\x0fmax_frame_bytes\x18\x01 \x01(\rR\rmaxFrameBytes\x121\n" +
 	"\x15max_commands_per_tick\x18\x02 \x01(\rR\x12maxCommandsPerTick\x12$\n" +
@@ -1410,7 +1425,7 @@ func file_transport_v1_transport_proto_rawDescGZIP() []byte {
 }
 
 var file_transport_v1_transport_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_transport_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_transport_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_transport_v1_transport_proto_goTypes = []any{
 	(StateRefusalReason)(0), // 0: transport.v1.StateRefusalReason
 	(*ClientFrame)(nil),     // 1: transport.v1.ClientFrame
@@ -1430,6 +1445,7 @@ var file_transport_v1_transport_proto_goTypes = []any{
 	(*StateResponse)(nil),   // 15: transport.v1.StateResponse
 	(*StateRefusal)(nil),    // 16: transport.v1.StateRefusal
 	(*Refusal)(nil),         // 17: transport.v1.Refusal
+	nil,                     // 18: transport.v1.Welcome.ConfigEntry
 }
 var file_transport_v1_transport_proto_depIdxs = []int32{
 	4,  // 0: transport.v1.ClientFrame.hello:type_name -> transport.v1.Hello
@@ -1446,13 +1462,14 @@ var file_transport_v1_transport_proto_depIdxs = []int32{
 	17, // 11: transport.v1.ServerFrame.refusal:type_name -> transport.v1.Refusal
 	5,  // 12: transport.v1.Hello.guest:type_name -> transport.v1.Guest
 	7,  // 13: transport.v1.Welcome.limits:type_name -> transport.v1.Limits
-	13, // 14: transport.v1.EventBatch.events:type_name -> transport.v1.Event
-	0,  // 15: transport.v1.StateRefusal.reason:type_name -> transport.v1.StateRefusalReason
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	18, // 14: transport.v1.Welcome.config:type_name -> transport.v1.Welcome.ConfigEntry
+	13, // 15: transport.v1.EventBatch.events:type_name -> transport.v1.Event
+	0,  // 16: transport.v1.StateRefusal.reason:type_name -> transport.v1.StateRefusalReason
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_transport_v1_transport_proto_init() }
@@ -1486,7 +1503,7 @@ func file_transport_v1_transport_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_transport_v1_transport_proto_rawDesc), len(file_transport_v1_transport_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

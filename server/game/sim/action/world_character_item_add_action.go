@@ -11,11 +11,11 @@ import (
 )
 
 var (
-	worldCharacterItemAddActionInventorySlotLimit = config.NewVar(
-		"world.inventory.slots", 20, config.Range(1, 1000),
+	worldCharacterItemAddActionInventorySlotLimit = config.NewVar[int](
+		"world.inventory.slots", config.Range(1, 1000),
 	)
-	worldCharacterItemAddActionStackLimit = config.NewVar(
-		"world.inventory.stack_limit", 99, config.Range(1, 100000),
+	worldCharacterItemAddActionStackLimit = config.NewVar[int](
+		"world.inventory.stack_limit", config.Range(1, 100000),
 	)
 )
 

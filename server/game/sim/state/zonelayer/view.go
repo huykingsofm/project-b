@@ -14,6 +14,7 @@ type EntityView struct {
 	Radius int32
 
 	// of the body of a character
+	Facing      state.Facing
 	CharacterID state.CharacterID
 	Name        string
 	Health      int32

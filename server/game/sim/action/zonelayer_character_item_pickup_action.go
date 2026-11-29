@@ -10,8 +10,9 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-var zoneLayerCharacterItemPickupActionRadius = config.NewVar(
-	"zonelayer.pickup.radius", 2000, config.Range(0, 32000),
+// the reach of a pickup: two tiles
+var zoneLayerCharacterItemPickupActionRadius = config.NewVar[int](
+	"zonelayer.pickup.radius", config.Range(0, 32000),
 )
 
 // ZoneLayerCharacterItemPickupAction is a character picking up an item that lies on the ground of

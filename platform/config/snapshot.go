@@ -5,15 +5,10 @@ import (
 	"iter"
 	"maps"
 	"reflect"
-	"sync"
+	"strings"
 
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/stablemap"
-)
-
-var (
-	defaultsOnce     sync.Once
-	defaultsSnapshot *Snapshot
 )
 
 // ReadOnlySnapshot is what a reader of the configuration is given: the value of every variable
@@ -56,17 +51,14 @@ func DecodeSnapshot(r *binary.Reader) (*Snapshot, error) {
 	return Build(texts)
 }
 
-// Defaults returns the snapshot with every variable at its default, the same one each time. The
-// first call, like Build, ends the declaration of variables.
-func Defaults() *Snapshot {
-	defaultsOnce.Do(func() { defaultsSnapshot, _ = std.build(nil) })
-	return defaultsSnapshot
+// Build returns the snapshot of the document, which must give every declared variable.
+func Build(document map[string]string) (*Snapshot, error) {
+	return std.build(document)
 }
 
-// Build returns the snapshot with the overrides applied to the defaults.
-func Build(overrides map[string]string) (*Snapshot, error) {
-	return std.build(overrides)
-}
+// Names returns the names of the declared variables, in the order they were declared. The first
+// call, like Build, ends the declaration of variables.
+func Names() []string { return std.names() }
 
 // Texts returns the name of each variable that was set, in the order of the names, with the text
 // of its JSON value: what Build makes the same snapshot from.
@@ -81,18 +73,30 @@ func (s *Snapshot) Encode(w *binary.Writer) {
 	}
 }
 
-// Apply returns the snapshot that has the variables of set at the text of their value, and the
-// variables of unset at their default, and every other variable as s has it. It returns s itself
-// when no variable ends with another value than it had, and an error, with no snapshot, when a
-// value is wrong.
-func (s *Snapshot) Apply(set map[string]string, unset []string) (*Snapshot, error) {
+// PublicTexts returns the text of the value of each variable that is public, by name: what the
+// clients are told when they log in.
+func (s *Snapshot) PublicTexts() map[string]string {
+	texts := map[string]string{}
+	for _, d := range std.declarations() {
+		if d.public {
+			text, _ := s.texts.Get(d.name)
+			texts[d.name] = text
+		}
+	}
+	return texts
+}
+
+// Apply returns the snapshot that has the variables of set at the text of their value, and every
+// other variable as s has it. It returns s itself when no variable ends with another value than it
+// had, and an error, with no snapshot, when a value is wrong or when it changes a fixed variable.
+func (s *Snapshot) Apply(set map[string]string) (*Snapshot, error) {
 	texts := maps.Collect(s.texts.All())
 	maps.Copy(texts, set)
-	for _, name := range unset {
-		delete(texts, name)
-	}
 	next, err := Build(texts)
 	if err != nil {
+		return nil, err
+	}
+	if err := next.checkFixed(s); err != nil {
 		return nil, err
 	}
 	if len(next.Diff(s)) == 0 {
@@ -101,22 +105,36 @@ func (s *Snapshot) Apply(set map[string]string, unset []string) (*Snapshot, erro
 	return next, nil
 }
 
-// Diff returns the names of the variables whose value in s is not the value in other, in the
-// order they were declared. A nil other, or one that is not a snapshot of this
-// package, has every variable at its default.
+// checkFixed returns an error that names every fixed variable whose value in s is not the one in
+// before.
+func (s *Snapshot) checkFixed(before *Snapshot) error {
+	var changed []string
+	for i, d := range std.declarations() {
+		if !d.fixed {
+			continue
+		}
+		was, _ := before.lookup(i)
+		now, _ := s.lookup(i)
+		if !reflect.DeepEqual(was, now) {
+			changed = append(changed, d.name)
+		}
+	}
+	if len(changed) > 0 {
+		return fmt.Errorf("a fixed variable cannot be changed: %s", strings.Join(changed, ", "))
+	}
+	return nil
+}
+
+// Diff returns the names of the variables whose value in s is not the value in other, in the order
+// they were declared. A nil other, or one that is not a snapshot of this package, has no value
+// for any variable.
 func (s *Snapshot) Diff(other ReadOnlySnapshot) []string {
 	var changed []string
 	for i, d := range std.declarations() {
 		mine, _ := s.lookup(i)
-		if mine == nil {
-			mine = d.def
-		}
-		theirs, ok := any(nil), false
+		theirs := any(nil)
 		if other != nil {
-			theirs, ok = other.lookup(i)
-		}
-		if !ok {
-			theirs = d.def
+			theirs, _ = other.lookup(i)
 		}
 		if !reflect.DeepEqual(mine, theirs) {
 			changed = append(changed, d.name)
