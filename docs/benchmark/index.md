@@ -22,6 +22,7 @@ The results of the benchmarks, as of the code now. Rule: [ways of working](../..
 | [deliverygame.md](deliverygame.md) | the calls that the hub of the delivery makes to the game for an event and for a connection | `server/adapters/deliverygame` |
 | [delivery.md](delivery.md) | one tick of one engine through the hub of the delivery, for 150 and 2,000 connections | `platform/runtime/delivery` |
 | [protocol.md](protocol.md) | the bytes of an event and of a state, and the frame of a tick for a connection | `server/adapters/deliverygame/protobufencoder`, `server/gateway/frames` |
+| [gateway.md](gateway.md) | four WebSocket libraries as the server of the gateway, for 500 and 2,000 connections (the numbers that chose `gws`) | none: the tool was removed |
 | [cores.md](cores.md) | zonelayers in parallel on 1, 2 and 4 CPUs, and the single-goroutine benchmarks on 1 and 2 | `server/game` |
 
 ## Run
