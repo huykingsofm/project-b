@@ -2,14 +2,15 @@
 
 project-b is built to cover everything an online game needs: the simulation engine, space, characters
 and combat, effects, storage, network, accounts, a client, tools and content (the phases are in
-[plan/en/phases.md](plan/en/phases.md)). What exists today is the simulation core, which touches
-nothing outside: no gateway, no database, no network. Outside code gives it commands and takes what
-changed. It builds and its tests pass;
-`go run ./server/cmd/world` runs the whole flow as a script and prints what the clients would hear; with `-replay-dir <dir>` it also writes the event log of every engine to files and reads it back.
+[plan/en/phases.md](plan/en/phases.md)). What exists today is the simulation core, the delivery of
+what it emits, a gateway that takes WebSockets, a login, and a server that wires them: a client that
+speaks the protocol can log in as a guest, enter the sample world, walk, chat and see the others. It
+builds and its tests pass; `go run ./server/cmd/game -dir <dir>` runs the server ([docs/server.md](docs/server.md)).
+There is no database and no client of the server yet: the folder `client/` is an offline prototype.
 
 ```
 make hooks   # once for each clone: runs make ci before every commit
-make ci && go run ./server/cmd/world
+make ci && go run ./server/cmd/game -dir /tmp/game
 ```
 
 The rules the code follows are in [plan/rule/index.md](plan/rule/index.md). How the simulation works, the actions and the entities are in [docs/simulation.md](docs/simulation.md).
@@ -48,8 +49,12 @@ platform/                           what any game that runs in ticks is made of;
     checkpoint/                     the checkpoint files of an engine, and the writer of them
     replay/                         plays a cluster again from the event logs and the checkpoints: the recovery line (the plan), the cut, the run
 server/
-  cmd/world/                        a script that runs the whole flow
+  cmd/game/                         the server: the flags, the wiring of every piece, and the stop
+  adapters/                         what a layer needs of another, one package for each pair (deliverygame, gatewaygame, ...)
+  gateway/                          the WebSocket, the login, the limits, the frames of a tick
+  service/auth/                     who a connection is: a guest, a token, a player
   game/                             this game: the states, actions and commands
+    sample/                         the sample world that a new cluster starts with
     sim/
       state/                        IDs of what lives in the states, Entity and the kinds, Vec (units), Rect, Dir, Audience
         world/ zone/ zonelayer/     the state of each scope, and below each an entity/ and an event/ package of its own

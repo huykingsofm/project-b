@@ -1,0 +1,245 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/huykingsofm/project-b/platform/config"
+	"github.com/huykingsofm/project-b/platform/journal/checkpoint"
+	"github.com/huykingsofm/project-b/platform/journal/eventlog"
+	"github.com/huykingsofm/project-b/platform/journal/replay"
+	"github.com/huykingsofm/project-b/platform/runtime/cluster"
+	"github.com/huykingsofm/project-b/platform/runtime/delivery"
+	"github.com/huykingsofm/project-b/platform/runtime/engine"
+	"github.com/huykingsofm/project-b/platform/runtime/stable"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
+	"github.com/huykingsofm/project-b/server/adapters/gatewaygame"
+	"github.com/huykingsofm/project-b/server/adapters/gatewaygamecluster"
+	"github.com/huykingsofm/project-b/server/game"
+	"github.com/huykingsofm/project-b/server/game/sample"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
+	"github.com/huykingsofm/project-b/server/gateway"
+	"github.com/huykingsofm/project-b/server/service/auth"
+	"github.com/huykingsofm/project-b/server/service/auth/authmemory"
+	"github.com/huykingsofm/project-b/shared/logging"
+)
+
+const (
+	// queueSize is how many commands wait for an engine, the one queue of the engines that can be
+	// full: it is what the clients send.
+	queueSize = 256
+	// closeFramesTime is how long the server waits, when it stops, for the close frames to reach
+	// the clients before it stops the engines.
+	closeFramesTime = 300 * time.Millisecond
+)
+
+// logs is what the cluster writes to, and how it is made.
+type logs struct {
+	dir        string
+	options    engine.Options
+	checkpoint *checkpoint.FileWriter
+	eventLog   *eventlog.FileLog
+	result     *replay.Result
+}
+
+// openLogs makes the writers of the event log and of the checkpoints under the directory, after
+// the cluster that is there, if any, has been replayed: no log may be open for writing while it is.
+func openLogs(o options, options engine.Options) (*logs, error) {
+	l := &logs{dir: o.dir, options: options}
+	if err := os.MkdirAll(o.dir, 0o755); err != nil {
+		return nil, err
+	}
+	engines, err := eventlog.Engines(o.dir)
+	if err != nil {
+		return nil, fmt.Errorf("the directory %s cannot be read: %w", o.dir, err)
+	}
+	if len(engines) > 0 {
+		logging.Info("the cluster is made again from its logs",
+			"dir", o.dir, "engines", len(engines))
+		if l.result, err = replay.Recover(o.dir, l.options); err != nil {
+			return nil, fmt.Errorf("the cluster cannot be made again from its replay: %w", err)
+		}
+	} else {
+		logging.Info("a new cluster is made", "dir", o.dir)
+	}
+	l.checkpoint = checkpoint.NewFileWriter(o.dir, 64)
+	l.options.CheckpointWriter = l.checkpoint
+	l.eventLog = eventlog.NewFileLog(o.dir, eventlog.FileLogOptions{
+		Seed: o.seed, SegmentBytes: 1 << 20, SyncEvery: time.Second, BacklogWarnAt: 64,
+	})
+	l.options.EventLog = l.eventLog
+	return l, nil
+}
+
+// makeCluster is the cluster of the replay, ready to run, or a new one with the sample world.
+func (l *logs) makeCluster() (*cluster.Cluster, error) {
+	configStore := config.NewStore()
+	env := engine.NewEnvironment(l.options)
+	if l.result != nil {
+		c, err := l.result.Handover(env, configStore)
+		if err != nil {
+			return nil, fmt.Errorf("the cluster cannot go on from its replay: %w", err)
+		}
+		return c, nil
+	}
+	orchestrator, err := cluster.NewOrchestrator(l.dir, configStore)
+	if err != nil {
+		return nil, fmt.Errorf("the orchestrator cannot be made: %w", err)
+	}
+	c, err := cluster.NewCluster(env, orchestrator, nil)
+	if err != nil {
+		return nil, fmt.Errorf("the cluster cannot be made: %w", err)
+	}
+	if err := sample.Make(c); err != nil {
+		return nil, fmt.Errorf("the sample world cannot be made: %w", err)
+	}
+	return c, nil
+}
+
+// close ends the writers, which writes what they hold.
+func (l *logs) close() {
+	l.checkpoint.Close()
+	if err := l.eventLog.Close(); err != nil {
+		logging.Error("the event log could not be written", "err", err)
+	}
+}
+
+// serve makes the cluster (new, or again from the logs), connects the delivery and the gateway to
+// it, and runs them until the context ends or one of them fails. It calls announce with the address
+// when the server takes connections. It stops in the order that loses nothing: it takes no new
+// connection, closes the ones it has, stops the engines, then the hub, and closes the logs.
+func serve(ctx context.Context, o options, announce func(addr string)) error {
+	codecs, engines, err := game.NewCodecsAndEngines()
+	if err != nil {
+		return fmt.Errorf("the codecs of the game cannot be made: %w", err)
+	}
+	store := stable.NewStateStore()
+	directory := deliverygame.NewCharacterDirectory()
+	removals := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
+	remover := deliverygame.NewGuestCharacterRemover(directory, removals)
+	deliveryGame := deliverygame.NewGame(
+		sample.WorldID, directory, protobufencoder.Encoder{}, remover,
+	)
+	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
+		Tags: deliveryGame, ClaimObserver: deliveryGame, Subscriptions: deliveryGame,
+		Routes: deliveryGame, EventEncoder: deliveryGame, Views: deliveryGame,
+		LatestCopySource: store,
+	})
+	if err != nil {
+		return fmt.Errorf("the delivery cannot be made: %w", err)
+	}
+	remover.SetClaimHolders(hub)
+
+	logs, err := openLogs(o, engine.Options{
+		Seed: o.seed, QueueSize: queueSize, Codecs: codecs, Engines: engines, Emitter: hub,
+		StableStore: store,
+	})
+	if err != nil {
+		return err
+	}
+	defer logs.close()
+	theCluster, err := logs.makeCluster()
+	if err != nil {
+		return err
+	}
+	commands := gatewaygamecluster.NewCommandSender(sample.WorldID)
+	removals.SetCluster(theCluster)
+	commands.SetCluster(theCluster)
+	if err := removeWhoWasPlayed(store, directory, remover); err != nil {
+		return err
+	}
+
+	gatewayServer := gateway.New(
+		gateway.Config{TickPeriod: o.tick}, hub, auth.New(authmemory.New()),
+		gatewaygame.New(directory, commands, gatewaygame.Config{}),
+	)
+	mux := http.NewServeMux()
+	mux.Handle("/ws", gatewayServer)
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintln(w, "ok")
+	})
+	listener, err := net.Listen("tcp", o.addr)
+	if err != nil {
+		return err
+	}
+	return runUntilDone(ctx, o, announce, listener, mux, hub, gatewayServer, theCluster)
+}
+
+// runUntilDone runs the hub, the gateway, the HTTP server and the cluster, and stops them in order.
+func runUntilDone(
+	ctx context.Context, o options, announce func(addr string), listener net.Listener,
+	handler http.Handler, hub *delivery.Hub[state.Tags], gatewayServer *gateway.Server,
+	theCluster *cluster.Cluster,
+) error {
+	hubContext, stopHub := context.WithCancel(context.Background())
+	defer stopHub()
+	hubDone := make(chan struct{})
+	go func() {
+		defer close(hubDone)
+		hub.Run(hubContext)
+	}()
+	gatewayContext, stopGateway := context.WithCancel(context.Background())
+	defer stopGateway()
+	gatewayDone := make(chan struct{})
+	go func() {
+		defer close(gatewayDone)
+		gatewayServer.Run(gatewayContext)
+	}()
+	clusterContext, stopCluster := context.WithCancel(context.Background())
+	defer stopCluster()
+	clusterResult := make(chan error, 1)
+	go func() { clusterResult <- theCluster.Run(clusterContext, o.tick) }()
+	httpServer := &http.Server{Handler: handler}
+	httpResult := make(chan error, 1)
+	go func() { httpResult <- httpServer.Serve(listener) }()
+	announce(listener.Addr().String())
+
+	var failure error
+	clusterStopped := false
+	select {
+	case <-ctx.Done():
+	case failure = <-clusterResult:
+		clusterStopped = true
+	case err := <-httpResult:
+		if !errors.Is(err, http.ErrServerClosed) {
+			failure = err
+		}
+	}
+	httpServer.Close() // no new connection; the WebSockets are not its any more
+	stopGateway()
+	<-gatewayDone
+	time.Sleep(closeFramesTime)
+	stopCluster()
+	if !clusterStopped {
+		if err := <-clusterResult; err != nil && failure == nil {
+			failure = err
+		}
+	}
+	stopHub()
+	<-hubDone
+	return failure
+}
+
+// removeWhoWasPlayed reads who plays whom and where each character is from the copies of the
+// engines that a cluster made again published, and takes out of the world every character that a
+// person played: no connection holds any of them now.
+func removeWhoWasPlayed(
+	store *stable.StateStore, directory *deliverygame.CharacterDirectory,
+	remover *deliverygame.GuestCharacterRemover,
+) error {
+	world, ok := store.LatestCopy(sample.WorldID).(*worldstate.State)
+	if !ok {
+		return errors.New("the world published no copy of its state")
+	}
+	played := directory.LoadFromCopies(store, sample.WorldID, world.ZoneLayerIDs())
+	remover.RemovePlayedCharacters(played)
+	return nil
+}

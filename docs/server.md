@@ -1,0 +1,33 @@
+# The server
+
+`server/cmd/game`. The program that runs the game: it makes the engines, connects the delivery of events and the gateway to them, and listens for clients. It is the only code that imports the adapters and wires the pieces (R1).
+
+```
+go run ./server/cmd/game -dir /var/lib/game -addr :8080
+```
+
+## Flags
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-dir` | (required) | the directory of the event log and the checkpoints of the engines |
+| `-addr` | `:8080` | where it listens: the WebSocket is at `/ws`, and `GET /healthz` answers `ok` |
+| `-tick` | `50ms` | the length of a tick of every engine, which the clients are told in `Welcome` |
+| `-seed` | `1` | the seed of a new cluster; a cluster that is made again has to be started with the seed it was made with, or the replay refuses it |
+
+It prints `listening <address>` on the standard output when it takes connections, and the log on the standard error.
+
+## How it starts
+
+1. It makes what the cluster needs before it exists: the store of the published states, the directory of the characters, the game of the delivery, the hub (the emitter of every engine), and the remover of guest characters.
+2. A `-dir` that holds the log of an engine is a cluster that ran: it is cut to the recovery line and replayed (`replay.Recover`), then handed over (`Handover`). One that holds none is a new cluster: the coordinator engine makes the world, and `sample.Make` makes the sample world ([game/sample](../server/game/sample)): two zones, three zonelayers and an exit each way.
+3. The cluster is given to the senders of commands, and the directory is read from the copies that the engines published: who plays whom, and where each character is. Every character that a person played is asked to leave the world, since no connection holds any now.
+4. The hub, the gateway, the HTTP server and the cluster run.
+
+## How it stops
+
+On SIGINT or SIGTERM, in this order, so that nothing is lost: the HTTP server takes no new connection; the gateway closes every connection with 4005, and the server waits a moment for the close frames; the cluster stops (an engine stops where it is, and is made again from its checkpoint and its log); the hub stops; the event log and the checkpoints are closed. The exit code is 0, and 1 when the cluster or the HTTP server failed.
+
+## Tests
+
+`main_test.go` builds the program and runs it as a process: a player logs in, enters, walks and is told when the server stops; a server that starts again on its directory keeps the world and takes out the character of the last run (the next character is not 1); a server with no `-dir` refuses to start.
