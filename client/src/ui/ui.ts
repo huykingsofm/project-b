@@ -1,0 +1,90 @@
+import type { ChatLine } from '../world/model.js';
+
+// The DOM around the canvas: the login, the line of status, the chat and the hint. It changes
+// what it shows and tells whoever listens what the player typed; it holds no state of the game.
+
+const CHAT_LINES = 8;
+
+export class Ui {
+  private readonly status = element('div', 'status');
+  private readonly chatLog = element('div', 'chat-log');
+  private readonly chatInput = element('input', 'chat-input');
+  private readonly hint = element('div', 'hint');
+  private chatListener: ((text: string) => void) | undefined;
+  private shown = 0;
+
+  constructor(private readonly root: HTMLElement) {
+    this.chatInput.placeholder = 'Enter to chat · /z for the zone';
+    this.chatInput.maxLength = 200;
+    this.hint.textContent = 'WASD or arrows: walk · click a character: normal attack';
+    const chat = element('div', 'chat');
+    chat.append(this.chatLog, this.chatInput);
+    root.append(this.status, chat, this.hint);
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && document.activeElement !== this.chatInput) {
+        this.chatInput.focus();
+        event.preventDefault();
+      }
+    });
+    this.chatInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.chatInput.blur();
+      if (event.key !== 'Enter') return;
+      const text = this.chatInput.value.trim();
+      this.chatInput.value = '';
+      this.chatInput.blur();
+      if (text !== '') this.chatListener?.(text);
+    });
+  }
+
+  // askName shows the login and returns the name that the player gives.
+  askName(): Promise<string> {
+    return new Promise((resolve) => {
+      const form = element('form', 'login');
+      const title = element('h1', '');
+      title.textContent = 'Enter the world';
+      const input = element('input', '');
+      input.placeholder = 'Your name';
+      input.maxLength = 24;
+      input.required = true;
+      const button = element('button', '');
+      button.textContent = 'Enter';
+      form.append(title, input, button);
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = input.value.trim();
+        if (name === '') return;
+        form.remove();
+        resolve(name);
+      });
+      this.root.append(form);
+      input.focus();
+    });
+  }
+
+  onChat(listener: (text: string) => void): void {
+    this.chatListener = listener;
+  }
+
+  setStatus(text: string): void {
+    this.status.textContent = text;
+  }
+
+  // showChat shows the last lines of the chat, and does it again only when there is a new one.
+  showChat(lines: readonly ChatLine[]): void {
+    if (lines.length === this.shown) return;
+    this.shown = lines.length;
+    this.chatLog.replaceChildren(
+      ...lines.slice(-CHAT_LINES).map((line) => {
+        const row = element('div', line.scope === 'zone' ? 'zone' : '');
+        row.textContent = `${line.scope === 'zone' ? '[zone] ' : ''}${line.fromName}: ${line.text}`;
+        return row;
+      }),
+    );
+  }
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
+  const made = document.createElement(tag);
+  if (className !== '') made.className = className;
+  return made;
+}
