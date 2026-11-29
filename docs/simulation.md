@@ -151,7 +151,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 | `shared/errs` | `Join`: joins what many registrations returned into one error |
 | `shared/clone` | the contract for copying: a value, or a type with `Clone`; the containers use it ([R13](../plan/rule/r13-clone-or-value.md)) |
 | `shared/testing/aliasing` | for tests: finds memory that two values share, and checks that a type is a value or has `Clone` |
-| `platform/config` | `Var[T]` with defaults and limits; an immutable snapshot, read as a `ReadOnlySnapshot`; a whole set is rejected when one value is wrong |
+| `platform/config` | `Var[T]` with limits and flags (`Fixed`, `Public`), no defaults; an immutable snapshot, read as a `ReadOnlySnapshot`; a whole set is rejected when one value is wrong |
 
 ## Temporary values
 

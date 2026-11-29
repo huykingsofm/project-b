@@ -23,7 +23,7 @@
 | Step | What happens |
 |---|---|
 | 1 | a socket opens; the client has `HelloTimeout` to say `Hello`, or it is closed with 4000 |
-| 2 | `Hello`: another version is 4001, credentials that `auth` refuses are 4002; a good one makes the connection of the hub, takes its claims and answers `Welcome` (the version, `TickPeriod`, the token and the limits) |
+| 2 | `Hello`: another version is 4001, credentials that `auth` refuses are 4002; a good one makes the connection of the hub, takes its claims and answers `Welcome` (the version, `TickPeriod`, the token, the limits, and `Config`: the public variables of the configuration, from `gateway.Config.PublicConfig`, each by name as the text of its JSON value) |
 | 3 | a frame that is not valid, too large, or comes before `Hello`, or a second `Hello`, is 4000 |
 | 4 | `Ping` is answered with `Pong`; `StateRequest` goes to `hub.RequestState`; a `GameCommand` is counted in the window of a tick: over `MaxCommandsPerTick` it is refused (`RefusalTooFast`, with its `seq`), and a client that is over the limit in 5 windows in a row is closed with 4004 |
 | 5 | a goroutine of the session reads what the hub gives the connection and writes each frame with `WriteAsync` (`frames.AppendServerFrame`); more than `MaxPendingFrames` frames waiting to be written is 4003 |
@@ -38,7 +38,7 @@
 | Message | Becomes |
 |---|---|
 | `EnterWorld{name}` | `WorldPlayerJoinCommand` to the world; the name is trimmed, and is 1 to 24 characters with no control character |
-| `Move{dir, ticks}` | `ZoneLayerCharacterMoveCommand` to the zonelayer of the character; a direction of the eight, and 1 to 20 ticks |
+| `MoveTo{points}` | `ZoneLayerCharacterMoveToCommand` to the zonelayer of the character; 1 to 32 points (`MaxMovePoints`), refused with `BAD_MOVE` otherwise |
 | `Attack`, `PickUp`, `TakeExit` | `ZoneLayerCharacterNormalAttackTriggerCommand`, `ZoneLayerCharacterItemPickupCommand`, `ZoneLayerCharacterExitToCommand` to the zonelayer |
 | `Chat{scope, text}` | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand`; the text is 1 to 200 bytes of UTF-8 |
 

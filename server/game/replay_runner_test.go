@@ -112,7 +112,7 @@ func TestAReplayFindsALogThatWasChangedAndSaysWhichEngineDiffers(t *testing.T) {
 		logs := mem.ByEngine()
 		cut := slices.IndexFunc(logs[layer], func(r eventlog.Record) bool {
 			c, isCommand := r.Body.(eventlog.Command)
-			_, move := c.Command.(command.ZoneLayerCharacterMoveCommand)
+			_, move := c.Command.(command.ZoneLayerCharacterMoveToCommand)
 			return r.Kind() == kind && (!isCommand || move)
 		})
 		if cut < 0 {

@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { attack, chat, enterWorld, move } from '../src/game/commands.js';
+import { attack, chat, enterWorld, moveTo } from '../src/game/commands.js';
 import { Decoder } from '../src/game/decoder.js';
+import { settingsOf } from '../src/game/settings.js';
 import { Connection } from '../src/net/connection.js';
 import { CloseCode, type Transport } from '../src/net/transport.js';
-import { ChatScope, Dir } from '../src/proto/game/v1/game_pb.js';
+import { ChatScope } from '../src/proto/game/v1/game_pb.js';
 import { Sync } from '../src/sync/engineSync.js';
 import { WorldModel } from '../src/world/model.js';
 
@@ -24,9 +25,11 @@ beforeAll(async () => {
   directory = mkdtempSync(path.join(tmpdir(), 'game-client-test-'));
   const binary = path.join(directory, 'game');
   execFileSync('go', ['build', '-o', binary, './server/cmd/game'], { cwd: root });
-  server = spawn(binary, ['-dir', path.join(directory, 'data'), '-addr', '127.0.0.1:0'], {
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
+  server = spawn(
+    binary,
+    ['-dir', path.join(directory, 'data'), '-world', path.join(root, 'world.json'), '-addr', '127.0.0.1:0'],
+    { stdio: ['ignore', 'pipe', 'inherit'] },
+  );
   url = await new Promise<string>((resolve, reject) => {
     server.on('exit', (code) => reject(new Error(`the server ended with ${code}`)));
     server.stdout?.setEncoding('utf8');
@@ -106,6 +109,7 @@ describe('the client against the real server', () => {
   it('logs in, enters the world, walks, attacks, chats, and is told when the server stops', async () => {
     const an = await login('An');
     expect(an.connection.welcome.limits?.maxCommandsPerTick).toBeGreaterThan(0);
+    expect(settingsOf(an.connection.welcome)).toEqual({ attackRange: 64, attackCooldownTicks: 16 });
     an.connection.sendCommand(enterWorld('An'));
     await until('the character of An', () => myEntity(an) !== undefined);
     expect(myEntity(an)?.character?.name).toBe('An');
@@ -117,7 +121,7 @@ describe('the client against the real server', () => {
     await until('Binh in the model of An', () => an.world.zoneLayerOfSelf()?.entities.size === 2);
 
     const before = myEntity(an)?.x ?? 0;
-    an.connection.sendCommand(move(Dir.EAST, 3));
+    an.connection.sendCommand(moveTo([{ x: 300, y: 160 }]));
     await until('An walking east', () => (myEntity(an)?.x ?? 0) > before);
     await until('An walking east, as Binh sees it', () => {
       const layer = binh.world.zoneLayerOfSelf();
@@ -126,6 +130,10 @@ describe('the client against the real server', () => {
 
     const target = myEntity(binh)?.character?.id ?? 0n;
     an.connection.sendCommand(attack(target));
+    await until('An swinging, as Binh sees it', () => {
+      const layer = binh.world.zoneLayerOfSelf();
+      return [...(layer?.entities.values() ?? [])].some((e) => e.character?.name === 'An' && e.swungAt !== undefined);
+    });
     await until('the health of Binh going down', () => {
       const layer = an.world.zoneLayerOfSelf();
       const hurt = [...(layer?.entities.values() ?? [])].find((e) => e.character?.id === target);
@@ -135,7 +143,7 @@ describe('the client against the real server', () => {
     an.connection.sendCommand(chat(ChatScope.ZONELAYER, 'xin chào'));
     await until('the chat reaches Binh', () => binh.world.chat.some((l) => l.text === 'xin chào' && l.fromName === 'An'));
 
-    an.connection.sendCommand(move(Dir.UNSPECIFIED, 3));
+    an.connection.sendCommand(chat(ChatScope.ZONELAYER, ''));
     await until('a refusal', () => an.refusals.length > 0);
     expect(an.failures).toEqual([]);
     expect(binh.failures).toEqual([]);

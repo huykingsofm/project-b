@@ -1,13 +1,16 @@
-// Package tilemap holds the map of a zone: its size, the tiles that cannot be walked on, and where
-// characters appear. It never changes while it is played, so the state of the zone holds it and
-// every copy of that state shares it. A zonelayer that wants to look at it reads it from the state
-// of its zone.
+// Package tilemap holds the map of a zone: its size, the places that cannot be walked on, and where
+// characters appear. A map is laid out in tiles (TileSize units) and walked on in cells (CellSize
+// units, 16 of them to a tile), the grain that a wall is told at. It never changes while it is
+// played, so the state of the zone holds it and every copy of that state shares it. A zonelayer
+// that wants to look at it reads it from the state of its zone.
 package tilemap
 
 import (
 	"errors"
 	"fmt"
+	"math"
 
+	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/shared/bitset"
 	"github.com/huykingsofm/project-b/shared/codec"
@@ -15,12 +18,32 @@ import (
 )
 
 // TileSize is how many units a tile is wide and high: one of the roots of the game, which the
-// server and the client both hold. It must NEVER be changed: every position, radius and distance
-// is in units, and what was written (logs, checkpoints, maps) and what the client holds would mean
-// something else. A tile is for whoever lays out a map.
-const TileSize int32 = 1024
+// server and the client both hold. A unit is a pixel of the art. It must not be changed once the
+// game is in production: every position, radius and distance is in units, and what was written
+// (logs, checkpoints, maps) and what the client holds would mean something else. A tile is for
+// whoever lays out a map.
+const TileSize int32 = 64
 
-// The largest map: positions are int32 units, so a side of 2^20 tiles (2^30 units) fits; a map of
+// CellSize is how many units a cell is wide and high: the grain of the walls, so a body is stopped
+// within this many units of what it cannot stand on. A tile is a whole number of cells, and a step
+// of a body is always shorter than a cell.
+const CellSize int32 = 16
+
+// cellsPerTile is how many cells a tile is wide and high.
+const cellsPerTile = TileSize / CellSize
+
+// The roots of the game, told to the clients when they log in and never changed after the first
+// configuration: the document must give the values that this package is built with.
+var (
+	_ = config.NewVar[int32](
+		"world.tile_unit", config.Fixed, config.Public, mustBe[int32](TileSize),
+	)
+	_ = config.NewVar[int32](
+		"world.cell_unit", config.Fixed, config.Public, mustBe[int32](CellSize),
+	)
+)
+
+// The largest map: positions are int32 units, so a side of 2^20 tiles (2^26 units) fits; a map of
 // 4096 by 4096 tiles takes 2 MiB of bits.
 const (
 	maxSide  = 1 << 20
@@ -41,31 +64,42 @@ func AreaOf(min, max Tile) state.Rect {
 // Tile is a coordinate of the map: which tile, not where inside it.
 type Tile struct{ X, Y int32 }
 
-// tileOf returns the tile that the position is in.
-func tileOf(v state.Vec) Tile { return tileAt(int64(v.X), int64(v.Y)) }
-
-// tileAt returns the tile of a position given in 64 bits, so that a position plus a radius never
-// wraps around.
-func tileAt(x, y int64) Tile {
-	return Tile{X: int32(floorDiv(x, int64(TileSize))), Y: int32(floorDiv(y, int64(TileSize)))}
-}
-
 // Center returns the position at the middle of the tile.
 func (t Tile) Center() state.Vec {
 	return state.Vec{X: t.X*TileSize + TileSize/2, Y: t.Y*TileSize + TileSize/2}
+}
+
+// Cell is a coordinate of the map in cells: which cell, not where inside it.
+type Cell struct{ X, Y int32 }
+
+// cellOf returns the cell that the position is in.
+func cellOf(v state.Vec) Cell { return cellAt(int64(v.X), int64(v.Y)) }
+
+// cellAt returns the cell of a position given in 64 bits, so that a position plus a radius never
+// wraps around.
+func cellAt(x, y int64) Cell {
+	return Cell{X: int32(floorDiv(x, int64(CellSize))), Y: int32(floorDiv(y, int64(CellSize)))}
 }
 
 // TileMap is a map of tiles. It never changes after it is made, and every copy of a zone state
 // shares it, so everything in it is private and read through methods.
 type TileMap struct {
 	width, height int32 // in tiles
+	cols, rows    int32 // in cells
 	spawn         state.Vec
-	blocked       *bitset.Array // one bit for each tile, row by row
+	blocked       *bitset.Array // one bit for each cell, row by row
 }
 
 // Decode reads what Encode wrote, of the data version given.
 func Decode(r *binary.Reader, version codec.Version) (*TileMap, error) {
 	m := &TileMap{width: r.Int[int32](), height: r.Int[int32]()}
+	if m.width < 1 || m.height < 1 || int64(m.width)*int64(m.height) > maxTiles {
+		if err := r.Err(); err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("%w: a map of %d by %d tiles", ErrInvalid, m.width, m.height)
+	}
+	m.cols, m.rows = m.width*cellsPerTile, m.height*cellsPerTile
 	m.spawn = state.DecodeVec(r, version)
 	n := r.Uvarint()
 	if err := r.Err(); err != nil {
@@ -79,7 +113,7 @@ func Decode(r *binary.Reader, version codec.Version) (*TileMap, error) {
 		words = append(words, r.Fixed64())
 	}
 	var err error
-	if m.blocked, err = bitset.FromWords(int(m.width)*int(m.height), words); err != nil {
+	if m.blocked, err = bitset.FromWords(int(m.cols)*int(m.rows), words); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
 	return m, r.Err()
@@ -91,6 +125,47 @@ func Decode(r *binary.Reader, version codec.Version) (*TileMap, error) {
 // inside the map, and the spawn is not a wall. A map has no exit: the world joins two zones with
 // exits while the game runs.
 func New(width, height int32, spawn Tile, walls []Tile) (*TileMap, error) {
+	m, err := newEmpty(width, height)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range walls {
+		if t.X < 0 || t.Y < 0 || t.X >= width || t.Y >= height {
+			return nil, fmt.Errorf(
+				"%w: the wall %+v is outside the map of %d by %d", ErrInvalid, t, width, height,
+			)
+		}
+		for cy := range cellsPerTile {
+			for cx := range cellsPerTile {
+				m.blocked.Set(int(t.Y*cellsPerTile+cy)*int(m.cols) + int(t.X*cellsPerTile+cx))
+			}
+		}
+	}
+	return m.withSpawn(spawn)
+}
+
+// NewWithCells makes a map of width by height tiles with the given spawn tile and walls told in
+// cells, the grain that a wall is told at, so a wall can be smaller than a tile. The same rules as
+// New hold: the walls are inside the map (cells, here), and the middle of the spawn tile is not a
+// wall.
+func NewWithCells(width, height int32, spawn Tile, walls []Cell) (*TileMap, error) {
+	m, err := newEmpty(width, height)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range walls {
+		if c.X < 0 || c.Y < 0 || c.X >= m.cols || c.Y >= m.rows {
+			return nil, fmt.Errorf(
+				"%w: the wall cell %+v is outside the map of %d by %d cells",
+				ErrInvalid, c, m.cols, m.rows,
+			)
+		}
+		m.blocked.Set(int(c.Y)*int(m.cols) + int(c.X))
+	}
+	return m.withSpawn(spawn)
+}
+
+func newEmpty(width, height int32) (*TileMap, error) {
 	if width < 1 || height < 1 {
 		return nil, fmt.Errorf(
 			"%w: a map is at least one tile each way, got %d by %d", ErrInvalid, width, height,
@@ -99,36 +174,30 @@ func New(width, height int32, spawn Tile, walls []Tile) (*TileMap, error) {
 	if width > maxSide || height > maxSide || int64(width)*int64(height) > maxTiles {
 		return nil, fmt.Errorf(
 			"%w: a map is at most %d tiles on a side and %d tiles in all, got %d by %d",
-			ErrInvalid,
-			maxSide,
-			maxTiles,
-			width,
-			height,
+			ErrInvalid, maxSide, maxTiles, width, height,
 		)
 	}
-	blocked, err := bitset.New(int(width) * int(height))
+	cols, rows := width*cellsPerTile, height*cellsPerTile
+	blocked, err := bitset.New(int(cols) * int(rows))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
-	m := &TileMap{width: width, height: height, spawn: spawn.Center(), blocked: blocked}
-	for _, t := range walls {
-		if !m.inside(t) {
-			return nil, fmt.Errorf(
-				"%w: the wall %+v is outside the map of %d by %d", ErrInvalid, t, width, height,
-			)
-		}
-		m.blocked.Set(int(t.Y)*int(width) + int(t.X))
-	}
-	if !m.inside(spawn) || m.isWall(spawn) {
+	return &TileMap{width: width, height: height, cols: cols, rows: rows, blocked: blocked}, nil
+}
+
+func (m *TileMap) withSpawn(spawn Tile) (*TileMap, error) {
+	if spawn.X < 0 || spawn.Y < 0 || spawn.X >= m.width || spawn.Y >= m.height ||
+		m.isWall(cellOf(spawn.Center())) {
 		return nil, fmt.Errorf("%w: the spawn %+v is outside the map or a wall", ErrInvalid, spawn)
 	}
+	m.spawn = spawn.Center()
 	return m, nil
 }
 
 func (m *TileMap) SpawnPosition() state.Vec { return m.spawn }
 
 // Free reports whether a point can be stood on.
-func (m *TileMap) Free(v state.Vec) bool { return m.free(tileOf(v)) }
+func (m *TileMap) Free(v state.Vec) bool { return m.free(cellOf(v)) }
 
 // FreeForBody reports whether a body of the radius, a square that reaches radius units from its
 // position on every side (the bounding box of an entity, of any size, a boss may cover many tiles),
@@ -139,49 +208,25 @@ func (m *TileMap) FreeForBody(position state.Vec, radius int32) bool {
 		return false
 	}
 	x, y, r := int64(position.X), int64(position.Y), int64(radius)
-	return m.freeTiles(tileAt(x-r, y-r), tileAt(x+r, y+r))
+	return m.freeCells(cellAt(x-r, y-r), cellAt(x+r, y+r))
 }
 
-// Reach returns the farthest position that a body of the radius can reach from a position by going
-// up to distance units in a direction, and stops at the last unit before the body would touch a
-// tile that cannot be stood on. It follows the whole path, and looks again each time the front of
-// the body enters a new row or column of tiles, so nothing is jumped over, however far the
-// distance. A body that crosses a corner diagonally needs the two tiles beside the corner free, so
-// it does not slip between two walls. It never goes more than the size of the map, because the edge
-// of the map stops it, and it looks at the new tiles in front of the body once for each row or
-// column it enters, as many tiles as the body is wide. A body that does not fit where it is does
-// not move.
-func (m *TileMap) Reach(from state.Vec, dir state.Dir, distance int32, radius int32) state.Vec {
-	step := dir.Vec()
-	if !m.FreeForBody(from, radius) || distance <= 0 || step == (state.Vec{}) {
-		return from
+// Step returns where a body of the radius is after one step from a position toward a point, of at
+// most distance units (less than a cell), and whether it moved. The step ends on the point when it
+// is that near. A body that does not fit where it is, or that would touch a tile that cannot be
+// stood on, does not move. It uses integers only, so the client that runs the same rule gets the
+// same position.
+func (m *TileMap) Step(
+	from, toward state.Vec, distance, radius int32,
+) (state.Vec, bool) {
+	if distance <= 0 || from == toward || !m.FreeForBody(from, radius) {
+		return from, false
 	}
-	x, y, remaining := int64(from.X), int64(from.Y), int64(distance)
-	r := int64(radius)
-	for remaining > 0 {
-		// How many units until the front of the body, on each axis, is in the next row or column of
-		// tiles; an axis that does not move never gets there.
-		toX, toY := remaining, remaining
-		if step.X != 0 {
-			toX = unitsToBoundary(x+int64(step.X)*r, int64(step.X))
-		}
-		if step.Y != 0 {
-			toY = unitsToBoundary(y+int64(step.Y)*r, int64(step.Y))
-		}
-		units := min(remaining, toX, toY)
-		nextX, nextY := x+int64(step.X)*units, y+int64(step.Y)*units
-		if !m.canMove(
-			state.Vec{X: int32(x), Y: int32(y)},
-			state.Vec{X: int32(nextX), Y: int32(nextY)},
-			radius,
-		) {
-			return state.Vec{
-				X: int32(x + int64(step.X)*(units-1)), Y: int32(y + int64(step.Y)*(units-1)),
-			}
-		}
-		x, y, remaining = nextX, nextY, remaining-units
+	to := stepToward(from, toward, min(distance, CellSize-1))
+	if !m.canMove(from, to, radius) {
+		return from, false
 	}
-	return state.Vec{X: int32(x), Y: int32(y)}
+	return to, true
 }
 
 // Holds reports whether the area is not empty (its Min is not after its Max) and is in the map: an
@@ -210,34 +255,35 @@ func (m *TileMap) Encode(w *binary.Writer) {
 // that holds a reference (R13).
 func (m *TileMap) Clone() *TileMap {
 	return &TileMap{
-		width: m.width, height: m.height, spawn: m.spawn, blocked: m.blocked.Clone(),
+		width: m.width, height: m.height, cols: m.cols, rows: m.rows, spawn: m.spawn,
+		blocked: m.blocked.Clone(),
 	}
 }
 
-func (m *TileMap) inside(t Tile) bool {
-	return t.X >= 0 && t.Y >= 0 && t.X < m.width && t.Y < m.height
+func (m *TileMap) inside(c Cell) bool {
+	return c.X >= 0 && c.Y >= 0 && c.X < m.cols && c.Y < m.rows
 }
 
-func (m *TileMap) isWall(t Tile) bool { return m.blocked.Get(int(t.Y)*int(m.width) + int(t.X)) }
+func (m *TileMap) isWall(c Cell) bool { return m.blocked.Get(int(c.Y)*int(m.cols) + int(c.X)) }
 
-// free reports whether a character can stand on the tile: it is in the map and not a wall.
-func (m *TileMap) free(t Tile) bool { return m.inside(t) && !m.isWall(t) }
+// free reports whether a character can stand in the cell: it is in the map and not a wall.
+func (m *TileMap) free(c Cell) bool { return m.inside(c) && !m.isWall(c) }
 
-// freeTiles reports whether every tile from min to max, both included, can be stood on.
-func (m *TileMap) freeTiles(min, max Tile) bool {
-	// A rectangle that is not inside the map has a tile outside it; and one inside is no bigger
+// freeCells reports whether every cell from min to max, both included, can be stood on.
+func (m *TileMap) freeCells(min, max Cell) bool {
+	// A rectangle that is not inside the map has a cell outside it; and one inside is no bigger
 	// than the map.
 	if !m.inside(min) || !m.inside(max) {
 		return false
 	}
 	run := int(max.X-min.X) + 1
-	// A row of tiles is bits next to each other, which AnyInRange looks at in a read or two; for a
-	// run of a few tiles, and for a column (its tiles are a width apart), a read of each tile costs
+	// A row of cells is bits next to each other, which AnyInRange looks at in a read or two; for a
+	// run of a few cells, and for a column (its cells are a width apart), a read of each cell costs
 	// less.
 	if run < 4 {
 		for y := min.Y; y <= max.Y; y++ {
 			for x := min.X; x <= max.X; x++ {
-				if m.isWall(Tile{X: x, Y: y}) {
+				if m.isWall(Cell{X: x, Y: y}) {
 					return false
 				}
 			}
@@ -245,7 +291,7 @@ func (m *TileMap) freeTiles(min, max Tile) bool {
 		return true
 	}
 	for y := min.Y; y <= max.Y; y++ {
-		if m.blocked.AnyInRange(int(y)*int(m.width)+int(min.X), run) {
+		if m.blocked.AnyInRange(int(y)*int(m.cols)+int(min.X), run) {
 			return false
 		}
 	}
@@ -253,25 +299,25 @@ func (m *TileMap) freeTiles(min, max Tile) bool {
 }
 
 // canMove reports whether a body of the radius, at the first position, can be at the second, which
-// is no farther than the next row or column of tiles on each axis. The tiles it touched before are
+// is no farther than the next row or column of cells on each axis. The cells it touched before are
 // free, so it looks only at the new ones: the column and the row that its front enters, as long as
-// the body is wide. When it enters a tile in a new row and a new column at once, the two tiles
+// the body is wide. When it enters a cell in a new row and a new column at once, the two cells
 // beside that corner must be free as well, so a body of any size does not slip between two walls.
 func (m *TileMap) canMove(from, to state.Vec, radius int32) bool {
 	dx, dy := int64(signOf(to.X-from.X)), int64(signOf(to.Y-from.Y))
 	r := int64(radius)
-	lo := tileAt(int64(to.X)-r, int64(to.Y)-r)
-	hi := tileAt(int64(to.X)+r, int64(to.Y)+r)
-	before := tileAt(int64(from.X)+dx*r, int64(from.Y)+dy*r)
-	after := tileAt(int64(to.X)+dx*r, int64(to.Y)+dy*r)
-	if before.X != after.X && !m.freeTiles(Tile{X: after.X, Y: lo.Y}, Tile{X: after.X, Y: hi.Y}) {
+	lo := cellAt(int64(to.X)-r, int64(to.Y)-r)
+	hi := cellAt(int64(to.X)+r, int64(to.Y)+r)
+	before := cellAt(int64(from.X)+dx*r, int64(from.Y)+dy*r)
+	after := cellAt(int64(to.X)+dx*r, int64(to.Y)+dy*r)
+	if before.X != after.X && !m.freeCells(Cell{X: after.X, Y: lo.Y}, Cell{X: after.X, Y: hi.Y}) {
 		return false
 	}
-	if before.Y != after.Y && !m.freeTiles(Tile{X: lo.X, Y: after.Y}, Tile{X: hi.X, Y: after.Y}) {
+	if before.Y != after.Y && !m.freeCells(Cell{X: lo.X, Y: after.Y}, Cell{X: hi.X, Y: after.Y}) {
 		return false
 	}
 	if before.X != after.X && before.Y != after.Y {
-		return m.free(Tile{X: after.X, Y: before.Y}) && m.free(Tile{X: before.X, Y: after.Y})
+		return m.free(Cell{X: after.X, Y: before.Y}) && m.free(Cell{X: before.X, Y: after.Y})
 	}
 	return true
 }
@@ -284,7 +330,13 @@ func (m *TileMap) WidthTiles() int32 { return m.width }
 // HeightTiles is the height of the map, in tiles.
 func (m *TileMap) HeightTiles() int32 { return m.height }
 
-// WallBits is the walls of the map as one bit for each tile, row by row, the first tile in the
+// WidthCells is the width of the map, in cells.
+func (m *TileMap) WidthCells() int32 { return m.cols }
+
+// HeightCells is the height of the map, in cells.
+func (m *TileMap) HeightCells() int32 { return m.rows }
+
+// WallBits is the walls of the map as one bit for each cell, row by row, the first cell in the
 // lowest bit of the first byte: a copy that nothing changes.
 func (m *TileMap) WallBits() []byte {
 	words := m.blocked.Words()
@@ -294,7 +346,7 @@ func (m *TileMap) WallBits() []byte {
 			bytes = append(bytes, byte(word>>shift))
 		}
 	}
-	return bytes[:(int(m.width)*int(m.height)+7)/8]
+	return bytes[:(int(m.cols)*int(m.rows)+7)/8]
 }
 
 // SpawnPosition is where characters appear: the middle of the spawn tile, which is never a wall.
@@ -303,11 +355,23 @@ func (m *TileMap) WallBits() []byte {
 type ReadOnlyTileMap interface {
 	WidthTiles() int32
 	HeightTiles() int32
+	WidthCells() int32
+	HeightCells() int32
 	WallBits() []byte
 	SpawnPosition() state.Vec
 	Free(v state.Vec) bool
 	FreeForBody(position state.Vec, radius int32) bool
-	Reach(from state.Vec, dir state.Dir, distance int32, radius int32) state.Vec
+	Step(from, toward state.Vec, distance, radius int32) (state.Vec, bool)
+}
+
+// mustBe is the limit that allows one value alone: the one that the constant has.
+func mustBe[T comparable](want T) config.Option[T] {
+	return config.Check(func(got T) error {
+		if got != want {
+			return fmt.Errorf("%v is not %v, the value this program is built with", got, want)
+		}
+		return nil
+	})
 }
 
 // floorDiv divides and rounds down, so that the tiles at negative positions are numbered the same
@@ -331,13 +395,37 @@ func signOf(n int32) int32 {
 	return 0
 }
 
-// unitsToBoundary is how many units a position moves along one axis, in the direction of the sign
-// (1 or -1), to be in the next tile: where the next tile begins when going up, and its last unit
-// when going down.
-func unitsToBoundary(position, sign int64) int64 {
-	tile := floorDiv(position, int64(TileSize))
-	if sign > 0 {
-		return (tile+1)*int64(TileSize) - position
+// stepToward is the position one step of at most distance units from a position toward a point,
+// the nearest whole position to the point on the line between them; the point itself when it is
+// that near.
+func stepToward(from, toward state.Vec, distance int32) state.Vec {
+	dx, dy := int64(toward.X)-int64(from.X), int64(toward.Y)-int64(from.Y)
+	length := isqrt(uint64(dx*dx + dy*dy))
+	if length <= int64(distance) {
+		return toward
 	}
-	return position - tile*int64(TileSize) + 1
+	return state.Vec{
+		X: from.X + int32(roundDiv(dx*int64(distance), length)),
+		Y: from.Y + int32(roundDiv(dy*int64(distance), length)),
+	}
+}
+
+// isqrt is the whole part of the square root.
+func isqrt(n uint64) int64 {
+	root := int64(math.Sqrt(float64(n)))
+	for root*root > int64(n) {
+		root--
+	}
+	for (root+1)*(root+1) <= int64(n) {
+		root++
+	}
+	return root
+}
+
+// roundDiv divides and rounds to the nearest whole number, halves away from zero.
+func roundDiv(a, b int64) int64 {
+	if a < 0 {
+		return -((-a + b/2) / b)
+	}
+	return (a + b/2) / b
 }

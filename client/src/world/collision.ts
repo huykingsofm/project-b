@@ -1,0 +1,128 @@
+import type { ZoneModel } from './model.js';
+
+// The rules of walking that the client holds so that it can plan a way the server will take: the
+// server steps straight toward each point of the way, and these are its rules in TypeScript, from
+// server/game/sim/tilemap (Step, FreeForBody, canMove). They are tested against the same vectors
+// as the Go tests. Positions are whole units; a tile is TILE units.
+
+// TILE is how many units a tile of the map is wide and high, and CELL how many a cell is: the grain
+// of the walls, which the collision rules work at.
+export const TILE = 64;
+export const CELL = 16;
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+// Collision answers where a body can stand and go in the map of a zone.
+export class Collision {
+  constructor(private readonly zone: ZoneModel) {}
+
+  // freeForBody says whether a body of the radius, a square that reaches `radius` units from its
+  // middle on every side, fits at the position: every tile it touches is in the map and no wall.
+  freeForBody(at: Point, radius: number): boolean {
+    if (radius < 0) return false;
+    return this.freeCells(
+      cellOf(at.x - radius), cellOf(at.y - radius), cellOf(at.x + radius), cellOf(at.y + radius),
+    );
+  }
+
+  // step is where a body of the radius is after one step of at most `distance` units (less than a
+  // cell) from a position toward a point, and whether it moved: the same step as the server's.
+  step(from: Point, toward: Point, distance: number, radius: number): { at: Point; moved: boolean } {
+    if (distance <= 0 || (from.x === toward.x && from.y === toward.y) || !this.freeForBody(from, radius)) {
+      return { at: from, moved: false };
+    }
+    const to = stepToward(from, toward, Math.min(distance, CELL - 1));
+    if (!this.canMove(from, to, radius)) return { at: from, moved: false };
+    return { at: to, moved: true };
+  }
+
+  // sees says whether a body of the radius can go in a straight line from one position to another:
+  // it looks at the line every 8 units, so no wall is jumped over.
+  sees(from: Point, to: Point, radius: number): boolean {
+    if (!this.freeForBody(from, radius)) return false;
+    const steps = Math.ceil(Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) / SEE_STEP);
+    let previous = from;
+    for (let k = 1; k <= steps; k++) {
+      const next = {
+        x: from.x + Math.trunc(((to.x - from.x) * k) / steps),
+        y: from.y + Math.trunc(((to.y - from.y) * k) / steps),
+      };
+      if (!this.canMove(previous, next, radius)) return false;
+      previous = next;
+    }
+    return true;
+  }
+
+  // canMove says whether a body at the first position can be at the second, which is no farther
+  // than the next row or column of cells on each axis: it looks only at the cells that its front
+  // enters, and when it enters a new row and a new column at once, the two tiles beside that corner
+  // must be free as well.
+  private canMove(from: Point, to: Point, radius: number): boolean {
+    const dx = Math.sign(to.x - from.x);
+    const dy = Math.sign(to.y - from.y);
+    const loX = cellOf(to.x - radius);
+    const loY = cellOf(to.y - radius);
+    const hiX = cellOf(to.x + radius);
+    const hiY = cellOf(to.y + radius);
+    const beforeX = cellOf(from.x + dx * radius);
+    const beforeY = cellOf(from.y + dy * radius);
+    const afterX = cellOf(to.x + dx * radius);
+    const afterY = cellOf(to.y + dy * radius);
+    if (beforeX !== afterX && !this.freeCells(afterX, loY, afterX, hiY)) return false;
+    if (beforeY !== afterY && !this.freeCells(loX, afterY, hiX, afterY)) return false;
+    if (beforeX !== afterX && beforeY !== afterY) {
+      return !this.zone.isWall(afterX, beforeY) && !this.zone.isWall(beforeX, afterY);
+    }
+    return true;
+  }
+
+  private freeCells(minX: number, minY: number, maxX: number, maxY: number): boolean {
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (this.zone.isWall(x, y)) return false;
+      }
+    }
+    return true;
+  }
+}
+
+// How many units apart `sees` looks at a line: less than a tile.
+const SEE_STEP = 8;
+
+export function tileOf(unit: number): number {
+  return Math.floor(unit / TILE);
+}
+
+export function cellOf(unit: number): number {
+  return Math.floor(unit / CELL);
+}
+
+// stepToward is the position one step of at most `distance` units from a position toward a point:
+// the nearest whole position to the point on the line between them, the point itself when it is
+// that near. Integers only, as in the server.
+export function stepToward(from: Point, toward: Point, distance: number): Point {
+  const dx = toward.x - from.x;
+  const dy = toward.y - from.y;
+  const length = isqrt(dx * dx + dy * dy);
+  if (length <= distance) return toward;
+  return {
+    x: from.x + roundDiv(dx * distance, length),
+    y: from.y + roundDiv(dy * distance, length),
+  };
+}
+
+function isqrt(n: number): number {
+  let root = Math.floor(Math.sqrt(n));
+  while (root * root > n) root--;
+  while ((root + 1) * (root + 1) <= n) root++;
+  return root;
+}
+
+// roundDiv divides and rounds to the nearest whole number, halves away from zero.
+function roundDiv(a: number, b: number): number {
+  const half = Math.floor(b / 2);
+  return a < 0 ? -Math.trunc((-a + half) / b) : Math.trunc((a + half) / b);
+}

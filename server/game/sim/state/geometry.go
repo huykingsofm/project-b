@@ -5,33 +5,70 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// The eight directions, and none.
-const (
-	NoDir Dir = iota
-	North
-	NorthEast
-	East
-	SouthEast
-	South
-	SouthWest
-	West
-	NorthWest
-)
+// Facing is where a body looks: one of sixteen directions, 22.5 degrees apart. 0 is east, and the
+// numbers go round clockwise on the screen (the y axis goes down), so 4 is south, 8 west and 12
+// north.
+type Facing uint8
 
-var dirVec = [...]Vec{
-	NoDir: {0, 0}, North: {0, -1}, NorthEast: {1, -1}, East: {1, 0}, SouthEast: {1, 1},
-	South: {0, 1}, SouthWest: {-1, 1}, West: {-1, 0}, NorthWest: {-1, -1},
+// FacingSouth is the facing of a body that has not moved or attacked yet.
+const FacingSouth Facing = 4
+
+// facingsInTurn is how many facings make a whole turn: a count, not a facing.
+const facingsInTurn = 16
+
+// facingTangents are the tangents, times a million, of the angles that cut the first quarter of a
+// turn into its four sectors: 11.25, 33.75, 56.25 and 78.75 degrees.
+var facingTangents = [...]int64{198912, 668179, 1496606, 5027339}
+
+// FacingOf is the facing of a body that goes from one position to another, and false when they are
+// the same position. It uses integers only, so the server and the client give the same facing.
+func FacingOf(from, to Vec) (Facing, bool) {
+	dx, dy := int64(to.X)-int64(from.X), int64(to.Y)-int64(from.Y)
+	if dx == 0 && dy == 0 {
+		return 0, false
+	}
+	ax, ay := max(dx, -dx), max(dy, -dy)
+	sector := 0
+	for _, tangent := range facingTangents {
+		if ay*1_000_000 >= ax*tangent {
+			sector++
+		}
+	}
+	index := sector
+	switch {
+	case dx < 0 && dy >= 0:
+		index = facingsInTurn/2 - sector
+	case dx < 0 && dy < 0:
+		index = facingsInTurn/2 + sector
+	case dx >= 0 && dy < 0:
+		index = (facingsInTurn - sector) % facingsInTurn
+	}
+	return Facing(index), true
 }
 
-// Dir is a direction of movement.
-type Dir uint8
-
-// Vec returns the step of one unit in the direction, in each axis it moves in.
-func (d Dir) Vec() Vec {
-	if int(d) >= len(dirVec) {
-		return Vec{}
+// DecodeVecs reads what EncodeVecs wrote, of the data version given. It returns an error, and no
+// vectors, when the count is more than the bytes that are left could hold.
+func DecodeVecs(r *binary.Reader, version codec.Version) ([]Vec, error) {
+	n := r.Uvarint()
+	if err := r.Err(); err != nil {
+		return nil, err
 	}
-	return dirVec[d]
+	if n > uint64(r.Left())/2 { // a vector is at least two bytes
+		return nil, binary.ErrShort
+	}
+	vecs := make([]Vec, 0, n)
+	for range n {
+		vecs = append(vecs, DecodeVec(r, version))
+	}
+	return vecs, r.Err()
+}
+
+// EncodeVecs writes a list of vectors: how many, then each.
+func EncodeVecs(w *binary.Writer, vecs []Vec) {
+	w.Uvarint(uint64(len(vecs)))
+	for _, v := range vecs {
+		v.Encode(w)
+	}
 }
 
 // Rect is a rectangle of units, both ends included.
@@ -57,6 +94,15 @@ func (r Rect) Intersects(o Rect) bool {
 // Contains reports whether the position is inside the rectangle.
 func (r Rect) Contains(v Vec) bool {
 	return v.X >= r.Min.X && v.X <= r.Max.X && v.Y >= r.Min.Y && v.Y <= r.Max.Y
+}
+
+// DistanceSquaredFrom is the square of the distance from the position to the nearest unit of the
+// rectangle, 0 when the position is inside it. Squares of integers are compared, so no root is
+// taken.
+func (r Rect) DistanceSquaredFrom(v Vec) int64 {
+	dx := max(int64(r.Min.X)-int64(v.X), 0, int64(v.X)-int64(r.Max.X))
+	dy := max(int64(r.Min.Y)-int64(v.Y), 0, int64(v.Y)-int64(r.Max.Y))
+	return dx*dx + dy*dy
 }
 
 // Vec is a position or a distance, in units. Every position, radius and distance of the simulation

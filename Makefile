@@ -60,7 +60,7 @@ client-ci:
 	cd client && npm run typecheck && npm test && npm run build
 
 run-server:
-	go run ./server/cmd/game -dir ./.tmp/demo-data -addr 127.0.0.1:8080
+	go run ./server/cmd/game -dir ./.tmp/demo-data -world world.json -addr 127.0.0.1:8080
 
 run-client:
 	cd client && npm ci && npx vite --host 127.0.0.1 --port 5173

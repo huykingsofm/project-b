@@ -12,7 +12,7 @@ const (
 	WorldChatPrivateSendCommandID sim.CommandID = iota + 1
 	ZoneCharacterEnterCommandID
 	ZoneChatSendCommandID
-	ZoneLayerCharacterMoveCommandID
+	ZoneLayerCharacterMoveToCommandID
 	ZoneLayerCharacterNormalAttackTriggerCommandID
 	ZoneLayerChatSendCommandID
 	ZoneLayerCharacterExitToCommandID

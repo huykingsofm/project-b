@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster/stepping"
@@ -293,9 +292,9 @@ func TestANewDocumentOfTheConfigurationAfterAHandoverReachesTheEnginesAndRecover
 	dir := t.TempDir()
 	aWorldThatWroteItsFilesAndStopped(t, dir, everySeventhTick, 0)
 	_, live, closeLog := handedOver(t, dir)
-	if err := live.ConfigStore().Apply(map[string]string{
+	if err := live.ConfigStore().Apply(testkit.ConfigDocumentWith(map[string]string{
 		"checkpoint.every_ticks": "7", "zonelayer.normal_attack.cooldown_ticks": "9",
-	}); err != nil {
+	})); err != nil {
 		t.Fatal(err)
 	}
 	step(t, live, 10)
@@ -321,7 +320,7 @@ func TestAReplayThatDiffersFromItsLogIsNotHandedOver(t *testing.T) {
 		t.Fatalf("a wrong hash was not found: %v, %v", result, err)
 	}
 	if _, err := result.Handover(
-		engine.NewEnvironment(testkit.Options(t, 7)), config.NewStore(),
+		engine.NewEnvironment(testkit.Options(t, 7)), testkit.ConfigStore(t),
 	); err == nil {
 		t.Fatal("a replay with a divergence was handed over")
 	}

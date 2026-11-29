@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -20,6 +21,10 @@ type Options struct {
 	MessageBacklogWarnAt int
 	Codecs               *sim.Codecs
 	Engines              *EngineRegistry
+
+	// InitialConfig is the configuration that the coordinator engine starts with, when it is made
+	// new and not from a checkpoint: a replay is given the one that the live run had
+	InitialConfig *config.Snapshot
 
 	// where the engines write what a replay needs, and what changed in their states, and their
 	// checkpoints; nil is none: nothing is written, discarded, or taken. StableStore is where they

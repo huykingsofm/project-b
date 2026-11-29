@@ -23,19 +23,19 @@ import (
 // state is big, so it is worked out and recorded a period of ticks apart and not at every tick. A
 // replay that finds a difference at a hash runs the ticks since the one before it again to find
 // where it began. The engine records it at every tick it takes a checkpoint at as well.
-var eventLogHashEvery = config.NewVar("eventlog.hash_every_ticks", 20, config.Range(1, 100000))
+var eventLogHashEvery = config.NewVar[int]("eventlog.hash_every_ticks", config.Range(1, 100000))
 
 // checkpointEvery is every how many ticks an engine takes a checkpoint, at the end of the tick: a
 // replay or a recovery starts an engine from its latest checkpoint instead of from the tick 1. It
 // is much rarer than the hash; each engine starts the count at a place of its own (see dueAt), so
 // that the engines do not all take one at the same tick.
-var checkpointEvery = config.NewVar("checkpoint.every_ticks", 600, config.Range(1, 100000000))
+var checkpointEvery = config.NewVar[int]("checkpoint.every_ticks", config.Range(1, 100000000))
 
 // tickTimesLogEvery is every how many ticks an engine logs how long its ticks took, and starts
 // the count again: the number of ticks, the time that half and 99 in 100 of them took at most, the
 // longest, and how many fell in each class of time.
-var tickTimesLogEvery = config.NewVar(
-	"engine.log_tick_times_every_ticks", 6000, config.Range(1, 1000000000),
+var tickTimesLogEvery = config.NewVar[int](
+	"engine.log_tick_times_every_ticks", config.Range(1, 1000000000),
 )
 
 // ErrCommandQueueFull is the error of a command that an engine could not take now: its queue holds
@@ -123,6 +123,7 @@ func newEngine[S sim.State](st S, me sim.StateID, env *Environment) *Engine[S] {
 		retirementSignal: make(chan struct{}, 1),
 	}
 	e.stateRegistry.Me, e.stateRegistry.Stable = me, e.peer.view
+	e.stateRegistry.StartConfig, e.peer.startConfig = env.InitialConfig, env.InitialConfig
 	e.peer.bounce.resend = e.peer.sendToUnsettled
 	return e
 }

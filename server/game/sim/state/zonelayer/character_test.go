@@ -50,6 +50,7 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 	for range 4 {
 		big.Varint(1)
 	}
+	big.Uvarint(0) // no order
 	big.Uvarint(1)
 	big.Uvarint(70000)
 	big.Uvarint(5)

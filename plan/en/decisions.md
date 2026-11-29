@@ -41,7 +41,7 @@ Nothing blocks the work that is planned now. The choices below are for later, wh
 
 ### Telling clients what changed (priority high, near future)
 
-What is already decided: every event declares its audience; positions, radii and distances are in units and only the map knows tiles (a tile is 1024 units, a power of two, so scaling and dividing by a tile can be shifts); speed belongs to the character and is in units a tick; an entity ID stays one counter for each scope, with no slot and no generation (a command is addressed to its zonelayer by the session, and events and fields say which scope an ID is of).
+What is already decided: every event declares its audience; positions, radii and distances are in units and only the map knows tiles (a tile is 64 units, a power of two, so scaling and dividing by a tile can be shifts); speed belongs to the character and is in units a tick; an entity ID stays one counter for each scope, with no slot and no generation (a command is addressed to its zonelayer by the session, and events and fields say which scope an ID is of).
 
 The problem: with N entities that move and V viewers in the same crowd, telling every viewer about every move costs N times V per tick. A layer holds about 150 characters, so one crowded layer is up to 22,500 deliveries a tick, and it grows with everything that moves (monsters, projectiles). Units do not add events (an entity already moves once a tick); they make every position different, so a move is less often the same as the one before.
 

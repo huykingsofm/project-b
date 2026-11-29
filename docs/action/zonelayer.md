@@ -4,23 +4,23 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 ## Character
 
-### ZoneLayerCharacterMoveAction
+### ZoneLayerCharacterMoveToAction
 
-- Kind: intent, cancellable
+- Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharacterMoveCommand{CharacterID, Dir, Ticks}`
-- Fields: `CharacterID`, `Dir`, `Ticks` (ticks left to move); private: whether the run has taken its place in the cooldown
+- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points}`
+- Fields: `CharacterID`, `Points` (the points to go through, the last is where the move ends), `OrderNumber` (0 for the first run); private: the index of the point it is going to
 - Reads: map, from the published zone; if missing, sets itself for the next tick
-- Cooldown: `ZoneLayerCharacterMoveActionCooldownKey`, the first tick at which the character is not moving
-- When busy: takes its place in the cooldown at once and sets itself for the tick the character is free
+- When busy: a later order (a move or an attack) has a later number, and the run ends at its next tick
 - Steps:
-  1. Nothing if the character is not in the zonelayer, has no health or no speed, or `Ticks` is 0.
-  2. First run only: `start` = later of this tick and the cooldown; cooldown = `start + Ticks`; if `start` is later than now, `ToSelfAt(start)` and stop.
+  1. Nothing if the character is not in the zonelayer, has no health or no speed.
+  2. First run (`OrderNumber` 0): `GiveOrder` takes the next number. Any other run: nothing if the character holds a later number.
   3. Reads the map.
-  4. `MoveEntity` by `Character.Speed` units towards `Dir` (`TileMap.Reach` follows the whole path and stops at the last unit before the body, a square of the entity's radius, touches a tile that cannot be stood on; a diagonal across a corner needs both tiles beside it free). Cost: [benchmarks](../benchmark/move.md).
-  5. `Ticks` -= 1; if any left, `ToSelf`.
-- On cancel: `ApplyCancel`: if the run had taken its place and the cooldown is still ahead, the cooldown becomes this tick.
-- Example: tick 10, `{East, 3}` then `{South, 2}`. Run 1: cooldown 13, moves at 10, 11, 12. Run 2: start 13, cooldown 15, moves at 13, 14. Ends three steps east and two south; the runs never overlap.
+  4. Goes past the points that the character is at already; nothing more if none is left.
+  5. `TileMap.Step` toward the next point by `Character.Speed` units, for the body of the character (see [tilemap](../tilemap.md#step)); nothing more if the step is blocked: the move ends where the character is.
+  6. `MoveEntityTo` the position, which turns the body the way it went and tells `EntityMoved` with the facing. At the point, the next one is the point to go to. `ToSelf` while a point is left.
+- The server finds no way: the client works out the points, and a wall in the way of a step ends the move.
+- Example: speed 3, `Points` = (106, 160) then (106, 166), the character at (100, 160): it is at (103, 160), then (106, 160), then (106, 163), then (106, 166), looking east and then south, and the move ends. A new `MoveTo` at the second tick gives order 2: the run of order 1 ends at its next tick.
 
 ### ZoneLayerCharacterNormalAttackTriggerAction
 
@@ -28,16 +28,19 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID, TargetID}`
 - Fields: `CharacterID`, `TargetID` (a character of the zonelayer)
-- Config: `zonelayer.normal_attack.cooldown_ticks`
+- Config (both public: the clients are told them in `Welcome`): `zonelayer.normal_attack.cooldown_ticks`, `zonelayer.normal_attack.range` (units); the world file gives the values
 - Cooldown: `ZoneLayerCharacterNormalAttackTriggerActionCooldownKey`, set to this tick + the config
 - When busy: does nothing
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.
-  2. Nothing if the target is not in the zonelayer or has no health.
-  3. Nothing if the cooldown is ahead.
-  4. Sets the cooldown.
-  5. Adds a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) against the target's entity (amount 1, depth 1) behind itself.
-- Example: tick 10 hits: cooldown 16, damage 1 lands in the same tick. Tick 12: nothing. Tick 16: hits again. A target not in the zonelayer: nothing, no cooldown.
+  2. `GiveOrder`: the attack is an order, so a move that the character is on ends at its next tick, whatever comes of the attack.
+  3. Nothing more if the target is not in the zonelayer or has no health.
+  4. If the body of the target is farther than the range from the middle of the attacker (the square of the distance from a point to the bounding box, compared with the square of the range): `StartEntityAttack` with `hit` and `cooldown` both false (a miss that costs no cooldown), and nothing more.
+  5. Nothing more if the cooldown is ahead: the attack is not told.
+  6. `StartEntityAttack` with `hit` and `cooldown` both true: turns the attacker toward the target and tells `AttackStarted`, before the damage lands.
+  7. Sets the cooldown.
+  8. Adds a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) against the target's entity (amount 1, depth 1) behind itself.
+- Example: tick 10 hits a target 38 units away: cooldown 26, `AttackStarted`, damage 1 lands in the same tick. Tick 12: nothing. Tick 26: hits again. A target 100 units away: `AttackStarted` with `hit` and `cooldown` false, no damage and no cooldown, and the move of the attacker is over.
 
 ### ZoneLayerCharacterDamageAction
 
@@ -89,7 +92,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   2. Reads the map.
   3. If the body does not fit at `At` (`TileMap.FreeForBody`), uses the map's spawn.
   4. `AddCharacterEntity`.
-- Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Reach` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
+- Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Step` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
 - Example: a character comes through the east exit of zone 1 asking for tile (1,1) in zone 2; the place is free, so it stands there with its health and cooldowns.
 
 ### ZoneLayerCharacterExitToAction
@@ -133,7 +136,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterItemPickupCommand{CharacterID, ItemEntityID}`
 - Fields: `CharacterID`, `ItemEntityID`
-- Config: `zonelayer.pickup.radius` (units)
+- Config: `zonelayer.pickup.radius` (units; 128, two tiles)
 - On failure: `onfail.Compensate`: the stack returns to the ground as it was (same kind, count, place and expiry; new entity ID; the expiry starts again) through [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction)
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.

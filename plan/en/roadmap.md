@@ -37,7 +37,7 @@ What has been built and what is to be built, in the order it is done. The platfo
 | The delivery of events of the platform: a dispatcher, the channels and blocks built once, the claims, the channels that start at an exact cut, the generations, the requests for a state, and the warnings ([delivery](../../docs/delivery.md)); a `PlayerID` of a character, and the zone and the character in the events of a character that comes and goes | `done` |
 | The gateway: the WebSocket with `gws`, the login in `server/service/auth`, the limits and the clocks of the sync and of the heartbeat, the close codes ([gateway](../../docs/gateway.md)) | `done` |
 | The adapter of the game for the gateway: a message of a client into the command of its character, the directory of who plays whom, and the refusals of the game ([gateway](../../docs/gateway.md#the-game-of-the-gateway-serveradaptersgatewaygame)) | `done` |
-| The server: `server/cmd/game` runs the cluster, the delivery and the gateway, starts a new one with the sample world or makes it again from its logs, and stops in order ([server](../../docs/server.md)) | `done` |
+| The server: `server/cmd/game` runs the cluster, the delivery and the gateway, starts a new one from the world file or makes it again from its logs, and stops in order ([server](../../docs/server.md)) | `done` |
 
 ## To build
 

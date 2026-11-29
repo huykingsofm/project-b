@@ -75,6 +75,8 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 		Zone: &gamev1.ZoneView{
 			WidthTiles:  uint32(view.WidthTiles),
 			HeightTiles: uint32(view.HeightTiles),
+			WidthCells:  uint32(view.WidthCells),
+			HeightCells: uint32(view.HeightCells),
 			Walls:       view.Walls,
 			Exits:       exits,
 		},
@@ -98,7 +100,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 	case zonelayerevent.CharacterEntered:
 		return appeared(&gamev1.Entity{
 			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_CHARACTER,
-			Pos: vecOf(e.Pos), Radius: e.Radius,
+			Pos: vecOf(e.Pos), Radius: e.Radius, Facing: uint32(e.Facing),
 			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
 				Health: e.Health, MaxHealth: e.MaxHealth,
@@ -120,6 +122,14 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
 			EntityMoved: &gamev1.EntityMoved{
 				EntityId: uint64(e.EntityID), From: vecOf(e.From), To: vecOf(e.To),
+				Facing: uint32(e.Facing),
+			},
+		}}
+	case zonelayerevent.AttackStarted:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_AttackStarted{
+			AttackStarted: &gamev1.AttackStarted{
+				AttackerEntityId: uint64(e.AttackerID), TargetEntityId: uint64(e.TargetID),
+				Facing: uint32(e.Facing), Hit: e.Hit, Cooldown: e.Cooldown,
 			},
 		}}
 	case zonelayerevent.EntityHealthChanged:
@@ -195,6 +205,7 @@ func entityOf(view zonelayer.EntityView) *gamev1.Entity {
 	switch view.Kind {
 	case state.CharacterKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_CHARACTER
+		entity.Facing = uint32(view.Facing)
 		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
 			Health: view.Health, MaxHealth: view.MaxHealth,

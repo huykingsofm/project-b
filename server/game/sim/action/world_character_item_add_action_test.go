@@ -1,6 +1,7 @@
 package action_test
 
 import (
+	"github.com/huykingsofm/project-b/server/game/testkit"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -12,7 +13,7 @@ import (
 
 func TestAFullInventorySendsWhatDoesNotFitBackToTheGroundAsItWas(t *testing.T) {
 	s := worldstate.NewState()
-	reg := &sim.ActionRegistry[*worldstate.State]{}
+	reg := &sim.ActionRegistry[*worldstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
 	at := state.Vec{X: 2500, Y: 2500}
 	// The defaults are 20 slots of 99, so 20 slots of 99 fill it.
 	fill := action.WorldCharacterItemAddAction{

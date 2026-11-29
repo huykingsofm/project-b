@@ -4,10 +4,9 @@ import {
   ChatSchema,
   ClientMessageSchema,
   EnterWorldSchema,
-  MoveSchema,
+  MoveToSchema,
   type ChatScope,
   type ClientMessage,
-  type Dir,
 } from '../proto/game/v1/game_pb.js';
 
 // The commands that a player gives, as the messages of game.v1. The character that acts is never
@@ -19,9 +18,14 @@ export function enterWorld(name: string): ClientMessage {
   });
 }
 
-export function move(dir: Dir, ticks: number): ClientMessage {
+// moveTo asks to go through the points, the last of which is where the move ends: the client works
+// out the way, and the server steps straight toward each point.
+export function moveTo(points: ReadonlyArray<{ x: number; y: number }>): ClientMessage {
   return create(ClientMessageSchema, {
-    body: { case: 'move', value: create(MoveSchema, { dir, ticks }) },
+    body: {
+      case: 'moveTo',
+      value: create(MoveToSchema, { points: points.map(({ x, y }) => ({ x, y })) }),
+    },
   });
 }
 

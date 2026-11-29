@@ -6,7 +6,7 @@
 
 | File | Layer | Holds |
 |---|---|---|
-| `proto/transport/v1/transport.proto` | a connection, no game | `ClientFrame` and `ServerFrame` (one WebSocket binary message each), `Hello`, `GameCommand` (a game message with the `seq` of the command), `Welcome`, `Ping`, `Subscribed`, `Unsubscribed`, `EventBatch` (one tick of one engine), `StateRequest`, `StateResponse`, `StateRefusal`, `Refusal` |
+| `proto/transport/v1/transport.proto` | a connection, no game | `ClientFrame` and `ServerFrame` (one WebSocket binary message each), `Hello`, `GameCommand` (a game message with the `seq` of the command), `Welcome` (with the public configuration), `Ping`, `Subscribed`, `Unsubscribed`, `EventBatch` (one tick of one engine), `StateRequest`, `StateResponse`, `StateRefusal`, `Refusal` |
 | `proto/game/v1/game.proto` | this game | `ClientMessage` (the commands of a player), `RefusalReason` (why the game did not take one), `ServerMessage` (an event that a player is told), `EngineView` (the state of one engine) |
 
 - A game message goes inside a transport frame as `bytes`, so the gateway carries and batches without knowing the game. The `seq` of a command is in the frame (`GameCommand`) and not in the game message, since the gateway, which refuses a command that is too large or too fast, must send it back without reading the game.
@@ -31,7 +31,7 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 |---|---|
 | `zonelayer.CharacterEntered`, `ItemAppeared` | `EntityAppeared`, with the whole entity |
 | `zonelayer.CharacterLeft`, `ItemDisappeared` | `EntityDisappeared` |
-| `zonelayer.EntityMoved`, `EntityHealthChanged`, `EntityDied` | `EntityMoved`, `HealthChanged`, `EntityDied` |
+| `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved`, `AttackStarted`, `HealthChanged`, `EntityDied` |
 | `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |
 | `zone.ExitAdded` | `ExitAdded` |
 | `world.CharacterItemAdded`, `PrivateChatMessageSent` | `CharacterItemAdded`, `PrivateChatMessage` |

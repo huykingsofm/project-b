@@ -24,13 +24,13 @@ func ScenarioConfigDocument(kept map[string]string) map[string]string {
 	return document
 }
 
-// SetConfig gives the store of the cluster the document: the text of the JSON value of each
-// variable that is not at its default, by name. The cluster sends it to its coordinator engine at
-// its next step, when a variable changes, and the configuration is the new one from the tick after
-// the command is taken.
+// SetConfig gives the store of the cluster the values of a test world with the overrides on top:
+// the text of the JSON value of each variable, by name. The cluster sends it to its coordinator
+// engine at its next step, when a variable changes, and the configuration is the new one from the
+// tick after the command is taken.
 func SetConfig(t testing.TB, c *Cluster, document map[string]string) {
 	t.Helper()
-	if err := c.ConfigStore().Apply(document); err != nil {
+	if err := c.ConfigStore().Apply(ConfigDocumentWith(document)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -65,7 +65,7 @@ func RunScenarioKeeping(
 	// made on the state from outside the engine would be in no log, and no replay could make it.
 	c.Env.Router.Deliver(sim.NewActionMessage[*zonelayerstate.State](
 		Layer1, onfail.Drop{},
-		action.ZoneLayerItemEntityAddAction{ItemID: 7, Count: 1, At: state.Vec{X: 2500, Y: 2500}},
+		action.ZoneLayerItemEntityAddAction{ItemID: 7, Count: 1, At: state.Vec{X: 100, Y: 170}},
 	).Stamp(sim.Header{From: 99, Seq: 1}))
 	Steps(t, c, 1)
 	var itemID state.EntityID
@@ -92,9 +92,11 @@ func RunScenarioKeeping(
 	// a new document of the config: the engines record that they read it
 	SetConfig(t, c, ScenarioConfigDocument(kept))
 	l.SendCommand(
-		s.Via(command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 8}),
+		s.Via(command.ZoneLayerCharacterMoveToCommand{
+			CharacterID: 1, Points: []state.Vec{EastExitPoint},
+		}),
 	)
-	Steps(t, c, 14)
+	Steps(t, c, 40)
 	l.SendCommand(
 		s.Via(command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: EastExit}),
 	)

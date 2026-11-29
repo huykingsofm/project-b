@@ -71,9 +71,12 @@ func startARealWorld(t *testing.T) aRealWorld {
 	return aRealWorld{cluster: cluster, hub: hub, url: served.URL}
 }
 
-// settle runs the engines for a few ticks and lets the hub take what they emitted.
+// settle runs the engines for a few ticks and lets the hub take what they emitted. The commands
+// that the clients sent come over a network, so it waits a moment for the gateway to take them
+// first: the engines are stepped by the test, and a command that comes after the steps is not run.
 func (w aRealWorld) settle(t *testing.T) {
 	t.Helper()
+	time.Sleep(30 * time.Millisecond)
 	testkit.Steps(t, w.cluster, 8)
 	w.hub.WaitUntilCaughtUp()
 }
@@ -90,6 +93,7 @@ func TestAPlayerEntersTheWorldWalksAndWhoeverSeesItIsTold(t *testing.T) {
 	w := startARealWorld(t)
 	an, binh := w.login(t, "An"), w.login(t, "Binh")
 	an.Send(gametest.EnterWorld(1, "An"))
+	w.settle(t) // An first, so that it is the character 1
 	binh.Send(gametest.EnterWorld(1, "Binh"))
 	w.settle(t)
 
@@ -105,7 +109,7 @@ func TestAPlayerEntersTheWorldWalksAndWhoeverSeesItIsTold(t *testing.T) {
 	}
 	gametest.ReceiveZoneLayerView(t, binh)
 
-	an.Send(gametest.Move(2, gamev1.Dir_DIR_EAST, 3))
+	an.Send(gametest.MoveTo(2, &gamev1.Vec{X: 400, Y: 160}))
 	w.settle(t)
 
 	for name, c := range map[string]*gatewaytest.Client{"the one that moved": an, "another": binh} {
@@ -143,7 +147,7 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 	w := startARealWorld(t)
 	c := w.login(t, "An")
 
-	c.Send(gametest.Move(1, gamev1.Dir_DIR_EAST, 3))
+	c.Send(gametest.MoveTo(1, &gamev1.Vec{X: 400, Y: 160}))
 	got := gametest.ReceiveRefusal(t, c, 1)
 	if got != gamev1.RefusalReason_REFUSAL_REASON_NOT_IN_WORLD {
 		t.Fatalf("a move before entering is refused for %v", got)
@@ -161,12 +165,11 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 		frame  *transportv1.ClientFrame
 		reason gamev1.RefusalReason
 	}{
+		{gametest.MoveTo(4), gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE},
 		{
-			gametest.Move(4, gamev1.Dir_DIR_UNSPECIFIED, 3),
+			gametest.MoveTo(5, make33Points()...),
 			gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE,
 		},
-		{gametest.Move(5, gamev1.Dir_DIR_EAST, 0), gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE},
-		{gametest.Move(6, gamev1.Dir_DIR_EAST, 21), gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE},
 		{
 			gametest.Chat(7, gamev1.ChatScope_CHAT_SCOPE_ZONE, ""),
 			gamev1.RefusalReason_REFUSAL_REASON_BAD_TEXT,
@@ -204,6 +207,7 @@ func TestAPlayerThatChatsIsHeardByTheOtherInTheZonelayer(t *testing.T) {
 	w := startARealWorld(t)
 	an, binh := w.login(t, "An"), w.login(t, "Binh")
 	an.Send(gametest.EnterWorld(1, "An"))
+	w.settle(t) // An first, so that it is the character 1
 	binh.Send(gametest.EnterWorld(1, "Binh"))
 	w.settle(t)
 	gametest.ReceiveZoneLayerView(t, an)
@@ -241,4 +245,13 @@ func TestAPlayerWhoseConnectionClosesIsTakenOutOfTheWorld(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatal("the character of a player whose connection closed is still in the world")
+}
+
+// make33Points is one more point than a move may go through.
+func make33Points() []*gamev1.Vec {
+	points := make([]*gamev1.Vec, 33)
+	for i := range points {
+		points[i] = &gamev1.Vec{X: int32(i), Y: 1}
+	}
+	return points
 }

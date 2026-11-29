@@ -24,7 +24,7 @@ A game message goes inside a transport frame as `bytes` (the serialized `game.v1
 |---|---|
 | 1 | the client opens a WebSocket (`wss` in production); the server waits for the first frame for a short time and closes the connection when none comes |
 | 2 | the client sends `Hello`: the protocol version, the name of the client build, and one of two credentials: a guest (a name) or a token |
-| 3 | the server answers `Welcome`: the version, the length of a tick, the limits of the connection, and a token to come back with; or closes with a code (below). **This is the only authentication:** a later frame carries no credential |
+| 3 | the server answers `Welcome`: the version, the length of a tick, the limits of the connection, the public variables of the configuration (the range and the cooldown of the attack, the sizes of a tile and a cell), and a token to come back with; or closes with a code (below). **This is the only authentication:** a later frame carries no credential |
 | 4 | the gateway took what the player holds for the connection when it logged in (`Hub.Takeover`, so a newer connection of the same player closes the older one with 4006), so the client sends `EnterWorld` as a command like the others and the adapter makes the character; the server tells `Subscribed` for each engine that the connection subscribes to and from then on sends a frame for each tick of each of them; the client asks for a state of each engine and syncs ([the method](#entering-and-the-state-how-a-client-syncs)) |
 | 5 | `Ping` and `Pong` carry the time of the client back, for the round trip; a connection that sends nothing for two periods of the heartbeat is closed (4008) |
 
@@ -50,8 +50,8 @@ A command is an intent. The acting character is never in it: the session holds t
 | Message | Fields | Becomes |
 |---|---|---|
 | `EnterWorld` | the name of the character | `WorldPlayerJoinCommand`: the world gives the player a character (a new ID, or the one it has) and puts it in the first zone; the player is told with `PlayerJoined` |
-| `Move` | `dir` (one of eight), `ticks` | `ZoneLayerCharacterMoveCommand`: the character runs in that direction for that many ticks, at its speed; the server decides where it ends |
-| `Attack` | the character that is the target | `ZoneLayerCharacterNormalAttackTriggerCommand` |
+| `MoveTo` | the points, in units (1 to 32) | `ZoneLayerCharacterMoveToCommand`: the character goes through the points in order, at its speed, a step straight toward each; the client works out the way, and a wall in the way of a step ends the move; it replaces any order the character has |
+| `Attack` | the character that is the target | `ZoneLayerCharacterNormalAttackTriggerCommand`: it replaces any order the character has, and the server ignores it when the target is out of range |
 | `PickUp` | the entity ID of the item | `ZoneLayerCharacterItemPickupCommand` |
 | `TakeExit` | the entity ID of the exit | `ZoneLayerCharacterExitToCommand` |
 | `Chat` | the scope (zonelayer or zone) and the text | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand` |
@@ -81,7 +81,7 @@ A `Refusal` frame (not an event of the game) is the gateway's own refusal of a c
 
 Every event that the game emits has a message or is left out on purpose: the encoder gives no bytes for an event that a client is never told, and the hub leaves it out of the block. An event that appears must carry all that a viewer is told of what it shows (`CharacterEntered` carries the health), because it is how a viewer comes to know it.
 
-- **Units:** positions and radii are in units, `sint32` (a tile is 1,024 units); health and its changes are `int32`; IDs are `uint64`; a direction is an enum of eight and none. Nothing is a float, so the client and the server cannot differ by rounding.
+- **Units:** positions and radii are in units, `sint32` (a tile is 64 units); health and its changes are `int32`; IDs are `uint64`; the way a character looks is a number from 0 to 15 (0 east, clockwise on the screen). Nothing is a float, so the client and the server cannot differ by rounding.
 - **A move may be told more than once for an entity in a tick**, and the protocol does not care: one `EntityMoved` for each entity a tick, with the first `from` and the last `to`, is an option of [decisions.md](decisions.md) that the delivery can take later without a change of the wire.
 - **The audience is not on the wire.** The server uses it to choose the channels of a frame, and a client is sent only what it may see.
 
@@ -106,7 +106,7 @@ The server side, and why no event is lost, is in [decisions.md](decisions.md#how
 
 ## Time and the move of the client
 
-The client applies the move rule itself and moves at once, as [R8](../rule/r08-player-first.md) says; the server sends the position that is real in `EntityMoved`, and the client corrects when its own character is not where the server says. For this the client needs only the `from` and the `to` of each move of its entity, and the tick of the frame; it interpolates the others between the ticks it receives. The length of a tick is in `Welcome`. The move rule of the client is tested against vectors that Go makes from `TileMap.Reach`.
+The client applies the move rule itself and moves at once, as [R8](../rule/r08-player-first.md) says; the server sends the position that is real in `EntityMoved`, and the client corrects when its own character is not where the server says. For this the client needs only the `from` and the `to` of each move of its entity, and the tick of the frame; it interpolates the others between the ticks it receives. The length of a tick is in `Welcome`. The step rule of the client is tested against the same vectors as `TileMap.Step`.
 
 ## Size and speed
 

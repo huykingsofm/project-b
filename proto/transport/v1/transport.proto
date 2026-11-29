@@ -61,6 +61,10 @@ message Welcome {
   // the token to come back with
   string token = 3;
   Limits limits = 4;
+  // the values of the configuration that the client needs to act at once (the range and the
+  // cooldown of an attack, the size of a tile and of a cell), each by its name, as the text of its
+  // JSON value
+  map<string, string> config = 5;
 }
 
 message Limits {

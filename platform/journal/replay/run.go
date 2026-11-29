@@ -96,7 +96,7 @@ func newReplayRun(o engine.Options, p *RecoveryPlan) (*replayRun, error) {
 		Router: r.router, EventLog: r.verify, StableStore: r.stable,
 		Codecs: o.Codecs, EngineRegistry: o.Engines, Seed: o.Seed, QueueSize: idx.maxQueueSize,
 		Emitter: engine.NopEmitter{}, AckBoard: stable.NewAckBoard(),
-		DirectiveRouter: r.directives,
+		DirectiveRouter: r.directives, InitialConfig: o.InitialConfig,
 	}
 	var coordinatorCheckpoint []byte
 	if p.starts[sim.CoordinatorStateID] > 0 {

@@ -1,10 +1,12 @@
 package sim_test
 
 import (
+	"maps"
 	"reflect"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/config"
+	"github.com/huykingsofm/project-b/platform/config/configtest"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
@@ -13,8 +15,8 @@ func setMaxDepth(text string) []sim.ConfigOverride {
 	return []sim.ConfigOverride{{Name: sim.MaxDepth.Name(), Text: text}}
 }
 
-func TestANewStateHasEveryVariableAtItsDefault(t *testing.T) {
-	s := sim.NewCoordinatorState()
+func TestANewStateHasTheConfigurationItWasMadeWith(t *testing.T) {
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
 	snap := s.Snapshot()
 	if sim.MaxDepth.Get(snap) != 4 {
 		t.Fatalf("max depth %d", sim.MaxDepth.Get(snap))
@@ -24,46 +26,36 @@ func TestANewStateHasEveryVariableAtItsDefault(t *testing.T) {
 	}
 }
 
-func TestAChangeSetsAVariableAndAnUnsetPutsItBack(t *testing.T) {
-	s := sim.NewCoordinatorState()
-	if err := s.ApplyConfigChange(setMaxDepth("7"), nil); err != nil {
+func TestAChangeSetsAVariable(t *testing.T) {
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
+	if err := s.ApplyConfigChange(setMaxDepth("7")); err != nil {
 		t.Fatal(err)
 	}
 	if snap := s.Snapshot(); sim.MaxDepth.Get(snap) != 7 {
 		t.Fatalf("after a set: max depth %d", sim.MaxDepth.Get(snap))
 	}
-	if err := s.ApplyConfigChange(nil, []string{sim.MaxDepth.Name()}); err != nil {
-		t.Fatal(err)
-	}
-	if snap := s.Snapshot(); sim.MaxDepth.Get(snap) != 4 {
-		t.Fatalf("after an unset: max depth %d", sim.MaxDepth.Get(snap))
-	}
 }
 
 func TestAChangeThatLeavesEveryVariableAsItWasMakesNoNewSnapshot(t *testing.T) {
-	s := sim.NewCoordinatorState()
-	_ = s.ApplyConfigChange(setMaxDepth("7"), nil)
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
+	_ = s.ApplyConfigChange(setMaxDepth("7"))
 	before := s.Snapshot()
-	for name, c := range map[string]struct {
-		set   []sim.ConfigOverride
-		unset []string
-	}{
-		"the same value":        {set: setMaxDepth("7")},
-		"a variable at default": {unset: []string{sim.MaxDepth.Name() + "-not"}},
-		"a name that is none":   {set: []sim.ConfigOverride{{Name: "no.such.variable", Text: "1"}}},
+	for name, set := range map[string][]sim.ConfigOverride{
+		"the same value":      setMaxDepth("7"),
+		"a name that is none": {{Name: "no.such.variable", Text: "1"}},
 	} {
-		if err := s.ApplyConfigChange(c.set, c.unset); err != nil || s.Snapshot() != before {
+		if err := s.ApplyConfigChange(set); err != nil || s.Snapshot() != before {
 			t.Errorf("%s: a new snapshot was made (%v)", name, err)
 		}
 	}
 }
 
 func TestAValueThatIsWrongRefusesTheWholeChangeAndChangesNothing(t *testing.T) {
-	s := sim.NewCoordinatorState()
-	_ = s.ApplyConfigChange(setMaxDepth("7"), nil)
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
+	_ = s.ApplyConfigChange(setMaxDepth("7"))
 	hash := s.Hash()
 	for _, text := range []string{`"seven"`, "99", "2.5", ""} {
-		if err := s.ApplyConfigChange(setMaxDepth(text), nil); err == nil {
+		if err := s.ApplyConfigChange(setMaxDepth(text)); err == nil {
 			t.Errorf("%q was taken", text)
 		}
 	}
@@ -73,23 +65,23 @@ func TestAValueThatIsWrongRefusesTheWholeChangeAndChangesNothing(t *testing.T) {
 }
 
 func TestACloneIsNotChangedByTheStateItCameFromAndTheOtherWayRound(t *testing.T) {
-	s := sim.NewCoordinatorState()
-	_ = s.ApplyConfigChange(setMaxDepth("7"), nil)
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
+	_ = s.ApplyConfigChange(setMaxDepth("7"))
 	clone := s.Clone().(*sim.CoordinatorState)
-	_ = s.ApplyConfigChange(setMaxDepth("9"), nil)
+	_ = s.ApplyConfigChange(setMaxDepth("9"))
 	if sim.MaxDepth.Get(clone.Snapshot()) != 7 {
 		t.Fatal("the clone followed the state")
 	}
-	_ = clone.ApplyConfigChange(setMaxDepth("3"), nil)
+	_ = clone.ApplyConfigChange(setMaxDepth("3"))
 	if sim.MaxDepth.Get(s.Snapshot()) != 9 {
 		t.Fatal("the state followed the clone")
 	}
 }
 
 func TestAStateWrittenAndReadBackHasTheSameHashAndTheSameConfiguration(t *testing.T) {
-	s := sim.NewCoordinatorState()
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
 	s.AdvanceTick()
-	_ = s.ApplyConfigChange(setMaxDepth("7"), nil)
+	_ = s.ApplyConfigChange(setMaxDepth("7"))
 	var w binary.Writer
 	if err := s.Encode(&w); err != nil {
 		t.Fatal(err)
@@ -108,8 +100,10 @@ func TestAStateWrittenAndReadBackHasTheSameHashAndTheSameConfiguration(t *testin
 	}
 }
 
-func wantedConfig(t *testing.T, document map[string]string) *config.Snapshot {
+func wantedConfig(t *testing.T, overrides map[string]string) *config.Snapshot {
 	t.Helper()
+	document := configtest.Document()
+	maps.Copy(document, overrides)
 	snap, err := config.Build(document)
 	if err != nil {
 		t.Fatal(err)
@@ -118,25 +112,21 @@ func wantedConfig(t *testing.T, document map[string]string) *config.Snapshot {
 }
 
 func TestACommandMakesTheChangeToTheWantedSnapshotAndSaysNothingWhenNothingChanges(t *testing.T) {
-	s := sim.NewCoordinatorState()
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
 	wanted := wantedConfig(t, map[string]string{sim.MaxDepth.Name(): "7", "no.such.variable": "1"})
 	cmd, changed := sim.NewUpdateConfigCommand(s.Snapshot(), wanted)
-	if !changed || !reflect.DeepEqual(cmd.Set, setMaxDepth("7")) || len(cmd.Unset) != 0 {
+	if !changed || !reflect.DeepEqual(cmd.Set, setMaxDepth("7")) {
 		t.Fatalf("command %+v, changed %v", cmd, changed)
 	}
-	_ = s.ApplyConfigChange(cmd.Set, cmd.Unset)
+	_ = s.ApplyConfigChange(cmd.Set)
 	if _, changed := sim.NewUpdateConfigCommand(s.Snapshot(), wanted); changed {
 		t.Fatal("the same snapshot made a command")
-	}
-	cmd, changed = sim.NewUpdateConfigCommand(s.Snapshot(), config.Defaults())
-	if !changed || !reflect.DeepEqual(cmd.Unset, []string{sim.MaxDepth.Name()}) {
-		t.Fatalf("the defaults: %+v, changed %v", cmd, changed)
 	}
 }
 
 func TestTheCommandAndTheActionAreWrittenAndReadBackAndTheActionChangesTheState(t *testing.T) {
 	codecs := sim.NewCodecs()
-	cmd := sim.UpdateConfigCommand{Set: setMaxDepth("7"), Unset: []string{"x.y"}}
+	cmd := sim.UpdateConfigCommand{Set: setMaxDepth("7")}
 	var w binary.Writer
 	if err := sim.EncodeCommand(&w, cmd); err != nil {
 		t.Fatal(err)
@@ -154,7 +144,7 @@ func TestTheCommandAndTheActionAreWrittenAndReadBackAndTheActionChangesTheState(
 	if err != nil || !reflect.DeepEqual(read, actions[0]) {
 		t.Fatalf("action read back as %+v (%v)", read, err)
 	}
-	s := sim.NewCoordinatorState()
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
 	actions[0].Apply(&sim.Context{}, s, &sim.ActionRegistry[*sim.CoordinatorState]{}, nil)
 	if sim.MaxDepth.Get(s.Snapshot()) != 7 {
 		t.Fatal("the action did not set the variable")

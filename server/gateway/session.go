@@ -139,6 +139,7 @@ func (s *session) hello(hello *transportv1.Hello) {
 			ProtocolVersion: ProtocolVersion,
 			TickPeriodMs:    uint32(s.server.config.TickPeriod.Milliseconds()),
 			Token:           login.Token,
+			Config:          s.server.config.PublicConfig,
 			Limits: &transportv1.Limits{
 				MaxFrameBytes:      s.server.config.MaxFrameBytes,
 				MaxCommandsPerTick: s.server.config.MaxCommandsPerTick,

@@ -16,7 +16,7 @@ export class Ui {
   constructor(private readonly root: HTMLElement) {
     this.chatInput.placeholder = 'Enter to chat · /z for the zone';
     this.chatInput.maxLength = 200;
-    this.hint.textContent = 'WASD or arrows: walk · click a character: normal attack';
+    this.hint.textContent = 'Right click: move, or attack a character · A, then click a character: attack · Esc: cancel';
     const chat = element('div', 'chat');
     chat.append(this.chatLog, this.chatInput);
     root.append(this.status, chat, this.hint);

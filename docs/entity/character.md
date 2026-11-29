@@ -15,10 +15,12 @@ The fields are private; the body is a value, and a method that changes it return
 | `BoundingBox()` | `Rect` | the square of side `2*Radius` around `Position` |
 | `Health()`, `MaxHealth()` | `int32` | health, and most health |
 | `OnDamage(amount)`, `OnHeal(amount)` | `DamageableEntity` | the same body with the health clamped to `[0, MaxHealth()]` |
+| `Facing()` | `state.Facing` | where the body looks: one of 16 directions, 0 east and clockwise on the screen (4 south, 8 west, 12 north); south when the body is made |
 | `MovedTo(pos)` | `Entity` | the same body at another position |
+| `FacedTo(facing)` | `CharacterEntity` | the same body looking another way |
 
-- Hash: common part, then health, most health.
-- Written as the number the zonelayer counted, the position, the radius, the health and the most health.
+- Hash: common part, then the facing, the health, most health.
+- Written as the number the zonelayer counted, the position, the radius, the health, the most health and the facing.
 
 ## Character (the data beside the body)
 
@@ -32,6 +34,7 @@ Its fields are private too:
 | `Name()` | name |
 | `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
 | `Speed()` | units moved in one tick |
+| `OrderNumber()` | the number of the last order the character was given (a move or an attack); an order that goes on over many ticks ends when the number is no longer its own |
 | `Radius()` | radius of the body, in units; not negative (`NewCharacter` returns an error otherwise) |
 | `Health()`, `MaxHealth()` | health and most health |
 | `CooldownUntil(key)`, `CooldownKeys()` | tick at which the character is free, per key (see [action index](../action/index.md#cooldowns)) |
@@ -48,6 +51,8 @@ Its fields are private too:
 | `CharacterIDsWithPlayer()` | the characters that a person plays | |
 | `CharacterEntityByCharacterID(characterID)` | the body of a character | |
 | `CharacterByID(characterID)` | the character, health taken from the body | |
-| `MoveEntity(tiles, id, dir, distance)` | moves any entity by `distance` units towards `dir`, as far as its body (its radius) can go without touching a tile that cannot be stood on (`TileMap.Reach`) | `EntityMoved` |
+| `MoveEntityTo(id, to)` | moves any entity to a position that the action found it can reach (`TileMap.Step`), and turns a character body the way it went (`state.FacingOf`) | `EntityMoved` (with the facing) |
+| `StartEntityAttack(attackerID, targetID, hit, cooldown)` | turns the attacker toward the target | `AttackStarted` (the attacker, the target, the facing, whether it hit, whether it began the cooldown) |
+| `GiveOrder(characterID)` | numbers a new order for the character (a move or an attack) and returns the number; 0 when it is not in the zonelayer | |
 | `DamageEntity(id, amount)` | `OnDamage` on a damageable entity | `EntityHealthChanged`, `EntityDied` at 0 |
 | `HealAllEntities(amount)` | `OnHeal` on every damageable entity above 0 health | `EntityHealthChanged` for each that changed |

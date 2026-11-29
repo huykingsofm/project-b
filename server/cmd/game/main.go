@@ -1,13 +1,13 @@
 // Command game runs the server of the game: the engines of the world, the delivery of what they
-// emit, the gateway that clients connect to, and the login. The world of a new cluster is the
-// sample world.
+// emit, the gateway that clients connect to, and the login. The world of a new cluster, and the
+// configuration, are the ones that the world file says.
 //
-//	go run ./server/cmd/game -dir /var/lib/game
+//	go run ./server/cmd/game -dir /var/lib/game -world world.json
 //
 // The event log and the checkpoints of every engine are written under -dir. When -dir holds a
 // cluster, the server makes it again from them and goes on, and takes the characters that a
 // person played out of the world, since no connection holds them any more; when it holds none, the
-// server makes a new cluster with the sample world. The server prints "listening <address>" when
+// server makes a new cluster from the world file. The server prints "listening <address>" when
 // it takes connections, and stops, closing every connection, on SIGINT or SIGTERM.
 package main
 

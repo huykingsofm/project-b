@@ -15,7 +15,7 @@ const (
 	ZoneCharacterEnterActionID
 	ZoneLayerChatSendActionID
 	ZoneLayerCharacterEnterActionID
-	ZoneLayerCharacterMoveActionID
+	ZoneLayerCharacterMoveToActionID
 	ZoneLayerCharacterNormalAttackTriggerActionID
 	ZoneLayerCharacterDamageActionID
 	ZoneLayerCharacterShieldGrantActionID

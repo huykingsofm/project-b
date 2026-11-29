@@ -1,6 +1,7 @@
 package cluster_test
 
 import (
+	"github.com/huykingsofm/project-b/platform/config/configtest"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/config"
@@ -105,21 +106,22 @@ func TestTheClusterSendsTheConfigurationEngineTheDocumentOfItsStoreOnceAndOnlyWh
 	if commands() != 1 {
 		t.Fatalf("the same document sent a command: %d, want 1", commands())
 	}
-	testkit.SetConfig(t, c, map[string]string{})
+	testkit.SetConfig(t, c, map[string]string{"checkpoint.every_ticks": "600"})
 	for range 2 {
 		if err := stepping.Step(c); err != nil {
 			t.Fatal(err)
 		}
 	}
-	_, set := configText(c.CoordinatorEngine().State().Snapshot(), "checkpoint.every_ticks")
-	if commands() != 2 || set {
-		t.Fatalf("an empty document: %d commands, the default not back", commands())
+	got, _ := configText(c.CoordinatorEngine().State().Snapshot(), "checkpoint.every_ticks")
+	if commands() != 2 || got != "600" {
+		t.Fatalf("a document that changes it back: %d commands, %q ticks", commands(), got)
 	}
 }
 
 func TestAStoreRefusesADocumentWithAWrongValueAndTheClusterSendsNothing(t *testing.T) {
 	c, _ := testkit.NewToyCluster(t, 1)
-	if err := c.ConfigStore().Apply(map[string]string{"action.max_depth": "99"}); err == nil {
+	tooDeep := configtest.Document(map[string]string{"action.max_depth": "99"})
+	if err := c.ConfigStore().Apply(tooDeep); err == nil {
 		t.Fatal("a value above its limit was taken")
 	}
 	if cur := c.ConfigStore().Current(); cur.Generation != 0 {

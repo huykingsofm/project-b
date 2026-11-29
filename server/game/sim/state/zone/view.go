@@ -18,6 +18,8 @@ type ExitView struct {
 type ZoneView struct {
 	WidthTiles  int32
 	HeightTiles int32
+	WidthCells  int32
+	HeightCells int32
 	Walls       []byte
 	Exits       []ExitView
 }

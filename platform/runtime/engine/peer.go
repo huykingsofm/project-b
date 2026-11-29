@@ -29,6 +29,10 @@ type takenMessage struct {
 // and what comes back is written to the event log of the engine, which the engine gives it with
 // each call that writes to it.
 type peer struct {
+	// the configuration that the engine reads until the copy of the coordinator engine is in the
+	// stable view: the one the cluster started with
+	startConfig config.ReadOnlySnapshot
+
 	// who the engine is, and what a checkpoint holds of its peer
 	me   sim.StateID
 	data peerData
@@ -115,7 +119,7 @@ func (c *peer) configSnapshot() config.ReadOnlySnapshot {
 			return cs.Snapshot()
 		}
 	}
-	return config.Defaults()
+	return c.startConfig
 }
 
 // handleReturnedMessages takes what came back undelivered since the last tick and runs what each

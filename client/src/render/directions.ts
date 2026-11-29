@@ -12,13 +12,6 @@ const VIEWS: readonly View[] = [
 
 const STEP = Math.PI / 8;
 
-// headingOf is the direction, of the sixteen, of a movement on the screen, or `fallback` for no
-// movement.
-export function headingOf(dx: number, dy: number, fallback: number): number {
-  if (Math.abs(dx) + Math.abs(dy) < 0.01) return fallback;
-  return (Math.round(Math.atan2(dy, dx) / STEP) + 16) % 16;
-}
-
 export interface Facing {
   view: View;
   mirror: boolean;

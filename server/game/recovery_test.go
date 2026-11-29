@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/journal/checkpoint"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/journal/replay"
@@ -22,7 +21,7 @@ func aWorldThatWroteItsFilesAndStopped(
 	t testing.TB, dir string, every map[string]string, idleTicks int,
 ) *testkit.Cluster {
 	t.Helper()
-	store := config.NewStore()
+	store := testkit.ConfigStore(t)
 	cache := replay.NewLineCacheWriter(dir, store)
 	file := eventlog.NewFileLog(dir, eventlog.FileLogOptions{
 		Seed: 7, SegmentBytes: 2048, SyncEvery: time.Hour, BacklogWarnAt: 8,

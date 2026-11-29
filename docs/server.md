@@ -3,7 +3,7 @@
 `server/cmd/game`. The program that runs the game: it makes the engines, connects the delivery of events and the gateway to them, and listens for clients. It is the only code that imports the adapters and wires the pieces (R1).
 
 ```
-go run ./server/cmd/game -dir /var/lib/game -addr :8080
+go run ./server/cmd/game -dir /var/lib/game -world world.json -addr :8080
 ```
 
 ## Flags
@@ -11,6 +11,7 @@ go run ./server/cmd/game -dir /var/lib/game -addr :8080
 | Flag | Default | Meaning |
 |---|---|---|
 | `-dir` | (required) | the directory of the event log and the checkpoints of the engines |
+| `-world` | (required) | the file that defines the world: the configuration, and the zones of a new cluster ([world file](world_file.md)) |
 | `-addr` | `:8080` | where it listens: the WebSocket is at `/ws`, and `GET /healthz` answers `ok` |
 | `-tick` | `50ms` | the length of a tick of every engine, which the clients are told in `Welcome` |
 | `-seed` | `1` | the seed of a new cluster; a cluster that is made again has to be started with the seed it was made with, or the replay refuses it |
@@ -19,10 +20,11 @@ It prints `listening <address>` on the standard output when it takes connections
 
 ## How it starts
 
-1. It makes what the cluster needs before it exists: the store of the published states, the directory of the characters, the game of the delivery, the hub (the emitter of every engine), and the remover of guest characters.
-2. A `-dir` that holds the log of an engine is a cluster that ran: it is cut to the recovery line and replayed (`replay.Recover`), then handed over (`Handover`). One that holds none is a new cluster: the coordinator engine makes the world, and `sample.Make` makes the sample world ([game/sample](../server/game/sample)): two zones, three zonelayers and an exit each way.
-3. The cluster is given to the senders of commands, and the directory is read from the copies that the engines published: who plays whom, and where each character is. Every character that a person played is asked to leave the world, since no connection holds any now.
-4. The hub, the gateway, the HTTP server and the cluster run.
+1. It reads the world file and checks it (every declared variable has a value and no other is named), and makes the config store from it.
+2. It makes what the cluster needs before it exists: the store of the published states, the directory of the characters, the game of the delivery, the hub (the emitter of every engine), and the remover of guest characters.
+3. A `-dir` that holds the log of an engine is a cluster that ran: it is cut to the recovery line and replayed (`replay.Recover`), then handed over (`Handover`). One that holds none is a new cluster: the coordinator engine makes the world, and `worldfile.File.Make` makes the world of the file ([world file](world_file.md)). The configuration of the file is loaded first, and it must give every variable: the store, the initial configuration of the cluster and the values that `Welcome` tells the clients all come from it (a `-dir` that holds a cluster is replayed with the same file).
+4. The cluster is given to the senders of commands, and the directory is read from the copies that the engines published: who plays whom, and where each character is. Every character that a person played is asked to leave the world, since no connection holds any now.
+5. The hub, the gateway, the HTTP server and the cluster run.
 
 ## How it stops
 

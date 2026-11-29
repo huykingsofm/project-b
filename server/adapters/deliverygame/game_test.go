@@ -171,11 +171,16 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 	t *testing.T,
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
+	// a character that walks the 512 units to the exit within the steps below
+	testkit.SetConfig(t, w.cluster, map[string]string{"world.join.speed": "15"})
+	testkit.Steps(t, w.cluster, 3)
 	join(t, w, 31, "An")
 	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(
-		command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 8},
+		command.ZoneLayerCharacterMoveToCommand{
+			CharacterID: 1, Points: []state.Vec{testkit.EastExitPoint},
+		},
 	)
-	testkit.Steps(t, w.cluster, 12)
+	testkit.Steps(t, w.cluster, 40)
 	w.hub.WaitUntilCaughtUp()
 	c := w.hub.Open()
 	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)}

@@ -51,7 +51,9 @@ type running struct {
 // start runs the server on the directory, and returns it when it says that it takes connections.
 func start(t *testing.T, dir string, extra ...string) running {
 	t.Helper()
-	args := append([]string{"-dir", dir, "-addr", "127.0.0.1:0"}, extra...)
+	args := append(
+		[]string{"-dir", dir, "-addr", "127.0.0.1:0", "-world", "../../../world.json"}, extra...,
+	)
 	process := exec.Command(binary, args...)
 	stderr := &bytes.Buffer{}
 	process.Stderr = stderr
@@ -127,7 +129,7 @@ func TestAPlayerEntersWalksAndIsToldWhenTheServerStops(t *testing.T) {
 			characterID, view.GetViewerCharacterId())
 	}
 
-	c.Send(gametest.Move(2, gamev1.Dir_DIR_EAST, 3))
+	c.Send(gametest.MoveTo(2, &gamev1.Vec{X: 400, Y: 160}))
 	moved := gametest.ReceiveMessage(t, c, "EntityMoved", func(m *gamev1.ServerMessage) bool {
 		return m.GetEntityMoved().GetEntityId() == view.GetViewerEntityId()
 	}).GetEntityMoved()

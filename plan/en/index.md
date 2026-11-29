@@ -18,6 +18,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [decisions.md](decisions.md) | The owner's decisions: decided and open |
 | [protocol.md](protocol.md) | The protocol between the client and the server: layers, messages, choices |
 | [client.md](client.md) | The web client: the layers, the data flow, the art, the tools; the demo first |
+| [move-and-attack.md](move-and-attack.md) | The unit of the world, the move to a point, the normal attack and the facing; pending approval |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item
