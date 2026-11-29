@@ -1,0 +1,24 @@
+{
+  "name": "project-b-client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "pixi.js": "8.23.0"
+  },
+  "devDependencies": {
+    "@bufbuild/protoc-gen-es": "2.13.0",
+    "@types/node": "26.6.11",
+    "@types/ws": "8.18.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "4.1.12",
+    "ws": "8.23.1"
+  }
+}

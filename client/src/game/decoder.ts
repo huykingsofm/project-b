@@ -1,0 +1,173 @@
+import { fromBinary } from '@bufbuild/protobuf';
+import {
+  ChatScope,
+  EngineViewSchema,
+  EntityKind,
+  ServerMessageSchema,
+  type Entity as EntityMessage,
+  type ServerMessage,
+} from '../proto/game/v1/game_pb.js';
+import type { Event } from '../proto/transport/v1/transport_pb.js';
+import type { SyncFailure, SyncSink } from '../sync/engineSync.js';
+import { engineType, StateType } from '../world/engineId.js';
+import { ZoneLayerModel, ZoneModel, type Entity, type WorldModel } from '../world/model.js';
+
+// What the decoder tells whoever runs the client, besides changing the model.
+export interface DecoderEvents {
+  // failed says that an engine can no longer be followed: the client enters the world again
+  failed(engine: bigint, failure: SyncFailure): void;
+}
+
+// Decoder is the sink of Sync for this game: it reads the bytes of a state and of an event as the
+// messages of game.v1, and changes the model by them.
+export class Decoder implements SyncSink {
+  constructor(
+    private readonly world: WorldModel,
+    private readonly now: () => number,
+    private readonly events_: DecoderEvents,
+  ) {}
+
+  state(engine: bigint, _generation: bigint, _tick: bigint, bytes: Uint8Array): void {
+    const view = fromBinary(EngineViewSchema, bytes);
+    switch (view.body.case) {
+      case 'zonelayer': {
+        const layer = new ZoneLayerModel();
+        layer.zoneId = view.body.value.zoneId;
+        layer.viewerCharacterId = view.body.value.viewerCharacterId;
+        layer.viewerEntityId = view.body.value.viewerEntityId;
+        for (const message of view.body.value.entities) {
+          const entity = entityOf(message);
+          if (entity !== undefined) layer.entities.set(entity.id, entity);
+        }
+        this.world.zoneLayers.set(engine, layer);
+        return;
+      }
+      case 'zone': {
+        const zone = new ZoneModel();
+        zone.widthTiles = view.body.value.widthTiles;
+        zone.heightTiles = view.body.value.heightTiles;
+        zone.walls = view.body.value.walls;
+        zone.exits = view.body.value.exits.map((exit) => ({
+          entityId: exit.entityId,
+          minX: exit.area?.min?.x ?? 0,
+          minY: exit.area?.min?.y ?? 0,
+          maxX: exit.area?.max?.x ?? 0,
+          maxY: exit.area?.max?.y ?? 0,
+          toZoneId: exit.toZoneId,
+        }));
+        this.world.zones.set(engine, zone);
+        return;
+      }
+      default:
+        return; // the items of the character are not shown yet
+    }
+  }
+
+  events(engine: bigint, _tick: bigint, events: readonly Event[]): void {
+    const type = engineType(engine);
+    for (const event of events) {
+      const message = fromBinary(ServerMessageSchema, event.message);
+      if (type === StateType.ZoneLayer) this.zoneLayerEvent(engine, message);
+      else if (type === StateType.Zone) this.zoneEvent(message);
+      else if (type === StateType.World) this.worldEvent(message);
+    }
+  }
+
+  forget(engine: bigint): void {
+    this.world.zoneLayers.delete(engine);
+    this.world.zones.delete(engine);
+  }
+
+  failed(engine: bigint, failure: SyncFailure): void {
+    this.events_.failed(engine, failure);
+  }
+
+  private zoneLayerEvent(engine: bigint, message: ServerMessage): void {
+    const layer = this.world.zoneLayers.get(engine);
+    if (layer === undefined) return;
+    switch (message.body.case) {
+      case 'entityAppeared': {
+        const entity = message.body.value.entity === undefined ? undefined : entityOf(message.body.value.entity);
+        if (entity !== undefined) layer.entities.set(entity.id, entity);
+        return;
+      }
+      case 'entityDisappeared':
+        layer.entities.delete(message.body.value.entityId);
+        return;
+      case 'entityMoved': {
+        const entity = layer.entities.get(message.body.value.entityId);
+        const from = message.body.value.from;
+        const to = message.body.value.to;
+        if (entity === undefined || from === undefined || to === undefined) return;
+        entity.motion = { fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, startedAt: this.now() };
+        entity.x = to.x;
+        entity.y = to.y;
+        return;
+      }
+      case 'healthChanged': {
+        const entity = layer.entities.get(message.body.value.entityId);
+        if (entity?.character === undefined) return;
+        entity.character.health = message.body.value.health;
+        entity.hit = { at: this.now(), change: message.body.value.change };
+        return;
+      }
+      case 'entityDied': {
+        const entity = layer.entities.get(message.body.value.entityId);
+        if (entity !== undefined) entity.dead = true;
+        return;
+      }
+      case 'chatMessage':
+        this.world.chat.push({
+          scope: scopeOf(message.body.value.scope),
+          fromName: this.world.nameOf(message.body.value.fromCharacterId),
+          text: message.body.value.text,
+          receivedAt: this.now(),
+        });
+        return;
+      default:
+        return;
+    }
+  }
+
+  private zoneEvent(message: ServerMessage): void {
+    if (message.body.case === 'chatMessage') {
+      this.world.chat.push({
+        scope: 'zone',
+        fromName: this.world.nameOf(message.body.value.fromCharacterId),
+        text: message.body.value.text,
+        receivedAt: this.now(),
+      });
+    }
+  }
+
+  private worldEvent(message: ServerMessage): void {
+    // the items and the private messages are not shown yet; PlayerJoined is the answer to EnterWorld,
+    // and the character of the player is read from the state of its zonelayer
+    void message;
+  }
+}
+
+function scopeOf(scope: ChatScope): 'zonelayer' | 'zone' {
+  return scope === ChatScope.ZONE ? 'zone' : 'zonelayer';
+}
+
+// entityOf is the entity of a message, or none for one of a kind that the client does not know.
+function entityOf(message: EntityMessage): Entity | undefined {
+  const entity: Entity = {
+    id: message.entityId,
+    x: message.pos?.x ?? 0,
+    y: message.pos?.y ?? 0,
+    radius: message.radius,
+    dead: false,
+  };
+  if (message.kind === EntityKind.CHARACTER && message.detail.case === 'character') {
+    const detail = message.detail.value;
+    entity.character = { id: detail.characterId, name: detail.name, health: detail.health, maxHealth: detail.maxHealth };
+    return entity;
+  }
+  if (message.kind === EntityKind.ITEM && message.detail.case === 'item') {
+    entity.item = { itemId: message.detail.value.itemId, count: message.detail.value.count };
+    return entity;
+  }
+  return undefined;
+}

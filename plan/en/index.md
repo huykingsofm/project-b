@@ -17,6 +17,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [phases.md](phases.md) | Phases 0 to 10: tasks and acceptance |
 | [decisions.md](decisions.md) | The owner's decisions: decided and open |
 | [protocol.md](protocol.md) | The protocol between the client and the server: layers, messages, choices |
+| [client.md](client.md) | The web client: the layers, the data flow, the art, the tools; the demo first |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item

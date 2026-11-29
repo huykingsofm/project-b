@@ -1,0 +1,15 @@
+import { defineConfig } from 'vitest/config';
+
+// The client is served by Vite, and `/ws` goes to the server of the game, so the browser is on one
+// origin. The address of the server is GAME_SERVER, and the default is where `cmd/game` listens.
+const server = process.env.GAME_SERVER ?? 'http://127.0.0.1:8080';
+
+export default defineConfig({
+  server: {
+    proxy: { '/ws': { target: server, ws: true, changeOrigin: true } },
+  },
+  test: {
+    include: ['test/**/*.test.ts'],
+    testTimeout: 30_000,
+  },
+});

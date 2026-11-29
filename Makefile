@@ -1,4 +1,4 @@
-.PHONY: ci fmt fix vet lint proto proto-check test hooks
+.PHONY: ci fmt fix vet lint proto proto-check test hooks client-proto client-check client-ci
 
 # Everything the checks run, locally: format, go fix, vet, lint, the protocol files, and the tests with the race detector. A new
 # check is a new target added to this list. The pre-commit hook runs this (see hooks).
@@ -37,3 +37,30 @@ test:
 # Makes git run .githooks/ (the pre-commit hook runs make ci). Once for each clone.
 hooks:
 	git config core.hooksPath .githooks
+
+# Makes the TypeScript of the protocol in client/src/proto from the .proto files, with the plugin
+# that client/ installs (npm ci there first). Run it when a .proto file changes, and commit the
+# result.
+client-proto:
+	buf generate --template buf.gen.client.yaml
+
+# Fails when the TypeScript of the protocol in client/src/proto is not what buf generate makes.
+client-check:
+	@dir=$$(mktemp -d) && trap 'rm -rf "$$dir"' EXIT \
+		&& buf generate --template buf.gen.client.yaml --output "$$dir" \
+		&& diff -r "$$dir/client/src/proto" client/src/proto \
+		|| { echo "the TypeScript of client/src/proto is out of date: run make client-proto"; exit 1; }
+
+# What the client needs, apart from make ci (the Go code needs no Node): its packages, the check of
+# its protocol code, its type check, its tests (one of them runs the real server, so Go builds it)
+# and its build.
+client-ci:
+	cd client && npm ci
+	$(MAKE) client-check
+	cd client && npm run typecheck && npm test && npm run build
+
+run-server:
+	go run ./server/cmd/game -dir ./.tmp/demo-data -addr 127.0.0.1:8080
+
+run-client:
+	cd client && npm ci && npx vite --host 127.0.0.1 --port 5173

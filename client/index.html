@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>project-b</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2b20; font-family: system-ui, sans-serif; color: #f4f1e6; }
+      canvas { display: block; }
+      .status { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: #0008; font-size: 14px; }
+      .status:empty { display: none; }
+      .hint { position: fixed; top: 12px; left: 12px; font-size: 12px; opacity: .75; text-shadow: 0 1px 2px #000; }
+      .chat { position: fixed; left: 12px; bottom: 12px; width: min(420px, 90vw); }
+      .chat-log { font-size: 13px; line-height: 1.4; text-shadow: 0 1px 2px #000; margin-bottom: 6px; }
+      .chat-log .zone { color: #ffd887; }
+      .chat-input { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; border: 1px solid #fff4; background: #0007; color: inherit; }
+      .login { position: fixed; inset: 0; margin: auto; width: 280px; height: fit-content; padding: 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 10px; background: #14201bee; border: 1px solid #fff3; }
+      .login h1 { margin: 0; font-size: 20px; font-weight: 600; }
+      .login input, .login button { padding: 9px 10px; border-radius: 6px; border: 1px solid #fff4; background: #0009; color: inherit; font-size: 15px; }
+      .login button { background: #3c6e47; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="/src/app/main.ts"></script>
+  </body>
+</html>
