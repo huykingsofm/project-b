@@ -84,7 +84,7 @@ func (a ZoneLayerCharacterExitToAction) Apply(
 		if held >= int(zoneLayerSlot.Capacity()) {
 			continue
 		}
-		character, _ := s.RemoveCharacterEntity(a.CharacterID)
+		character, _ := s.RemoveCharacterEntityToMove(a.CharacterID)
 		// If the message cannot be delivered the character is put back where it was, by the same
 		// action that puts it anywhere.
 		selfID, back := c.Self, body.Position()

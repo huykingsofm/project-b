@@ -40,7 +40,7 @@ func StartHub(
 ) (*delivery.Hub[string], func()) {
 	t.Helper()
 	config := delivery.HubConfig[string]{
-		Tags: game, Claims: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: 2 * time.Millisecond,
 	}
 	if adjust != nil {
@@ -113,7 +113,7 @@ func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
 }
 
 // Released is the claims that connections let go of, in the order they were told.
-func (g *Game) Released() [][]delivery.ClaimKey {
+func (g *Game) ReleasedClaims() [][]delivery.ClaimKey {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return slices.Clone(g.released)

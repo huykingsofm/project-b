@@ -30,14 +30,14 @@ func NewCharacterDirectory() *CharacterDirectory {
 func (d *CharacterDirectory) LoadFromCopies(
 	source stable.LatestCopySource, zoneLayerIDs []sim.StateID,
 ) map[sim.StateID][]state.CharacterID {
-	played := map[sim.StateID][]state.CharacterID{}
+	playedCharacterIDsByZoneLayer := map[sim.StateID][]state.CharacterID{}
 	for _, id := range zoneLayerIDs {
 		layer, ok := source.LatestCopy(id).(*zonelayer.State)
 		if !ok {
 			continue
 		}
-		if ids := layer.PlayedCharacterIDs(); len(ids) > 0 {
-			played[id] = ids
+		if ids := layer.CharacterIDsWithPlayer(); len(ids) > 0 {
+			playedCharacterIDsByZoneLayer[id] = ids
 		}
 		for _, characterID := range layer.CharacterIDs() {
 			d.tagsOfCharacter[characterID] = state.NewTags(
@@ -46,7 +46,7 @@ func (d *CharacterDirectory) LoadFromCopies(
 			)
 		}
 	}
-	return played
+	return playedCharacterIDsByZoneLayer
 }
 
 // ApplyEvent takes an event of the engine into the directory and returns the characters whose tags

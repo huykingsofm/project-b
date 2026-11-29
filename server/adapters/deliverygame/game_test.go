@@ -35,13 +35,13 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	commands := deliverygamecluster.NewZoneLayerCommands()
+	commands := deliverygamecluster.NewZoneLayerCommandSender()
 	remover := deliverygame.NewGuestCharacterRemover(directory, commands)
 	game := deliverygame.NewGame(
 		testkit.World, directory, deliverygametest.TextEncoder{}, remover,
 	)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
-		Tags: game, Claims: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
 	})
 	if err != nil {
@@ -245,7 +245,7 @@ func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
 	game := deliverygame.NewGame(
 		testkit.World, directory, deliverygametest.TextEncoder{},
 		deliverygame.NewGuestCharacterRemover(
-			directory, deliverygamecluster.NewZoneLayerCommands(),
+			directory, deliverygamecluster.NewZoneLayerCommandSender(),
 		),
 	)
 	public := game.Resolve(0, zonelayerevent.ChatMessageSent{})

@@ -43,9 +43,9 @@ Its fields are private too:
 | Method | Effect | Events |
 |---|---|---|
 | `AddCharacterEntity(character, at)` | gives the character a new body at `at`; returns its ID | `CharacterEntered` (the entity, the character, the zone of the zonelayer, the name, the place, the health) |
-| `RemoveCharacterEntity(characterID)` | takes the character and its body out, on its way to another zonelayer, whole | `CharacterLeft` (the entity and the character, where the body was, and that it did not leave the world) |
+| `RemoveCharacterEntityToMove(characterID)` | takes the character and its body out, on its way to another zonelayer, whole | `CharacterLeft` (the entity and the character, where the body was, and that it did not leave the world) |
 | `RemoveCharacterEntityFromWorld(characterID)` | takes the character and its body out for good, whole | `CharacterLeft`, with `LeftTheWorld` |
-| `PlayedCharacterIDs()` | the characters that a person plays | |
+| `CharacterIDsWithPlayer()` | the characters that a person plays | |
 | `CharacterEntityByCharacterID(characterID)` | the body of a character | |
 | `CharacterByID(characterID)` | the character, health taken from the body | |
 | `MoveEntity(tiles, id, dir, distance)` | moves any entity by `distance` units towards `dir`, as far as its body (its radius) can go without touching a tile that cannot be stood on (`TileMap.Reach`) | `EntityMoved` |

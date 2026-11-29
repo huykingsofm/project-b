@@ -120,7 +120,7 @@ func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey
 	for _, id := range g.directory.ApplyEvent(from, event) {
 		changed = append(changed, CharacterClaimKey(id))
 	}
-	g.remover.ApplyEvent(from, event)
+	g.remover.ApplyEventToPendingRemovals(from, event)
 	return changed
 }
 
@@ -136,7 +136,9 @@ func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 
 // ClaimsReleased asks for the removal of the characters that a person played through the connection
 // that let go of the claims.
-func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) { g.remover.ClaimsReleased(claims) }
+func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
+	g.remover.RemoveCharactersOfReleasedClaims(claims)
+}
 
 // ChannelsOf says what a connection that holds the claims subscribes to: in the world, in the zone
 // and in the zonelayer that its character is in, the channel for everyone, the one of the character

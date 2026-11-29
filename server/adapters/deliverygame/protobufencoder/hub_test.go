@@ -23,11 +23,11 @@ import (
 func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *testing.T) {
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	commands := deliverygamecluster.NewZoneLayerCommands()
+	commands := deliverygamecluster.NewZoneLayerCommandSender()
 	remover := deliverygame.NewGuestCharacterRemover(directory, commands)
 	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, remover)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
-		Tags: game, Claims: game, Subscriptions: game, Routes: game, EventEncoder: game,
+		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
 	})
 	if err != nil {

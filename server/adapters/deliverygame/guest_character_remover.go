@@ -20,34 +20,35 @@ type CharacterRemovalSender interface {
 // GuestCharacterRemover takes the characters that a person plays out of the world when the
 // connection that held them is gone, and when the server starts: until the characters of a person
 // can be hidden, a character that no connection holds must not stand in a zonelayer. The hub calls
-// it on its goroutine, and the one that starts the server calls RemovePlayed.
+// it on its goroutine, and the one that starts the server calls RemovePlayedCharacters.
 //
 // A character may be on its way from one zonelayer to another when its connection is released, and
-// no zonelayer holds it then. So a character that is asked for stays in pending until it is seen
-// to leave the world, and a zonelayer that it enters meanwhile is asked again.
+// no zonelayer holds it then. So a character that is asked for stays in pendingRemovals until it
+// is seen to leave the world, and a zonelayer that it enters meanwhile is asked again.
 type GuestCharacterRemover struct {
-	directory *CharacterDirectory
-	sender    CharacterRemovalSender
+	directory     *CharacterDirectory
+	removalSender CharacterRemovalSender
 
-	mu      sync.Mutex
-	pending map[state.CharacterID]struct{}
+	mu              sync.Mutex
+	pendingRemovals map[state.CharacterID]struct{}
 }
 
 // NewGuestCharacterRemover makes a remover that finds a character in the directory and gives the
-// commands to the sender.
+// commands to the removal sender.
 func NewGuestCharacterRemover(
-	directory *CharacterDirectory, sender CharacterRemovalSender,
+	directory *CharacterDirectory, removalSender CharacterRemovalSender,
 ) *GuestCharacterRemover {
 	return &GuestCharacterRemover{
-		directory: directory, sender: sender, pending: map[state.CharacterID]struct{}{},
+		directory: directory, removalSender: removalSender,
+		pendingRemovals: map[state.CharacterID]struct{}{},
 	}
 }
 
-// ClaimsReleased asks for the removal of the characters that a person played through the
-// connection: the character claims of a connection that also held a player claim. A character
-// that is in a zonelayer is asked of that zonelayer at once.
-func (r *GuestCharacterRemover) ClaimsReleased(claims []delivery.ClaimKey) {
-	if !holdsAPlayer(claims) {
+// RemoveCharactersOfReleasedClaims asks for the removal of the characters that a person played
+// through the connection: the character claims of a connection that also held a player claim. A
+// character that is in a zonelayer is asked of that zonelayer at once.
+func (r *GuestCharacterRemover) RemoveCharactersOfReleasedClaims(claims []delivery.ClaimKey) {
+	if !holdsPlayerClaim(claims) {
 		return
 	}
 	r.mu.Lock()
@@ -57,52 +58,54 @@ func (r *GuestCharacterRemover) ClaimsReleased(claims []delivery.ClaimKey) {
 			continue
 		}
 		id := state.CharacterID(claim.ID)
-		r.pending[id] = struct{}{}
+		r.pendingRemovals[id] = struct{}{}
 		if zoneLayer, ok := r.directory.TagsOfCharacter(id).IDOfKind(state.ZoneLayerTagKind); ok {
 			r.send(sim.StateID(zoneLayer), []state.CharacterID{id})
 		}
 	}
 }
 
-// ApplyEvent asks again for a character that was asked for and has entered a zonelayer since, and
-// forgets one that has left the world.
-func (r *GuestCharacterRemover) ApplyEvent(from sim.StateID, event sim.Event) {
+// ApplyEventToPendingRemovals sends the removal of a character whose removal is pending as soon as
+// it enters a zonelayer (until then no zonelayer holds it), and forgets one that left the world.
+func (r *GuestCharacterRemover) ApplyEventToPendingRemovals(from sim.StateID, event sim.Event) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	switch e := event.(type) {
 	case zonelayerevent.CharacterEntered:
-		if _, asked := r.pending[e.CharacterID]; asked {
+		if _, isPendingRemoval := r.pendingRemovals[e.CharacterID]; isPendingRemoval {
 			r.send(from, []state.CharacterID{e.CharacterID})
 		}
 	case zonelayerevent.CharacterLeft:
 		if e.LeftTheWorld {
-			delete(r.pending, e.CharacterID)
+			delete(r.pendingRemovals, e.CharacterID)
 		}
 	}
 }
 
-// RemovePlayed asks every zonelayer for the removal of the characters that a person plays in it,
-// which is what the server does when it starts: no connection holds any of them then. It is given
-// what CharacterDirectory.LoadFromCopies returns, and gives one command to each zonelayer.
-func (r *GuestCharacterRemover) RemovePlayed(played map[sim.StateID][]state.CharacterID) {
+// RemovePlayedCharacters asks every zonelayer for the removal of the characters that a person plays
+// in it, which is what the server does when it starts: no connection holds any of them then. It is
+// given what CharacterDirectory.LoadFromCopies returns, and gives one command to each zonelayer.
+func (r *GuestCharacterRemover) RemovePlayedCharacters(
+	playedCharacterIDsByZoneLayer map[sim.StateID][]state.CharacterID,
+) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for zoneLayer, ids := range played {
+	for zoneLayer, ids := range playedCharacterIDsByZoneLayer {
 		for _, id := range ids {
-			r.pending[id] = struct{}{}
+			r.pendingRemovals[id] = struct{}{}
 		}
 		r.send(zoneLayer, ids)
 	}
 }
 
 func (r *GuestCharacterRemover) send(zoneLayer sim.StateID, ids []state.CharacterID) {
-	if !r.sender.SendRemoval(zoneLayer, ids) {
+	if !r.removalSender.SendRemoval(zoneLayer, ids) {
 		logging.Warn("deliverygame: a zonelayer did not take the removal of characters",
 			"zonelayer", zoneLayer, "characters", ids)
 	}
 }
 
-func holdsAPlayer(claims []delivery.ClaimKey) bool {
+func holdsPlayerClaim(claims []delivery.ClaimKey) bool {
 	for _, claim := range claims {
 		if claim.Kind == playerClaimKind {
 			return true

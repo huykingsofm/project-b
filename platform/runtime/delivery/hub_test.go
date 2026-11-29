@@ -418,7 +418,7 @@ func TestTheGameIsToldTheClaimsOfAConnectionThatIsClosedAndOfOneWhoseQueueIsFull
 	hub.Close(closed)
 	hub.Close(closed) // a second close frees nothing, and tells nothing
 	hub.WaitUntilCaughtUp()
-	if got := game.Released(); len(got) != 1 || len(got[0]) != 1 || got[0][0] != claimA {
+	if got := game.ReleasedClaims(); len(got) != 1 || len(got[0]) != 1 || got[0][0] != claimA {
 		t.Fatalf("the game was told %v, want the claim A alone", got)
 	}
 
@@ -428,7 +428,7 @@ func TestTheGameIsToldTheClaimsOfAConnectionThatIsClosedAndOfOneWhoseQueueIsFull
 	hub.WaitUntilCaughtUp()
 	<-slow.Done()
 	hub.WaitUntilCaughtUp()
-	if got := game.Released(); len(got) != 2 || got[1][0] != claimB {
+	if got := game.ReleasedClaims(); len(got) != 2 || got[1][0] != claimB {
 		t.Fatalf("the game was told %v, want the claim B after the claim A", got)
 	}
 }
@@ -443,7 +443,7 @@ func TestTheGameIsNotToldWhenTheHubStopsNorOfAConnectionThatHeldNoClaim(t *testi
 
 	stop()
 
-	if got := game.Released(); len(got) != 0 {
+	if got := game.ReleasedClaims(); len(got) != 0 {
 		t.Fatalf("the game was told %v, want nothing", got)
 	}
 }

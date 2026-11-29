@@ -108,7 +108,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   2. Nothing if the zone is not published, the exit entity does not exist, or the character is not inside its `Area`.
   3. Nothing if the target zone is not published.
   4. Picks the first zonelayer of the target zone, in its order, with fewer characters than its capacity (unpublished counts as empty); nothing if none.
-  5. `RemoveCharacterEntity`.
+  5. `RemoveCharacterEntityToMove`.
   6. Sends [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction) to the picked zonelayer, asking for the exit's `Arrival`.
 - Note: two characters at the same tick may both find room for one; a zonelayer may hold one more than its capacity for a moment.
 - Example: east exit of zone 1; zone 2 has one zonelayer of capacity 1, empty: the character leaves and appears at the arrival. If it already holds one, nothing happens. If the zonelayer was removed after it published, the message comes back and the character stays where it was.

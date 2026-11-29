@@ -177,9 +177,9 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	return e.ID()
 }
 
-// RemoveCharacterEntity takes a character and its body out of the zonelayer, on its way to another
-// one, and returns the character, whole.
-func (s *State) RemoveCharacterEntity(characterID state.CharacterID) (Character, bool) {
+// RemoveCharacterEntityToMove takes a character and its body out of the zonelayer, on its way to
+// another one, and returns the character, whole.
+func (s *State) RemoveCharacterEntityToMove(characterID state.CharacterID) (Character, bool) {
 	return s.removeCharacterEntity(characterID, false)
 }
 
@@ -326,9 +326,9 @@ func (s *State) View(tags state.Tags) ZoneLayerView {
 // table.
 func (s *State) CharacterIDs() []state.CharacterID { return s.characters.Keys() }
 
-// PlayedCharacterIDs returns the IDs of the characters that a person plays, in the order of
+// CharacterIDsWithPlayer returns the IDs of the characters that a person plays, in the order of
 // CharacterIDs.
-func (s *State) PlayedCharacterIDs() []state.CharacterID {
+func (s *State) CharacterIDsWithPlayer() []state.CharacterID {
 	var played []state.CharacterID
 	for _, id := range s.characters.Keys() {
 		if c, _ := s.characters.Get(id); c.playerID != 0 {

@@ -20,8 +20,8 @@ import (
 type HubConfig[V any] struct {
 	// Tags keeps what is true of the things that connections hold
 	Tags TagTracker
-	// Claims is told when a connection lets go of its claims
-	Claims ClaimObserver
+	// ClaimObserver is told when a connection lets go of its claims
+	ClaimObserver ClaimObserver
 	// Subscriptions says what a connection subscribes to
 	Subscriptions SubscriptionMaker
 	// Routes says which channels an event goes to
@@ -72,7 +72,7 @@ type Hub[V any] struct {
 
 // NewHub makes a hub. It returns an error when a port of the game is missing.
 func NewHub[V any](config HubConfig[V]) (*Hub[V], error) {
-	if config.Tags == nil || config.Claims == nil || config.Subscriptions == nil ||
+	if config.Tags == nil || config.ClaimObserver == nil || config.Subscriptions == nil ||
 		config.Routes == nil || config.EventEncoder == nil || config.Views == nil ||
 		config.LatestCopySource == nil {
 		return nil, errors.New("delivery: a hub needs every port of the game and the copies")
@@ -151,8 +151,8 @@ func (h *Hub[V]) Open() *Connection {
 // subscribing for it.
 func (h *Hub[V]) Close(c *Connection) {
 	c.close(ErrConnectionClosed)
-	released := h.claims.Release(c.id)
-	h.inbox.Send(func() { h.closeConnection(c, ErrConnectionClosed, released) })
+	releasedBefore := h.claims.Release(c.id)
+	h.inbox.Send(func() { h.closeConnection(c, ErrConnectionClosed, releasedBefore) })
 }
 
 // Attach gives the claims to the connection, and from the next event of the stream on it subscribes
@@ -394,15 +394,15 @@ func (h *Hub[V]) give(c *Connection, f Frame) {
 // closeConnection ends the connection and frees what it held. The claims that it held before are
 // given, since a close that is asked for frees them at once, and the game is told of all of them,
 // except when the hub stops.
-func (h *Hub[V]) closeConnection(c *Connection, reason error, released []ClaimKey) {
+func (h *Hub[V]) closeConnection(c *Connection, reason error, releasedBefore []ClaimKey) {
 	c.close(reason)
 	delete(h.connections, c.id)
 	for _, engine := range slices.Sorted(maps.Keys(c.links)) {
 		h.forgetLink(c, engine)
 	}
-	released = append(released, h.claims.Release(c.id)...)
+	released := append(releasedBefore, h.claims.Release(c.id)...)
 	if reason != ErrHubStopped && len(released) > 0 {
-		h.config.Claims.ClaimsReleased(released)
+		h.config.ClaimObserver.ClaimsReleased(released)
 	}
 }
 
