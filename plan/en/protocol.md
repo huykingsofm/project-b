@@ -25,8 +25,8 @@ A game message goes inside a transport frame as `bytes` (the serialized `game.v1
 | 1 | the client opens a WebSocket (`wss` in production); the server waits for the first frame for a short time and closes the connection when none comes |
 | 2 | the client sends `Hello`: the protocol version, the name of the client build, and one of two credentials: a guest (a name) or a token |
 | 3 | the server answers `Welcome`: the version, the length of a tick, the limits of the connection, and a token to come back with; or closes with a code (below). **This is the only authentication:** a later frame carries no credential |
-| 4 | the client sends `EnterWorld`; the adapter makes the character and the gateway attaches what the connection holds; the server tells `Subscribed` for each engine that the connection subscribes to and from then on sends a frame for each tick of each of them; the client asks for a state of each engine and syncs ([the method](#entering-and-the-state-how-a-client-syncs)) |
-| 5 | `Ping` and `Pong` carry the time of the client back, for the round trip; a connection that sends nothing for two periods of the heartbeat is closed |
+| 4 | the gateway took what the player holds for the connection when it logged in (`Hub.Takeover`, so a newer connection of the same player closes the older one with 4006), so the client sends `EnterWorld` as a command like the others and the adapter makes the character; the server tells `Subscribed` for each engine that the connection subscribes to and from then on sends a frame for each tick of each of them; the client asks for a state of each engine and syncs ([the method](#entering-and-the-state-how-a-client-syncs)) |
+| 5 | `Ping` and `Pong` carry the time of the client back, for the round trip; a connection that sends nothing for two periods of the heartbeat is closed (4008) |
 
 Every frame is one WebSocket binary message, at most the size that `Welcome` says. Compression of the message is off: a batch is small, and the cost of the compression is paid on the goroutine of the gateway for every connection.
 
@@ -41,6 +41,7 @@ Every frame is one WebSocket binary message, at most the size that `Welcome` say
 | 4004 | too many commands |
 | 4005 | the server is stopping |
 | 4006 | what the connection held (the player or the character) was taken by a newer connection |
+| 4008 | the connection sent nothing for two periods of the heartbeat |
 
 ## What a client says
 
@@ -75,7 +76,7 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `CharacterItemAdded` | the character, the item, how many (private to the character) | `CharacterItemAdded` |
 | `ExitAdded` | the exit: entity ID, the area, the zone it leads to, where it arrives | `ExitAdded` |
 
-A `Refusal` frame (not an event of the game) is the gateway's own refusal of a command that is too large, too fast or not allowed, with the `seq` of the command; a refusal by the simulation is told when the actions are given a way to say it.
+A `Refusal` frame (not an event of the game) is the gateway's own refusal of a command that is too fast (a frame that is too large closes the connection with 4000), and the game's refusal of a command it does not take, with the `seq` of the command (the codes from 100 are the game's); a refusal by the simulation is told when the actions are given a way to say it.
 
 Every event that the game emits has a message or is left out on purpose: the encoder gives no bytes for an event that a client is never told, and the hub leaves it out of the block. An event that appears must carry all that a viewer is told of what it shows (`CharacterEntered` carries the health), because it is how a viewer comes to know it.
 

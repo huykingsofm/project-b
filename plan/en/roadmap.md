@@ -35,6 +35,7 @@ What has been built and what is to be built, in the order it is done. The platfo
 | No queue of the program is full: the log, the checkpoints to write, the batches of the event log and the messages between the engines have no limit (`channels.Unbounded`), a long one is a warning in the log, and `DeliveryFailureFull` is gone; the commands that the clients send are the one bounded queue ([logged problems](../../docs/logged_problems.md#queues-with-no-limit)) | `done` |
 | `View(tags)` of the zonelayer, the zone and the world, the read methods of the map they need, and the adapter of the game that the delivery is given (`server/adapters/deliverygame`) | `done` |
 | The delivery of events of the platform: a dispatcher, the channels and blocks built once, the claims, the channels that start at an exact cut, the generations, the requests for a state, and the warnings ([delivery](../../docs/delivery.md)); a `PlayerID` of a character, and the zone and the character in the events of a character that comes and goes | `done` |
+| The gateway: the WebSocket with `gws`, the login in `server/service/auth`, the limits and the clocks of the sync and of the heartbeat, the close codes ([gateway](../../docs/gateway.md)) | `done` |
 
 ## To build
 
