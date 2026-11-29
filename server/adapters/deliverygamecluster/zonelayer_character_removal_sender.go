@@ -11,25 +11,27 @@ import (
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 )
 
-var _ deliverygame.CharacterRemovalSender = (*ZoneLayerCommandSender)(nil)
+var _ deliverygame.CharacterRemovalSender = (*ZoneLayerCharacterRemovalSender)(nil)
 
-// ZoneLayerCommandSender sends commands to the engines of the zonelayers of a cluster. The cluster
-// is made with the hub that the sender is for, so the sender is made first and is given the
-// cluster when it exists (SetCluster), before anything runs.
-type ZoneLayerCommandSender struct {
+// ZoneLayerCharacterRemovalSender asks the zonelayers of a cluster to take characters out of the
+// world. The cluster is made with the hub that the sender is for, so the sender is made first and
+// is given the cluster when it exists (SetCluster), before anything runs.
+type ZoneLayerCharacterRemovalSender struct {
 	cluster *cluster.Cluster
 }
 
-// NewZoneLayerCommandSender makes a sender that has no cluster yet.
-func NewZoneLayerCommandSender() *ZoneLayerCommandSender { return &ZoneLayerCommandSender{} }
+// NewZoneLayerCharacterRemovalSender makes a sender that has no cluster yet.
+func NewZoneLayerCharacterRemovalSender() *ZoneLayerCharacterRemovalSender {
+	return &ZoneLayerCharacterRemovalSender{}
+}
 
 // SetCluster gives the sender the cluster whose zonelayers it sends to. It is called once, before
 // the cluster runs.
-func (z *ZoneLayerCommandSender) SetCluster(c *cluster.Cluster) { z.cluster = c }
+func (z *ZoneLayerCharacterRemovalSender) SetCluster(c *cluster.Cluster) { z.cluster = c }
 
 // SendRemoval gives the zonelayer the command to take the characters out of the world. It says
 // false when there is no such zonelayer in the cluster, or its queue of commands is full.
-func (z *ZoneLayerCommandSender) SendRemoval(
+func (z *ZoneLayerCharacterRemovalSender) SendRemoval(
 	zoneLayer sim.StateID, characterIDs []state.CharacterID,
 ) bool {
 	if z.cluster == nil {
