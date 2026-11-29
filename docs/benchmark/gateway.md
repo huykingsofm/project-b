@@ -6,6 +6,7 @@ Conventions and how to run: [index](index.md). The choice they make: [proposed d
 
 | Name | Package | Measures |
 |---|---|---|
+| `BenchmarkTickToConnections/<n> connections` | `server/gateway` | one tick of one engine with one event of 2,300 bytes, from the emit to the hub until every client has read the frame: the hub, the goroutine and the write of each session, the socket, and the read and decode of the client, all in one process |
 | `wsbench run -lib <name> -conns <n>` | a throw-away tool, not kept | one library as the server of the gateway, in a process of its own on 4 CPUs, with the clients in another on 8: every connection is given a frame of 2,300 bytes at every tick (50 ms), made new for the connection, and sends a command of 25 bytes each second; 3 s of warm up, then 20 s measured |
 
 - The tool was removed when `gws` was chosen: this file is its method and its numbers, and the gateway gets a benchmark of its own with the real session. A tool that runs one library compares nothing.
@@ -15,6 +16,17 @@ Conventions and how to run: [index](index.md). The choice they make: [proposed d
 - The slow clients are connections that finish the handshake and never read, with the buffers of the sockets set to 32 KB, so that a queue fills in seconds; the server must close each of them (4003) and the others must not notice.
 
 ## Results
+
+The gateway with the session of `gws` (the clients are in the same process, not on other CPUs):
+
+| Case | ns/op | B/op | allocs/op |
+|---|---|---|---|
+| TickToConnections, 150 connections | 792,000 | 896,800 | 3,021 |
+| TickToConnections, 2,000 connections | 9,074,000 | 11,995,000 | 40,077 |
+
+- A tick for 2,000 connections is 9 ms from the emit to the last client, with 20 allocations for each connection, of which the frame for the connection (2,300 bytes) is the one that is large. A session has two goroutines here (the one that reads the socket, and the one that writes what the hub gives it); in the benchmark of the libraries below `gws` had one, since its write was called from the loop of the tick.
+
+The four libraries, as the server of the gateway:
 
 500 connections (10,000 frames a second, 5 MB a second):
 

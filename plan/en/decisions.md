@@ -148,6 +148,8 @@ gateway --"attached"--> adapter --> what an arrival is to the game
 a connection that closes: hub --"released"--> game
 ```
 
+**When the claims are taken (decided 2026-11-29).** When the connection has logged in, before `EnterWorld`: the gateway never reads the game, so `EnterWorld` is a command like the others, which the adapter takes; the connection holds its player and its character before the character stands in the world, and the game makes it subscribe when its events come.
+
 **Why the claims are taken and not released and attached again (decided 2026-11-29).** A connection that comes back with its token while the older one has not been seen to die holds the same player and the same character. If the older one were closed first, the game would be told that the claims were released and would send the removal of the character; the new connection would then make the character again, and the removal, which was already sent to another engine, could come after and take it out while it enters. Taking the claims in one step leaves the character where it is: the game is told nothing of the claims that the new connection holds all the time, and entering the world with a character that already stands there makes no new one.
 
 The close of a connection that was already replaced is ignored, so the adapter is not told twice. An arrival does not always mean the character shows at once: the adapter decides.

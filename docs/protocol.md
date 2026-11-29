@@ -1,6 +1,6 @@
 # Protocol between the client and the server
 
-`proto/`, `server/gateway/frames`, `server/adapters/deliverygame/protobufencoder`. What the client and the server say to each other, as protobuf, in two layers. Design and reasons: [protocol](../plan/en/protocol.md); the delivery that makes the frames: [delivery](delivery.md).
+`proto/`, `server/gateway/frames`, `server/adapters/deliverygame/protobufencoder`. What the client and the server say to each other, as protobuf, in two layers. Design and reasons: [protocol](../plan/en/protocol.md); the delivery that makes the frames: [delivery](delivery.md); the gateway that writes them: [gateway](gateway.md).
 
 ## The files
 
