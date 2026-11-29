@@ -122,7 +122,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. For each ID, in the order given: nothing if the character is not in the zonelayer (it may be on its way to another one).
   2. `RemoveCharacterEntityFromWorld`: the body and the character are gone, and the event says that the character left the world.
-  3. Sends [`WorldCharacterItemsClearAction`](world.md#worldcharacteritemsclearaction) for the character; dropped if not delivered.
+  3. Sends [`WorldCharacterForgetAction`](world.md#worldcharacterforgetaction) for the character; dropped if not delivered.
 - Example: the connection of the guest 1, who stands in the zonelayer, closes; the command comes with `{1}`; at the next tick the body is gone, `CharacterLeft` says that it left the world, and the world forgets its items. The command for `{1, 7}` where 7 is in transit takes out 1 and leaves 7 alone; it is sent again to the zonelayer that 7 enters.
 
 ## Item

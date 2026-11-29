@@ -49,7 +49,7 @@ A command is an intent. The acting character is never in it: the session holds t
 
 | Message | Fields | Becomes |
 |---|---|---|
-| `EnterWorld` | the name of the character | a character made for the session and put in the first zone ([proposed-designs.md](proposed-designs.md#early-playable-slice-phase-2)) |
+| `EnterWorld` | the name of the character | `WorldPlayerJoinCommand`: the world gives the player a character (a new ID, or the one it has) and puts it in the first zone; the player is told with `PlayerJoined` |
 | `Move` | `dir` (one of eight), `ticks` | `ZoneLayerCharacterMoveCommand`: the character runs in that direction for that many ticks, at its speed; the server decides where it ends |
 | `Attack` | the character that is the target | `ZoneLayerCharacterNormalAttackTriggerCommand` |
 | `PickUp` | the entity ID of the item | `ZoneLayerCharacterItemPickupCommand` |
@@ -74,6 +74,7 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `ChatMessage` | the scope (zonelayer or zone), the character that said it, the text, the tick | `ChatMessageSent` of a zonelayer or a zone |
 | `PrivateChatMessage` | the player who sent it, the one it is for, the text, the tick | `PrivateChatMessageSent` of the world |
 | `CharacterItemAdded` | the character, the item, how many (private to the character) | `CharacterItemAdded` |
+| `PlayerJoined` | the character that the player plays, and its name (private to the player: the answer to `EnterWorld`, also when it is asked again) | `PlayerJoined` of the world |
 | `ExitAdded` | the exit: entity ID, the area, the zone it leads to, where it arrives | `ExitAdded` |
 
 A `Refusal` frame (not an event of the game) is the gateway's own refusal of a command that is too fast (a frame that is too large closes the connection with 4000), and the game's refusal of a command it does not take, with the `seq` of the command (the codes from 100 are the game's); a refusal by the simulation is told when the actions are given a way to say it.
@@ -120,10 +121,10 @@ The two layers are `proto/transport/v1/transport.proto` and `proto/game/v1/game.
 
 ## What it needs from the simulation (the owner decides, [R5](../rule/r05-pattern-exemplar.md))
 
-Built: 1, 3, 4 (with the health in `CharacterEntered`) and 5. Not built: 2 and 6.
+Built: 1, 2, 3, 4 (with the health in `CharacterEntered`) and 5. Not built: 6.
 
 1. **`View(tags)` of `zonelayer.State`, `zone.State` and `world.State`, and the read methods it needs:** the entities of a zonelayer (kind, position, radius, and for a character its ID, name, health and maximum), its zone and its map; the exits of a zone; the items of a character. A `View` is a plain Go value of what a viewer with those tags may see; the state decides what it shows. The type `Tags` is the game's. Today the read-only interface of a zonelayer has only `CharacterCount`.
-2. **How a guest becomes a character** and which zone it starts in: the command `EnterWorld` becomes a command of the world or of a zone that makes the `Character` with its defaults (a sample, R2). A `Character` has a `PlayerID`, 0 when no person plays it.
+2. **How a guest becomes a character** and which zone it starts in (built, 2026-11-29): `WorldPlayerJoinCommand{PlayerID, Name}` and its action. The world is the one that gives the ID of a character, since it keeps what a character holds (R12), and it gives a player the one it has when the player joins again, so a client that says `EnterWorld` twice has one character; the character is made with the defaults of a sample (R2: `world.join.*` of the config) and sent to the first zone of the world. `PlayerJoined` and `PlayerLeft` are the events of the world that tell who plays whom: the first goes to the player (it is the answer to `EnterWorld`), and the second only to the adapter. A `Character` has a `PlayerID`, 0 when no person plays it.
 3. **`Emit` at every tick:** `Engine.Step` calls the emitter at the end of each tick, with no events as well (today only when there is one), so the dispatcher has a beat. The order of publish and emit is not a condition of the protocol: the gateway waits for the stable tick, so the engine may make them asynchronous.
 4. **`CharacterLeft` carries the `CharacterID`,** beside the `EntityID`, which the client needs to remove the body; **`CharacterEntered` carries the `ZoneID`,** so the delivery learns the zone of a layer from the event.
 5. **An action that makes the character of a guest leave the world,** for when its connection is released; the hidden engine of the game replaces it later ([decisions.md](decisions.md#how-events-reach-clients)).

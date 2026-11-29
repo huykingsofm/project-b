@@ -137,10 +137,10 @@ Each of these is part of the format of the log: it never changes, is never used 
 | What | Table | Numbers |
 |---|---|---|
 | state type | `server/game/sim/state/id.go` (the value of the constant; the high 8 bits of a state ID) | 1 to 3 |
-| action ID | `server/game/sim/action/id.go` (the value of the constant) | 1 to 23 |
+| action ID | `server/game/sim/action/id.go` (the value of the constant) | 1 to 24 |
 | `OnFail` ID | `platform/sim/onfail/onfail.go` (the value of the constant) | 1 to 6 |
 | cooldown key | `server/game/sim/action/cooldown_key.go` (the value of the constant) | 1, 2 |
-| command ID | `server/game/sim/command/id.go` (the value of the constant) | 1 to 13 |
+| command ID | `server/game/sim/command/id.go` (the value of the constant) | 1 to 14 |
 
 ## Commands
 
@@ -159,6 +159,7 @@ Each of these is part of the format of the log: it never changes, is never used 
 | 11 | `WorldZoneLayerAddCommand` | `ZoneID`, `Capacity`, `RegenEvery` |
 | 12 | `WorldZoneExitAddCommand` | `FromZoneID`, `Area`, `ToZoneID`, `Arrival` |
 | 13 | `ZoneLayerCharactersRemoveCommand` | the count of IDs, then each `CharacterID` |
+| 14 | `WorldPlayerJoinCommand` | `PlayerID`, `Name` |
 
 - A string is its length and then its bytes.
 - A character is `CharacterID`, `Name`, then `Health`, `MaxHealth`, `Radius` and `Speed` as signed integers, the count of cooldowns, and for each cooldown, in the order it was set, the number of its key and the tick it ends at.

@@ -35,6 +35,8 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |
 | `zone.ExitAdded` | `ExitAdded` |
 | `world.CharacterItemAdded`, `PrivateChatMessageSent` | `CharacterItemAdded`, `PrivateChatMessage` |
+| `world.PlayerJoined` | `PlayerJoined`: the character that the player plays, told to that player alone |
+| `world.PlayerLeft` | none, on purpose: only the adapter is told |
 
 ## Tests and benchmarks
 

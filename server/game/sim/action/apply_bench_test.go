@@ -174,12 +174,14 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 			CharacterID: 1, ItemID: 7, Count: 2, FromZoneLayerID: benchLayerID,
 			At: state.Vec{X: 2500, Y: 2500},
 		}), 10)
-	benchApply(b, "CharacterItemsClear", world, nil,
-		sim.Action[*worldstate.State](action.WorldCharacterItemsClearAction{CharacterID: 1}), 10)
+	benchApply(b, "CharacterForget", world, nil,
+		sim.Action[*worldstate.State](action.WorldCharacterForgetAction{CharacterID: 1}), 10)
 	benchApply(b, "ChatPrivateSend", world, nil,
 		sim.Action[*worldstate.State](
 			action.WorldChatPrivateSendAction{FromID: 10, ToID: 20, Text: "psst"},
 		), 10)
+	benchApply(b, "PlayerJoin", world, nil,
+		sim.Action[*worldstate.State](action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}), 10)
 	benchApply(b, "ZoneAdd", world, nil,
 		sim.Action[*worldstate.State](action.WorldZoneAddAction{Tiles: benchTiles(b)}), 10)
 	benchApply(b, "ZoneExitAdd", world, nil,

@@ -1,6 +1,6 @@
 # World actions
 
-State: [`state/world`](../../server/game/sim/state/world): private messages between players, inventories of characters. Registry: `sim.ActionRegistry[*worldstate.State]`. Conventions, keys and priorities: [index](index.md).
+State: [`state/world`](../../server/game/sim/state/world): private messages between players, inventories of characters, and the character that each player plays. Registry: `sim.ActionRegistry[*worldstate.State]`. Conventions, keys and priorities: [index](index.md).
 
 ## WorldChatPrivateSendAction
 
@@ -24,15 +24,28 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
   2. What does not fit goes to `FromZoneLayerID` in a [`ZoneLayerItemEntityAddAction`](zonelayer.md#zonelayeritementityaddaction) with the same place and expiry.
 - Example: slots of 99, one holds 90 of kind 7; a stack of 20 arrives: that slot 99, an empty slot 11, nothing returns. With every slot full, all 20 return.
 
-## WorldCharacterItemsClearAction
+## WorldCharacterForgetAction
 
 - Kind: message
 - Priority: `PriorityResolve`
 - Fields: `CharacterID`
-- Sent by: [`ZoneLayerCharactersRemoveAction`](zonelayer.md#zonelayercharactersremoveaction); dropped if not delivered
+- Sent by: [`ZoneLayerCharactersRemoveAction`](zonelayer.md#zonelayercharactersremoveaction) (dropped if not delivered), and by [`WorldPlayerJoinAction`](#worldplayerjoinaction) when its character cannot be delivered to the zone
 - Steps:
-  1. `RemoveCharacterInventory`: the inventory and its items are forgotten; nothing happens for a character that has none.
-- Example: the guest 1 holds 4 of kind 7; it leaves the world; the world no longer holds an inventory for 1.
+  1. `ForgetCharacter`: the inventory and its items are forgotten, and the player that played the character is forgotten and told (`PlayerLeft`); nothing happens for a character that the world does not know.
+- Example: the guest 1 holds 4 of kind 7 and is played by the player 5; it leaves the world; the world no longer holds an inventory for 1, the player 5 has no character, and the next character that the world gives is not 1.
+
+## WorldPlayerJoinAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `WorldPlayerJoinCommand{PlayerID, Name}`
+- Fields: `PlayerID`, `Name`
+- Config (sample content, R2): `world.join.max_health`, `world.join.speed`, `world.join.radius`
+- Steps:
+  1. Nothing happens when the world knows no zone: there is nowhere to enter.
+  2. `JoinPlayer`: the player gets the next character ID (one above the last given, never given twice), kept with its name, and is told (`PlayerJoined`). A player that has a character already gets that one, and is told again: so a player is never in the world twice.
+  3. A new character, with the player as its `PlayerID` and the values of the config, is sent to the first zone in a [`ZoneCharacterEnterAction`](zone.md#zonecharacterenteraction). If the message cannot be delivered the world forgets the character again ([`WorldCharacterForgetAction`](#worldcharacterforgetaction)).
+- Example: the player 5 joins as "An": the world gives the character 1 and tells the player 5; the first zone puts the character in a zonelayer. The player joins again: told again that it plays 1, and nothing else happens.
 
 ## WorldZoneAddAction
 

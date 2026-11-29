@@ -48,6 +48,7 @@ func characterWithCooldowns() zonelayerstate.Character {
 // examples has a command of every kind.
 var examples = []sim.BaseCommand{
 	command.WorldChatPrivateSendCommand{FromID: 10, ToID: 20, Text: "psst"},
+	command.WorldPlayerJoinCommand{PlayerID: 1 << 40, Name: "An"},
 	command.ZoneCharacterEnterCommand{Character: characterWithCooldowns()},
 	command.ZoneCharacterEnterCommand{
 		Character: aCharacter(1, "An"),
@@ -330,7 +331,8 @@ func TestTheIDsOfTheCommandsAreFixedForTheFormatOfTheLog(t *testing.T) {
 	// renumber.
 	if command.WorldChatPrivateSendCommandID != 1 || command.ZoneCharacterEnterCommandID != 2 ||
 		command.ZoneLayerCharacterMoveCommandID != 4 ||
-		command.ZoneLayerCharacterShieldGrantCommandID != 9 {
+		command.ZoneLayerCharacterShieldGrantCommandID != 9 ||
+		command.WorldPlayerJoinCommandID != 14 {
 		t.Fatal("the ID of a command changed")
 	}
 }

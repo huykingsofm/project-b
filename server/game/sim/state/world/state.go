@@ -1,6 +1,7 @@
-// Package world holds the state of the world: the private messages between players and the items of
-// the characters. It follows the same rules as the state of a zonelayer: data and nothing else,
-// changed only through its own methods, with events of its own.
+// Package world holds the state of the world: the private messages between players, the items of
+// the characters, and the character that each player plays. It follows the same rules as the
+// state of a zonelayer: data and nothing else, changed only through its own methods, with events
+// of its own.
 package world
 
 import (
@@ -12,6 +13,7 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/logging"
 	"github.com/huykingsofm/project-b/shared/ring"
+	"github.com/huykingsofm/project-b/shared/stablebimap"
 	"github.com/huykingsofm/project-b/shared/stablemap"
 )
 
@@ -57,6 +59,14 @@ type State struct {
 	// inventories holds the slots of every character: the items of a character belong to the world
 	// (R12).
 	inventories stablemap.Map[state.CharacterID, Inventory]
+
+	// lastCharacterID is the highest ID of a character that the world gave to a player: the next
+	// is one above, and an ID is never given twice, since the items of a character are kept by it.
+	// characters says who plays whom, one character for a player and one player for a character,
+	// and characterNames is the name that each of them was given.
+	lastCharacterID state.CharacterID
+	characters      stablebimap.BiMap[state.PlayerID, state.CharacterID]
+	characterNames  stablemap.Map[state.CharacterID, string]
 
 	// Events: not data, never cloned.
 	events sim.Events[sim.Event]
@@ -157,9 +167,58 @@ func (s *State) AddItemToCharacter(
 	return left
 }
 
-// RemoveCharacterInventory forgets the inventory of a character, with the items in it.
-func (s *State) RemoveCharacterInventory(characterID state.CharacterID) {
+// JoinPlayer gives the player a character with the name, and tells the clients: a new ID, one above
+// the last that was given, when the player has none, and the one it has when it has. It returns
+// the ID, and whether it is a new one: the character is made only for a new one.
+func (s *State) JoinPlayer(
+	playerID state.PlayerID, name string,
+) (characterID state.CharacterID, isNew bool) {
+	if characterID, ok := s.characters.GetByV1(playerID); ok {
+		known, _ := s.characterNames.Get(characterID)
+		s.events.Add(event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: known})
+		return characterID, false
+	}
+	s.lastCharacterID++
+	characterID = s.lastCharacterID
+	s.characters.Link(playerID, characterID)
+	s.characterNames.Set(characterID, name)
+	s.events.Add(event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: name})
+	return characterID, true
+}
+
+// ForgetCharacter forgets a character that left the world for good: the inventory with the items
+// in it, and the player that played it, which is told. It does nothing for a character that the
+// world does not know.
+func (s *State) ForgetCharacter(characterID state.CharacterID) {
 	s.inventories.Delete(characterID)
+	playerID, ok := s.characters.GetByV2(characterID)
+	if !ok {
+		return
+	}
+	s.characters.UnlinkByV2(characterID)
+	s.characterNames.Delete(characterID)
+	s.events.Add(event.PlayerLeft{PlayerID: playerID, CharacterID: characterID})
+}
+
+// CharacterOfPlayer is the character that the player plays in the world, when it has one.
+func (s *State) CharacterOfPlayer(playerID state.PlayerID) (state.CharacterID, bool) {
+	return s.characters.GetByV1(playerID)
+}
+
+// PlayerIDs returns the players that have a character in the world, in the order they joined,
+// except that the one that joined last takes the place of one that left. The slice is made for the
+// caller.
+func (s *State) PlayerIDs() []state.PlayerID {
+	players := make([]state.PlayerID, 0, s.characters.Len())
+	for playerID := range s.characters.AllV1() {
+		players = append(players, playerID)
+	}
+	return players
+}
+
+// PlayerOfCharacter is the player that plays the character, when a player does.
+func (s *State) PlayerOfCharacter(characterID state.CharacterID) (state.PlayerID, bool) {
+	return s.characters.GetByV2(characterID)
 }
 
 // PrivateMessageCount is how many private messages the world keeps.
@@ -201,9 +260,9 @@ func (s *State) View(tags state.Tags) WorldView {
 	return view
 }
 
-// Encode writes the data of the state: its tick, the zones and zonelayers it knows, the IDs
-// it gives the states it makes, the private messages, and the inventory of every character. The
-// events are not data (R9) and are not written.
+// Encode writes the data of the state: its tick, the zones and zonelayers it knows, the private
+// messages, the inventory of every character, and the last ID of a character that it gave with
+// the character of each player. The events are not data (R9) and are not written.
 func (s *State) Encode(w *binary.Writer) error {
 	w.Uvarint(s.tick)
 	w.Uvarint(uint64(len(s.zones)))
@@ -231,6 +290,14 @@ func (s *State) Encode(w *binary.Writer) error {
 			w.Uvarint(uint64(slot.count))
 		}
 	}
+	w.Uvarint(uint64(s.lastCharacterID))
+	w.Uvarint(uint64(s.characters.Len()))
+	for playerID, characterID := range s.characters.AllV1() {
+		name, _ := s.characterNames.Get(characterID)
+		w.Uvarint(uint64(playerID))
+		w.Uvarint(uint64(characterID))
+		w.String(name)
+	}
 	return nil
 }
 
@@ -251,6 +318,11 @@ func (s *State) Hash() uint64 {
 			h.U64(uint64(inventorySlot.itemID))
 			h.U64(uint64(inventorySlot.count))
 		}
+	}
+	h.U64(uint64(s.lastCharacterID))
+	for playerID, characterID := range s.characters.AllV1() {
+		h.U64(uint64(playerID))
+		h.U64(uint64(characterID))
 	}
 	return h.Sum()
 }
@@ -284,6 +356,10 @@ func (s *State) clone() *State {
 		zoneLayers:  slices.Clone(s.zoneLayers),
 		privateChat: s.privateChat.Clone(),
 		inventories: s.inventories.CloneFunc(Inventory.Clone),
+
+		lastCharacterID: s.lastCharacterID,
+		characters:      s.characters.Clone(),
+		characterNames:  s.characterNames.Clone(),
 	}
 }
 

@@ -107,6 +107,42 @@ func TestChatInEachScope(t *testing.T) {
 	}
 }
 
+func TestAPlayerThatJoinsHasACharacterInAZonelayerAndTheWorldForgetsItWhenItLeaves(
+	t *testing.T,
+) {
+	c, rec, _ := testkit.NewWorld(t, 1, 0)
+	layer := c.ZoneLayer(testkit.Layer1)
+
+	c.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 5, Name: "An"})
+	testkit.Steps(t, c, 8)
+
+	character, ok := layer.State().CharacterByID(1)
+	if !ok || character.Name() != "An" || character.PlayerID() != 5 {
+		t.Fatalf("the character 1 is %+v, %v in the zonelayer; want An, played by 5", character, ok)
+	}
+	if n := rec.Count[worldevent.PlayerJoined](); n != 1 {
+		t.Fatalf("the player was told %d times that it joined, want 1", n)
+	}
+
+	c.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 5, Name: "An"})
+	testkit.Steps(t, c, 8)
+	told, held := rec.Count[worldevent.PlayerJoined](), layer.State().CharacterCount()
+	if told != 2 || held != 1 {
+		t.Fatalf("after joining again: %d tellings and %d characters, want 2 and 1", told, held)
+	}
+
+	layer.SendCommand(
+		command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{1}},
+	)
+	testkit.Steps(t, c, 8)
+	if n := rec.Count[worldevent.PlayerLeft](); n != 1 {
+		t.Fatalf("the player was told %d times that it left, want 1", n)
+	}
+	if _, joined := c.World.State().CharacterOfPlayer(5); joined {
+		t.Fatal("the world still has a character for the player")
+	}
+}
+
 func TestNormalAttackCooldownAndShield(t *testing.T) {
 	c, _, _ := testkit.NewWorld(t, 1, 0)
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")

@@ -52,12 +52,14 @@ A world:
 
 | Method | ns/op | B/op | allocs/op |
 |---|---|---|---|
-| AddZoneLayer and RemoveZoneLayer | 24.3 | 0 | 0 |
-| ItemsHeld | 24.7 | 0 | 0 |
-| SendPrivateMessage | 54.6 | 64 | 2 |
-| InventorySlots | 65.1 | 160 | 1 |
-| AddItemToCharacter | 124 | 192 | 3 |
-| AddItemToCharacter and RemoveCharacterInventory | 316 | 536 | 8 |
+| CharacterOfPlayer | 7.7 | 0 | 0 |
+| AddZoneLayer and RemoveZoneLayer | 22.8 | 0 | 0 |
+| ItemsHeld | 24.1 | 0 | 0 |
+| SendPrivateMessage | 58.3 | 64 | 2 |
+| InventorySlots | 62.1 | 160 | 1 |
+| AddItemToCharacter | 118 | 192 | 3 |
+| JoinPlayer and ForgetCharacter | 232 | 96 | 4 |
+| AddItemToCharacter and ForgetCharacter | 354 | 536 | 8 |
 | View (20 slots of one character) | 398 | 664 | 7 |
 
 ## Reading

@@ -73,6 +73,22 @@ func DecodeState(r *binary.Reader, _ codec.Version) (*State, error) {
 		}
 		s.inventories.Set(characterID, inventory)
 	}
+	s.lastCharacterID = r.Uint[state.CharacterID]()
+	if n, err = count(r); err != nil {
+		return nil, err
+	}
+	for range n {
+		playerID, characterID := r.Uint[state.PlayerID](), r.Uint[state.CharacterID]()
+		_, characterTwice := s.characters.GetByV2(characterID)
+		_, playerTwice := s.characters.GetByV1(playerID)
+		if characterTwice || playerTwice || characterID == 0 || characterID > s.lastCharacterID {
+			return nil, fmt.Errorf(
+				"the player %d has the character %d twice or wrongly", playerID, characterID,
+			)
+		}
+		s.characters.Link(playerID, characterID)
+		s.characterNames.Set(characterID, r.String())
+	}
 	return s, r.Err()
 }
 
