@@ -15,6 +15,18 @@ import (
 // receiveTimeout is how long a client waits for a frame or a close before the test fails.
 const receiveTimeout = 5 * time.Second
 
+// Hello is a Hello frame with the credentials.
+func Hello(credentials any) *transportv1.ClientFrame {
+	hello := &transportv1.Hello{ProtocolVersion: 1, Client: "gatewaytest"}
+	switch c := credentials.(type) {
+	case *transportv1.Hello_Guest:
+		hello.Credentials = c
+	case *transportv1.Hello_Token:
+		hello.Credentials = c
+	}
+	return &transportv1.ClientFrame{Body: &transportv1.ClientFrame_Hello{Hello: hello}}
+}
+
 // Client is a client of the protocol that a test drives: it keeps what the server says, in order.
 type Client struct {
 	t      testing.TB
@@ -129,6 +141,9 @@ func (c *Client) ReceiveCloseWithin(wait time.Duration) (uint16, bool) {
 	}
 }
 
+// Close ends the connection at once, with no close frame, as a client does that is gone.
+func (c *Client) Close() { c.socket.NetConn().Close() }
+
 // Pause stops reading, so that what the server writes waits; Resume reads again.
 func (c *Client) Pause() { c.events.paused.Store(true) }
 
@@ -139,18 +154,6 @@ func (c *Client) Resume() {
 	case c.events.resume <- struct{}{}:
 	default:
 	}
-}
-
-// Hello is a Hello frame with the credentials.
-func Hello(credentials any) *transportv1.ClientFrame {
-	hello := &transportv1.Hello{ProtocolVersion: 1, Client: "gatewaytest"}
-	switch c := credentials.(type) {
-	case *transportv1.Hello_Guest:
-		hello.Credentials = c
-	case *transportv1.Hello_Token:
-		hello.Credentials = c
-	}
-	return &transportv1.ClientFrame{Body: &transportv1.ClientFrame_Hello{Hello: hello}}
 }
 
 // clientEvents is what gws tells the client.

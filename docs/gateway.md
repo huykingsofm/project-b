@@ -31,8 +31,21 @@
 | 7 | a connection that sends nothing for two `HeartbeatPeriod` is closed with 4008 |
 | 8 | the close of a connection that the hub closed has the code of its reason: `ErrQueueFull` 4003, `ErrReplaced` 4006, `ErrHubStopped` 4005; a close frame that the client does not answer in `CloseGrace` is followed by the close of the socket |
 
+## The game of the gateway (`server/adapters/gatewaygame`)
+
+`gatewaygame.World` is the `gateway.World` of this game, and `gatewaygamecluster.CommandSender` gives its commands to the engines of a cluster (`SetCluster`, before it runs). The character of a command is the one that the directory says the player plays: it is never in the message.
+
+| Message | Becomes |
+|---|---|
+| `EnterWorld{name}` | `WorldPlayerJoinCommand` to the world; the name is trimmed, and is 1 to 24 characters with no control character |
+| `Move{dir, ticks}` | `ZoneLayerCharacterMoveCommand` to the zonelayer of the character; a direction of the eight, and 1 to 20 ticks |
+| `Attack`, `PickUp`, `TakeExit` | `ZoneLayerCharacterNormalAttackTriggerCommand`, `ZoneLayerCharacterItemPickupCommand`, `ZoneLayerCharacterExitToCommand` to the zonelayer |
+| `Chat{scope, text}` | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand`; the text is 1 to 200 bytes of UTF-8 |
+
+A command that is not taken is refused with a `game.v1.RefusalReason`: `BAD_MESSAGE` (bytes that are not a message, or one that says nothing), `BAD_NAME`, `BAD_MOVE`, `BAD_TEXT`, `NOT_IN_WORLD` (the player has no character standing in a zonelayer), `BUSY` (the engine has no room). A player that enters again gets its character again, and is told with `PlayerJoined` again.
+
 ## Tests
 
-`gatewaytest` is a gateway for tests: a hub of the toy game of the delivery, the accounts in memory, a `World` that records the commands and refuses as it is told, and a `Client` that follows the protocol (it keeps the frames of the server, and can stop reading). The tests dial a server of `httptest` with it.
+`gatewaytest` runs a gateway of any hub and world on a server of `httptest` (`Serve`) and has a `Client` that follows the protocol (it keeps the frames of the server, and can stop reading). `gatewaytest/toygateway` is that gateway on the toy game of the delivery, with the accounts in memory and a `World` that records the commands and refuses as it is told: it cannot be in a program with the real game, whose state types have other names. The tests of `gatewaygame` dial the real thing: the engines of the test world, the hub, the game of the delivery with the encoder of the protocol, the gateway and the accounts: a player enters, walks, is seen by another, chats, is refused, and is taken out of the world when its connection closes.
 
 - Benchmarks: [gateway](benchmark/gateway.md).

@@ -47,16 +47,17 @@ func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *t
 	o.Emitter, o.StableStore = hub, store
 	cluster := testkit.NewCluster(t, o, 0)
 	commands.SetCluster(cluster.Cluster)
-	testkit.Enter(t, cluster, testkit.Zone1, 1, "An")
-	hub.WaitUntilCaughtUp()
+	remover.SetClaimHolders(hub)
 
+	// the connection holds the player before the world is asked for a character of it
 	c := hub.Open()
-	err = hub.Takeover(c, []delivery.ClaimKey{
-		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
-	})
+	err = hub.Takeover(c, []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)})
 	if err != nil {
 		t.Fatal(err)
 	}
+	cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	testkit.Steps(t, cluster, 8)
+	hub.WaitUntilCaughtUp()
 	var views []*gamev1.EngineView
 	var moves []*gamev1.EntityMoved
 	read := func() {
