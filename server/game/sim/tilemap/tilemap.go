@@ -211,22 +211,12 @@ func (m *TileMap) FreeForBody(position state.Vec, radius int32) bool {
 	return m.freeCells(cellAt(x-r, y-r), cellAt(x+r, y+r))
 }
 
-// Step returns where a body of the radius is after one step from a position toward a point, of at
-// most distance units (less than a cell), and whether it moved. The step ends on the point when it
-// is that near. A body that does not fit where it is, or that would touch a tile that cannot be
-// stood on, does not move. It uses integers only, so the client that runs the same rule gets the
-// same position.
-func (m *TileMap) Step(
-	from, toward state.Vec, distance, radius int32,
-) (state.Vec, bool) {
-	if distance <= 0 || from == toward || !m.FreeForBody(from, radius) {
-		return from, false
-	}
-	to := stepToward(from, toward, min(distance, CellSize-1))
-	if !m.canMove(from, to, radius) {
-		return from, false
-	}
-	return to, true
+// CanGo reports whether a body of the radius can go from one position to another that is a step
+// away: less than a cell on each axis, which is how far a body goes in a tick. A body that does not
+// fit where it is, or that would touch a cell that is a wall or outside the map, cannot. It uses
+// integers only, so the client that runs the same rule gets the same answer.
+func (m *TileMap) CanGo(from, to state.Vec, radius int32) bool {
+	return m.FreeForBody(from, radius) && m.canMove(from, to, radius)
 }
 
 // Holds reports whether the area is not empty (its Min is not after its Max) and is in the map: an
@@ -361,7 +351,7 @@ type ReadOnlyTileMap interface {
 	SpawnPosition() state.Vec
 	Free(v state.Vec) bool
 	FreeForBody(position state.Vec, radius int32) bool
-	Step(from, toward state.Vec, distance, radius int32) (state.Vec, bool)
+	Go(from, to state.Vec, radius int32) (state.Vec, bool)
 }
 
 // mustBe is the limit that allows one value alone: the one that the constant has.
@@ -395,10 +385,30 @@ func signOf(n int32) int32 {
 	return 0
 }
 
-// stepToward is the position one step of at most distance units from a position toward a point,
-// the nearest whole position to the point on the line between them; the point itself when it is
-// that near.
-func stepToward(from, toward state.Vec, distance int32) state.Vec {
+// Go is where a body of the radius is after it goes from one position toward another that is a step
+// away, and whether it moved: the position itself when it can go there; else the part of the step
+// along x alone, then the part along y alone, so a body that grazes a corner slides along it and
+// does not stop; else it stays. It uses integers only, so the client that runs the same rule gets
+// the same position.
+func (m *TileMap) Go(from, to state.Vec, radius int32) (state.Vec, bool) {
+	// a body that was held up is behind the point it is going along to: its step is never a cell
+	to = state.Vec{
+		X: from.X + max(-(CellSize-1), min(CellSize-1, to.X-from.X)),
+		Y: from.Y + max(-(CellSize-1), min(CellSize-1, to.Y-from.Y)),
+	}
+	for _, step := range [...]state.Vec{to, {X: to.X, Y: from.Y}, {X: from.X, Y: to.Y}} {
+		if step != from && m.CanGo(from, step, radius) {
+			return step, true
+		}
+	}
+	return from, false
+}
+
+// PointAlong is the position at the distance, in units, from a position along the line to a point:
+// the nearest whole position on the line, and the point itself when the distance reaches it. A
+// move that takes each position from the start of its line, and not from the position before,
+// keeps to the line, which a step from step does not: the rounding of each step would bend it.
+func PointAlong(from, toward state.Vec, distance int32) state.Vec {
 	dx, dy := int64(toward.X)-int64(from.X), int64(toward.Y)-int64(from.Y)
 	length := isqrt(uint64(dx*dx + dy*dy))
 	if length <= int64(distance) {

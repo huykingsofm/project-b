@@ -9,7 +9,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Kind: intent
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points}`
-- Fields: `CharacterID`, `Points` (the points to go through, the last is where the move ends), `OrderNumber` (0 for the first run); private: the index of the point it is going to
+- Fields: `CharacterID`, `Points` (the points to go through, the last is where the move ends), `OrderNumber` (0 for the first run); private: the index of the point it is going to, and the stretch to it (where it began, how far it has gone)
 - Reads: map, from the published zone; if missing, sets itself for the next tick
 - When busy: a later order (a move or an attack) has a later number, and the run ends at its next tick
 - Steps:
@@ -17,8 +17,8 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   2. First run (`OrderNumber` 0): `GiveOrder` takes the next number. Any other run: nothing if the character holds a later number.
   3. Reads the map.
   4. Goes past the points that the character is at already; nothing more if none is left.
-  5. `TileMap.Step` toward the next point by `Character.Speed` units, for the body of the character (see [tilemap](../tilemap.md#step)); nothing more if the step is blocked: the move ends where the character is.
-  6. `MoveEntityTo` the position, which turns the body the way it went and tells `EntityMoved` with the facing. At the point, the next one is the point to go to. `ToSelf` while a point is left.
+  5. The stretch to the next point begins where the character is (`began`, `traveled` 0); each tick `traveled` goes up by the speed (at most a cell less one unit) and the character goes to `PointAlong(began, point, traveled)` with `TileMap.Go` (see [tilemap](../tilemap.md#going)): it slides along a corner that it grazes, and when it cannot go at all the move ends where the character is.
+  6. `MoveEntityTo` the position, with the facing of the whole stretch (`FacingOf(began, point)`): it turns the body that way and tells `EntityMoved` with it. At the point, the next one is the point to go to. `ToSelf` while a point is left.
 - The server finds no way: the client works out the points, and a wall in the way of a step ends the move.
 - Example: speed 3, `Points` = (106, 160) then (106, 166), the character at (100, 160): it is at (103, 160), then (106, 160), then (106, 163), then (106, 166), looking east and then south, and the move ends. A new `MoveTo` at the second tick gives order 2: the run of order 1 ends at its next tick.
 
@@ -92,7 +92,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   2. Reads the map.
   3. If the body does not fit at `At` (`TileMap.FreeForBody`), uses the map's spawn.
   4. `AddCharacterEntity`.
-- Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Step` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
+- Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Go` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
 - Example: a character comes through the east exit of zone 1 asking for tile (1,1) in zone 2; the place is free, so it stands there with its health and cooldowns.
 
 ### ZoneLayerCharacterExitToAction

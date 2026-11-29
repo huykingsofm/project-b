@@ -213,9 +213,11 @@ func (s *State) RemoveItemEntity(entityID state.EntityID) (entity.ItemEntity, bo
 	return item, true
 }
 
-// MoveEntityTo moves an entity to a position that the action has found it can reach (with
-// tilemap.TileMap.Step), and turns it the way it went. It reports whether the entity moved.
-func (s *State) MoveEntityTo(entityID state.EntityID, to state.Vec) bool {
+// MoveEntityTo moves an entity to a position that the action has found it can reach, and turns a
+// character body the way the action says: the direction of the whole stretch that it is on, since
+// the direction of one short step is rounded to whole units and flickers between two facings. It
+// reports whether the entity moved.
+func (s *State) MoveEntityTo(entityID state.EntityID, to state.Vec, facing state.Facing) bool {
 	e, ok := s.entities.Get(entityID)
 	if !ok {
 		return false
@@ -225,13 +227,8 @@ func (s *State) MoveEntityTo(entityID state.EntityID, to state.Vec) bool {
 		return false
 	}
 	moved := e.MovedTo(to)
-	facing := state.FacingSouth
 	if body, isBody := moved.(entity.CharacterEntity); isBody {
-		facing = body.Facing()
-		if turned, ok := state.FacingOf(from, to); ok {
-			facing = turned
-			moved = body.FacedTo(turned)
-		}
+		moved = body.FacedTo(facing)
 	}
 	s.entities.Set(entityID, moved)
 	s.events.Add(event.EntityMoved{

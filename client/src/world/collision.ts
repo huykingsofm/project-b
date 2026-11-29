@@ -1,8 +1,8 @@
 import type { ZoneModel } from './model.js';
 
 // The rules of walking that the client holds so that it can plan a way the server will take: the
-// server steps straight toward each point of the way, and these are its rules in TypeScript, from
-// server/game/sim/tilemap (Step, FreeForBody, canMove). They are tested against the same vectors
+// server goes straight along the line to each point of the way, and these are its rules in
+// TypeScript, from server/game/sim/tilemap (PointAlong, CanGo, FreeForBody, canMove). They are tested against the same vectors
 // as the Go tests. Positions are whole units; a tile is TILE units.
 
 // TILE is how many units a tile of the map is wide and high, and CELL how many a cell is: the grain
@@ -28,15 +28,28 @@ export class Collision {
     );
   }
 
-  // step is where a body of the radius is after one step of at most `distance` units (less than a
-  // cell) from a position toward a point, and whether it moved: the same step as the server's.
-  step(from: Point, toward: Point, distance: number, radius: number): { at: Point; moved: boolean } {
-    if (distance <= 0 || (from.x === toward.x && from.y === toward.y) || !this.freeForBody(from, radius)) {
-      return { at: from, moved: false };
+  // canGo says whether a body of the radius can go from one position to another that is a step
+  // away (less than a cell on each axis): the same rule as the server's.
+  canGo(from: Point, to: Point, radius: number): boolean {
+    return this.freeForBody(from, radius) && this.canMove(from, to, radius);
+  }
+
+  // go is where a body of the radius is after it goes from one position toward another that is a
+  // step away, and whether it moved: the same as the server's. It goes to the position when it can;
+  // else the part of the step along x alone, then the part along y alone, so a body that grazes a
+  // corner slides along it; else it stays. A step is never a cell or more.
+  go(from: Point, to: Point, radius: number): { at: Point; moved: boolean } {
+    const limit = CELL - 1;
+    const clamped = {
+      x: from.x + Math.max(-limit, Math.min(limit, to.x - from.x)),
+      y: from.y + Math.max(-limit, Math.min(limit, to.y - from.y)),
+    };
+    for (const step of [clamped, { x: clamped.x, y: from.y }, { x: from.x, y: clamped.y }]) {
+      if ((step.x !== from.x || step.y !== from.y) && this.canGo(from, step, radius)) {
+        return { at: step, moved: true };
+      }
     }
-    const to = stepToward(from, toward, Math.min(distance, CELL - 1));
-    if (!this.canMove(from, to, radius)) return { at: from, moved: false };
-    return { at: to, moved: true };
+    return { at: from, moved: false };
   }
 
   // sees says whether a body of the radius can go in a straight line from one position to another:
@@ -100,10 +113,10 @@ export function cellOf(unit: number): number {
   return Math.floor(unit / CELL);
 }
 
-// stepToward is the position one step of at most `distance` units from a position toward a point:
-// the nearest whole position to the point on the line between them, the point itself when it is
-// that near. Integers only, as in the server.
-export function stepToward(from: Point, toward: Point, distance: number): Point {
+// pointAlong is the position at the distance, in units, from a position along the line to a point:
+// the nearest whole position on the line, and the point itself when the distance reaches it.
+// Integers only, as in the server, which takes each position from the start of its line.
+export function pointAlong(from: Point, toward: Point, distance: number): Point {
   const dx = toward.x - from.x;
   const dy = toward.y - from.y;
   const length = isqrt(dx * dx + dy * dy);

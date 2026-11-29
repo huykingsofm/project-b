@@ -52,21 +52,21 @@ func TestAnyEntityCanBeMovedIncludingAnItem(t *testing.T) {
 	st := newState()
 	item := st.AddItemEntity(7, 1, state.Vec{X: 3*tile + tile/2, Y: 3*tile + tile/2}, 0)
 	to := state.Vec{X: 5*tile + tile/2, Y: 3*tile + tile/2}
-	if !st.MoveEntityTo(item, to) {
+	if !st.MoveEntityTo(item, to, 0) {
 		t.Fatal("an item did not move")
 	}
 	if e, _ := st.ItemEntityByID(item); e.Position() != to {
 		t.Fatalf("the item is at %+v, want %+v", e.Position(), to)
 	}
-	if st.MoveEntityTo(item, to) {
+	if st.MoveEntityTo(item, to, 0) {
 		t.Fatal("an entity moved to where it is")
 	}
-	if st.MoveEntityTo(state.EntityID(999), to) {
+	if st.MoveEntityTo(state.EntityID(999), to, 0) {
 		t.Fatal("an entity that does not exist moved")
 	}
 }
 
-func TestACharacterThatMovesLooksTheWayItWentAndTheEventSaysSo(t *testing.T) {
+func TestACharacterThatMovesLooksTheWayTheActionSaysAndTheEventSaysSo(t *testing.T) {
 	st := newState()
 	at := state.Vec{X: 5 * tile, Y: 5 * tile}
 	id := st.AddCharacterEntity(newCharacter(1, "a", 10, 3, 12), at)
@@ -80,7 +80,7 @@ func TestACharacterThatMovesLooksTheWayItWentAndTheEventSaysSo(t *testing.T) {
 		{state.Vec{X: 5*tile + 6, Y: 5*tile + 4}, 1},
 		{state.Vec{X: 5*tile + 3, Y: 5*tile + 1}, 10},
 	} {
-		if !st.MoveEntityTo(id, c.to) {
+		if !st.MoveEntityTo(id, c.to, c.want) {
 			t.Fatalf("the body did not move to %+v", c.to)
 		}
 		body, _ := st.CharacterEntityByCharacterID(1)
@@ -233,7 +233,8 @@ func BenchmarkMoveEntityTo(b *testing.B) {
 	)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		st.MoveEntityTo(id, state.Vec{X: 100*tile + int32(i%2)*3 + 3, Y: 100 * tile})
+		to := state.Vec{X: 100*tile + int32(i%2)*3 + 3, Y: 100 * tile}
+		st.MoveEntityTo(id, to, 0)
 		st.TakeEvents()
 	}
 }

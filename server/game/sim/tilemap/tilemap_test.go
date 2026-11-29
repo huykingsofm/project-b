@@ -187,63 +187,85 @@ func TestAMapComesBackAsItWasWrittenAndACloneSharesNothingWithIt(t *testing.T) {
 	}
 }
 
-func TestAStepGoesTowardAPointAndEndsOnItWhenItIsThatNear(t *testing.T) {
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil)
-	from := state.Vec{X: 100, Y: 100}
-	got, moved := m.Step(from, state.Vec{X: 200, Y: 100}, 3, 12)
-	if !moved || got != (state.Vec{X: 103, Y: 100}) {
-		t.Fatalf("Step = %+v, %v, want 3 units east", got, moved)
+func TestAMapOfCellsRefusesWhatIsNotWellFormed(t *testing.T) {
+	outside := []tilemap.Cell{{X: 16, Y: 0}}
+	_, err := tilemap.NewWithCells(4, 3, tilemap.Tile{}, outside)
+	if !errors.Is(err, tilemap.ErrInvalid) {
+		t.Fatalf("a wall cell outside the map: %v", err)
 	}
-	got, moved = m.Step(from, state.Vec{X: 102, Y: 101}, 3, 12)
-	if !moved || got != (state.Vec{X: 102, Y: 101}) {
-		t.Fatalf("Step = %+v, %v, want the point itself", got, moved)
-	}
-	if _, moved = m.Step(from, from, 3, 12); moved {
-		t.Fatal("a step to where the body is moved")
+	onSpawn := []tilemap.Cell{{X: 6, Y: 6}}
+	_, err = tilemap.NewWithCells(4, 3, tilemap.Tile{X: 1, Y: 1}, onSpawn)
+	if !errors.Is(err, tilemap.ErrInvalid) {
+		t.Fatalf("a spawn on a wall cell: %v", err)
 	}
 }
 
-func TestAStepIsNeverLongerThanTheDistanceAlongTheLine(t *testing.T) {
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil)
+func TestAPointAlongALineIsTheNearestWholePositionAndEndsOnThePoint(t *testing.T) {
 	from := state.Vec{X: 100, Y: 100}
-	got, _ := m.Step(from, state.Vec{X: 400, Y: 300}, 3, 12)
+	got := tilemap.PointAlong(from, state.Vec{X: 200, Y: 100}, 3)
+	if got != (state.Vec{X: 103, Y: 100}) {
+		t.Fatalf("PointAlong = %+v, want 3 units east", got)
+	}
+	got = tilemap.PointAlong(from, state.Vec{X: 102, Y: 101}, 3)
+	if got != (state.Vec{X: 102, Y: 101}) {
+		t.Fatalf("PointAlong = %+v, want the point itself", got)
+	}
 	// the line goes 3 east for 2 south: 3 units along it is (2.5, 1.7), whole units (3, 2)
+	got = tilemap.PointAlong(from, state.Vec{X: 400, Y: 300}, 3)
 	if got != (state.Vec{X: 103, Y: 102}) {
-		t.Fatalf("Step = %+v, want (103, 102)", got)
+		t.Fatalf("PointAlong = %+v, want (103, 102)", got)
 	}
 }
 
-func TestAStepDoesNotTouchAWallAndABodyStopsWhereItsEdgeMeetsIt(t *testing.T) {
+func TestMeasuredFromTheStartOfALineTheStepsStayOnItWhatEverItsAngle(t *testing.T) {
+	from := state.Vec{X: 100, Y: 100}
+	for _, to := range []state.Vec{
+		{X: 600, Y: 192}, {X: 513, Y: 245}, {X: 140, Y: 620}, {X: 700, Y: 130}, {X: 90, Y: 700},
+	} {
+		dx, dy := float64(to.X-from.X), float64(to.Y-from.Y)
+		length := math.Hypot(dx, dy)
+		for traveled := int32(3); float64(traveled) < length; traveled += 3 {
+			at := tilemap.PointAlong(from, to, traveled)
+			// the distance of the position from the line is at most half a unit on each axis
+			off := math.Abs(dy*float64(at.X-from.X)-dx*float64(at.Y-from.Y)) / length
+			if off > 0.75 {
+				t.Fatalf("towards %+v at %d units the position %+v is %.2f units off the line",
+					to, traveled, at, off)
+			}
+		}
+	}
+}
+
+func TestABodyCanGoOnlyWhereItsEdgeTouchesNoWall(t *testing.T) {
 	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, []tilemap.Tile{{X: 4, Y: 2}})
 	// the wall starts at x = 256; the edge of a body of radius 12 is on the last free unit, 255,
 	// when its middle is at 243
-	at := state.Vec{X: 240, Y: 2*tile + tile/2}
-	if got, moved := m.Step(at, state.Vec{X: 600, Y: at.Y}, 3, 12); !moved || got.X != 243 {
-		t.Fatalf("Step = %+v, %v, want to go 3 units to 243", got, moved)
+	y := int32(2*tile + tile/2)
+	if !m.CanGo(state.Vec{X: 240, Y: y}, state.Vec{X: 243, Y: y}, 12) {
+		t.Fatal("a body could not go to where its edge is on the last free unit")
 	}
-	at.X = 243
-	if _, moved := m.Step(at, state.Vec{X: 600, Y: at.Y}, 3, 12); moved {
+	if m.CanGo(state.Vec{X: 243, Y: y}, state.Vec{X: 244, Y: y}, 12) {
 		t.Fatal("a body whose edge is by a wall went into it")
 	}
-	if _, moved := m.Step(at, state.Vec{X: 600, Y: at.Y}, 3, 0); !moved {
+	if !m.CanGo(state.Vec{X: 243, Y: y}, state.Vec{X: 246, Y: y}, 0) {
 		t.Fatal("a point stopped 12 units before the wall")
 	}
 }
 
-func TestAStepDoesNotSlipBetweenTwoWallsThatTouchAtACorner(t *testing.T) {
+func TestABodyCannotSlipBetweenTwoWallsThatTouchAtACorner(t *testing.T) {
 	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 0, Y: 0},
 		[]tilemap.Tile{{X: 4, Y: 2}, {X: 3, Y: 3}})
 	at := state.Vec{X: 4*tile - 2, Y: 3*tile - 2}
-	if _, moved := m.Step(at, state.Vec{X: 5 * tile, Y: 4 * tile}, 3, 0); moved {
+	if m.CanGo(at, state.Vec{X: at.X + 2, Y: at.Y + 2}, 0) {
 		t.Fatal("a point went through the corner of two walls")
 	}
 }
 
-func TestAPositionThatCannotBeStoodOnDoesNotMoveAndANegativeRadiusFitsNowhere(t *testing.T) {
+func TestABodyThatDoesNotFitWhereItIsCannotGoAndANegativeRadiusFitsNowhere(t *testing.T) {
 	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, []tilemap.Tile{{X: 4, Y: 2}})
 	inside := state.Vec{X: 4*tile + 10, Y: 2*tile + 10}
-	if _, moved := m.Step(inside, state.Vec{X: 600, Y: inside.Y}, 3, 0); moved {
-		t.Fatal("a point in a wall moved")
+	if m.CanGo(inside, state.Vec{X: inside.X + 1, Y: inside.Y}, 0) {
+		t.Fatal("a point in a wall went on")
 	}
 	if m.FreeForBody(state.Vec{X: 100, Y: 100}, -1) {
 		t.Fatal("a body of a negative radius fits")
@@ -253,20 +275,12 @@ func TestAPositionThatCannotBeStoodOnDoesNotMoveAndANegativeRadiusFitsNowhere(t 
 	}
 }
 
-func TestAStepOfALongDistanceIsOneStepLessThanACell(t *testing.T) {
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil)
-	got, _ := m.Step(state.Vec{X: 100, Y: 100}, state.Vec{X: 600, Y: 100}, 5000, 12)
-	if got != (state.Vec{X: 100 + tilemap.CellSize - 1, Y: 100}) {
-		t.Fatalf("Step = %+v, want a step of a cell less one unit", got)
-	}
-}
-
-func BenchmarkStep(b *testing.B) {
+func BenchmarkCanGo(b *testing.B) {
 	m := tilemaptest.New(b, 100, 100, tilemap.Tile{X: 1, Y: 1}, nil)
-	at, to := state.Vec{X: 3200, Y: 3200}, state.Vec{X: 6000, Y: 3200}
+	at, to := state.Vec{X: 3200, Y: 3200}, state.Vec{X: 3203, Y: 3200}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		m.Step(at, to, 3, 12)
+		m.CanGo(at, to, 12)
 	}
 }
 
@@ -290,21 +304,35 @@ func TestAWallTileIsAWholeTileOfCellsAndAMapOfCellsCanHaveASmallerWall(t *testin
 		t.Fatal("a cell beside the wall cell cannot be stood on")
 	}
 	// a point goes up to the cell, 16 units, and not the tile
-	at, toward := state.Vec{X: 5*16 - 3, Y: 5*16 + 8}, state.Vec{X: 200, Y: 5*16 + 8}
-	if got, moved := byCell.Step(at, toward, 3, 0); moved {
-		t.Fatalf("a point went into the wall cell: %+v", got)
+	at := state.Vec{X: 5*16 - 3, Y: 5*16 + 8}
+	if byCell.CanGo(at, state.Vec{X: at.X + 3, Y: at.Y}, 0) {
+		t.Fatal("a point went into the wall cell")
 	}
 }
 
-func TestAMapOfCellsRefusesWhatIsNotWellFormed(t *testing.T) {
-	outside := []tilemap.Cell{{X: 16, Y: 0}}
-	_, err := tilemap.NewWithCells(4, 3, tilemap.Tile{}, outside)
-	if !errors.Is(err, tilemap.ErrInvalid) {
-		t.Fatalf("a wall cell outside the map: %v", err)
+func TestABodyThatGrazesACornerSlidesAlongItAndOneThatCannotGoStays(t *testing.T) {
+	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, []tilemap.Tile{{X: 4, Y: 2}})
+	// below the wall (it spans x 256 to 319, y 128 to 191): the body of radius 12 has its top edge
+	// on the wall at y = 204, and goes east and up
+	at := state.Vec{X: 250, Y: 204}
+	got, moved := m.Go(at, state.Vec{X: 253, Y: 203}, 12)
+	if !moved || got != (state.Vec{X: 253, Y: 204}) {
+		t.Fatalf("Go = %+v, %v, want to slide east to (253, 204)", got, moved)
 	}
-	onSpawn := []tilemap.Cell{{X: 6, Y: 6}}
-	_, err = tilemap.NewWithCells(4, 3, tilemap.Tile{X: 1, Y: 1}, onSpawn)
-	if !errors.Is(err, tilemap.ErrInvalid) {
-		t.Fatalf("a spawn on a wall cell: %v", err)
+	if got, moved = m.Go(at, state.Vec{X: 250, Y: 203}, 12); moved {
+		t.Fatalf("a body that cannot slide went to %+v", got)
+	}
+	free := state.Vec{X: 100, Y: 100}
+	step := state.Vec{X: 103, Y: 102}
+	if got, moved = m.Go(free, step, 12); !moved || got != step {
+		t.Fatalf("a free step went to %+v, %v", got, moved)
+	}
+}
+
+func TestAStepOfABodyThatWasHeldUpIsNeverLongerThanACell(t *testing.T) {
+	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil)
+	got, _ := m.Go(state.Vec{X: 100, Y: 100}, state.Vec{X: 400, Y: 100}, 12)
+	if got != (state.Vec{X: 100 + tilemap.CellSize - 1, Y: 100}) {
+		t.Fatalf("Go = %+v, want a step of a cell less one unit", got)
 	}
 }

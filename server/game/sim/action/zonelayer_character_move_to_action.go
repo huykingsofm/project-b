@@ -7,16 +7,19 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
 // ZoneLayerCharacterMoveToAction is a character going through a list of points, one step in each
 // tick, by setting itself for the next tick until it ends. The server finds no way: the client
-// works out the points, and the server steps straight toward the next one (tilemap.TileMap.Step)
-// as far as the speed of the character goes, so a point that a wall is in the way of ends the move
-// where the character stopped. It ends when the character is at the last point, when a step is
-// blocked, or when the character has been given another order.
+// works out the points, and the server goes straight to the next one along the line from where it
+// began that stretch, as far as the speed of the character goes (tilemap.PointAlong), so the path
+// is the line and not a line that the rounding of each step has bent. A step that a corner is in
+// the way of slides along it (tilemap.TileMap.Go); one that cannot go at all ends the move where
+// the character stopped. It also ends when the character is at the last point, or when it has been
+// given another order.
 //
 // The first run of the action gives the character a new order number; every run after it holds
 // that number, and ends at once when the character has a later one, so a new move or an attack
@@ -29,6 +32,11 @@ type ZoneLayerCharacterMoveToAction struct {
 	OrderNumber uint64      // 0 for the first run, which takes a number
 
 	next uint32 // the index of the point that the character is going to
+
+	// the stretch to the point: where the character began it, and how far it has gone along it
+	began    state.Vec
+	traveled int32
+	hasBegun bool
 }
 
 // decodeZoneLayerCharacterMoveToAction reads what Encode wrote.
@@ -39,6 +47,9 @@ func decodeZoneLayerCharacterMoveToAction(
 		CharacterID: r.Uint[state.CharacterID](),
 		OrderNumber: r.Uvarint(),
 		next:        r.Uint[uint32](),
+		began:       state.DecodeVec(r, version),
+		traveled:    r.Int[int32](),
+		hasBegun:    r.Bool(),
 	}
 	points, err := state.DecodeVecs(r, version)
 	a.Points = points
@@ -85,18 +96,27 @@ func (a ZoneLayerCharacterMoveToAction) Apply(
 	position := body.Position()
 	for int(a.next) < len(a.Points) && position == a.Points[a.next] {
 		a.next++
+		a.hasBegun = false
 	}
 	if int(a.next) >= len(a.Points) {
 		return
 	}
 	target := a.Points[a.next]
-	step, moved := zone.TileMap().Step(position, target, ch.Speed(), ch.Radius())
+	if !a.hasBegun {
+		a.began, a.traveled, a.hasBegun = position, 0, true
+	}
+	// a step is always shorter than a cell, which is what the rule of the walls needs
+	a.traveled += min(ch.Speed(), tilemap.CellSize-1)
+	step := tilemap.PointAlong(a.began, target, a.traveled)
+	arrived, moved := zone.TileMap().Go(position, step, ch.Radius())
 	if !moved {
 		return
 	}
-	s.MoveEntityTo(body.ID(), step)
-	if step == target {
+	facing, _ := state.FacingOf(a.began, target)
+	s.MoveEntityTo(body.ID(), arrived, facing)
+	if arrived == target {
 		a.next++
+		a.hasBegun = false
 	}
 	if int(a.next) < len(a.Points) {
 		r.ToSelf(a)
@@ -108,5 +128,8 @@ func (a ZoneLayerCharacterMoveToAction) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(a.CharacterID))
 	w.Uvarint(a.OrderNumber)
 	w.Uvarint(uint64(a.next))
+	a.began.Encode(w)
+	w.Varint(int64(a.traveled))
+	w.Bool(a.hasBegun)
 	state.EncodeVecs(w, a.Points)
 }

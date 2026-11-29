@@ -1,4 +1,4 @@
-import { Collision, TILE, tileOf, type Point } from '../world/collision.js';
+import { CELL, Collision, TILE, tileOf, type Point } from '../world/collision.js';
 import type { ZoneModel } from '../world/model.js';
 
 // The way that the client works out for the character: the server finds no way, it steps straight
@@ -10,19 +10,63 @@ import type { ZoneModel } from '../world/model.js';
 // MAX_POINTS is how many points the server takes in a move (`MaxMovePoints` of the gateway).
 export const MAX_POINTS = 32;
 
+// PLAN_MARGIN is how much wider than the body the way is planned, in units: the server starts the
+// way from where the character is when the command reaches it, which is a few steps from where the
+// client read it, and a way that grazes a corner would then touch it. A cell is enough for both.
+export const PLAN_MARGIN = 16;
+
+// MARGINS are the margins that a stretch tries, from the whole one to none.
+const MARGINS = [PLAN_MARGIN, 8, 4, 0];
+
 const SIDE_COST = 10;
 const DIAGONAL_COST = 14;
 
 // findPath returns the points to go through from a position to a point, the last of which is where
 // the move ends: the point itself when it can be stood on and reached, else the reachable tile
-// nearest to it. It returns no point when the body is already as near as it can get.
-export function findPath(zone: ZoneModel, from: Point, to: Point, radius: number): Point[] {
+// nearest to it. It returns no point when the body is already as near as it can get. The way keeps
+// PLAN_MARGIN units from what the body cannot stand on, and is planned for the body alone when
+// there is no way with the margin.
+export function findPath(zone: ZoneModel, from: Point, target: Point, radius: number): Point[] {
+  const to = inside(zone, target, radius);
+  const wide = findPathFor(zone, from, to, radius, radius + PLAN_MARGIN);
+  return wide.length > 0 ? wide : findPathFor(zone, from, to, radius, radius);
+}
+
+// inside is the nearest place of the map where the body stands to a point: a point clicked by the
+// edge of the map, where the body does not fit, is the body at the edge.
+function inside(zone: ZoneModel, point: Point, radius: number): Point {
+  const width = zone.widthCells * CELL;
+  const height = zone.heightCells * CELL;
+  return {
+    x: Math.max(radius, Math.min(width - radius - 1, point.x)),
+    y: Math.max(radius, Math.min(height - radius - 1, point.y)),
+  };
+}
+
+function findPathFor(zone: ZoneModel, from: Point, to: Point, radius: number, plan: number): Point[] {
   const collision = new Collision(zone);
-  if (collision.sees(from, to, radius)) return [to];
-  const tiles = tilesOfWay(zone, collision, from, to, radius);
+  // a stretch keeps the margin from walls, as much of it as the two ends allow: one that starts or
+  // ends nearer to a wall than the margin (the body where it stands, a point clicked by a wall or
+  // the edge of the map) keeps what room there is, down to the body alone; otherwise the way would
+  // go to the middle of a tile and back to the point
+  const visible = (at: Point, point: Point): boolean => {
+    const margin = MARGINS.find(
+      (m) => collision.freeForBody(at, radius + m) && collision.freeForBody(point, radius + m),
+    );
+    return margin !== undefined && collision.sees(at, point, radius + margin);
+  };
+  if (visible(from, to)) return [to];
+  const tiles = tilesOfWay(zone, collision, from, to, plan);
   if (tiles.length === 0) return [];
-  const centres = tiles.map(centreOf);
-  const lastIsGoal = tileOf(to.x) === tiles[tiles.length - 1]?.x && tileOf(to.y) === tiles[tiles.length - 1]?.y;
+  // the body is rarely in the middle of its tile, and the way is made of the middles of tiles, so
+  // the first point it can go to may be the middle of its own tile
+  const start = { x: tileOf(from.x), y: tileOf(from.y) };
+  const lastTile = tiles[tiles.length - 1];
+  const lastIsGoal = lastTile !== undefined && tileOf(to.x) === lastTile.x && tileOf(to.y) === lastTile.y;
+  // the point itself is a candidate like the middles of the tiles, so that a stretch goes straight to
+  // it when it sees it, and the way does not go to the middle of the last tile and back
+  const centres = [start, ...tiles].map(centreOf).filter((c) => c.x !== from.x || c.y !== from.y);
+  if (lastIsGoal) centres.push(to);
   const points: Point[] = [];
   let at = from;
   let index = 0;
@@ -30,7 +74,7 @@ export function findPath(zone: ZoneModel, from: Point, to: Point, radius: number
     let best = index;
     for (let i = index; i < centres.length; i++) {
       const centre = centres[i];
-      if (centre !== undefined && collision.sees(at, centre, radius)) best = i;
+      if (centre !== undefined && visible(at, centre)) best = i;
       else if (i > best + 1) break;
     }
     const next = centres[best];
@@ -38,9 +82,6 @@ export function findPath(zone: ZoneModel, from: Point, to: Point, radius: number
     points.push(next);
     at = next;
     index = best + 1;
-  }
-  if (lastIsGoal && index >= centres.length && points.length < MAX_POINTS && collision.sees(at, to, radius)) {
-    points.push(to);
   }
   return points;
 }

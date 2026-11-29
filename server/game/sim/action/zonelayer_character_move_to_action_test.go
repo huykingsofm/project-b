@@ -2,6 +2,7 @@ package action_test
 
 import (
 	"github.com/huykingsofm/project-b/server/game/testkit"
+	"math"
 	"slices"
 	"testing"
 
@@ -144,6 +145,61 @@ func TestTheCloneOfAMoveToSharesItsPointsWithNothing(t *testing.T) {
 	a.Points[0] = state.Vec{X: 9, Y: 9}
 	if clone.Points[0] != (state.Vec{X: 1, Y: 2}) {
 		t.Fatal("the clone shares its points with the action")
+	}
+}
+
+func TestAMoveToKeepsToTheLineFromWhereItBeganAndDoesNotBendWithTheRounding(t *testing.T) {
+	st, reg := newMoveTestWorld(t, true)
+	start, _ := st.CharacterEntityByCharacterID(1)
+	to := state.Vec{X: 500, Y: 270} // about 22 degrees
+	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
+		CharacterID: 1, Points: []state.Vec{to},
+	}
+	dx, dy := float64(to.X-start.Position().X), float64(to.Y-start.Position().Y)
+	length := math.Hypot(dx, dy)
+	for tick := uint64(10); tick < 400; tick++ {
+		run.Apply(&sim.Context{Tick: tick}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+		body, _ := st.CharacterEntityByCharacterID(1)
+		at := body.Position()
+		offX, offY := float64(at.X-start.Position().X), float64(at.Y-start.Position().Y)
+		off := math.Abs(dy*offX-dx*offY) / length
+		if off > 0.75 {
+			t.Fatalf("at tick %d the character is %+v, %.2f units off the line", tick, at, off)
+		}
+		self := reg.TakeSelf()
+		if len(self) == 0 {
+			break
+		}
+		run = self[0].Action
+	}
+	if body, _ := st.CharacterEntityByCharacterID(1); body.Position() != to {
+		t.Fatalf("the character is at %+v, want %+v", body.Position(), to)
+	}
+}
+
+func TestAMoveToLooksTheWayOfItsStretchTheWholeWayAndDoesNotFlickerAtItsEnd(t *testing.T) {
+	st, reg := newMoveTestWorld(t, true)
+	start, _ := st.CharacterEntityByCharacterID(1)
+	// the stretch goes at about 10 degrees, and a step of 3 units rounds to (3, 0) and (3, 1)
+	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
+		CharacterID: 1,
+		Points:      []state.Vec{{X: start.Position().X + 500, Y: start.Position().Y + 92}},
+	}
+	var facings []state.Facing
+	for tick := uint64(10); tick < 400; tick++ {
+		run.Apply(&sim.Context{Tick: tick}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+		body, _ := st.CharacterEntityByCharacterID(1)
+		facings = append(facings, body.Facing())
+		self := reg.TakeSelf()
+		if len(self) == 0 {
+			break
+		}
+		run = self[0].Action
+	}
+	for _, facing := range facings {
+		if facing != facings[0] {
+			t.Fatalf("the facings along one stretch are %v, want one", facings)
+		}
 	}
 }
 

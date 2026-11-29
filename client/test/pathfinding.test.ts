@@ -1,23 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { findPath, MAX_POINTS } from '../src/game/pathfinding.js';
 import { Collision, TILE } from '../src/world/collision.js';
-import { zoneOf } from './helpers.js';
+import { walk, zoneOf } from './helpers.js';
 
 const centre = (x: number, y: number) => ({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 });
-
-// walk is what the server does with the points of a move: a step toward the next one each tick,
-// and it ends when the last is reached or a step is blocked.
-function walk(collision: Collision, from: { x: number; y: number }, points: Array<{ x: number; y: number }>) {
-  let at = from;
-  for (const point of points) {
-    for (let tick = 0; tick < 5000 && (at.x !== point.x || at.y !== point.y); tick++) {
-      const stepped = collision.step(at, point, 3, 12);
-      if (!stepped.moved) return { at, blocked: true };
-      at = stepped.at;
-    }
-  }
-  return { at, blocked: false };
-}
 
 const wall = (height: number): Array<[number, number]> => Array.from({ length: height }, (_, y) => [5, y]);
 
@@ -52,6 +38,18 @@ describe('findPath', () => {
     expect(findPath(zone, centre(4, 4), to, 12)).toEqual([]);
   });
 
+  it('does not end by going to the middle of the last tile and a few units back to the point', () => {
+    // the tree is on the tiles (5,0) and (5,1): the way from under it to a point on its right
+    const zone = zoneOf(10, 5, [[5, 0], [5, 1]]);
+    const from = centre(4, 2);
+    const to = { x: 427, y: 109 }; // in the tile (6,1), whose middle is (416, 96)
+
+    const points = findPath(zone, from, to, 12);
+
+    expect(points[points.length - 1]).toEqual(to);
+    expect(points).not.toContainEqual(centre(6, 1));
+  });
+
   it('gives the same points every time', () => {
     const zone = zoneOf(10, 10, wall(8));
     const first = findPath(zone, centre(2, 2), centre(8, 2), 12);
@@ -70,5 +68,26 @@ describe('findPath', () => {
     const points = findPath(zone, from, to, 12);
 
     expect(walk(collision, from, points)).toEqual({ at: to, blocked: false });
+  });
+});
+
+describe('findPath by a wall or the edge of the map', () => {
+  const zone = zoneOf(10, 5, [[5, 0], [5, 1]]);
+  const collision = new Collision(zone);
+
+  // a point clicked where the body does not fit is the nearest place where it does: the bottom edge
+  // of the map is at 320, so the middle of a body of 12 is at 307 at most
+  it.each([
+    [{ x: 288, y: 160 }, { x: 168, y: 14 }, { x: 168, y: 14 }],
+    [{ x: 288, y: 160 }, { x: 264, y: 311 }, { x: 264, y: 307 }],
+    [{ x: 160, y: 200 }, { x: 190, y: 318 }, { x: 190, y: 307 }],
+    [{ x: 450, y: 200 }, { x: 338, y: 316 }, { x: 338, y: 307 }],
+    [{ x: 300, y: 100 }, { x: 4, y: 100 }, { x: 12, y: 100 }],
+    [{ x: 300, y: 200 }, { x: 626, y: 306 }, { x: 626, y: 306 }],
+  ])('goes from %j to %j straight to %j, and does not go to the middle of a tile and back', (from, clicked, end) => {
+    const points = findPath(zone, from, clicked, 12);
+
+    expect(points).toEqual([end]);
+    expect(walk(collision, from, points)).toEqual({ at: end, blocked: false });
   });
 });
