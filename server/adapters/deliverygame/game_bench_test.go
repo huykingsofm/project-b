@@ -23,7 +23,7 @@ func BenchmarkGame(b *testing.B) {
 		})
 	}
 	remover := deliverygame.NewGuestCharacterRemover(
-		directory, deliverygamecluster.NewZoneLayerCommandSender(),
+		directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
 	)
 	ports := deliverygame.NewGame(
 		testkit.World, directory, deliverygametest.TextEncoder{}, remover,
