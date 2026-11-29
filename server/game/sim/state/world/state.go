@@ -13,6 +13,7 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/logging"
 	"github.com/huykingsofm/project-b/shared/ring"
+	"github.com/huykingsofm/project-b/shared/stablebimap"
 	"github.com/huykingsofm/project-b/shared/stablemap"
 )
 
@@ -45,13 +46,6 @@ func NewPrivateChatMessage(
 	}
 }
 
-// PlayerCharacter is the character that a player plays in the world, and its name: a row of the
-// table of the world that says who plays whom.
-type PlayerCharacter struct {
-	characterID state.CharacterID
-	name        string
-}
-
 // State is the state of the world.
 type State struct {
 	// Data.
@@ -68,11 +62,11 @@ type State struct {
 
 	// lastCharacterID is the highest ID of a character that the world gave to a player: the next
 	// is one above, and an ID is never given twice, since the items of a character are kept by it.
-	// characterOfPlayer and playerOfCharacter are the same pairs, each way: a player has one
-	// character in the world at a time.
-	lastCharacterID   state.CharacterID
-	characterOfPlayer stablemap.Map[state.PlayerID, PlayerCharacter]
-	playerOfCharacter stablemap.Map[state.CharacterID, state.PlayerID]
+	// characters says who plays whom, one character for a player and one player for a character,
+	// and characterNames is the name that each of them was given.
+	lastCharacterID state.CharacterID
+	characters      stablebimap.BiMap[state.PlayerID, state.CharacterID]
+	characterNames  stablemap.Map[state.CharacterID, string]
 
 	// Events: not data, never cloned.
 	events sim.Events[sim.Event]
@@ -179,16 +173,15 @@ func (s *State) AddItemToCharacter(
 func (s *State) JoinPlayer(
 	playerID state.PlayerID, name string,
 ) (characterID state.CharacterID, isNew bool) {
-	if joined, ok := s.characterOfPlayer.Get(playerID); ok {
-		s.events.Add(event.PlayerJoined{
-			PlayerID: playerID, CharacterID: joined.characterID, Name: joined.name,
-		})
-		return joined.characterID, false
+	if characterID, ok := s.characters.GetByV1(playerID); ok {
+		known, _ := s.characterNames.Get(characterID)
+		s.events.Add(event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: known})
+		return characterID, false
 	}
 	s.lastCharacterID++
 	characterID = s.lastCharacterID
-	s.characterOfPlayer.Set(playerID, PlayerCharacter{characterID: characterID, name: name})
-	s.playerOfCharacter.Set(characterID, playerID)
+	s.characters.Link(playerID, characterID)
+	s.characterNames.Set(characterID, name)
 	s.events.Add(event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: name})
 	return characterID, true
 }
@@ -198,24 +191,34 @@ func (s *State) JoinPlayer(
 // world does not know.
 func (s *State) ForgetCharacter(characterID state.CharacterID) {
 	s.inventories.Delete(characterID)
-	playerID, ok := s.playerOfCharacter.Get(characterID)
+	playerID, ok := s.characters.GetByV2(characterID)
 	if !ok {
 		return
 	}
-	s.playerOfCharacter.Delete(characterID)
-	s.characterOfPlayer.Delete(playerID)
+	s.characters.UnlinkByV2(characterID)
+	s.characterNames.Delete(characterID)
 	s.events.Add(event.PlayerLeft{PlayerID: playerID, CharacterID: characterID})
 }
 
 // CharacterOfPlayer is the character that the player plays in the world, when it has one.
 func (s *State) CharacterOfPlayer(playerID state.PlayerID) (state.CharacterID, bool) {
-	joined, ok := s.characterOfPlayer.Get(playerID)
-	return joined.characterID, ok
+	return s.characters.GetByV1(playerID)
+}
+
+// PlayerIDs returns the players that have a character in the world, in the order they joined,
+// except that the one that joined last takes the place of one that left. The slice is made for the
+// caller.
+func (s *State) PlayerIDs() []state.PlayerID {
+	players := make([]state.PlayerID, 0, s.characters.Len())
+	for playerID := range s.characters.AllV1() {
+		players = append(players, playerID)
+	}
+	return players
 }
 
 // PlayerOfCharacter is the player that plays the character, when a player does.
 func (s *State) PlayerOfCharacter(characterID state.CharacterID) (state.PlayerID, bool) {
-	return s.playerOfCharacter.Get(characterID)
+	return s.characters.GetByV2(characterID)
 }
 
 // PrivateMessageCount is how many private messages the world keeps.
@@ -288,11 +291,12 @@ func (s *State) Encode(w *binary.Writer) error {
 		}
 	}
 	w.Uvarint(uint64(s.lastCharacterID))
-	w.Uvarint(uint64(s.characterOfPlayer.Len()))
-	for playerID, joined := range s.characterOfPlayer.All() {
+	w.Uvarint(uint64(s.characters.Len()))
+	for playerID, characterID := range s.characters.AllV1() {
+		name, _ := s.characterNames.Get(characterID)
 		w.Uvarint(uint64(playerID))
-		w.Uvarint(uint64(joined.characterID))
-		w.String(joined.name)
+		w.Uvarint(uint64(characterID))
+		w.String(name)
 	}
 	return nil
 }
@@ -316,9 +320,9 @@ func (s *State) Hash() uint64 {
 		}
 	}
 	h.U64(uint64(s.lastCharacterID))
-	for playerID, joined := range s.characterOfPlayer.All() {
+	for playerID, characterID := range s.characters.AllV1() {
 		h.U64(uint64(playerID))
-		h.U64(uint64(joined.characterID))
+		h.U64(uint64(characterID))
 	}
 	return h.Sum()
 }
@@ -353,9 +357,9 @@ func (s *State) clone() *State {
 		privateChat: s.privateChat.Clone(),
 		inventories: s.inventories.CloneFunc(Inventory.Clone),
 
-		lastCharacterID:   s.lastCharacterID,
-		characterOfPlayer: s.characterOfPlayer.Clone(),
-		playerOfCharacter: s.playerOfCharacter.Clone(),
+		lastCharacterID: s.lastCharacterID,
+		characters:      s.characters.Clone(),
+		characterNames:  s.characterNames.Clone(),
 	}
 }
 

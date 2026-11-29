@@ -249,3 +249,21 @@ func TestACharacterThatNoPlayerPlaysIsForgottenWithNoEvent(t *testing.T) {
 		t.Fatalf("the events are %v, want none", events)
 	}
 }
+
+func TestPlayerIDsAreThePlayersThatHaveACharacterInTheOrderOfTheTable(t *testing.T) {
+	st := world.NewState()
+	st.JoinPlayer(5, "An")
+	st.JoinPlayer(6, "Binh")
+	st.JoinPlayer(7, "Cuong")
+	st.ForgetCharacter(1) // the player 5 leaves, and the player 7 takes its place in the table
+
+	got := st.PlayerIDs()
+
+	if want := []state.PlayerID{7, 6}; !slices.Equal(got, want) {
+		t.Fatalf("the players are %v, want %v", got, want)
+	}
+	got[0] = 99 // the slice is the caller's
+	if again := st.PlayerIDs(); again[0] != 7 {
+		t.Fatalf("a change of the slice changed the world: %v", again)
+	}
+}
