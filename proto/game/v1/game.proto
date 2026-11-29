@@ -39,6 +39,24 @@ enum ChatScope {
   CHAT_SCOPE_ZONE = 2;
 }
 
+// RefusalReason is why the game did not take a command of a player: the code of the Refusal of the
+// transport that the game gives. The codes under 100 are the gateway's own.
+enum RefusalReason {
+  REFUSAL_REASON_UNSPECIFIED = 0;
+  // the bytes are not a ClientMessage, or it says nothing
+  REFUSAL_REASON_BAD_MESSAGE = 100;
+  // the name for EnterWorld is empty, too long, or has a control character
+  REFUSAL_REASON_BAD_NAME = 101;
+  // the direction is none, or the ticks are none or more than a move may take
+  REFUSAL_REASON_BAD_MOVE = 102;
+  // the text of a chat is empty, too long, or not UTF-8
+  REFUSAL_REASON_BAD_TEXT = 103;
+  // the player has no character standing in the world
+  REFUSAL_REASON_NOT_IN_WORLD = 104;
+  // the engine that takes the command has no room for it
+  REFUSAL_REASON_BUSY = 105;
+}
+
 // ClientMessage is a command of a player: an intent, never a position or a result. The acting
 // character is never in it: the session holds it.
 message ClientMessage {

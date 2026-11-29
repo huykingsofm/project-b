@@ -47,6 +47,7 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	if err != nil {
 		t.Fatal(err)
 	}
+	remover.SetClaimHolders(hub)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -104,14 +105,23 @@ func enginesOf(subscribing map[sim.StateID]uint64) []sim.StateID {
 
 func TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
-	testkit.Enter(t, w.cluster, testkit.Zone1, 2, "Binh")
+	join(t, w, 31, "An")
+	join(t, w, 32, "Binh")
 	testkit.Enter(t, w.cluster, testkit.Zone2, 3, "Cuong")
 	w.hub.WaitUntilCaughtUp()
 
 	read := deliverygame.NewCharacterDirectory()
-	read.LoadFromCopies(w.store, []sim.StateID{testkit.Layer1, testkit.Layer2, testkit.Layer3})
+	read.LoadFromCopies(
+		w.store, testkit.World, []sim.StateID{testkit.Layer1, testkit.Layer2, testkit.Layer3},
+	)
 
+	for _, player := range []state.PlayerID{31, 32} {
+		kept, _ := w.directory.CharacterOfPlayer(player)
+		loaded, ok := read.CharacterOfPlayer(player)
+		if !ok || kept == 0 || kept != loaded {
+			t.Fatalf("the player %d plays %d by the events, %d by the copies", player, kept, loaded)
+		}
+	}
 	for _, id := range []state.CharacterID{1, 2, 3} {
 		kept, loaded := w.directory.TagsOfCharacter(id).All(), read.TagsOfCharacter(id).All()
 		if len(kept) != 2 || !slices.Equal(kept, loaded) {
@@ -126,14 +136,12 @@ func TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t
 
 func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIsTold(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
-	testkit.Enter(t, w.cluster, testkit.Zone1, 2, "Binh")
+	join(t, w, 31, "An")
+	join(t, w, 32, "Binh")
 	w.hub.WaitUntilCaughtUp()
 
 	c := w.hub.Open()
-	claims := []delivery.ClaimKey{
-		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
-	}
+	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)}
 	if err := w.hub.Takeover(c, claims); err != nil {
 		t.Fatal(err)
 	}
@@ -163,12 +171,14 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 	t *testing.T,
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	testkit.WalkToTheEastExit(t, w.cluster, 1)
+	join(t, w, 31, "An")
+	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(
+		command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 8},
+	)
+	testkit.Steps(t, w.cluster, 12)
 	w.hub.WaitUntilCaughtUp()
 	c := w.hub.Open()
-	claims := []delivery.ClaimKey{
-		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
-	}
+	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)}
 	if err := w.hub.Takeover(c, claims); err != nil {
 		t.Fatal(err)
 	}
@@ -211,12 +221,10 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 
 func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheCharacterDirectory(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	testkit.Enter(t, w.cluster, testkit.Zone1, 1, "An")
+	join(t, w, 31, "An")
 	w.hub.WaitUntilCaughtUp()
 	c := w.hub.Open()
-	claims := []delivery.ClaimKey{
-		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
-	}
+	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)}
 	if err := w.hub.Takeover(c, claims); err != nil {
 		t.Fatal(err)
 	}

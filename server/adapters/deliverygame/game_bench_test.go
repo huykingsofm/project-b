@@ -22,15 +22,14 @@ func BenchmarkGame(b *testing.B) {
 			CharacterID: state.CharacterID(i + 1), ZoneID: testkit.Zone1,
 		})
 	}
+	directory.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 31, CharacterID: 1000})
 	remover := deliverygame.NewGuestCharacterRemover(
 		directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
 	)
 	ports := deliverygame.NewGame(
 		testkit.World, directory, deliverygametest.TextEncoder{}, remover,
 	)
-	claims := []delivery.ClaimKey{
-		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1000),
-	}
+	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)}
 
 	b.Run("ApplyEvent of a character that enters", func(b *testing.B) {
 		b.ReportAllocs()

@@ -9,6 +9,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/gateway/gatewaytest"
+	"github.com/huykingsofm/project-b/server/gateway/gatewaytest/toygateway"
 	"github.com/huykingsofm/project-b/server/service/auth"
 )
 
@@ -18,11 +19,11 @@ import (
 func BenchmarkTickToConnections(b *testing.B) {
 	for _, connections := range []int{150, 2000} {
 		b.Run(fmt.Sprintf("%d connections", connections), func(b *testing.B) {
-			g := gatewaytest.Start(b, func(c *gateway.Config) { c.SyncTimeout = time.Hour })
+			g := toygateway.Start(b, func(c *gateway.Config) { c.SyncTimeout = time.Hour })
 			clients := make([]*gatewaytest.Client, connections)
 			for i := range clients {
 				g.Game.SetSubscriptions(
-					gatewaytest.PlayerClaim(auth.PlayerID(i+1)), gatewaytest.PublicChannel,
+					toygateway.PlayerClaim(auth.PlayerID(i+1)), toygateway.PublicChannel,
 				)
 				clients[i] = gatewaytest.Dial(b, g.URL)
 				clients[i].SendHello("An")
@@ -33,7 +34,7 @@ func BenchmarkTickToConnections(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				tick++
-				g.Hub.Emit(gatewaytest.ToyEngine, tick, []sim.Event{event})
+				g.Hub.Emit(toygateway.ToyEngine, tick, []sim.Event{event})
 				for _, c := range clients {
 					c.Receive()
 				}

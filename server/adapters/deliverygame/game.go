@@ -24,17 +24,12 @@ var (
 // gives, so an event for everyone does not make a list of its own.
 var publicChannelKeys = []delivery.ChannelKey{publicChannelKey()}
 
-// tagsOfClaimKind says, for each kind of claim, the tags of what is held: who it is, and for a
-// character where it is. A new kind of claim is a new entry.
+// tagsOfClaimKind says, for each kind of claim, the tags of what is held: for a player, who it is,
+// and the character it plays and where that is, when it plays one. A new kind of claim is a new
+// entry.
 var tagsOfClaimKind = map[uint16]func(d *CharacterDirectory, id uint64) []state.Tag{
-	playerClaimKind: func(_ *CharacterDirectory, id uint64) []state.Tag {
-		return []state.Tag{{Kind: state.PlayerTagKind, ID: id}}
-	},
-	characterClaimKind: func(d *CharacterDirectory, id uint64) []state.Tag {
-		return append(
-			[]state.Tag{{Kind: state.CharacterTagKind, ID: id}},
-			d.TagsOfCharacter(state.CharacterID(id)).All()...,
-		)
+	state.PlayerClaimKind: func(d *CharacterDirectory, id uint64) []state.Tag {
+		return d.TagsOfPlayer(state.PlayerID(id))
 	},
 }
 
@@ -113,36 +108,36 @@ func NewGame(
 	return &Game{worldID: worldID, directory: directory, encoder: encoder, remover: remover}
 }
 
-// ApplyEvent takes the event into the directory, and returns the claims on the characters whose
-// place changed. The remover sees it after the directory does.
+// ApplyEvent takes the event into the directory, and returns the claims on the players whose tags
+// changed: the character they play, or where it is. The remover sees it after the directory does.
 func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
 	for _, id := range g.directory.ApplyEvent(from, event) {
-		changed = append(changed, CharacterClaimKey(id))
+		changed = append(changed, PlayerClaimKey(id))
 	}
 	g.remover.ApplyEventToPendingRemovals(from, event)
 	return changed
 }
 
 // ApplyEngineRetirement makes the directory forget the engine, and returns the claims on the
-// characters that were there.
+// players whose character was there.
 func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
 	for _, id := range g.directory.ApplyEngineRetirement(engine) {
-		changed = append(changed, CharacterClaimKey(id))
+		changed = append(changed, PlayerClaimKey(id))
 	}
 	return changed
 }
 
-// ClaimsReleased asks for the removal of the characters that a person played through the connection
+// ClaimsReleased asks for the removal of the character that a person played through the connection
 // that let go of the claims.
 func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
 	g.remover.RemoveCharactersOfReleasedClaims(claims)
 }
 
 // ChannelsOf says what a connection that holds the claims subscribes to: in the world, in the zone
-// and in the zonelayer that its character is in, the channel for everyone, the one of the character
-// and the one of the person who plays it.
+// and in the zonelayer that the character of its player is in, the channel for everyone, the one
+// of the character and the one of the person who plays it.
 func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 	tags := g.tagsOfClaims(claims)
 	engines := []sim.StateID{g.worldID}
@@ -196,8 +191,8 @@ func (g *Game) BuildState(
 	return build(g, from, published, viewer)
 }
 
-// tagsOfClaims is the tags of what the claims hold, in the order the claims are given: a character
-// brings where it is, which the directory knows.
+// tagsOfClaims is the tags of what the claims hold, in the order the claims are given: a player
+// brings the character it plays and where it is, which the directory knows.
 func (g *Game) tagsOfClaims(claims []delivery.ClaimKey) state.Tags {
 	var tags state.Tags
 	for _, claim := range claims {

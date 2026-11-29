@@ -117,7 +117,7 @@ The client applies the move rule itself and moves at once, as [R8](../rule/r08-p
 
 ## The files
 
-The two layers are `proto/transport/v1/transport.proto` and `proto/game/v1/game.proto`, with the Go code that `buf generate` makes beside them (`make proto`; `make ci` checks that it is up to date and that `buf lint` passes). What each message holds is in the files, which are the reference; [docs/protocol.md](../../docs/protocol.md) says what is built on them. Not built: the generated code for TypeScript (it comes with the client), and the turning of a `ClientMessage` into a command of the simulation (it needs a session and its character, which come with the gateway).
+The two layers are `proto/transport/v1/transport.proto` and `proto/game/v1/game.proto`, with the Go code that `buf generate` makes beside them (`make proto`; `make ci` checks that it is up to date and that `buf lint` passes). What each message holds is in the files, which are the reference; [docs/protocol.md](../../docs/protocol.md) says what is built on them. Not built: the generated code for TypeScript (it comes with the client). The turning of a `ClientMessage` into a command of the simulation is built (`server/adapters/gatewaygame`, [docs/gateway.md](../../docs/gateway.md)); the reasons the game refuses a command are `game.v1.RefusalReason`.
 
 ## What it needs from the simulation (the owner decides, [R5](../rule/r05-pattern-exemplar.md))
 

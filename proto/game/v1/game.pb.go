@@ -190,6 +190,75 @@ func (ChatScope) EnumDescriptor() ([]byte, []int) {
 	return file_game_v1_game_proto_rawDescGZIP(), []int{2}
 }
 
+// RefusalReason is why the game did not take a command of a player: the code of the Refusal of the
+// transport that the game gives. The codes under 100 are the gateway's own.
+type RefusalReason int32
+
+const (
+	RefusalReason_REFUSAL_REASON_UNSPECIFIED RefusalReason = 0
+	// the bytes are not a ClientMessage, or it says nothing
+	RefusalReason_REFUSAL_REASON_BAD_MESSAGE RefusalReason = 100
+	// the name for EnterWorld is empty, too long, or has a control character
+	RefusalReason_REFUSAL_REASON_BAD_NAME RefusalReason = 101
+	// the direction is none, or the ticks are none or more than a move may take
+	RefusalReason_REFUSAL_REASON_BAD_MOVE RefusalReason = 102
+	// the text of a chat is empty, too long, or not UTF-8
+	RefusalReason_REFUSAL_REASON_BAD_TEXT RefusalReason = 103
+	// the player has no character standing in the world
+	RefusalReason_REFUSAL_REASON_NOT_IN_WORLD RefusalReason = 104
+	// the engine that takes the command has no room for it
+	RefusalReason_REFUSAL_REASON_BUSY RefusalReason = 105
+)
+
+// Enum value maps for RefusalReason.
+var (
+	RefusalReason_name = map[int32]string{
+		0:   "REFUSAL_REASON_UNSPECIFIED",
+		100: "REFUSAL_REASON_BAD_MESSAGE",
+		101: "REFUSAL_REASON_BAD_NAME",
+		102: "REFUSAL_REASON_BAD_MOVE",
+		103: "REFUSAL_REASON_BAD_TEXT",
+		104: "REFUSAL_REASON_NOT_IN_WORLD",
+		105: "REFUSAL_REASON_BUSY",
+	}
+	RefusalReason_value = map[string]int32{
+		"REFUSAL_REASON_UNSPECIFIED":  0,
+		"REFUSAL_REASON_BAD_MESSAGE":  100,
+		"REFUSAL_REASON_BAD_NAME":     101,
+		"REFUSAL_REASON_BAD_MOVE":     102,
+		"REFUSAL_REASON_BAD_TEXT":     103,
+		"REFUSAL_REASON_NOT_IN_WORLD": 104,
+		"REFUSAL_REASON_BUSY":         105,
+	}
+)
+
+func (x RefusalReason) Enum() *RefusalReason {
+	p := new(RefusalReason)
+	*p = x
+	return p
+}
+
+func (x RefusalReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RefusalReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_game_v1_game_proto_enumTypes[3].Descriptor()
+}
+
+func (RefusalReason) Type() protoreflect.EnumType {
+	return &file_game_v1_game_proto_enumTypes[3]
+}
+
+func (x RefusalReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RefusalReason.Descriptor instead.
+func (RefusalReason) EnumDescriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{3}
+}
+
 type Vec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	X             int32                  `protobuf:"zigzag32,1,opt,name=x,proto3" json:"x,omitempty"`
@@ -2290,7 +2359,15 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\tChatScope\x12\x1a\n" +
 	"\x16CHAT_SCOPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14CHAT_SCOPE_ZONELAYER\x10\x01\x12\x13\n" +
-	"\x0fCHAT_SCOPE_ZONE\x10\x02B\x8c\x01\n" +
+	"\x0fCHAT_SCOPE_ZONE\x10\x02*\xe0\x01\n" +
+	"\rRefusalReason\x12\x1e\n" +
+	"\x1aREFUSAL_REASON_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aREFUSAL_REASON_BAD_MESSAGE\x10d\x12\x1b\n" +
+	"\x17REFUSAL_REASON_BAD_NAME\x10e\x12\x1b\n" +
+	"\x17REFUSAL_REASON_BAD_MOVE\x10f\x12\x1b\n" +
+	"\x17REFUSAL_REASON_BAD_TEXT\x10g\x12\x1f\n" +
+	"\x1bREFUSAL_REASON_NOT_IN_WORLD\x10h\x12\x17\n" +
+	"\x13REFUSAL_REASON_BUSY\x10iB\x8c\x01\n" +
 	"\vcom.game.v1B\tGameProtoP\x01Z5github.com/huykingsofm/project-b/proto/game/v1;gamev1\xa2\x02\x03GXX\xaa\x02\aGame.V1\xca\x02\aGame\\V1\xe2\x02\x13Game\\V1\\GPBMetadata\xea\x02\bGame::V1b\x06proto3"
 
 var (
@@ -2305,82 +2382,83 @@ func file_game_v1_game_proto_rawDescGZIP() []byte {
 	return file_game_v1_game_proto_rawDescData
 }
 
-var file_game_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_game_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_game_v1_game_proto_goTypes = []any{
 	(Dir)(0),                   // 0: game.v1.Dir
 	(EntityKind)(0),            // 1: game.v1.EntityKind
 	(ChatScope)(0),             // 2: game.v1.ChatScope
-	(*Vec)(nil),                // 3: game.v1.Vec
-	(*Rect)(nil),               // 4: game.v1.Rect
-	(*ClientMessage)(nil),      // 5: game.v1.ClientMessage
-	(*EnterWorld)(nil),         // 6: game.v1.EnterWorld
-	(*Move)(nil),               // 7: game.v1.Move
-	(*Attack)(nil),             // 8: game.v1.Attack
-	(*PickUp)(nil),             // 9: game.v1.PickUp
-	(*TakeExit)(nil),           // 10: game.v1.TakeExit
-	(*Chat)(nil),               // 11: game.v1.Chat
-	(*ServerMessage)(nil),      // 12: game.v1.ServerMessage
-	(*Entity)(nil),             // 13: game.v1.Entity
-	(*CharacterDetail)(nil),    // 14: game.v1.CharacterDetail
-	(*ItemDetail)(nil),         // 15: game.v1.ItemDetail
-	(*Exit)(nil),               // 16: game.v1.Exit
-	(*EntityAppeared)(nil),     // 17: game.v1.EntityAppeared
-	(*EntityDisappeared)(nil),  // 18: game.v1.EntityDisappeared
-	(*EntityMoved)(nil),        // 19: game.v1.EntityMoved
-	(*HealthChanged)(nil),      // 20: game.v1.HealthChanged
-	(*EntityDied)(nil),         // 21: game.v1.EntityDied
-	(*ChatMessage)(nil),        // 22: game.v1.ChatMessage
-	(*PrivateChatMessage)(nil), // 23: game.v1.PrivateChatMessage
-	(*CharacterItemAdded)(nil), // 24: game.v1.CharacterItemAdded
-	(*PlayerJoined)(nil),       // 25: game.v1.PlayerJoined
-	(*ExitAdded)(nil),          // 26: game.v1.ExitAdded
-	(*EngineView)(nil),         // 27: game.v1.EngineView
-	(*ZoneLayerView)(nil),      // 28: game.v1.ZoneLayerView
-	(*ZoneView)(nil),           // 29: game.v1.ZoneView
-	(*WorldView)(nil),          // 30: game.v1.WorldView
-	(*ItemStack)(nil),          // 31: game.v1.ItemStack
+	(RefusalReason)(0),         // 3: game.v1.RefusalReason
+	(*Vec)(nil),                // 4: game.v1.Vec
+	(*Rect)(nil),               // 5: game.v1.Rect
+	(*ClientMessage)(nil),      // 6: game.v1.ClientMessage
+	(*EnterWorld)(nil),         // 7: game.v1.EnterWorld
+	(*Move)(nil),               // 8: game.v1.Move
+	(*Attack)(nil),             // 9: game.v1.Attack
+	(*PickUp)(nil),             // 10: game.v1.PickUp
+	(*TakeExit)(nil),           // 11: game.v1.TakeExit
+	(*Chat)(nil),               // 12: game.v1.Chat
+	(*ServerMessage)(nil),      // 13: game.v1.ServerMessage
+	(*Entity)(nil),             // 14: game.v1.Entity
+	(*CharacterDetail)(nil),    // 15: game.v1.CharacterDetail
+	(*ItemDetail)(nil),         // 16: game.v1.ItemDetail
+	(*Exit)(nil),               // 17: game.v1.Exit
+	(*EntityAppeared)(nil),     // 18: game.v1.EntityAppeared
+	(*EntityDisappeared)(nil),  // 19: game.v1.EntityDisappeared
+	(*EntityMoved)(nil),        // 20: game.v1.EntityMoved
+	(*HealthChanged)(nil),      // 21: game.v1.HealthChanged
+	(*EntityDied)(nil),         // 22: game.v1.EntityDied
+	(*ChatMessage)(nil),        // 23: game.v1.ChatMessage
+	(*PrivateChatMessage)(nil), // 24: game.v1.PrivateChatMessage
+	(*CharacterItemAdded)(nil), // 25: game.v1.CharacterItemAdded
+	(*PlayerJoined)(nil),       // 26: game.v1.PlayerJoined
+	(*ExitAdded)(nil),          // 27: game.v1.ExitAdded
+	(*EngineView)(nil),         // 28: game.v1.EngineView
+	(*ZoneLayerView)(nil),      // 29: game.v1.ZoneLayerView
+	(*ZoneView)(nil),           // 30: game.v1.ZoneView
+	(*WorldView)(nil),          // 31: game.v1.WorldView
+	(*ItemStack)(nil),          // 32: game.v1.ItemStack
 }
 var file_game_v1_game_proto_depIdxs = []int32{
-	3,  // 0: game.v1.Rect.min:type_name -> game.v1.Vec
-	3,  // 1: game.v1.Rect.max:type_name -> game.v1.Vec
-	6,  // 2: game.v1.ClientMessage.enter_world:type_name -> game.v1.EnterWorld
-	7,  // 3: game.v1.ClientMessage.move:type_name -> game.v1.Move
-	8,  // 4: game.v1.ClientMessage.attack:type_name -> game.v1.Attack
-	9,  // 5: game.v1.ClientMessage.pick_up:type_name -> game.v1.PickUp
-	10, // 6: game.v1.ClientMessage.take_exit:type_name -> game.v1.TakeExit
-	11, // 7: game.v1.ClientMessage.chat:type_name -> game.v1.Chat
+	4,  // 0: game.v1.Rect.min:type_name -> game.v1.Vec
+	4,  // 1: game.v1.Rect.max:type_name -> game.v1.Vec
+	7,  // 2: game.v1.ClientMessage.enter_world:type_name -> game.v1.EnterWorld
+	8,  // 3: game.v1.ClientMessage.move:type_name -> game.v1.Move
+	9,  // 4: game.v1.ClientMessage.attack:type_name -> game.v1.Attack
+	10, // 5: game.v1.ClientMessage.pick_up:type_name -> game.v1.PickUp
+	11, // 6: game.v1.ClientMessage.take_exit:type_name -> game.v1.TakeExit
+	12, // 7: game.v1.ClientMessage.chat:type_name -> game.v1.Chat
 	0,  // 8: game.v1.Move.dir:type_name -> game.v1.Dir
 	2,  // 9: game.v1.Chat.scope:type_name -> game.v1.ChatScope
-	17, // 10: game.v1.ServerMessage.entity_appeared:type_name -> game.v1.EntityAppeared
-	18, // 11: game.v1.ServerMessage.entity_disappeared:type_name -> game.v1.EntityDisappeared
-	19, // 12: game.v1.ServerMessage.entity_moved:type_name -> game.v1.EntityMoved
-	20, // 13: game.v1.ServerMessage.health_changed:type_name -> game.v1.HealthChanged
-	21, // 14: game.v1.ServerMessage.entity_died:type_name -> game.v1.EntityDied
-	22, // 15: game.v1.ServerMessage.chat_message:type_name -> game.v1.ChatMessage
-	23, // 16: game.v1.ServerMessage.private_chat_message:type_name -> game.v1.PrivateChatMessage
-	24, // 17: game.v1.ServerMessage.character_item_added:type_name -> game.v1.CharacterItemAdded
-	26, // 18: game.v1.ServerMessage.exit_added:type_name -> game.v1.ExitAdded
-	25, // 19: game.v1.ServerMessage.player_joined:type_name -> game.v1.PlayerJoined
+	18, // 10: game.v1.ServerMessage.entity_appeared:type_name -> game.v1.EntityAppeared
+	19, // 11: game.v1.ServerMessage.entity_disappeared:type_name -> game.v1.EntityDisappeared
+	20, // 12: game.v1.ServerMessage.entity_moved:type_name -> game.v1.EntityMoved
+	21, // 13: game.v1.ServerMessage.health_changed:type_name -> game.v1.HealthChanged
+	22, // 14: game.v1.ServerMessage.entity_died:type_name -> game.v1.EntityDied
+	23, // 15: game.v1.ServerMessage.chat_message:type_name -> game.v1.ChatMessage
+	24, // 16: game.v1.ServerMessage.private_chat_message:type_name -> game.v1.PrivateChatMessage
+	25, // 17: game.v1.ServerMessage.character_item_added:type_name -> game.v1.CharacterItemAdded
+	27, // 18: game.v1.ServerMessage.exit_added:type_name -> game.v1.ExitAdded
+	26, // 19: game.v1.ServerMessage.player_joined:type_name -> game.v1.PlayerJoined
 	1,  // 20: game.v1.Entity.kind:type_name -> game.v1.EntityKind
-	3,  // 21: game.v1.Entity.pos:type_name -> game.v1.Vec
-	14, // 22: game.v1.Entity.character:type_name -> game.v1.CharacterDetail
-	15, // 23: game.v1.Entity.item:type_name -> game.v1.ItemDetail
-	4,  // 24: game.v1.Exit.area:type_name -> game.v1.Rect
-	3,  // 25: game.v1.Exit.arrival:type_name -> game.v1.Vec
-	13, // 26: game.v1.EntityAppeared.entity:type_name -> game.v1.Entity
-	3,  // 27: game.v1.EntityDisappeared.at:type_name -> game.v1.Vec
-	3,  // 28: game.v1.EntityMoved.from:type_name -> game.v1.Vec
-	3,  // 29: game.v1.EntityMoved.to:type_name -> game.v1.Vec
-	3,  // 30: game.v1.EntityDied.at:type_name -> game.v1.Vec
+	4,  // 21: game.v1.Entity.pos:type_name -> game.v1.Vec
+	15, // 22: game.v1.Entity.character:type_name -> game.v1.CharacterDetail
+	16, // 23: game.v1.Entity.item:type_name -> game.v1.ItemDetail
+	5,  // 24: game.v1.Exit.area:type_name -> game.v1.Rect
+	4,  // 25: game.v1.Exit.arrival:type_name -> game.v1.Vec
+	14, // 26: game.v1.EntityAppeared.entity:type_name -> game.v1.Entity
+	4,  // 27: game.v1.EntityDisappeared.at:type_name -> game.v1.Vec
+	4,  // 28: game.v1.EntityMoved.from:type_name -> game.v1.Vec
+	4,  // 29: game.v1.EntityMoved.to:type_name -> game.v1.Vec
+	4,  // 30: game.v1.EntityDied.at:type_name -> game.v1.Vec
 	2,  // 31: game.v1.ChatMessage.scope:type_name -> game.v1.ChatScope
-	16, // 32: game.v1.ExitAdded.exit:type_name -> game.v1.Exit
-	28, // 33: game.v1.EngineView.zonelayer:type_name -> game.v1.ZoneLayerView
-	29, // 34: game.v1.EngineView.zone:type_name -> game.v1.ZoneView
-	30, // 35: game.v1.EngineView.world:type_name -> game.v1.WorldView
-	13, // 36: game.v1.ZoneLayerView.entities:type_name -> game.v1.Entity
-	16, // 37: game.v1.ZoneView.exits:type_name -> game.v1.Exit
-	31, // 38: game.v1.WorldView.items:type_name -> game.v1.ItemStack
+	17, // 32: game.v1.ExitAdded.exit:type_name -> game.v1.Exit
+	29, // 33: game.v1.EngineView.zonelayer:type_name -> game.v1.ZoneLayerView
+	30, // 34: game.v1.EngineView.zone:type_name -> game.v1.ZoneView
+	31, // 35: game.v1.EngineView.world:type_name -> game.v1.WorldView
+	14, // 36: game.v1.ZoneLayerView.entities:type_name -> game.v1.Entity
+	17, // 37: game.v1.ZoneView.exits:type_name -> game.v1.Exit
+	32, // 38: game.v1.WorldView.items:type_name -> game.v1.ItemStack
 	39, // [39:39] is the sub-list for method output_type
 	39, // [39:39] is the sub-list for method input_type
 	39, // [39:39] is the sub-list for extension type_name
@@ -2427,7 +2505,7 @@ func file_game_v1_game_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_game_v1_game_proto_rawDesc), len(file_game_v1_game_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      4,
 			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   0,

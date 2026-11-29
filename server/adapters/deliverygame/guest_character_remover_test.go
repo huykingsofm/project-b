@@ -23,6 +23,23 @@ func enterCharacterWithPlayer(
 	testkit.EnterCharacter(t, w.cluster, zone, character)
 }
 
+// join makes the world give the player a character, and returns its ID: the first is 1. A
+// connection holds the player first, as one does when it has logged in: the world is not asked for
+// a character of a player that nobody holds, and the connection is taken from it by the test that
+// wants a connection of its own.
+func join(t *testing.T, w theWorld, player state.PlayerID, name string) state.CharacterID {
+	t.Helper()
+	attachConnection(t, w, deliverygame.PlayerClaimKey(player))
+	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: player, Name: name})
+	testkit.Steps(t, w.cluster, 8)
+	w.hub.WaitUntilCaughtUp()
+	characterID, ok := w.directory.CharacterOfPlayer(player)
+	if !ok {
+		t.Fatalf("the world gave the player %d no character", player)
+	}
+	return characterID
+}
+
 // characterIDsIn is the characters that stand in the zonelayer, as it published them.
 func characterIDsIn(w theWorld, zoneLayer sim.StateID) []state.CharacterID {
 	layer, ok := w.store.LatestCopy(zoneLayer).(*zonelayerstate.State)
@@ -53,11 +70,8 @@ func attachConnection(t *testing.T, w theWorld, claims ...delivery.ClaimKey) *de
 
 func TestACharacterStaysWhenANewerConnectionTakesItsClaimsFromTheOlderOne(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	enterCharacterWithPlayer(t, w, 1, 31, testkit.Zone1)
-	w.hub.WaitUntilCaughtUp()
-	claims := []delivery.ClaimKey{
-		deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
-	}
+	join(t, w, 31, "An")
+	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)}
 	older := attachConnection(t, w, claims...)
 
 	newer := attachConnection(t, w, claims...)
@@ -78,13 +92,10 @@ func TestACharacterStaysWhenANewerConnectionTakesItsClaimsFromTheOlderOne(t *tes
 
 func TestAGuestIsTakenOutOfTheWorldWhenItsConnectionCloses(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	enterCharacterWithPlayer(t, w, 1, 31, testkit.Zone1)
-	enterCharacterWithPlayer(t, w, 2, 32, testkit.Zone1)
-	w.hub.WaitUntilCaughtUp()
-	first := attachConnection(
-		t, w, deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1),
-	)
-	attachConnection(t, w, deliverygame.PlayerClaimKey(32), deliverygame.CharacterClaimKey(2))
+	join(t, w, 31, "An")
+	join(t, w, 32, "Binh")
+	first := attachConnection(t, w, deliverygame.PlayerClaimKey(31))
+	attachConnection(t, w, deliverygame.PlayerClaimKey(32))
 
 	w.hub.Close(first)
 	waitUntilSettled(t, w)
@@ -95,19 +106,22 @@ func TestAGuestIsTakenOutOfTheWorldWhenItsConnectionCloses(t *testing.T) {
 	if got := w.directory.TagsOfCharacter(1).All(); len(got) != 0 {
 		t.Fatalf("the directory still places the character that left: %v", got)
 	}
+	if _, plays := w.directory.CharacterOfPlayer(31); plays {
+		t.Fatal("the directory still says that the player 31 plays a character")
+	}
 }
 
-func TestACharacterThatNoPersonPlaysStaysWhenItsConnectionCloses(t *testing.T) {
+func TestACharacterThatNoPersonPlaysStaysWhenAConnectionCloses(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	enterCharacterWithPlayer(t, w, 1, 0, testkit.Zone1)
+	enterCharacterWithPlayer(t, w, 10, 0, testkit.Zone1)
 	w.hub.WaitUntilCaughtUp()
-	c := attachConnection(t, w, deliverygame.CharacterClaimKey(1))
+	c := attachConnection(t, w, deliverygame.PlayerClaimKey(31))
 
 	w.hub.Close(c)
 	waitUntilSettled(t, w)
 
-	if got := characterIDsIn(w, testkit.Layer1); !slices.Equal(got, []state.CharacterID{1}) {
-		t.Fatalf("the zonelayer holds %v, want the character 1 to stay", got)
+	if got := characterIDsIn(w, testkit.Layer1); !slices.Equal(got, []state.CharacterID{10}) {
+		t.Fatalf("the zonelayer holds %v, want the character 10 to stay", got)
 	}
 }
 
@@ -115,13 +129,13 @@ func TestAGuestWhoseConnectionClosesWhileItTakesAnExitIsTakenOutOfTheZonelayerIt
 	t *testing.T,
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	enterCharacterWithPlayer(t, w, 1, 31, testkit.Zone1)
+	join(t, w, 31, "An")
 	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterMoveCommand{CharacterID: 1, Dir: state.East, Ticks: 8},
 	)
 	testkit.Steps(t, w.cluster, 12)
 	w.hub.WaitUntilCaughtUp()
-	c := attachConnection(t, w, deliverygame.PlayerClaimKey(31), deliverygame.CharacterClaimKey(1))
+	c := attachConnection(t, w, deliverygame.PlayerClaimKey(31))
 
 	// the exit is asked for, then the connection closes, and only after that the zonelayer takes
 	// the character out: the hub still places it in the zonelayer it is leaving
@@ -139,24 +153,46 @@ func TestAGuestWhoseConnectionClosesWhileItTakesAnExitIsTakenOutOfTheZonelayerIt
 	}
 }
 
+func TestAPlayerWhoseConnectionClosesBeforeTheWorldGivesItACharacterHasNoneInTheWorld(
+	t *testing.T,
+) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	c := attachConnection(t, w, deliverygame.PlayerClaimKey(31))
+
+	// the command is given, and the connection closes before the world has answered
+	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	w.hub.Close(c)
+	waitUntilSettled(t, w)
+
+	for _, zoneLayer := range []sim.StateID{testkit.Layer1, testkit.Layer2} {
+		if got := characterIDsIn(w, zoneLayer); len(got) != 0 {
+			t.Fatalf("the zonelayer %v holds %v: the player had no connection when it joined",
+				zoneLayer, got)
+		}
+	}
+	if _, plays := w.directory.CharacterOfPlayer(31); plays {
+		t.Fatal("the directory says that the player 31 still plays a character")
+	}
+}
+
 func TestTheServerStartsByTakingOutEveryCharacterThatAPersonPlays(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
-	enterCharacterWithPlayer(t, w, 1, 31, testkit.Zone1)
-	enterCharacterWithPlayer(t, w, 2, 0, testkit.Zone1)
-	enterCharacterWithPlayer(t, w, 3, 32, testkit.Zone1)
+	join(t, w, 31, "An")
+	join(t, w, 32, "Binh")
+	enterCharacterWithPlayer(t, w, 10, 0, testkit.Zone1)
 
 	read := deliverygame.NewCharacterDirectory()
 	playedCharacterIDsByZoneLayer := read.LoadFromCopies(
-		w.store, []sim.StateID{testkit.Layer1, testkit.Layer2},
+		w.store, testkit.World, []sim.StateID{testkit.Layer1, testkit.Layer2},
 	)
 	var ids []state.CharacterID
 	for _, inLayer := range playedCharacterIDsByZoneLayer {
 		ids = append(ids, inLayer...)
 	}
 	slices.Sort(ids)
-	if !slices.Equal(ids, []state.CharacterID{1, 3}) {
+	if !slices.Equal(ids, []state.CharacterID{1, 2}) {
 		t.Fatalf(
-			"the characters that a person plays are %v, want 1 and 3",
+			"the characters that a person plays are %v, want 1 and 2",
 			playedCharacterIDsByZoneLayer,
 		)
 	}
@@ -167,7 +203,7 @@ func TestTheServerStartsByTakingOutEveryCharacterThatAPersonPlays(t *testing.T) 
 	for _, zoneLayer := range []sim.StateID{testkit.Layer1, testkit.Layer2} {
 		left = append(left, characterIDsIn(w, zoneLayer)...)
 	}
-	if !slices.Equal(left, []state.CharacterID{2}) {
-		t.Fatalf("the zonelayers hold %v, want the character 2 that nobody plays", left)
+	if !slices.Equal(left, []state.CharacterID{10}) {
+		t.Fatalf("the zonelayers hold %v, want the character 10 that nobody plays", left)
 	}
 }

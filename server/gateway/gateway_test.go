@@ -11,6 +11,7 @@ import (
 	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/gateway/gatewaytest"
+	"github.com/huykingsofm/project-b/server/gateway/gatewaytest/toygateway"
 )
 
 func pingFrame(clientTimeMs uint64) *transportv1.ClientFrame {
@@ -35,16 +36,16 @@ func stateRequestFrame(engine, generation, minTick uint64) *transportv1.ClientFr
 
 func toyEvent(message string) sim.Event {
 	return deliverytest.Event{
-		Text: gatewaytest.EventText([]byte(message)),
-		To:   []delivery.ChannelKey{gatewaytest.PublicChannelKey},
+		Text: toygateway.EventText([]byte(message)),
+		To:   []delivery.ChannelKey{toygateway.PublicChannelKey},
 	}
 }
 
 // loginSubscribed logs a guest in, with the first player subscribing to the public channel of the
 // toy engine, and returns the client after it was told that it subscribes.
-func loginSubscribed(t *testing.T, g *gatewaytest.Gateway) *gatewaytest.Client {
+func loginSubscribed(t *testing.T, g *toygateway.Gateway) *gatewaytest.Client {
 	t.Helper()
-	g.Game.SetSubscriptions(gatewaytest.PlayerClaim(1), gatewaytest.PublicChannel)
+	g.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")
 	if c.Receive().GetSubscribed() == nil {
@@ -54,7 +55,7 @@ func loginSubscribed(t *testing.T, g *gatewaytest.Gateway) *gatewaytest.Client {
 }
 
 func TestAGuestIsWelcomedWithTheTickAndTheLimitsAndAToken(t *testing.T) {
-	g := gatewaytest.Start(t, nil)
+	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
 
 	welcome := c.SendHello("An")
@@ -68,7 +69,7 @@ func TestAGuestIsWelcomedWithTheTickAndTheLimitsAndAToken(t *testing.T) {
 }
 
 func TestATokenComesBackAsTheSamePlayer(t *testing.T) {
-	g := gatewaytest.Start(t, nil)
+	g := toygateway.Start(t, nil)
 	first := gatewaytest.Dial(t, g.URL)
 	token := first.SendHello("An").GetToken()
 
@@ -114,7 +115,7 @@ func TestAConnectionIsClosedWithTheCodeOfWhatIsWrongWithIt(t *testing.T) {
 		}, gateway.CloseInvalidFrame},
 	}
 	for what, test := range cases {
-		g := gatewaytest.Start(t, nil)
+		g := toygateway.Start(t, nil)
 		c := gatewaytest.Dial(t, g.URL)
 
 		test.send(c)
@@ -126,7 +127,7 @@ func TestAConnectionIsClosedWithTheCodeOfWhatIsWrongWithIt(t *testing.T) {
 }
 
 func TestAConnectionThatSaysNothingIsClosedWhenTheTimeForHelloIsUp(t *testing.T) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) { c.HelloTimeout = 100 * time.Millisecond })
+	g := toygateway.Start(t, func(c *gateway.Config) { c.HelloTimeout = 100 * time.Millisecond })
 
 	if code := gatewaytest.Dial(t, g.URL).ReceiveClose(); code != gateway.CloseInvalidFrame {
 		t.Fatalf("the connection was closed with %d, want %d", code, gateway.CloseInvalidFrame)
@@ -134,7 +135,7 @@ func TestAConnectionThatSaysNothingIsClosedWhenTheTimeForHelloIsUp(t *testing.T)
 }
 
 func TestAFrameLargerThanTheLimitClosesTheConnection(t *testing.T) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) { c.MaxFrameBytes = 100 })
+	g := toygateway.Start(t, func(c *gateway.Config) { c.MaxFrameBytes = 100 })
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")
 
@@ -146,7 +147,7 @@ func TestAFrameLargerThanTheLimitClosesTheConnection(t *testing.T) {
 }
 
 func TestAPingIsAnsweredWithTheTimeOfTheClient(t *testing.T) {
-	g := gatewaytest.Start(t, nil)
+	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")
 
@@ -159,14 +160,14 @@ func TestAPingIsAnsweredWithTheTimeOfTheClient(t *testing.T) {
 }
 
 func TestTheEventsOfAChannelThatTheConnectionSubscribesToComeAsAFrameOfTheTick(t *testing.T) {
-	g := gatewaytest.Start(t, nil)
+	g := toygateway.Start(t, nil)
 	c := loginSubscribed(t, g)
 
-	g.Hub.Emit(gatewaytest.ToyEngine, 1, []sim.Event{toyEvent("hit")})
+	g.Hub.Emit(toygateway.ToyEngine, 1, []sim.Event{toyEvent("hit")})
 
 	batch := c.Receive().GetBatch()
 	events := batch.GetEvents()
-	if batch.GetEngineId() != uint64(gatewaytest.ToyEngine) || batch.GetTick() != 1 ||
+	if batch.GetEngineId() != uint64(toygateway.ToyEngine) || batch.GetTick() != 1 ||
 		batch.GetGeneration() != 1 || len(events) != 1 || string(events[0].GetMessage()) != "hit" {
 		t.Fatalf("the frame is %v", batch)
 	}
@@ -175,9 +176,9 @@ func TestTheEventsOfAChannelThatTheConnectionSubscribesToComeAsAFrameOfTheTick(t
 func TestAStateIsGivenForTheGenerationThatTheConnectionWasToldAndTheClockOfTheSyncStops(
 	t *testing.T,
 ) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) { c.SyncTimeout = 300 * time.Millisecond })
-	deliverytest.PublishToy(g.Store, gatewaytest.ToyEngine, 5, 42)
-	g.Game.SetSubscriptions(gatewaytest.PlayerClaim(1), gatewaytest.PublicChannel)
+	g := toygateway.Start(t, func(c *gateway.Config) { c.SyncTimeout = 300 * time.Millisecond })
+	deliverytest.PublishToy(g.Store, toygateway.ToyEngine, 5, 42)
+	g.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")
 	subscribed := c.Receive().GetSubscribed()
@@ -196,7 +197,7 @@ func TestAStateIsGivenForTheGenerationThatTheConnectionWasToldAndTheClockOfTheSy
 }
 
 func TestAConnectionThatDoesNotAskForTheStateInTimeIsClosed(t *testing.T) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) { c.SyncTimeout = 100 * time.Millisecond })
+	g := toygateway.Start(t, func(c *gateway.Config) { c.SyncTimeout = 100 * time.Millisecond })
 	c := loginSubscribed(t, g)
 
 	if code := c.ReceiveClose(); code != gateway.CloseSyncTimeout {
@@ -207,7 +208,7 @@ func TestAConnectionThatDoesNotAskForTheStateInTimeIsClosed(t *testing.T) {
 func TestACommandGoesToTheWorldWithTheClaimsOfTheConnectionAndARefusalComesBackWithItsSeq(
 	t *testing.T,
 ) {
-	g := gatewaytest.Start(t, nil)
+	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")
 	c.Send(gameFrame(7, []byte("move")))
@@ -217,7 +218,7 @@ func TestACommandGoesToTheWorldWithTheClaimsOfTheConnectionAndARefusalComesBackW
 	commands := g.World.Commands()
 	claims := g.World.ClaimsOfCommands()
 	if len(commands) != 1 || string(commands[0]) != "move" ||
-		len(claims[0]) != 1 || claims[0][0] != gatewaytest.PlayerClaim(1) {
+		len(claims[0]) != 1 || claims[0][0] != toygateway.PlayerClaim(1) {
 		t.Fatalf("the world was given %q with %v", commands, claims)
 	}
 	c.ReceiveNothing()
@@ -231,7 +232,7 @@ func TestACommandGoesToTheWorldWithTheClaimsOfTheConnectionAndARefusalComesBackW
 }
 
 func TestACommandOverTheLimitOfATickIsRefusedAndTheConnectionStaysOpen(t *testing.T) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) {
+	g := toygateway.Start(t, func(c *gateway.Config) {
 		c.MaxCommandsPerTick = 2
 		c.TickPeriod = 10 * time.Second // the whole test is one window
 	})
@@ -254,7 +255,7 @@ func TestACommandOverTheLimitOfATickIsRefusedAndTheConnectionStaysOpen(t *testin
 }
 
 func TestAConnectionOverTheLimitInManyTicksInARowIsClosed(t *testing.T) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) {
+	g := toygateway.Start(t, func(c *gateway.Config) {
 		c.MaxCommandsPerTick = 1
 		c.TickPeriod = 20 * time.Millisecond
 	})
@@ -279,7 +280,7 @@ func TestAConnectionOverTheLimitInManyTicksInARowIsClosed(t *testing.T) {
 }
 
 func TestANewerConnectionTakesTheClaimsAndTheOlderOneIsClosedWithNoRelease(t *testing.T) {
-	g := gatewaytest.Start(t, nil)
+	g := toygateway.Start(t, nil)
 	older := gatewaytest.Dial(t, g.URL)
 	token := older.SendHello("An").GetToken()
 
@@ -300,7 +301,7 @@ func TestANewerConnectionTakesTheClaimsAndTheOlderOneIsClosedWithNoRelease(t *te
 }
 
 func TestAConnectionThatSaysNothingIsClosedAndOneThatPingsStaysOpen(t *testing.T) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) {
+	g := toygateway.Start(t, func(c *gateway.Config) {
 		c.HeartbeatPeriod = 100 * time.Millisecond
 	})
 	silent, alive := gatewaytest.Dial(t, g.URL), gatewaytest.Dial(t, g.URL)
@@ -321,7 +322,7 @@ func TestAConnectionThatSaysNothingIsClosedAndOneThatPingsStaysOpen(t *testing.T
 }
 
 func TestEveryConnectionIsClosedWhenTheGatewayStops(t *testing.T) {
-	g := gatewaytest.Start(t, nil)
+	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")
 
@@ -333,12 +334,12 @@ func TestEveryConnectionIsClosedWhenTheGatewayStops(t *testing.T) {
 }
 
 func TestAConnectionThatDoesNotReadIsClosedAndItsClaimsAreReleasedWhileTheOthersGoOn(t *testing.T) {
-	g := gatewaytest.Start(t, func(c *gateway.Config) {
+	g := toygateway.Start(t, func(c *gateway.Config) {
 		c.MaxPendingFrames = 4
 		c.CloseGrace = 100 * time.Millisecond
 	})
-	g.Game.SetSubscriptions(gatewaytest.PlayerClaim(1), gatewaytest.PublicChannel)
-	g.Game.SetSubscriptions(gatewaytest.PlayerClaim(2), gatewaytest.PublicChannel)
+	g.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
+	g.Game.SetSubscriptions(toygateway.PlayerClaim(2), toygateway.PublicChannel)
 	slow, reader := gatewaytest.Dial(t, g.URL), gatewaytest.Dial(t, g.URL)
 	slow.SendHello("An")
 	slow.Receive()
@@ -346,12 +347,11 @@ func TestAConnectionThatDoesNotReadIsClosedAndItsClaimsAreReleasedWhileTheOthers
 	reader.Receive()
 	slow.Pause()
 
+	// one tick at a time, each read by the reader before the next: the socket of the one that does
+	// not read fills, and its frames wait to be written
 	large := string(bytes.Repeat([]byte("x"), 256<<10))
 	for tick := uint64(1); tick <= 100; tick++ {
-		g.Hub.Emit(gatewaytest.ToyEngine, tick, []sim.Event{toyEvent(large)})
-	}
-
-	for tick := uint64(1); tick <= 100; tick++ {
+		g.Hub.Emit(toygateway.ToyEngine, tick, []sim.Event{toyEvent(large)})
 		if got := reader.Receive().GetBatch().GetTick(); got != tick {
 			t.Fatalf("the reader was given the tick %d, want %d", got, tick)
 		}
@@ -362,7 +362,7 @@ func TestAConnectionThatDoesNotReadIsClosedAndItsClaimsAreReleasedWhileTheOthers
 	}
 	g.Hub.WaitUntilCaughtUp()
 	released := g.Game.ReleasedClaims()
-	if len(released) != 1 || released[0][0] != gatewaytest.PlayerClaim(1) {
+	if len(released) != 1 || released[0][0] != toygateway.PlayerClaim(1) {
 		t.Fatalf("the game was told %v, want the claim of the first player alone", released)
 	}
 }
