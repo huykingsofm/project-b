@@ -44,7 +44,7 @@ Every frame is one WebSocket binary message, at most the size that `Welcome` say
 
 ## What a client says
 
-A command is an intent. The acting character is never in it: the session holds the character, and the adapter puts it in the command of the simulation, so a client cannot act as another character. Each command has `seq`, a number that the client counts up, which comes back in a refusal.
+A command is an intent. The acting character is never in it: the session holds the character, and the adapter puts it in the command of the simulation, so a client cannot act as another character. Each command has `seq`, a number that the client counts up, which comes back in a refusal. It is in the frame of the transport (`GameCommand{seq, message}`) and not in the game message: it only pairs an answer with a command, so it belongs to the transport, and the gateway, which refuses a command that is too large or too fast and does not read the bytes of the game, must know it.
 
 | Message | Fields | Becomes |
 |---|---|---|
@@ -144,3 +144,4 @@ Decided (owner, 2026-11-29), as proposed unless said.
 | Place of the files | `proto/` at the root, which every layer may import ([R1](../rule/r01-layer-dependency.md)): `proto/transport/v1`, `proto/game/v1` |
 | The entry of an event | made with the library (an `EventBatch` of one event); a hand-written one only if a benchmark asks for it |
 | Who writes the frames | `server/gateway/frames`, with no WebSocket, so the join of the blocks is tested before the gateway exists |
+| Where `seq` is (2026-11-29) | `GameCommand{seq, message}` in `ClientFrame`; `ClientMessage` has no `seq`: it is the id of a command for the transport, and the gateway needs it to refuse |

@@ -12,11 +12,11 @@
 | `hub.EngineRetired(engine)` | an engine retired: every connection that subscribed to it is told `UnsubscribedFrame`, and the game forgets it (`TagTracker.ApplyEngineRetirement`); an engine tells the emitter that has this method when it retires (`engine.EngineRetirementListener`), and the hub is that emitter |
 | `hub.Open()` | makes a `Connection`; one made after the hub stopped is closed with `ErrHubStopped` |
 | `hub.Close(c)` | closes it at once (`ErrConnectionClosed`), frees its claims at once, and drops its subscriptions |
-| `hub.Attach(c, claims)` | gives the claims to the connection, all or none (an error that wraps `ErrClaimHeld` or `ErrClaimKindHeld`, or `ErrHubStopped`); from the next event of the stream it subscribes to what the game says its claims subscribe to |
+| `hub.Takeover(c, claims)` | gives the claims to the connection, all or none (an error that wraps `ErrClaimKindHeld`, or `ErrHubStopped`), and takes each from the connection that holds it: that connection is closed with `ErrReplaced`, the game is told nothing of the claims that were taken, and is told of the others that it still held; from the next event of the stream the connection subscribes to what the game says its claims subscribe to |
 | `hub.Holder(claim)` | the connection that holds the claim |
 | `hub.RequestState(c, engine, generation, minTick)` | asks for a state; the answer is a `StateReadyFrame` or a `StateRefusedFrame` in the queue of the connection |
 | `hub.Backlog()` | what waits to be handled |
-| `c.Out()`, `c.Done()`, `c.Err()` | the frames the hub gave the connection, in order; closed when it is closed; why (`ErrQueueFull`, `ErrConnectionClosed`, `ErrHubStopped`) |
+| `c.Out()`, `c.Done()`, `c.Err()` | the frames the hub gave the connection, in order; closed when it is closed; why (`ErrQueueFull`, `ErrConnectionClosed`, `ErrReplaced`, `ErrHubStopped`) |
 | `block.Count`, `block.Bytes` | how many events a block holds, and their entries put one after the other: every connection that subscribes to the channel gets the same bytes |
 
 ## What the game gives (`HubConfig`)

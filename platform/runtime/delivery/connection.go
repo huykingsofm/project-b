@@ -17,6 +17,9 @@ var ErrHubStopped = errors.New("delivery: the hub has stopped")
 // ErrConnectionClosed is the reason of a connection that was closed on request.
 var ErrConnectionClosed = errors.New("delivery: the connection is closed")
 
+// ErrReplaced is the reason of a connection that is closed because a newer one took its claims.
+var ErrReplaced = errors.New("delivery: a newer connection took the claims of the connection")
+
 // engineLink is what one connection subscribes to in one engine.
 type engineLink struct {
 	generation uint64

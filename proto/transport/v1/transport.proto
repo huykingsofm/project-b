@@ -11,9 +11,18 @@ message ClientFrame {
     Hello hello = 1;
     Ping ping = 2;
     StateRequest state_request = 3;
-    // a game.v1.ClientMessage
-    bytes game = 4;
+    GameCommand game = 4;
   }
+}
+
+// GameCommand is a command of the game, with the number that the client gave it. The seq is for
+// the connection and not for the game: it pairs an answer with a command, and the gateway, which
+// refuses a command that is too large or too fast without reading the game, sends it back.
+message GameCommand {
+  // counted up by the client, and returned in a refusal
+  uint32 seq = 1;
+  // a game.v1.ClientMessage
+  bytes message = 2;
 }
 
 // ServerFrame is one WebSocket binary message from the server.

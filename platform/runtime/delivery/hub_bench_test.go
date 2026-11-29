@@ -35,7 +35,7 @@ func BenchmarkHubTickOfOneEngine(b *testing.B) {
 					claim := delivery.ClaimKey{Kind: 1, ID: uint64(i)}
 					game.SetSubscriptions(claim, publicChannel)
 					c := hub.Open()
-					if err := hub.Attach(c, []delivery.ClaimKey{claim}); err != nil {
+					if err := hub.Takeover(c, []delivery.ClaimKey{claim}); err != nil {
 						b.Fatal(err)
 					}
 					wg.Go(func() {

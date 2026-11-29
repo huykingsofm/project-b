@@ -187,7 +187,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 	}
 
 	c := hub.Open()
-	if err := hub.Attach(c, []delivery.ClaimKey{claimA}); err != nil {
+	if err := hub.Takeover(c, []delivery.ClaimKey{claimA}); err != nil {
 		t.Fatal(err)
 	}
 	var (

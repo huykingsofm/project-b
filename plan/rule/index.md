@@ -12,7 +12,7 @@ Every design follows SOLID, above all open for extension: a new kind, use or pro
 
 ### [R1. Layers depend on each other only through interfaces the caller defines (hard)](r01-layer-dependency.md)
 
-Layers never import each other. A layer reaches another through a small interface that the caller defines in its own package, with only the methods it uses; adapters implement them and only `cmd/*` wires them.
+Layers never import each other. A layer reaches another through a small interface that the caller defines in its own package, with only the methods it uses; adapters implement them and only `cmd/*` wires them. The one exception is the gateway, which imports the delivery and the services directly.
 
 ### [R2. Business stays in its own layer (hard)](r02-business-in-own-layer.md)
 
