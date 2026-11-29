@@ -1,0 +1,266 @@
+package protobufencoder_test
+
+import (
+	"testing"
+
+	"google.golang.org/protobuf/proto"
+
+	"github.com/huykingsofm/project-b/platform/sim"
+	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
+	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/world"
+	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
+	"github.com/huykingsofm/project-b/server/game/sim/state/zone"
+	zoneevent "github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
+	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
+)
+
+var (
+	at     = state.Vec{X: 1000, Y: -2000}
+	to     = state.Vec{X: 3000, Y: 1000}
+	vec    = func(v state.Vec) *gamev1.Vec { return &gamev1.Vec{X: v.X, Y: v.Y} }
+	zoneID = sim.NewStateID(state.ZoneType, 2)
+)
+
+func messageOf(t *testing.T, entry []byte, number uint32) *gamev1.ServerMessage {
+	t.Helper()
+	var batch transportv1.EventBatch
+	if err := proto.Unmarshal(entry, &batch); err != nil {
+		t.Fatalf("the entry is not a field of an EventBatch: %v", err)
+	}
+	if len(batch.Events) != 1 || batch.Events[0].Number != number {
+		t.Fatalf("the entry holds %v, want one event with the number %d", batch.Events, number)
+	}
+	var message gamev1.ServerMessage
+	if err := proto.Unmarshal(batch.Events[0].Message, &message); err != nil {
+		t.Fatalf("the event is not a ServerMessage: %v", err)
+	}
+	return &message
+}
+
+func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
+	character := &gamev1.CharacterDetail{CharacterId: 5, Name: "Linh", Health: 90, MaxHealth: 100}
+	cases := []struct {
+		event sim.Event
+		want  *gamev1.ServerMessage
+	}{
+		{
+			zonelayerevent.CharacterEntered{
+				EntityID: 8, CharacterID: 5, ZoneID: zoneID, Name: "Linh", Pos: at, Radius: 400,
+				Health: 90, MaxHealth: 100,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
+				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
+					EntityId: 8, Kind: gamev1.EntityKind_ENTITY_KIND_CHARACTER, Pos: vec(at),
+					Radius: 400, Detail: &gamev1.Entity_Character{Character: character},
+				}},
+			}},
+		},
+		{
+			zonelayerevent.ItemAppeared{EntityID: 9, ItemID: 3, Count: 2, Pos: at},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
+				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
+					EntityId: 9, Kind: gamev1.EntityKind_ENTITY_KIND_ITEM, Pos: vec(at),
+					Detail: &gamev1.Entity_Item{Item: &gamev1.ItemDetail{ItemId: 3, Count: 2}},
+				}},
+			}},
+		},
+		{
+			zonelayerevent.CharacterLeft{EntityID: 8, CharacterID: 5, At: at},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
+				EntityDisappeared: &gamev1.EntityDisappeared{EntityId: 8, At: vec(at)},
+			}},
+		},
+		{
+			zonelayerevent.ItemDisappeared{EntityID: 9, At: at},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
+				EntityDisappeared: &gamev1.EntityDisappeared{EntityId: 9, At: vec(at)},
+			}},
+		},
+		{
+			zonelayerevent.EntityMoved{EntityID: 8, From: at, To: to},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
+				EntityMoved: &gamev1.EntityMoved{EntityId: 8, From: vec(at), To: vec(to)},
+			}},
+		},
+		{
+			zonelayerevent.EntityHealthChanged{EntityID: 8, Change: -10, Health: 80},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_HealthChanged{
+				HealthChanged: &gamev1.HealthChanged{EntityId: 8, Change: -10, Health: 80},
+			}},
+		},
+		{
+			zonelayerevent.EntityDied{EntityID: 8, At: at},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDied{
+				EntityDied: &gamev1.EntityDied{EntityId: 8, At: vec(at)},
+			}},
+		},
+		{
+			zonelayerevent.ChatMessageSent{FromID: 5, Text: "hi", Tick: 12},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ChatMessage{
+				ChatMessage: &gamev1.ChatMessage{
+					Scope: gamev1.ChatScope_CHAT_SCOPE_ZONELAYER, FromCharacterId: 5, Text: "hi",
+					Tick: 12,
+				},
+			}},
+		},
+		{
+			zoneevent.ChatMessageSent{FromID: 5, Text: "hi", Tick: 12},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ChatMessage{
+				ChatMessage: &gamev1.ChatMessage{
+					Scope: gamev1.ChatScope_CHAT_SCOPE_ZONE, FromCharacterId: 5, Text: "hi",
+					Tick: 12,
+				},
+			}},
+		},
+		{
+			zoneevent.ExitAdded{
+				EntityID: 4, Area: state.Rect{Min: at, Max: to}, ToZoneID: zoneID, Arrival: to,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ExitAdded{
+				ExitAdded: &gamev1.ExitAdded{Exit: &gamev1.Exit{
+					EntityId: 4, Area: &gamev1.Rect{Min: vec(at), Max: vec(to)},
+					ToZoneId: uint64(zoneID), Arrival: vec(to),
+				}},
+			}},
+		},
+		{
+			worldevent.CharacterItemAdded{CharacterID: 5, ItemID: 3, Count: 2},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_CharacterItemAdded{
+				CharacterItemAdded: &gamev1.CharacterItemAdded{CharacterId: 5, ItemId: 3, Count: 2},
+			}},
+		},
+		{
+			worldevent.PrivateChatMessageSent{FromID: 7, ToID: 8, Text: "psst", Tick: 12},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PrivateChatMessage{
+				PrivateChatMessage: &gamev1.PrivateChatMessage{
+					FromPlayerId: 7, ToPlayerId: 8, Text: "psst", Tick: 12,
+				},
+			}},
+		},
+	}
+	engine := sim.NewStateID(state.ZoneLayerType, 1)
+	for _, c := range cases {
+		entry := protobufencoder.Encoder{}.EncodeEvent(engine, 4, c.event)
+		if got := messageOf(t, entry, 4); !proto.Equal(got, c.want) {
+			t.Errorf("%T is %v, want %v", c.event, got, c.want)
+		}
+	}
+}
+
+func TestTheEntriesOfSeveralEventsPutOneAfterTheOtherAreOneEventBatch(t *testing.T) {
+	encoder := protobufencoder.Encoder{}
+	engine := sim.NewStateID(state.ZoneLayerType, 1)
+	first := encoder.EncodeEvent(engine, 0, zonelayerevent.EntityDied{EntityID: 1, At: at})
+	second := encoder.EncodeEvent(engine, 1, zonelayerevent.EntityDied{EntityID: 2, At: to})
+	joined := append(first, second...)
+
+	var batch transportv1.EventBatch
+	if err := proto.Unmarshal(joined, &batch); err != nil {
+		t.Fatal(err)
+	}
+	if len(batch.Events) != 2 || batch.Events[0].Number != 0 || batch.Events[1].Number != 1 {
+		t.Fatalf("the events are %v, want the numbers 0 and 1 in order", batch.Events)
+	}
+}
+
+func TestAnEventThatAClientIsNeverToldGivesNoBytes(t *testing.T) {
+	entry := protobufencoder.Encoder{}.EncodeEvent(0, 0, struct{ Hidden int }{})
+	if len(entry) != 0 {
+		t.Fatalf("the entry is %d bytes, want none", len(entry))
+	}
+}
+
+func TestTextThatIsNotUTF8IsWrittenWithTheReplacementCharacter(t *testing.T) {
+	entry := protobufencoder.Encoder{}.EncodeEvent(
+		0, 0, zonelayerevent.ChatMessageSent{FromID: 5, Text: "a\xffb"},
+	)
+	if got := messageOf(t, entry, 0).GetChatMessage().GetText(); got != "a�b" {
+		t.Fatalf("the text is %q, want a\\uFFFDb", got)
+	}
+}
+
+func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
+	encoder := protobufencoder.Encoder{}
+
+	layer, err := encoder.EncodeZoneLayerView(0, zonelayer.ZoneLayerView{
+		ZoneID: zoneID, ViewerCharacterID: 5, ViewerEntityID: 8,
+		Entities: []zonelayer.EntityView{
+			{
+				ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 400, CharacterID: 5,
+				Name: "Linh", Health: 90, MaxHealth: 100,
+			},
+			{ID: 9, Kind: state.ItemKindID, Pos: to, ItemID: 3, Count: 2},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantLayer := &gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{
+		Zonelayer: &gamev1.ZoneLayerView{
+			ZoneId: uint64(zoneID), ViewerCharacterId: 5, ViewerEntityId: 8,
+			Entities: []*gamev1.Entity{
+				{
+					EntityId: 8, Kind: gamev1.EntityKind_ENTITY_KIND_CHARACTER, Pos: vec(at),
+					Radius: 400, Detail: &gamev1.Entity_Character{
+						Character: &gamev1.CharacterDetail{
+							CharacterId: 5, Name: "Linh", Health: 90, MaxHealth: 100,
+						},
+					},
+				},
+				{
+					EntityId: 9, Kind: gamev1.EntityKind_ENTITY_KIND_ITEM, Pos: vec(to),
+					Detail: &gamev1.Entity_Item{Item: &gamev1.ItemDetail{ItemId: 3, Count: 2}},
+				},
+			},
+		},
+	}}
+
+	zoneBytes, err := encoder.EncodeZoneView(0, zone.ZoneView{
+		WidthTiles: 8, HeightTiles: 4, Walls: []byte{1, 2, 3, 4},
+		Exits: []zone.ExitView{{
+			ID: 4, Area: state.Rect{Min: at, Max: to}, ToZoneID: zoneID, Arrival: to,
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantZone := &gamev1.EngineView{Body: &gamev1.EngineView_Zone{Zone: &gamev1.ZoneView{
+		WidthTiles: 8, HeightTiles: 4, Walls: []byte{1, 2, 3, 4},
+		Exits: []*gamev1.Exit{{
+			EntityId: 4, Area: &gamev1.Rect{Min: vec(at), Max: vec(to)}, ToZoneId: uint64(zoneID),
+			Arrival: vec(to),
+		}},
+	}}}
+
+	worldBytes, err := encoder.EncodeWorldView(0, world.WorldView{
+		Items: []world.ItemStackView{{ItemID: 3, Count: 2}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantWorld := &gamev1.EngineView{Body: &gamev1.EngineView_World{World: &gamev1.WorldView{
+		Items: []*gamev1.ItemStack{{ItemId: 3, Count: 2}},
+	}}}
+
+	for _, c := range []struct {
+		name  string
+		bytes []byte
+		want  *gamev1.EngineView
+	}{
+		{"zonelayer", layer, wantLayer},
+		{"zone", zoneBytes, wantZone},
+		{"world", worldBytes, wantWorld},
+	} {
+		var got gamev1.EngineView
+		if err := proto.Unmarshal(c.bytes, &got); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if !proto.Equal(&got, c.want) {
+			t.Errorf("%s: the view is %v, want %v", c.name, &got, c.want)
+		}
+	}
+}

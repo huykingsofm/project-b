@@ -27,7 +27,7 @@ func TestAStateWaitsForThePublishedCopyToReachTheTickThatWasAsked(t *testing.T) 
 	receiveNothing(t, c) // the copy is at the tick 3
 
 	deliverytest.PublishToy(store, toyEngine, 5, 50)
-	ready := receiveAs[delivery.StateReady](t, c)
+	ready := receiveAs[delivery.StateReadyFrame](t, c)
 	if ready.Engine != toyEngine || ready.Generation != 1 || ready.Tick != 5 ||
 		string(ready.View) != "50" {
 		t.Fatalf("the state is %+v, want the copy of the tick 5, with 50", ready)
@@ -43,13 +43,13 @@ func TestARequestWithAStaleGenerationOrTooFarAheadIsRefusedWithItsReason(t *test
 	receiveAs[delivery.TickFrame](t, c)
 
 	hub.RequestState(c, toyEngine, 99, 4)
-	if refused := receiveAs[delivery.StateRefused](t, c); !errors.Is(
+	if refused := receiveAs[delivery.StateRefusedFrame](t, c); !errors.Is(
 		refused.Reason, delivery.ErrStaleGeneration,
 	) {
 		t.Fatalf("the reason is %v, want a stale generation", refused.Reason)
 	}
 	hub.RequestState(c, toyEngine, 1, 5+10+1)
-	if refused := receiveAs[delivery.StateRefused](t, c); !errors.Is(
+	if refused := receiveAs[delivery.StateRefusedFrame](t, c); !errors.Is(
 		refused.Reason, delivery.ErrTooFarAhead,
 	) {
 		t.Fatalf("the reason is %v, want too far ahead", refused.Reason)
@@ -69,7 +69,7 @@ func TestARepeatedRequestForTheSameGenerationIsAnsweredOnce(t *testing.T) {
 	hub.RequestState(c, toyEngine, 1, 1)
 	hub.RequestState(c, toyEngine, 1, 1)
 
-	receiveAs[delivery.StateReady](t, c)
+	receiveAs[delivery.StateReadyFrame](t, c)
 	receiveNothing(t, c)
 }
 
@@ -87,7 +87,7 @@ func TestAStateThatIsNotReadyInTimeIsRefused(t *testing.T) {
 
 	hub.RequestState(c, toyEngine, 1, 4) // no copy is ever published
 
-	if refused := receiveAs[delivery.StateRefused](t, c); !errors.Is(
+	if refused := receiveAs[delivery.StateRefusedFrame](t, c); !errors.Is(
 		refused.Reason, delivery.ErrStateTimedOut,
 	) {
 		t.Fatalf("the reason is %v, want a time out", refused.Reason)
@@ -104,7 +104,7 @@ func TestAStateIsMadeForANewGenerationAfterAChannelWasAdded(t *testing.T) {
 	hub.Emit(toyEngine, 1, nil)
 	receiveAs[delivery.TickFrame](t, c)
 	hub.RequestState(c, toyEngine, 1, 0)
-	receiveAs[delivery.StateReady](t, c)
+	receiveAs[delivery.StateReadyFrame](t, c)
 
 	hub.Emit(toyEngine, 2, []sim.Event{deliverytest.Event{Subscribe: []deliverytest.Subscribing{{
 		Claim: claimA, Channels: []delivery.Channel{
@@ -112,12 +112,12 @@ func TestAStateIsMadeForANewGenerationAfterAChannelWasAdded(t *testing.T) {
 		},
 	}}}})
 	receiveAs[delivery.TickFrame](t, c)
-	second := receiveAs[delivery.Subscribed](t, c)
+	second := receiveAs[delivery.SubscribedFrame](t, c)
 	hub.RequestState(c, toyEngine, 1, 1) // the old generation
-	receiveAs[delivery.StateRefused](t, c)
+	receiveAs[delivery.StateRefusedFrame](t, c)
 	hub.RequestState(c, toyEngine, second.Generation, 2)
 
-	if ready := receiveAs[delivery.StateReady](t, c); ready.Generation != 2 {
+	if ready := receiveAs[delivery.StateReadyFrame](t, c); ready.Generation != 2 {
 		t.Fatalf("the state is of the generation %d, want 2", ready.Generation)
 	}
 }
@@ -198,7 +198,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 	)
 	for !(hasState && lastTick >= ticks) {
 		switch d := receive(t, c).(type) {
-		case delivery.Subscribed:
+		case delivery.SubscribedFrame:
 			generation = d.Generation
 		case delivery.TickFrame:
 			if lastTick != 0 && d.Tick != lastTick+1 {
@@ -215,7 +215,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 			case d.Tick > stateTick:
 				total += eventsIn(d)
 			}
-		case delivery.StateReady:
+		case delivery.StateReadyFrame:
 			stateTotal, err := strconv.ParseInt(string(d.View), 10, 64)
 			if err != nil {
 				t.Fatal(err)
@@ -226,7 +226,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 					total += eventsIn(frame)
 				}
 			}
-		case delivery.StateRefused:
+		case delivery.StateRefusedFrame:
 			t.Fatalf("the state was refused: %v", d.Reason)
 		}
 	}

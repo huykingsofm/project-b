@@ -127,7 +127,7 @@ func (h *Hub[V]) Emit(from sim.StateID, tick uint64, events []sim.Event) {
 
 // EngineRetired tells the hub that an engine ended and will emit no more (an engine tells the
 // emitter that has this method when it retires): the connections that subscribed to it are told
-// Unsubscribed, and the game forgets what it kept about it.
+// UnsubscribedFrame, and the game forgets what it kept about it.
 func (h *Hub[V]) EngineRetired(engine sim.StateID) {
 	h.inbox.Send(func() { h.forgetRetiredEngine(engine) })
 }
@@ -171,8 +171,9 @@ func (h *Hub[V]) Attach(c *Connection, claims []ClaimKey) error {
 func (h *Hub[V]) Holder(claim ClaimKey) (ConnectionID, bool) { return h.claims.Holder(claim) }
 
 // RequestState asks for the state of an engine for the connection, at the tick given or later, of
-// the generation the connection was told. What comes back is a StateReady or a StateRefused in the
-// queue of the connection. A repeated request for the same generation is ignored.
+// the generation the connection was told. What comes back is a StateReadyFrame or a
+// StateRefusedFrame in the queue of the connection. A repeated request for the same generation is
+// ignored.
 func (h *Hub[V]) RequestState(c *Connection, engine sim.StateID, generation, minTick uint64) {
 	h.inbox.Send(func() { h.takeStateRequest(c, engine, generation, minTick) })
 }
@@ -331,13 +332,13 @@ func (h *Hub[V]) setSubscriptionsInEngine(
 	if changed {
 		c.generations[engine]++
 		link.generation, link.requested = c.generations[engine], false
-		h.give(c, Subscribed{Engine: engine, Generation: link.generation})
+		h.give(c, SubscribedFrame{Engine: engine, Generation: link.generation})
 	}
 }
 
 func (h *Hub[V]) unsubscribeFromEngine(c *Connection, engine sim.StateID) {
 	h.forgetLink(c, engine)
-	h.give(c, Unsubscribed{Engine: engine})
+	h.give(c, UnsubscribedFrame{Engine: engine})
 }
 
 func (h *Hub[V]) forgetLink(c *Connection, engine sim.StateID) {
@@ -358,12 +359,14 @@ func (h *Hub[V]) takeStateRequest(c *Connection, engine sim.StateID, generation,
 	case c.isClosed():
 		return
 	case link == nil || link.generation != generation:
-		h.give(c, StateRefused{Engine: engine, Generation: generation, Reason: ErrStaleGeneration})
+		h.give(c, StateRefusedFrame{
+			Engine: engine, Generation: generation, Reason: ErrStaleGeneration,
+		})
 		return
 	case link.requested:
 		return
 	case minTick > h.lastTick[engine]+h.config.StateMaxTicksAhead:
-		h.give(c, StateRefused{Engine: engine, Generation: generation, Reason: ErrTooFarAhead})
+		h.give(c, StateRefusedFrame{Engine: engine, Generation: generation, Reason: ErrTooFarAhead})
 		return
 	}
 	link.requested = true

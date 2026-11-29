@@ -34,7 +34,8 @@ type EventEncoder interface {
 	// EncodeEvent returns the event with its number in the tick of its engine (the same for every
 	// connection) as an entry of a frame. The entries of a block are put one after the other, then
 	// after a header of the connection, and the whole must be a frame: the bytes of the entry are
-	// joined as they are, so they must be bytes that can be.
+	// joined as they are, so they must be bytes that can be. It returns no bytes for an event that
+	// a client is never told: the event is left out of the block, and not counted.
 	EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte
 }
 

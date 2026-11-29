@@ -28,7 +28,7 @@ func connect(
 	if err := hub.Attach(c, []delivery.ClaimKey{claim}); err != nil {
 		t.Fatal(err)
 	}
-	receiveAs[delivery.Subscribed](t, c)
+	receiveAs[delivery.SubscribedFrame](t, c)
 	return c
 }
 
@@ -85,6 +85,20 @@ func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatSubscribes(t *
 	}
 	if game.EncodeCalls() != 1 {
 		t.Fatalf("the event was encoded %d times, want 1", game.EncodeCalls())
+	}
+}
+
+func TestAnEventThatTheEncoderGivesNoBytesForIsLeftOutOfTheBlock(t *testing.T) {
+	game := deliverytest.NewGame()
+	game.SetSubscriptions(claimA, publicChannel)
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	a := connect(t, hub, claimA)
+
+	hub.Emit(toyEngine, 1, []sim.Event{toyEvent("", publicKey), toyEvent("hit", publicKey)})
+
+	block := receiveAs[delivery.TickFrame](t, a).Blocks[0]
+	if string(block.Bytes) != "hit" || block.Count != 1 {
+		t.Fatalf("the block is %q of %d events, want hit of 1", block.Bytes, block.Count)
 	}
 }
 
@@ -158,7 +172,7 @@ func TestWhatAConnectionSubscribesToChangesAtAnExactPlaceOfTheStream(t *testing.
 		frame.Generation != 1 {
 		t.Fatalf("the tick of the change is %+v, want no block of the new channel", frame)
 	}
-	if sub := receiveAs[delivery.Subscribed](t, c); sub.Generation != 2 {
+	if sub := receiveAs[delivery.SubscribedFrame](t, c); sub.Generation != 2 {
 		t.Fatalf("the generation is %d, want 2", sub.Generation)
 	}
 	frame := receiveAs[delivery.TickFrame](t, c)
@@ -179,7 +193,7 @@ func TestAChannelThatStopsMakesANewGenerationLikeOneThatStarts(t *testing.T) {
 	}}}})
 
 	receiveAs[delivery.TickFrame](t, c)
-	if sub := receiveAs[delivery.Subscribed](t, c); sub.Generation != 2 {
+	if sub := receiveAs[delivery.SubscribedFrame](t, c); sub.Generation != 2 {
 		t.Fatalf("the generation is %d, want 2", sub.Generation)
 	}
 }
@@ -196,7 +210,7 @@ func TestAConnectionThatStopsSubscribingToAnEngineIsToldAndGetsNoMoreOfIt(t *tes
 	hub.Emit(toyEngine, 2, nil)
 
 	receiveAs[delivery.TickFrame](t, c)
-	if gone := receiveAs[delivery.Unsubscribed](t, c); gone.Engine != toyEngine {
+	if gone := receiveAs[delivery.UnsubscribedFrame](t, c); gone.Engine != toyEngine {
 		t.Fatalf("the engine is %v, want %v", gone.Engine, toyEngine)
 	}
 	receiveNothing(t, c)
@@ -278,12 +292,12 @@ func TestAnEngineThatRetiresIsLetGoOfByEveryConnectionThatSubscribedToIt(t *test
 	game.SetSubscriptions(claimB, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	both, onlyOne := connect(t, hub, claimA), connect(t, hub, claimB)
-	receiveAs[delivery.Subscribed](t, both) // the second engine
+	receiveAs[delivery.SubscribedFrame](t, both) // the second engine
 
 	hub.EngineRetired(toyEngine)
 
 	for name, c := range map[string]*delivery.Connection{"both": both, "only one": onlyOne} {
-		if gone := receiveAs[delivery.Unsubscribed](t, c); gone.Engine != toyEngine {
+		if gone := receiveAs[delivery.UnsubscribedFrame](t, c); gone.Engine != toyEngine {
 			t.Fatalf("the connection %s was told %v, want %v", name, gone.Engine, toyEngine)
 		}
 	}

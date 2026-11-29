@@ -70,13 +70,13 @@ func subscribedTo(
 		select {
 		case d := <-c.Out():
 			switch d := d.(type) {
-			case delivery.Subscribed:
+			case delivery.SubscribedFrame:
 				subscribing[d.Engine] = d.Generation
-			case delivery.Unsubscribed:
+			case delivery.UnsubscribedFrame:
 				delete(subscribing, d.Engine)
-			case delivery.StateReady:
+			case delivery.StateReadyFrame:
 				states[d.Engine] = string(d.View)
-			case delivery.StateRefused:
+			case delivery.StateRefusedFrame:
 				t.Fatalf("a state was refused: %+v", d)
 			}
 		case <-time.After(150 * time.Millisecond):
@@ -185,9 +185,9 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 		select {
 		case d := <-c.Out():
 			switch d := d.(type) {
-			case delivery.Subscribed:
+			case delivery.SubscribedFrame:
 				subscribing[d.Engine] = d.Generation
-			case delivery.Unsubscribed:
+			case delivery.UnsubscribedFrame:
 				delete(subscribing, d.Engine)
 			}
 			continue
@@ -219,7 +219,7 @@ func TestAZonelayerThatRetiresIsLetGoOfByTheConnectionAndTheCharacterDirectory(t
 
 	subscribing := map[sim.StateID]uint64{testkit.World: 1, testkit.Zone1: 1, testkit.Layer1: 1}
 	for len(c.Out()) > 0 {
-		if gone, ok := (<-c.Out()).(delivery.Unsubscribed); ok {
+		if gone, ok := (<-c.Out()).(delivery.UnsubscribedFrame); ok {
 			delete(subscribing, gone.Engine)
 		}
 	}

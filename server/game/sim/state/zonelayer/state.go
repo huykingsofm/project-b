@@ -171,7 +171,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	s.events.Add(
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
-			Pos: at, Radius: e.Radius(),
+			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
 		},
 	)
 	return e.ID()

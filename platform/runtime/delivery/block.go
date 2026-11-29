@@ -15,8 +15,12 @@ type Block struct {
 	lastNumber uint32
 }
 
-// add puts the entry of an event in the block, unless it is the one that was added last.
+// add puts the entry of an event in the block, unless it is the one that was added last, or it has
+// no bytes (an event that a client is never told).
 func (b *Block) add(number uint32, entry []byte) {
+	if len(entry) == 0 {
+		return
+	}
 	if b.Count > 0 && b.lastNumber == number {
 		return
 	}

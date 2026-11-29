@@ -1,6 +1,6 @@
 # Protocol between the client and the server
 
-Status: proposed, for the owner to choose in the last section. No file of `proto/` is written before. The protocol belongs to phase 2 ([phases.md](phases.md)); the parts around it (the gateway, the delivery of events, the client) are in [proposed-designs.md](proposed-designs.md#early-playable-slice-phase-2).
+Status: agreed (owner, 2026-11-29), and the files are built: [proto/](../../proto), described in [docs/protocol.md](../../docs/protocol.md). What is not built is marked below. The protocol belongs to phase 2 ([phases.md](phases.md)); the parts around it (the gateway, the delivery of events, the client) are in [proposed-designs.md](proposed-designs.md#early-playable-slice-phase-2).
 
 ## What is decided already, and what the protocol must be
 
@@ -59,21 +59,25 @@ The abilities of the game (the shield is the only one built, as a sample) are no
 
 ## What the server tells
 
-**One frame for one tick of one engine.** A viewer may subscribe to several engines (its zonelayer, its zone, the world), and they tick at their own pace, so there is no clock for the whole connection. A frame `EventBatch` holds the engine, its kind (world, zone or zonelayer), the tick, the generation of the connection for that engine, and the events of that tick that the connection may see, each as bytes with its number in the tick of the engine (the same for every viewer, so the client puts events of different channels in order and drops one that came twice). A frame with no event is the beat: the server sends one at every tick, to every connection that subscribes to the engine, so the client always knows where the engine is. The frame is made of blocks that are built once for a channel and shared ([decisions.md](decisions.md#how-events-reach-clients)): a protobuf message that is the bytes of another message put one after the other has the repeated fields joined, so the gateway writes a small header for the connection and then the shared blocks, with no encoding again.
+**One frame for one tick of one engine.** A viewer may subscribe to several engines (its zonelayer, its zone, the world), and they tick at their own pace, so there is no clock for the whole connection. A frame `EventBatch` holds the engine (its ID carries its type in the top 8 bits, so no field says whether it is the world, a zone or a zonelayer: the client reads it from the ID, as a 64-bit integer), the tick, the generation of the connection for that engine, and the events of that tick that the connection may see, each as bytes with its number in the tick of the engine (the same for every viewer, so the client puts events of different channels in order and drops one that came twice). A frame with no event is the beat: the server sends one at every tick, to every connection that subscribes to the engine, so the client always knows where the engine is. The frame is made of blocks that are built once for a channel and shared ([decisions.md](decisions.md#how-events-reach-clients)): a protobuf message that is the bytes of another message put one after the other has the repeated fields joined, so the gateway writes a small header for the connection and then the shared blocks, with no encoding again. The entry of an event is the bytes of an `EventBatch` that holds that event alone, which is the field `events` (number 4) of any `EventBatch`: the encoder of the game makes it with the library, and `frames.AppendServerFrame` joins the blocks as they are.
 
-Besides the events of the game, the transport has frames of its own: `Subscribed` (the connection started to subscribe to an engine, with its generation), `Unsubscribed` (it stopped), `StateRequest` (the client) and `StateResponse` (the server).
+Besides the events of the game, the transport has frames of its own: `Subscribed` (the connection started to subscribe to an engine, with its generation), `Unsubscribed` (it stopped), `StateRequest` (the client), `StateResponse` (the server) and `StateRefusal` (the server: a request that was not taken or not answered, with the reason: a generation that is not the current one, a tick too far ahead, a state not ready in time, a state that could not be made).
 
 | Event | Fields | Comes from |
 |---|---|---|
-| `EntityAppeared` | entity ID, kind, position, radius, and for a character its ID, name, health, and for an item its ID and count | `CharacterEntered`, `ItemAppeared` |
+| `EntityAppeared` | the whole entity: ID, kind, position, radius, and for a character its ID, name, health and maximum health, and for an item its ID and count | `CharacterEntered`, `ItemAppeared` |
 | `EntityDisappeared` | entity ID, where it was | `CharacterLeft`, `ItemDisappeared` |
-| `EntityMoved` | entity ID, to, and where it was | `EntityMoved` |
+| `EntityMoved` | entity ID, from, to | `EntityMoved` |
 | `HealthChanged` | entity ID, the change, the health now | `EntityHealthChanged` |
 | `EntityDied` | entity ID, where | `EntityDied` |
-| `ChatMessage` | the scope, the character that said it, the text, the tick | `ChatMessageSent` of a zonelayer or a zone |
-| `ItemsReceived` | the item, how many (private to the character) | `CharacterItemAdded` |
-| `ExitAdded` | entity ID, the area, the zone it leads to, where it arrives | `ExitAdded` |
-| `CommandRejected` | the `seq` of the command, a reason | the gateway, for a command that is too large, too fast or not allowed (a refusal by the simulation is told when the actions are given a way to say it) |
+| `ChatMessage` | the scope (zonelayer or zone), the character that said it, the text, the tick | `ChatMessageSent` of a zonelayer or a zone |
+| `PrivateChatMessage` | the player who sent it, the one it is for, the text, the tick | `PrivateChatMessageSent` of the world |
+| `CharacterItemAdded` | the character, the item, how many (private to the character) | `CharacterItemAdded` |
+| `ExitAdded` | the exit: entity ID, the area, the zone it leads to, where it arrives | `ExitAdded` |
+
+A `Refusal` frame (not an event of the game) is the gateway's own refusal of a command that is too large, too fast or not allowed, with the `seq` of the command; a refusal by the simulation is told when the actions are given a way to say it.
+
+Every event that the game emits has a message or is left out on purpose: the encoder gives no bytes for an event that a client is never told, and the hub leaves it out of the block. An event that appears must carry all that a viewer is told of what it shows (`CharacterEntered` carries the health), because it is how a viewer comes to know it.
 
 - **Units:** positions and radii are in units, `sint32` (a tile is 1,024 units); health and its changes are `int32`; IDs are `uint64`; a direction is an enum of eight and none. Nothing is a float, so the client and the server cannot differ by rounding.
 - **A move may be told more than once for an entity in a tick**, and the protocol does not care: one `EntityMoved` for each entity a tick, with the first `from` and the last `to`, is an option of [decisions.md](decisions.md) that the delivery can take later without a change of the wire.
@@ -109,207 +113,13 @@ The client applies the move rule itself and moves at once, as [R8](../rule/r08-p
 - The limits are config variables sent in `Welcome`: the largest frame, the commands for each tick, the queue of a connection, the length of a chat text.
 - A viewer that cannot keep up is closed (4003), never slowed: the engine only appends to a bounded queue.
 
-## The draft of the files
+## The files
 
-The two drafts compile with `buf build` and pass `buf lint` with the `BASIC` rules.
-
-`proto/transport/v1/transport.proto`:
-
-```proto
-syntax = "proto3";
-package transport.v1;
-
-message ClientFrame {
-  oneof body {
-    Hello hello = 1;
-    Ping ping = 2;
-    StateRequest state_request = 3;
-    bytes game = 4; // a game.v1.ClientMessage
-  }
-}
-
-message ServerFrame {
-  oneof body {
-    Welcome welcome = 1;
-    Pong pong = 2;
-    Subscribed subscribed = 3;
-    Unsubscribed unsubscribed = 4;
-    EventBatch batch = 5;
-    StateResponse state = 6;
-    Refusal refusal = 7;
-  }
-}
-
-message Hello {
-  uint32 protocol_version = 1;
-  string client = 2;
-  oneof credentials {
-    Guest guest = 3;
-    string token = 4;
-  }
-}
-
-message Guest { string name = 1; }
-
-message Welcome {
-  uint32 protocol_version = 1;
-  uint32 tick_period_ms = 2;
-  string token = 3;
-  Limits limits = 4;
-}
-
-message Limits {
-  uint32 max_frame_bytes = 1;
-  uint32 max_commands_per_tick = 2;
-  uint32 max_text_bytes = 3;
-}
-
-message Ping { uint64 client_time_ms = 1; }
-message Pong { uint64 client_time_ms = 1; uint64 server_time_ms = 2; }
-
-enum Scope { SCOPE_UNSPECIFIED = 0; SCOPE_WORLD = 1; SCOPE_ZONE = 2; SCOPE_ZONELAYER = 3; }
-
-// The connection started to subscribe to an engine, or the channels it subscribes to in it changed.
-message Subscribed {
-  uint64 engine_id = 1;
-  Scope scope = 2;
-  uint64 generation = 3;
-}
-
-// The connection does not subscribe to an engine any more: the client drops what it has of it.
-message Unsubscribed { uint64 engine_id = 1; }
-
-// One tick of one engine. It has no event on a beat. The events are the blocks of the channels
-// that the connection subscribes to, one after the other: they are built once and shared.
-message EventBatch {
-  uint64 engine_id = 1;
-  Scope scope = 2;
-  uint64 tick = 3;
-  uint64 generation = 4;
-  repeated Event events = 5;
-}
-
-message Event {
-  uint32 number = 1;            // in the tick of the engine, the same for every viewer
-  bytes message = 2;            // a game.v1.ServerMessage, serialized once
-}
-
-message StateRequest {
-  uint64 engine_id = 1;
-  uint64 generation = 2;
-  uint64 min_tick = 3;          // a state at this tick or later
-}
-
-message StateResponse {
-  uint64 engine_id = 1;
-  uint64 generation = 2;
-  uint64 tick = 3;              // the tick of the copy it was made from: events up to it are in it
-  bytes view = 4;               // a game.v1.EngineView
-}
-
-message Refusal {
-  uint32 client_seq = 1;
-  string text_key = 2;          // for the localization of phase 7
-  uint32 code = 3;
-}
-```
-
-`proto/game/v1/game.proto`:
-
-```proto
-syntax = "proto3";
-package game.v1;
-
-message Vec { sint32 x = 1; sint32 y = 2; }
-
-enum Dir {
-  DIR_NONE = 0; DIR_NORTH = 1; DIR_NORTH_EAST = 2; DIR_EAST = 3; DIR_SOUTH_EAST = 4;
-  DIR_SOUTH = 5; DIR_SOUTH_WEST = 6; DIR_WEST = 7; DIR_NORTH_WEST = 8;
-}
-
-enum EntityKind { ENTITY_KIND_UNSPECIFIED = 0; ENTITY_KIND_CHARACTER = 1; ENTITY_KIND_ITEM = 2; ENTITY_KIND_EXIT = 3; }
-enum ChatScope { CHAT_SCOPE_UNSPECIFIED = 0; CHAT_SCOPE_ZONELAYER = 1; CHAT_SCOPE_ZONE = 2; }
-
-message ClientMessage {
-  uint32 seq = 1;
-  oneof body {
-    EnterWorld enter_world = 2;
-    Move move = 3;
-    Attack attack = 4;
-    PickUp pick_up = 5;
-    TakeExit take_exit = 6;
-    Chat chat = 7;
-  }
-}
-
-message EnterWorld { string name = 1; }
-message Move { Dir dir = 1; uint32 ticks = 2; }
-message Attack { uint64 target_character_id = 1; }
-message PickUp { uint64 item_entity_id = 1; }
-message TakeExit { uint64 exit_entity_id = 1; }
-message Chat { ChatScope scope = 1; string text = 2; }
-
-message ServerMessage {
-  oneof body {
-    EntityAppeared entity_appeared = 1;
-    EntityDisappeared entity_disappeared = 2;
-    EntityMoved entity_moved = 3;
-    HealthChanged health_changed = 4;
-    EntityDied entity_died = 5;
-    ChatMessage chat = 6;
-    ItemsReceived items_received = 7;
-    ExitAdded exit_added = 8;
-  }
-}
-
-message Entity {
-  uint64 entity_id = 1;
-  EntityKind kind = 2;
-  Vec pos = 3;
-  sint32 radius = 4;
-  oneof detail { CharacterDetail character = 5; ItemDetail item = 6; }
-}
-
-message CharacterDetail { uint64 character_id = 1; string name = 2; int32 health = 3; int32 max_health = 4; }
-message ItemDetail { uint32 item_id = 1; uint32 count = 2; }
-
-// What a connection is told of one engine, as a state: the adapter makes it from the published
-// copy of the engine and the tags of the connection.
-message EngineView {
-  oneof body {
-    ZoneLayerView zonelayer = 1;
-    ZoneView zone = 2;
-    WorldView world = 3;
-  }
-}
-
-message ZoneLayerView {
-  uint64 zone_id = 1;
-  uint64 zonelayer_id = 2;
-  uint64 self_character_id = 3;  // 0 when the connection holds no character
-  uint64 self_entity_id = 4;
-  repeated Entity entities = 5;
-}
-
-message ZoneView {
-  uint32 width_tiles = 1;
-  uint32 height_tiles = 2;
-  bytes walls = 3;               // one bit for each tile, row by row
-  repeated ExitAdded exits = 4;
-}
-message WorldView { repeated ItemsReceived items = 1; }
-
-message EntityAppeared { Entity entity = 1; }
-message EntityDisappeared { uint64 entity_id = 1; Vec at = 2; }
-message EntityMoved { uint64 entity_id = 1; Vec from = 2; Vec to = 3; }
-message HealthChanged { uint64 entity_id = 1; int32 change = 2; int32 health = 3; }
-message EntityDied { uint64 entity_id = 1; Vec at = 2; }
-message ChatMessage { ChatScope scope = 1; uint64 from_character_id = 2; string text = 3; uint64 tick = 4; }
-message ItemsReceived { uint32 item_id = 1; uint32 count = 2; }
-message ExitAdded { uint64 entity_id = 1; Vec min = 2; Vec max = 3; uint64 to_zone_id = 4; Vec arrival = 5; }
-```
+The two layers are `proto/transport/v1/transport.proto` and `proto/game/v1/game.proto`, with the Go code that `buf generate` makes beside them (`make proto`; `make ci` checks that it is up to date and that `buf lint` passes). What each message holds is in the files, which are the reference; [docs/protocol.md](../../docs/protocol.md) says what is built on them. Not built: the generated code for TypeScript (it comes with the client), and the turning of a `ClientMessage` into a command of the simulation (it needs a session and its character, which come with the gateway).
 
 ## What it needs from the simulation (the owner decides, [R5](../rule/r05-pattern-exemplar.md))
+
+Built: 1, 3 and 4 (with the health in `CharacterEntered`). Not built: 2, 5 and 6.
 
 1. **`View(tags)` of `zonelayer.State`, `zone.State` and `world.State`, and the read methods it needs:** the entities of a zonelayer (kind, position, radius, and for a character its ID, name, health and maximum), its zone and its map; the exits of a zone; the items of a character. A `View` is a plain Go value of what a viewer with those tags may see; the state decides what it shows. The type `Tags` is the game's. Today the read-only interface of a zonelayer has only `CharacterCount`.
 2. **How a guest becomes a character** and which zone it starts in: the command `EnterWorld` becomes a command of the world or of a zone that makes the `Character` with its defaults (a sample, R2). A `Character` has a `PlayerID`, 0 when no person plays it.
@@ -320,12 +130,17 @@ message ExitAdded { uint64 entity_id = 1; Vec min = 2; Vec max = 3; uint64 to_zo
 
 ## Choices of the owner
 
-| Choice | Options | Proposed |
-|---|---|---|
-| Where the game's bytes go | typed `oneof` of the game inside the transport frame (the gateway imports the game); or `bytes` that the adapter fills | `bytes`: the gateway stays generic and an event is serialized once for every viewer |
-| One frame for what | one frame for each tick of each engine; or one frame for each tick of the connection with a list of engines | one for each tick of each engine: it follows the channels, and no clock is invented |
-| Ack of a command | none, the events show the result; or an `ack` with the last `seq` that the engine took | none now; add the `ack` if the correction of the client needs it, which needs the engine to report it |
-| The map in the state | the walls inline; or the name and hash of a file the client fetches | inline for phase 2 (small maps), the file with the map reader of phase 3 |
-| Reconnect | a new connection is a new enter; or the token brings the session back for a time | a new enter in phase 2; the token is in `Welcome` so the wire does not change in phase 7 |
-| Generated code | committed to the repository, with a check that it is up to date; or generated by the build | committed (`go build` needs no `buf`), checked by `make proto` |
-| Names of the packages and files | `proto/transport/v1`, `proto/game/v1`; or one package | the two layers, as above |
+Decided (owner, 2026-11-29), as proposed unless said.
+
+| Choice | Decided |
+|---|---|
+| Where the game's bytes go | `bytes`: the gateway stays generic and an event is serialized once for every viewer |
+| One frame for what | one for each tick of each engine: it follows the channels, and no clock is invented |
+| Which engine | the ID of the engine alone: its top 8 bits are its type (a 64-bit integer for the client), so there is no `scope` field |
+| Ack of a command | none now; add the `ack` if the correction of the client needs it, which needs the engine to report it |
+| The map in the state | inline for phase 2 (small maps), the file with the map reader of phase 3 |
+| Reconnect | a new enter in phase 2; the token is in `Welcome` so the wire does not change in phase 7 |
+| Generated code | committed to the repository, with a check that it is up to date (`make proto-check`, in `make ci`) |
+| Place of the files | `proto/` at the root, which every layer may import ([R1](../rule/r01-layer-dependency.md)): `proto/transport/v1`, `proto/game/v1` |
+| The entry of an event | made with the library (an `EventBatch` of one event); a hand-written one only if a benchmark asks for it |
+| Who writes the frames | `server/gateway/frames`, with no WebSocket, so the join of the blocks is tested before the gateway exists |

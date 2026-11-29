@@ -73,7 +73,7 @@ func (s *stateServer[V]) round(now time.Time) {
 					"a state was not ready in time", "connection", job.connection.id,
 					"engine", job.engine, "tick", job.minTick,
 				)
-				s.hub.give(job.connection, StateRefused{
+				s.hub.give(job.connection, StateRefusedFrame{
 					Engine: job.engine, Generation: job.generation, Reason: ErrStateTimedOut,
 				})
 				continue
@@ -90,12 +90,12 @@ func (s *stateServer[V]) round(now time.Time) {
 					"a state could not be made", "connection", job.connection.id,
 					"engine", job.engine, "err", err,
 				)
-				s.hub.give(job.connection, StateRefused{
+				s.hub.give(job.connection, StateRefusedFrame{
 					Engine: job.engine, Generation: job.generation, Reason: ErrStateNotMade,
 				})
 				continue
 			}
-			s.hub.give(job.connection, StateReady{
+			s.hub.give(job.connection, StateReadyFrame{
 				Engine: job.engine, Generation: job.generation, Tick: published.Tick(), View: view,
 			})
 		}
