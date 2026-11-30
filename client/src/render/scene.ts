@@ -5,15 +5,18 @@ import type { Art } from './assets.js';
 import { CharacterViews } from './characterViews.js';
 import { Effects } from './effects.js';
 import { Ground } from './ground.js';
-import type { MapArt } from './mapArt.js';
 import { Placer, type PresentedSelf } from './placer.js';
 import { Projection } from './projection.js';
 import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
+import type { WorldArt } from './worldArt.js';
 
 // The scene draws the model: what is in the zonelayer of the player, as the player's camera sees
 // it. It is a function of the model and the time; it changes nothing of the model. It puts together
 // the ground, the characters, the effects and the circle of the aim, and follows the player's
 // character with the camera.
+
+// the number of an engine in its type: a zone is told by it, counted from 1
+const ZONE_LOCAL = (1n << 56n) - 1n;
 
 export interface SceneOptions {
   // tickMs is the length of a tick of the server: a move is shown over one tick
@@ -38,13 +41,13 @@ export class Scene {
   constructor(
     private readonly app: Application,
     art: Art,
-    mapArt: MapArt,
+    worldArt: WorldArt,
     magic: readonly Texture[],
     options: SceneOptions,
   ) {
     this.projection = new Projection(1);
     this.placer = new Placer(this.projection, options.tickMs, options.presentedSelf);
-    this.ground = new Ground(mapArt, this.projection, this.things);
+    this.ground = new Ground(worldArt, this.projection, this.things);
     this.effects = new Effects(magic);
     this.views = new CharacterViews(this.things, art, this.placer, this.effects, this.projection);
     this.things.sortableChildren = true;
@@ -59,7 +62,8 @@ export class Scene {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
-    if (this.ground.use(zone)) this.views.clear();
+    if (this.ground.use(zone, Number(layer.zoneId & ZONE_LOCAL))) this.views.clear();
+    this.ground.showStatics(layer);
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
     if (self !== undefined) {
@@ -79,6 +83,11 @@ export class Scene {
   }
 
   // zoomBy changes the zoom by a factor, within its limits.
+  // setRunning tells that the player holds the key of the run: their character is drawn running
+  setRunning(running: boolean): void {
+    this.views.selfRunning = running;
+  }
+
   zoomBy(factor: number): void {
     this.zoom = zoomedBy(this.zoom, factor);
   }

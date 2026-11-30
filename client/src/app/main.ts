@@ -3,7 +3,7 @@ import { watchPointer } from '../input/pointer.js';
 import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { loadArt } from '../render/assets.js';
-import { loadMapArt } from '../render/mapArt.js';
+import { loadWorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
@@ -12,6 +12,7 @@ import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
+import type { WorldModel } from '../world/model.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
 import { refusalText } from './refusals.js';
@@ -28,13 +29,28 @@ import { ZoneReady } from './zoneReady.js';
 
 const GIVEN_UP = 'The state of the world could not be followed. Reload the page to enter again.';
 
+// ENTER_WAIT_MS is how long the server has to put the character in a zone and tell its map.
+const ENTER_WAIT_MS = 20_000;
+
+// tickOfSelf is how long a tick of the zone of the player's character is, once the server told it,
+// or nothing when it did not within the time.
+async function tickOfSelf(world: WorldModel, waitMs: number): Promise<number | undefined> {
+  const until = performance.now() + waitMs;
+  for (;;) {
+    const tickMs = world.zoneOfSelf()?.tickMs ?? 0;
+    if (tickMs > 0) return tickMs;
+    if (performance.now() > until) return undefined;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 async function main(): Promise<void> {
   const ui = new Ui(document.body);
   const app = new Application();
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });
   document.body.prepend(app.canvas);
   const art = await loadArt('/assets/');
-  const mapArt = await loadMapArt('/assets/map/');
+  const worldArt = await loadWorldArt('/world/art.json');
   const magic = makeMagicFrames();
 
   const name = await ui.askName();
@@ -57,7 +73,12 @@ async function main(): Promise<void> {
   }
   ui.setStatus('');
 
-  const tickMs = session.connection.welcome.tickPeriodMs;
+  // the tick is the one of the zone that the character enters, which the server tells with its map
+  const tickMs = await tickOfSelf(session.world, ENTER_WAIT_MS);
+  if (tickMs === undefined) {
+    ui.setStatus(GIVEN_UP);
+    return;
+  }
   const { settings } = session;
   ui.limitChat(settings.maxTextBytes);
   const clock = new Clock(tickMs, () => session.connection.roundTripMs);
@@ -68,9 +89,9 @@ async function main(): Promise<void> {
   // the speed of the player's character is what the server tells of it, and may change
   const speedOfSelf = () => session.world.selfEntity()?.character?.speed ?? 0;
   const predictor = new Predictor(session.world, clock, rules, speedOfSelf, tickMs, {
-    smoothing: smoothingFor(settings.tileUnit),
+    smoothing: smoothingFor(settings.cellUnit),
   });
-  const scene = new Scene(app, art, mapArt, magic, {
+  const scene = new Scene(app, art, worldArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
   });
@@ -94,12 +115,12 @@ async function main(): Promise<void> {
     },
     mover,
     settings,
-    tickMs,
   );
   watchPointer(app.canvas, window, {
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
     key: (key) => intent.key(key, performance.now()),
+    shift: (held) => scene.setRunning(held),
   });
   ui.onChat((text) => say(session, text));
   ui.onZoom((factor) => scene.zoomBy(factor));

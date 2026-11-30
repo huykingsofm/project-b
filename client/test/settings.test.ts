@@ -4,10 +4,9 @@ import { settingsOf, SettingsError } from '../src/game/settings.js';
 import { LimitsSchema } from '../src/proto/transport/v1/transport_pb.js';
 
 const told = {
-  'world.tile_unit': '64',
   'world.cell_unit': '16',
   'zonelayer.normal_attack.range': '64',
-  'zonelayer.normal_attack.cooldown_ticks': '16',
+  'zonelayer.normal_attack.cooldown_ms': '800',
 };
 
 
@@ -16,15 +15,15 @@ const limits = create(LimitsSchema, { maxMovePoints: 512, maxTextBytes: 200 });
 describe('settingsOf', () => {
   it('reads the numbers that the server tells in Welcome', () => {
     expect(settingsOf({ config: told, limits })).toEqual({
-      attackRange: 64, attackCooldownTicks: 16, cellUnit: 16, tileUnit: 64,
+      attackRange: 64, attackCooldownMs: 800, cellUnit: 16,
       maxMovePoints: 512, maxTextBytes: 200,
     });
   });
 
-  it('takes the sizes of the tile and the cell that the server tells, whatever they are', () => {
-    const settings = settingsOf({ config: { ...told, 'world.tile_unit': '32', 'world.cell_unit': '8' }, limits });
+  it('takes the size of the cell that the server tells, whatever it is', () => {
+    const settings = settingsOf({ config: { ...told, 'world.cell_unit': '8' }, limits });
 
-    expect(settings).toMatchObject({ tileUnit: 32, cellUnit: 8 });
+    expect(settings).toMatchObject({ cellUnit: 8 });
   });
 
   it('refuses a server that does not tell a number', () => {

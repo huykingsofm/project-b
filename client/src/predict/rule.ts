@@ -5,6 +5,11 @@ import type { Collision } from '../world/collision.js';
 export interface SelfState {
   x: number;
   y: number;
+  // heading is the way that the character is going at the end of the tick, as a vector: for a walk, the
+  // stretch of it that the character is on, from the point that it began it to the point that it is
+  // going to. It is exact where the movement of a tick is a whole position off its line. A state that
+  // is told by the server (the truth) has none.
+  heading?: { x: number; y: number };
 }
 
 // What a rule needs of the world to work out a command: the map, and the numbers of the character.

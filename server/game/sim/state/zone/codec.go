@@ -18,11 +18,15 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 		worldID: r.Uint[sim.StateID](), tick: r.Uvarint(),
 		chat: ring.New[ChatMessage](chatKeep),
 	}
+	s.tickMs = uint32(r.Uvarint())
 	if err := r.Err(); err != nil {
 		return nil, err
 	}
 	var err error
 	if s.tiles, err = tilemap.Decode(r, version); err != nil {
+		return nil, err
+	}
+	if s.statics, err = state.DecodeStaticSpecs(r, version); err != nil {
 		return nil, err
 	}
 	n, err := count(r)

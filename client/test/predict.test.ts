@@ -4,11 +4,14 @@ import { MoveRule } from '../src/predict/moveRule.js';
 import { Predictor } from '../src/predict/predictor.js';
 import type { Rule } from '../src/predict/rule.js';
 import { smoothingFor } from '../src/predict/smoother.js';
+import { steadyFacing } from '../src/game/facing.js';
+import { Collision } from '../src/world/collision.js';
+import { newWalk, stepWalk, walkDone } from '../src/world/walk.js';
 import { StandRule } from '../src/predict/standRule.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
-import { TILE, zoneOf } from './helpers.js';
+import { CELL, zoneOf } from './helpers.js';
 
-const SMOOTHING = smoothingFor(TILE);
+const SMOOTHING = smoothingFor(CELL);
 
 const TICK = 50;
 const SPEED = 10;
@@ -300,3 +303,124 @@ describe('Predictor and the arrival of a command', () => {
 function predictorTickAt(now: number): number {
   return 100 + (now - 1000 + ROUND_TRIP / 2) / TICK;
 }
+
+describe('Predictor at the end of a walk', () => {
+  it('does not slow down as it comes to the end of its way: the last short step goes at full speed and stands', () => {
+    for (const rest of [10, 7, 4, 1]) {
+      const { predictor, layer, self } = started();
+      predictor.update(1000);
+      const end = 1000 + 200 - (10 - rest); // 19 whole steps and a short one of `rest` units
+      predictor.sent('moveTo', east(end), 1, 1000);
+      // the server does as predicted: the move took effect in tick 103, and it tells a step of 10 units
+      // for each tick as the time of the tick comes
+      layer.resolved.push({ seq: 1, tick: 103 });
+      layer.resolvedCount = 1;
+      let x = 1000;
+      let tick = 103;
+      const speeds: number[] = [];
+      let last = 1000;
+      for (let now = 1000; now <= 2500; now += 16) {
+        while (tick <= 100 + (now - 1000) / TICK - 1 && x < end) {
+          const next = Math.min(end, x + SPEED);
+          told(layer, self, tick, next);
+          layer.tickAt = now;
+          x = next;
+          tick++;
+        }
+        predictor.update(now);
+        const at = predictor.presented()?.x ?? last;
+        speeds.push(at - last);
+        last = at;
+      }
+      let stop = speeds.length - 1;
+      while (stop > 0 && (speeds[stop] ?? 0) <= 1e-6) stop--;
+      // the 15 frames before the last two of the walk are frames of full speed (3.2 units in 16 ms): it
+      // goes at its speed to the end and stops, it does not creep
+      const full = (SPEED / TICK) * 16;
+      for (const step of speeds.slice(stop - 16, stop - 1)) {
+        expect(step, `rest ${rest}: ${speeds.slice(stop - 16, stop + 2)}`).toBeGreaterThan(full * 0.45);
+      }
+      expect(speeds.slice(stop + 1).every((step) => step === 0)).toBe(true);
+      expect(last).toBeCloseTo(end, 5);
+      // the whole of the last short step is done within one tick and a frame of the end of the walk
+      expect(speeds.slice(stop - 5, stop + 1).reduce((sum, step) => sum + step, 0)).toBeGreaterThan(rest - 0.01);
+    }
+  });
+
+  it('tells the way of the walk, whole and steady, and no way when the prediction stands', () => {
+    const { predictor } = started();
+    drawn(predictor, 1000);
+    expect(predictor.presented()?.heading).toBeUndefined();
+    predictor.sent('moveTo', { points: [{ x: 1000, y: 1400 }] }, 1, 1000);
+    const going = drawn(predictor, 1300, 1000);
+
+    expect(going?.heading?.x).toBe(0);
+    expect(going?.heading?.y).toBeGreaterThan(0);
+    const done = drawn(predictor, 3000, 1300);
+    expect(done?.heading).toBeUndefined();
+  });
+});
+
+describe('Predictor when the server mends the prediction on a slant walk', () => {
+  it('goes on with no jump, never back, and does not turn back and forth while the difference is taken away', () => {
+    for (const late of [0, 1, 2, -1]) {
+      const { predictor, layer, self } = started();
+      predictor.update(1000);
+      const to = { x: 1400, y: 1200 };
+      predictor.sent('moveTo', { points: [to] }, 1, 1000);
+      // the server took the move `late` ticks after the tick that was predicted (103), and tells a step
+      // of 10 units along the line, a whole position, for each tick as the time of the tick comes
+      const first = 103 + late;
+      layer.resolved.push({ seq: 1, tick: first });
+      layer.resolvedCount = 1;
+      const length = Math.hypot(to.x - 1000, to.y - 1000);
+      // the positions that the walk of the server makes, one for each tick
+      const collision = new Collision(zoneOf(40, 40, []));
+      const way = [{ x: 1000, y: 1000 }];
+      for (let state = newWalk([to]), here = way[0] as { x: number; y: number }; !walkDone(state); ) {
+        const step = stepWalk(collision, state, here, SPEED, 12);
+        state = step.walk;
+        const end = step.path[step.path.length - 1];
+        if (end === undefined) break;
+        here = end;
+        way.push(end);
+      }
+      const at = (k: number) => way[Math.min(k, way.length - 1)] as { x: number; y: number };
+      let k = 1;
+      let tick = first;
+      const frames: Array<{ x: number; y: number; heading?: { x: number; y: number } }> = [];
+      for (let now = 1000; now <= 1600; now += 16) {
+        while (tick <= 100 + (now - 1000) / TICK - 1 && k < way.length) {
+          const p = at(k);
+          told(layer, self, tick, p.x, p.y);
+          layer.tickAt = now;
+          k++;
+          tick++;
+        }
+        predictor.update(now);
+        const shown = predictor.presented();
+        if (shown !== undefined) frames.push({ x: shown.x, y: shown.y, ...(shown.heading === undefined ? {} : { heading: shown.heading }) });
+      }
+      const label = `the move took effect ${late} ticks after the predicted tick`;
+      const dir = { x: (to.x - 1000) / length, y: (to.y - 1000) / length };
+      let previous: number | undefined;
+      let facing = 0;
+      let changes = 0;
+      for (let i = 1; i < frames.length; i++) {
+        const a = frames[i - 1] as { x: number; y: number };
+        const b = frames[i] as { x: number; y: number; heading?: { x: number; y: number } };
+        const step = (b.x - a.x) * dir.x + (b.y - a.y) * dir.y;
+        expect(step, `${label}: frame ${i} goes back`).toBeGreaterThanOrEqual(-1e-9);
+        // the speed does not jump from one frame to the next by more than half of the full one
+        if (previous !== undefined && step > 0.01 && previous > 0.01) {
+          expect(Math.abs(step - previous), `${label}: frame ${i} jumps in speed (${previous} to ${step})`).toBeLessThan(1.6);
+        }
+        previous = step;
+        const looks = b.heading === undefined ? facing : steadyFacing(facing, b.heading.x, b.heading.y);
+        if (looks !== facing) changes++;
+        facing = looks;
+      }
+      expect(changes, `${label}: the character turns ${changes} times on a straight way`).toBeLessThanOrEqual(1);
+    }
+  });
+});

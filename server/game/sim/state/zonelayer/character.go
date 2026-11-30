@@ -36,7 +36,7 @@ type Character struct {
 	maxHealth   int32
 
 	// its body: how far it reaches from its position, in units (a square of any size: a boss may
-	// cover many tiles), and how many units it goes in a tick when it moves
+	// cover many tiles), and how many units it goes in a second when it moves
 	radius int32
 	speed  int32
 
@@ -50,7 +50,7 @@ type Character struct {
 }
 
 // NewCharacter makes a character that has just been made, with all its health, the speed, in units
-// a tick, that it moves at, and the radius of its body, in units. It returns an error, and no
+// a second, that it moves at, and the radius of its body, in units. It returns an error, and no
 // character, when a value cannot be (a negative radius): what is outside the gateway is not
 // trusted, and the caller logs the error and goes no further.
 func NewCharacter(
@@ -141,8 +141,9 @@ func (c Character) MaxHealth() int32 { return c.maxHealth }
 // Radius is the radius of the body of the character, in units.
 func (c Character) Radius() int32 { return c.radius }
 
-// Speed is how far the character moves in a tick, in units.
-func (c Character) Speed() int32 { return c.speed }
+// SpeedPerSecond is how far the character moves in a second, in units. A zonelayer works out how
+// far that is in one of its ticks (State.SpeedPerTick), since the zones have ticks of their own.
+func (c Character) SpeedPerSecond() int32 { return c.speed }
 
 // OrderNumber is the number of the last order that the character was given.
 func (c Character) OrderNumber() uint64 { return c.orderNumber }
@@ -167,5 +168,5 @@ func (c *Character) SetPlayerID(playerID state.PlayerID) { c.playerID = playerID
 // SetHealth sets the health of the character, before it enters a zonelayer.
 func (c *Character) SetHealth(health int32) { c.health = health }
 
-// SetSpeed sets how far the character moves in a tick, in units.
-func (c *Character) SetSpeed(speed int32) { c.speed = speed }
+// SetSpeedPerSecond sets how far the character moves in a second, in units.
+func (c *Character) SetSpeedPerSecond(speed int32) { c.speed = speed }

@@ -5,7 +5,7 @@ import type { Projection } from './projection.js';
 
 // PresentedSelf is where the player's own character is drawn at a time, with what the player did over
 // what the server told: nothing when it is not known.
-export type PresentedSelf = (now: number) => (Point & { moving: boolean }) | undefined;
+export type PresentedSelf = (now: number) => (Point & { moving: boolean; heading?: Point }) | undefined;
 
 // Placer says where on the screen an entity is drawn at a time, and whether it is moving. The
 // player's own character is where the prediction puts it; any other is on the move that the server
@@ -23,10 +23,15 @@ export class Placer {
     return this.presentedSelf?.(now) !== undefined;
   }
 
-  screenOf(entity: Entity, isSelf: boolean, now: number): Point & { moving: boolean } {
+  // heading, for the player's own character, is the direction of its walk in units of the ground.
+  screenOf(entity: Entity, isSelf: boolean, now: number): Point & { moving: boolean; heading?: Point } {
     const presented = isSelf ? this.presentedSelf?.(now) : undefined;
     if (presented !== undefined) {
-      return { ...this.projection.toScreen(presented.x, presented.y), moving: presented.moving };
+      return {
+        ...this.projection.toScreen(presented.x, presented.y),
+        moving: presented.moving,
+        ...(presented.heading === undefined ? {} : { heading: presented.heading }),
+      };
     }
     const motion = entity.motion;
     if (motion === undefined) return { ...this.projection.toScreen(entity.x, entity.y), moving: false };

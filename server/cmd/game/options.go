@@ -27,7 +27,9 @@ func parseOptions(args []string) (options, error) {
 	flags.StringVar(&o.dir, "dir", "", "directory of the event log and the checkpoints (required)")
 	flags.StringVar(&o.world, "world", "", "file that defines the world (required)")
 	flags.StringVar(&o.addr, "addr", ":8080", "address to listen on")
-	flags.DurationVar(&o.tick, "tick", 50*time.Millisecond, "length of a tick")
+	flags.DurationVar(
+		&o.tick, "tick", 50*time.Millisecond, "tick of engines with none, and command window",
+	)
 	flags.Uint64Var(&o.seed, "seed", 1, "seed of a new cluster")
 	if err := flags.Parse(args); err != nil {
 		return options{}, err

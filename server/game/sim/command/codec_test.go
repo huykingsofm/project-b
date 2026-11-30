@@ -19,6 +19,7 @@ import (
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
@@ -65,14 +66,14 @@ var examples = []sim.BaseCommand{
 	command.WorldZoneAddCommand{Tiles: aMap()},
 	command.WorldZoneLayerAddCommand{ZoneID: 3, Capacity: 40, RegenEvery: 10},
 	command.WorldZoneExitAddCommand{
-		FromZoneID: 6, Area: tilemap.AreaOf(tilemap.Tile{X: 3}, tilemap.Tile{X: 3, Y: 2}),
+		FromZoneID: 6, Area: tilemap.AreaOf(tilemap.Cell{X: 12, Y: 0}, tilemap.Cell{X: 15, Y: 11}),
 		ToZoneID: 5, Arrival: state.Vec{X: 3, Y: -4},
 	},
 }
 
 // aMap is a map of 4 by 3 tiles with a wall.
 func aMap() *tilemap.TileMap {
-	tiles, err := tilemap.New(4, 3, tilemap.Tile{X: 1, Y: 1}, []tilemap.Tile{{X: 2, Y: 0}})
+	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, tilemaptest.Block(8, 0, 4, 4))
 	if err != nil {
 		panic(err)
 	}

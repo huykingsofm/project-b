@@ -149,7 +149,7 @@ describe('Decoder', () => {
     const walls = new Uint8Array([0b0010_0001]);
 
     decoder.state(ZONE, 1n, 5n, toBinary(EngineViewSchema, create(EngineViewSchema, {
-      body: { case: 'zone', value: create(ZoneViewSchema, { widthTiles: 1, heightTiles: 1, widthCells: 4, heightCells: 2, walls }) },
+      body: { case: 'zone', value: create(ZoneViewSchema, { widthCells: 4, heightCells: 2, walls }) },
     })));
 
     const zone = world.zones.get(ZONE);

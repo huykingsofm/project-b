@@ -19,6 +19,7 @@ enum EntityKind {
   ENTITY_KIND_UNSPECIFIED = 0;
   ENTITY_KIND_CHARACTER = 1;
   ENTITY_KIND_ITEM = 2;
+  ENTITY_KIND_STATIC = 3;
 }
 
 enum ChatScope {
@@ -105,6 +106,7 @@ message ServerMessage {
     PlayerJoined player_joined = 10;
     AttackStarted attack_started = 11;
     CommandResolved command_resolved = 12;
+    StaticChanged static_changed = 13;
   }
 }
 
@@ -120,7 +122,28 @@ message Entity {
   oneof detail {
     CharacterDetail character = 5;
     ItemDetail item = 6;
+    StaticDetail static = 8;
   }
+}
+
+// StaticDetail is what a viewer is told of a static entity (a tree, a rock, a gate). Its position
+// is its origin, the top left corner of its rectangle.
+message StaticDetail {
+  // the type, which the world tells the clients what it looks like
+  uint32 type_id = 1;
+  // the size of the rectangle, in cells
+  uint32 width_cells = 2;
+  uint32 height_cells = 3;
+  // the cells that it blocks, counted from the cell of its origin: dx, dy, dx, dy, ...
+  repeated uint32 collision = 4;
+  // how big its picture is drawn, in thousandths of its size
+  uint32 scale_permille = 5;
+}
+
+// StaticChanged says the cells that a static entity blocks are now these.
+message StaticChanged {
+  uint64 entity_id = 1;
+  StaticDetail static = 2;
 }
 
 message CharacterDetail {
@@ -250,11 +273,11 @@ message ZoneLayerView {
 }
 
 message ZoneView {
-  uint32 width_tiles = 1;
-  uint32 height_tiles = 2;
-  // the size in cells, the grain of the walls: a tile is a whole number of cells
+  // the size in cells, the grain of the walls
   uint32 width_cells = 5;
   uint32 height_cells = 6;
+  // how long a tick of the zone is, in milliseconds: the zonelayers of the zone tick so too
+  uint32 tick_period_ms = 7;
   // one bit for each cell, row by row, the first cell in the lowest bit of the first byte
   bytes walls = 3;
   repeated Exit exits = 4;

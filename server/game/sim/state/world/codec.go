@@ -13,6 +13,7 @@ import (
 // DecodeState reads what State.Encode wrote, of the data version given.
 func DecodeState(r *binary.Reader, _ codec.Version) (*State, error) {
 	s := &State{tick: r.Uvarint(), privateChat: ring.New[PrivateChatMessage](chatKeep)}
+	s.tickMs = uint32(r.Uvarint())
 	n, err := count(r)
 	if err != nil {
 		return nil, err

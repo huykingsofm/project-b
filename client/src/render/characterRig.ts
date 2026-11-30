@@ -5,8 +5,7 @@ import { BODY_CELL, BODY_COLUMNS, bodyRegion } from './bodyLayout.js';
 import type { Facing, View } from './directions.js';
 import type { Pose } from './pose.js';
 
-// A character is drawn from layers of the art, as the draft of the art does it (the rig of
-// clientdraft/src/render.js): a body of the nine views, a cape, a crown and a weapon from the sheet
+// A character is drawn from layers of the art, (the rig): a body of the nine views, a cape, a crown and a weapon from the sheet
 // of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
 // the feet at the point FEET, and drawn at SCALE: a cell is a tile (64 units) wide.
 

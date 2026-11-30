@@ -66,7 +66,7 @@ func benchClone[S sim.State](b *testing.B, name string, base S) {
 
 // benchTiles is the map of the zones of these benchmarks: 10 by 5 tiles with the spawn at (1, 2).
 func benchTiles(b *testing.B) *tilemap.TileMap {
-	return tilemaptest.New(b, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil)
+	return tilemaptest.New(b, 40, 20, state.Vec{X: 96, Y: 160}, nil)
 }
 
 // benchLayer is a zonelayer of the zone 1 with the characters 1 and 2 on the map and an item on

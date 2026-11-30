@@ -6,6 +6,7 @@ package world
 
 import (
 	"slices"
+	"time"
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -50,6 +51,8 @@ func NewPrivateChatMessage(
 type State struct {
 	// Data.
 	tick uint64
+	// tickMs is how long a tick of the engine is, in milliseconds (0: not told)
+	tickMs uint32
 	// zones and ZoneLayers are every zone and every zonelayer of the world, in the order they were
 	// added: the world is where an engine learns which other engines there are.
 	zones       []sim.StateID
@@ -85,6 +88,19 @@ func (s *State) Type() sim.StateType { return state.WorldType }
 
 // Tick is the tick that the state is at.
 func (s *State) Tick() uint64 { return s.tick }
+
+// TickPeriod is how long a tick of the engine of this state is, or 0 when the state was given none
+// and its engine ticks at the period of the cluster.
+func (s *State) TickPeriod() time.Duration { return state.PeriodOf(s.tickMs) }
+
+// TickMs is the length of a tick in milliseconds: 0 when the state was given none.
+func (s *State) TickMs() uint32 { return s.tickMs }
+
+// WithTickMs gives the state the length of a tick of its engine, in milliseconds, and returns it.
+func (s *State) WithTickMs(ms uint32) *State {
+	s.tickMs = ms
+	return s
+}
 
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
 // engine publishes for the other engines to read.
@@ -265,6 +281,7 @@ func (s *State) View(tags state.Tags) WorldView {
 // the character of each player. The events are not data (R9) and are not written.
 func (s *State) Encode(w *binary.Writer) error {
 	w.Uvarint(s.tick)
+	w.Uvarint(uint64(s.tickMs))
 	w.Uvarint(uint64(len(s.zones)))
 	for _, id := range s.zones {
 		w.Uvarint(uint64(id))
@@ -305,6 +322,7 @@ func (s *State) Encode(w *binary.Writer) error {
 func (s *State) Hash() uint64 {
 	h := sim.NewHasher()
 	h.U64(s.tick)
+	h.U64(uint64(s.tickMs))
 	for _, id := range s.zones {
 		h.U64(uint64(id))
 	}
@@ -352,6 +370,7 @@ func (s *State) HandleDirective(
 func (s *State) clone() *State {
 	return &State{
 		tick:        s.tick,
+		tickMs:      s.tickMs,
 		zones:       slices.Clone(s.zones),
 		zoneLayers:  slices.Clone(s.zoneLayers),
 		privateChat: s.privateChat.Clone(),

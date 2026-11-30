@@ -1,5 +1,5 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import { facingOfMove } from '../game/facing.js';
+import { steadyFacing } from '../game/facing.js';
 import type { Point } from '../world/geometry.js';
 import type { Entity } from '../world/model.js';
 import { appearanceOf } from './appearance.js';
@@ -22,12 +22,17 @@ interface EntityView {
   // travel is how far the character has gone in all, in units, and last where it was drawn
   travel: number;
   last: Point;
+  // facing is the way the player's own character looks while it walks on what the player did: the way of
+  // the stretch of the walk, held by `steadyFacing`
+  facing: number;
 }
 
 // CharacterViews are the drawn characters: one for each character of the zonelayer, put together from
 // the layers of the art, with its name and its health, in the pose that what it does says.
 export class CharacterViews {
   private readonly views = new Map<bigint, EntityView>();
+  // selfRunning is whether the player holds the key of the run: their own character is drawn running
+  selfRunning = false;
 
   constructor(
     // things is where the views are put, sorted with the props by how far down the screen they are
@@ -51,13 +56,20 @@ export class CharacterViews {
     if (at.moving) view.travel += Math.hypot(dx, dy);
     view.last = { x: at.x, y: at.y };
     // the server tells the facing of the player's own character a round trip late, so while it walks
-    // on what the player did, it looks the way it goes
+    // on what the player did, it looks the way that the stretch of its walk goes, and not the way
+    // each frame moved it, which is a little different each time
     const predicted = isSelf && this.placer.predicted(now);
-    const facing = predicted && at.moving ? (facingOfMove(dx, dy) ?? entity.facing) : entity.facing;
+    if (predicted && at.moving) {
+      if (at.heading !== undefined) view.facing = steadyFacing(view.facing, at.heading.x, at.heading.y);
+    } else {
+      view.facing = entity.facing;
+    }
+    const facing = view.facing;
     const castAge = entity.swungAt === undefined ? undefined : now - entity.swungAt;
     const pose = poseOf({
       travel: view.travel,
       moving: at.moving,
+      running: isSelf && this.selfRunning,
       castAge,
       seconds: now / 1000,
       phase: Number(detail.id % 7n) / 7,
@@ -116,7 +128,7 @@ export class CharacterViews {
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);
     const view: EntityView = {
-      root, rig, shadow, name, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at,
+      root, rig, shadow, name, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, facing: entity.facing,
     };
     this.views.set(entity.id, view);
     return view;

@@ -54,7 +54,7 @@ func lengthOf(from state.Vec, path []state.Vec) float64 {
 }
 
 func TestAWalkThatReachesAPointGoesOnAlongTheNextStretchWithWhatIsLeftOfItsSpeed(t *testing.T) {
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 1}, nil)
+	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, nil)
 	start := state.Vec{X: 100, Y: 100}
 	w := tilemap.NewWalk([]state.Vec{{X: 164, Y: 100}, {X: 164, Y: 200}})
 	ticks := ticksOf(t, m, w, start)
@@ -77,7 +77,7 @@ func TestAWalkThatReachesAPointGoesOnAlongTheNextStretchWithWhatIsLeftOfItsSpeed
 }
 
 func TestAWalkGoesTheSameDistanceEachTickWhateverThePointsOnItsWay(t *testing.T) {
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 1}, nil)
+	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, nil)
 	start := state.Vec{X: 100, Y: 100}
 	for name, points := range map[string][]state.Vec{
 		"a point":                {{X: 400, Y: 100}},
@@ -97,8 +97,8 @@ func TestAWalkGoesTheSameDistanceEachTickWhateverThePointsOnItsWay(t *testing.T)
 
 func TestAWalkEndsWhereAWallStopsItAndOneThatIsBlockedAtOnceMakesNoStep(t *testing.T) {
 	// the wall is the tile that holds x from 192 to 255
-	walls := []tilemap.Tile{{X: 3, Y: 1}, {X: 3, Y: 2}}
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 1}, walls)
+	walls := tilemaptest.Join(tilemaptest.Block(12, 4, 4, 4), tilemaptest.Block(12, 8, 4, 4))
+	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, walls)
 	w := tilemap.NewWalk([]state.Vec{{X: 400, Y: 130}})
 	ticks := ticksOf(t, m, w, state.Vec{X: 100, Y: 130})
 	if len(ticks) == 0 {
@@ -116,7 +116,7 @@ func TestAWalkEndsWhereAWallStopsItAndOneThatIsBlockedAtOnceMakesNoStep(t *testi
 }
 
 func TestAWalkWhoseBodyIsAtItsLastPointMakesNoStepAndIsDone(t *testing.T) {
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 1}, nil)
+	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, nil)
 	at := state.Vec{X: 120, Y: 100}
 	next, path, _ := m.StepWalk(tilemap.NewWalk([]state.Vec{at}), at, walkSpeed, walkRadius)
 	if len(path) != 0 || !next.Done() {
@@ -128,7 +128,7 @@ func TestAWalkSharesNothingWithThePointsItWasMadeOfNorWithItsClone(t *testing.T)
 	points := []state.Vec{{X: 164, Y: 100}, {X: 164, Y: 200}}
 	w := tilemap.NewWalk(points)
 	points[0] = state.Vec{X: 1, Y: 1}
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 1}, nil)
+	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, nil)
 	_, path, _ := m.StepWalk(w, state.Vec{X: 100, Y: 100}, walkSpeed, walkRadius)
 	if len(path) != 1 || path[0].Y != 100 || path[0].X <= 100 {
 		t.Fatalf("the walk follows the points that were changed after it was made: %v", path)
@@ -139,7 +139,7 @@ func TestAWalkSharesNothingWithThePointsItWasMadeOfNorWithItsClone(t *testing.T)
 }
 
 func TestAWalkComesBackAsItWasWrittenWithItsProgress(t *testing.T) {
-	m := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 1}, nil)
+	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, nil)
 	w, path, _ := m.StepWalk(tilemap.NewWalk([]state.Vec{{X: 164, Y: 100}, {X: 164, Y: 200}}),
 		state.Vec{X: 100, Y: 100}, walkSpeed, walkRadius)
 	at := path[len(path)-1]
@@ -157,7 +157,7 @@ func TestAWalkComesBackAsItWasWrittenWithItsProgress(t *testing.T) {
 }
 
 func BenchmarkStepWalk(b *testing.B) {
-	m := tilemaptest.New(b, 10, 5, tilemap.Tile{X: 1, Y: 1}, nil)
+	m := tilemaptest.New(b, 40, 20, state.Vec{X: 96, Y: 96}, nil)
 	w := tilemap.NewWalk([]state.Vec{{X: 164, Y: 100}, {X: 164, Y: 200}})
 	// the tick that reaches the first point and goes on along the second, the longest of a walk
 	at := state.Vec{X: 160, Y: 100}

@@ -9,6 +9,7 @@ What stands in a zone or a zonelayer. The interface `Entity` and the list of kin
 | Character body | 1 | [character.md](character.md) | zonelayer |
 | Item on the ground | 2 | [item.md](item.md) | zonelayer |
 | Exit | 3 | [exit.md](exit.md) | zone (stands in every zonelayer of it) |
+| Static entity | 4 | [static.md](static.md) | zonelayer |
 
 - A `KindID` is added at the end of the list in `state/entity.go`; a number is never changed or reused. 0 is no kind. The list is of the whole game, so a kind means one thing whichever state holds it.
 - Each package `entity` has the codec of its own kinds (`entity.Encode`, `entity.Decode`), with a table of decoders by `KindID` and a test that fails when a kind it holds has none.
@@ -37,11 +38,11 @@ In `state`, as `Entity` is. An `Entity` with health. The state damages and heals
 | `OnDamage(amount)` | the entity with health lowered, never below 0 |
 | `OnHeal(amount)` | the entity with health raised, never above `MaxHealth` |
 
-Implemented by: character body.
+Implemented by: character body, item, exit, static entity.
 
 ## Rules for every entity
 
 - **Value type** (R13): a change builds a new value and replaces the old one in its container.
-- **Units**: positions, radii and distances are in units; an entity may stand anywhere on the map. Only the map is cut into tiles (64 units each) and only its constructor takes tiles.
+- **Units**: positions, radii and distances are in units; an entity may stand anywhere on the map. Only the walls and the cells that a static entity blocks are cut into cells (16 units each).
 - **Hash**: the ID, the kind and the bounding box, then the fields of the kind.
 - **Add a kind**: a type that implements `state.Entity` in the package `entity` of the state that holds it, with a constructor (its fields are private), a `KindID` at the end of the list, a decoder in the table of that package, a document here.

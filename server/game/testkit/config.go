@@ -9,16 +9,15 @@ import (
 
 // gameValues is the value of every variable of the game, as a test world has them.
 var gameValues = map[string]string{
-	"world.tile_unit":                        "64",
-	"world.cell_unit":                        "16",
-	"world.join.max_health":                  "100",
-	"world.join.speed":                       "3",
-	"world.join.radius":                      "12",
-	"world.inventory.slots":                  "20",
-	"world.inventory.stack_limit":            "99",
-	"zonelayer.normal_attack.cooldown_ticks": "16",
-	"zonelayer.normal_attack.range":          "64",
-	"zonelayer.pickup.radius":                "128",
+	"world.cell_unit":                     "16",
+	"world.join.max_health":               "100",
+	"world.join.speed_per_second":         "3",
+	"world.join.radius":                   "12",
+	"world.inventory.slots":               "20",
+	"world.inventory.stack_limit":         "99",
+	"zonelayer.normal_attack.cooldown_ms": "16000",
+	"zonelayer.normal_attack.range":       "64",
+	"zonelayer.pickup.radius":             "128",
 }
 
 // ConfigDocument is the configuration of a test world: the values of the platform and of the game.

@@ -11,7 +11,7 @@ The fields are private; the body is a value, and a method that changes it return
 | `ID()` | `EntityID` | the number the zonelayer counted |
 | `KindID()` | `KindID` | `CharacterKindID` |
 | `Position()` | `Vec` | position, in units |
-| `Radius()` | `int32` | radius, in units; the body is a square that reaches `Radius` units from `Position` on every side, of any size (a boss may cover many tiles) |
+| `Radius()` | `int32` | radius, in units; the body is a square that reaches `Radius` units from `Position` on every side, of any size (a boss may cover many cells). Only a body has one: the interface `Entity` has none, and `state.ReachOf` is how far any entity reaches |
 | `BoundingBox()` | `Rect` | the square of side `2*Radius` around `Position` |
 | `Health()`, `MaxHealth()` | `int32` | health, and most health |
 | `OnDamage(amount)`, `OnHeal(amount)` | `DamageableEntity` | the same body with the health clamped to `[0, MaxHealth()]` |

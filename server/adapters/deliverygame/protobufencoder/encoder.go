@@ -73,12 +73,11 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zone{
 		Zone: &gamev1.ZoneView{
-			WidthTiles:  uint32(view.WidthTiles),
-			HeightTiles: uint32(view.HeightTiles),
-			WidthCells:  uint32(view.WidthCells),
-			HeightCells: uint32(view.HeightCells),
-			Walls:       view.Walls,
-			Exits:       exits,
+			TickPeriodMs: view.TickMs,
+			WidthCells:   uint32(view.WidthCells),
+			HeightCells:  uint32(view.HeightCells),
+			Walls:        view.Walls,
+			Exits:        exits,
 		},
 	}})
 }
@@ -114,6 +113,20 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				ItemId: uint32(e.ItemID), Count: e.Count,
 			}},
 		})
+	case zonelayerevent.StaticEntityAppeared:
+		return appeared(&gamev1.Entity{
+			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_STATIC,
+			Pos:    vecOf(e.Spec.Origin),
+			Detail: &gamev1.Entity_Static{Static: staticDetail(e.Spec)},
+		})
+	case zonelayerevent.StaticEntityChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_StaticChanged{
+			StaticChanged: &gamev1.StaticChanged{
+				EntityId: uint64(e.EntityID), Static: staticDetail(e.Spec),
+			},
+		}}
+	case zonelayerevent.StaticEntityRemoved:
+		return disappeared(e.EntityID, e.Box.Min)
 	case zonelayerevent.CharacterLeft:
 		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemDisappeared:
@@ -187,6 +200,18 @@ func appeared(entity *gamev1.Entity) *gamev1.ServerMessage {
 	}}
 }
 
+// staticDetail is what a viewer is told of a static entity.
+func staticDetail(spec state.StaticSpec) *gamev1.StaticDetail {
+	cells := make([]uint32, 0, 2*len(spec.Collision))
+	for _, o := range spec.Collision {
+		cells = append(cells, uint32(o.DX), uint32(o.DY))
+	}
+	return &gamev1.StaticDetail{
+		TypeId: uint32(spec.TypeID), WidthCells: uint32(spec.Width),
+		HeightCells: uint32(spec.Height), ScalePermille: uint32(spec.Scale), Collision: cells,
+	}
+}
+
 func disappeared(id state.EntityID, at state.Vec) *gamev1.ServerMessage {
 	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
 		EntityDisappeared: &gamev1.EntityDisappeared{EntityId: uint64(id), At: vecOf(at)},
@@ -216,6 +241,11 @@ func entityOf(view zonelayer.EntityView) *gamev1.Entity {
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
 			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
 		}}
+	case state.StaticKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_STATIC
+		entity.Detail = &gamev1.Entity_Static{
+			Static: staticDetail(view.Static),
+		}
 	case state.ItemKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM
 		entity.Detail = &gamev1.Entity_Item{Item: &gamev1.ItemDetail{

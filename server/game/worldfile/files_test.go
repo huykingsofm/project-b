@@ -1,0 +1,279 @@
+package worldfile_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/huykingsofm/project-b/platform/config"
+	"github.com/huykingsofm/project-b/platform/runtime/cluster"
+	"github.com/huykingsofm/project-b/platform/runtime/engine"
+	"github.com/huykingsofm/project-b/server/game"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
+	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+	"github.com/huykingsofm/project-b/server/game/worldfile"
+)
+
+// aWorld writes the files of a world to a directory: the world file with the config of the world
+// of the repository, and the files that it points to, given by name and content.
+func aWorld(t *testing.T, zones string, tunnels string, files map[string]string) string {
+	t.Helper()
+	small, err := worldfile.Load(theFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config, _ := json.Marshal(small.Config)
+	dir := t.TempDir()
+	files["world.json"] = `{"cwd": "files", "config": ` + string(config) + `, "tickMs": 50,
+		"entities": "entities.json", "art": "art.json", "zones": ` + zones + `,
+		"tunnels": ` + tunnels + `}`
+	for name, content := range files {
+		path := filepath.Join(dir, "files", name)
+		if name == "world.json" {
+			path = filepath.Join(dir, name)
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return filepath.Join(dir, "world.json")
+}
+
+const aZone = `[{"map": "map.json", "tickMs": 50, "layers": 2, "capacity": 5, "regenEveryMs": 500}]`
+
+const theArt = `{
+	"tilesets": [{"id": "ground", "image": "ground.png", "tileSize": 64, "columns": 8,
+		"padding": 1}],
+	"sprites": [{"id": "oak", "image": "oak.png", "anchorX": 30, "anchorY": 60}]}`
+
+const theEntities = `{"static": [
+	{"id": 1, "name": "oak", "art": "oak",
+	 "collision": {"shape": "ellipse", "width": 96, "depth": 96}},
+	{"id": 2, "name": "block", "collision": {"shape": "rect", "width": 40, "depth": 20}},
+	{"id": 3, "name": "gate", "foot": {"x": 48, "y": 16},
+	 "collision": {"widthCells": 6, "heightCells": 2, "cells": [[0, 0], [0, 1], [5, 0], [5, 1]]}}
+]}`
+
+const theMap = `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32},
+	"exits": [{"id": "east", "min": {"x": 36, "y": 0}, "max": {"x": 39, "y": 19},
+		"arrival": {"x": 544, "y": 160}}],
+	"placements": [
+		{"type": "oak", "origin": {"x": 320, "y": 160}, "scale": 1.5},
+		{"type": "block", "origin": {"x": 100, "y": 50}},
+		{"type": "gate", "origin": {"x": 200, "y": 240}}],
+	"art": {"layers": [{"name": "grass", "tileset": "ground", "cells": [[0, 0, 3], [1, 0, 4]]}]}}`
+
+func theFiles() map[string]string {
+	return map[string]string{
+		"entities.json": theEntities, "art.json": theArt, "map.json": theMap,
+		"ground.png": "png", "oak.png": "png",
+	}
+}
+
+func clusterOf(t *testing.T, file *worldfile.File) *cluster.Cluster {
+	t.Helper()
+	store, err := config.NewStore(file.ConfigDocument())
+	if err != nil {
+		t.Fatal(err)
+	}
+	codecs, engines, err := game.NewCodecsAndEngines()
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := engine.Options{
+		Seed: 1, QueueSize: 256, Codecs: codecs, Engines: engines,
+		InitialConfig: store.Current().Snapshot,
+	}
+	orchestrator, err := cluster.NewOrchestrator(t.TempDir(), store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := cluster.NewCluster(engine.NewEnvironment(options), orchestrator, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Make(c); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestEveryZonelayerOfAWorldStartsWithTheEntitiesThatTheMapPlaces(t *testing.T) {
+	file, err := worldfile.Load(aWorld(t, aZone, `[]`, theFiles()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := clusterOf(t, file)
+
+	layers := c.AllOfType[*zonelayerstate.State]()
+	if len(layers) != 2 {
+		t.Fatalf("%d zonelayers, want 2", len(layers))
+	}
+	for _, layer := range layers {
+		st := layer.State()
+		ids := st.EntityIDsOfKind(state.StaticKindID)
+		if len(ids) != 3 {
+			t.Fatalf("a zonelayer has %d static entities, want 3", len(ids))
+		}
+		oak, _ := st.StaticEntityByID(ids[0])
+		spec := oak.Spec()
+		// 96 by 96 units at 1.5 is 144 by 144, from (320, 160): cells 20 to 28 by 10 to 18
+		if spec.TypeID != 1 || spec.Scale != 1500 || spec.Width != 9 || spec.Height != 9 {
+			t.Fatalf("the oak is %+v, want type 1 at 1500, 9 by 9 cells", spec)
+		}
+		if len(spec.Collision) >= 81 || len(spec.Collision) < 50 {
+			t.Fatalf("the ellipse of the oak blocks %d of 81 cells, want the corners free",
+				len(spec.Collision))
+		}
+		if st.CellBlocked(tilemap.Cell{X: 20, Y: 10}) ||
+			st.CellBlocked(tilemap.Cell{X: 28, Y: 18}) {
+			t.Fatal("a corner of the rectangle of the oak is blocked")
+		}
+		if !st.CellBlocked(tilemap.Cell{X: 22, Y: 11}) ||
+			st.CellBlocked(tilemap.Cell{X: 19, Y: 11}) {
+			t.Fatal("the middle of the oak is free or the cell before it is blocked")
+		}
+		gate, _ := st.StaticEntityByID(ids[2])
+		if len(gate.Collision()) != 4 || st.CellBlocked(tilemap.Cell{X: 14, Y: 15}) {
+			t.Fatal("the gap of the gate is blocked")
+		}
+	}
+}
+
+func TestAFootprintIsWhatTheShapeTouchesAtTheScaleAndTheOriginItIsPutAt(t *testing.T) {
+	file, err := worldfile.Load(aWorld(t, aZone, `[]`, theFiles()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := clusterOf(t, file)
+	st := c.AllOfType[*zonelayerstate.State]()[0].State()
+	block, _ := st.StaticEntityByID(st.EntityIDsOfKind(state.StaticKindID)[1])
+	// 40 by 20 units from (100, 50): x 100 to 139 is the cells 6 to 8, y 50 to 69 the cells 3 to 4
+	spec := block.Spec()
+	if spec.Width != 3 || spec.Height != 2 || len(spec.Collision) != 6 || spec.Scale != 1000 {
+		t.Fatalf("the block is %+v, want 3 by 2 cells all blocked at 1000", spec)
+	}
+	last := state.CellOffset{DX: 2, DY: 1}
+	if spec.Collision[0] != (state.CellOffset{}) || spec.Collision[5] != last {
+		t.Fatalf("the cells are %+v", spec.Collision)
+	}
+}
+
+func TestTheClientsAreGivenTheArtTheTypesAndTheGroundAndOnlyThePicturesOfTheArt(
+	t *testing.T,
+) {
+	file, err := worldfile.Load(aWorld(t, aZone, `[]`, theFiles()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bytes, err := file.ClientDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]map[string]map[string]any
+	if err := json.Unmarshal(bytes, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc["art"]["ground"]["image"] != "/world/assets/ground.png" ||
+		doc["art"]["ground"]["padding"] != float64(1) ||
+		doc["art"]["oak"]["anchorY"] != float64(60) {
+		t.Fatalf("the art is %v", doc["art"])
+	}
+	if doc["types"]["1"]["sprite"] != "oak" || doc["types"]["1"]["footX"] != float64(48) ||
+		doc["types"]["3"]["footX"] != float64(48) || doc["types"]["2"]["footY"] != float64(10) {
+		t.Fatalf("the types are %v", doc["types"])
+	}
+	if layers, _ := doc["zones"]["1"]["layers"].([]any); len(layers) != 1 {
+		t.Fatalf("the zone 1 has the layers %v", doc["zones"]["1"])
+	}
+	if path, ok := file.Asset("/world/assets/oak.png"); !ok || !strings.HasSuffix(path, "oak.png") {
+		t.Fatalf("Asset = %q, %v", path, ok)
+	}
+	for _, other := range []string{"/world/assets/entities.json", "/world/assets/../world.json"} {
+		if _, ok := file.Asset(other); ok {
+			t.Fatalf("a file that is no picture of the art was given: %s", other)
+		}
+	}
+}
+
+func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
+	with := func(name, content string) map[string]string {
+		files := theFiles()
+		files[name] = content
+		return files
+	}
+	two := `[{"map": "map.json", "tickMs": 50, "layers": 1, "capacity": 1},
+	         {"map": "map.json", "tickMs": 50, "layers": 1, "capacity": 1}]`
+	for name, c := range map[string]struct {
+		files   map[string]string
+		tunnels string
+		want    string
+	}{
+		"a placement of a type that is none": {
+			with("map.json", strings.Replace(theMap, `"type": "oak"`, `"type": "elm"`, 1)),
+			`[]`, `"elm", which is none`,
+		},
+		"a type with the art of no picture": {
+			with("entities.json", strings.Replace(theEntities, `"art": "oak"`, `"art": "elm"`, 1)),
+			`[]`, `the art "elm", which is none`,
+		},
+		"a type whose ID is used": {
+			with("entities.json", strings.Replace(theEntities, `"id": 2`, `"id": 1`, 1)),
+			`[]`, "an ID or a name that is used",
+		},
+		"a picture that is not a file": {
+			with("art.json", strings.Replace(theArt, `oak.png`, `missing.png`, 1)),
+			`[]`, "no such file",
+		},
+		"a layer with a tileset that is none": {
+			with("map.json", strings.Replace(
+				theMap, `"tileset": "ground"`, `"tileset": "sand"`, 1,
+			)),
+			`[]`, `the tileset "sand", which is none`,
+		},
+		"cells that are outside the rectangle": {
+			with("entities.json", strings.Replace(theEntities, `[5, 1]`, `[6, 1]`, 1)),
+			`[]`, "outside the rectangle of the collision",
+		},
+		"a tunnel to an exit that is none": {
+			theFiles(), `[{"a": {"zone": 1, "exit": "east"}, "b": {"zone": 2, "exit": "west"}}]`,
+			`the exit "west"`,
+		},
+		"a gate that is scaled": {
+			with("map.json", strings.Replace(theMap,
+				`{"type": "gate", "origin": {"x": 200, "y": 240}}`,
+				`{"type": "gate", "origin": {"x": 200, "y": 240}, "scale": 2}`, 1)),
+			`[]`, "has one size",
+		},
+	} {
+		zones := aZone
+		if strings.Contains(c.tunnels, `"zone": 2`) {
+			zones = two
+		}
+		_, err := worldfile.Load(aWorld(t, zones, c.tunnels, c.files))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: error %v, want one that says %q", name, err, c.want)
+		}
+	}
+}
+
+func TestATunnelJoinsTheExitsOfTwoZonesAndComesOutAtTheArrivalOfTheOtherEnd(t *testing.T) {
+	file, err := worldfile.Load(theFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := clusterOf(t, file)
+	zone1, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(0))
+	zone2, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(1))
+	one, two := zone1.State(), zone2.State()
+	if one.ExitEntityCount() != 1 || two.ExitEntityCount() != 1 {
+		t.Fatal("a tunnel is not an exit at each end")
+	}
+}

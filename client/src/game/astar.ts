@@ -11,6 +11,13 @@ export interface Way {
   reachesGoal: boolean;
 }
 
+// WayOptions are what the search of a way may be told besides the places: how much a turn of 45 degrees
+// costs it, in units (by default TURN_CELLS cells), and how much longer than the shortest way it may be.
+export interface WayOptions {
+  turnCost?: number;
+  maxDetour?: number;
+}
+
 // placesOfWay is A* on the places of the grid of the cells: the places are the multiples of a cell
 // (what the server's walls are told in), and a body fits at a position by the multiple of a cell
 // that it is nearest, so the grid has every way that a body can go ([ZoneGrid]: where a body of a
@@ -28,6 +35,7 @@ export function placesOfWay(
   to: Point,
   radius: number,
   partial: boolean,
+  options: WayOptions = {},
 ): Way {
   const grid = ZoneGrid.of(zone);
   const cell = grid.cell;
@@ -58,53 +66,77 @@ export function placesOfWay(
   // that can be reached, and ends at the first of them that A* comes to
   const goals = new Set(reachesGoal ? reachable : partial ? grid.nearest(pieces, radius, to) : []);
   if (sources.length === 0 || goals.size === 0) return { places: [], reachesGoal: false };
-  const cost = new Float64Array(columns * grid.rows).fill(Infinity);
-  const parent = new Int32Array(columns * grid.rows).fill(-1);
-  const closed = new Uint8Array(columns * grid.rows);
-  const queue = new MinQueue();
+  const startCost = (source: number): number =>
+    Math.hypot((source % columns) * cell - from.x, Math.floor(source / columns) * cell - from.y);
   const estimate = (at: number): number => {
     const dx = Math.abs((at % columns) * cell - to.x);
     const dy = Math.abs(Math.floor(at / columns) * cell - to.y);
     return Math.max(dx, dy) + (diagonalCost / stepCost - 1) * Math.min(dx, dy);
   };
-  for (const source of sources) {
-    cost[source] = Math.hypot((source % columns) * cell - from.x, Math.floor(source / columns) * cell - from.y);
-    queue.push(source, (cost[source] ?? 0) + estimate(source));
-  }
-  let end = -1;
-  while (queue.size > 0) {
-    const current = queue.pop();
-    if (closed[current] === 1) continue;
-    closed[current] = 1;
-    if (goals.has(current)) {
-      end = current;
-      break;
+  // search is A* with `turnCost` units added for each 45 degrees that the way turns at a place, so that
+  // of the ways that are about as long it takes the one that turns least; with 0 it is the shortest.
+  // The turn is looked at from the step that came to the place with the least cost, which makes it a
+  // heuristic and not a search of every way of coming to a place, and is enough to straighten a way.
+  const search = (turnCost: number): Point[] | undefined => {
+    const cost = new Float64Array(columns * grid.rows).fill(Infinity);
+    const parent = new Int32Array(columns * grid.rows).fill(-1);
+    const came = new Int8Array(columns * grid.rows).fill(-1);
+    const closed = new Uint8Array(columns * grid.rows);
+    const queue = new MinQueue();
+    for (const source of sources) {
+      cost[source] = startCost(source);
+      queue.push(source, (cost[source] ?? 0) + estimate(source));
     }
-    const i = current % columns;
-    const j = Math.floor(current / columns);
-    for (let dj = -1; dj <= 1; dj++) {
-      for (let di = -1; di <= 1; di++) {
-        if (di === 0 && dj === 0) continue;
-        const a = i + di;
-        const b = j + dj;
-        if (!fits(a, b) || closed[index(a, b)] === 1) continue;
-        if (di !== 0 && dj !== 0 && !(fits(i + di, j) && fits(i, j + dj))) continue;
-        const through = (cost[current] ?? 0) + (di !== 0 && dj !== 0 ? diagonalCost : stepCost);
-        const next = index(a, b);
-        if (through < (cost[next] ?? Infinity)) {
-          cost[next] = through;
-          parent[next] = current;
-          queue.push(next, through + estimate(next));
+    let end = -1;
+    while (queue.size > 0) {
+      const current = queue.pop();
+      if (closed[current] === 1) continue;
+      closed[current] = 1;
+      if (goals.has(current)) {
+        end = current;
+        break;
+      }
+      const i = current % columns;
+      const j = Math.floor(current / columns);
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          if (di === 0 && dj === 0) continue;
+          const a = i + di;
+          const b = j + dj;
+          if (!fits(a, b) || closed[index(a, b)] === 1) continue;
+          if (di !== 0 && dj !== 0 && !(fits(i + di, j) && fits(i, j + dj))) continue;
+          const direction = DIRECTIONS[(dj + 1) * 3 + di + 1] ?? 0;
+          const before = came[current] ?? -1;
+          const turn = before < 0 ? 0 : turnSteps(before, direction);
+          const through =
+            (cost[current] ?? 0) + (di !== 0 && dj !== 0 ? diagonalCost : stepCost) + turn * turnCost;
+          const next = index(a, b);
+          if (through < (cost[next] ?? Infinity)) {
+            cost[next] = through;
+            parent[next] = current;
+            came[next] = direction;
+            queue.push(next, through + estimate(next));
+          }
         }
       }
     }
+    if (end < 0) return undefined;
+    const found: Point[] = [];
+    for (let at = end; at >= 0; at = parent[at] ?? -1) {
+      found.push({ x: (at % columns) * cell, y: Math.floor(at / columns) * cell });
+    }
+    return found.reverse();
+  };
+  const turnCost = options.turnCost ?? TURN_CELLS * cell;
+  const maxDetour = options.maxDetour ?? MAX_DETOUR;
+  let places = search(turnCost);
+  if (places === undefined) return { places: [], reachesGoal: false };
+  // a way that turns less may be longer, but not by more than `maxDetour` of the shortest: when it is
+  // longer than that of a straight line, the shortest way is looked for too, to tell
+  if (turnCost > 0 && lengthOf(from, places) > maxDetour * Math.hypot(to.x - from.x, to.y - from.y)) {
+    const shortest = search(0);
+    if (shortest !== undefined && lengthOf(from, places) > maxDetour * lengthOf(from, shortest)) places = shortest;
   }
-  if (end < 0) return { places: [], reachesGoal: false };
-  const places: Point[] = [];
-  for (let at = end; at >= 0; at = parent[at] ?? -1) {
-    places.push({ x: (at % columns) * cell, y: Math.floor(at / columns) * cell });
-  }
-  places.reverse();
   // the way that goes nowhere nearer than where the character is, is no way
   const lastPlace = places[places.length - 1] as Point;
   if (!reachesGoal && Math.hypot(lastPlace.x - to.x, lastPlace.y - to.y) >= Math.hypot(from.x - to.x, from.y - to.y) - 1) {
@@ -112,6 +144,32 @@ export function placesOfWay(
   }
   return { places, reachesGoal };
 }
+
+// DIRECTIONS is the number, 0 to 7 round the circle by 45 degrees, of a step (di, dj) of the grid, by
+// (dj + 1) * 3 + di + 1; the middle, no step, is not used.
+const DIRECTIONS = [5, 6, 7, 4, 0, 0, 3, 2, 1];
+
+// turnSteps is how many 45 degrees there are between two directions, 0 to 4.
+function turnSteps(a: number, b: number): number {
+  const apart = Math.abs(a - b);
+  return Math.min(apart, 8 - apart);
+}
+
+// lengthOf is how long a way is, from a position through its places.
+function lengthOf(from: Point, places: readonly Point[]): number {
+  let length = 0;
+  let at = from;
+  for (const place of places) {
+    length += Math.hypot(place.x - at.x, place.y - at.y);
+    at = place;
+  }
+  return length;
+}
+
+// TURN_CELLS is how many cells of length a turn of 45 degrees costs the way, and MAX_DETOUR is how
+// much longer than the shortest way the way that turns less may be (1.2 is a fifth).
+export const TURN_CELLS = 2;
+export const MAX_DETOUR = 1.2;
 
 // MinQueue is the places waiting to be looked at, the one with the least estimate first.
 class MinQueue {

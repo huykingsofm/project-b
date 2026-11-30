@@ -32,7 +32,6 @@ export class Attacker {
     private readonly sender: CommandSender,
     private readonly mover: Mover,
     private readonly settings: Settings,
-    private readonly tickMs: number,
   ) {}
 
   // attackOrChase attacks the target at once if it is in range, or goes to it and attacks there.
@@ -91,7 +90,7 @@ export class Attacker {
     if (told === undefined || told.count === this.seenOwnAttack) return;
     this.seenOwnAttack = told.count;
     if (told.cooldown) {
-      this.cooldownUntil = told.at + this.settings.attackCooldownTicks * this.tickMs;
+      this.cooldownUntil = told.at + this.settings.attackCooldownMs;
     }
   }
 

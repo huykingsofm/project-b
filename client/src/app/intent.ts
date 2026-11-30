@@ -27,10 +27,9 @@ export class Intent {
     private readonly picker: Picker,
     private readonly mover: Mover,
     settings: Settings,
-    tickMs: number,
   ) {
     this.skills = skillsOf(settings);
-    this.attacker = new Attacker(world, sender, mover, settings, tickMs);
+    this.attacker = new Attacker(world, sender, mover, settings);
   }
 
   // aiming is the skill that the player is aiming, for the screen to show its range.

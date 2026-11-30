@@ -11,6 +11,11 @@ import { SelfTruth } from './truth.js';
 // How many of the last commands the bias of the arrival tick is the average of.
 const BIAS_KEPT = 8;
 
+// placeOf is where a state is, with nothing else that it tells.
+function placeOf(state: SelfState | undefined): SelfState | undefined {
+  return state === undefined ? undefined : { x: state.x, y: state.y };
+}
+
 // How long a command may wait for the server to say that it took effect, as a number of round
 // trips, a number of ticks and a number of milliseconds on top: past this it is taken for lost.
 const ACK_ROUND_TRIPS = 4;
@@ -24,9 +29,13 @@ export interface PredictorOptions {
   biasKept?: number;
 }
 
-// Presented is where the player's character is drawn, and whether it is moving.
+// Presented is where the player's character is drawn, and whether it is moving, and the way that it
+// goes: the direction of the stretch of its walk that the prediction is on, exact and steady, which
+// does not follow the little corrections of each frame or a slide along a wall. Nothing when the
+// prediction has no stretch to tell (a step that the server told).
 export interface Presented extends Point {
   moving: boolean;
+  heading?: Point;
 }
 
 // Predictor makes the view of the player's own character: what the server told of it, with what the
@@ -99,12 +108,12 @@ export class Predictor {
   // the place to work the way from. Nothing when the client does not know yet.
   startOfNext(now: number): SelfState | undefined {
     if (!this.clock.known) return undefined;
-    return this.log.stateAt(this.clock.arrivalTick(now) - 1);
+    return placeOf(this.log.stateAt(this.clock.arrivalTick(now) - 1));
   }
 
   // stateAt is the character at the end of a tick, with what the player did.
   stateAt(tick: number): SelfState | undefined {
-    return this.log.stateAt(tick);
+    return placeOf(this.log.stateAt(tick));
   }
 
   // show makes the character that is drawn: the Smoother follows the place that the prediction says
@@ -118,8 +127,8 @@ export class Predictor {
     const ruleWorld = this.ruleWorld();
     if (a === undefined || b === undefined || ruleWorld === undefined) return;
     const share = at - tick;
-    const target = { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
-    const velocity = { x: (b.x - a.x) / this.tickMs, y: (b.y - a.y) / this.tickMs };
+    const speed = this.speedOf();
+    const { target, velocity } = this.placeIn(a, b, this.log.stateAt(tick + 2), share, speed);
     const { collision, radius } = ruleWorld;
     const drawn = this.smoother.step(
       now,
@@ -130,10 +139,40 @@ export class Predictor {
         return went.moved ? went.at : from;
       },
     );
+    const moving = velocity.x !== 0 || velocity.y !== 0 || Math.hypot(target.x - drawn.x, target.y - drawn.y) > 0.5;
+    const heading = b.heading ?? a.heading;
     this.shown = {
       x: drawn.x,
       y: drawn.y,
-      moving: velocity.x !== 0 || velocity.y !== 0 || Math.hypot(target.x - drawn.x, target.y - drawn.y) > 0.5,
+      moving,
+      ...(moving && heading !== undefined ? { heading } : {}),
+    };
+  }
+
+  // placeIn is where the prediction is, and how fast it goes, a share of the way through the tick that
+  // takes the character from `a` to `b` (`next` is where it is at the end of the tick after). A step
+  // goes at an even speed over its tick, except the last, short one of a walk: it would be slow over
+  // the whole tick, and then the character would seem to slow down as it comes to its place; it goes
+  // at the speed of the character as far as it goes, and stands there for the rest of the tick.
+  private placeIn(
+    a: SelfState, b: SelfState, next: SelfState | undefined, share: number, speed: number,
+  ): { target: Point; velocity: Point } {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    const lastStep = length > 0 && length < speed && next !== undefined && next.x === b.x && next.y === b.y;
+    if (!lastStep) {
+      return {
+        target: { x: a.x + dx * share, y: a.y + dy * share },
+        velocity: { x: dx / this.tickMs, y: dy / this.tickMs },
+      };
+    }
+    const gone = Math.min(length, share * speed);
+    const going = share * speed < length;
+    const perMs = speed / this.tickMs / length;
+    return {
+      target: { x: a.x + (dx * gone) / length, y: a.y + (dy * gone) / length },
+      velocity: going ? { x: dx * perMs, y: dy * perMs } : { x: 0, y: 0 },
     };
   }
 

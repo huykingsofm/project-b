@@ -12,6 +12,7 @@ import (
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/errs"
@@ -27,8 +28,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 	ch.SetHealth(80)
 	ch.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 44)
 	at := state.Vec{X: -300, Y: 9000}
-	area := tilemap.AreaOf(tilemap.Tile{X: 3, Y: 0}, tilemap.Tile{X: 3, Y: 2})
-	tiles, err := tilemap.New(4, 3, tilemap.Tile{X: 1, Y: 1}, []tilemap.Tile{{X: 2, Y: 0}})
+	area := tilemap.AreaOf(tilemap.Cell{X: 12, Y: 0}, tilemap.Cell{X: 15, Y: 11})
+	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, tilemaptest.Block(8, 0, 4, 4))
 	if err != nil {
 		panic(err)
 	}
@@ -78,6 +79,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			ZoneID: 3, Capacity: 40, RegenEvery: 10,
 		},
 		action.ZoneLayerAnnounceToZoneActionID: action.ZoneLayerAnnounceToZoneAction{Capacity: 40},
+		action.ZoneLayerPopulateActionID:       action.ZoneLayerPopulateAction{},
 		action.ZoneZoneLayerAddActionID: action.ZoneZoneLayerAddAction{ZoneLayerID: 8,
 			Capacity: 40},
 		action.ZoneExitAddActionID: action.ZoneExitAddAction{

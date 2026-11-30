@@ -17,7 +17,7 @@ const worldEngineID = sim.StateID(1<<56 | 1) // the first world: its type is 1
 func TestTheWorldAsksForAZoneOfItsOwnOnTheMapAndForAZoneLayerThatStartsByTellingItsZone(
 	t *testing.T,
 ) {
-	tiles, err := tilemap.New(4, 3, tilemap.Tile{X: 1, Y: 1}, nil)
+	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,12 +44,13 @@ func TestTheWorldAsksForAZoneOfItsOwnOnTheMapAndForAZoneLayerThatStartsByTelling
 		t.Fatalf("the request for the zonelayer is %+v", requests[1])
 	}
 	start := requests[1].StartActions
-	if len(start) != 2 || start[0] != (action.ZoneLayerAnnounceToZoneAction{Capacity: 20}) ||
-		start[1] != (action.ZoneLayerCharacterRegenAction{Every: 15}) {
-		t.Fatalf("the zonelayer starts with %+v, want to announce itself and heal", start)
+	if len(start) != 3 || start[0] != (action.ZoneLayerAnnounceToZoneAction{Capacity: 20}) ||
+		start[1] != (action.ZoneLayerPopulateAction{}) ||
+		start[2] != (action.ZoneLayerCharacterRegenAction{Every: 15}) {
+		t.Fatalf("the zonelayer starts with %+v, want to announce, populate and heal", start)
 	}
-	if got := requests[2].StartActions; len(got) != 1 {
-		t.Fatalf("a zonelayer that heals never starts with %+v, want only the announce", got)
+	if got := requests[2].StartActions; len(got) != 2 {
+		t.Fatalf("a zonelayer that never heals starts with %+v, want announce and populate", got)
 	}
 }
 
@@ -68,7 +69,7 @@ func TestAZoneLayerThatStartsTellsItsZoneWhoItIsAndTheZoneKnowsItFromThen(t *tes
 	if add != (action.ZoneZoneLayerAddAction{ZoneLayerID: layerID, Capacity: 6}) {
 		t.Fatalf("the zone is told %+v", add)
 	}
-	tiles, err := tilemap.New(2, 2, tilemap.Tile{}, nil)
+	tiles, err := tilemap.New(8, 8, state.Vec{X: 32, Y: 32}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

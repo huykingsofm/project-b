@@ -4,7 +4,7 @@ Status: the demo is built (2026-11-29); [docs/client.md](../../docs/client.md) s
 
 ## Scope of the demo
 
-The demo uses the art of the draft that the owner made (`clientdraft/`, kept outside the repository) and nothing else of it: the draft is not a reference for the code. It shows only what the server does now, and no more:
+The demo draws the art that the owner made, which is kept outside the repository and which the server gives to the client with the world. It shows only what the server does now, and no more:
 
 | Shows | Server side it uses |
 |---|---|
@@ -15,7 +15,7 @@ The demo uses the art of the draft that the owner made (`clientdraft/`, kept out
 | chat in the zonelayer and in the zone | `Chat`; `ChatMessage` |
 | the refusals of the server, as a line of text | `Refusal`, `RefusalReason` |
 
-It does not show monsters, drops, items, skills or the exits between zones: the server has none of them yet (the rabbit of the draft waits for the first monster), and each is added when the server has it. Prediction of the move (R8) is not in the demo either: the player is moved by what the server says, and the rule of the move, tested against the vectors of Go, is the next step.
+It does not show monsters, drops, items, skills or the exits between zones: the server has none of them yet (the first monster is yet to come), and each is added when the server has it. Prediction of the move (R8) is not in the demo either: the player is moved by what the server says, and the rule of the move, tested against the vectors of Go, is the next step.
 
 ## The shape
 
@@ -59,11 +59,11 @@ socket ─► net ─► sync ─► game (decode) ─► world ─► render (e
 
 ## The ground and the screen
 
-The server measures the ground as it is, in units (a tile is 64), and knows nothing of the angle of the view. The client draws it as the map of the art is drawn, from above: a single module, `render/projection`, turns a ground position into a screen position (`x` as it is, `y` times a ratio that is 1, then the camera and the zoom), so a tile is a square and a circle on the ground is a circle. The draft of the art draws its map the same way; its ratio of 0.62 is only for the feet and the rings of its characters. Nothing else in the client knows the ratio. The zoom is the player's (the wheel, the buttons and the keys `+` and `-`), from 0.45 to 1.65 and 1 at the start, as in the draft; the camera follows the character.
+The server measures the ground as it is, in units (a tile is 64), and knows nothing of the angle of the view. The client draws it as the map of the art is drawn, from above: a single module, `render/projection`, turns a ground position into a screen position (`x` as it is, `y` times a ratio that is 1, then the camera and the zoom), so a tile is a square and a circle on the ground is a circle. Nothing else in the client knows the ratio. The zoom is the player's (the wheel, the buttons and the keys `+` and `-`), from 0.45 to 1.65 and 1 at the start; the camera follows the character.
 
 ## The art
 
-Only the images that the demo draws are copied from the draft, to `client/public/assets/`, and each has a typed description in `render/assets.ts`: the file, the size of a cell, the frames of each clip, the foot of the sprite, and for a character the table that says which of the nine drawn views a direction uses and whether it is mirrored (the sixteen directions of the draft are nine drawn views and seven mirrors). The draft draws a character as layers that it composes with colors for the school; the demo composes them the same way (`render/characterRig.ts`): a body of the nine views, a cape, a crown and a weapon from the sheet of gear, put together by a pose that the code works out (`render/pose.ts`: how far apart the feet are, how high the body is lifted, how far it leans, the angle of the weapon), as the draft does. The server knows no look, so the client works it out from the ID of the character (`render/appearance.ts`: a style, a school for the base, tint and weapon, and a realm for the size, the ring, the cape and the crown).
+Only the images that the demo draws are kept in `client/public/assets/`, and each has a typed description in `render/assets.ts`: the file, the size of a cell, the frames of each clip, the foot of the sprite, and for a character the table that says which of the nine drawn views a direction uses and whether it is mirrored (the sixteen directions are nine drawn views and seven mirrors). A character is drawn as layers composed with colors for the school (`render/characterRig.ts`): a body of the nine views, a cape, a crown and a weapon from the sheet of gear, put together by a pose that the code works out (`render/pose.ts`: how far apart the feet are, how high the body is lifted, how far it leans, the angle of the weapon). The server knows no look, so the client works it out from the ID of the character (`render/appearance.ts`: a style, a school for the base, tint and weapon, and a realm for the size, the ring, the cape and the crown).
 
 ## The protocol code
 
@@ -74,7 +74,7 @@ Only the images that the demo draws are copied from the draft, to `client/public
 - `client/` is an npm package: TypeScript with `strict`, Vite, PixiJS 8, Vitest. `npm run dev` serves the client and passes `/ws` to the Go server (so the browser is on one origin and the server needs no check of it yet), `npm run build` makes the files, `npm test` and `npm run typecheck` check them.
 - `make client-ci` runs the generation check, the type check, the tests and the build; it is not part of `make ci`.
 - Tests are of `net`, `sync`, `world`, `game`, `input` and `render/projection`, all in Node. `sync` has the cases of [protocol.md](protocol.md): a state that comes before the frames it holds, a lost frame, a new generation, a refused state. One more test starts the real server (the binary of `server/cmd/game`) and runs a client of `net`, `sync`, `world` and `game` against it: it logs in, enters, walks and attacks, and the model ends with what the server says.
-- The walks of the server are replayed: `server/game/worldfile/testdata/walk_vectors.json` holds random walks that Go made with its own rule (`go test ./server/game/worldfile -run WalkVectors -update`), and `test/walkVectors.test.ts` checks that the client's `world/walk.ts` gives every tick of them, so the client and the server cannot differ unseen. The integration tests (`test/integration/`, `npm run integration`) run the logic of the client in Node against the real server over a WebSocket, with no browser: 480 walks on the map of Thanh Khe, and with a slow connection (`npm run integration-latency`).
+- The walks of the server are replayed: `server/game/worldfile/testdata/walk_vectors.json` holds random walks that Go made with its own rule (`go test ./server/game/worldfile -run WalkVectors -update`), and `test/walkVectors.test.ts` checks that the client's `world/walk.ts` gives every tick of them, so the client and the server cannot differ unseen. The integration tests (`test/integration/`, `npm run integration`) run the logic of the client in Node against the real server over a WebSocket, with no browser: 480 walks on world 1, and with a slow connection (`npm run integration-latency`).
 
 ## Order of the work
 
@@ -93,7 +93,7 @@ Only the images that the demo draws are copied from the draft, to `client/public
 
 | Choice | Proposed |
 |---|---|
-| The code of the client | new, in `client/`, by the layers above; `clientdraft/` gives the images only |
+| The code of the client | new, in `client/`, by the layers above; the images come from the art of the world |
 | The ratio of the view | a constant of the client, 1 (from above, as the art), in one module; the server never sees it |
 | Prediction (R8) | not in the demo; the next step, with the vectors of Go |
 | The character | layers of the art put together by a pose: body, cape, crown and weapon; a look worked out from its ID until the server tells it |

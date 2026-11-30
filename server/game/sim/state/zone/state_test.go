@@ -18,12 +18,12 @@ import (
 var otherZone = sim.NewStateID(state.ZoneType, 2)
 
 // eastEdge is the last column of tiles of the map of newState, the whole height.
-var eastEdge = tilemap.AreaOf(tilemap.Tile{X: 9, Y: 0}, tilemap.Tile{X: 9, Y: 4})
+var eastEdge = tilemap.AreaOf(tilemap.Cell{X: 36, Y: 0}, tilemap.Cell{X: 39, Y: 19})
 
 // newState is a zone on a map of 10 by 5 tiles that has an exit on its east edge.
 func newState(t *testing.T) *zone.State {
-	st := zone.NewState(9, tilemaptest.New(t, 10, 5, tilemap.Tile{}, nil))
-	if _, ok := st.AddExit(eastEdge, otherZone, tilemap.Tile{X: 1, Y: 2}.Center()); !ok {
+	st := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, nil))
+	if _, ok := st.AddExit(eastEdge, otherZone, state.Vec{X: 96, Y: 160}); !ok {
 		t.Fatal("the exit was not added")
 	}
 	return st
@@ -42,7 +42,7 @@ func TestAnExitThatIsAddedStandsInTheZoneAsAnEntityAndTheClientsAreTold(t *testi
 	events := st.TakeEvents()
 	want := event.ExitAdded{
 		EntityID: first, Area: eastEdge, ToZoneID: otherZone,
-		Arrival: tilemap.Tile{X: 1, Y: 2}.Center(),
+		Arrival: state.Vec{X: 96, Y: 160},
 	}
 	if len(events) != 1 || events[0] != want {
 		t.Fatalf("the clients are told %+v, want %+v", events, want)
@@ -57,14 +57,14 @@ func TestAnExitThatIsNotInTheMapOrNotToAZoneIsRefusedAndChangesNothing(t *testin
 	st := newState(t)
 	st.TakeEvents()
 	before := st.Hash()
-	inside := tilemap.AreaOf(tilemap.Tile{X: 1, Y: 1}, tilemap.Tile{X: 2, Y: 2})
+	inside := tilemap.AreaOf(tilemap.Cell{X: 4, Y: 4}, tilemap.Cell{X: 11, Y: 11})
 	for name, c := range map[string]struct {
 		area state.Rect
 		to   sim.StateID
 	}{
 		"reversed": {state.Rect{Min: inside.Max, Max: inside.Min}, otherZone},
 		"past the east edge": {
-			tilemap.AreaOf(tilemap.Tile{X: 9, Y: 0}, tilemap.Tile{X: 10, Y: 4}), otherZone,
+			tilemap.AreaOf(tilemap.Cell{X: 36, Y: 0}, tilemap.Cell{X: 43, Y: 19}), otherZone,
 		},
 		"before the map": {state.Rect{Min: state.Vec{X: -1}, Max: inside.Max}, otherZone},
 		"to no zone":     {inside, 0},
@@ -115,12 +115,11 @@ func TestTheTypesOfTheZoneStateObeyTheRuleOfData(t *testing.T) {
 }
 
 func TestAViewHoldsTheMapAndTheExits(t *testing.T) {
-	st := newState(t) // 10 by 5 tiles, an exit on the east edge
+	st := newState(t) // 40 by 20 cells, an exit on the east edge
 	view := st.View(state.Tags{})
-	if view.WidthTiles != 10 || view.HeightTiles != 5 ||
-		view.WidthCells != 40 || view.HeightCells != 20 || len(view.Walls) != (40*20+7)/8 {
-		t.Fatalf("the map is %d by %d tiles, %d by %d cells, with %d bytes of walls",
-			view.WidthTiles, view.HeightTiles, view.WidthCells, view.HeightCells, len(view.Walls))
+	if view.WidthCells != 40 || view.HeightCells != 20 || len(view.Walls) != (40*20+7)/8 {
+		t.Fatalf("the map is %d by %d cells, with %d bytes of walls",
+			view.WidthCells, view.HeightCells, len(view.Walls))
 	}
 	exits := view.Exits
 	if len(exits) != 1 || exits[0].ToZoneID != otherZone || exits[0].Area != eastEdge ||
@@ -130,8 +129,8 @@ func TestAViewHoldsTheMapAndTheExits(t *testing.T) {
 }
 
 func TestTheWallsOfAViewAreOneBitForEachCellRowByRow(t *testing.T) {
-	walls := []tilemap.Tile{{X: 3, Y: 0}, {X: 1, Y: 2}}
-	st := zone.NewState(9, tilemaptest.New(t, 10, 5, tilemap.Tile{}, walls))
+	walls := tilemaptest.Join(tilemaptest.Block(12, 0, 4, 4), tilemaptest.Block(4, 8, 4, 4))
+	st := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, walls))
 	bits := st.View(state.Tags{}).Walls
 	bitOf := func(x, y int) bool { i := y*40 + x; return bits[i/8]&(1<<(i%8)) != 0 }
 	for y := range 20 {

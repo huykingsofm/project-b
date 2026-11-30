@@ -14,8 +14,8 @@ import (
 var twoZone = sim.NewStateID(state.ZoneType, 2)
 
 func TestAClonedZoneStateSharesNoMemoryWithTheStateExceptTheMapThatNeverChanges(t *testing.T) {
-	st := zone.NewState(9, tilemaptest.New(t, 10, 5, tilemap.Tile{}, nil))
-	east := tilemap.AreaOf(tilemap.Tile{X: 9, Y: 0}, tilemap.Tile{X: 9, Y: 4})
+	st := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, nil))
+	east := tilemap.AreaOf(tilemap.Cell{X: 36, Y: 0}, tilemap.Cell{X: 39, Y: 19})
 	st.AddExit(east, twoZone, state.Vec{})
 	st.AddZoneLayer(1, 4)
 	copied := st.Clone().(*zone.State)

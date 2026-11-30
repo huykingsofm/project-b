@@ -60,6 +60,41 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
+			zonelayerevent.StaticEntityAppeared{EntityID: 11, Spec: state.StaticSpec{
+				TypeID: 4, Origin: at, Width: 3, Height: 2, Scale: 1100,
+				Collision: []state.CellOffset{{DX: 0, DY: 0}, {DX: 2, DY: 1}},
+			}},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
+				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
+					EntityId: 11, Kind: gamev1.EntityKind_ENTITY_KIND_STATIC, Pos: vec(at),
+					Detail: &gamev1.Entity_Static{Static: &gamev1.StaticDetail{
+						TypeId: 4, WidthCells: 3, HeightCells: 2, ScalePermille: 1100,
+						Collision: []uint32{0, 0, 2, 1},
+					}},
+				}},
+			}},
+		},
+		{
+			zonelayerevent.StaticEntityChanged{EntityID: 11, Spec: state.StaticSpec{
+				TypeID: 4, Origin: at, Width: 3, Height: 2, Scale: 1100,
+				Collision: []state.CellOffset{{DX: 1, DY: 1}},
+			}},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_StaticChanged{
+				StaticChanged: &gamev1.StaticChanged{EntityId: 11, Static: &gamev1.StaticDetail{
+					TypeId: 4, WidthCells: 3, HeightCells: 2, ScalePermille: 1100,
+					Collision: []uint32{1, 1},
+				}},
+			}},
+		},
+		{
+			zonelayerevent.StaticEntityRemoved{
+				EntityID: 11, Box: state.Rect{Min: at, Max: to},
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
+				EntityDisappeared: &gamev1.EntityDisappeared{EntityId: 11, At: vec(at)},
+			}},
+		},
+		{
 			zonelayerevent.ItemAppeared{EntityID: 9, ItemID: 3, Count: 2, Pos: at},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
 				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
@@ -241,7 +276,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 	}}
 
 	zoneBytes, err := encoder.EncodeZoneView(0, zone.ZoneView{
-		WidthTiles: 8, HeightTiles: 4, Walls: []byte{1, 2, 3, 4},
+		WidthCells: 32, HeightCells: 16, Walls: []byte{1, 2, 3, 4},
 		Exits: []zone.ExitView{{
 			ID: 4, Area: state.Rect{Min: at, Max: to}, ToZoneID: zoneID, Arrival: to,
 		}},
@@ -250,7 +285,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantZone := &gamev1.EngineView{Body: &gamev1.EngineView_Zone{Zone: &gamev1.ZoneView{
-		WidthTiles: 8, HeightTiles: 4, Walls: []byte{1, 2, 3, 4},
+		WidthCells: 32, HeightCells: 16, Walls: []byte{1, 2, 3, 4},
 		Exits: []*gamev1.Exit{{
 			EntityId: 4, Area: &gamev1.Rect{Min: vec(at), Max: vec(to)}, ToZoneId: uint64(zoneID),
 			Arrival: vec(to),

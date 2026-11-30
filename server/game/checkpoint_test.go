@@ -16,7 +16,6 @@ import (
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
@@ -35,7 +34,7 @@ func aWorldToCheckpointWith(t testing.TB, w engine.CheckpointWriter) *testkit.Cl
 	o := testkit.Options(t, 7)
 	o.CheckpointWriter, o.EventLog = w, &eventlog.MemLog{}
 	return testkit.Make(t, o, nil, testkit.ZoneSpec{
-		Tiles:  tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil),
+		Tiles:  tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil),
 		Layers: []testkit.LayerSpec{{Capacity: 5, RegenEvery: 10}},
 	})
 }

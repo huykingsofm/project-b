@@ -583,12 +583,14 @@ func (x *Guest) GetName() string {
 type Welcome struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	ProtocolVersion uint32                 `protobuf:"varint,1,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	TickPeriodMs    uint32                 `protobuf:"varint,2,opt,name=tick_period_ms,json=tickPeriodMs,proto3" json:"tick_period_ms,omitempty"`
+	// the window in which the commands of a connection are counted against the limit; the length of a
+	// tick is told with the zone, since each zone has its own
+	CommandWindowMs uint32 `protobuf:"varint,2,opt,name=command_window_ms,json=commandWindowMs,proto3" json:"command_window_ms,omitempty"`
 	// the token to come back with
 	Token  string  `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
 	Limits *Limits `protobuf:"bytes,4,opt,name=limits,proto3" json:"limits,omitempty"`
 	// the values of the configuration that the client needs to act at once (the range and the
-	// cooldown of an attack, the size of a tile and of a cell), each by its name, as the text of its
+	// cooldown of an attack, the size of a cell), each by its name, as the text of its
 	// JSON value
 	Config        map[string]string `protobuf:"bytes,5,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
@@ -632,9 +634,9 @@ func (x *Welcome) GetProtocolVersion() uint32 {
 	return 0
 }
 
-func (x *Welcome) GetTickPeriodMs() uint32 {
+func (x *Welcome) GetCommandWindowMs() uint32 {
 	if x != nil {
-		return x.TickPeriodMs
+		return x.CommandWindowMs
 	}
 	return 0
 }
@@ -1351,10 +1353,10 @@ const file_transport_v1_transport_proto_rawDesc = "" +
 	"\x05token\x18\x04 \x01(\tH\x00R\x05tokenB\r\n" +
 	"\vcredentials\"\x1b\n" +
 	"\x05Guest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\x94\x02\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\x9a\x02\n" +
 	"\aWelcome\x12)\n" +
-	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12$\n" +
-	"\x0etick_period_ms\x18\x02 \x01(\rR\ftickPeriodMs\x12\x14\n" +
+	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12*\n" +
+	"\x11command_window_ms\x18\x02 \x01(\rR\x0fcommandWindowMs\x12\x14\n" +
 	"\x05token\x18\x03 \x01(\tR\x05token\x12,\n" +
 	"\x06limits\x18\x04 \x01(\v2\x14.transport.v1.LimitsR\x06limits\x129\n" +
 	"\x06config\x18\x05 \x03(\v2!.transport.v1.Welcome.ConfigEntryR\x06config\x1a9\n" +

@@ -13,11 +13,10 @@ type ExitView struct {
 	Arrival  state.Vec
 }
 
-// ZoneView is what a viewer is told of a zone: its map, with the walls as one bit for each tile,
+// ZoneView is what a viewer is told of a zone: its map, with the walls as one bit for each cell,
 // and its exits. It is a value that shares nothing with the state it was made from.
 type ZoneView struct {
-	WidthTiles  int32
-	HeightTiles int32
+	TickMs      uint32 // how long a tick of the zone is, in milliseconds (0: not told)
 	WidthCells  int32
 	HeightCells int32
 	Walls       []byte

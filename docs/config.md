@@ -12,9 +12,9 @@
 | `config.Check[T](f)` | a limit made of a function that returns an error for a value that is not allowed |
 | `config.Parse[T](f)` | replaces `json.Unmarshal` as the way the text of a value is read |
 | `config.Fixed` | the value is set by the first document and never changed: a later document with another value is refused |
-| `config.Public` | the value is told to the clients in `Welcome` (the range and the cooldown of the attack, the speed of a character, the size of a tile and of a cell) |
+| `config.Public` | the value is told to the clients in `Welcome` (the range and the cooldown of the attack, the size of a cell) |
 
-`Fixed` and `Public` are generic functions given as they are: `config.NewVar[int32]("world.tile_unit", config.Fixed, config.Public)`. The first `Build` (or `Names`) ends the declarations: a variable declared later, or twice, panics.
+`Fixed` and `Public` are generic functions given as they are: `config.NewVar[int32]("world.cell_unit", config.Fixed, config.Public)`. The first `Build` (or `Names`) ends the declarations: a variable declared later, or twice, panics.
 
 ## Documents and snapshots
 

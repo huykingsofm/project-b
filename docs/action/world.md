@@ -40,7 +40,7 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Priority: `PriorityIntent`
 - Command: `WorldPlayerJoinCommand{PlayerID, Name}`
 - Fields: `PlayerID`, `Name`
-- Config (sample content, R2): `world.join.max_health`, `world.join.speed`, `world.join.radius`
+- Config (sample content, R2): `world.join.max_health`, `world.join.speed_per_second`, `world.join.radius`
 - Steps:
   1. Nothing happens when the world knows no zone: there is nowhere to enter.
   2. `JoinPlayer`: the player gets the next character ID (one above the last given, never given twice), kept with its name, and is told (`PlayerJoined`). A player that has a character already gets that one, and is told again: so a player is never in the world twice.
@@ -51,8 +51,8 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 
 - Kind: intent
 - Priority: `PriorityResolve`
-- Command: `WorldZoneAddCommand{Tiles}`
-- Fields: `Tiles` (the map; copied with `Clone`)
+- Command: `WorldZoneAddCommand{Tiles, Statics, TickMs}`
+- Fields: `Tiles` (the map; copied with `Clone`), `Statics` (the static entities that each zonelayer of the zone starts with), `TickMs` (the length of a tick of the zone)
 - Steps:
   1. `RequestCreateEngine` with the tag `TagZone` and a zone state of this world (`Context.Self`) on the map. The world lists the zone when the cluster answers, not here (R12): `State.HandleDirective` takes the answer.
 - Example: tick 1 the command; the cluster makes the zone and answers; at tick 2 the world lists it.

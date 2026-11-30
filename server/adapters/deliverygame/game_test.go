@@ -157,7 +157,7 @@ func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIs
 
 	wantStates := map[sim.StateID]string{
 		testkit.World:  "world items=0",
-		testkit.Zone1:  "zone map=10x5 exits=1",
+		testkit.Zone1:  "zone map=40x20 exits=1",
 		testkit.Layer1: fmt.Sprintf("zonelayer zone=%d self=1 entities=2", testkit.Zone1),
 	}
 	for engine, text := range wantStates {
@@ -172,7 +172,7 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	// a character that walks the 512 units to the exit within the steps below
-	testkit.SetConfig(t, w.cluster, map[string]string{"world.join.speed": "15"})
+	testkit.SetConfig(t, w.cluster, map[string]string{"world.join.speed_per_second": "15"})
 	testkit.Steps(t, w.cluster, 3)
 	join(t, w, 31, "An")
 	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(

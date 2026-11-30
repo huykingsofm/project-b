@@ -2,8 +2,8 @@ import type { Point } from '../world/geometry.js';
 
 // SmootherSettings say how a drawn character is brought back to where it should be. None of them is
 // a distance or a time in units or milliseconds of its own: they are ticks, shares of the speed of
-// the character, and a number of tiles, so that what they mean follows the speed of the character
-// and the size of the tile, whatever they are at the moment.
+// the character, and a number of cells, so that what they mean follows the speed of the character
+// and the size of the cell, whatever they are at the moment.
 export interface SmootherSettings {
   // tauTicks is how many ticks it takes to take away the share 1 - 1/e of a small error
   tauTicks: number;
@@ -17,10 +17,10 @@ export interface SmootherSettings {
   snapUnits: number;
 }
 
-// smoothingFor is the settings of a world whose tile is `tileUnits` units: a difference of less than
-// two tiles is walked away.
-export function smoothingFor(tileUnits: number): SmootherSettings {
-  return { tauTicks: 3, floor: 0.5, extra: 0.5, snapUnits: 2 * tileUnits };
+// smoothingFor is the settings of a world whose cell is `cellUnits` units: a difference of less than
+// eight cells is walked away.
+export function smoothingFor(cellUnits: number): SmootherSettings {
+  return { tauTicks: 3, floor: 0.5, extra: 0.5, snapUnits: 8 * cellUnits };
 }
 
 // What the drawn character follows: where it should be, how fast that goes, and how fast the
@@ -89,13 +89,14 @@ export class Smoother {
       cx = along * ux + px * scale;
       cy = along * uy + py * scale;
     } else {
-      // the place that it follows stands still: the character goes to it at most at its own speed
-      const length = Math.hypot(cx, cy);
-      const most = pursuit.speed * dt;
-      if (length > most && length > 0) {
-        cx = (cx / length) * most;
-        cy = (cy / length) * most;
-      }
+      // the place that it follows stands still: the character goes on to it at its own speed, the
+      // whole of the distance that is left, and stops there. It does not slow down on the way: the
+      // walk of a character has no ease-out, and a share of the distance that is left would make it
+      // slower and slower as it comes near.
+      const length = Math.hypot(ex, ey);
+      const step = Math.min(length, pursuit.speed * dt);
+      cx = length > 0 ? (ex / length) * step : 0;
+      cy = length > 0 ? (ey / length) * step : 0;
     }
     const next = { x: drawn.x + pursuit.velocity.x * dt + cx, y: drawn.y + pursuit.velocity.y * dt + cy };
     return this.set(now, place === undefined ? next : place(drawn, next));

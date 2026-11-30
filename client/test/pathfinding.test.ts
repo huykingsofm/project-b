@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findPath, WAYPOINT_SPACING } from '../src/game/pathfinding.js';
 import { waypointsOn } from '../src/game/waypoints.js';
 import { Collision } from '../src/world/collision.js';
-import { TILE, walk, zoneOf } from './helpers.js';
+import { BLOCK, walk, zoneOf } from './helpers.js';
 
 // the points of a move that the server takes, as it tells in Welcome
 const MAX_POINTS = 512;
@@ -10,7 +10,7 @@ const MAX_POINTS = 512;
 // SPEED is how far the character goes in a tick, as it did when the tests were made
 const SPEED = 3;
 
-const centre = (x: number, y: number) => ({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 });
+const centre = (x: number, y: number) => ({ x: x * BLOCK + BLOCK / 2, y: y * BLOCK + BLOCK / 2 });
 
 const wall = (height: number): Array<[number, number]> => Array.from({ length: height }, (_, y) => [5, y]);
 

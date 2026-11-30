@@ -3,6 +3,7 @@ package worldfile_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
@@ -20,7 +21,7 @@ import (
 )
 
 // theFile is the small world file of the repository, with two zones; theVillage is the world of
-// the map of Thanh Khe, 100 by 100 tiles.
+// world 1, a map of 400 by 400 cells with 230 static entities.
 const (
 	theFile    = "../../../test/world-test-small.json"
 	theVillage = "../../../test/world-test-big.json"
@@ -41,7 +42,7 @@ func TestTheWorldFileOfTheRepositoryGivesEveryVariableAndNoOther(t *testing.T) {
 	}
 }
 
-func TestTheClientsAreToldTheRootsOfTheGameAndTheNumbersOfTheAttack(t *testing.T) {
+func TestTheClientsAreToldTheRootOfTheGameAndTheNumbersOfTheAttack(t *testing.T) {
 	file, err := worldfile.Load(theFile)
 	if err != nil {
 		t.Fatal(err)
@@ -54,8 +55,8 @@ func TestTheClientsAreToldTheRootsOfTheGameAndTheNumbersOfTheAttack(t *testing.T
 	told := snapshot.PublicTexts()
 
 	for name, want := range map[string]string{
-		"world.tile_unit": "64", "world.cell_unit": "16",
-		"zonelayer.normal_attack.range": "64", "zonelayer.normal_attack.cooldown_ticks": "16",
+		"world.cell_unit":               "16",
+		"zonelayer.normal_attack.range": "64", "zonelayer.normal_attack.cooldown_ms": "800",
 	} {
 		if told[name] != want {
 			t.Errorf("the clients are told %q for %s, want %q", told[name], name, want)
@@ -111,17 +112,88 @@ func TestTheWorldOfTheFileHasTwoZonesThreeZonelayersAndAnExitEachWay(t *testing.
 	}
 }
 
+func TestEveryEngineTicksAtThePeriodOfItsWorldOrZoneAndAZonelayerAtThatOfItsZone(t *testing.T) {
+	file, err := worldfile.Load(theFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file.TickMs = 40
+	file.Zones[1].TickMs = 25 // 200 units a second is 5 units in 25 ms; 800 ms is 32 ticks
+	store, err := config.NewStore(file.ConfigDocument())
+	if err != nil {
+		t.Fatal(err)
+	}
+	codecs, engines, err := game.NewCodecsAndEngines()
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := engine.Options{
+		Seed: 1, QueueSize: 256, Codecs: codecs, Engines: engines,
+		InitialConfig: store.Current().Snapshot,
+	}
+	orchestrator, err := cluster.NewOrchestrator(t.TempDir(), store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := cluster.NewCluster(engine.NewEnvironment(options), orchestrator, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Make(c); err != nil {
+		t.Fatal(err)
+	}
+
+	world, _ := c.FindOfType[*worldstate.State](worldfile.WorldID)
+	if got := world.TickPeriod(); got != 40*time.Millisecond {
+		t.Fatalf("the world ticks every %v, want 40ms", got)
+	}
+	zoneTicks := map[int]time.Duration{0: 50 * time.Millisecond, 1: 25 * time.Millisecond}
+	for number, want := range zoneTicks {
+		zone, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(number))
+		if got := zone.TickPeriod(); got != want {
+			t.Fatalf("the zone %d ticks every %v, want %v", number, got, want)
+		}
+	}
+	periods := map[time.Duration]int{}
+	for _, layer := range c.AllOfType[*zonelayerstate.State]() {
+		periods[layer.TickPeriod()]++
+	}
+	if periods[50*time.Millisecond] != 2 || periods[25*time.Millisecond] != 1 {
+		t.Fatalf("the zonelayers tick at %v, want two at 50ms and one at 25ms", periods)
+	}
+}
+
 func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 	for name, c := range map[string]struct{ text, want string }{
-		"a field that is none": {`{"config": {}, "zones": [], "exits": [], "color": 1}`, "color"},
-		"no zone":              {`{"config": {}, "zones": [], "exits": []}`, "no zone"},
+		"a field that is none": {`{"config": {}, "zones": [], "color": 1}`, "color"},
+		"no zone": {
+			`{"config": {}, "tickMs": 50, "zones": []}`, "no zone",
+		},
+		"no tick": {`{"config": {}, "zones": []}`, "no tick"},
 		"a zone with no layer": {
-			`{"config": {}, "zones": [{"map": {"widthTiles": 2, "heightTiles": 2}}], "exits": []}`,
+			`{"config": {}, "tickMs": 50,
+			  "zones": [{"tickMs": 50, "map": "maps/a.json"}]}`,
 			"no zonelayer",
 		},
-		"an exit to nowhere": {
-			`{"config": {}, "zones": [{"zoneLayers": [{"capacity": 1}]}],
-			  "exits": [{"from": 0, "to": 3}]}`, "not there",
+		"a tunnel to nowhere": {
+			`{"config": {}, "tickMs": 50,
+			  "tunnels": [{"a": {"zone": 1, "exit": "x"}, "b": {"zone": 3, "exit": "y"}}],
+			  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`, "not there",
+		},
+		"a heal that is not whole ticks": {
+			`{"config": {}, "tickMs": 50,
+			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1, "regenEveryMs": 100}]}`,
+			"not a whole number of its ticks",
+		},
+		"a speed that is not whole units": {
+			`{"config": {"world.join.speed_per_second": 190}, "tickMs": 50,
+			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
+			"not a whole number of units",
+		},
+		"a cooldown that is not whole ticks": {
+			`{"config": {"zonelayer.normal_attack.cooldown_ms": 800}, "tickMs": 50,
+			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
+			"not a whole number of the ticks",
 		},
 		"not json": {`{`, "not well formed"},
 	} {
@@ -134,21 +206,41 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 
 func TestAConfigThatLeavesAVariableOutOrNamesOneThatIsNoneIsRefused(t *testing.T) {
 	file, err := worldfile.Parse([]byte(
-		`{"config": {"no.such.variable": 1}, "exits": [],
-		  "zones": [{"zoneLayers": [{"capacity": 1}]}]}`,
+		`{"config": {"no.such.variable": 1}, "tickMs": 50,
+		  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`,
 	))
 	if err != nil {
 		t.Fatal(err)
 	}
 	err = file.CheckConfig()
 	if err == nil || !strings.Contains(err.Error(), "no.such.variable") ||
-		!strings.Contains(err.Error(), "world.join.speed has no value") {
+		!strings.Contains(err.Error(), "world.join.speed_per_second has no value") {
 		t.Fatalf("error %v, want one that names a variable that is none and one left out", err)
 	}
 }
 
-// villageMap is the map of the village, as the server makes it from the world file.
+// villageMap is the map of the village, as the server makes it from the world files: the walls
+// alone, what the entities that stand on it block aside.
 func villageMap(t *testing.T) tilemap.ReadOnlyTileMap {
+	t.Helper()
+	zone, _ := villageCluster(t).FindOfType[*zonestate.State](worldfile.ZoneID(0))
+	return zone.State().TileMap()
+}
+
+// villageOnFoot is the map of the village as a body walks on it: the walls and the cells that the
+// static entities of the first zonelayer block.
+func villageOnFoot(t *testing.T) tilemap.ReadOnlyTileMap {
+	t.Helper()
+	c := villageCluster(t)
+	zone, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(0))
+	layer := c.AllOfType[*zonelayerstate.State]()[0].State()
+	if !layer.OccupancyReady() {
+		t.Fatal("the zonelayer has not put its static entities on the map")
+	}
+	return zone.State().TileMap().WithOccupancy(layer.Occupancy())
+}
+
+func villageCluster(t *testing.T) *cluster.Cluster {
 	t.Helper()
 	file, err := worldfile.Load(theVillage)
 	if err != nil {
@@ -180,15 +272,14 @@ func villageMap(t *testing.T) tilemap.ReadOnlyTileMap {
 	if err := file.Make(c); err != nil {
 		t.Fatal(err)
 	}
-	zone, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(0))
-	return zone.State().TileMap()
+	return c
 }
 
-func TestTheVillageIs100By100TilesWhereEveryPlaceOfTheMapCanBeReachedFromTheSpawn(t *testing.T) {
-	tiles := villageMap(t)
-	if tiles.WidthTiles() != 100 || tiles.HeightTiles() != 100 {
+func TestEveryPlaceThatPlayersGoToInTheVillageCanBeReachedFromTheSpawn(t *testing.T) {
+	tiles := villageOnFoot(t)
+	if tiles.WidthCells() != 400 || tiles.HeightCells() != 400 {
 		t.Fatalf(
-			"the map is %d by %d tiles, want 100 by 100", tiles.WidthTiles(), tiles.HeightTiles(),
+			"the map is %d by %d cells, want 400 by 400", tiles.WidthCells(), tiles.HeightCells(),
 		)
 	}
 
@@ -212,14 +303,15 @@ func TestTheVillageIs100By100TilesWhereEveryPlaceOfTheMapCanBeReachedFromTheSpaw
 		}
 	}
 
-	// the points of interest and the roads out of the map, in units
+	// the places that the players go to and the arrivals of the roads out of the map, in units
 	for name, place := range map[string]state.Vec{
-		"quest-board": {X: 3244, Y: 3347}, "village-well": {X: 3078, Y: 3072},
-		"market": {X: 3456, Y: 3008}, "village-hall": {X: 3136, Y: 2195},
-		"training": {X: 2278, Y: 2272}, "orchard": {X: 2188, Y: 4979},
-		"main-bridge": {X: 4473, Y: 3116}, "north-bridge": {X: 4480, Y: 1260},
-		"rice-fields": {X: 5625, Y: 5100}, "road-north": {X: 3456, Y: 182},
-		"road-east": {X: 6224, Y: 2777}, "road-west": {X: 169, Y: 3200},
+		"square": {X: 3225, Y: 3142}, "market": {X: 3027, Y: 2777},
+		"homes-west": {X: 2304, Y: 2752},
+		"homes-east": {X: 3840, Y: 3603}, "boar-woods": {X: 1536, Y: 1216},
+		"hedgehog-meadow": {X: 4864, Y: 1024}, "deer-woods": {X: 5376, Y: 3712},
+		"farms": {X: 1600, Y: 3840}, "bandits": {X: 3584, Y: 5760},
+		"road-north": {X: 3456, Y: 344}, "road-east": {X: 6056, Y: 3136},
+		"road-west": {X: 344, Y: 3136},
 	} {
 		middle := state.Vec{X: place.X/cell*cell + cell/2, Y: place.Y/cell*cell + cell/2}
 		if !reached[middle] {

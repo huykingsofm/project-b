@@ -2,8 +2,9 @@ import { Collision } from '../world/collision.js';
 import type { Point } from '../world/geometry.js';
 import type { ZoneModel } from '../world/model.js';
 import { stepsOf, walkThrough } from '../world/walk.js';
-import { placesOfWay } from './astar.js';
+import { MAX_DETOUR, placesOfWay } from './astar.js';
 import { nearestFit } from './nearestFit.js';
+import { lengthOf, mergeTurns } from './turns.js';
 import { waypointsOn } from './waypoints.js';
 
 // The way that the client works out for the character: the server finds no way, it steps straight
@@ -27,6 +28,10 @@ export const WAYPOINT_SPACING = 64;
 export interface FindOptions {
   maxPoints: number;
   spacing?: number;
+  // turnCost and maxDetour are how the search of the way weighs a turn (see WayOptions): by default a way
+  // that turns less is taken, if it is not more than a fifth longer
+  turnCost?: number;
+  maxDetour?: number;
 }
 
 // findPath returns the points to go through from a position to a point, the last of which is where
@@ -43,7 +48,7 @@ export function findPath(
   speed: number,
   options: FindOptions,
 ): Point[] {
-  const { maxPoints, spacing = WAYPOINT_SPACING } = options;
+  const { maxPoints, spacing = WAYPOINT_SPACING, turnCost, maxDetour } = options;
   const collision = new Collision(zone);
   const to = nearestFit(collision, target, radius);
   if (from.x === to.x && from.y === to.y) return [];
@@ -52,18 +57,41 @@ export function findPath(
   if (walksTo(collision, from, direct, body, stepsOf(speed, zone.cellUnit)) !== undefined) {
     return direct.length <= maxPoints ? direct : [to];
   }
-  const way = placesOfWay(zone, collision, from, to, radius, true);
+  const way = placesOfWay(zone, collision, from, to, radius, true, {
+    ...(turnCost === undefined ? {} : { turnCost }),
+    ...(maxDetour === undefined ? {} : { maxDetour }),
+  });
   if (way.places.length === 0) return [];
   // the point itself is a candidate like the places of the way, so that a stretch goes straight to
   // it when it sees it, and the way does not go to a place and a few units back to the point
   const candidates = way.places.filter((c) => c.x !== from.x || c.y !== from.y);
   if (way.reachesGoal) candidates.push(to);
   let every = spacing;
+  const first = stepsOf(speed, zone.cellUnit);
   for (;;) {
-    const points = stretchesOf(collision, from, candidates, body, every);
+    const corners = stretchesOf(collision, from, candidates, body, every);
+    // the shortest of the ways turns where it must, at the corners of what is in the way; a way that
+    // turns once where it would turn twice is longer, and is taken when it is not by more than a fifth
+    const detour = maxDetour ?? MAX_DETOUR;
+    const turned = detour > 1 && corners.length > 2
+      ? mergeTurns(from, corners, detour * lengthOf(from, corners), (merged) =>
+        walksTo(collision, from, expand(from, merged, every), body, first) !== undefined)
+      : corners;
+    const points = expand(from, turned, every);
     if (points.length <= maxPoints || every > 1 << 20) return points.slice(0, maxPoints);
     every *= 2;
   }
+}
+
+// expand puts the points of the stretches, one every `spacing` units, between the corners of a way.
+function expand(from: Point, corners: readonly Point[], spacing: number): Point[] {
+  const points: Point[] = [];
+  let at = from;
+  for (const corner of corners) {
+    points.push(...waypointsOn(at, corner, spacing), corner);
+    at = corner;
+  }
+  return points;
 }
 
 interface Body {
@@ -81,11 +109,11 @@ function walksTo(collision: Collision, from: Point, points: Point[], body: Body,
 
 // stretchesOf takes the places of a way and leaves out the ones that are not needed: from each
 // point the next is the farthest place that the body sees in a straight line and that the server's
-// rule walks to its end, with the points between put on the stretch. The speed that is left of a
+// rule walks to its end (with the points between put on the stretch for that); it returns the corners. The speed that is left of a
 // tick at the end of a stretch is the speed the next stretch begins with, since the server goes on
 // along it in the same tick.
 function stretchesOf(collision: Collision, from: Point, candidates: Point[], body: Body, spacing: number): Point[] {
-  const points: Point[] = [];
+  const corners: Point[] = [];
   let turns = 0;
   let at = from;
   let first = stepsOf(body.speed, collision.cell);
@@ -107,14 +135,14 @@ function stretchesOf(collision: Collision, from: Point, candidates: Point[], bod
     const next = candidates[best];
     if (next === undefined) break;
     const stretch = [...waypointsOn(at, next, spacing), next];
-    points.push(...stretch);
+    corners.push(next);
     // a stretch that is taken with no sign that it is walked goes on with a whole tick
     first = bestFirst ?? walkThrough(collision, at, stretch, body.radius, body.speed, first).first;
     turns++;
     at = next;
     index = best + 1;
   }
-  return points;
+  return corners;
 }
 
 // LOOKAHEAD is how many places beyond the farthest that a stretch sees are looked at for one that it

@@ -10,7 +10,22 @@ const (
 	CharacterKindID KindID = iota + 1
 	ItemKindID
 	ExitKindID
+	StaticKindID
 )
+
+// StaticTypeID names a type of static entity (a tree, a rock, a gate) by a number, which the
+// world file gives. A number is never changed or reused, because checkpoints and the event log
+// write it.
+type StaticTypeID uint16
+
+// ReachOf is how far from its position the entity reaches on any side: the distance to the farthest
+// edge of its bounding box. A body reaches its radius; an entity whose position is a corner of its
+// box reaches the whole of its side. It is what an event grows the area that it covers by, to tell
+// whoever sees any part of the entity.
+func ReachOf(e Entity) int32 {
+	at, box := e.Position(), e.BoundingBox()
+	return max(at.X-box.Min.X, box.Max.X-at.X, at.Y-box.Min.Y, box.Max.Y-at.Y)
+}
 
 // BoundingBoxAround is the smallest rectangle that holds a circle of the radius at the position.
 func BoundingBoxAround(pos Vec, radius int32) Rect {
@@ -43,7 +58,7 @@ type Entity interface {
 	ID() EntityID
 	KindID() KindID
 	Position() Vec
-	Radius() int32
+	// BoundingBox is the smallest rectangle that holds the entity, both ends included.
 	BoundingBox() Rect
 	// MovedTo returns the entity at another position; the receiver does not change.
 	MovedTo(pos Vec) Entity

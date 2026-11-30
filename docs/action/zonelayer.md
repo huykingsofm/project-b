@@ -208,6 +208,17 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Note: the sender need not be in this zonelayer (a zone message may come from another).
 - Example: tick 5 "hello zonelayer": recorded, its clients told. A zone message at tick 5 reaches zonelayers 1 and 2 at tick 6.
 
+### ZoneLayerPopulateAction
+
+- Kind: system
+- Priority: `PriorityResolve`
+- Fields: none
+- Set by: [`WorldZoneLayerAddAction`](world.md#worldzonelayeraddaction), as an action that the zonelayer starts with, for its first tick
+- Steps:
+  1. Nothing when the zonelayer is populated already.
+  2. Reads the zone of the zonelayer from the stable view (on the next tick again when it is not there yet), tells the zonelayer the size of its map (`PrepareOccupancy`) and puts on it each of the static entities of the zone (`AddStaticEntity`), each with an ID of its own.
+- Example: a zone with 230 static entities and two zonelayers: each zonelayer puts its 230 on its map at its first tick or the next, and blocks the cells of their collision.
+
 ### ZoneLayerAnnounceToZoneAction
 
 - Kind: system

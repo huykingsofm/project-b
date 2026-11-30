@@ -62,7 +62,7 @@ function predictorOf(player: Player, speed: number): Predictor {
     // BIAS=0 leaves out the average of how late the server took the last commands, to compare with
     const biasKept = process.env.BIAS === '0' ? 0 : undefined;
     predictor = new Predictor(player.world, clock, rules, () => speed, player.tickMs, {
-      smoothing: smoothingFor(player.settings.tileUnit),
+      smoothing: smoothingFor(player.settings.cellUnit),
       ...(biasKept === undefined ? {} : { biasKept }),
     });
     predictors.set(player, predictor);

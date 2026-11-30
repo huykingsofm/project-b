@@ -24,7 +24,7 @@ The fields are private; the exit is a value, made with `NewExitEntity(id, area, 
 
 ## Source
 
-The map has no exit. The world joins two zones with a command (`WorldZoneExitAddCommand{FromZoneID, Area, ToZoneID, Arrival}`: one way; both ways are two commands), which the world sends the zone as `ZoneExitAddAction`; the zone adds the exit (`AddExit`: the area, in units, must be in its map and not empty, and the target must be a zone) with the next number it counts, and tells the clients (`event.ExitAdded`). The area and the arrival are in units: a tile is `tilemap.TileSize` (64) units (`tilemap.AreaOf`, `Tile.Center` turn tiles into units).
+The map file lists its exits, but a map has none in the server: the world joins two zones with a command for each tunnel of the world file, two for the two ways (`WorldZoneExitAddCommand{FromZoneID, Area, ToZoneID, Arrival}`: one way), which the world sends the zone as `ZoneExitAddAction`; the zone adds the exit (`AddExit`: the area, in units, must be in its map and not empty, and the target must be a zone) with the next number it counts, and tells the clients (`event.ExitAdded`). The area and the arrival are in units: a tile is `tilemap.TileSize` (64) units (`tilemap.AreaOf`, `Tile.Center` turn tiles into units).
 
 ## Used by
 

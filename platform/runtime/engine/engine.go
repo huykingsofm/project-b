@@ -241,6 +241,15 @@ func (e *Engine[S]) StateID() sim.StateID { return e.peer.me }
 // Tick returns the last tick that the engine ran.
 func (e *Engine[S]) Tick() uint64 { return e.tick }
 
+// TickPeriod is how long a tick of the engine is, as its state says (sim.TickPeriodic), or 0 when
+// the state does not and the cluster ticks the engine at its own period.
+func (e *Engine[S]) TickPeriod() time.Duration {
+	if p, ok := any(e.st).(sim.TickPeriodic); ok {
+		return p.TickPeriod()
+	}
+	return 0
+}
+
 // Type is the type of the state of the engine.
 func (e *Engine[S]) Type() sim.StateType { return sim.StateTypeOf[S]() }
 

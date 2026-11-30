@@ -1,8 +1,8 @@
-// Package tilemap holds the map of a zone: its size, the places that cannot be walked on, and where
-// characters appear. A map is laid out in tiles (TileSize units) and walked on in cells (CellSize
-// units, 16 of them to a tile), the grain that a wall is told at. It never changes while it is
-// played, so the state of the zone holds it and every copy of that state shares it. A zonelayer
-// that wants to look at it reads it from the state of its zone.
+// Package tilemap holds the map of a zone: its size, the places that cannot be walked on, and
+// where characters appear. A map is laid out and walked on in cells (CellSize units), the grain
+// that a wall is told at. It never changes while it is played, so the state of the zone holds it
+// and every copy of that state shares it. A zonelayer that wants to look at it reads it from the
+// state of its zone.
 package tilemap
 
 import (
@@ -17,63 +17,45 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// TileSize is how many units a tile is wide and high: one of the roots of the game, which the
-// server and the client both hold. A unit is a pixel of the art. It must not be changed once the
-// game is in production: every position, radius and distance is in units, and what was written
-// (logs, checkpoints, maps) and what the client holds would mean something else. A tile is for
-// whoever lays out a map.
-const TileSize int32 = 64
-
-// CellSize is how many units a cell is wide and high: the grain of the walls, so a body is stopped
-// within this many units of what it cannot stand on. A tile is a whole number of cells, and a step
-// of a body is always shorter than a cell.
+// CellSize is how many units a cell is wide and high: one of the roots of the game, which the
+// server and the client both hold, and the grain of the walls, so a body is stopped within this
+// many units of what it cannot stand on. A unit is a pixel of the art. It must not be changed once
+// the game is in production: every position, radius and distance is in units, and what was written
+// (logs, checkpoints, maps) and what the client holds would mean something else. A step of a body
+// is always shorter than a cell.
 const CellSize int32 = 16
 
-// cellsPerTile is how many cells a tile is wide and high.
-const cellsPerTile = TileSize / CellSize
-
-// The roots of the game, told to the clients when they log in and never changed after the first
-// configuration: the document must give the values that this package is built with.
-var (
-	_ = config.NewVar[int32](
-		"world.tile_unit", config.Fixed, config.Public, mustBe[int32](TileSize),
-	)
-	_ = config.NewVar[int32](
-		"world.cell_unit", config.Fixed, config.Public, mustBe[int32](CellSize),
-	)
+// The root of the game, told to the clients when they log in and never changed after the first
+// configuration: the document must give the value that this program is built with.
+var _ = config.NewVar[int32](
+	"world.cell_unit", config.Fixed, config.Public, mustBe[int32](CellSize),
 )
 
-// The largest map: positions are int32 units, so a side of 2^20 tiles (2^26 units) fits; a map of
-// 4096 by 4096 tiles takes 2 MiB of bits.
+// The largest map: positions are int32 units, so a side of 2^22 cells (2^26 units) fits; a map of
+// 2^28 cells in all takes 32 MiB of bits.
 const (
-	maxSide  = 1 << 20
-	maxTiles = 4096 * 4096
+	maxSide  = 1 << 22
+	maxCells = 1 << 28
 )
 
 // ErrInvalid is wrapped by the error of New when a map is not well formed.
 var ErrInvalid = errors.New("tilemap: the map is not well formed")
 
-// AreaOf returns the area, in units, of the tiles from min to max, both included.
-func AreaOf(min, max Tile) state.Rect {
+// AreaOf returns the area, in units, of the cells from min to max, both included.
+func AreaOf(min, max Cell) state.Rect {
 	return state.Rect{
-		Min: state.Vec{X: min.X * TileSize, Y: min.Y * TileSize},
-		Max: state.Vec{X: (max.X+1)*TileSize - 1, Y: (max.Y+1)*TileSize - 1},
+		Min: state.Vec{X: min.X * CellSize, Y: min.Y * CellSize},
+		Max: state.Vec{X: (max.X+1)*CellSize - 1, Y: (max.Y+1)*CellSize - 1},
 	}
-}
-
-// Tile is a coordinate of the map: which tile, not where inside it.
-type Tile struct{ X, Y int32 }
-
-// Center returns the position at the middle of the tile.
-func (t Tile) Center() state.Vec {
-	return state.Vec{X: t.X*TileSize + TileSize/2, Y: t.Y*TileSize + TileSize/2}
 }
 
 // Cell is a coordinate of the map in cells: which cell, not where inside it.
 type Cell struct{ X, Y int32 }
 
-// cellOf returns the cell that the position is in.
-func cellOf(v state.Vec) Cell { return cellAt(int64(v.X), int64(v.Y)) }
+// CellOf returns the cell that the position is in.
+func CellOf(v state.Vec) Cell { return cellAt(int64(v.X), int64(v.Y)) }
+
+func cellOf(v state.Vec) Cell { return CellOf(v) }
 
 // cellAt returns the cell of a position given in 64 bits, so that a position plus a radius never
 // wraps around.
@@ -81,25 +63,36 @@ func cellAt(x, y int64) Cell {
 	return Cell{X: int32(floorDiv(x, int64(CellSize))), Y: int32(floorDiv(y, int64(CellSize)))}
 }
 
-// TileMap is a map of tiles. It never changes after it is made, and every copy of a zone state
+// TileMap is the map of a zone. It never changes after it is made, and every copy of a zone state
 // shares it, so everything in it is private and read through methods.
 type TileMap struct {
-	width, height int32 // in tiles
-	cols, rows    int32 // in cells
-	spawn         state.Vec
-	blocked       *bitset.Array // one bit for each cell, row by row
+	cols, rows int32 // in cells
+	spawn      state.Vec
+	blocked    *bitset.Array // one bit for each cell, row by row
+	// occupancy, when it is not nil, says which cells are also taken, by things that stand on the
+	// map and may change: it is set on a copy of the map that a body walks on (WithOccupancy)
+	occupancy *Occupancy
+}
+
+// WithOccupancy returns a map that is the same as this one and also has the cells that the
+// occupancy says are taken as walls. It shares the walls, so it costs one small value, and it
+// changes nothing of the map that it is made from: the map of a zone never changes, and what
+// stands on the map is held by the zonelayer.
+func (m *TileMap) WithOccupancy(occupancy *Occupancy) ReadOnlyTileMap {
+	c := *m
+	c.occupancy = occupancy
+	return &c
 }
 
 // Decode reads what Encode wrote, of the data version given.
 func Decode(r *binary.Reader, version codec.Version) (*TileMap, error) {
-	m := &TileMap{width: r.Int[int32](), height: r.Int[int32]()}
-	if m.width < 1 || m.height < 1 || int64(m.width)*int64(m.height) > maxTiles {
+	m := &TileMap{cols: r.Int[int32](), rows: r.Int[int32]()}
+	if m.cols < 1 || m.rows < 1 || int64(m.cols)*int64(m.rows) > maxCells {
 		if err := r.Err(); err != nil {
 			return nil, err
 		}
-		return nil, fmt.Errorf("%w: a map of %d by %d tiles", ErrInvalid, m.width, m.height)
+		return nil, fmt.Errorf("%w: a map of %d by %d cells", ErrInvalid, m.cols, m.rows)
 	}
-	m.cols, m.rows = m.width*cellsPerTile, m.height*cellsPerTile
 	m.spawn = state.DecodeVec(r, version)
 	n := r.Uvarint()
 	if err := r.Err(); err != nil {
@@ -119,42 +112,30 @@ func Decode(r *binary.Reader, version codec.Version) (*TileMap, error) {
 	return m, r.Err()
 }
 
-// New makes a map of width by height tiles with the given spawn tile and walls. It returns an
+// New makes a map of cols by rows cells with the given spawn position and walls. It returns an
 // error that wraps ErrInvalid and says what is wrong when the map is not well formed: the size is
-// at least one tile each way and no larger than the limits above, the walls and the spawn are
-// inside the map, and the spawn is not a wall. A map has no exit: the world joins two zones with
+// at least one cell each way and no larger than the limits above, the walls are inside the map, and
+// the spawn is inside the map and not a wall. A map has no exit: the world joins two zones with
 // exits while the game runs.
-func New(width, height int32, spawn Tile, walls []Tile) (*TileMap, error) {
-	m, err := newEmpty(width, height)
+func New(cols, rows int32, spawn state.Vec, walls []Cell) (*TileMap, error) {
+	if cols < 1 || rows < 1 {
+		return nil, fmt.Errorf(
+			"%w: a map is at least one cell each way, got %d by %d", ErrInvalid, cols, rows,
+		)
+	}
+	if cols > maxSide || rows > maxSide || int64(cols)*int64(rows) > maxCells {
+		return nil, fmt.Errorf(
+			"%w: a map is at most %d cells on a side and %d cells in all, got %d by %d",
+			ErrInvalid, maxSide, maxCells, cols, rows,
+		)
+	}
+	blocked, err := bitset.New(int(cols) * int(rows))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
-	for _, t := range walls {
-		if t.X < 0 || t.Y < 0 || t.X >= width || t.Y >= height {
-			return nil, fmt.Errorf(
-				"%w: the wall %+v is outside the map of %d by %d", ErrInvalid, t, width, height,
-			)
-		}
-		for cy := range cellsPerTile {
-			for cx := range cellsPerTile {
-				m.blocked.Set(int(t.Y*cellsPerTile+cy)*int(m.cols) + int(t.X*cellsPerTile+cx))
-			}
-		}
-	}
-	return m.withSpawn(spawn)
-}
-
-// NewWithCells makes a map of width by height tiles with the given spawn tile and walls told in
-// cells, the grain that a wall is told at, so a wall can be smaller than a tile. The same rules as
-// New hold: the walls are inside the map (cells, here), and the middle of the spawn tile is not a
-// wall.
-func NewWithCells(width, height int32, spawn Tile, walls []Cell) (*TileMap, error) {
-	m, err := newEmpty(width, height)
-	if err != nil {
-		return nil, err
-	}
+	m := &TileMap{cols: cols, rows: rows, blocked: blocked}
 	for _, c := range walls {
-		if c.X < 0 || c.Y < 0 || c.X >= m.cols || c.Y >= m.rows {
+		if !m.inside(c) {
 			return nil, fmt.Errorf(
 				"%w: the wall cell %+v is outside the map of %d by %d cells",
 				ErrInvalid, c, m.cols, m.rows,
@@ -162,38 +143,14 @@ func NewWithCells(width, height int32, spawn Tile, walls []Cell) (*TileMap, erro
 		}
 		m.blocked.Set(int(c.Y)*int(m.cols) + int(c.X))
 	}
-	return m.withSpawn(spawn)
-}
-
-func newEmpty(width, height int32) (*TileMap, error) {
-	if width < 1 || height < 1 {
-		return nil, fmt.Errorf(
-			"%w: a map is at least one tile each way, got %d by %d", ErrInvalid, width, height,
-		)
-	}
-	if width > maxSide || height > maxSide || int64(width)*int64(height) > maxTiles {
-		return nil, fmt.Errorf(
-			"%w: a map is at most %d tiles on a side and %d tiles in all, got %d by %d",
-			ErrInvalid, maxSide, maxTiles, width, height,
-		)
-	}
-	cols, rows := width*cellsPerTile, height*cellsPerTile
-	blocked, err := bitset.New(int(cols) * int(rows))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
-	}
-	return &TileMap{width: width, height: height, cols: cols, rows: rows, blocked: blocked}, nil
-}
-
-func (m *TileMap) withSpawn(spawn Tile) (*TileMap, error) {
-	if spawn.X < 0 || spawn.Y < 0 || spawn.X >= m.width || spawn.Y >= m.height ||
-		m.isWall(cellOf(spawn.Center())) {
+	if !m.free(cellOf(spawn)) {
 		return nil, fmt.Errorf("%w: the spawn %+v is outside the map or a wall", ErrInvalid, spawn)
 	}
-	m.spawn = spawn.Center()
+	m.spawn = spawn
 	return m, nil
 }
 
+// SpawnPosition is where characters appear, which is never a wall.
 func (m *TileMap) SpawnPosition() state.Vec { return m.spawn }
 
 // Free reports whether a point can be stood on.
@@ -224,14 +181,14 @@ func (m *TileMap) CanGo(from, to state.Vec, radius int32) bool {
 func (m *TileMap) Holds(area state.Rect) bool {
 	return area.Min.X <= area.Max.X && area.Min.Y <= area.Max.Y &&
 		area.Min.X >= 0 && area.Min.Y >= 0 &&
-		int64(area.Max.X) < int64(m.width)*int64(TileSize) &&
-		int64(area.Max.Y) < int64(m.height)*int64(TileSize)
+		int64(area.Max.X) < int64(m.cols)*int64(CellSize) &&
+		int64(area.Max.Y) < int64(m.rows)*int64(CellSize)
 }
 
-// Encode writes the map: its size, its spawn and the tiles that cannot be walked on.
+// Encode writes the map: its size, its spawn and the cells that cannot be walked on.
 func (m *TileMap) Encode(w *binary.Writer) {
-	w.Varint(int64(m.width))
-	w.Varint(int64(m.height))
+	w.Varint(int64(m.cols))
+	w.Varint(int64(m.rows))
 	m.spawn.Encode(w)
 	words := m.blocked.Words()
 	w.Uvarint(uint64(len(words)))
@@ -245,8 +202,7 @@ func (m *TileMap) Encode(w *binary.Writer) {
 // that holds a reference (R13).
 func (m *TileMap) Clone() *TileMap {
 	return &TileMap{
-		width: m.width, height: m.height, cols: m.cols, rows: m.rows, spawn: m.spawn,
-		blocked: m.blocked.Clone(),
+		cols: m.cols, rows: m.rows, spawn: m.spawn, blocked: m.blocked.Clone(),
 	}
 }
 
@@ -254,7 +210,9 @@ func (m *TileMap) inside(c Cell) bool {
 	return c.X >= 0 && c.Y >= 0 && c.X < m.cols && c.Y < m.rows
 }
 
-func (m *TileMap) isWall(c Cell) bool { return m.blocked.Get(int(c.Y)*int(m.cols) + int(c.X)) }
+func (m *TileMap) isWall(c Cell) bool {
+	return m.blocked.Get(int(c.Y)*int(m.cols)+int(c.X)) || m.occupancy.Blocked(c)
+}
 
 // free reports whether a character can stand in the cell: it is in the map and not a wall.
 func (m *TileMap) free(c Cell) bool { return m.inside(c) && !m.isWall(c) }
@@ -267,6 +225,9 @@ func (m *TileMap) freeCells(min, max Cell) bool {
 		return false
 	}
 	run := int(max.X-min.X) + 1
+	if m.occupancy != nil {
+		run = 1 // the things that stand on the map are told cell by cell
+	}
 	// A row of cells is bits next to each other, which AnyInRange looks at in a read or two; for a
 	// run of a few cells, and for a column (its cells are a width apart), a read of each cell costs
 	// less.
@@ -314,12 +275,6 @@ func (m *TileMap) canMove(from, to state.Vec, radius int32) bool {
 
 var _ ReadOnlyTileMap = (*TileMap)(nil)
 
-// WidthTiles is the width of the map, in tiles.
-func (m *TileMap) WidthTiles() int32 { return m.width }
-
-// HeightTiles is the height of the map, in tiles.
-func (m *TileMap) HeightTiles() int32 { return m.height }
-
 // WidthCells is the width of the map, in cells.
 func (m *TileMap) WidthCells() int32 { return m.cols }
 
@@ -339,12 +294,9 @@ func (m *TileMap) WallBits() []byte {
 	return bytes[:(int(m.cols)*int(m.rows)+7)/8]
 }
 
-// SpawnPosition is where characters appear: the middle of the spawn tile, which is never a wall.
 // ReadOnlyTileMap is the read methods of a TileMap, which is what an action may use of the map of a
 // zone it reads from the stable view. The map never changes after it is made, and this says so.
 type ReadOnlyTileMap interface {
-	WidthTiles() int32
-	HeightTiles() int32
 	WidthCells() int32
 	HeightCells() int32
 	WallBits() []byte
@@ -352,6 +304,7 @@ type ReadOnlyTileMap interface {
 	Free(v state.Vec) bool
 	FreeForBody(position state.Vec, radius int32) bool
 	Go(from, to state.Vec, radius int32) (state.Vec, bool)
+	WithOccupancy(occupancy *Occupancy) ReadOnlyTileMap
 	StepWalk(w Walk, at state.Vec, speed, radius int32) (Walk, []state.Vec, state.Facing)
 }
 

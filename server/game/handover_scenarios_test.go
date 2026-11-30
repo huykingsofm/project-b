@@ -293,7 +293,7 @@ func TestANewDocumentOfTheConfigurationAfterAHandoverReachesTheEnginesAndRecover
 	aWorldThatWroteItsFilesAndStopped(t, dir, everySeventhTick, 0)
 	_, live, closeLog := handedOver(t, dir)
 	if err := live.ConfigStore().Apply(testkit.ConfigDocumentWith(map[string]string{
-		"checkpoint.every_ticks": "7", "zonelayer.normal_attack.cooldown_ticks": "9",
+		"checkpoint.every_ticks": "7", "zonelayer.normal_attack.cooldown_ms": "9000",
 	})); err != nil {
 		t.Fatal(err)
 	}

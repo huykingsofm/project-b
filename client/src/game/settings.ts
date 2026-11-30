@@ -10,12 +10,10 @@ export interface Settings {
   // attackRange is how far the nearest unit of the body of a target may be from the middle of the
   // attacker, in units
   attackRange: number;
-  // attackCooldownTicks is how many ticks the cooldown of the normal attack is
-  attackCooldownTicks: number;
+  // attackCooldownMs is how long the cooldown of the normal attack is, in milliseconds
+  attackCooldownMs: number;
   // cellUnit is how many units a cell is wide and high: the grain that the walls are told in
   cellUnit: number;
-  // tileUnit is how many units a tile is wide and high
-  tileUnit: number;
   // maxMovePoints is how many points a move may go through at most
   maxMovePoints: number;
   // maxTextBytes is how long a line of chat may be; it is no more than a hint, since the server
@@ -45,9 +43,8 @@ export function settingsOf(welcome: Pick<Welcome, 'config' | 'limits'>): Setting
   const maxText = welcome.limits?.maxTextBytes ?? 0;
   return {
     attackRange: number('zonelayer.normal_attack.range'),
-    attackCooldownTicks: number('zonelayer.normal_attack.cooldown_ticks'),
+    attackCooldownMs: number('zonelayer.normal_attack.cooldown_ms'),
     cellUnit: positive('world.cell_unit'),
-    tileUnit: positive('world.tile_unit'),
     maxMovePoints,
     maxTextBytes: maxText > 0 ? maxText : undefined,
   };

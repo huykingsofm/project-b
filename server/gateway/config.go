@@ -8,9 +8,10 @@ const ProtocolVersion = 1
 // Config is the times and the limits of the gateway. A value that is zero takes the one in the
 // comment.
 type Config struct {
-	// TickPeriod is the length of a tick, which the client is told, and the window in which the
-	// commands of a connection are counted (50 milliseconds)
-	TickPeriod time.Duration
+	// CommandWindow is the window in which the commands of a connection are counted against the
+	// limit, which the client is told (50 milliseconds). It has nothing to do with the tick of an
+	// engine: each zone has its own.
+	CommandWindow time.Duration
 	// HelloTimeout is how long a connection may take to say Hello (5 seconds)
 	HelloTimeout time.Duration
 	// HeartbeatPeriod is how often a client is expected to say something: one that is silent for
@@ -38,7 +39,7 @@ type Config struct {
 }
 
 func (c Config) withDefaults() Config {
-	c.TickPeriod = orDefault(c.TickPeriod, 50*time.Millisecond)
+	c.CommandWindow = orDefault(c.CommandWindow, 50*time.Millisecond)
 	c.HelloTimeout = orDefault(c.HelloTimeout, 5*time.Second)
 	c.HeartbeatPeriod = orDefault(c.HeartbeatPeriod, 10*time.Second)
 	c.SyncTimeout = orDefault(c.SyncTimeout, 10*time.Second)

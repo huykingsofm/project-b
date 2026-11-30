@@ -24,6 +24,9 @@ type EntityView struct {
 	// of an item on the ground
 	ItemID state.ItemID
 	Count  uint32
+
+	// of a static entity: what it is made of
+	Static state.StaticSpec
 }
 
 // ZoneLayerView is what a viewer is told of a zonelayer: the entities in it, and which of them is

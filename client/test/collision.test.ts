@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Collision } from '../src/world/collision.js';
 import { pointAlong } from '../src/world/geometry.js';
-import { CELL, TILE, zoneOf } from './helpers.js';
+import { CELL, BLOCK, zoneOf } from './helpers.js';
 
 // The same cases as the tests of PointAlong and CanGo in server/game/sim/tilemap/tilemap_test.go:
 // the client and the server go the same way.
@@ -31,7 +31,7 @@ describe('pointAlong', () => {
 describe('Collision.canGo', () => {
   it('goes only where the edge of the body touches no wall', () => {
     const walled = new Collision(zoneOf(10, 5, [[4, 2]]));
-    const y = 2 * TILE + TILE / 2;
+    const y = 2 * BLOCK + BLOCK / 2;
     expect(walled.canGo({ x: 240, y }, { x: 243, y }, 12)).toBe(true);
     expect(walled.canGo({ x: 243, y }, { x: 244, y }, 12)).toBe(false);
     expect(walled.canGo({ x: 243, y }, { x: 246, y }, 0)).toBe(true);
@@ -39,13 +39,13 @@ describe('Collision.canGo', () => {
 
   it('does not slip between two walls that touch at a corner', () => {
     const walled = new Collision(zoneOf(10, 5, [[4, 2], [3, 3]]));
-    const at = { x: 4 * TILE - 2, y: 3 * TILE - 2 };
+    const at = { x: 4 * BLOCK - 2, y: 3 * BLOCK - 2 };
     expect(walled.canGo(at, { x: at.x + 2, y: at.y + 2 }, 0)).toBe(false);
   });
 
   it('does not go on from a place the body does not fit, and a negative radius fits nowhere', () => {
     const walled = new Collision(zoneOf(10, 5, [[4, 2]]));
-    const inside = { x: 4 * TILE + 10, y: 2 * TILE + 10 };
+    const inside = { x: 4 * BLOCK + 10, y: 2 * BLOCK + 10 };
     expect(walled.canGo(inside, { x: inside.x + 1, y: inside.y }, 0)).toBe(false);
     expect(walled.freeForBody({ x: 100, y: 100 }, -1)).toBe(false);
   });
@@ -70,9 +70,9 @@ describe('Collision.sees', () => {
     const walled = new Collision(
       zoneOf(10, 5, [[4, 0], [4, 1], [4, 2], [7, 3], [6, 4]]),
     );
-    const left = { x: 2 * TILE, y: TILE };
-    expect(walled.sees(left, { x: 3 * TILE, y: 3 * TILE }, 12)).toBe(true);
-    expect(walled.sees(left, { x: 6 * TILE, y: TILE }, 12)).toBe(false);
-    expect(walled.sees({ x: 7 * TILE - 2, y: 4 * TILE - 2 }, { x: 8 * TILE, y: 5 * TILE }, 0)).toBe(false);
+    const left = { x: 2 * BLOCK, y: BLOCK };
+    expect(walled.sees(left, { x: 3 * BLOCK, y: 3 * BLOCK }, 12)).toBe(true);
+    expect(walled.sees(left, { x: 6 * BLOCK, y: BLOCK }, 12)).toBe(false);
+    expect(walled.sees({ x: 7 * BLOCK - 2, y: 4 * BLOCK - 2 }, { x: 8 * BLOCK, y: 5 * BLOCK }, 0)).toBe(false);
   });
 });

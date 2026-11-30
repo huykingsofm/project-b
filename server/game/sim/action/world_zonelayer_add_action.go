@@ -16,7 +16,8 @@ import (
 type WorldZoneLayerAddAction struct {
 	ZoneID     sim.StateID
 	Capacity   int32
-	RegenEvery uint64
+	RegenEvery uint64 // in ticks of the zone
+	TickMs     uint32 // how long a tick of the zone is, in milliseconds; the zonelayer ticks so too
 }
 
 // decodeWorldZoneLayerAddAction reads what Encode wrote.
@@ -25,6 +26,7 @@ func decodeWorldZoneLayerAddAction(
 ) (WorldZoneLayerAddAction, error) {
 	a := WorldZoneLayerAddAction{
 		ZoneID: r.Uint[sim.StateID](), Capacity: r.Int[int32](), RegenEvery: r.Uvarint(),
+		TickMs: uint32(r.Uvarint()),
 	}
 	return a, r.Err()
 }
@@ -46,12 +48,14 @@ func (a WorldZoneLayerAddAction) Apply(
 ) {
 	start := []sim.Action[*zonelayerstate.State]{
 		ZoneLayerAnnounceToZoneAction{Capacity: a.Capacity},
+		ZoneLayerPopulateAction{},
 	}
 	if a.RegenEvery > 0 {
 		start = append(start, ZoneLayerCharacterRegenAction{Every: a.RegenEvery})
 	}
 	r.RequestCreateEngine(
-		[]byte{worldstate.TagZoneLayer}, zonelayerstate.NewState(a.ZoneID, c.Self), start...,
+		[]byte{worldstate.TagZoneLayer},
+		zonelayerstate.NewState(a.ZoneID, c.Self).WithTickMs(a.TickMs), start...,
 	)
 }
 
@@ -60,4 +64,5 @@ func (a WorldZoneLayerAddAction) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(a.ZoneID))
 	w.Varint(int64(a.Capacity))
 	w.Uvarint(a.RegenEvery)
+	w.Uvarint(uint64(a.TickMs))
 }

@@ -20,7 +20,7 @@ func ScenarioConfigDocument(kept map[string]string) map[string]string {
 	if document == nil {
 		document = map[string]string{}
 	}
-	document["zonelayer.normal_attack.cooldown_ticks"] = "5"
+	document["zonelayer.normal_attack.cooldown_ms"] = "5000"
 	return document
 }
 

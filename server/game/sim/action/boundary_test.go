@@ -27,7 +27,7 @@ var allActions = []any{
 	action.ZoneLayerCharacterItemPickupAction{},
 	action.ZoneLayerItemEntityAddAction{}, action.ZoneLayerItemEntityRemoveAction{},
 	action.WorldZoneAddAction{}, action.WorldZoneLayerAddAction{},
-	action.ZoneLayerAnnounceToZoneAction{},
+	action.ZoneLayerAnnounceToZoneAction{}, action.ZoneLayerPopulateAction{},
 	action.ZoneZoneLayerAddAction{}, action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 	action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
 	action.WorldPlayerJoinAction{},

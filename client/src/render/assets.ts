@@ -2,7 +2,7 @@ import { Assets, Rectangle, Texture } from 'pixi.js';
 import { BODY_CELL, BODY_COLUMNS } from './bodyLayout.js';
 import type { View } from './directions.js';
 
-// The art that the demo draws, from public/assets (copied from the draft that the owner made).
+// The art that the demo draws, from public/assets.
 //
 // A body atlas is a sheet of 5 columns by 4 rows of cells of 96 by 96 pixels: a cell is a body, the
 // number of the row is its style and the column its base. There is one sheet for each of the nine

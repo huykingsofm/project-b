@@ -13,12 +13,14 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/logging"
 	"github.com/huykingsofm/project-b/shared/ring"
 	"github.com/huykingsofm/project-b/shared/stablebimap"
 	"github.com/huykingsofm/project-b/shared/stablemap"
 	"github.com/huykingsofm/project-b/shared/table"
+	"time"
 )
 
 // entityViewFillerByKind says, for each kind of entity, what a view holds of it beyond what every
@@ -26,17 +28,23 @@ import (
 var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, view *EntityView){
 	state.CharacterKindID: func(s *State, e state.Entity, view *EntityView) {
 		body := e.(entity.CharacterEntity)
+		view.Radius = body.Radius()
 		view.Health, view.MaxHealth = body.Health(), body.MaxHealth()
 		if characterID, ok := s.bodies.GetByV2(body.ID()); ok {
 			view.CharacterID = characterID
 			if c, found := s.characters.Get(characterID); found {
 				view.Name = c.name
-				view.Speed = c.speed
+				view.Speed = s.SpeedPerTick(c)
 			}
 		}
 	},
+	state.StaticKindID: func(_ *State, e state.Entity, view *EntityView) {
+		static := e.(entity.StaticEntity)
+		view.Static = static.Spec()
+	},
 	state.ItemKindID: func(_ *State, e state.Entity, view *EntityView) {
 		item := e.(entity.ItemEntity)
+		view.Radius = item.Radius()
 		view.ItemID, view.Count = item.ItemID(), item.Count()
 	},
 }
@@ -47,6 +55,7 @@ type State struct {
 	zoneID     sim.StateID
 	worldID    sim.StateID
 	tick       uint64
+	tickMs     uint32 // how long a tick of the engine is, in milliseconds (0: not told)
 	entities   table.Table[state.EntityID, state.Entity]
 	characters stablemap.Map[state.CharacterID, Character]
 	chat       ring.Ring[ChatMessage]
@@ -56,6 +65,11 @@ type State struct {
 	// lastEntityID is the number that the last entity of the zonelayer was given, counted up from
 	// 1: it is never given again.
 	lastEntityID uint64
+
+	// occupied counts, for each cell of the map, the static entities that block it: the cells that
+	// a body cannot enter besides the walls. It is made from the entities and kept with them, so
+	// it is not written: Decode makes it again. cols and rows are the size of the map in cells.
+	occupancy *tilemap.Occupancy
 
 	// Events: not data, never cloned.
 	events sim.Events[sim.Event]
@@ -75,6 +89,17 @@ func NewState(zoneID, worldID sim.StateID) *State {
 	return s
 }
 
+// SpeedPerTick is how far the character moves in a tick of this zonelayer, in units: the speed
+// that it has in a second, over the ticks in a second. The world file is refused when the speed of
+// a character does not come to whole units in the tick of a zone, so there is nothing left over.
+func (s *State) SpeedPerTick(c Character) int32 {
+	return int32(int64(c.speed) * state.LengthMs(s.tickMs) / 1000)
+}
+
+// TickLengthMs is how many milliseconds a tick of the zonelayer is, for what is told in time to be
+// worked out in ticks: a zonelayer that was given no tick counts it as a second.
+func (s *State) TickLengthMs() int64 { return state.LengthMs(s.tickMs) }
+
 // AdvanceTick takes the state to the next tick.
 func (s *State) AdvanceTick() { s.tick++ }
 
@@ -83,6 +108,19 @@ func (s *State) Type() sim.StateType { return state.ZoneLayerType }
 
 // Tick is the tick that the state is at.
 func (s *State) Tick() uint64 { return s.tick }
+
+// TickPeriod is how long a tick of the engine of this state is, or 0 when the state was given none
+// and its engine ticks at the period of the cluster.
+func (s *State) TickPeriod() time.Duration { return state.PeriodOf(s.tickMs) }
+
+// TickMs is the length of a tick in milliseconds: 0 when the state was given none.
+func (s *State) TickMs() uint32 { return s.tickMs }
+
+// WithTickMs gives the state the length of a tick of its engine, in milliseconds, and returns it.
+func (s *State) WithTickMs(ms uint32) *State {
+	s.tickMs = ms
+	return s
+}
 
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
 // engine publishes for the other engines to read.
@@ -172,7 +210,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
-			Facing: e.Facing(), Speed: c.speed,
+			Facing: e.Facing(), Speed: s.SpeedPerTick(c),
 		},
 	)
 	return e.ID()
@@ -237,7 +275,7 @@ func (s *State) MoveEntityAlong(
 	s.entities.Set(entityID, moved)
 	s.events.Add(event.EntityMoved{
 		EntityID: entityID, From: from, Path: state.Path(path).Clone(),
-		Radius: e.Radius(), Facing: facing,
+		Radius: state.ReachOf(e), Facing: facing,
 	})
 	return true
 }
@@ -308,13 +346,13 @@ func (s *State) DamageEntity(entityID state.EntityID, amount int32) bool {
 			Change:   after.Health() - d.Health(),
 			Health:   after.Health(),
 			At:       e.Position(),
-			Radius:   e.Radius(),
+			Radius:   state.ReachOf(e),
 		},
 	)
 	if after.Health() > 0 {
 		return false
 	}
-	s.events.Add(event.EntityDied{EntityID: entityID, At: e.Position(), Radius: e.Radius()})
+	s.events.Add(event.EntityDied{EntityID: entityID, At: e.Position(), Radius: state.ReachOf(e)})
 	return true
 }
 
@@ -337,7 +375,7 @@ func (s *State) HealAllEntities(amount int32) {
 				Change:   after.Health() - d.Health(),
 				Health:   after.Health(),
 				At:       e.Position(),
-				Radius:   e.Radius(),
+				Radius:   state.ReachOf(e),
 			},
 		)
 	}
@@ -367,7 +405,7 @@ func (s *State) View(tags state.Tags) ZoneLayerView {
 	}
 	for _, e := range s.entities.All() {
 		entityView := EntityView{
-			ID: e.ID(), Kind: e.KindID(), Pos: e.Position(), Radius: e.Radius(),
+			ID: e.ID(), Kind: e.KindID(), Pos: e.Position(),
 		}
 		if fillView, ok := entityViewFillerByKind[e.KindID()]; ok {
 			fillView(s, e, &entityView)
@@ -422,6 +460,7 @@ func (s *State) Encode(w *binary.Writer) error {
 	w.Uvarint(uint64(s.zoneID))
 	w.Uvarint(uint64(s.worldID))
 	w.Uvarint(s.tick)
+	w.Uvarint(uint64(s.tickMs))
 	w.Uvarint(uint64(s.entities.Len()))
 	for _, e := range s.entities.All() {
 		if err := entity.Encode(w, e); err != nil {
@@ -446,6 +485,12 @@ func (s *State) Encode(w *binary.Writer) error {
 		w.Uvarint(uint64(entityID))
 	}
 	w.Uvarint(s.lastEntityID)
+	var cellCols, cellRows int32
+	if s.occupancy != nil {
+		cellCols, cellRows = s.occupancy.Size()
+	}
+	w.Varint(int64(cellCols))
+	w.Varint(int64(cellRows))
 	return nil
 }
 
@@ -457,6 +502,7 @@ func (s *State) Hash() uint64 {
 	h.U64(uint64(s.zoneID))
 	h.U64(uint64(s.worldID))
 	h.U64(s.tick)
+	h.U64(uint64(s.tickMs))
 	h.U64(s.lastEntityID)
 	for _, e := range s.entities.All() {
 		e.Hash(&h)
@@ -482,12 +528,13 @@ func (s *State) Hash() uint64 {
 // clone returns a copy of the data, with an empty event. The copy shares nothing with the state.
 func (s *State) clone() *State {
 	return &State{
-		zoneID: s.zoneID, worldID: s.worldID, tick: s.tick,
+		zoneID: s.zoneID, worldID: s.worldID, tick: s.tick, tickMs: s.tickMs,
 		entities:     s.entities.Clone(),
 		characters:   s.characters.Clone(),
 		chat:         s.chat.Clone(),
 		bodies:       s.bodies.Clone(),
 		lastEntityID: s.lastEntityID,
+		occupancy:    s.occupancy.Clone(),
 	}
 }
 
@@ -506,10 +553,109 @@ func (s *State) removeCharacterEntity(
 	s.events.Add(
 		event.CharacterLeft{
 			EntityID: entityID, CharacterID: characterID,
-			At: body.Position(), Radius: body.Radius(), LeftTheWorld: leftTheWorld,
+			At: body.Position(), Radius: state.ReachOf(body), LeftTheWorld: leftTheWorld,
 		},
 	)
 	return c, true
+}
+
+// PrepareOccupancy tells the zonelayer how big the map is, in cells, so that it can keep which
+// cells the static entities block. It is done once, before the first static entity is added.
+func (s *State) PrepareOccupancy(cols, rows int32) {
+	s.occupancy = tilemap.NewOccupancy(cols, rows)
+	for _, e := range s.entities.All() {
+		if static, ok := e.(entity.StaticEntity); ok {
+			s.occupy(static, 1)
+		}
+	}
+}
+
+// OccupancyReady reports whether the zonelayer knows the size of its map, which is when it has
+// been populated.
+func (s *State) OccupancyReady() bool { return s.occupancy != nil }
+
+// Occupancy is the cells that the static entities block, for a body that walks on the map with
+// them (tilemap.TileMap.WithOccupancy). It is nil until the zonelayer is populated, and it is not
+// to be changed.
+func (s *State) Occupancy() *tilemap.Occupancy { return s.occupancy }
+
+// CellBlocked reports whether a static entity blocks the cell.
+func (s *State) CellBlocked(c tilemap.Cell) bool { return s.occupancy.Blocked(c) }
+
+// occupy adds one (or takes one away, with -1) to the count of every cell the entity blocks that
+// is on the map.
+func (s *State) occupy(e entity.StaticEntity, by int) {
+	if s.occupancy != nil {
+		s.occupancy.Add(e.Cells(), by)
+	}
+}
+
+// AddStaticEntity puts a static entity of a type on the map, with its origin, its size in cells and
+// the cells that it blocks, and tells the clients. The collision is kept as it is given and must
+// not be changed afterwards. It returns the ID of the entity.
+func (s *State) AddStaticEntity(spec state.StaticSpec) state.EntityID {
+	s.lastEntityID++
+	e := entity.NewStaticEntity(state.EntityID(s.lastEntityID), spec)
+	s.entities.Set(e.ID(), e)
+	s.occupy(e, 1)
+	s.events.Add(event.StaticEntityAppeared{EntityID: e.ID(), Spec: spec})
+	return e.ID()
+}
+
+// StaticEntityByID returns the entity with the ID when it is a static entity.
+func (s *State) StaticEntityByID(entityID state.EntityID) (entity.StaticEntity, bool) {
+	e, ok := s.entities.Get(entityID)
+	if !ok {
+		return entity.StaticEntity{}, false
+	}
+	static, ok := e.(entity.StaticEntity)
+	return static, ok
+}
+
+// MoveStaticEntity puts a static entity with its origin at another position: the cells that it
+// blocks follow it. It reports whether the entity is there and moved.
+func (s *State) MoveStaticEntity(entityID state.EntityID, origin state.Vec) bool {
+	e, ok := s.StaticEntityByID(entityID)
+	if !ok || e.Position() == origin {
+		return false
+	}
+	s.occupy(e, -1)
+	moved := e.MovedTo(origin).(entity.StaticEntity)
+	s.entities.Set(entityID, moved)
+	s.occupy(moved, 1)
+	s.events.Add(event.EntityMoved{
+		EntityID: entityID, From: e.Position(), Path: state.Path{origin},
+		Radius: state.ReachOf(moved),
+	})
+	return true
+}
+
+// ChangeStaticCollision gives a static entity another collision, and tells the clients: a gate
+// that opens or a tree that is cut. It reports whether the entity is there.
+func (s *State) ChangeStaticCollision(entityID state.EntityID, collision []state.CellOffset) bool {
+	e, ok := s.StaticEntityByID(entityID)
+	if !ok {
+		return false
+	}
+	s.occupy(e, -1)
+	changed := e.WithCollision(collision)
+	s.entities.Set(entityID, changed)
+	s.occupy(changed, 1)
+	s.events.Add(event.StaticEntityChanged{EntityID: entityID, Spec: changed.Spec()})
+	return true
+}
+
+// RemoveStaticEntity takes a static entity off the map and tells the clients. It reports whether
+// the entity was there.
+func (s *State) RemoveStaticEntity(entityID state.EntityID) bool {
+	e, ok := s.StaticEntityByID(entityID)
+	if !ok {
+		return false
+	}
+	s.occupy(e, -1)
+	s.entities.Delete(entityID)
+	s.events.Add(event.StaticEntityRemoved{EntityID: entityID, Box: e.BoundingBox()})
+	return true
 }
 
 var _ ReadOnlyZoneLayerState = (*State)(nil)
@@ -518,4 +664,6 @@ var _ ReadOnlyZoneLayerState = (*State)(nil)
 // a copy that another engine published, which it must never change (R5, R12).
 type ReadOnlyZoneLayerState interface {
 	CharacterCount() int
+	// CellBlocked reports whether a static entity blocks the cell.
+	CellBlocked(c tilemap.Cell) bool
 }
