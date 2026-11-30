@@ -6,7 +6,7 @@ import type { Rule } from '../src/predict/rule.js';
 import { StandRule } from '../src/predict/standRule.js';
 import { WorldModel, ZoneLayerModel } from '../src/world/model.js';
 import { smoothingFor } from '../src/predict/smoother.js';
-import { BLOCK, villageZone } from '../test/helpers.js';
+import { CELL, villageZone } from '../test/helpers.js';
 
 // How long the client takes to make the character that is drawn, in each frame: with nothing
 // predicted, and with a move of 5,000 units on its way that was sent a moment ago. The move is the

@@ -21,7 +21,7 @@ import (
 )
 
 // theFile is the small world file of the repository, with two zones; theVillage is the world of
-// the map of Thanh Khe, 400 by 400 cells.
+// the village of Ben Lieu, a map of 400 by 400 cells with 230 static entities.
 const (
 	theFile    = "../../../test/world-test-small.json"
 	theVillage = "../../../test/world-test-big.json"
@@ -219,8 +219,28 @@ func TestAConfigThatLeavesAVariableOutOrNamesOneThatIsNoneIsRefused(t *testing.T
 	}
 }
 
-// villageMap is the map of the village, as the server makes it from the world file.
+// villageMap is the map of the village, as the server makes it from the world files: the walls
+// alone, what the entities that stand on it block aside.
 func villageMap(t *testing.T) tilemap.ReadOnlyTileMap {
+	t.Helper()
+	zone, _ := villageCluster(t).FindOfType[*zonestate.State](worldfile.ZoneID(0))
+	return zone.State().TileMap()
+}
+
+// villageOnFoot is the map of the village as a body walks on it: the walls and the cells that the
+// static entities of the first zonelayer block.
+func villageOnFoot(t *testing.T) tilemap.ReadOnlyTileMap {
+	t.Helper()
+	c := villageCluster(t)
+	zone, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(0))
+	layer := c.AllOfType[*zonelayerstate.State]()[0].State()
+	if !layer.OccupancyReady() {
+		t.Fatal("the zonelayer has not put its static entities on the map")
+	}
+	return zone.State().TileMap().WithOccupancy(layer.Occupancy())
+}
+
+func villageCluster(t *testing.T) *cluster.Cluster {
 	t.Helper()
 	file, err := worldfile.Load(theVillage)
 	if err != nil {
@@ -252,12 +272,11 @@ func villageMap(t *testing.T) tilemap.ReadOnlyTileMap {
 	if err := file.Make(c); err != nil {
 		t.Fatal(err)
 	}
-	zone, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(0))
-	return zone.State().TileMap()
+	return c
 }
 
-func TestTheVillageIs400By400CellsWhereEveryPlaceOfTheMapCanBeReachedFromTheSpawn(t *testing.T) {
-	tiles := villageMap(t)
+func TestEveryPlaceThatPlayersGoToInTheVillageCanBeReachedFromTheSpawn(t *testing.T) {
+	tiles := villageOnFoot(t)
 	if tiles.WidthCells() != 400 || tiles.HeightCells() != 400 {
 		t.Fatalf(
 			"the map is %d by %d cells, want 400 by 400", tiles.WidthCells(), tiles.HeightCells(),
@@ -284,14 +303,15 @@ func TestTheVillageIs400By400CellsWhereEveryPlaceOfTheMapCanBeReachedFromTheSpaw
 		}
 	}
 
-	// the points of interest and the roads out of the map, in units
+	// the places that the players go to and the arrivals of the roads out of the map, in units
 	for name, place := range map[string]state.Vec{
-		"quest-board": {X: 3244, Y: 3347}, "village-well": {X: 3078, Y: 3072},
-		"market": {X: 3456, Y: 3008}, "village-hall": {X: 3136, Y: 2195},
-		"training": {X: 2278, Y: 2272}, "orchard": {X: 2188, Y: 4979},
-		"main-bridge": {X: 4473, Y: 3116}, "north-bridge": {X: 4480, Y: 1260},
-		"rice-fields": {X: 5625, Y: 5100}, "road-north": {X: 3456, Y: 182},
-		"road-east": {X: 6224, Y: 2777}, "road-west": {X: 169, Y: 3200},
+		"square": {X: 3225, Y: 3142}, "market": {X: 3027, Y: 2777},
+		"homes-west": {X: 2304, Y: 2752},
+		"homes-east": {X: 3840, Y: 3603}, "boar-woods": {X: 1536, Y: 1216},
+		"hedgehog-meadow": {X: 4864, Y: 1024}, "deer-woods": {X: 5376, Y: 3712},
+		"farms": {X: 1600, Y: 3840}, "bandits": {X: 3584, Y: 5760},
+		"road-north": {X: 3456, Y: 344}, "road-east": {X: 6056, Y: 3136},
+		"road-west": {X: 344, Y: 3136},
 	} {
 		middle := state.Vec{X: place.X/cell*cell + cell/2, Y: place.Y/cell*cell + cell/2}
 		if !reached[middle] {

@@ -33,8 +33,9 @@ type StaticType struct {
 }
 
 // Collision is what a type blocks, in one of two ways. A shape, a rectangle or an ellipse of Width
-// by Depth units at the size of its picture, is worked out into the cells that it touches for each
-// place it is put at, whatever its scale. Cells are the cells of a rectangle of WidthCells by
+// by Depth units at the size of its picture (or "none": a rectangle of that size that blocks
+// nothing), is worked out into the cells that it touches for each place it is put at, whatever its
+// scale. Cells are the cells of a rectangle of WidthCells by
 // HeightCells cells that are blocked, counted from the top left one: any shape, and the same
 // wherever it is put.
 type Collision struct {
@@ -53,8 +54,11 @@ func (c Collision) isShape() bool { return c.Shape != "" }
 // check says what is wrong with the collision of the type, or nothing.
 func (c Collision) check() error {
 	if c.isShape() {
-		if c.Shape != shapeRect && c.Shape != shapeEllipse {
-			return fmt.Errorf("the shape %q is none of %s and %s", c.Shape, shapeRect, shapeEllipse)
+		if c.Shape != shapeRect && c.Shape != shapeEllipse && c.Shape != shapeNone {
+			return fmt.Errorf(
+				"the shape %q is none of %s, %s and %s",
+				c.Shape, shapeRect, shapeEllipse, shapeNone,
+			)
 		}
 		if c.Width < 1 || c.Depth < 1 {
 			return fmt.Errorf("a shape of %d by %d units", c.Width, c.Depth)

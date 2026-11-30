@@ -11,6 +11,8 @@ import (
 const (
 	shapeRect    = "rect"
 	shapeEllipse = "ellipse"
+	// shapeNone is a rectangle that blocks nothing: a thing that is walked through, or over
+	shapeNone = "none"
 )
 
 // footprintCells works out the cells that a shape of width by depth units, at the scale (in
@@ -34,6 +36,9 @@ func footprintCells(
 	}
 	for cy := first.Y; cy <= last.Y; cy++ {
 		for cx := first.X; cx <= last.X; cx++ {
+			if shape == shapeNone {
+				continue
+			}
 			if shape == shapeEllipse && !ellipseTouches(ox, oy, w, d, int64(cx), int64(cy), cell) {
 				continue
 			}
