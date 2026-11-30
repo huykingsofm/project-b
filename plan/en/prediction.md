@@ -53,7 +53,8 @@ input ─► command (seq) ─► send ─────────────�
 | Rules | client `game/` and server, one table by kind | `apply(view, command, tick)`: what the command does to the view; the same function as the server's | the network |
 | View | client, `predict/` | the model with the log played over it; gives an entity at a time (for the screen) and the state at a tick (for the planner) | how the log was made |
 | Reconcile | client, `predict/` | on a frame and an ack: drops what the server has said, plays the rest again, and says how far the view moved | the screen |
-| Easing | client, `render/` | takes a jump of the view and spreads it over some ticks | what caused it |
+| Smoother | client, `predict/` | makes the drawn character follow the place the prediction says, taking the difference away by walking at a share of its speed, never going back, and never into a wall | what caused the difference |
+| Arrival bias | client, `predict/` | the average of how many ticks later the server took each of the last k commands than worked out, added to the next | the kind of command |
 | Ack | server, adapter of the game | a private event for the player for each command that carries a number: seq and the entities it made; the tick is the one of its frame | the client |
 
 A layer uses the one below through an interface that the caller defines ([R1](../rule/r01-layer-dependency.md)): `predict` defines what it needs of a rule, and `game` fills the table.
@@ -114,7 +115,7 @@ Steps 1 to 3 are the structure and the move. Steps 4 to 6 wait until the blow, t
 |---|---|---|---|
 | 1 | The ack and the clock: `CommandResolved`, the round trip from `Pong`, the `Clock` of the client (built) | the numbers that every kind needs | nothing |
 | 2 | The view and the log, with the move as the first kind (built: `Predictor`, `MoveRule`, `StandRule`, the scene and `Intent` use it) | the character starts at once; the way is planned from the tick of arrival; `Walking` stays as the net | 1 |
-| 3 | The easing of the view (built, in `Predictor`) | no snap for a small correction | 2 |
+| 3 | The smoothing of the view and the arrival bias (built: `Smoother`, `ArrivalBias`) | no snap and no step back for a difference of less than two tiles; a clock that is always off is put right | 2 |
 | 4 | The swing and the cooldown of the attack as a kind | the first thing that is not a move, with its test | 2 |
 | 5 | The projectile as a kind (a rule-driven entity, the takeover) | the case that needs the ID and the rule | 1, 2, and a projectile on the server |
 | 6 | Hits under lag | what the server does with a hit that was seen late | phase 4 |
@@ -126,7 +127,7 @@ Steps 1 to 3 are the structure and the move. Steps 4 to 6 wait until the blow, t
 | Where a rule has its source | a function in Go and one in TypeScript with vectors; or the Go code compiled to WebAssembly for the client | vectors now (decided for the walk), the WebAssembly if the rules grow so much that two copies cost more than the build |
 | Whether the server rewinds | none: it starts a command from the true state; or it keeps a few ticks of the state and starts from the tick the client planned at | none for the move (the client is ahead by the one-way delay instead); open for a hit, with phase 4 |
 | What a command says of its plan | nothing; or the tick it was planned at | the tick, for the ack and the metrics; the server never trusts a position |
-| How a mistake is mended | snap; or ease over some ticks; or roll back and play again with no easing | ease over 2 to 4 ticks when the error is under a limit (a few steps), snap beyond it; the limit is a variable the server tells |
+| How a mistake is mended | snap; or ease over some ticks; or roll back and play again with no easing | walk it away at a share of the speed of the character (built: `Smoother`, tau 3 ticks, floor 0.5, extra 0.5, snap beyond 2 tiles): the numbers are shares, ticks and tiles, so a speed or a radius that changes needs no change; the settings may later be variables that the server tells |
 | How far ahead the client runs | exactly the one-way delay; or more, to hide jitter | the one-way delay and a margin of one tick, kept by the clock |
 | How many things are predicted | only the player's own character and what it made; or everything near | only what the player did; others are interpolated, never guessed |
 | Whether an ack is for every command | every one; or only the ones that can differ from the prediction | every one: it is the way a prediction is ever dropped |

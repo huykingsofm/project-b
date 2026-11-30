@@ -1,12 +1,12 @@
 import { Collision } from '../world/collision.js';
 import type { WorldModel, ZoneLayerModel } from '../world/model.js';
 import type { Clock } from './clock.js';
+import { ArrivalBias } from './arrivalBias.js';
 import type { Prediction, Rule, Rules, RuleWorld, SelfState } from './rule.js';
+import { DEFAULT_SMOOTHING, Smoother, type SmootherSettings } from './smoother.js';
 
-// How far, in units, a prediction may turn out to be off and be put right by easing the view back
-// over EASE_TICKS ticks; farther than this the view snaps to the new place.
-const SNAP_UNITS = 64;
-const EASE_TICKS = 3;
+// How many of the last commands the bias of the arrival tick is the average of.
+const BIAS_KEPT = 8;
 
 // How long a command may wait for the server to say that it took effect, as a number of round
 // trips, a number of ticks and a number of milliseconds on top: past this it is taken for lost.
@@ -19,11 +19,21 @@ const ACK_MS = 200;
 interface Pending {
   seq: number;
   kind: string;
+  // estimated is the tick the command was worked out to arrive in, before the bias that is added to
+  // it, and what the bias learns from
+  estimated: number;
   command: unknown;
   sentAt: number;
   // acked says that the server told the tick the command took effect in, which is then the start
   acked: boolean;
   prediction: Prediction;
+}
+
+// Options are what a Predictor may be told besides what it needs.
+export interface PredictorOptions {
+  smoothing?: SmootherSettings;
+  // biasKept is how many of the last commands the bias of the arrival tick is the average of
+  biasKept?: number;
 }
 
 // Presented is where the player's character is drawn, and whether it is moving.
@@ -41,20 +51,36 @@ export interface Presented {
 // where the last command that is in effect puts it. A command begins in the tick that it is
 // predicted to reach the server in, and when the server says in which tick it took effect, the
 // command is worked out again from the truth before that tick. The difference that this makes to
-// where the character is drawn is eased out over a few ticks, or it snaps when it is large.
+// where the character is drawn is taken away by walking (the Smoother), at a share of the speed of the
+// character, and only a very large difference snaps it. The tick that the server says a command took
+// effect in is also compared with the one that was worked out, and the average of the last few
+// differences is added to the next, so that a clock that is always off is put right.
 export class Predictor {
   private pending: Pending[] = [];
   private resolvedSeen = 0;
-  private ease: { dx: number; dy: number; at: number } | undefined;
+  private readonly bias: ArrivalBias;
+  private readonly smoother: Smoother;
+  private shown: Presented | undefined;
 
   constructor(
     private readonly world: WorldModel,
     private readonly clock: Clock,
     private readonly rules: Rules,
-    // speed is the units a character goes in a tick, as the server tells it
-    private readonly speed: number,
+    // speedOf is the units a character goes in a tick now, which is read again each time it is
+    // needed, since it may change
+    private readonly speedOf: () => number,
     private readonly tickMs: number,
-  ) {}
+    options: PredictorOptions = {},
+  ) {
+    this.bias = new ArrivalBias(options.biasKept ?? BIAS_KEPT);
+    this.smoother = new Smoother(tickMs, options.smoothing ?? DEFAULT_SMOOTHING);
+  }
+
+  // arrivalBiasTicks is how many ticks later than worked out the server took the last commands, on
+  // the average.
+  get arrivalBiasTicks(): number {
+    return this.bias.ticks;
+  }
 
   // sent records a command of a kind that the client sent with the number seq, and predicts it. It
   // says whether it did: a kind with no rule, or a world not known yet, is not predicted.
@@ -62,11 +88,12 @@ export class Predictor {
     const rule = this.rules.get(kind) as Rule<unknown> | undefined;
     const ruleWorld = this.ruleWorld();
     if (rule === undefined || ruleWorld === undefined || !this.clock.known) return false;
-    const startTick = this.clock.arrivalTick(now);
+    const estimated = this.clock.arrivalTick(now);
+    const startTick = estimated + Math.round(this.bias.ticks);
     const before = this.stateBefore(this.pending.length, startTick - 1);
     if (before === undefined) return false;
     this.pending.push({
-      seq, kind, command, sentAt: now, acked: false,
+      seq, kind, command, sentAt: now, acked: false, estimated,
       prediction: rule.predict(command, startTick, before, ruleWorld),
     });
     return true;
@@ -78,20 +105,16 @@ export class Predictor {
     const layer = this.world.zoneLayerOfSelf();
     if (layer === undefined) return;
     if (layer.tick > 0) this.clock.note(layer.tick, layer.tickAt);
-    const before = this.raw(now);
-    let changed = this.takeResolved(layer);
-    changed = this.drop(layer, now) || changed;
-    if (changed) this.correct(before, this.raw(now), now);
+    this.takeResolved(layer);
+    this.drop(layer, now);
+    this.show(now);
   }
 
-  // presented is where the character is drawn at the time, or nothing when the client knows too
-  // little to say: it is the character a tick ahead of what the server told, as the server will
-  // have it when what the player did arrives.
-  presented(now: number): Presented | undefined {
-    const place = this.raw(now);
-    if (place === undefined) return undefined;
-    const offset = this.easeAt(now);
-    return { x: place.x + offset.dx, y: place.y + offset.dy, moving: place.moving };
+  // presented is where the character is drawn as of the last update, or nothing when the client
+  // knows too little to say: it is the character a tick ahead of what the server told, as the server
+  // will have it when what the player did arrives.
+  presented(): Presented | undefined {
+    return this.shown;
   }
 
   // startOfNext is where the character will be when a command that is sent now reaches the server:
@@ -106,18 +129,33 @@ export class Predictor {
     return this.stateBefore(this.pending.length, tick);
   }
 
-  private raw(now: number): (SelfState & { moving: boolean }) | undefined {
-    if (!this.clock.known) return undefined;
+  // show makes the character that is drawn: the Smoother follows the place that the prediction says
+  // at the time, at the speed of the character now, and never draws the body in a wall.
+  private show(now: number): void {
+    if (!this.clock.known) return;
     const at = this.clock.tickAt(now);
     const tick = Math.floor(at);
     const a = this.stateAt(tick);
     const b = this.stateAt(tick + 1);
-    if (a === undefined || b === undefined) return undefined;
+    const ruleWorld = this.ruleWorld();
+    if (a === undefined || b === undefined || ruleWorld === undefined) return;
     const share = at - tick;
-    return {
-      x: a.x + (b.x - a.x) * share,
-      y: a.y + (b.y - a.y) * share,
-      moving: a.x !== b.x || a.y !== b.y,
+    const target = { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
+    const velocity = { x: (b.x - a.x) / this.tickMs, y: (b.y - a.y) / this.tickMs };
+    const { collision, radius } = ruleWorld;
+    const drawn = this.smoother.step(
+      now,
+      { target, velocity, speed: this.speedOf() / this.tickMs },
+      (from, to) => {
+        if (collision.freeForBody(to, radius)) return to;
+        const went = collision.go(from, to, radius);
+        return went.moved ? went.at : from;
+      },
+    );
+    this.shown = {
+      x: drawn.x,
+      y: drawn.y,
+      moving: velocity.x !== 0 || velocity.y !== 0 || Math.hypot(target.x - drawn.x, target.y - drawn.y) > 0.5,
     };
   }
 
@@ -139,8 +177,7 @@ export class Predictor {
 
   // takeResolved works again the commands that the server said took effect: from the tick it said,
   // and from the truth before it.
-  private takeResolved(layer: ZoneLayerModel): boolean {
-    let changed = false;
+  private takeResolved(layer: ZoneLayerModel): void {
     const news = layer.resolvedCount - this.resolvedSeen;
     this.resolvedSeen = layer.resolvedCount;
     for (const resolved of layer.resolved.slice(Math.max(0, layer.resolved.length - news))) {
@@ -148,10 +185,15 @@ export class Predictor {
       const pending = this.pending[index];
       if (pending === undefined) continue;
       pending.acked = true;
+      this.bias.note(resolved.tick - pending.estimated, this.biasLimit());
       this.again(index, resolved.tick);
-      changed = true;
     }
-    return changed;
+  }
+
+  // biasLimit is how many ticks a command may be off for the bias to take it for: a round trip, and
+  // a couple of ticks
+  private biasLimit(): number {
+    return Math.max(2, Math.ceil(this.clock.roundTrip() / this.tickMs) + 2);
   }
 
   // again makes the prediction of a command anew, from a tick, and those after it from where they
@@ -171,9 +213,8 @@ export class Predictor {
 
   // drop forgets the predictions that are of no use: a command that the server never said took
   // effect, one that the truth contradicts, one that a later command or the truth has gone past.
-  private drop(layer: ZoneLayerModel, now: number): boolean {
+  private drop(layer: ZoneLayerModel, now: number): void {
     const told = layer.trail.length === 0 ? -Infinity : (layer.trail[layer.trail.length - 1] as { tick: number }).tick;
-    let changed = false;
     for (let i = this.pending.length - 1; i >= 0; i--) {
       const pending = this.pending[i] as Pending;
       const prediction = pending.prediction;
@@ -189,32 +230,8 @@ export class Predictor {
       }
       if (!drop && next !== undefined && next.prediction.startTick <= told) drop = true;
       if (!drop && next === undefined && pending.acked && prediction.endTick <= told) drop = true;
-      if (drop) {
-        this.pending.splice(i, 1);
-        changed = true;
-      }
+      if (drop) this.pending.splice(i, 1);
     }
-    return changed;
-  }
-
-  // correct eases out the jump that a change made to where the character is drawn.
-  private correct(
-    before: (SelfState & { moving: boolean }) | undefined,
-    after: (SelfState & { moving: boolean }) | undefined,
-    now: number,
-  ): void {
-    if (before === undefined || after === undefined) return;
-    const left = this.easeAt(now);
-    const dx = before.x - after.x + left.dx;
-    const dy = before.y - after.y + left.dy;
-    this.ease = Math.hypot(dx, dy) > SNAP_UNITS || (dx === 0 && dy === 0) ? undefined : { dx, dy, at: now };
-  }
-
-  private easeAt(now: number): { dx: number; dy: number } {
-    const ease = this.ease;
-    if (ease === undefined) return { dx: 0, dy: 0 };
-    const left = 1 - (now - ease.at) / (EASE_TICKS * this.tickMs);
-    return left <= 0 ? { dx: 0, dy: 0 } : { dx: ease.dx * left, dy: ease.dy * left };
   }
 
   private ackWaitMs(): number {
@@ -225,7 +242,7 @@ export class Predictor {
     const zone = this.world.zoneOfSelf();
     const self = this.world.selfEntity();
     if (zone === undefined || self === undefined) return undefined;
-    return { collision: new Collision(zone), speed: this.speed, radius: self.radius };
+    return { collision: new Collision(zone), speed: this.speedOf(), radius: self.radius };
   }
 }
 

@@ -57,7 +57,9 @@ function predictorOf(player: Player, speed: number): Predictor {
   if (predictor === undefined) {
     const clock = new Clock(player.tickMs, () => player.connection.roundTripMs);
     const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
-    predictor = new Predictor(player.world, clock, rules, speed, player.tickMs);
+    // BIAS=0 leaves out the average of how late the server took the last commands, to compare with
+    const biasKept = process.env.BIAS === '0' ? 0 : undefined;
+    predictor = new Predictor(player.world, clock, rules, () => speed, player.tickMs, biasKept === undefined ? {} : { biasKept });
     predictors.set(player, predictor);
   }
   return predictor;

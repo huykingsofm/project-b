@@ -62,10 +62,10 @@ async function main(): Promise<void> {
     [MoveRule.kind, MoveRule],
     [StandRule.kind, StandRule],
   ]);
-  const predictor = new Predictor(session.world, clock, rules, settings.speed, tickMs);
+  const predictor = new Predictor(session.world, clock, rules, () => settings.speed, tickMs);
   const scene = new Scene(app, art, mapArt, magic, {
     tickMs,
-    presentedSelf: (now) => predictor.presented(now),
+    presentedSelf: () => predictor.presented(),
   });
   const intent = new Intent(
     session.world,

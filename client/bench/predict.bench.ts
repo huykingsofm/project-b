@@ -25,7 +25,7 @@ world.zoneLayers.set(1n, layer);
 const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
 
 function predictor(): Predictor {
-  const p = new Predictor(world, new Clock(TICK, () => 100), rules, 10, TICK);
+  const p = new Predictor(world, new Clock(TICK, () => 100), rules, () => 10, TICK);
   p.update(1000);
   return p;
 }
@@ -38,11 +38,13 @@ describe('the character that is drawn', () => {
   let now = 1100;
 
   bench('with nothing predicted', () => {
-    idle.presented(1100);
+    idle.update(1100);
+    idle.presented();
   });
 
   bench('with a move of 5,000 units on its way', () => {
     now = 1100 + ((now - 1100 + 16) % 4000);
-    walking.presented(now);
+    walking.update(now);
+    walking.presented();
   });
 });
