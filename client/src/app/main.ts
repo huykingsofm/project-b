@@ -12,6 +12,7 @@ import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
+import type { WorldModel } from '../world/model.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
 import { refusalText } from './refusals.js';
@@ -27,6 +28,21 @@ import { ZoneReady } from './zoneReady.js';
 // The composition root: the only place that knows every piece, and gives each what it needs.
 
 const GIVEN_UP = 'The state of the world could not be followed. Reload the page to enter again.';
+
+// ENTER_WAIT_MS is how long the server has to put the character in a zone and tell its map.
+const ENTER_WAIT_MS = 20_000;
+
+// tickOfSelf is how long a tick of the zone of the player's character is, once the server told it,
+// or nothing when it did not within the time.
+async function tickOfSelf(world: WorldModel, waitMs: number): Promise<number | undefined> {
+  const until = performance.now() + waitMs;
+  for (;;) {
+    const tickMs = world.zoneOfSelf()?.tickMs ?? 0;
+    if (tickMs > 0) return tickMs;
+    if (performance.now() > until) return undefined;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
 
 async function main(): Promise<void> {
   const ui = new Ui(document.body);
@@ -57,8 +73,9 @@ async function main(): Promise<void> {
   }
   ui.setStatus('');
 
-  const tickMs = session.world.zoneOfSelf()?.tickMs ?? 0;
-  if (tickMs <= 0) {
+  // the tick is the one of the zone that the character enters, which the server tells with its map
+  const tickMs = await tickOfSelf(session.world, ENTER_WAIT_MS);
+  if (tickMs === undefined) {
     ui.setStatus(GIVEN_UP);
     return;
   }
