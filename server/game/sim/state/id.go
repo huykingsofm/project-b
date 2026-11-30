@@ -6,6 +6,7 @@ package state
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -39,6 +40,12 @@ type (
 // none among those of another state. A command or an action that names an entity of another state
 // holds the ID of that state beside it (0: the state it is run on). 0 is no entity.
 type EntityID uint64
+
+// EntityIDs is a list of entities, which is a value that can be cloned: an event holds one.
+type EntityIDs []EntityID
+
+// Clone returns a list that shares nothing with this one.
+func (ids EntityIDs) Clone() EntityIDs { return slices.Clone(ids) }
 
 // DecodeEntityID reads what Encode wrote.
 func DecodeEntityID(r *binary.Reader) (EntityID, error) {

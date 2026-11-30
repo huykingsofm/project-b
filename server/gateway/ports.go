@@ -25,7 +25,8 @@ type World interface {
 	// ClaimsOf is what a connection of the player holds: the connection takes them when it logs
 	// in.
 	ClaimsOf(player auth.PlayerID) []delivery.ClaimKey
-	// Command gives the game the bytes of a command of a connection that holds the claims, and
-	// returns why it was not taken, or RefusalAccepted. Game codes are from RefusalGameFrom.
-	Command(claims []delivery.ClaimKey, message []byte) RefusalCode
+	// Command gives the game the bytes of a command of a connection that holds the claims, with the
+	// number that the client gave it, and returns why it was not taken, or RefusalAccepted. Game
+	// codes are from RefusalGameFrom.
+	Command(claims []delivery.ClaimKey, seq uint32, message []byte) RefusalCode
 }

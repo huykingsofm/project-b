@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { Intent } from '../src/app/intent.js';
+import { Mover } from '../src/app/mover.js';
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 
 const TICK = 50;
 // what the server tells in Welcome
-const SETTINGS = { attackRange: 64, attackCooldownTicks: 16, speed: 3 };
+const SETTINGS = {
+  attackRange: 64, attackCooldownTicks: 16, cellUnit: 16, tileUnit: 64, maxMovePoints: 512,
+  maxTextBytes: 200 as number | undefined,
+};
 
 function body(id: bigint, name: string, x: number, y: number): Entity {
   return {
     id, x, y, radius: 12, facing: 4, dead: false,
-    character: { id: id + 100n, name, health: 100, maxHealth: 100 },
+    character: { id: id + 100n, name, health: 100, maxHealth: 100, speed: 3 },
   };
 }
 
@@ -28,14 +32,15 @@ function started() {
   layer.entities.set(2n, other);
   world.zoneLayers.set(1n, layer);
   const sent: ClientMessage[] = [];
+  const sender = { send: (message: ClientMessage) => sent.push(message) };
   const intent = new Intent(
     world,
-    { send: (message) => sent.push(message) },
+    sender,
     {
       characterAt: (x) => (x >= 1000 ? other : undefined),
       groundAt: (x, y) => ({ x, y }),
     },
-    { path: (_from, to) => [to] },
+    new Mover(sender, { path: (_from, to) => [to] }, TICK),
     SETTINGS,
     TICK,
   );

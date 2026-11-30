@@ -109,7 +109,9 @@ func (w *World) ClaimsOf(player auth.PlayerID) []delivery.ClaimKey {
 }
 
 // Command keeps the command and the claims that gave it.
-func (w *World) Command(claims []delivery.ClaimKey, message []byte) gateway.RefusalCode {
+func (w *World) Command(
+	claims []delivery.ClaimKey, _ uint32, message []byte,
+) gateway.RefusalCode {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.commands = append(w.commands, slices.Clone(message))

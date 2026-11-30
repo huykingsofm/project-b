@@ -18,11 +18,24 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - A move that is not in the plan of this tick (it waits for its zone) is not found: it ends by its order number.
 - Example: the character walks (order 3) and a `MoveTo` arrives at tick 20. The plan of tick 20 holds the old move, this action and the new move: the old move is cancelled, the new one takes order 4 and takes the one step of the tick. Two `MoveTo` in one tick: the last one steps, the first is cancelled.
 
+### ZoneLayerCharacterCommandResolveAction
+
+- Kind: order
+- Priority: `PriorityOrder` (runs before every intent)
+- Command: made first by a command that carries a number (`Seq`, not 0): today `ZoneLayerCharacterMoveToCommand`; any command that a client predicts adds it the same way
+- Fields: `CharacterID`, `Seq` (the number that the client gave the command)
+- When busy: does nothing; never sets itself again
+- Steps:
+  1. Nothing if the character is not in the zonelayer.
+  2. `ResolveCharacterCommand` with the character and `Seq`: it tells the character, and only it, in this tick.
+- The tick of the frame that holds the event is the tick the command took effect in, which the client uses to work what it predicted again from that tick.
+- Example: a move with `Seq` 7 is taken in tick 20: the character is told `CommandResolved{7}` in the frame of tick 20, and the move steps in the same tick.
+
 ### ZoneLayerCharacterMoveToAction
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points}`, after [`ZoneLayerCharacterMoveToReplaceAction`](#zonelayercharactermovetoreplaceaction)
+- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points, Seq}`, after [`ZoneLayerCharacterCommandResolveAction`](#zonelayercharactercommandresolveaction) (when `Seq` is not 0) and [`ZoneLayerCharacterMoveToReplaceAction`](#zonelayercharactermovetoreplaceaction)
 - Fields: `CharacterID`, `Walk` (a [`tilemap.Walk`](../tilemap.md#walk): the points to go through, the last is where the move ends, and how far the character is along them), `OrderNumber` (0 for the first run)
 - Reads: map, from the published zone; if missing, sets itself for the next tick
 - When busy: a later order (a move or an attack) has a later number, and the run ends at its next tick

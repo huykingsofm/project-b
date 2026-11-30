@@ -18,6 +18,7 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneChatSendAction{}, action.ZoneCharacterEnterAction{},
 		action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
 		action.ZoneLayerCharacterMoveToAction{}, action.ZoneLayerCharacterMoveToReplaceAction{},
+		action.ZoneLayerCharacterCommandResolveAction{},
 		action.ZoneLayerCharacterNormalAttackTriggerAction{},
 		action.ZoneLayerCharacterDamageAction{},
 		action.ZoneLayerCharacterShieldGrantAction{},

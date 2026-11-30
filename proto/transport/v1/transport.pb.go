@@ -665,8 +665,10 @@ type Limits struct {
 	MaxFrameBytes      uint32                 `protobuf:"varint,1,opt,name=max_frame_bytes,json=maxFrameBytes,proto3" json:"max_frame_bytes,omitempty"`
 	MaxCommandsPerTick uint32                 `protobuf:"varint,2,opt,name=max_commands_per_tick,json=maxCommandsPerTick,proto3" json:"max_commands_per_tick,omitempty"`
 	MaxTextBytes       uint32                 `protobuf:"varint,3,opt,name=max_text_bytes,json=maxTextBytes,proto3" json:"max_text_bytes,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// how many points a move may go through at most
+	MaxMovePoints uint32 `protobuf:"varint,4,opt,name=max_move_points,json=maxMovePoints,proto3" json:"max_move_points,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Limits) Reset() {
@@ -716,6 +718,13 @@ func (x *Limits) GetMaxCommandsPerTick() uint32 {
 func (x *Limits) GetMaxTextBytes() uint32 {
 	if x != nil {
 		return x.MaxTextBytes
+	}
+	return 0
+}
+
+func (x *Limits) GetMaxMovePoints() uint32 {
+	if x != nil {
+		return x.MaxMovePoints
 	}
 	return 0
 }
@@ -1351,11 +1360,12 @@ const file_transport_v1_transport_proto_rawDesc = "" +
 	"\x06config\x18\x05 \x03(\v2!.transport.v1.Welcome.ConfigEntryR\x06config\x1a9\n" +
 	"\vConfigEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x89\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb1\x01\n" +
 	"\x06Limits\x12&\n" +
 	"\x0fmax_frame_bytes\x18\x01 \x01(\rR\rmaxFrameBytes\x121\n" +
 	"\x15max_commands_per_tick\x18\x02 \x01(\rR\x12maxCommandsPerTick\x12$\n" +
-	"\x0emax_text_bytes\x18\x03 \x01(\rR\fmaxTextBytes\",\n" +
+	"\x0emax_text_bytes\x18\x03 \x01(\rR\fmaxTextBytes\x12&\n" +
+	"\x0fmax_move_points\x18\x04 \x01(\rR\rmaxMovePoints\",\n" +
 	"\x04Ping\x12$\n" +
 	"\x0eclient_time_ms\x18\x01 \x01(\x04R\fclientTimeMs\"R\n" +
 	"\x04Pong\x12$\n" +

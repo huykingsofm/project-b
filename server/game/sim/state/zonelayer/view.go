@@ -19,6 +19,7 @@ type EntityView struct {
 	Name        string
 	Health      int32
 	MaxHealth   int32
+	Speed       int32 // of the character: how far it goes in a tick, in units
 
 	// of an item on the ground
 	ItemID state.ItemID

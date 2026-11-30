@@ -4,6 +4,7 @@ import { Connection } from '../net/connection.js';
 import type { Transport } from '../net/transport.js';
 import { ChatScope } from '../proto/game/v1/game_pb.js';
 import { Sync, type SyncFailure } from '../sync/engineSync.js';
+import { settingsOf, type Settings } from '../game/settings.js';
 import { WorldModel } from '../world/model.js';
 
 // A Session is a player that is logged in and in the world, with the model of what it is told.
@@ -12,6 +13,8 @@ import { WorldModel } from '../world/model.js';
 export interface Session {
   connection: Connection;
   world: WorldModel;
+  // settings are the numbers that the server told in Welcome
+  settings: Settings;
 }
 
 export interface SessionEvents {
@@ -27,8 +30,17 @@ export async function startSession(
   events: SessionEvents,
 ): Promise<Session> {
   const world = new WorldModel();
-  const decoder = new Decoder(world, now, { failed: (_engine, failure) => events.failed(failure) });
   const connection = await Connection.login(transport, { guest: name });
+  let settings: Settings;
+  try {
+    settings = settingsOf(connection.welcome);
+  } catch (error) {
+    connection.close();
+    throw error;
+  }
+  const decoder = new Decoder(
+    world, now, { failed: (_engine, failure) => events.failed(failure) }, settings.cellUnit,
+  );
   const sync = new Sync(connection, decoder);
   connection.listen({
     frame: (frame) => {
@@ -38,7 +50,7 @@ export async function startSession(
     closed: (info) => events.closed(info.code),
   });
   connection.sendCommand(enterWorld(name));
-  return { connection, world };
+  return { connection, world, settings };
 }
 
 // say gives the zonelayer, or the zone when the text starts with /z, a line of chat.

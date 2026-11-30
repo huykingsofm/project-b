@@ -1,14 +1,14 @@
+import type { Point } from './geometry.js';
+
 // The model of the world as the client knows it: for each engine that it follows, what the server
 // told it. It is changed only by applying a state or an event (see game/decoder.ts), and read by
 // whoever draws or shows it. A position is in units of the ground, as the server says it.
 
-// CELLS_PER_TILE is how many cells a tile is wide and high (a tile is 64 units, a cell 16).
-export const CELLS_PER_TILE = 4;
 
 export interface Motion {
   // points are the positions that the entity went through in the tick, from where it was to where
   // it is: two for a straight step, more when it went round a point of its way
-  points: ReadonlyArray<{ x: number; y: number }>;
+  points: readonly Point[];
   // startedAt is the time, in milliseconds of the clock of the client, when the server said it
   startedAt: number;
 }
@@ -18,6 +18,8 @@ export interface CharacterDetail {
   name: string;
   health: number;
   maxHealth: number;
+  // how far the character goes in a tick, in units
+  speed: number;
 }
 
 export interface ItemDetail {
@@ -64,15 +66,42 @@ export class ZoneLayerModel {
   // ownAttack is the last attack of the player's character that the server told: whether it hit and
   // whether it began the cooldown of the attack; `count` goes up with each, so a reader knows a new one
   ownAttack?: { count: number; at: number; hit: boolean; cooldown: boolean };
+  // tick is the latest tick of the zonelayer that the server told of, with or without events, and
+  // tickAt the time on the clock of the client when it came
+  tick = 0;
+  tickAt = 0;
+  // trail is where the player's character was at the end of each tick that it moved in, the newest
+  // last: what the server said of it, for what the client predicts to be put right by
+  readonly trail: TrailStep[] = [];
+  // resolved is the commands of the player that the server said took effect, with the tick they
+  // did, the newest last; `resolvedCount` goes up with each, so a reader knows the new ones
+  readonly resolved: ResolvedCommand[] = [];
+  resolvedCount = 0;
+}
+
+export interface TrailStep {
+  tick: number;
+  // where the character was at the end of the tick, and where it was before it
+  x: number;
+  y: number;
+  fromX: number;
+  fromY: number;
+}
+
+export interface ResolvedCommand {
+  seq: number;
+  tick: number;
 }
 
 export class ZoneModel {
   widthTiles = 0;
   heightTiles = 0;
-  // widthCells and heightCells are the size in cells, the grain of the walls: a tile is a whole
-  // number of cells (CELLS_PER_TILE)
+  // widthCells and heightCells are the size in cells, the grain of the walls
   widthCells = 0;
   heightCells = 0;
+  // cellUnit is how many units a cell is wide and high, as the server tells it: what the walls are
+  // told in, so what a position is looked up in
+  cellUnit = 0;
   // walls is one bit for each cell, row by row, the first cell in the lowest bit of the first byte
   walls: Uint8Array = new Uint8Array();
   exits: Exit[] = [];
@@ -82,16 +111,6 @@ export class ZoneModel {
     if (cellX < 0 || cellY < 0 || cellX >= this.widthCells || cellY >= this.heightCells) return true;
     const index = cellY * this.widthCells + cellX;
     return ((this.walls[index >> 3] ?? 0) >> (index & 7)) & 1 ? true : false;
-  }
-
-  // isWallTile says whether every cell of a tile is a wall.
-  isWallTile(tileX: number, tileY: number): boolean {
-    for (let cy = 0; cy < CELLS_PER_TILE; cy++) {
-      for (let cx = 0; cx < CELLS_PER_TILE; cx++) {
-        if (!this.isWall(tileX * CELLS_PER_TILE + cx, tileY * CELLS_PER_TILE + cy)) return false;
-      }
-    }
-    return true;
   }
 }
 

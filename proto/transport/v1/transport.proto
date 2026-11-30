@@ -71,6 +71,8 @@ message Limits {
   uint32 max_frame_bytes = 1;
   uint32 max_commands_per_tick = 2;
   uint32 max_text_bytes = 3;
+  // how many points a move may go through at most
+  uint32 max_move_points = 4;
 }
 
 message Ping {

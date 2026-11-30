@@ -1,5 +1,6 @@
 import { type Collision } from '../../src/world/collision.js';
-import type { MoveRecord, Point, SendRecord } from './player.js';
+import type { MoveRecord, SendRecord } from './player.js';
+import type { Point } from '../../src/world/geometry.js';
 import { simulate } from './simulate.js';
 
 // Why a move that was given while the character was on its way stopped short of its end. The
@@ -129,6 +130,19 @@ interface Start {
   complete: boolean;
   told: Point | undefined;
   expected: Point | undefined;
+}
+
+// whereTheServerBegan is the place the server began a way from, when the steps it told after the
+// command are the ones that the rules of the client give from some place, and nothing otherwise.
+export function whereTheServerBegan(
+  collision: Collision,
+  radius: number,
+  speed: number,
+  seen: readonly MoveRecord[],
+  way: readonly Point[],
+): Point | undefined {
+  const found = startOfWay(collision, radius, speed, seen, way);
+  return found.complete ? found.at : undefined;
 }
 
 function startOfWay(

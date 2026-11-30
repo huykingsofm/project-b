@@ -1,6 +1,6 @@
 import type { Collision } from '../../src/world/collision.js';
 import { newWalk, stepWalk, walkDone } from '../../src/world/walk.js';
-import type { Point } from './player.js';
+import type { Point } from '../../src/world/geometry.js';
 
 // simulate is what the client works out that the server does with a move: from the position the
 // character has when the command reaches it, a tick of `speed` units along the points, and it

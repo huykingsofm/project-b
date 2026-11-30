@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CELL, Collision, pointAlong, TILE } from '../src/world/collision.js';
-import { zoneOf } from './helpers.js';
+import { Collision } from '../src/world/collision.js';
+import { pointAlong } from '../src/world/geometry.js';
+import { CELL, TILE, zoneOf } from './helpers.js';
 
 // The same cases as the tests of PointAlong and CanGo in server/game/sim/tilemap/tilemap_test.go:
 // the client and the server go the same way.
@@ -47,10 +48,6 @@ describe('Collision.canGo', () => {
     const inside = { x: 4 * TILE + 10, y: 2 * TILE + 10 };
     expect(walled.canGo(inside, { x: inside.x + 1, y: inside.y }, 0)).toBe(false);
     expect(walled.freeForBody({ x: 100, y: 100 }, -1)).toBe(false);
-  });
-
-  it('knows a wall of one cell, which is smaller than a tile', () => {
-    expect(CELL).toBe(16);
   });
 });
 

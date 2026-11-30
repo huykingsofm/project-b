@@ -27,7 +27,13 @@ import {
 import { StateType } from '../src/world/engineId.js';
 import type { Collision } from '../src/world/collision.js';
 import { newWalk, stepWalk, walkDone } from '../src/world/walk.js';
-import { CELLS_PER_TILE, ZoneModel } from '../src/world/model.js';
+import { ZoneModel } from '../src/world/model.js';
+
+// The sizes that the tests make their worlds with, which a server tells in Welcome: a tile is 64
+// units and a cell 16.
+export const TILE = 64;
+export const CELL = 16;
+export const CELLS_PER_TILE = TILE / CELL;
 
 // engineOf is the ID of an engine of the type with the number.
 export function engineOf(type: number, local: bigint): bigint {
@@ -64,7 +70,7 @@ export function character(entityId: bigint, characterId: bigint, name: string, x
     kind: EntityKind.CHARACTER,
     pos: create(VecSchema, { x, y }),
     radius: 12,
-    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100 }) },
+    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100, speed: 3 }) },
   });
 }
 
@@ -85,6 +91,7 @@ export function zoneOf(width: number, height: number, walls: Array<[number, numb
   const zone = new ZoneModel();
   zone.widthTiles = width;
   zone.heightTiles = height;
+  zone.cellUnit = CELL;
   zone.widthCells = width * CELLS_PER_TILE;
   zone.heightCells = height * CELLS_PER_TILE;
   zone.walls = new Uint8Array(Math.ceil((zone.widthCells * zone.heightCells) / 8));
@@ -106,6 +113,7 @@ export function villageZone(): ZoneModel {
   const zone = new ZoneModel();
   zone.widthTiles = 100;
   zone.heightTiles = 100;
+  zone.cellUnit = CELL;
   zone.widthCells = 400;
   zone.heightCells = 400;
   zone.walls = new Uint8Array((400 * 400 + 7) >> 3);

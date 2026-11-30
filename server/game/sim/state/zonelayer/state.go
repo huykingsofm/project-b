@@ -31,6 +31,7 @@ var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, vie
 			view.CharacterID = characterID
 			if c, found := s.characters.Get(characterID); found {
 				view.Name = c.name
+				view.Speed = c.speed
 			}
 		}
 	},
@@ -171,7 +172,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
-			Facing: e.Facing(),
+			Facing: e.Facing(), Speed: c.speed,
 		},
 	)
 	return e.ID()
@@ -239,6 +240,17 @@ func (s *State) MoveEntityAlong(
 		Radius: e.Radius(), Facing: facing,
 	})
 	return true
+}
+
+// ResolveCharacterCommand tells the character that its command with the number seq took effect in
+// this tick, and which entities it made. The client uses it to keep what it predicted of the
+// command or to put it right.
+func (s *State) ResolveCharacterCommand(
+	characterID state.CharacterID, seq uint32, entityIDs []state.EntityID,
+) {
+	s.events.Add(event.CommandResolved{
+		CharacterID: characterID, Seq: seq, EntityIDs: state.EntityIDs(entityIDs).Clone(),
+	})
 }
 
 // StartEntityAttack turns the attacker toward the target and tells the clients that its attack

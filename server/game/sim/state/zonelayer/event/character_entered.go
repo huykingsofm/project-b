@@ -17,6 +17,7 @@ type CharacterEntered struct {
 	Health      int32 // of the body
 	MaxHealth   int32 // of the body
 	Facing      state.Facing
+	Speed       int32 // how far the character goes in a tick, in units
 }
 
 func (CharacterEntered) ID() ID { return CharacterEnteredID }

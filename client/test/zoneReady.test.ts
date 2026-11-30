@@ -55,8 +55,8 @@ describe('ZoneReady', () => {
     const from = { x: 100, y: 200 };
     const to = { x: 500, y: 100 };
 
-    const before = findPath(cold.zoneOfSelf()!, from, to, 12, 10);
-    const after = findPath(prepared.zoneOfSelf()!, from, to, 12, 10);
+    const before = findPath(cold.zoneOfSelf()!, from, to, 12, 10, { maxPoints: 512 });
+    const after = findPath(prepared.zoneOfSelf()!, from, to, 12, 10, { maxPoints: 512 });
 
     expect(after).toEqual(before);
     expect(after.length).toBeGreaterThan(0);

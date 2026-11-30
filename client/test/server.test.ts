@@ -76,8 +76,11 @@ interface Player {
 async function login(name: string): Promise<Player> {
   const world = new WorldModel();
   const player = { world, closed: undefined, failures: [], refusals: [] } as unknown as Player;
-  const decoder = new Decoder(world, () => performance.now(), { failed: (_e, f) => player.failures.push(f) });
   player.connection = await Connection.login(nodeTransport(url), { guest: name });
+  const settings = settingsOf(player.connection.welcome);
+  const decoder = new Decoder(
+    world, () => performance.now(), { failed: (_e, f) => player.failures.push(f) }, settings.cellUnit,
+  );
   const sync = new Sync(player.connection, decoder);
   player.connection.listen({
     frame: (frame) => {
@@ -109,10 +112,15 @@ describe('the client against the real server', () => {
   it('logs in, enters the world, walks, attacks, chats, and is told when the server stops', async () => {
     const an = await login('An');
     expect(an.connection.welcome.limits?.maxCommandsPerTick).toBeGreaterThan(0);
-    expect(settingsOf(an.connection.welcome)).toEqual({ attackRange: 64, attackCooldownTicks: 16, speed: 10 });
+    expect(settingsOf(an.connection.welcome)).toEqual({
+      attackRange: 64, attackCooldownTicks: 16, cellUnit: 16, tileUnit: 64,
+      maxMovePoints: 512, maxTextBytes: 200,
+    });
     an.connection.sendCommand(enterWorld('An'));
     await until('the character of An', () => myEntity(an) !== undefined);
     expect(myEntity(an)?.character?.name).toBe('An');
+    // the speed of the character is told with it, which is the speed that the world gives at joining
+    expect(myEntity(an)?.character?.speed).toBe(10);
     expect(an.world.zoneOfSelf()?.widthTiles).toBe(10);
 
     const binh = await login('Binh');

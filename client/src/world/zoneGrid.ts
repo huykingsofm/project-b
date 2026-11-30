@@ -1,5 +1,5 @@
-import { CELL } from './collision.js';
 import type { ZoneModel } from './model.js';
+import type { Point } from './geometry.js';
 
 // The grid of a zone, made once from its walls: the places that are a cell apart (the multiples of
 // 16 units), and for each the largest body that fits there. A body fits at a position by the
@@ -14,10 +14,12 @@ const grids = new WeakMap<ZoneModel, ZoneGrid>();
 
 export class ZoneGrid {
   // columns and rows are how many places there are along x and y, the last at the edge of the map
+  // cell is how many units a cell is wide and high; place (i, j) is at (i * cell, j * cell)
+  readonly cell: number;
   readonly columns: number;
   readonly rows: number;
   // clearance is, for each place, the largest radius of a body that fits there, or -1 when not even
-  // a point does; place (i, j) is at the position (i * CELL, j * CELL)
+  // a point does; place (i, j) is at the position (i * cell, j * cell)
   private readonly clearance: Int16Array;
   private readonly labels = new Map<number, Int32Array>();
 
@@ -33,6 +35,7 @@ export class ZoneGrid {
   }
 
   private constructor(private readonly zone: ZoneModel) {
+    this.cell = zone.cellUnit;
     this.columns = zone.widthCells + 1;
     this.rows = zone.heightCells + 1;
     this.clearance = new Int16Array(this.columns * this.rows);
@@ -40,7 +43,7 @@ export class ZoneGrid {
     const at = (i: number, j: number): number => j * this.columns + i;
     for (let j = 0; j < this.rows; j++) {
       for (let i = 0; i < this.columns; i++) {
-        this.clearance[at(i, j)] = largestRadius(walls, zone, i, j);
+        this.clearance[at(i, j)] = largestRadius(walls, zone, this.cell, i, j);
       }
     }
   }
@@ -65,13 +68,13 @@ export class ZoneGrid {
   }
 
   // nearest is every place, among those of the pieces, that is as near to a position as any is.
-  nearest(pieces: ReadonlySet<number>, radius: number, to: { x: number; y: number }): number[] {
+  nearest(pieces: ReadonlySet<number>, radius: number, to: Point): number[] {
     const labels = this.piecesFor(radius);
     let best: number[] = [];
     let bestDistance = Infinity;
     for (let at = 0; at < labels.length; at++) {
       if (!pieces.has(labels[at] ?? -1)) continue;
-      const distance = Math.hypot((at % this.columns) * CELL - to.x, Math.floor(at / this.columns) * CELL - to.y);
+      const distance = Math.hypot((at % this.columns) * this.cell - to.x, Math.floor(at / this.columns) * this.cell - to.y);
       if (distance < bestDistance) {
         best = [at];
         bestDistance = distance;
@@ -135,12 +138,12 @@ export class ZoneGrid {
 // largestRadius is the largest radius of a body that fits at the place (i, j), by looking for it
 // between 0 and MAX_RADIUS: the walls of the cells that a body touches (and the cells outside the
 // map, which are walls) are counted by the table.
-function largestRadius(walls: Int32Array, zone: ZoneModel, i: number, j: number): number {
+function largestRadius(walls: Int32Array, zone: ZoneModel, cell: number, i: number, j: number): number {
   const fits = (radius: number): boolean => {
-    const x0 = Math.floor((i * CELL - radius) / CELL);
-    const y0 = Math.floor((j * CELL - radius) / CELL);
-    const x1 = Math.floor((i * CELL + radius) / CELL);
-    const y1 = Math.floor((j * CELL + radius) / CELL);
+    const x0 = Math.floor((i * cell - radius) / cell);
+    const y0 = Math.floor((j * cell - radius) / cell);
+    const x1 = Math.floor((i * cell + radius) / cell);
+    const y1 = Math.floor((j * cell + radius) / cell);
     if (x0 < 0 || y0 < 0 || x1 >= zone.widthCells || y1 >= zone.heightCells) return false;
     const columns = zone.widthCells + 1;
     const count =

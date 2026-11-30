@@ -103,7 +103,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			Pos: vecOf(e.Pos), Radius: e.Radius, Facing: uint32(e.Facing),
 			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
-				Health: e.Health, MaxHealth: e.MaxHealth,
+				Health: e.Health, MaxHealth: e.MaxHealth, Speed: e.Speed,
 			}},
 		})
 	case zonelayerevent.ItemAppeared:
@@ -123,6 +123,12 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			EntityMoved: &gamev1.EntityMoved{
 				EntityId: uint64(e.EntityID), From: vecOf(e.From), Path: vecsOf(e.Path),
 				Facing: uint32(e.Facing),
+			},
+		}}
+	case zonelayerevent.CommandResolved:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_CommandResolved{
+			CommandResolved: &gamev1.CommandResolved{
+				Seq: e.Seq, EntityIds: entityIDsOf(e.EntityIDs),
 			},
 		}}
 	case zonelayerevent.AttackStarted:
@@ -208,7 +214,7 @@ func entityOf(view zonelayer.EntityView) *gamev1.Entity {
 		entity.Facing = uint32(view.Facing)
 		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
-			Health: view.Health, MaxHealth: view.MaxHealth,
+			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
 		}}
 	case state.ItemKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM
@@ -229,6 +235,14 @@ func exitOf(id state.EntityID, area state.Rect, to sim.StateID, arrival state.Ve
 }
 
 func vecOf(v state.Vec) *gamev1.Vec { return &gamev1.Vec{X: v.X, Y: v.Y} }
+
+func entityIDsOf(ids []state.EntityID) []uint64 {
+	out := make([]uint64, len(ids))
+	for i, id := range ids {
+		out[i] = uint64(id)
+	}
+	return out
+}
 
 func vecsOf(vs []state.Vec) []*gamev1.Vec {
 	out := make([]*gamev1.Vec, len(vs))

@@ -39,6 +39,11 @@ export interface ConnectionOptions {
 
 const DEFAULT_HEARTBEAT_MS = 5000;
 
+// How often a Ping is sent, at most, in milliseconds, and how many round trips are kept to take the
+// shortest of.
+const ROUND_TRIP_ASK_MS = 1000;
+const ROUND_TRIPS_KEPT = 8;
+
 // Connection is a client that is logged in. It sends commands with a `seq` that it counts up, asks
 // for states, says Ping at a steady pace, and gives each frame of the server as a typed value.
 //
@@ -51,6 +56,7 @@ export class Connection {
   private events: ConnectionEvents | undefined;
   private waitingFrames: ServerFrame[] = [];
   private waitingClose: CloseInfo | undefined;
+  private readonly samples: number[] = [];
 
   private constructor(
     private readonly transport: Transport,
@@ -60,7 +66,10 @@ export class Connection {
     transport.onmessage = (data) => this.take(data);
     transport.onclose = (code, reason) => this.finish({ code, reason });
     if (heartbeatMs > 0) {
-      this.timer = setInterval(() => this.ping(), heartbeatMs);
+      // the Pong measures the round trip, which the clock of the client needs, so it is asked for at
+      // once and about every second, which is also more than the server wants
+      this.timer = setInterval(() => this.ping(), Math.min(heartbeatMs, ROUND_TRIP_ASK_MS));
+      this.ping();
     }
   }
 
@@ -105,6 +114,12 @@ export class Connection {
     if (this.waitingClose !== undefined) events.closed(this.waitingClose);
   }
 
+  // roundTripMs is how long a message takes there and back, as the shortest of the last Ping and Pong
+  // (a longer one has waited behind something); 0 until the first Pong.
+  get roundTripMs(): number {
+    return this.samples.length === 0 ? 0 : Math.min(...this.samples);
+  }
+
   // sendCommand gives the server a command of the game, and returns its `seq`.
   sendCommand(message: ClientMessage): number {
     this.seq += 1;
@@ -147,8 +162,14 @@ export class Connection {
       this.finish({ code: CloseCode.InvalidFrame, reason: 'a frame that is not a frame' });
       return;
     }
+    if (frame.body.case === 'pong') this.noteRoundTrip(Date.now() - Number(frame.body.value.clientTimeMs));
     if (this.events === undefined) this.waitingFrames.push(frame);
     else this.events.frame(frame);
+  }
+
+  private noteRoundTrip(ms: number): void {
+    this.samples.push(Math.max(0, ms));
+    if (this.samples.length > ROUND_TRIPS_KEPT) this.samples.shift();
   }
 
   private finish(info: CloseInfo): void {

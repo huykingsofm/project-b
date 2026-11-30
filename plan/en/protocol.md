@@ -69,6 +69,7 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `EntityAppeared` | the whole entity: ID, kind, position, radius, and for a character its ID, name, health and maximum health, and for an item its ID and count | `CharacterEntered`, `ItemAppeared` |
 | `EntityDisappeared` | entity ID, where it was | `CharacterLeft`, `ItemDisappeared` |
 | `EntityMoved` | entity ID, from, the path (the positions it went through in the tick, the last is where it is), the facing | `EntityMoved` |
+| `CommandResolved` | the number the client gave a command, the entities it made (private to the character whose command it was; the tick of the frame is the tick it took effect in) | `CommandResolved` |
 | `HealthChanged` | entity ID, the change, the health now | `EntityHealthChanged` |
 | `EntityDied` | entity ID, where | `EntityDied` |
 | `ChatMessage` | the scope (zonelayer or zone), the character that said it, the text, the tick | `ChatMessageSent` of a zonelayer or a zone |
@@ -112,7 +113,7 @@ The client applies the move rule itself and moves at once, as [R8](../rule/r08-p
 
 - A beat is a header of about ten bytes for each engine that a connection subscribes to, at every tick. If the beats cost too much when measured, a beat may be sent only to a connection that has not finished syncing, and every few ticks to the others.
 - A frame `EventBatch` of one tick is the sum of its events. An `EntityMoved` is about 15 bytes; with 150 entities that move, about 2.3 KB for a tick and a viewer, before the grid of phase 3 takes it down. This is an estimate, to be measured with the bots.
-- The limits are config variables sent in `Welcome`: the largest frame, the commands for each tick, the queue of a connection, the length of a chat text.
+- The limits are config variables sent in `Welcome`: the largest frame, the commands for each tick, the queue of a connection, the length of a chat text, the points of a move. The client follows them and the public variables of the configuration, and keeps no number of the server of its own: it keeps the algorithm of the rules (tested against the walks of the server), and the numbers come in `Welcome`.
 - A viewer that cannot keep up is closed (4003), never slowed: the engine only appends to a bounded queue.
 
 ## The files

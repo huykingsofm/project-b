@@ -15,13 +15,13 @@ import {
   type ServerMessage,
 } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel } from '../src/world/model.js';
-import { character, event, ZONE, ZONELAYER, zoneLayerView } from './helpers.js';
+import { CELL, character, event, ZONE, ZONELAYER, zoneLayerView } from './helpers.js';
 
 function started() {
   const world = new WorldModel();
   let clock = 1000;
   const failures: string[] = [];
-  const decoder = new Decoder(world, () => clock, { failed: (_e, f) => failures.push(f) });
+  const decoder = new Decoder(world, () => clock, { failed: (_e, f) => failures.push(f) }, CELL);
   decoder.state(ZONELAYER, 1n, 5n, zoneLayerView(7n, 11n, [character(11n, 7n, 'An', 1500, 2500), character(12n, 8n, 'Binh', 3500, 2500)]));
   return { world, decoder, failures, tick: (ms: number) => (clock += ms) };
 }
@@ -35,7 +35,7 @@ describe('Decoder', () => {
     const layer = world.zoneLayers.get(ZONELAYER);
     expect(layer?.viewerCharacterId).toBe(7n);
     expect(layer?.viewerEntityId).toBe(11n);
-    expect(layer?.entities.get(12n)?.character).toEqual({ id: 8n, name: 'Binh', health: 100, maxHealth: 100 });
+    expect(layer?.entities.get(12n)?.character).toEqual({ id: 8n, name: 'Binh', health: 100, maxHealth: 100, speed: 3 });
   });
 
   it('moves an entity: where it was, where it is, and when the server said it', () => {

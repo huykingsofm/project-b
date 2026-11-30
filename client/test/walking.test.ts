@@ -37,7 +37,7 @@ describe('walking the way that the client works out', () => {
       // click that is closer to a wall than that
       if (!collision.freeForBody(to, RADIUS + JITTER)) continue;
       if (![from, moved].every((p) => collision.freeForBody(p, RADIUS))) continue;
-      const points = findPath(zone, from, to, RADIUS, SPEED);
+      const points = findPath(zone, from, to, RADIUS, SPEED, { maxPoints: 512 });
       if (points.length === 0) continue;
       walks++;
       const result = walk(collision, moved, points, SPEED, RADIUS);
@@ -55,7 +55,7 @@ describe('walking the way that the client works out', () => {
       if (!collision.freeForBody(at, RADIUS)) continue;
       for (let click = 0; click < 12; click++) {
         const to = somewhere(next);
-        const points = findPath(zone, at, to, RADIUS, SPEED);
+        const points = findPath(zone, at, to, RADIUS, SPEED, { maxPoints: 512 });
         if (points.length === 0) continue;
         // the character goes on for some ticks before the next click
         const partial = walk(collision, at, points.slice(0, 1), SPEED, RADIUS);

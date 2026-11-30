@@ -2,6 +2,8 @@ import { fromBinary } from '@bufbuild/protobuf';
 import WebSocket from 'ws';
 import { enterWorld, moveTo } from '../../src/game/commands.js';
 import { Decoder } from '../../src/game/decoder.js';
+import { settingsOf, type Settings } from '../../src/game/settings.js';
+import type { Point } from '../../src/world/geometry.js';
 import { Connection } from '../../src/net/connection.js';
 import type { Transport } from '../../src/net/transport.js';
 import { ServerMessageSchema } from '../../src/proto/game/v1/game_pb.js';
@@ -25,11 +27,6 @@ export interface SendRecord {
   planMs: number;
   movesBefore: number;
   points: Point[];
-}
-
-export interface Point {
-  x: number;
-  y: number;
 }
 
 // MoveRecord is one step of the character of a player, as the server told it: the tick, where the
@@ -59,17 +56,23 @@ export class Player {
   closedWith: number | undefined;
   tickMs = 0;
   connection!: Connection;
+  // settings are the numbers that the server told in Welcome
+  settings!: Settings;
 
   // enter logs in and enters the world; with `latency` the connection is as slow as that.
   static async enter(url: string, name: string, latency?: Latency): Promise<Player> {
     const player = new Player();
-    const decoder = new Decoder(player.world, () => performance.now(), {
-      failed: (_engine, failure) => player.failures.push(String(failure)),
-    });
     const transport = nodeTransport(url);
     player.connection = await Connection.login(latency === undefined ? transport : slowed(transport, latency), {
       guest: name,
     });
+    player.settings = settingsOf(player.connection.welcome);
+    const decoder = new Decoder(
+      player.world,
+      () => performance.now(),
+      { failed: (_engine, failure) => player.failures.push(String(failure)) },
+      player.settings.cellUnit,
+    );
     player.tickMs = player.connection.welcome.tickPeriodMs;
     const sink = player.recording(decoder);
     const sync = new Sync(player.connection, sink);
@@ -105,9 +108,10 @@ export class Player {
     return { x: entity?.x ?? 0, y: entity?.y ?? 0 };
   }
 
-  send(points: Point[], planMs = 0): void {
+  // send gives the server a move through the points, and returns the number that it was given
+  send(points: Point[], planMs = 0): number {
     this.sends.push({ tick: this.lastTick, ms: performance.now(), planMs, movesBefore: this.moves.length, points });
-    this.connection.sendCommand(moveTo(points));
+    return this.connection.sendCommand(moveTo(points));
   }
 
   // waitStopped waits until the character has taken no step for QUIET_TICKS ticks of the server,

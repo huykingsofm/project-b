@@ -1,8 +1,9 @@
 import type { Motion } from './model.js';
+import type { Point } from './geometry.js';
 
 // motionAt is where an entity is a share k of the way (0 to 1) through its motion of a tick: it goes
 // along the positions at one speed, so a step that went round a point is as fast as a straight one.
-export function motionAt(motion: Motion, k: number): { x: number; y: number } {
+export function motionAt(motion: Motion, k: number): Point {
   const points = motion.points;
   const first = points[0];
   const last = points[points.length - 1];
@@ -11,12 +12,12 @@ export function motionAt(motion: Motion, k: number): { x: number; y: number } {
   if (k >= 1) return last;
   let length = 0;
   for (let i = 1; i < points.length; i++) {
-    length += distance(points[i - 1] as { x: number; y: number }, points[i] as { x: number; y: number });
+    length += distance(points[i - 1] as Point, points[i] as Point);
   }
   let left = length * k;
   for (let i = 1; i < points.length; i++) {
-    const from = points[i - 1] as { x: number; y: number };
-    const to = points[i] as { x: number; y: number };
+    const from = points[i - 1] as Point;
+    const to = points[i] as Point;
     const part = distance(from, to);
     if (left <= part) {
       const share = part === 0 ? 0 : left / part;
@@ -27,6 +28,6 @@ export function motionAt(motion: Motion, k: number): { x: number; y: number } {
   return last;
 }
 
-function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {
+function distance(a: Point, b: Point): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }

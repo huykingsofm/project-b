@@ -1,0 +1,40 @@
+import type { Collision } from '../world/collision.js';
+
+// What the player's character is at the end of a tick, as far as a prediction changes it. A kind
+// that changes more than the place adds to it.
+export interface SelfState {
+  x: number;
+  y: number;
+}
+
+// What a rule needs of the world to work out a command: the map, and the numbers of the character.
+export interface RuleWorld {
+  collision: Collision;
+  speed: number;
+  radius: number;
+}
+
+// Prediction is what a command of the player does to its character, as the client works it out with
+// the rule of the server. It never changes: a prediction that has to be put right is made again.
+export interface Prediction {
+  // startTick is the first tick that the command is in effect in
+  readonly startTick: number;
+  // endTick is the last tick that it changes the character in, or Infinity while it has no end
+  readonly endTick: number;
+  // stateAt is the character at the end of a tick: what it was before the command for the ticks
+  // before startTick, and what it stays at after endTick
+  stateAt(tick: number): SelfState;
+}
+
+// Rule is how the client predicts a kind of command: the same function of the state and the
+// command as the server's. A kind is added by adding a Rule to Rules, and nothing else changes.
+export interface Rule<C> {
+  readonly kind: string;
+  // predict is what the command does to the character that is in `before` at the end of the tick
+  // before startTick
+  predict(command: C, startTick: number, before: SelfState, world: RuleWorld): Prediction;
+}
+
+// Rules are the rules of the kinds of command that the client predicts, by kind. A command of a
+// kind that has no rule is not predicted.
+export type Rules = ReadonlyMap<string, Rule<never>>;

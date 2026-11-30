@@ -169,11 +169,16 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 		return err
 	}
 
+	// the limits are told to the clients by the gateway and kept by the game, so they are set once
+	const maxMovePoints, maxTextBytes = 512, 200
 	gatewayServer := gateway.New(
 		gateway.Config{
 			TickPeriod: o.tick, PublicConfig: configStore.Current().Snapshot.PublicTexts(),
+			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
 		}, hub, auth.New(authmemory.New()),
-		gatewaygame.New(directory, commands, gatewaygame.Config{}),
+		gatewaygame.New(directory, commands, gatewaygame.Config{
+			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
+		}),
 	)
 	mux := http.NewServeMux()
 	mux.Handle("/ws", gatewayServer)

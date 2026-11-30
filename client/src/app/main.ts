@@ -9,10 +9,19 @@ import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
 import { findPath } from '../game/pathfinding.js';
-import { settingsOf } from '../game/settings.js';
+import { SettingsError } from '../game/settings.js';
+import type { ClientMessage } from '../proto/game/v1/game_pb.js';
+import type { Point } from '../world/geometry.js';
 import { Intent } from './intent.js';
+import { Mover } from './mover.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
+import { Clock } from '../predict/clock.js';
+import { MoveRule } from '../predict/moveRule.js';
+import { Predictor } from '../predict/predictor.js';
+import type { Rule } from '../predict/rule.js';
+import { smoothingFor } from '../predict/smoother.js';
+import { StandRule } from '../predict/standRule.js';
 import { ZoneReady } from './zoneReady.js';
 
 // The composition root: the only place that knows every piece, and gives each what it needs.
@@ -38,34 +47,52 @@ async function main(): Promise<void> {
       closed: (code) => ui.setStatus(`${closeText(code)} Reload the page to enter again.`),
       failed: () => ui.setStatus(GIVEN_UP),
     });
-  } catch {
-    ui.setStatus('The server did not take the name. Reload the page to try again.');
+  } catch (error) {
+    ui.setStatus(
+      error instanceof SettingsError
+        ? error.message
+        : 'The server did not take the name. Reload the page to try again.',
+    );
     return;
   }
   ui.setStatus('');
 
   const tickMs = session.connection.welcome.tickPeriodMs;
-  let settings;
-  try {
-    settings = settingsOf(session.connection.welcome);
-  } catch (error) {
-    ui.setStatus(error instanceof Error ? error.message : 'The server settings are not usable.');
-    return;
-  }
-  const scene = new Scene(app, art, mapArt, magic, { tickMs });
+  const { settings } = session;
+  ui.limitChat(settings.maxTextBytes);
+  const clock = new Clock(tickMs, () => session.connection.roundTripMs);
+  const rules = new Map<string, Rule<never>>([
+    [MoveRule.kind, MoveRule],
+    [StandRule.kind, StandRule],
+  ]);
+  // the speed of the player's character is what the server tells of it, and may change
+  const speedOfSelf = () => session.world.selfEntity()?.character?.speed ?? 0;
+  const predictor = new Predictor(session.world, clock, rules, speedOfSelf, tickMs, {
+    smoothing: smoothingFor(settings.tileUnit),
+  });
+  const scene = new Scene(app, art, mapArt, magic, {
+    tickMs,
+    presentedSelf: () => predictor.presented(),
+  });
+  const sender = { send: (message: ClientMessage) => session.connection.sendCommand(message) };
+  const pather = {
+    path: (from: Point, to: Point, radius: number) => {
+      const zone = session.world.zoneOfSelf();
+      const speed = speedOfSelf();
+      return zone === undefined || speed <= 0
+        ? [to]
+        : findPath(zone, from, to, radius, speed, { maxPoints: settings.maxMovePoints });
+    },
+  };
+  const mover = new Mover(sender, pather, tickMs, predictor);
   const intent = new Intent(
     session.world,
-    { send: (message) => session.connection.sendCommand(message) },
+    sender,
     {
       characterAt: (x, y) => scene.characterAt(session.world, x, y),
       groundAt: (x, y) => scene.groundAt(x, y),
     },
-    {
-      path: (from, to, radius) => {
-        const zone = session.world.zoneOfSelf();
-        return zone === undefined ? [to] : findPath(zone, from, to, radius, settings.speed);
-      },
-    },
+    mover,
     settings,
     tickMs,
   );
@@ -88,6 +115,7 @@ async function main(): Promise<void> {
   app.ticker.add(() => {
     const now = performance.now();
     zoneReady.prepare(session.world);
+    predictor.update(now);
     intent.update(now);
     scene.draw(session.world, now, intent.aiming?.range);
     ui.showChat(session.world.chat);
