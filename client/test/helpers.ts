@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { create, toBinary } from '@bufbuild/protobuf';
 import {
   EngineViewSchema,
@@ -23,7 +25,8 @@ import {
   type Subscribed,
 } from '../src/proto/transport/v1/transport_pb.js';
 import { StateType } from '../src/world/engineId.js';
-import { CELL, pointAlong, type Collision } from '../src/world/collision.js';
+import type { Collision } from '../src/world/collision.js';
+import { newWalk, stepWalk, walkDone } from '../src/world/walk.js';
 import { CELLS_PER_TILE, ZoneModel } from '../src/world/model.js';
 
 // engineOf is the ID of an engine of the type with the number.
@@ -96,9 +99,30 @@ export function zoneOf(width: number, height: number, walls: Array<[number, numb
   return zone;
 }
 
+// villageZone is the map of Thanh Khe, 100 by 100 tiles, as the world file of the server gives it.
+export function villageZone(): ZoneModel {
+  const root = path.resolve(import.meta.dirname, '../..');
+  const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'world-test-big.json'), 'utf8')).zones[0].map.wallRows;
+  const zone = new ZoneModel();
+  zone.widthTiles = 100;
+  zone.heightTiles = 100;
+  zone.widthCells = 400;
+  zone.heightCells = 400;
+  zone.walls = new Uint8Array((400 * 400 + 7) >> 3);
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === '#') {
+        const i = y * 400 + x;
+        zone.walls[i >> 3] = (zone.walls[i >> 3] ?? 0) | (1 << (i & 7));
+      }
+    }
+  });
+  return zone;
+}
+
 // walk is what the server does with the points of a move: from the position the character has
-// when the command reaches it, a stretch to each point along the line from where the stretch began,
-// `speed` units farther each tick, and it ends at the last point or where a step is blocked.
+// when the command reaches it, ticks of `speed` units along the points, and it ends at the last
+// point or where a step is blocked.
 export function walk(
   collision: Collision,
   start: { x: number; y: number },
@@ -106,16 +130,27 @@ export function walk(
   speed = 3,
   radius = 12,
 ): { at: { x: number; y: number }; blocked: boolean } {
+  const last = points[points.length - 1] ?? start;
+  let state = newWalk(points);
   let at = start;
-  for (const point of points) {
-    const began = at;
-    let traveled = 0;
-    while (at.x !== point.x || at.y !== point.y) {
-      traveled += Math.min(speed, CELL - 1);
-      const went = collision.go(at, pointAlong(began, point, traveled), radius);
-      if (!went.moved) return { at, blocked: true };
-      at = went.at;
+  for (;;) {
+    const step = stepWalk(collision, state, at, speed, radius);
+    state = step.walk;
+    at = step.path[step.path.length - 1] ?? at;
+    if (walkDone(state) || step.path.length === 0) {
+      return { at, blocked: at.x !== last.x || at.y !== last.y };
     }
   }
-  return { at, blocked: false };
+}
+
+// random is a generator of numbers in [0, 1) from a seed: the same seed gives the same numbers.
+export function random(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }

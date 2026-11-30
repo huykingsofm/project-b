@@ -5,12 +5,13 @@ and combat, effects, storage, network, accounts, a client, tools and content (th
 [plan/en/phases.md](plan/en/phases.md)). What exists today is the simulation core, the delivery of
 what it emits, a gateway that takes WebSockets, a login, and a server that wires them: a client that
 speaks the protocol can log in as a guest, enter the world, walk, chat and see the others. It
-builds and its tests pass; `go run ./server/cmd/game -dir <dir> -world world.json` runs the server ([docs/server.md](docs/server.md)).
+builds and its tests pass; `go run ./server/cmd/game -dir <dir> -world test/world-test-small.json` runs the server ([docs/server.md](docs/server.md)).
 There is no database yet. `client/` is a web client that shows what the server does today ([docs/client.md](docs/client.md)).
+The offline prototype, its art, and the Thanh Khê export are indexed in [docs/clientdraft.md](docs/clientdraft.md).
 
 ```
 make hooks   # once for each clone: runs make ci before every commit
-make ci && go run ./server/cmd/game -dir /tmp/game -world world.json
+make ci && go run ./server/cmd/game -dir /tmp/game -world test/world-test-small.json
 ```
 
 The rules the code follows are in [plan/rule/index.md](plan/rule/index.md). How the simulation works, the actions and the entities are in [docs/simulation.md](docs/simulation.md).

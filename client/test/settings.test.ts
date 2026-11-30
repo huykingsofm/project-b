@@ -6,11 +6,12 @@ const told = {
   'world.cell_unit': '16',
   'zonelayer.normal_attack.range': '64',
   'zonelayer.normal_attack.cooldown_ticks': '16',
+  'world.join.speed': '10',
 };
 
 describe('settingsOf', () => {
   it('reads the numbers that the server tells in Welcome', () => {
-    expect(settingsOf({ config: told })).toEqual({ attackRange: 64, attackCooldownTicks: 16 });
+    expect(settingsOf({ config: told })).toEqual({ attackRange: 64, attackCooldownTicks: 16, speed: 10 });
   });
 
   it('refuses a server that does not tell a number', () => {

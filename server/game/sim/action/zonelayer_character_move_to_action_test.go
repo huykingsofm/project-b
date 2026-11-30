@@ -13,6 +13,7 @@ import (
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
+	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
 
 // testStable is a StableReader that holds the state of one zone, with the ID 1.
@@ -45,7 +46,9 @@ func TestAMoveToGoesStraightToThePointByTheSpeedOfTheCharacterEachTick(t *testin
 	start, _ := st.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: 300, Y: start.Position().Y}
 
-	(action.ZoneLayerCharacterMoveToAction{CharacterID: 1, Points: []state.Vec{to}}).Apply(
+	(action.ZoneLayerCharacterMoveToAction{
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{to}),
+	}).Apply(
 		&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
 	// what runs at the next tick is the copy that the run set for it
@@ -69,7 +72,7 @@ func TestAMoveToEndsWhenTheCharacterIsAtThePoint(t *testing.T) {
 	start, _ := st.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: start.Position().X + 4, Y: start.Position().Y}
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Points: []state.Vec{to},
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{to}),
 	}
 	for tick := uint64(10); tick < 20; tick++ {
 		run.Apply(&sim.Context{Tick: tick}, st, reg, sim.NewPlan[*zonelayerstate.State]())
@@ -94,7 +97,7 @@ func TestAMoveToGoesThroughEachPointInOrderAndStopsAtTheLastOne(t *testing.T) {
 	corner := state.Vec{X: start.Position().X + 6, Y: start.Position().Y}
 	last := state.Vec{X: corner.X, Y: corner.Y + 6}
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Points: []state.Vec{corner, last},
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{corner, last}),
 	}
 	var seen []state.Vec
 	for tick := uint64(10); tick < 30; tick++ {
@@ -124,7 +127,7 @@ func TestAMoveToEndsWhereAWallStopsTheStep(t *testing.T) {
 		Stable: testStable{zone: zonestate.NewState(9, tiles)},
 	}
 	run := action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Points: []state.Vec{{X: 400, Y: 160}},
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 400, Y: 160}}),
 	}
 
 	// the wall starts at 256, so a body of radius 12 stops at 243
@@ -140,11 +143,11 @@ func TestAMoveToEndsWhereAWallStopsTheStep(t *testing.T) {
 }
 
 func TestTheCloneOfAMoveToSharesItsPointsWithNothing(t *testing.T) {
-	a := action.ZoneLayerCharacterMoveToAction{CharacterID: 1, Points: []state.Vec{{X: 1, Y: 2}}}
-	clone := a.Clone().(action.ZoneLayerCharacterMoveToAction)
-	a.Points[0] = state.Vec{X: 9, Y: 9}
-	if clone.Points[0] != (state.Vec{X: 1, Y: 2}) {
-		t.Fatal("the clone shares its points with the action")
+	a := action.ZoneLayerCharacterMoveToAction{
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 1, Y: 2}, {X: 3, Y: 4}}),
+	}
+	if err := aliasing.Disjoint(a, a.Clone()); err != nil {
+		t.Fatalf("the clone shares memory with the action: %v", err)
 	}
 }
 
@@ -153,7 +156,7 @@ func TestAMoveToKeepsToTheLineFromWhereItBeganAndDoesNotBendWithTheRounding(t *t
 	start, _ := st.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: 500, Y: 270} // about 22 degrees
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Points: []state.Vec{to},
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{to}),
 	}
 	dx, dy := float64(to.X-start.Position().X), float64(to.Y-start.Position().Y)
 	length := math.Hypot(dx, dy)
@@ -183,7 +186,9 @@ func TestAMoveToLooksTheWayOfItsStretchTheWholeWayAndDoesNotFlickerAtItsEnd(t *t
 	// the stretch goes at about 10 degrees, and a step of 3 units rounds to (3, 0) and (3, 1)
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1,
-		Points:      []state.Vec{{X: start.Position().X + 500, Y: start.Position().Y + 92}},
+		Walk: tilemap.NewWalk([]state.Vec{
+			{X: start.Position().X + 500, Y: start.Position().Y + 92},
+		}),
 	}
 	var facings []state.Facing
 	for tick := uint64(10); tick < 400; tick++ {
@@ -207,7 +212,7 @@ func TestAMoveToThatIsReplacedByAnOrderStopsAtTheNextTick(t *testing.T) {
 	for name, replace := range map[string]func(st *zonelayerstate.State){
 		"a later move": func(st *zonelayerstate.State) {
 			(action.ZoneLayerCharacterMoveToAction{
-				CharacterID: 1, Points: []state.Vec{{X: 90, Y: 160}},
+				CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 90, Y: 160}}),
 			}).
 				Apply(&sim.Context{Tick: 11}, st, &sim.ActionRegistry[*zonelayerstate.State]{
 					Stable: testStable{zone: nil},
@@ -217,7 +222,7 @@ func TestAMoveToThatIsReplacedByAnOrderStopsAtTheNextTick(t *testing.T) {
 	} {
 		st, reg := newMoveTestWorld(t, true)
 		(action.ZoneLayerCharacterMoveToAction{
-			CharacterID: 1, Points: []state.Vec{{X: 300, Y: 160}},
+			CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 160}}),
 		}).
 			Apply(&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State]())
 		self := reg.TakeSelf()
@@ -236,7 +241,7 @@ func TestAMoveToThatIsReplacedByAnOrderStopsAtTheNextTick(t *testing.T) {
 func TestAMoveToWaitsForTheZoneThatHasNotPublishedItsState(t *testing.T) {
 	st, reg := newMoveTestWorld(t, false)
 	(action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Points: []state.Vec{{X: 300, Y: 160}},
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 160}}),
 	}).Apply(
 		&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
@@ -262,7 +267,7 @@ func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 	ch.SetSpeed(0)
 	st.AddCharacterEntity(ch, state.Vec{X: 96, Y: 160})
 	(action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Points: []state.Vec{{X: 300, Y: 160}},
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 160}}),
 	}).Apply(
 		&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State](),
 	)

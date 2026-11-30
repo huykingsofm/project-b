@@ -154,7 +154,9 @@ message EntityDisappeared {
 message EntityMoved {
   uint64 entity_id = 1;
   Vec from = 2;
-  Vec to = 3;
+  // the positions it went through in the tick, the last of which is where it is: a straight step is
+  // one position, a step that went round a point of its way is more
+  repeated Vec path = 3;
   // the way it looks now
   uint32 facing = 4;
 }

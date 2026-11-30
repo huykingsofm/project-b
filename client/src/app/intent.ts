@@ -9,6 +9,7 @@ import { facingOfMove } from '../game/facing.js';
 import type { Settings } from '../game/settings.js';
 import { skillsOf, type Skill } from '../game/skills.js';
 import type { Entity, WorldModel } from '../world/model.js';
+import { Walking } from './walking.js';
 
 // How far a target that is chased has to go before the destination is sent again, and how soon it
 // may be: a command costs the limit of commands that the server gives.
@@ -49,6 +50,7 @@ export class Intent {
   private cooldownUntil = 0;
   private seenOwnAttack = 0;
   private readonly skills: ReadonlyMap<string, Skill>;
+  private readonly walking: Walking;
 
   constructor(
     private readonly world: WorldModel,
@@ -59,6 +61,7 @@ export class Intent {
     private readonly tickMs: number,
   ) {
     this.skills = skillsOf(settings);
+    this.walking = new Walking(tickMs);
   }
 
   // aiming is the skill that the player is aiming, for the screen to show its range.
@@ -88,7 +91,7 @@ export class Intent {
     const self = this.world.selfEntity();
     if (self === undefined) return;
     const ground = this.picker.groundAt(screenX, screenY);
-    this.goTo(self, { x: Math.round(ground.x), y: Math.round(ground.y) });
+    this.goTo(self, { x: Math.round(ground.x), y: Math.round(ground.y) }, now);
   }
 
   // leftClick uses the skill that is aimed on the character that is under the point; with no skill
@@ -108,6 +111,7 @@ export class Intent {
     const layer = this.world.zoneLayerOfSelf();
     const self = this.world.selfEntity();
     this.takeOwnAttack(layer?.ownAttack);
+    if (self !== undefined) this.walkOn(self, now);
     if (chase === undefined || layer === undefined || self === undefined) return;
     const target = layer.entities.get(chase.targetId);
     if (target === undefined || target.dead) {
@@ -141,7 +145,7 @@ export class Intent {
   // goToAttack sends the character to the nearest point from which its attack reaches the target,
   // and keeps the chase, to attack when it is there.
   private goToAttack(self: Entity, target: Entity, now: number): void {
-    this.goTo(self, nearestPointInAttackRange(self, target, this.settings.attackRange));
+    this.goTo(self, nearestPointInAttackRange(self, target, this.settings.attackRange), now);
     this.chase = { targetId: target.id, sentAtX: target.x, sentAtY: target.y, sentAt: now };
   }
 
@@ -155,9 +159,25 @@ export class Intent {
     }
   }
 
-  // goTo works out the way to a point and sends it; a point with no way to it sends nothing.
-  private goTo(self: Entity, to: Position): void {
+  // goTo works out the way to a point and sends it, and notes where it ends: the point itself, or
+  // the place nearest to it that the character can reach. A point with no way to it sends nothing.
+  private goTo(self: Entity, to: Position, now: number): void {
     const points = this.pather.path(self, to, self.radius);
+    const destination = points[points.length - 1];
+    if (destination === undefined) {
+      this.walking.end();
+      return;
+    }
+    this.sender.send(moveTo(points));
+    this.walking.begin(destination, now);
+  }
+
+  // walkOn sends the character again to its destination when it has stopped on the way to it, from
+  // where the server last said it was.
+  private walkOn(self: Entity, now: number): void {
+    const destination = this.walking.update(self, now);
+    if (destination === undefined) return;
+    const points = this.pather.path(self, destination, self.radius);
     if (points.length > 0) this.sender.send(moveTo(points));
   }
 
@@ -165,6 +185,7 @@ export class Intent {
   private swing(self: Entity, target: Entity, now: number): void {
     if (target.character === undefined) return;
     this.sender.send(attack(target.character.id));
+    this.walking.end();
     const facing = facingOfMove(target.x - self.x, target.y - self.y);
     if (facing !== undefined) self.facing = facing;
     self.swungAt = now;

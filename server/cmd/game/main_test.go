@@ -52,7 +52,9 @@ type running struct {
 func start(t *testing.T, dir string, extra ...string) running {
 	t.Helper()
 	args := append(
-		[]string{"-dir", dir, "-addr", "127.0.0.1:0", "-world", "../../../world.json"}, extra...,
+		[]string{
+			"-dir", dir, "-addr", "127.0.0.1:0", "-world", "../../../test/world-test-small.json",
+		}, extra...,
 	)
 	process := exec.Command(binary, args...)
 	stderr := &bytes.Buffer{}
@@ -133,7 +135,7 @@ func TestAPlayerEntersWalksAndIsToldWhenTheServerStops(t *testing.T) {
 	moved := gametest.ReceiveMessage(t, c, "EntityMoved", func(m *gamev1.ServerMessage) bool {
 		return m.GetEntityMoved().GetEntityId() == view.GetViewerEntityId()
 	}).GetEntityMoved()
-	if moved.GetTo().GetX() <= moved.GetFrom().GetX() {
+	if moved.GetPath()[len(moved.GetPath())-1].GetX() <= moved.GetFrom().GetX() {
 		t.Fatalf("the character was told %v: it walks east", moved)
 	}
 

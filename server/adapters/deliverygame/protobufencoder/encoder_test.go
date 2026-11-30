@@ -81,9 +81,19 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			zonelayerevent.EntityMoved{EntityID: 8, From: at, To: to},
+			zonelayerevent.EntityMoved{EntityID: 8, From: at, Path: []state.Vec{to}},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
-				EntityMoved: &gamev1.EntityMoved{EntityId: 8, From: vec(at), To: vec(to)},
+				EntityMoved: &gamev1.EntityMoved{
+					EntityId: 8, From: vec(at), Path: []*gamev1.Vec{vec(to)},
+				},
+			}},
+		},
+		{
+			zonelayerevent.EntityMoved{EntityID: 8, From: at, Path: []state.Vec{to, at}, Facing: 3},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
+				EntityMoved: &gamev1.EntityMoved{
+					EntityId: 8, From: vec(at), Path: []*gamev1.Vec{vec(to), vec(at)}, Facing: 3,
+				},
 			}},
 		},
 		{

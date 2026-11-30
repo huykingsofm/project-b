@@ -1364,7 +1364,9 @@ type EntityMoved struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	EntityId uint64                 `protobuf:"varint,1,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
 	From     *Vec                   `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
-	To       *Vec                   `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
+	// the positions it went through in the tick, the last of which is where it is: a straight step is
+	// one position, a step that went round a point of its way is more
+	Path []*Vec `protobuf:"bytes,3,rep,name=path,proto3" json:"path,omitempty"`
 	// the way it looks now
 	Facing        uint32 `protobuf:"varint,4,opt,name=facing,proto3" json:"facing,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1415,9 +1417,9 @@ func (x *EntityMoved) GetFrom() *Vec {
 	return nil
 }
 
-func (x *EntityMoved) GetTo() *Vec {
+func (x *EntityMoved) GetPath() []*Vec {
 	if x != nil {
-		return x.To
+		return x.Path
 	}
 	return nil
 }
@@ -2349,11 +2351,11 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x06entity\x18\x01 \x01(\v2\x0f.game.v1.EntityR\x06entity\"N\n" +
 	"\x11EntityDisappeared\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12\x1c\n" +
-	"\x02at\x18\x02 \x01(\v2\f.game.v1.VecR\x02at\"\x82\x01\n" +
+	"\x02at\x18\x02 \x01(\v2\f.game.v1.VecR\x02at\"\x86\x01\n" +
 	"\vEntityMoved\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12 \n" +
-	"\x04from\x18\x02 \x01(\v2\f.game.v1.VecR\x04from\x12\x1c\n" +
-	"\x02to\x18\x03 \x01(\v2\f.game.v1.VecR\x02to\x12\x16\n" +
+	"\x04from\x18\x02 \x01(\v2\f.game.v1.VecR\x04from\x12 \n" +
+	"\x04path\x18\x03 \x03(\v2\f.game.v1.VecR\x04path\x12\x16\n" +
 	"\x06facing\x18\x04 \x01(\rR\x06facing\"\xad\x01\n" +
 	"\rAttackStarted\x12,\n" +
 	"\x12attacker_entity_id\x18\x01 \x01(\x04R\x10attackerEntityId\x12(\n" +
@@ -2513,7 +2515,7 @@ var file_game_v1_game_proto_depIdxs = []int32{
 	13, // 27: game.v1.EntityAppeared.entity:type_name -> game.v1.Entity
 	3,  // 28: game.v1.EntityDisappeared.at:type_name -> game.v1.Vec
 	3,  // 29: game.v1.EntityMoved.from:type_name -> game.v1.Vec
-	3,  // 30: game.v1.EntityMoved.to:type_name -> game.v1.Vec
+	3,  // 30: game.v1.EntityMoved.path:type_name -> game.v1.Vec
 	3,  // 31: game.v1.EntityDied.at:type_name -> game.v1.Vec
 	1,  // 32: game.v1.ChatMessage.scope:type_name -> game.v1.ChatScope
 	16, // 33: game.v1.ExitAdded.exit:type_name -> game.v1.Exit

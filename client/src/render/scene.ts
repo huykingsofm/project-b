@@ -1,9 +1,15 @@
 import { Container, Graphics, Sprite, Text, type Application, type Texture } from 'pixi.js';
 import type { Entity, WorldModel, ZoneModel } from '../world/model.js';
-import { BODY_FEET, BODY_ORIGIN, BODY_SIZE, TREE_PROP, type Art } from './assets.js';
+import { motionAt } from '../world/motion.js';
+import { appearanceOf } from './appearance.js';
+import type { Art } from './assets.js';
+import { CharacterRig } from './characterRig.js';
 import { facingOf } from './directions.js';
 import { MAGIC_FRAMES } from './magic.js';
+import type { MapArt } from './mapArt.js';
+import { poseOf } from './pose.js';
 import { Projection } from './projection.js';
+import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
 
 // The scene draws the model: what is in the zonelayer of the player, as the player's camera sees
 // it. It is a function of the model and the time; it changes nothing of the model.
@@ -12,18 +18,18 @@ import { Projection } from './projection.js';
 const TILE = 64;
 const EFFECT_MS = 460;
 const FLOATER_MS = 900;
-const SWING_MS = 300;
-const SWING_REACH = 10;
 
 interface EntityView {
   root: Container;
-  holder: Container;
-  body: Sprite;
+  rig: CharacterRig;
   shadow: Graphics;
   name: Text;
   bar: Graphics;
   lastHit: object | undefined;
   lastStruck: number | undefined;
+  // travel is how far the character has gone in all, in units, and last where it was drawn
+  travel: number;
+  last: { x: number; y: number };
 }
 
 interface Timed {
@@ -34,32 +40,30 @@ interface Timed {
 export interface SceneOptions {
   // tickMs is the length of a tick of the server: a move is shown over one tick
   tickMs: number;
-  // zoom is how much bigger than the art the screen shows the world
-  zoom: number;
 }
 
 export class Scene {
   private readonly camera = new Container();
-  private readonly ground = new Graphics();
+  private readonly ground = new Container();
   private readonly things = new Container();
   private readonly effects = new Container();
   private readonly aimRing = new Graphics();
   private readonly views = new Map<bigint, EntityView>();
-  private readonly walls: Sprite[] = [];
   private readonly timed: Timed[] = [];
   private zone: ZoneModel | undefined;
+  private zoom = ZOOM_DEFAULT;
   readonly projection: Projection;
 
   constructor(
     private readonly app: Application,
     private readonly art: Art,
+    private readonly mapArt: MapArt,
     private readonly magic: readonly Texture[],
     private readonly options: SceneOptions,
   ) {
     this.projection = new Projection(1);
     this.things.sortableChildren = true;
     this.camera.addChild(this.ground, this.things, this.aimRing, this.effects);
-    this.camera.scale.set(options.zoom);
     app.stage.addChild(this.camera);
   }
 
@@ -71,12 +75,13 @@ export class Scene {
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
     this.useZone(zone);
+    this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
     if (self !== undefined) {
       const at = this.screenOf(self, now);
       this.camera.position.set(
-        this.app.screen.width / 2 - at.x * this.options.zoom,
-        this.app.screen.height / 2 - at.y * this.options.zoom,
+        this.app.screen.width / 2 - at.x * this.zoom,
+        this.app.screen.height / 2 - at.y * this.zoom,
       );
     }
     for (const [id, view] of this.views) {
@@ -93,11 +98,16 @@ export class Scene {
     this.animate(now);
   }
 
+  // zoomBy changes the zoom by a factor, within its limits.
+  zoomBy(factor: number): void {
+    this.zoom = zoomedBy(this.zoom, factor);
+  }
+
   // groundAt is the place of the ground that a point of the screen shows, in units.
   groundAt(screenX: number, screenY: number): { x: number; y: number } {
     return this.projection.toGround(
-      (screenX - this.camera.x) / this.options.zoom,
-      (screenY - this.camera.y) / this.options.zoom,
+      (screenX - this.camera.x) / this.zoom,
+      (screenY - this.camera.y) / this.zoom,
     );
   }
 
@@ -106,15 +116,15 @@ export class Scene {
   characterAt(world: WorldModel, screenX: number, screenY: number): Entity | undefined {
     const layer = world.zoneLayerOfSelf();
     if (layer === undefined) return undefined;
-    const x = (screenX - this.camera.x) / this.options.zoom;
-    const y = (screenY - this.camera.y) / this.options.zoom;
+    const x = (screenX - this.camera.x) / this.zoom;
+    const y = (screenY - this.camera.y) / this.zoom;
     let nearest: Entity | undefined;
-    let best = 40;
+    let best = 32;
     for (const entity of layer.entities.values()) {
       const view = this.views.get(entity.id);
       if (view === undefined || entity.character === undefined || entity.dead) continue;
       if (entity.id === layer.viewerEntityId) continue;
-      const distance = Math.hypot(view.root.x - x, view.root.y - 30 - y);
+      const distance = Math.hypot(view.root.x - x, view.root.y - 28 - y);
       if (distance < best) {
         best = distance;
         nearest = entity;
@@ -123,35 +133,46 @@ export class Scene {
     return nearest;
   }
 
+  // useZone makes the ground of the zone: the tiles of each layer, and the props. A prop that
+  // characters walk over (a bridge) is part of the ground; any other is sorted with the characters
+  // by the foot of it.
   private useZone(zone: ZoneModel): void {
     if (this.zone === zone) return;
     this.zone = zone;
-    const width = zone.widthTiles * TILE;
-    const height = zone.heightTiles * TILE;
-    const corner = this.projection.toScreen(width, height);
-    this.ground.clear().rect(0, 0, corner.x, corner.y).fill(0x95b75b);
-    for (let i = 0; i <= zone.widthTiles; i++) {
-      const top = this.projection.toScreen(i * TILE, 0);
-      this.ground.moveTo(top.x, 0).lineTo(top.x, corner.y);
+    for (const child of this.ground.removeChildren()) child.destroy();
+    for (const child of this.things.removeChildren()) child.destroy({ children: true });
+    this.views.clear();
+    const map = this.mapArt.document;
+    const ratio = this.projection.ratio;
+    for (const layer of map.layers) {
+      for (let ty = 0; ty < layer.length; ty++) {
+        const row = layer[ty] ?? [];
+        for (let tx = 0; tx < row.length; tx++) {
+          const index = row[tx] ?? -1;
+          if (index < 0) continue;
+          const tile = new Sprite(this.mapArt.tile(index));
+          const at = this.projection.toScreen(tx * map.tileSize, ty * map.tileSize);
+          tile.position.set(at.x, at.y);
+          tile.scale.set(1, ratio);
+          tile.cullable = true;
+          this.ground.addChild(tile);
+        }
+      }
     }
-    for (let j = 0; j <= zone.heightTiles; j++) {
-      const left = this.projection.toScreen(0, j * TILE);
-      this.ground.moveTo(0, left.y).lineTo(corner.x, left.y);
-    }
-    this.ground.stroke({ color: 0x5f7a38, alpha: 0.35, width: 1 });
-    this.ground.rect(0, 0, corner.x, corner.y).stroke({ color: 0x3d5226, width: 3 });
-    for (const wall of this.walls.splice(0)) wall.destroy();
-    for (let ty = 0; ty < zone.heightTiles; ty++) {
-      for (let tx = 0; tx < zone.widthTiles; tx++) {
-        if (!zone.isWallTile(tx, ty)) continue;
-        const at = this.projection.toScreen((tx + 0.5) * TILE, (ty + 0.9) * TILE);
-        const tree = new Sprite(this.art.prop(TREE_PROP));
-        tree.anchor.set(0.5, 0.92);
-        tree.scale.set(0.62);
-        tree.position.set(at.x, at.y);
-        tree.zIndex = at.y;
-        this.things.addChild(tree);
-        this.walls.push(tree);
+    for (const [name, x, y, scale, anchorX, anchorY, behind] of map.objects) {
+      const prop = new Sprite(this.mapArt.prop(name));
+      const art = map.props[name];
+      if (art === undefined) continue;
+      prop.anchor.set(anchorX / art.width, anchorY / art.height);
+      prop.scale.set(scale);
+      const at = this.projection.toScreen(x, y);
+      prop.position.set(at.x, at.y);
+      prop.cullable = true;
+      if (behind === 1) {
+        this.ground.addChild(prop);
+      } else {
+        prop.zIndex = at.y;
+        this.things.addChild(prop);
       }
     }
   }
@@ -161,27 +182,31 @@ export class Scene {
     if (motion === undefined) return { ...this.projection.toScreen(entity.x, entity.y), moving: false };
     const t = (now - motion.startedAt) / this.options.tickMs;
     const k = Math.min(Math.max(t, 0), 1);
-    const x = motion.fromX + (motion.toX - motion.fromX) * k;
-    const y = motion.fromY + (motion.toY - motion.fromY) * k;
-    return { ...this.projection.toScreen(x, y), moving: t < 1.6 };
+    const at = motionAt(motion, k);
+    return { ...this.projection.toScreen(at.x, at.y), moving: t < 1.6 };
   }
 
   private showCharacter(entity: Entity, isSelf: boolean, now: number): void {
     const detail = entity.character;
     if (detail === undefined) return;
-    const view = this.views.get(entity.id) ?? this.makeView(entity, isSelf);
+    const view = this.views.get(entity.id) ?? this.makeView(entity, isSelf, now);
     const at = this.screenOf(entity, now);
     view.root.position.set(at.x, at.y);
     view.root.zIndex = at.y;
-    const facing = facingOf(entity.facing);
-    view.body.texture = this.art.body(facing.view, 0, Number(detail.id % 5n));
-    view.holder.scale.x = facing.mirror ? -1 : 1;
-    const lunge = this.lungeOf(entity, now);
-    const bob = at.moving ? -Math.abs(Math.sin(now / 90)) * 3 : -((Math.sin(now / 320) + 1) / 2) * 1.5;
-    view.holder.y = bob + lunge.y;
-    view.holder.x = lunge.x;
-    view.holder.rotation = at.moving ? Math.sin(now / 90) * 0.05 : 0;
-    view.holder.alpha = entity.dead ? 0.35 : 1;
+    if (at.moving) {
+      view.travel += Math.hypot(at.x - view.last.x, (at.y - view.last.y) / this.projection.ratio);
+    }
+    view.last = { x: at.x, y: at.y };
+    const castAge = entity.swungAt === undefined ? undefined : now - entity.swungAt;
+    const pose = poseOf({
+      travel: view.travel,
+      moving: at.moving,
+      castAge,
+      seconds: now / 1000,
+      phase: Number(detail.id % 7n) / 7,
+    });
+    view.rig.show(facingOf(entity.facing), pose);
+    view.rig.root.alpha = entity.dead ? 0.35 : 1;
     view.name.text = detail.name;
     view.name.alpha = entity.dead ? 0.5 : 1;
     this.drawBar(view.bar, detail.health, detail.maxHealth, entity.dead);
@@ -195,41 +220,28 @@ export class Scene {
     }
   }
 
-  private makeView(entity: Entity, isSelf: boolean): EntityView {
+  private makeView(entity: Entity, isSelf: boolean, now: number): EntityView {
     const root = new Container();
     const shadow = new Graphics();
-    shadow.ellipse(0, 0, 22, 9).fill({ color: 0x000000, alpha: 0.28 });
-    if (isSelf) shadow.ellipse(0, 0, 26, 11).stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
-    const holder = new Container();
-    const body = new Sprite();
-    body.width = BODY_SIZE;
-    body.height = BODY_SIZE;
-    body.position.set(-(BODY_FEET.x - BODY_ORIGIN.x), -(BODY_FEET.y - BODY_ORIGIN.y));
-    holder.addChild(body);
+    shadow.ellipse(0, 0, 18, 7).fill({ color: 0x000000, alpha: 0.28 });
+    if (isSelf) shadow.ellipse(0, 0, 22, 9).stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
+    const rig = new CharacterRig(this.art, appearanceOf(entity.character?.id ?? 0n));
     const name = new Text({
       text: '',
       style: { fontSize: 12, fill: isSelf ? 0xfff1a8 : 0xffffff, stroke: { color: 0x000000, width: 3 } },
     });
     name.anchor.set(0.5, 1);
-    name.position.set(0, -80);
+    name.position.set(0, -62);
     const bar = new Graphics();
-    bar.position.set(-20, -78);
-    root.addChild(shadow, holder, name, bar);
+    bar.position.set(-20, -60);
+    root.addChild(shadow, rig.root, name, bar);
     this.things.addChild(root);
-    const view: EntityView = { root, holder, body, shadow, name, bar, lastHit: undefined, lastStruck: undefined };
+    const at = this.screenOf(entity, now);
+    const view: EntityView = {
+      root, rig, shadow, name, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at,
+    };
     this.views.set(entity.id, view);
     return view;
-  }
-
-  // lungeOf is how far the body is thrown toward where it looks while it swings, in pixels of the
-  // screen: out and back over SWING_MS.
-  private lungeOf(entity: Entity, now: number): { x: number; y: number } {
-    if (entity.swungAt === undefined) return { x: 0, y: 0 };
-    const age = (now - entity.swungAt) / SWING_MS;
-    if (age < 0 || age >= 1) return { x: 0, y: 0 };
-    const reach = Math.sin(age * Math.PI) * SWING_REACH;
-    const angle = (entity.facing * Math.PI) / 8;
-    return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach * this.projection.ratio };
   }
 
   // showAim draws the circle of the range of the skill that is aimed around the player's character.

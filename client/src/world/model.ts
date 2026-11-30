@@ -6,10 +6,9 @@
 export const CELLS_PER_TILE = 4;
 
 export interface Motion {
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
+  // points are the positions that the entity went through in the tick, from where it was to where
+  // it is: two for a straight step, more when it went round a point of its way
+  points: ReadonlyArray<{ x: number; y: number }>;
   // startedAt is the time, in milliseconds of the clock of the client, when the server said it
   startedAt: number;
 }

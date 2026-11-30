@@ -9,6 +9,8 @@ export interface Settings {
   attackRange: number;
   // attackCooldownTicks is how many ticks the cooldown of the normal attack is
   attackCooldownTicks: number;
+  // speed is how far a character goes in a tick, in units
+  speed: number;
 }
 
 // settingsOf reads the settings from Welcome. It throws an Error that says what is wrong when the
@@ -30,5 +32,6 @@ export function settingsOf(welcome: Pick<Welcome, 'config'>): Settings {
   return {
     attackRange: number('zonelayer.normal_attack.range'),
     attackCooldownTicks: number('zonelayer.normal_attack.cooldown_ticks'),
+    speed: number('world.join.speed'),
   };
 }

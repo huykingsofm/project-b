@@ -31,7 +31,7 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 |---|---|
 | `zonelayer.CharacterEntered`, `ItemAppeared` | `EntityAppeared`, with the whole entity |
 | `zonelayer.CharacterLeft`, `ItemDisappeared` | `EntityDisappeared` |
-| `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved`, `AttackStarted`, `HealthChanged`, `EntityDied` |
+| `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged`, `EntityDied` |
 | `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |
 | `zone.ExitAdded` | `ExitAdded` |
 | `world.CharacterItemAdded`, `PrivateChatMessageSent` | `CharacterItemAdded`, `PrivateChatMessage` |

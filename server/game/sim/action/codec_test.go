@@ -47,7 +47,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.ZoneLayerCharacterEnterActionID: action.ZoneLayerCharacterEnterAction{Character: ch,
 			At: at},
 		action.ZoneLayerCharacterMoveToActionID: action.ZoneLayerCharacterMoveToAction{
-			CharacterID: 3, Points: []state.Vec{state.Vec{X: 900, Y: 450}}, OrderNumber: 4,
+			CharacterID: 3, Walk: tilemap.NewWalk([]state.Vec{{X: 900, Y: 450}}), OrderNumber: 4,
 		},
 		action.ZoneLayerCharacterNormalAttackTriggerActionID: normalAttack,
 		action.ZoneLayerCharacterDamageActionID: action.ZoneLayerCharacterDamageAction{

@@ -23,7 +23,7 @@ func aStateWithEverything(t testing.TB) *zonelayer.State {
 	st.AddItemEntity(7, 5, state.Vec{X: 3 * tile, Y: 3 * tile}, 90)
 	body, _ := st.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: 2*tile + 3, Y: 2 * tile}
-	st.MoveEntityTo(body.ID(), to, 0)
+	st.MoveEntityAlong(body.ID(), []state.Vec{to}, 0)
 	st.DamageEntity(body.ID(), 30)
 	st.SendMessage(zonelayer.NewChatMessage(1, "xin chào", 4))
 	for range 12 {

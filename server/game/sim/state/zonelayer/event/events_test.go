@@ -39,10 +39,17 @@ func TestEveryEventHasItsOwnIDAndNoneIsZero(t *testing.T) {
 func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 	at, to := state.Vec{X: 1000, Y: 2000}, state.Vec{X: 3000, Y: 1000}
 	t.Run("a body of a radius is seen when any part of it is in sight", func(t *testing.T) {
-		got := event.EntityMoved{From: at, To: to, Radius: 500}.Audience().Area
+		got := event.EntityMoved{From: at, Path: []state.Vec{to}, Radius: 500}.Audience().Area
 		want := state.Rect{Min: state.Vec{X: 500, Y: 500}, Max: state.Vec{X: 3500, Y: 2500}}
 		if got != want {
 			t.Fatalf("the area is %+v, want %+v", got, want)
+		}
+		bent := event.EntityMoved{
+			From: at, Path: []state.Vec{{X: 5000, Y: 2000}, to}, Radius: 500,
+		}.Audience().Area
+		wantBent := state.Rect{Min: state.Vec{X: 500, Y: 500}, Max: state.Vec{X: 5500, Y: 2500}}
+		if bent != wantBent {
+			t.Fatalf("the area of a path that goes round a point is %+v, want %+v", bent, wantBent)
 		}
 		for _, e := range []event.Event{
 			event.CharacterEntered{Pos: at, Radius: 500},
@@ -66,7 +73,7 @@ func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 		{event.EntityDied{At: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
 		{event.EntityHealthChanged{At: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
 		{
-			event.EntityMoved{From: at, To: to},
+			event.EntityMoved{From: at, Path: []state.Vec{to}},
 			state.AudienceInSightOf(
 				state.Rect{Min: state.Vec{X: 1000, Y: 1000}, Max: state.Vec{X: 3000, Y: 2000}},
 			),

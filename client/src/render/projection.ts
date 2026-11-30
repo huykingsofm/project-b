@@ -1,9 +1,10 @@
-// The ground is measured as the server measures it, in units (a tile is 1,024), and the view is
-// tilted: a distance along y is drawn shorter than the same distance along x. This module is the
-// only place that knows by how much. The server never does.
+// The ground is measured as the server measures it, in units (a tile is 64), and drawn as the map
+// of the art is: from above, a unit of y as long as a unit of x, so a tile of the ground is a
+// square. This module is the only place that knows the ratio between the two. The server never
+// does.
 
 // GROUND_RATIO is how long a unit of y is on the screen, for a unit of x.
-export const GROUND_RATIO = 0.625;
+export const GROUND_RATIO = 1;
 
 export interface Point {
   x: number;

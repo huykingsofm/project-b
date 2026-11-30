@@ -38,7 +38,7 @@
 | Message | Becomes |
 |---|---|
 | `EnterWorld{name}` | `WorldPlayerJoinCommand` to the world; the name is trimmed, and is 1 to 24 characters with no control character |
-| `MoveTo{points}` | `ZoneLayerCharacterMoveToCommand` to the zonelayer of the character; 1 to 32 points (`MaxMovePoints`), refused with `BAD_MOVE` otherwise |
+| `MoveTo{points}` | `ZoneLayerCharacterMoveToCommand` to the zonelayer of the character; 1 to 512 points (`MaxMovePoints`), refused with `BAD_MOVE` otherwise |
 | `Attack`, `PickUp`, `TakeExit` | `ZoneLayerCharacterNormalAttackTriggerCommand`, `ZoneLayerCharacterItemPickupCommand`, `ZoneLayerCharacterExitToCommand` to the zonelayer |
 | `Chat{scope, text}` | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand`; the text is 1 to 200 bytes of UTF-8 |
 

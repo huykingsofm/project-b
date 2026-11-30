@@ -99,9 +99,13 @@ export class Decoder implements SyncSink {
       case 'entityMoved': {
         const entity = layer.entities.get(message.body.value.entityId);
         const from = message.body.value.from;
-        const to = message.body.value.to;
+        const path = message.body.value.path;
+        const to = path[path.length - 1];
         if (entity === undefined || from === undefined || to === undefined) return;
-        entity.motion = { fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, startedAt: this.now() };
+        entity.motion = {
+          points: [{ x: from.x, y: from.y }, ...path.map((p) => ({ x: p.x, y: p.y }))],
+          startedAt: this.now(),
+        };
         entity.x = to.x;
         entity.y = to.y;
         entity.facing = message.body.value.facing;
