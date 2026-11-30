@@ -1,39 +1,90 @@
-# The world file
+# The files of a world
 
-`server/game/worldfile`. The JSON file that a new cluster starts from, given to the server with `-world` ([server](server.md)); `test/world-test-small.json` is the small one that the tests and the examples use, and `test/world-test-big.json` is the big one; the worlds that are played by hand are kept in `.world/`, which is not tracked. It says everything: no value is in the code as a default.
+`server/game/worldfile`. A world is made of JSON files that a new cluster starts from; the server is given the first, the **world file**, with `-world` ([server](server.md)), and it points to the others. Nothing of a world is in the code as a default, and a field that is not in a table below is an error. The files of the tests are in `test/`; the world that is played, with its pictures, is in `.world/`, which Git does not track.
 
-## Shape
+| File | What it is |
+|---|---|
+| world file | the config, the tick of the world, the zones and the tunnels; the paths of the other files |
+| entities file | the types of the static entities, shared by the worlds that use it |
+| art file | the pictures, each with an ID: the tilesets of the ground and the sprites of the things |
+| map file | one map: its size, spawn, walls, exits, the entities that stand on it, and its ground |
+
+## The world file
 
 | Key | Meaning |
 |---|---|
-| `config` | the JSON value of every variable of the [configuration](config.md), by name; the variables that are `Fixed` (`world.tile_unit`, `world.cell_unit`) must have the value that the program is built with |
-| `zones` | the zones, numbered 1, 2, ... in this order |
-| `zones[].map` | `widthTiles`, `heightTiles`, `spawn` (a tile), and the walls: `wallTiles` (whole tiles) or `wallRows` (one string for each row of cells of 16 units, one character for each cell, `#` a wall and any other character free, so a wall can be smaller than a tile; when there are rows, the tiles are not read, and the rows must be as many as the cells of the height and as long as the cells of the width) |
-| `zones[].zoneLayers` | one object for each zonelayer: `capacity` (how many characters it holds) and `regenEvery` (ticks between heals) |
-| `exits` | `from` and `to` (the number of a zone in `zones`, counted from 0), `min` and `max` (the area, in tiles, both included), and `arrival` (a tile of the other zone) |
+| `cwd` | the directory the paths below are counted from, itself counted from the directory of the world file unless it is absolute (the directory of the world file when left out); worlds that use the same `cwd` share their entities, art and maps |
+| `config` | the JSON value of every variable of the [configuration](config.md), by name; the variable that is `Fixed` (`world.cell_unit`) must have the value that the program is built with |
+| `tickMs` | how long a tick of the world engine is, in milliseconds |
+| `entities`, `art` | the paths of the entities file and the art file (`art` may be left out) |
+| `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never) |
+| `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
 
-A field that is not in this table is an error.
+### Time and speed
+
+Every engine has a tick of its own: the world, each zone, and the zonelayers of a zone (they have the tick of their zone). What is told in time is told in time, and each engine works it out in its own ticks:
+
+| Value | Unit | Worked out as |
+|---|---|---|
+| `world.join.speed_per_second` | units a second | units a tick: `speed * tickMs / 1000` |
+| `zonelayer.normal_attack.cooldown_ms` | milliseconds | ticks: `cooldown / tickMs` |
+| `regenEveryMs` of a zone | milliseconds | ticks: `regenEveryMs / tickMs` |
+
+The file is **refused** when a speed does not come to a whole number of units, or a cooldown or a heal to a whole number of ticks, in the tick of any zone: nothing is rounded. The variables that count the ticks of an engine for its own housekeeping (`checkpoint.every_ticks`, `eventlog.hash_every_ticks`, `replay.line_cache_every_ticks`, `unsettled_messages.*`) stay in ticks of the engine that reads them.
+
+## The entities file
+
+`static` is the list of the types of static entity ([entity](entity/static.md)):
+
+| Key | Meaning |
+|---|---|
+| `id` | the number that the state and the protocol tell the type by; never changed or reused, since checkpoints and the log write it |
+| `name` | what the maps call the type |
+| `art` | the ID of the sprite that draws it (left out for a type with no picture, as in the tests) |
+| `ground` | characters walk over it (a bridge), and it is not sorted with them |
+| `foot` | `{x, y}`: where the picture stands, counted from the top left corner of the rectangle of the entity, in units at the size of the picture; by default the middle of the rectangle |
+| `collision` | what it blocks, in one of two ways below |
+
+A **shape** collision, `{shape, width, depth}`, is a `rect`, an `ellipse` or `none` (a rectangle that blocks nothing) of `width` by `depth` units at the size of the picture. It is worked out into cells for each place the type is put at, whatever the scale. A **cells** collision, `{widthCells, heightCells, cells}`, is a rectangle of that many cells where the listed cells `[dx, dy]` (from the top left one) are blocked: any shape, a gate with a gap in it, and the same wherever it is put (it cannot be scaled).
+
+The rule for a shape: the rectangle takes every cell it touches; the ellipse takes every cell whose nearest point to the middle of the ellipse is in it. The size and the origin are whole units and the maths integers only, so every machine makes the same world.
+
+## The art file
+
+| Key | Meaning |
+|---|---|
+| `tilesets[]` | `id`, `image` (a path counted from the `cwd`), `tileSize` (units; the tiles of the picture are as many pixels), `columns` |
+| `sprites[]` | `id`, `image`, `anchorX`, `anchorY` (the point of the picture that stands on the ground, in pixels from its top left corner) |
+
+The server only checks that the IDs are not used twice and that the pictures are files. The clients are given the art, the types and the ground as one document (`GET /world/art.json`) and the pictures that the art names (`GET /world/assets/<path>`): nothing else under the `cwd` is given.
+
+## The map file
+
+| Key | Meaning |
+|---|---|
+| `widthCells`, `heightCells` | the size, in cells of 16 units |
+| `spawn` | where characters appear, `{x, y}` in units; not a wall |
+| `wallRows` | one string for each row of cells, from the top, one character for each cell: `#` is a wall and any other free; a row left out is free. Only the ground has walls: what stands on it blocks by its own collision |
+| `exits[]` | `id`, `min` and `max` (the area, in cells, both included), `arrival` (where a character comes out, in units, when it arrives by a tunnel that ends here) |
+| `placements[]` | the entities that stand on the map when a zonelayer is made: `type` (a name of the entities file), `origin` (the top left corner of the rectangle of the entity, in units), `scale` (the size of the picture, 1 when left out) |
+| `art` | `layers[]` from the lowest: `name`, `tileset` (an art ID), `cells` as `[x, y, index]` (the cell, in tiles of the tileset, and the number of the tile in the picture); a cell that is not listed has none |
+
+A shape collision is made at the `scale` of a placement; the rectangle starts at the `origin`, so a footprint that is centred on the foot of a picture has the origin at the foot less half of the scaled size.
 
 ## Loading
 
 | Call | Result |
 |---|---|
-| `worldfile.Load(path)`, `Parse(bytes)` | reads the file; an error when it is not JSON, has an unknown field, a zone with no zonelayer, no zone, or an exit to a zone that is not there |
-| `File.CheckConfig()` | an error that names every variable of `config` that no package declares and every declared variable that it leaves out; asked once every package is linked, so the server asks it and the `worldfile` tests do |
+| `worldfile.Load(path)` | reads the world file and the files that it points to; an error when one cannot be read, is not JSON, has a field that is not in its table, or when they do not hold together (`Check`, `CheckParts`) |
+| `Parse(bytes)` | only the world file, checked alone |
+| `File.Check()` | a world with no zone or tick, a zone with no zonelayer, a tunnel to a zone that is not there, a time that does not come to whole ticks |
+| `File.CheckParts()` | an ID or name of a type used twice, a placement of a type that is not there, art that is none, a picture that is not a file, a tunnel to an exit that is not in the map, a map or a placement that cannot be made |
+| `File.CheckConfig()` | every variable of `config` that no package declares and every declared variable that it leaves out; asked once every package is linked |
 | `File.ConfigDocument()` | `config` as the document of a `config.Store` |
-| `File.Make(cluster)` | sends the world the commands that make the zones, the zonelayers and the exits, and steps the cluster until they are made |
-| `worldfile.WorldID`, `ZoneID(n)` | the IDs of the world and of the zone with the number n (from 0) |
+| `File.Make(cluster)` | sends the world the commands that make the zones (with their static entities), the zonelayers and the tunnels, and steps the cluster until they are made |
+| `File.ClientDocument()`, `File.Asset(path)` | what the clients are given, and the file of a picture of the art |
+| `worldfile.WorldID`, `ZoneID(n)` | the IDs of the world and of the zone number n (from 0) |
 
-## Example
+## Examples
 
-`test/world-test-small.json` has two zones of 10 by 5 tiles (the first with a tree on the tiles (5,0) and (5,1)), three zonelayers (two for the first zone, one for the second) of 50 characters, and an exit on the east edge of each zone to the west edge of the other.
-
-`test/world-test-big.json` is the world of the map of Thanh Khe (and `.world/world-thanh-khe.json` is the one that is played, the same world when it is made): one zone of 100 by 100 tiles, two zonelayers, no exit. `clientdraft/tools/bundle-to-world.py` (outside git) makes it, and what the client draws, from the map bundle of the art:
-
-| Rule | |
-|---|---|
-| wall cell | a cell that the footprint of a solid prop touches, or one in a tile whose top layer is deep water (the lake and the river bed) |
-| bridge | the deck is the length of the image of the bridge and 80 pixels of it deep, centred on its anchor, and its cells are not walls for the water |
-| spawn | the tile of the spawn of the bundle, or the next one to the south whose middle a body of 12 units fits at |
-| check | the tool lists the points of interest and the roads that a body cannot reach from the spawn; the test of `worldfile` does the same with `FreeForBody` |
-
+`test/world-test-small.json` has two zones of 40 by 20 cells with a tunnel between them, on the entities of `test/configs/`. `test/world-test-big.json` is world 1, 400 by 400 cells with 230 static entities, without its ground. The world that is played is made from the map bundle of the draft by `clientdraft/tools/make-world-1.py` (outside Git) into `.world/`: its walls are the water, each prop is a static entity of one of 34 types, and its ground and pictures are in the art.

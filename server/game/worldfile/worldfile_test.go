@@ -21,7 +21,7 @@ import (
 )
 
 // theFile is the small world file of the repository, with two zones; theVillage is the world of
-// the village of Ben Lieu, a map of 400 by 400 cells with 230 static entities.
+// world 1, a map of 400 by 400 cells with 230 static entities.
 const (
 	theFile    = "../../../test/world-test-small.json"
 	theVillage = "../../../test/world-test-big.json"

@@ -4,7 +4,7 @@ Conventions: [index](index.md). Code: `client/src/game/pathfinding.ts`; run with
 
 ## Results
 
-The village of Ben Lieu (400 by 400 cells, the walls are its water; what a static entity blocks is cells of the same grid), a body of radius 24, a speed of 10 units a tick, a point every 64 units; the mean time of one `findPath`.
+World 1 (400 by 400 cells, the walls are its water; what a static entity blocks is cells of the same grid), a body of radius 24, a speed of 10 units a tick, a point every 64 units; the mean time of one `findPath`.
 
 | Click | Mean, ms |
 |---|---|

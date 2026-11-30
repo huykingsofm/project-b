@@ -1,30 +1,30 @@
 # TileMap
 
-`sim/tilemap`. The map of a zone: never changes once made; every copy of the zone state shares it. Positions and radii are in units (a unit is a pixel of the art). The map is laid out in **tiles** of 64 units (`TileSize`) and walked on in **cells** of 16 units (`CellSize`, 4 by 4 to a tile): a wall is told at the grain of a cell, so a body is stopped within 16 units of it. Both sizes are `Fixed` and `Public` variables of the configuration (`world.tile_unit`, `world.cell_unit`) that must equal the constants.
+`sim/tilemap`. The map of a zone: never changes once made; every copy of the zone state shares it. Positions and radii are in units (a unit is a pixel of the art). The map is laid out and walked on in **cells** of 16 units (`CellSize`, set by `world.cell_unit`): the grain of the walls, so a body is stopped within a cell of what it cannot stand on, and a step of a body is always shorter than a cell. There is no other grid in the server: a map, a spawn and an exit are told in cells or units.
 
 ## Storage
 
-- One bit for each cell, row by row, in a [`bitset.Array`](shared.md#bitset); `width * 4 * height * 4` bits (20 KB for a map of 100 by 100 tiles).
+- One bit for each cell, row by row, in a [`bitset.Array`](shared.md#bitset); `cols * rows` bits (20 KB for a map of 400 by 400 cells).
 - A row of 4 or more cells of a body is read with `AnyInRange`; a column, or a row of fewer cells, bit by bit.
 
 ## Construction
 
-`New(width, height, spawn, walls) (*TileMap, error)`; sizes and coordinates in tiles, each wall tile being 4 by 4 cells. `NewWithCells(width, height, spawn, wallCells)` takes the walls as cells (`tilemap.Cell`); the world file tells them as rows of cells ([world file](world_file.md)). A map has no exit: the world puts exits in a zone while the game runs ([exit](entity/exit.md)). A tile is `TileSize` units (64), the same on the server and the client, and it must not be changed once the game is in production. Returns an error that wraps `ErrInvalid` and says what is wrong when the map is not well formed:
+`New(cols, rows, spawn, walls) (*TileMap, error)`: the size in cells, the spawn in units and the walls as cells (`tilemap.Cell`); the world file tells them as rows of cells ([world file](world_file.md)).
 
 | Rule | |
 |---|---|
-| size | at least one tile each way, at most 2^20 tiles on a side and 4096 * 4096 tiles in all |
+| size | at least one cell each way, at most 2^22 cells on a side and 2^28 cells in all |
 | walls | inside the map |
-| spawn | inside the map, and its middle is not a wall |
+| spawn | inside the map, and not a wall |
 
 ## Methods
 
 | Method | Result |
 |---|---|
-| `WidthTiles()`, `HeightTiles()` | the size of the map, in tiles |
 | `WidthCells()`, `HeightCells()` | the size of the map, in cells |
 | `WallBits()` | the walls as one bit for each cell, row by row, the first cell in the lowest bit of the first byte; a copy |
-| `SpawnPosition()` | the middle of the spawn tile |
+| `SpawnPosition()` | where characters appear, which is never a wall |
+| `WithOccupancy(occupancy)` | a map that is the same and also has the cells that the [occupancy](#occupancy) says are taken as walls; it shares the walls, and the map it is made from does not change |
 | `Free(point)` | the point is in the map and not on a wall |
 | `FreeForBody(position, radius)` | every cell the body (a square reaching `radius` from `position` on every side) touches is in the map and not a wall; a radius of 0 is a point; a negative radius fits nowhere |
 | `CanGo(from, to, radius)` | the body fits at `from` and can go to `to`, a step away (less than a cell on each axis); see [Going](#going) |
@@ -33,7 +33,7 @@
 | `StepWalk(walk, at, speed, radius)` | one tick of a [walk](#walk) |
 | `Holds(area)` | the area, in units, is not empty and is in the map |
 
-`tilemap.AreaOf(min, max Tile)` is the area in units of the tiles from `min` to `max`, both included, and `Tile.Center()` the position at the middle of a tile.
+`tilemap.AreaOf(min, max Cell)` is the area in units of the cells from `min` to `max`, both included.
 
 ## Going
 
@@ -66,7 +66,11 @@ The client replays the walks of the server: `server/game/worldfile/testdata/walk
 
 | Call | What it does |
 |---|---|
-| `m.Encode(w)` | writes the size, the spawn, the walls (as the words of the bit array) and the exits; the zone writes its map with its state, in its checkpoint and in the record that begins its log |
+| `m.Encode(w)` | writes the size in cells, the spawn and the walls (as the words of the bit array); the zone writes its map with its state, in its checkpoint and in the record that begins its log |
 | `tilemap.Decode(r, version)` | reads what `Encode` wrote; a size that its words do not fit is an error |
 | `m.Clone()` | a copy that shares nothing with the map: the map never changes and the engines share one, but a command or an action that holds one is copied like anything that holds a reference (R13) |
 
+
+## Occupancy
+
+`tilemap.Occupancy` counts, for each cell of a map, the things that stand on it and block it besides the walls: the [static entities](entity/static.md) of a zonelayer. The zonelayer holds it and changes it as they come, go and move (`Add(cells, by)` with a negative `by` takes one away); a body walks on the map with it (`TileMap.WithOccupancy`), so every rule above (`Free`, `FreeForBody`, `CanGo`, `Go`, `StepWalk`) sees a cell that a thing stands on as a wall. The map of a zone is shared by its zonelayers and each has its own occupancy, so what one does is not seen in another. A cell that is not on the map is never blocked by it, and no occupancy blocks nothing.

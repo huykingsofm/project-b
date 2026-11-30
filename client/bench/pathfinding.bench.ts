@@ -5,7 +5,7 @@ import { findPath } from '../src/game/pathfinding.js';
 import { ZoneModel } from '../src/world/model.js';
 import { readMapFacts } from '../test/integration/map.js';
 
-// How long the client takes to work out a way on the big map of the tests, the village of Ben Lieu
+// How long the client takes to work out a way on the big map of the tests, world 1
 // (400 by 400 cells), for the clicks that cost the most and the ones that cost the least. The walls
 // are the water of the map: what the static entities block is cells of the same grid.
 
@@ -41,7 +41,7 @@ const CLICKS: Array<[string, { x: number; y: number }, { x: number; y: number }]
   ['to the middle of the water, which cannot be reached', SPAWN, water],
 ];
 
-describe('findPath on the map of Ben Lieu', () => {
+describe('findPath on the map of world 1', () => {
   for (const [name, from, to] of CLICKS) {
     bench(name, () => {
       findPath(zone, from, to, RADIUS, SPEED, { maxPoints: 512 });

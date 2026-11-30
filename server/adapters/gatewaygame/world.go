@@ -29,7 +29,7 @@ var _ gateway.World = (*World)(nil)
 // comment.
 type Config struct {
 	// MaxMovePoints is how many points a move may go through at most (512): a way across the
-	// whole map of Ben Lieu is about 10,000 units, and the client puts a point every 64 units on
+	// whole map of world 1 is about 10,000 units, and the client puts a point every 64 units on
 	// it, so that a character that begins a few steps off the way is brought back to it at once
 	MaxMovePoints int
 	// MaxNameLength is how many characters the name of a character has at most (24)

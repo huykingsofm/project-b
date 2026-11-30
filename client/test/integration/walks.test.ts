@@ -11,7 +11,7 @@ import { Collision } from '../../src/world/collision.js';
 import type { ZoneModel } from '../../src/world/model.js';
 import { startServer, type RunningServer } from './server.js';
 
-// Hundreds of walks on the big map of the tests, the village of Ben Lieu, against the real server: each scenario is a few
+// Hundreds of walks on the big map of the tests, world 1, against the real server: each scenario is a few
 // clicks of a player, the client works out the way as it does in the game, and what the server did
 // is compared with what the client works out. A character that stops before the end of its way, a
 // step where the two differ, a move that does nothing, a refusal, and a warning in the log of the
@@ -32,7 +32,7 @@ afterAll(async () => {
   await server.stop();
 });
 
-describe('walking on the map of Ben Lieu against the real server', () => {
+describe('walking on the map of world 1 against the real server', () => {
   it('has every walk end where the way of the client ends, step by step as the client works out', async () => {
     const facts = readMapFacts();
     const players = await Promise.all(
