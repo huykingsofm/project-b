@@ -2,7 +2,7 @@
 // emit, the gateway that clients connect to, and the login. The world of a new cluster, and the
 // configuration, are the ones that the world file says.
 //
-//	go run ./server/cmd/game -dir /var/lib/game -world world.json
+//	go run ./server/cmd/game -dir /var/lib/game -world test/world-test-small.json
 //
 // The event log and the checkpoints of every engine are written under -dir. When -dir holds a
 // cluster, the server makes it again from them and goes on, and takes the characters that a

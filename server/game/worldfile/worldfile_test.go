@@ -22,8 +22,8 @@ import (
 // theFile is the small world file of the repository, with two zones; theVillage is the world of
 // the map of Thanh Khe, 100 by 100 tiles.
 const (
-	theFile    = "../../../world.json"
-	theVillage = "../../../world-thanh-khe.json"
+	theFile    = "../../../test/world-test-small.json"
+	theVillage = "../../../test/world-test-big.json"
 )
 
 func TestTheWorldFileOfTheRepositoryGivesEveryVariableAndNoOther(t *testing.T) {

@@ -114,7 +114,7 @@ Hai nhóm map cũng nằm dưới `starter-village/`:
 
 [`clientdraft/tools/bundle-to-world.py`](../clientdraft/tools/bundle-to-world.py) chuyển art map mở rộng từ `terrain-kit/` sang định dạng mà server và `client/` dùng. Từ gốc repo, lệnh là `python3 -I clientdraft/tools/bundle-to-world.py`. Lệnh ghi đè các tệp đầu ra sau:
 
-- `world-thanh-khe.json` cho cấu hình máy chủ, có địa hình va chạm và spawn.
+- `.world/world-thanh-khe.json` (không commit) cho cấu hình máy chủ, có địa hình va chạm và spawn.
 - `client/public/assets/map/thanh-khe.json`, `terrain.webp` và `props/*.webp` cho client kết nối server.
 
 Bộ chuyển dùng ô va chạm 16 đơn vị, đánh dấu lòng nước sâu và footprint, rồi chừa lối đi qua cầu. Preview Canvas có mặt nạ và mã nước riêng. Khi chuyển phần nước động vào game chính, đọc `scene-data.js`, `water-motion.js` và ba mask để lấy đường dòng, vùng hồ và cách ghép lớp. Xem [`docs/client.md`](client.md) và [`docs/world_file.md`](world_file.md) để biết cách chạy client và server chính.

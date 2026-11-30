@@ -52,7 +52,9 @@ type running struct {
 func start(t *testing.T, dir string, extra ...string) running {
 	t.Helper()
 	args := append(
-		[]string{"-dir", dir, "-addr", "127.0.0.1:0", "-world", "../../../world.json"}, extra...,
+		[]string{
+			"-dir", dir, "-addr", "127.0.0.1:0", "-world", "../../../test/world-test-small.json",
+		}, extra...,
 	)
 	process := exec.Command(binary, args...)
 	stderr := &bytes.Buffer{}

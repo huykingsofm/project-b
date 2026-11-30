@@ -20,7 +20,7 @@ import type { ZoneModel } from '../../src/world/model.js';
 // stop short of the end, with its cause worked out, to the same name ending in `-cases.json`.
 // LATENCY_SCENARIOS is how many scenarios are made (a part of them are of the kind that is run).
 
-const WORLD = 'world-thanh-khe.json';
+const WORLD = 'test/world-test-big.json';
 const PLAYERS = 24;
 const TICK_MS = 5;
 // the server of the test ticks ten times faster than the server of the game (50 ms), and a round

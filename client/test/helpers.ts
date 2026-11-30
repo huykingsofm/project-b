@@ -102,7 +102,7 @@ export function zoneOf(width: number, height: number, walls: Array<[number, numb
 // villageZone is the map of Thanh Khe, 100 by 100 tiles, as the world file of the server gives it.
 export function villageZone(): ZoneModel {
   const root = path.resolve(import.meta.dirname, '../..');
-  const rows: string[] = JSON.parse(readFileSync(path.join(root, 'world-thanh-khe.json'), 'utf8')).zones[0].map.wallRows;
+  const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'world-test-big.json'), 'utf8')).zones[0].map.wallRows;
   const zone = new ZoneModel();
   zone.widthTiles = 100;
   zone.heightTiles = 100;

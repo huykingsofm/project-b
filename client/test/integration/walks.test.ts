@@ -18,7 +18,7 @@ import { ROOT, startServer, type RunningServer } from './server.js';
 // step where the two differ, a move that does nothing, a refusal, and a warning in the log of the
 // server are failures; a way round where a straight line is clear is only counted.
 
-const WORLD = 'world-thanh-khe.json';
+const WORLD = 'test/world-test-big.json';
 const PLAYERS = 24;
 const SCENARIOS = 480;
 const SEED = 20261129;

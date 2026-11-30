@@ -27,7 +27,7 @@ beforeAll(async () => {
   execFileSync('go', ['build', '-o', binary, './server/cmd/game'], { cwd: root });
   server = spawn(
     binary,
-    ['-dir', path.join(directory, 'data'), '-world', path.join(root, 'world.json'), '-addr', '127.0.0.1:0'],
+    ['-dir', path.join(directory, 'data'), '-world', path.join(root, 'test', 'world-test-small.json'), '-addr', '127.0.0.1:0'],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   );
   url = await new Promise<string>((resolve, reject) => {

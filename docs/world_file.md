@@ -1,6 +1,6 @@
 # The world file
 
-`server/game/worldfile`. The JSON file that a new cluster starts from, given to the server with `-world` ([server](server.md)); `world.json` at the root of the repository is the one of the demo. It says everything: no value is in the code as a default.
+`server/game/worldfile`. The JSON file that a new cluster starts from, given to the server with `-world` ([server](server.md)); `test/world-test-small.json` is the small one that the tests and the examples use, and `test/world-test-big.json` is the big one; the worlds that are played by hand are kept in `.world/`, which is not tracked. It says everything: no value is in the code as a default.
 
 ## Shape
 
@@ -26,9 +26,9 @@ A field that is not in this table is an error.
 
 ## Example
 
-`world.json` has two zones of 10 by 5 tiles (the first with a tree on the tiles (5,0) and (5,1)), three zonelayers (two for the first zone, one for the second) of 50 characters, and an exit on the east edge of each zone to the west edge of the other.
+`test/world-test-small.json` has two zones of 10 by 5 tiles (the first with a tree on the tiles (5,0) and (5,1)), three zonelayers (two for the first zone, one for the second) of 50 characters, and an exit on the east edge of each zone to the west edge of the other.
 
-`world-thanh-khe.json` is the world of the map of Thanh Khe: one zone of 100 by 100 tiles, two zonelayers, no exit. `clientdraft/tools/bundle-to-world.py` (outside git) makes it, and what the client draws, from the map bundle of the art:
+`test/world-test-big.json` is the world of the map of Thanh Khe (and `.world/world-thanh-khe.json` is the one that is played, the same world when it is made): one zone of 100 by 100 tiles, two zonelayers, no exit. `clientdraft/tools/bundle-to-world.py` (outside git) makes it, and what the client draws, from the map bundle of the art:
 
 | Rule | |
 |---|---|

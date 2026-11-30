@@ -3,7 +3,7 @@
 `server/cmd/game`. The program that runs the game: it makes the engines, connects the delivery of events and the gateway to them, and listens for clients. It is the only code that imports the adapters and wires the pieces (R1).
 
 ```
-go run ./server/cmd/game -dir /var/lib/game -world world.json -addr :8080
+go run ./server/cmd/game -dir /var/lib/game -world test/world-test-small.json -addr :8080
 ```
 
 ## Flags

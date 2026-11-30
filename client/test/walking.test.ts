@@ -3,10 +3,10 @@ import { findPath } from '../src/game/pathfinding.js';
 import { Collision } from '../src/world/collision.js';
 import { walk, zoneOf } from './helpers.js';
 
-// the map of world.json, the first zone: 10 by 5 tiles with a tree on the tiles (5,0) and (5,1)
+// the map of world-test-small.json, the first zone: 10 by 5 tiles with a tree on the tiles (5,0) and (5,1)
 const zone = zoneOf(10, 5, [[5, 0], [5, 1]]);
 const collision = new Collision(zone);
-// the body and the speed of world.json
+// the body and the speed of world-test-small.json
 const RADIUS = 24;
 const SPEED = 10;
 // JITTER is how far the server can be from where the client read the character, in units on each
