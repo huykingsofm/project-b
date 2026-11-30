@@ -1,4 +1,5 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
+import { tileFrame, type TilesetEntry } from './tileFrame.js';
 
 // The look of the world, as the server gives it (`/world/art.json`) and the pictures that it names:
 // the tilesets of the ground, the sprites of the things that stand on it, what each type of static
@@ -10,6 +11,7 @@ export interface ArtEntry {
   image: string;
   tileSize?: number;
   columns?: number;
+  padding?: number;
   anchorX?: number;
   anchorY?: number;
 }
@@ -88,12 +90,9 @@ export async function loadWorldArt(url: string): Promise<WorldArt> {
       const key = `${tilesetId}/${index}`;
       let texture = tiles.get(key);
       if (texture === undefined) {
-        const entry = entryOf(tilesetId);
-        const size = entry.tileSize ?? 0;
-        const columns = entry.columns ?? 1;
         texture = new Texture({
           source: textureOf(tilesetId).source,
-          frame: new Rectangle((index % columns) * size, Math.floor(index / columns) * size, size, size),
+          frame: new Rectangle(...tileFrame(entryOf(tilesetId), index)),
         });
         tiles.set(key, texture);
       }

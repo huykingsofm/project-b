@@ -49,7 +49,8 @@ func aWorld(t *testing.T, zones string, tunnels string, files map[string]string)
 const aZone = `[{"map": "map.json", "tickMs": 50, "layers": 2, "capacity": 5, "regenEveryMs": 500}]`
 
 const theArt = `{
-	"tilesets": [{"id": "ground", "image": "ground.png", "tileSize": 64, "columns": 8}],
+	"tilesets": [{"id": "ground", "image": "ground.png", "tileSize": 64, "columns": 8,
+		"padding": 1}],
 	"sprites": [{"id": "oak", "image": "oak.png", "anchorX": 30, "anchorY": 60}]}`
 
 const theEntities = `{"static": [
@@ -181,6 +182,7 @@ func TestTheClientsAreGivenTheArtTheTypesAndTheGroundAndOnlyThePicturesOfTheArt(
 		t.Fatal(err)
 	}
 	if doc["art"]["ground"]["image"] != "/world/assets/ground.png" ||
+		doc["art"]["ground"]["padding"] != float64(1) ||
 		doc["art"]["oak"]["anchorY"] != float64(60) {
 		t.Fatalf("the art is %v", doc["art"])
 	}

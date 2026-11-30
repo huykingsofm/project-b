@@ -24,6 +24,7 @@ type clientArt struct {
 	Image    string `json:"image"`
 	TileSize int    `json:"tileSize,omitempty"`
 	Columns  int    `json:"columns,omitempty"`
+	Padding  int    `json:"padding,omitempty"`
 	AnchorX  int    `json:"anchorX,omitempty"`
 	AnchorY  int    `json:"anchorY,omitempty"`
 }
@@ -50,6 +51,7 @@ func (f *File) ClientDocument() ([]byte, error) {
 	for _, t := range f.art.Tilesets {
 		doc.Art[t.ID] = clientArt{
 			Kind: "tileset", Image: assetURL(t.Image), TileSize: t.TileSize, Columns: t.Columns,
+			Padding: t.Padding,
 		}
 	}
 	for _, s := range f.art.Sprites {

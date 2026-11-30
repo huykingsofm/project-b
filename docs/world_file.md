@@ -53,7 +53,7 @@ The rule for a shape: the rectangle takes every cell it touches; the ellipse tak
 
 | Key | Meaning |
 |---|---|
-| `tilesets[]` | `id`, `image` (a path counted from the `cwd`), `tileSize` (units; the tiles of the picture are as many pixels), `columns` |
+| `tilesets[]` | `id`, `image` (a path counted from the `cwd`), `tileSize` (units; the tiles of the picture are as many pixels), `columns`, `padding` (pixels round each tile that copy its own edge, so that a tile drawn at a scale that is not 1 does not take in its neighbour in the picture; 0 for a picture with none) |
 | `sprites[]` | `id`, `image`, `anchorX`, `anchorY` (the point of the picture that stands on the ground, in pixels from its top left corner) |
 
 The server only checks that the IDs are not used twice and that the pictures are files. The clients are given the art, the types and the ground as one document (`GET /world/art.json`) and the pictures that the art names (`GET /world/assets/<path>`): nothing else under the `cwd` is given.

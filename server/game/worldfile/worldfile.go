@@ -380,8 +380,11 @@ func (f *File) checkArt() []string {
 	}
 	for _, t := range f.art.Tilesets {
 		check(t.ID, t.Image)
-		if t.TileSize < 1 || t.Columns < 1 {
-			addf(&problems, "the tileset %q has a tile of %d units", t.ID, t.TileSize)
+		if t.TileSize < 1 || t.Columns < 1 || t.Padding < 0 {
+			addf(
+				&problems, "the tileset %q has a tile of %d units and a padding of %d",
+				t.ID, t.TileSize, t.Padding,
+			)
 		}
 	}
 	for _, s := range f.art.Sprites {
