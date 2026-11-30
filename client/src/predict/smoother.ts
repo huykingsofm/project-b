@@ -89,13 +89,14 @@ export class Smoother {
       cx = along * ux + px * scale;
       cy = along * uy + py * scale;
     } else {
-      // the place that it follows stands still: the character goes to it at most at its own speed
-      const length = Math.hypot(cx, cy);
-      const most = pursuit.speed * dt;
-      if (length > most && length > 0) {
-        cx = (cx / length) * most;
-        cy = (cy / length) * most;
-      }
+      // the place that it follows stands still: the character goes on to it at its own speed, the
+      // whole of the distance that is left, and stops there. It does not slow down on the way: the
+      // walk of a character has no ease-out, and a share of the distance that is left would make it
+      // slower and slower as it comes near.
+      const length = Math.hypot(ex, ey);
+      const step = Math.min(length, pursuit.speed * dt);
+      cx = length > 0 ? (ex / length) * step : 0;
+      cy = length > 0 ? (ey / length) * step : 0;
     }
     const next = { x: drawn.x + pursuit.velocity.x * dt + cx, y: drawn.y + pursuit.velocity.y * dt + cy };
     return this.set(now, place === undefined ? next : place(drawn, next));

@@ -116,4 +116,27 @@ describe('Smoother', () => {
     const blocked = smoother.step(132, { target: { x: 6, y: 0 }, velocity: { x: 0.2, y: 0 }, speed: 0.2 }, (from) => from);
     expect(blocked).toEqual(first);
   });
+
+  it('goes on at its own speed to the place that stands, with no slowing down, and stops there', () => {
+    const SPEED = 10 / TICK; // units a millisecond
+    const smoother = new Smoother(TICK, SETTINGS);
+    const target = { x: 1000, y: 1000 };
+    // the character is drawn 30 units short of a place that stands
+    smoother.step(0, { target: { x: target.x - 30, y: 1000 }, velocity: { x: 0, y: 0 }, speed: SPEED });
+    let drawn = target.x - 30;
+    const steps: number[] = [];
+    for (let now = FRAME; now <= 20 * FRAME; now += FRAME) {
+      const x = smoother.step(now, { target, velocity: { x: 0, y: 0 }, speed: SPEED }).x;
+      steps.push(x - drawn);
+      drawn = x;
+    }
+
+    expect(drawn).toBeCloseTo(target.x, 6);
+    const moving = steps.filter((step) => step > 1e-9);
+    expect(moving.length).toBeGreaterThan(5); // 30 units at a few units a frame
+    // every step but the last is as long as the character goes in a frame: it does not slow down
+    for (const step of moving.slice(0, -1)) expect(step).toBeCloseTo(SPEED * FRAME, 6);
+    expect(moving[moving.length - 1]).toBeLessThanOrEqual(SPEED * FRAME + 1e-9);
+    expect(steps.every((step) => step >= -1e-9)).toBe(true); // it never goes back
+  });
 });

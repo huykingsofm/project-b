@@ -23,6 +23,7 @@ class MovePrediction implements Prediction {
   // the places at the end of each tick, from startTick, worked out as far as they are asked for
   private readonly places: SelfState[] = [];
   private walk: Walk;
+  private readonly points: readonly Point[];
   private ended = false;
 
   constructor(
@@ -31,6 +32,7 @@ class MovePrediction implements Prediction {
     private readonly before: SelfState,
     private readonly world: RuleWorld,
   ) {
+    this.points = command.points;
     this.walk = newWalk(command.points);
   }
 
@@ -45,6 +47,24 @@ class MovePrediction implements Prediction {
     return this.places[Math.min(tick - this.startTick, this.places.length - 1)] ?? this.before;
   }
 
+  // headingOf is the stretch that the character is on at the end of the tick that it went from `at`
+  // in: the one it is going along, or the last of the walk when the walk ended in the tick.
+  private headingOf(at: Point): Point | undefined {
+    const points = this.points;
+    const done = walkDone(this.walk);
+    // the stretch is from the point before the one that the character is going to, or from where the
+    // command began for the first
+    const index = done ? points.length - 1 : this.walk.next;
+    const target = points[index];
+    const origin = index > 0 ? points[index - 1] : this.before;
+    if (target === undefined || origin === undefined) return undefined;
+    const x = target.x - origin.x;
+    const y = target.y - origin.y;
+    if (x !== 0 || y !== 0) return { x, y };
+    const previous = this.places[this.places.length - 1]?.heading ?? { x: target.x - at.x, y: target.y - at.y };
+    return previous.x !== 0 || previous.y !== 0 ? previous : undefined;
+  }
+
   // work goes on with the walk until the place at the end of tick number `index` is known, or the
   // walk has ended
   private work(index: number): void {
@@ -57,7 +77,8 @@ class MovePrediction implements Prediction {
         this.ended = true;
         break;
       }
-      this.places.push({ x: end.x, y: end.y });
+      const heading = this.headingOf(at);
+      this.places.push({ x: end.x, y: end.y, ...(heading === undefined ? {} : { heading }) });
       if (walkDone(this.walk) || this.places.length >= TICKS_MAX) this.ended = true;
     }
   }

@@ -8,11 +8,11 @@ World 1, a body of radius 24, a speed of 10 units a tick; the mean time of one f
 
 | Case | Mean, µs |
 |---|---|
-| nothing predicted | 0.50 |
-| a move of 5,000 units on its way (80 points) | 0.70 |
+| nothing predicted | 0.60 |
+| a move of 5,000 units on its way (80 points) | 1.0 |
 
 - The places of a move are worked out once, as far as the clock asks for them, and kept: a frame after the first is a lookup, an interpolation and a step of the Smoother, so the cost does not grow with the length of the move. The first frame of a move pays for the ticks it reaches (about the cost of the walk that `walkThrough` does in `pathfinding.ts`).
-- A frame is 16 ms: the prediction takes about one part in 20,000 of it.
+- A frame is 16 ms: the prediction takes about one part in 16,000 of it.
 
 ## What the start of a way is off by
 
