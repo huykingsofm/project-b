@@ -28,9 +28,10 @@ import (
 )
 
 // GridCellUnits is how many units a cell of the grid of the entities is wide and high: a power of
-// two, 16 cells of the map. The grid is made from the entities and never written, so the size can
-// be changed whenever it is wanted; a cell is as large as the area that a client sees is small, so
-// that a cell can later be what a client is told about.
+// two, 16 cells of the map, and a constant because a state reads no configuration. The grid is made
+// from the entities and never written, so a change of size breaks no file, but it changes the
+// order in which the entities of an area come, so an action never depends on that order. A cell is
+// large against the body of a character, so that a cell can later be what a client is told about.
 const GridCellUnits int32 = 256
 
 // entityViewFillerByKind says, for each kind of entity, what a view holds of it beyond what every
