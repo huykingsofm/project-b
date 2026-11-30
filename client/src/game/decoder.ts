@@ -29,6 +29,8 @@ export class Decoder implements SyncSink {
     private readonly world: WorldModel,
     private readonly now: () => number,
     private readonly events_: DecoderEvents,
+    // cellUnit is how many units a cell of the walls is, which the server tells in Welcome
+    private readonly cellUnit: number,
   ) {}
 
   state(engine: bigint, _generation: bigint, _tick: bigint, bytes: Uint8Array): void {
@@ -52,6 +54,7 @@ export class Decoder implements SyncSink {
         zone.heightTiles = view.body.value.heightTiles;
         zone.widthCells = view.body.value.widthCells;
         zone.heightCells = view.body.value.heightCells;
+        zone.cellUnit = this.cellUnit;
         zone.walls = view.body.value.walls;
         zone.exits = view.body.value.exits.map((exit) => ({
           entityId: exit.entityId,

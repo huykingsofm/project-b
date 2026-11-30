@@ -17,7 +17,6 @@ export class Ui {
 
   constructor(private readonly root: HTMLElement) {
     this.chatInput.placeholder = 'Enter to chat · /z for the zone';
-    this.chatInput.maxLength = 200;
     this.hint.textContent = 'Right click: move, or attack a character · A, then click a character: attack · Esc: cancel · Wheel, + and -: zoom';
     const chat = element('div', 'chat');
     chat.append(this.chatLog, this.chatInput);
@@ -82,6 +81,13 @@ export class Ui {
 
   onZoom(listener: (factor: number) => void): void {
     this.zoomListener = listener;
+  }
+
+  // limitChat keeps a line of chat to the length that the server tells, as a hint: the server
+  // refuses a longer one, and a server that tells none leaves the line as long as it is typed.
+  limitChat(maxLength: number | undefined): void {
+    if (maxLength === undefined) this.chatInput.removeAttribute('maxlength');
+    else this.chatInput.maxLength = maxLength;
   }
 
   setStatus(text: string): void {

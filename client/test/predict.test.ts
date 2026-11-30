@@ -3,9 +3,12 @@ import { Clock } from '../src/predict/clock.js';
 import { MoveRule } from '../src/predict/moveRule.js';
 import { Predictor } from '../src/predict/predictor.js';
 import type { Rule } from '../src/predict/rule.js';
+import { smoothingFor } from '../src/predict/smoother.js';
 import { StandRule } from '../src/predict/standRule.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
-import { zoneOf } from './helpers.js';
+import { TILE, zoneOf } from './helpers.js';
+
+const SMOOTHING = smoothingFor(TILE);
 
 const TICK = 50;
 const SPEED = 10;
@@ -29,7 +32,7 @@ function started() {
   world.zoneLayers.set(1n, layer);
   const clock = new Clock(TICK, () => ROUND_TRIP);
   const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
-  const predictor = new Predictor(world, clock, rules, () => SPEED, TICK);
+  const predictor = new Predictor(world, clock, rules, () => SPEED, TICK, { smoothing: SMOOTHING });
   predictor.update(1000);
   return { world, layer, self, predictor, clock };
 }
@@ -214,7 +217,7 @@ describe('Predictor', () => {
 
     const silent = started();
     silent.layer.tick = 0; // nothing of the zonelayer has been told yet
-    const unheard = new Predictor(silent.world, new Clock(TICK, () => 0), new Map(), () => SPEED, TICK);
+    const unheard = new Predictor(silent.world, new Clock(TICK, () => 0), new Map(), () => SPEED, TICK, { smoothing: SMOOTHING });
     expect(unheard.sent('moveTo', east(1500), 1, 1000)).toBe(false);
     expect(drawn(unheard, 1000)).toBeUndefined();
     expect(clock.known).toBe(true);
@@ -224,7 +227,7 @@ describe('Predictor', () => {
     const { world, clock } = started();
     let speed = 10;
     const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule]]);
-    const predictor = new Predictor(world, clock, rules, () => speed, TICK);
+    const predictor = new Predictor(world, clock, rules, () => speed, TICK, { smoothing: SMOOTHING });
     drawn(predictor, 1000);
 
     speed = 14;
@@ -271,7 +274,7 @@ describe('Predictor and the arrival of a command', () => {
 
     const { world, clock, layer, self } = started();
     const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule]]);
-    const predictor = new Predictor(world, clock, rules, () => SPEED, TICK, { biasKept: 2 });
+    const predictor = new Predictor(world, clock, rules, () => SPEED, TICK, { smoothing: SMOOTHING, biasKept: 2 });
     predictor.update(1000);
     for (const [i, late] of [3, 3, 0, 0].entries()) {
       const now = 1000 + (i + 1) * 1000;

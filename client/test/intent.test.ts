@@ -5,7 +5,10 @@ import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 
 const TICK = 50;
 // what the server tells in Welcome
-const SETTINGS = { attackRange: 64, attackCooldownTicks: 16, speed: 3 };
+const SETTINGS = {
+  attackRange: 64, attackCooldownTicks: 16, speed: 3, cellUnit: 16, tileUnit: 64, maxMovePoints: 512,
+  maxTextBytes: 200 as number | undefined,
+};
 
 function body(id: bigint, name: string, x: number, y: number): Entity {
   return {

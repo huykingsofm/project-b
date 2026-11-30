@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SMOOTHING, Smoother } from '../src/predict/smoother.js';
-import { random } from './helpers.js';
+import { Smoother, smoothingFor } from '../src/predict/smoother.js';
+import { random, TILE } from './helpers.js';
 
 const TICK = 50;
 const FRAME = 16;
-const { floor, extra, snapUnits } = DEFAULT_SMOOTHING;
+const SETTINGS = smoothingFor(TILE);
+const { floor, extra, snapUnits } = SETTINGS;
 
 // A character that follows a place that walks east at `speed` units a tick (and a speed that may
 // change), from `error` units ahead of it (positive) or behind it; it returns what it was drawn at
 // in each frame.
 function follow(speeds: (tick: number) => number, error: number, ticks: number, across = 0) {
-  const smoother = new Smoother(TICK);
+  const smoother = new Smoother(TICK, SETTINGS);
   let target = 1000;
   // the character is drawn off by `error` from the place that it will follow
   let drawn = smoother.step(0, { target: { x: target + error, y: 1000 + across }, velocity: { x: 0, y: 0 }, speed: 0 });
@@ -77,7 +78,7 @@ describe('Smoother', () => {
   });
 
   it('draws the character where it should be at once when it is off by more than two tiles', () => {
-    const smoother = new Smoother(TICK);
+    const smoother = new Smoother(TICK, SETTINGS);
     smoother.step(0, { target: { x: 1000, y: 1000 }, velocity: { x: 0, y: 0 }, speed: 0.2 });
     const drawn = smoother.step(FRAME, { target: { x: 1000 + snapUnits + 1, y: 1000 }, velocity: { x: 0, y: 0 }, speed: 0.2 });
 
@@ -85,7 +86,7 @@ describe('Smoother', () => {
   });
 
   it('goes to a place that stands still at most at its own speed, and gets there', () => {
-    const smoother = new Smoother(TICK);
+    const smoother = new Smoother(TICK, SETTINGS);
     smoother.step(0, { target: { x: 1100, y: 1000 }, velocity: { x: 0, y: 0 }, speed: 0.2 });
     let before = 1100;
     for (let now = FRAME; now <= 6000; now += FRAME) {
@@ -97,7 +98,7 @@ describe('Smoother', () => {
   });
 
   it('draws the place it follows at the first frame, after a long time with no frame and when the clock goes back', () => {
-    const smoother = new Smoother(TICK);
+    const smoother = new Smoother(TICK, SETTINGS);
     const at = (x: number) => ({ target: { x, y: 0 }, velocity: { x: 0, y: 0 }, speed: 0.2 });
 
     expect(smoother.step(100, at(10))).toEqual({ x: 10, y: 0 });
@@ -106,7 +107,7 @@ describe('Smoother', () => {
   });
 
   it('leaves it where it is when no time has gone, and lets the place of a step be decided by whoever asks', () => {
-    const smoother = new Smoother(TICK);
+    const smoother = new Smoother(TICK, SETTINGS);
     smoother.step(100, { target: { x: 0, y: 0 }, velocity: { x: 0.2, y: 0 }, speed: 0.2 });
     const first = smoother.step(116, { target: { x: 3, y: 0 }, velocity: { x: 0.2, y: 0 }, speed: 0.2 });
     expect(smoother.step(116, { target: { x: 99, y: 0 }, velocity: { x: 0.2, y: 0 }, speed: 0.2 })).toEqual(first);

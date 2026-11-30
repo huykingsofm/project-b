@@ -1,4 +1,4 @@
-import { CELL, pointAlong, stretchLength, type Collision, type Point } from './collision.js';
+import { pointAlong, stretchLength, type Collision, type Point } from './collision.js';
 
 // A walk is a body going through a list of points, one tick at a time: the rule of the server
 // (tilemap.Walk and StepWalk in Go) in TypeScript, tested against the walks that Go makes. A tick
@@ -39,9 +39,9 @@ export function walkDone(walk: Walk): boolean {
 }
 
 // stepsOf is how far a body goes in a tick: its speed, never as far as a cell, which is what the
-// rule of the walls needs.
-export function stepsOf(speed: number): number {
-  return Math.min(speed, CELL - 1);
+// rule of the walls needs. A cell is as many units as the server says.
+export function stepsOf(speed: number, cell: number): number {
+  return Math.min(speed, cell - 1);
 }
 
 // stepWalk is one tick of a walk, for a body of the radius at a position. The tick has `budget`
@@ -53,7 +53,7 @@ export function stepWalk(
   at: Point,
   speed: number,
   radius: number,
-  budget: number = stepsOf(speed),
+  budget: number = stepsOf(speed, collision.cell),
 ): WalkStep {
   let { next, began, traveled, begun } = walk;
   const path: Point[] = [];
@@ -115,7 +115,7 @@ export function walkThrough(
   points: readonly Point[],
   radius: number,
   speed: number,
-  first: number = stepsOf(speed),
+  first: number = stepsOf(speed, collision.cell),
 ): WalkEnd {
   let walk = newWalk(points);
   let at = from;
@@ -123,12 +123,12 @@ export function walkThrough(
   const last = points[points.length - 1] ?? from;
   for (let ticks = 1; ; ticks++) {
     const step = stepWalk(collision, walk, at, speed, radius, budget);
-    budget = stepsOf(speed);
+    budget = stepsOf(speed, collision.cell);
     walk = step.walk;
     at = step.path[step.path.length - 1] ?? at;
     if (walkDone(walk) || step.path.length === 0) {
       const reached = same(at, last);
-      return { reached, first: step.left > 0 ? step.left : stepsOf(speed), ticks };
+      return { reached, first: step.left > 0 ? step.left : stepsOf(speed, collision.cell), ticks };
     }
   }
 }

@@ -14,6 +14,7 @@ zone.widthTiles = 100;
 zone.heightTiles = 100;
 zone.widthCells = 400;
 zone.heightCells = 400;
+zone.cellUnit = 16;
 zone.walls = new Uint8Array((400 * 400 + 7) >> 3);
 rows.forEach((row, y) => {
   for (let x = 0; x < row.length; x++) {
@@ -38,7 +39,7 @@ const CLICKS: Array<[string, { x: number; y: number }, { x: number; y: number }]
 describe('findPath on the map of Thanh Khe', () => {
   for (const [name, from, to] of CLICKS) {
     bench(name, () => {
-      findPath(zone, from, to, RADIUS, SPEED);
+      findPath(zone, from, to, RADIUS, SPEED, { maxPoints: 512 });
     });
   }
 });

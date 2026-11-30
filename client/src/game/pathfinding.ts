@@ -1,4 +1,4 @@
-import { CELL, Collision, type Point } from '../world/collision.js';
+import { Collision, type Point } from '../world/collision.js';
 import type { ZoneModel } from '../world/model.js';
 import { stepsOf, walkThrough } from '../world/walk.js';
 import { ZoneGrid } from '../world/zoneGrid.js';
@@ -9,9 +9,6 @@ import { ZoneGrid } from '../world/zoneGrid.js';
 // each point the next is the farthest of the way that the body sees in a straight line and that the
 // server's own rule walks, with the points that are put on the stretch, to its end (see findPath).
 
-// MAX_POINTS is how many points the server takes in a move (`MaxMovePoints` of the gateway).
-export const MAX_POINTS = 512;
-
 // TURNS_MAX is how many points the way itself has at most, before the points between them are put
 // on it.
 const TURNS_MAX = 128;
@@ -21,27 +18,36 @@ const TURNS_MAX = 128;
 // offset does not go on along a long stretch.
 export const WAYPOINT_SPACING = 64;
 
+// FindOptions are what a way is worked out with, besides the places: `maxPoints` is how many points
+// the server takes in a move (it tells it in Welcome), and `spacing` how far apart the points that
+// are put on a stretch are, in units (none for 0).
+export interface FindOptions {
+  maxPoints: number;
+  spacing?: number;
+}
+
 // findPath returns the points to go through from a position to a point, the last of which is where
 // the move ends: the point itself when it can be stood on and reached, else the reachable place
 // nearest to it. It returns no point when the body is already as near as it can get. The way goes
 // as near to the walls as the body fits, and each of its stretches is one that the rule of the
 // server walks to its end, from where the character is at that point of its tick, with a point
-// every `spacing` units put on it (and farther apart when the way would pass MAX_POINTS).
+// every `spacing` units put on it (and farther apart when the way would pass `maxPoints`).
 export function findPath(
   zone: ZoneModel,
   from: Point,
   target: Point,
   radius: number,
   speed: number,
-  spacing: number = WAYPOINT_SPACING,
+  options: FindOptions,
 ): Point[] {
+  const { maxPoints, spacing = WAYPOINT_SPACING } = options;
   const collision = new Collision(zone);
   const to = nearestFit(collision, target, radius);
   if (from.x === to.x && from.y === to.y) return [];
   const body = { radius, speed };
   const direct = [...waypointsOn(from, to, spacing), to];
-  if (walksTo(collision, from, direct, body, stepsOf(speed)) !== undefined) {
-    return direct.length <= MAX_POINTS ? direct : [to];
+  if (walksTo(collision, from, direct, body, stepsOf(speed, zone.cellUnit)) !== undefined) {
+    return direct.length <= maxPoints ? direct : [to];
   }
   const way = placesOfWay(zone, collision, from, to, radius, true);
   if (way.places.length === 0) return [];
@@ -52,7 +58,7 @@ export function findPath(
   let every = spacing;
   for (;;) {
     const points = stretchesOf(collision, from, candidates, body, every);
-    if (points.length <= MAX_POINTS || every > 1 << 20) return points.slice(0, MAX_POINTS);
+    if (points.length <= maxPoints || every > 1 << 20) return points.slice(0, maxPoints);
     every *= 2;
   }
 }
@@ -79,7 +85,7 @@ function stretchesOf(collision: Collision, from: Point, candidates: Point[], bod
   const points: Point[] = [];
   let turns = 0;
   let at = from;
-  let first = stepsOf(body.speed);
+  let first = stepsOf(body.speed, collision.cell);
   let index = 0;
   while (index < candidates.length && turns < TURNS_MAX) {
     let best = index;
@@ -140,11 +146,6 @@ function nearestFit(collision: Collision, point: Point, radius: number): Point {
 // sees as well: a wall can be in the way of the next few places and not of the ones after.
 const LOOKAHEAD = 12;
 
-// STEP_COST and DIAGONAL_COST are the lengths of a step to the place beside another, and to the one
-// across a corner, in units.
-const STEP_COST = CELL;
-const DIAGONAL_COST = Math.SQRT2 * CELL;
-
 interface Way {
   // places are the places to go through, in order, the first not where the character is
   places: Point[];
@@ -171,16 +172,20 @@ function placesOfWay(
   partial: boolean,
 ): Way {
   const grid = ZoneGrid.of(zone);
+  const cell = grid.cell;
+  // the lengths of a step to the place beside another, and to the one across a corner, in units
+  const stepCost = cell;
+  const diagonalCost = Math.SQRT2 * cell;
   const columns = grid.columns;
   const index = (i: number, j: number): number => j * columns + i;
   const fits = (i: number, j: number): boolean => grid.fits(i, j, radius);
   const near = (point: Point, sees: (place: Point) => boolean): number[] => {
     const found: number[] = [];
-    const i0 = Math.floor(point.x / CELL);
-    const j0 = Math.floor(point.y / CELL);
+    const i0 = Math.floor(point.x / cell);
+    const j0 = Math.floor(point.y / cell);
     for (let j = j0 - 1; j <= j0 + 2; j++) {
       for (let i = i0 - 1; i <= i0 + 2; i++) {
-        if (fits(i, j) && sees({ x: i * CELL, y: j * CELL })) found.push(index(i, j));
+        if (fits(i, j) && sees({ x: i * cell, y: j * cell })) found.push(index(i, j));
       }
     }
     return found;
@@ -200,12 +205,12 @@ function placesOfWay(
   const closed = new Uint8Array(columns * grid.rows);
   const queue = new MinQueue();
   const estimate = (at: number): number => {
-    const dx = Math.abs((at % columns) * CELL - to.x);
-    const dy = Math.abs(Math.floor(at / columns) * CELL - to.y);
-    return Math.max(dx, dy) + (DIAGONAL_COST / STEP_COST - 1) * Math.min(dx, dy);
+    const dx = Math.abs((at % columns) * cell - to.x);
+    const dy = Math.abs(Math.floor(at / columns) * cell - to.y);
+    return Math.max(dx, dy) + (diagonalCost / stepCost - 1) * Math.min(dx, dy);
   };
   for (const source of sources) {
-    cost[source] = Math.hypot((source % columns) * CELL - from.x, Math.floor(source / columns) * CELL - from.y);
+    cost[source] = Math.hypot((source % columns) * cell - from.x, Math.floor(source / columns) * cell - from.y);
     queue.push(source, (cost[source] ?? 0) + estimate(source));
   }
   let end = -1;
@@ -226,7 +231,7 @@ function placesOfWay(
         const b = j + dj;
         if (!fits(a, b) || closed[index(a, b)] === 1) continue;
         if (di !== 0 && dj !== 0 && !(fits(i + di, j) && fits(i, j + dj))) continue;
-        const through = (cost[current] ?? 0) + (di !== 0 && dj !== 0 ? DIAGONAL_COST : STEP_COST);
+        const through = (cost[current] ?? 0) + (di !== 0 && dj !== 0 ? diagonalCost : stepCost);
         const next = index(a, b);
         if (through < (cost[next] ?? Infinity)) {
           cost[next] = through;
@@ -239,7 +244,7 @@ function placesOfWay(
   if (end < 0) return { places: [], reachesGoal: false };
   const places: Point[] = [];
   for (let at = end; at >= 0; at = parent[at] ?? -1) {
-    places.push({ x: (at % columns) * CELL, y: Math.floor(at / columns) * CELL });
+    places.push({ x: (at % columns) * cell, y: Math.floor(at / columns) * cell });
   }
   places.reverse();
   // the way that goes nowhere nearer than where the character is, is no way

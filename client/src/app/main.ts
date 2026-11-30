@@ -9,7 +9,7 @@ import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
 import { findPath } from '../game/pathfinding.js';
-import { settingsOf } from '../game/settings.js';
+import { SettingsError } from '../game/settings.js';
 import { Intent } from './intent.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
@@ -17,6 +17,7 @@ import { Clock } from '../predict/clock.js';
 import { MoveRule } from '../predict/moveRule.js';
 import { Predictor } from '../predict/predictor.js';
 import type { Rule } from '../predict/rule.js';
+import { smoothingFor } from '../predict/smoother.js';
 import { StandRule } from '../predict/standRule.js';
 import { ZoneReady } from './zoneReady.js';
 
@@ -43,26 +44,27 @@ async function main(): Promise<void> {
       closed: (code) => ui.setStatus(`${closeText(code)} Reload the page to enter again.`),
       failed: () => ui.setStatus(GIVEN_UP),
     });
-  } catch {
-    ui.setStatus('The server did not take the name. Reload the page to try again.');
+  } catch (error) {
+    ui.setStatus(
+      error instanceof SettingsError
+        ? error.message
+        : 'The server did not take the name. Reload the page to try again.',
+    );
     return;
   }
   ui.setStatus('');
 
   const tickMs = session.connection.welcome.tickPeriodMs;
-  let settings;
-  try {
-    settings = settingsOf(session.connection.welcome);
-  } catch (error) {
-    ui.setStatus(error instanceof Error ? error.message : 'The server settings are not usable.');
-    return;
-  }
+  const { settings } = session;
+  ui.limitChat(settings.maxTextBytes);
   const clock = new Clock(tickMs, () => session.connection.roundTripMs);
   const rules = new Map<string, Rule<never>>([
     [MoveRule.kind, MoveRule],
     [StandRule.kind, StandRule],
   ]);
-  const predictor = new Predictor(session.world, clock, rules, () => settings.speed, tickMs);
+  const predictor = new Predictor(session.world, clock, rules, () => settings.speed, tickMs, {
+    smoothing: smoothingFor(settings.tileUnit),
+  });
   const scene = new Scene(app, art, mapArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
@@ -77,7 +79,7 @@ async function main(): Promise<void> {
     {
       path: (from, to, radius) => {
         const zone = session.world.zoneOfSelf();
-        return zone === undefined ? [to] : findPath(zone, from, to, radius, settings.speed);
+        return zone === undefined ? [to] : findPath(zone, from, to, radius, settings.speed, { maxPoints: settings.maxMovePoints });
       },
     },
     settings,

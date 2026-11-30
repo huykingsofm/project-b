@@ -113,7 +113,7 @@ The client applies the move rule itself and moves at once, as [R8](../rule/r08-p
 
 - A beat is a header of about ten bytes for each engine that a connection subscribes to, at every tick. If the beats cost too much when measured, a beat may be sent only to a connection that has not finished syncing, and every few ticks to the others.
 - A frame `EventBatch` of one tick is the sum of its events. An `EntityMoved` is about 15 bytes; with 150 entities that move, about 2.3 KB for a tick and a viewer, before the grid of phase 3 takes it down. This is an estimate, to be measured with the bots.
-- The limits are config variables sent in `Welcome`: the largest frame, the commands for each tick, the queue of a connection, the length of a chat text.
+- The limits are config variables sent in `Welcome`: the largest frame, the commands for each tick, the queue of a connection, the length of a chat text, the points of a move. The client follows them and the public variables of the configuration, and keeps no number of the server of its own: it keeps the algorithm of the rules (tested against the walks of the server), and the numbers come in `Welcome`.
 - A viewer that cannot keep up is closed (4003), never slowed: the engine only appends to a bounded queue.
 
 ## The files

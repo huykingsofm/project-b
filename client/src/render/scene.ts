@@ -15,8 +15,6 @@ import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
 // The scene draws the model: what is in the zonelayer of the player, as the player's camera sees
 // it. It is a function of the model and the time; it changes nothing of the model.
 
-// TILE is the length of a tile of the ground, in units.
-const TILE = 64;
 const EFFECT_MS = 460;
 const FLOATER_MS = 900;
 

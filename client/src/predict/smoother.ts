@@ -1,5 +1,3 @@
-import { TILE } from '../world/collision.js';
-
 export interface Point {
   x: number;
   y: number;
@@ -22,12 +20,11 @@ export interface SmootherSettings {
   snapUnits: number;
 }
 
-export const DEFAULT_SMOOTHING: SmootherSettings = {
-  tauTicks: 3,
-  floor: 0.5,
-  extra: 0.5,
-  snapUnits: 2 * TILE,
-};
+// smoothingFor is the settings of a world whose tile is `tileUnits` units: a difference of less than
+// two tiles is walked away.
+export function smoothingFor(tileUnits: number): SmootherSettings {
+  return { tauTicks: 3, floor: 0.5, extra: 0.5, snapUnits: 2 * tileUnits };
+}
 
 // What the drawn character follows: where it should be, how fast that goes, and how fast the
 // character goes (its speed now, which is not the speed of the place that it follows when that stands
@@ -55,7 +52,7 @@ export class Smoother {
 
   constructor(
     private readonly tickMs: number,
-    private readonly settings: SmootherSettings = DEFAULT_SMOOTHING,
+    private readonly settings: SmootherSettings,
   ) {}
 
   // step is where the character is drawn at the time. `place` says where a step from one place to

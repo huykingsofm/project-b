@@ -3,12 +3,9 @@ import type { ZoneModel } from './model.js';
 // The rules of walking that the client holds so that it can plan a way the server will take: the
 // server goes straight along the line to each point of the way, and these are its rules in
 // TypeScript, from server/game/sim/tilemap (PointAlong, CanGo, FreeForBody, canMove). They are tested against the same vectors
-// as the Go tests. Positions are whole units; a tile is TILE units.
+// as the Go tests. Positions are whole units. The size of a cell, the grain of the walls that the
+// rules work at, is the one that the server tells (ZoneModel.cellUnit).
 
-// TILE is how many units a tile of the map is wide and high, and CELL how many a cell is: the grain
-// of the walls, which the collision rules work at.
-export const TILE = 64;
-export const CELL = 16;
 
 export interface Point {
   x: number;
@@ -19,12 +16,17 @@ export interface Point {
 export class Collision {
   constructor(private readonly zone: ZoneModel) {}
 
+  // cell is how many units a cell of the walls is wide and high.
+  get cell(): number {
+    return this.zone.cellUnit;
+  }
+
   // freeForBody says whether a body of the radius, a square that reaches `radius` units from its
   // middle on every side, fits at the position: every tile it touches is in the map and no wall.
   freeForBody(at: Point, radius: number): boolean {
     if (radius < 0) return false;
     return this.freeCells(
-      cellOf(at.x - radius), cellOf(at.y - radius), cellOf(at.x + radius), cellOf(at.y + radius),
+      this.cellOf(at.x - radius), this.cellOf(at.y - radius), this.cellOf(at.x + radius), this.cellOf(at.y + radius),
     );
   }
 
@@ -39,7 +41,7 @@ export class Collision {
   // else the part of the step along x alone, then the part along y alone, so a body that grazes a
   // corner slides along it; else it stays. A step is never a cell or more.
   go(from: Point, to: Point, radius: number): { at: Point; moved: boolean } {
-    const limit = CELL - 1;
+    const limit = this.cell - 1;
     const clamped = {
       x: from.x + Math.max(-limit, Math.min(limit, to.x - from.x)),
       y: from.y + Math.max(-limit, Math.min(limit, to.y - from.y)),
@@ -69,6 +71,11 @@ export class Collision {
     return true;
   }
 
+  // cellOf is the cell that a unit is in.
+  private cellOf(unit: number): number {
+    return Math.floor(unit / this.cell);
+  }
+
   // canMove says whether a body at the first position can be at the second, which is no farther
   // than the next row or column of cells on each axis: it looks only at the cells that its front
   // enters, and when it enters a new row and a new column at once, the two tiles beside that corner
@@ -76,14 +83,14 @@ export class Collision {
   private canMove(from: Point, to: Point, radius: number): boolean {
     const dx = Math.sign(to.x - from.x);
     const dy = Math.sign(to.y - from.y);
-    const loX = cellOf(to.x - radius);
-    const loY = cellOf(to.y - radius);
-    const hiX = cellOf(to.x + radius);
-    const hiY = cellOf(to.y + radius);
-    const beforeX = cellOf(from.x + dx * radius);
-    const beforeY = cellOf(from.y + dy * radius);
-    const afterX = cellOf(to.x + dx * radius);
-    const afterY = cellOf(to.y + dy * radius);
+    const loX = this.cellOf(to.x - radius);
+    const loY = this.cellOf(to.y - radius);
+    const hiX = this.cellOf(to.x + radius);
+    const hiY = this.cellOf(to.y + radius);
+    const beforeX = this.cellOf(from.x + dx * radius);
+    const beforeY = this.cellOf(from.y + dy * radius);
+    const afterX = this.cellOf(to.x + dx * radius);
+    const afterY = this.cellOf(to.y + dy * radius);
     if (beforeX !== afterX && !this.freeCells(afterX, loY, afterX, hiY)) return false;
     if (beforeY !== afterY && !this.freeCells(loX, afterY, hiX, afterY)) return false;
     if (beforeX !== afterX && beforeY !== afterY) {
@@ -104,14 +111,6 @@ export class Collision {
 
 // How many units apart `sees` looks at a line: less than a tile.
 const SEE_STEP = 8;
-
-export function tileOf(unit: number): number {
-  return Math.floor(unit / TILE);
-}
-
-export function cellOf(unit: number): number {
-  return Math.floor(unit / CELL);
-}
 
 // pointAlong is the position at the distance, in units, from a position along the line to a point:
 // the nearest whole position on the line, and the point itself when the distance reaches it.

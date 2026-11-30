@@ -3,6 +3,7 @@ import { Clock } from '../../src/predict/clock.js';
 import { MoveRule } from '../../src/predict/moveRule.js';
 import { Predictor } from '../../src/predict/predictor.js';
 import type { Rule } from '../../src/predict/rule.js';
+import { smoothingFor } from '../../src/predict/smoother.js';
 import { StandRule } from '../../src/predict/standRule.js';
 import { findPath } from '../../src/game/pathfinding.js';
 import { Collision } from '../../src/world/collision.js';
@@ -59,7 +60,10 @@ function predictorOf(player: Player, speed: number): Predictor {
     const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
     // BIAS=0 leaves out the average of how late the server took the last commands, to compare with
     const biasKept = process.env.BIAS === '0' ? 0 : undefined;
-    predictor = new Predictor(player.world, clock, rules, () => speed, player.tickMs, biasKept === undefined ? {} : { biasKept });
+    predictor = new Predictor(player.world, clock, rules, () => speed, player.tickMs, {
+      smoothing: smoothingFor(player.settings.tileUnit),
+      ...(biasKept === undefined ? {} : { biasKept }),
+    });
     predictors.set(player, predictor);
   }
   return predictor;
@@ -122,7 +126,9 @@ export async function runScenario(
       const destination = self === undefined ? undefined : (walking as Walking).update(self, performance.now());
       if (destination !== undefined) {
         const started = performance.now();
-        const again = findPath(zone, startOfNext(), destination, radius, speed, spacing);
+        const again = findPath(zone, startOfNext(), destination, radius, speed, {
+          maxPoints: player.settings.maxMovePoints, spacing,
+        });
         if (again.length > 0) {
           resends++;
           send(again, performance.now() - started);
@@ -142,7 +148,7 @@ export async function runScenario(
     from = startOfNext();
     const target = step.target(player);
     const planStart = performance.now();
-    const planned = findPath(zone, from, target, radius, speed, spacing);
+    const planned = findPath(zone, from, target, radius, speed, { maxPoints: player.settings.maxMovePoints, spacing });
     const planMs = performance.now() - planStart;
     // a point where the body fits, in the same piece of the map as the character, must be reached
     const last = planned[planned.length - 1];

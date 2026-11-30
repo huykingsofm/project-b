@@ -3,7 +3,7 @@ import type { WorldModel, ZoneLayerModel } from '../world/model.js';
 import type { Clock } from './clock.js';
 import { ArrivalBias } from './arrivalBias.js';
 import type { Prediction, Rule, Rules, RuleWorld, SelfState } from './rule.js';
-import { DEFAULT_SMOOTHING, Smoother, type SmootherSettings } from './smoother.js';
+import { Smoother, type SmootherSettings } from './smoother.js';
 
 // How many of the last commands the bias of the arrival tick is the average of.
 const BIAS_KEPT = 8;
@@ -31,7 +31,7 @@ interface Pending {
 
 // Options are what a Predictor may be told besides what it needs.
 export interface PredictorOptions {
-  smoothing?: SmootherSettings;
+  smoothing: SmootherSettings;
   // biasKept is how many of the last commands the bias of the arrival tick is the average of
   biasKept?: number;
 }
@@ -70,10 +70,10 @@ export class Predictor {
     // needed, since it may change
     private readonly speedOf: () => number,
     private readonly tickMs: number,
-    options: PredictorOptions = {},
+    options: PredictorOptions,
   ) {
     this.bias = new ArrivalBias(options.biasKept ?? BIAS_KEPT);
-    this.smoother = new Smoother(tickMs, options.smoothing ?? DEFAULT_SMOOTHING);
+    this.smoother = new Smoother(tickMs, options.smoothing);
   }
 
   // arrivalBiasTicks is how many ticks later than worked out the server took the last commands, on

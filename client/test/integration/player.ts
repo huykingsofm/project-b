@@ -2,6 +2,7 @@ import { fromBinary } from '@bufbuild/protobuf';
 import WebSocket from 'ws';
 import { enterWorld, moveTo } from '../../src/game/commands.js';
 import { Decoder } from '../../src/game/decoder.js';
+import { settingsOf, type Settings } from '../../src/game/settings.js';
 import { Connection } from '../../src/net/connection.js';
 import type { Transport } from '../../src/net/transport.js';
 import { ServerMessageSchema } from '../../src/proto/game/v1/game_pb.js';
@@ -59,17 +60,23 @@ export class Player {
   closedWith: number | undefined;
   tickMs = 0;
   connection!: Connection;
+  // settings are the numbers that the server told in Welcome
+  settings!: Settings;
 
   // enter logs in and enters the world; with `latency` the connection is as slow as that.
   static async enter(url: string, name: string, latency?: Latency): Promise<Player> {
     const player = new Player();
-    const decoder = new Decoder(player.world, () => performance.now(), {
-      failed: (_engine, failure) => player.failures.push(String(failure)),
-    });
     const transport = nodeTransport(url);
     player.connection = await Connection.login(latency === undefined ? transport : slowed(transport, latency), {
       guest: name,
     });
+    player.settings = settingsOf(player.connection.welcome);
+    const decoder = new Decoder(
+      player.world,
+      () => performance.now(),
+      { failed: (_engine, failure) => player.failures.push(String(failure)) },
+      player.settings.cellUnit,
+    );
     player.tickMs = player.connection.welcome.tickPeriodMs;
     const sink = player.recording(decoder);
     const sync = new Sync(player.connection, sink);

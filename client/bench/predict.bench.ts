@@ -5,7 +5,8 @@ import { Predictor } from '../src/predict/predictor.js';
 import type { Rule } from '../src/predict/rule.js';
 import { StandRule } from '../src/predict/standRule.js';
 import { WorldModel, ZoneLayerModel } from '../src/world/model.js';
-import { villageZone } from '../test/helpers.js';
+import { smoothingFor } from '../src/predict/smoother.js';
+import { TILE, villageZone } from '../test/helpers.js';
 
 // How long the client takes to make the character that is drawn, in each frame: with nothing
 // predicted, and with a move of 5,000 units on its way that was sent a moment ago. The move is the
@@ -25,7 +26,9 @@ world.zoneLayers.set(1n, layer);
 const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
 
 function predictor(): Predictor {
-  const p = new Predictor(world, new Clock(TICK, () => 100), rules, () => 10, TICK);
+  const p = new Predictor(world, new Clock(TICK, () => 100), rules, () => 10, TICK, {
+    smoothing: smoothingFor(TILE),
+  });
   p.update(1000);
   return p;
 }

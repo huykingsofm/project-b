@@ -23,11 +23,12 @@ type Config struct {
 	// force (2 seconds)
 	CloseGrace time.Duration
 
-	// MaxFrameBytes, MaxCommandsPerTick and MaxTextBytes are the limits that the client is told in
-	// Welcome (16 KB, 8, 200)
+	// MaxFrameBytes, MaxCommandsPerTick, MaxTextBytes and MaxMovePoints are the limits that the
+	// client is told in Welcome (16 KB, 8, 200, 512)
 	MaxFrameBytes      uint32
 	MaxCommandsPerTick uint32
 	MaxTextBytes       uint32
+	MaxMovePoints      uint32
 	// PublicConfig is the values of the configuration that the client is told in Welcome, each by
 	// its name, as the text of its JSON value (none)
 	PublicConfig map[string]string
@@ -45,6 +46,7 @@ func (c Config) withDefaults() Config {
 	c.MaxFrameBytes = orDefault(c.MaxFrameBytes, 16<<10)
 	c.MaxCommandsPerTick = orDefault(c.MaxCommandsPerTick, 8)
 	c.MaxTextBytes = orDefault(c.MaxTextBytes, 200)
+	c.MaxMovePoints = orDefault(c.MaxMovePoints, 512)
 	c.MaxPendingFrames = orDefault(c.MaxPendingFrames, 256)
 	return c
 }

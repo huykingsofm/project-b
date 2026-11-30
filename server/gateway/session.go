@@ -144,6 +144,7 @@ func (s *session) hello(hello *transportv1.Hello) {
 				MaxFrameBytes:      s.server.config.MaxFrameBytes,
 				MaxCommandsPerTick: s.server.config.MaxCommandsPerTick,
 				MaxTextBytes:       s.server.config.MaxTextBytes,
+				MaxMovePoints:      s.server.config.MaxMovePoints,
 			},
 		},
 	}})
