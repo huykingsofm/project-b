@@ -116,16 +116,13 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 	case zonelayerevent.StaticEntityAppeared:
 		return appeared(&gamev1.Entity{
 			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_STATIC,
-			Pos: vecOf(e.Origin),
-			Detail: &gamev1.Entity_Static{
-				Static: staticDetail(e.TypeID, e.Width, e.Height, e.Collision),
-			},
+			Pos:    vecOf(e.Spec.Origin),
+			Detail: &gamev1.Entity_Static{Static: staticDetail(e.Spec)},
 		})
 	case zonelayerevent.StaticEntityChanged:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_StaticChanged{
 			StaticChanged: &gamev1.StaticChanged{
-				EntityId: uint64(e.EntityID),
-				Static:   staticDetail(0, e.Width, e.Height, e.Collision),
+				EntityId: uint64(e.EntityID), Static: staticDetail(e.Spec),
 			},
 		}}
 	case zonelayerevent.StaticEntityRemoved:
@@ -204,16 +201,14 @@ func appeared(entity *gamev1.Entity) *gamev1.ServerMessage {
 }
 
 // staticDetail is what a viewer is told of a static entity.
-func staticDetail(
-	typeID state.StaticTypeID, width, height uint16, collision []state.CellOffset,
-) *gamev1.StaticDetail {
-	cells := make([]uint32, 0, 2*len(collision))
-	for _, o := range collision {
+func staticDetail(spec state.StaticSpec) *gamev1.StaticDetail {
+	cells := make([]uint32, 0, 2*len(spec.Collision))
+	for _, o := range spec.Collision {
 		cells = append(cells, uint32(o.DX), uint32(o.DY))
 	}
 	return &gamev1.StaticDetail{
-		TypeId: uint32(typeID), WidthCells: uint32(width), HeightCells: uint32(height),
-		Collision: cells,
+		TypeId: uint32(spec.TypeID), WidthCells: uint32(spec.Width),
+		HeightCells: uint32(spec.Height), ScalePermille: uint32(spec.Scale), Collision: cells,
 	}
 }
 
@@ -249,7 +244,7 @@ func entityOf(view zonelayer.EntityView) *gamev1.Entity {
 	case state.StaticKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_STATIC
 		entity.Detail = &gamev1.Entity_Static{
-			Static: staticDetail(view.StaticType, view.Width, view.Height, view.Collision),
+			Static: staticDetail(view.Static),
 		}
 	case state.ItemKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM

@@ -1,0 +1,48 @@
+{
+  "static": [
+    {
+      "id": 1,
+      "name": "tree",
+      "collision": {
+        "shape": "ellipse",
+        "width": 40,
+        "depth": 24
+      }
+    },
+    {
+      "id": 2,
+      "name": "rock",
+      "collision": {
+        "shape": "rect",
+        "width": 32,
+        "depth": 32
+      }
+    },
+    {
+      "id": 3,
+      "name": "gate",
+      "collision": {
+        "widthCells": 6,
+        "heightCells": 2,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}

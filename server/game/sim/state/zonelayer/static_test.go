@@ -14,10 +14,15 @@ import (
 // aTree is the cells of a tree: a block of 2 by 2 cells.
 var aTree = []state.CellOffset{{DX: 0, DY: 0}, {DX: 1, DY: 0}, {DX: 0, DY: 1}, {DX: 1, DY: 1}}
 
+// aTreeSpec is a tree of 2 by 2 cells with its origin on the cell (10, 6).
+var aTreeSpec = state.StaticSpec{
+	TypeID: 2, Origin: state.Vec{X: 160, Y: 96}, Width: 2, Height: 2, Scale: 1000, Collision: aTree,
+}
+
 func populated() (*zonelayer.State, state.EntityID) {
 	st := newState()
 	st.PrepareOccupancy(40, 20)
-	id := st.AddStaticEntity(2, state.Vec{X: 160, Y: 96}, 2, 2, aTree)
+	id := st.AddStaticEntity(aTreeSpec)
 	return st, id
 }
 
@@ -70,7 +75,7 @@ func TestChangingTheCollisionOfAStaticEntityFreesTheCellsItNoLongerBlocks(t *tes
 
 func TestTwoStaticEntitiesOnACellFreeItOnlyWhenBothAreGone(t *testing.T) {
 	st, first := populated()
-	second := st.AddStaticEntity(2, state.Vec{X: 160, Y: 96}, 2, 2, aTree)
+	second := st.AddStaticEntity(aTreeSpec)
 	if !st.RemoveStaticEntity(first) || !st.CellBlocked(tilemap.Cell{X: 10, Y: 6}) {
 		t.Fatal("a cell is free while an entity still blocks it")
 	}

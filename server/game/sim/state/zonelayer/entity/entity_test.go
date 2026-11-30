@@ -11,7 +11,7 @@ import (
 func TestEveryKindHasItsOwnIDAndNoneIsZero(t *testing.T) {
 	all := []state.Entity{entity.NewCharacterEntity(0, state.Vec{}, 0, 0, 0),
 		entity.NewItemEntity(0, state.Vec{}, 0, 0, 0),
-		entity.NewStaticEntity(0, 0, state.Vec{}, 0, 0, nil)}
+		entity.NewStaticEntity(0, state.StaticSpec{})}
 	seen := map[state.KindID]state.Entity{}
 	for _, e := range all {
 		if e.KindID() == 0 {

@@ -14,11 +14,11 @@ func TestEveryZonelayerOfAZoneStartsWithTheStaticEntitiesOfItsZoneAndTheCellsThe
 	t *testing.T,
 ) {
 	tree := state.StaticSpec{
-		TypeID: 1, Origin: state.Vec{X: 320, Y: 160}, Width: 2, Height: 2,
+		TypeID: 1, Origin: state.Vec{X: 320, Y: 160}, Width: 2, Height: 2, Scale: 1000,
 		Collision: tilemaptest.Offsets(2, 2),
 	}
 	rock := state.StaticSpec{
-		TypeID: 2, Origin: state.Vec{X: 480, Y: 96}, Width: 1, Height: 1,
+		TypeID: 2, Origin: state.Vec{X: 480, Y: 96}, Width: 1, Height: 1, Scale: 1000,
 		Collision: tilemaptest.Offsets(1, 1),
 	}
 	c := testkit.Make(t, testkit.Options(t, 7), nil, testkit.ZoneSpec{

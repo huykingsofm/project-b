@@ -107,7 +107,7 @@ export function zoneOf(width: number, height: number, walls: Array<[number, numb
 // villageZone is the map of the big test world, 400 by 400 cells, as the world file of the server gives it.
 export function villageZone(): ZoneModel {
   const root = path.resolve(import.meta.dirname, '../..');
-  const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'world-test-big.json'), 'utf8')).zones[0].map.wallRows;
+  const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'configs', 'maps', 'big.json'), 'utf8')).wallRows;
   const zone = new ZoneModel();
   zone.cellUnit = CELL;
   zone.widthCells = 400;

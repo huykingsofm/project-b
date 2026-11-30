@@ -23,11 +23,14 @@ const FILE_TICK_MS = 50;
 // many ticks as in the file, in less time: a walk takes little time in a test.
 function shortenedWorld(worldFile: string, tickMs: number): string {
   const world = JSON.parse(readFileSync(path.join(ROOT, worldFile), 'utf8')) as {
+    cwd: string;
     config: Record<string, number>;
     tickMs: number;
     zones: Array<{ tickMs: number; regenEveryMs: number }>;
   };
   const ratio = tickMs / FILE_TICK_MS;
+  // the files that it points to stay where they are: the copy is somewhere else
+  world.cwd = path.join(ROOT, path.dirname(worldFile), world.cwd);
   world.tickMs = tickMs;
   world.config['world.join.speed_per_second'] = Math.round((world.config['world.join.speed_per_second'] ?? 0) / ratio);
   world.config['zonelayer.normal_attack.cooldown_ms'] = Math.round(

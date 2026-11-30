@@ -45,7 +45,7 @@ func (a ZoneLayerPopulateAction) Apply(
 	}
 	s.PrepareOccupancy(zone.TileMap().WidthCells(), zone.TileMap().HeightCells())
 	for _, spec := range zone.Statics() {
-		s.AddStaticEntity(spec.TypeID, spec.Origin, spec.Width, spec.Height, spec.Collision)
+		s.AddStaticEntity(spec)
 	}
 }
 

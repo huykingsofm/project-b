@@ -13,10 +13,13 @@ type CellOffset struct{ DX, DY uint16 }
 // where its origin is, its size in cells and the cells that it blocks. The collision is shared by
 // every copy and never changed in place.
 type StaticSpec struct {
-	TypeID    StaticTypeID
-	Origin    Vec
-	Width     uint16
-	Height    uint16
+	TypeID StaticTypeID
+	Origin Vec
+	Width  uint16
+	Height uint16
+	// Scale is how big the picture of the entity is drawn, in thousandths of its size: 1000 is its
+	// size. It does not change what the entity blocks.
+	Scale     uint16
 	Collision []CellOffset
 }
 
@@ -32,6 +35,7 @@ func (s StaticSpec) Encode(w *binary.Writer) {
 	s.Origin.Encode(w)
 	w.Uvarint(uint64(s.Width))
 	w.Uvarint(uint64(s.Height))
+	w.Uvarint(uint64(s.Scale))
 	w.Uvarint(uint64(len(s.Collision)))
 	for _, o := range s.Collision {
 		w.Uvarint(uint64(o.DX))
@@ -43,7 +47,7 @@ func (s StaticSpec) Encode(w *binary.Writer) {
 func DecodeStaticSpec(r *binary.Reader, version codec.Version) (StaticSpec, error) {
 	s := StaticSpec{
 		TypeID: StaticTypeID(r.Uvarint()), Origin: DecodeVec(r, version),
-		Width: uint16(r.Uvarint()), Height: uint16(r.Uvarint()),
+		Width: uint16(r.Uvarint()), Height: uint16(r.Uvarint()), Scale: uint16(r.Uvarint()),
 	}
 	n := r.Uvarint()
 	if err := r.Err(); err != nil {

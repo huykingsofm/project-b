@@ -1,0 +1,25 @@
+{
+  "widthCells": 40,
+  "heightCells": 20,
+  "spawn": {
+    "x": 96,
+    "y": 160
+  },
+  "exits": [
+    {
+      "id": "west",
+      "min": {
+        "x": 0,
+        "y": 0
+      },
+      "max": {
+        "x": 3,
+        "y": 19
+      },
+      "arrival": {
+        "x": 96,
+        "y": 160
+      }
+    }
+  ]
+}

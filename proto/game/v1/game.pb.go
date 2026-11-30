@@ -1136,7 +1136,9 @@ type StaticDetail struct {
 	WidthCells  uint32 `protobuf:"varint,2,opt,name=width_cells,json=widthCells,proto3" json:"width_cells,omitempty"`
 	HeightCells uint32 `protobuf:"varint,3,opt,name=height_cells,json=heightCells,proto3" json:"height_cells,omitempty"`
 	// the cells that it blocks, counted from the cell of its origin: dx, dy, dx, dy, ...
-	Collision     []uint32 `protobuf:"varint,4,rep,packed,name=collision,proto3" json:"collision,omitempty"`
+	Collision []uint32 `protobuf:"varint,4,rep,packed,name=collision,proto3" json:"collision,omitempty"`
+	// how big its picture is drawn, in thousandths of its size
+	ScalePermille uint32 `protobuf:"varint,5,opt,name=scale_permille,json=scalePermille,proto3" json:"scale_permille,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1197,6 +1199,13 @@ func (x *StaticDetail) GetCollision() []uint32 {
 		return x.Collision
 	}
 	return nil
+}
+
+func (x *StaticDetail) GetScalePermille() uint32 {
+	if x != nil {
+		return x.ScalePermille
+	}
+	return 0
 }
 
 // StaticChanged says the cells that a static entity blocks are now these.
@@ -2569,13 +2578,14 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\tcharacter\x18\x05 \x01(\v2\x18.game.v1.CharacterDetailH\x00R\tcharacter\x12)\n" +
 	"\x04item\x18\x06 \x01(\v2\x13.game.v1.ItemDetailH\x00R\x04item\x12/\n" +
 	"\x06static\x18\b \x01(\v2\x15.game.v1.StaticDetailH\x00R\x06staticB\b\n" +
-	"\x06detail\"\x89\x01\n" +
+	"\x06detail\"\xb0\x01\n" +
 	"\fStaticDetail\x12\x17\n" +
 	"\atype_id\x18\x01 \x01(\rR\x06typeId\x12\x1f\n" +
 	"\vwidth_cells\x18\x02 \x01(\rR\n" +
 	"widthCells\x12!\n" +
 	"\fheight_cells\x18\x03 \x01(\rR\vheightCells\x12\x1c\n" +
-	"\tcollision\x18\x04 \x03(\rR\tcollision\"[\n" +
+	"\tcollision\x18\x04 \x03(\rR\tcollision\x12%\n" +
+	"\x0escale_permille\x18\x05 \x01(\rR\rscalePermille\"[\n" +
 	"\rStaticChanged\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12-\n" +
 	"\x06static\x18\x02 \x01(\v2\x15.game.v1.StaticDetailR\x06static\"\x95\x01\n" +

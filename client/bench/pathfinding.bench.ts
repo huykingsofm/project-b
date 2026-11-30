@@ -8,7 +8,7 @@ import { ZoneModel } from '../src/world/model.js';
 // by 400 cells), for the clicks that cost the most and the ones that cost the least.
 
 const root = path.resolve(import.meta.dirname, '../..');
-const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'world-test-big.json'), 'utf8')).zones[0].map.wallRows;
+const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'configs', 'maps', 'big.json'), 'utf8')).wallRows;
 const zone = new ZoneModel();
 zone.widthCells = 400;
 zone.heightCells = 400;

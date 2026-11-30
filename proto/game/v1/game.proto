@@ -136,6 +136,8 @@ message StaticDetail {
   uint32 height_cells = 3;
   // the cells that it blocks, counted from the cell of its origin: dx, dy, dx, dy, ...
   repeated uint32 collision = 4;
+  // how big its picture is drawn, in thousandths of its size
+  uint32 scale_permille = 5;
 }
 
 // StaticChanged says the cells that a static entity blocks are now these.

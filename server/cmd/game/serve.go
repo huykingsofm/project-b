@@ -180,8 +180,24 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
 		}),
 	)
+	document, err := file.ClientDocument()
+	if err != nil {
+		return fmt.Errorf("the art of the world cannot be told to the clients: %w", err)
+	}
 	mux := http.NewServeMux()
 	mux.Handle("/ws", gatewayServer)
+	mux.HandleFunc("/world/art.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(document)
+	})
+	mux.HandleFunc(worldfile.AssetsURL, func(w http.ResponseWriter, r *http.Request) {
+		path, ok := file.Asset(r.URL.Path)
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, path)
+	})
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprintln(w, "ok")
 	})

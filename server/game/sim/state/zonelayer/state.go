@@ -40,9 +40,7 @@ var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, vie
 	},
 	state.StaticKindID: func(_ *State, e state.Entity, view *EntityView) {
 		static := e.(entity.StaticEntity)
-		view.StaticType = static.TypeID()
-		view.Width, view.Height = static.Size()
-		view.Collision = static.Collision()
+		view.Static = static.Spec()
 	},
 	state.ItemKindID: func(_ *State, e state.Entity, view *EntityView) {
 		item := e.(entity.ItemEntity)
@@ -595,19 +593,12 @@ func (s *State) occupy(e entity.StaticEntity, by int) {
 // AddStaticEntity puts a static entity of a type on the map, with its origin, its size in cells and
 // the cells that it blocks, and tells the clients. The collision is kept as it is given and must
 // not be changed afterwards. It returns the ID of the entity.
-func (s *State) AddStaticEntity(
-	typeID state.StaticTypeID, origin state.Vec, width, height uint16,
-	collision []state.CellOffset,
-) state.EntityID {
+func (s *State) AddStaticEntity(spec state.StaticSpec) state.EntityID {
 	s.lastEntityID++
-	id := state.EntityID(s.lastEntityID)
-	e := entity.NewStaticEntity(id, typeID, origin, width, height, collision)
+	e := entity.NewStaticEntity(state.EntityID(s.lastEntityID), spec)
 	s.entities.Set(e.ID(), e)
 	s.occupy(e, 1)
-	s.events.Add(event.StaticEntityAppeared{
-		EntityID: e.ID(), TypeID: typeID, Origin: origin, Width: width, Height: height,
-		Collision: collision,
-	})
+	s.events.Add(event.StaticEntityAppeared{EntityID: e.ID(), Spec: spec})
 	return e.ID()
 }
 
@@ -650,11 +641,7 @@ func (s *State) ChangeStaticCollision(entityID state.EntityID, collision []state
 	changed := e.WithCollision(collision)
 	s.entities.Set(entityID, changed)
 	s.occupy(changed, 1)
-	width, height := changed.Size()
-	s.events.Add(event.StaticEntityChanged{
-		EntityID: entityID, Origin: changed.Position(), Width: width, Height: height,
-		Collision: collision,
-	})
+	s.events.Add(event.StaticEntityChanged{EntityID: entityID, Spec: changed.Spec()})
 	return true
 }
 

@@ -11,8 +11,11 @@ import (
 
 // aGate is a gate of 6 by 2 cells with two pillars and a gap between them.
 func aGate(origin state.Vec) entity.StaticEntity {
-	return entity.NewStaticEntity(aLayerEntityID(1), 3, origin, 6, 2, []state.CellOffset{
-		{DX: 0, DY: 0}, {DX: 0, DY: 1}, {DX: 5, DY: 0}, {DX: 5, DY: 1},
+	return entity.NewStaticEntity(aLayerEntityID(1), state.StaticSpec{
+		TypeID: 3, Origin: origin, Width: 6, Height: 2, Scale: 1000,
+		Collision: []state.CellOffset{
+			{DX: 0, DY: 0}, {DX: 0, DY: 1}, {DX: 5, DY: 0}, {DX: 5, DY: 1},
+		},
 	})
 }
 

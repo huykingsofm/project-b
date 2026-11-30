@@ -165,32 +165,33 @@ func TestEveryEngineTicksAtThePeriodOfItsWorldOrZoneAndAZonelayerAtThatOfItsZone
 
 func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 	for name, c := range map[string]struct{ text, want string }{
-		"a field that is none": {`{"config": {}, "zones": [], "exits": [], "color": 1}`, "color"},
+		"a field that is none": {`{"config": {}, "zones": [], "color": 1}`, "color"},
 		"no zone": {
-			`{"config": {}, "tickMs": 50, "zones": [], "exits": []}`, "no zone",
+			`{"config": {}, "tickMs": 50, "zones": []}`, "no zone",
 		},
-		"no tick": {`{"config": {}, "zones": [], "exits": []}`, "no tick"},
+		"no tick": {`{"config": {}, "zones": []}`, "no tick"},
 		"a zone with no layer": {
-			`{"config": {}, "tickMs": 50, "exits": [],
-			  "zones": [{"tickMs": 50, "map": {"widthCells": 8, "heightCells": 8}}]}`,
+			`{"config": {}, "tickMs": 50,
+			  "zones": [{"tickMs": 50, "map": "maps/a.json"}]}`,
 			"no zonelayer",
 		},
-		"an exit to nowhere": {
-			`{"config": {}, "tickMs": 50, "exits": [{"from": 0, "to": 3}],
+		"a tunnel to nowhere": {
+			`{"config": {}, "tickMs": 50,
+			  "tunnels": [{"a": {"zone": 1, "exit": "x"}, "b": {"zone": 3, "exit": "y"}}],
 			  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`, "not there",
 		},
 		"a heal that is not whole ticks": {
-			`{"config": {}, "tickMs": 50, "exits": [],
+			`{"config": {}, "tickMs": 50,
 			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1, "regenEveryMs": 100}]}`,
 			"not a whole number of its ticks",
 		},
 		"a speed that is not whole units": {
-			`{"config": {"world.join.speed_per_second": 190}, "tickMs": 50, "exits": [],
+			`{"config": {"world.join.speed_per_second": 190}, "tickMs": 50,
 			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
 			"not a whole number of units",
 		},
 		"a cooldown that is not whole ticks": {
-			`{"config": {"zonelayer.normal_attack.cooldown_ms": 800}, "tickMs": 50, "exits": [],
+			`{"config": {"zonelayer.normal_attack.cooldown_ms": 800}, "tickMs": 50,
 			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
 			"not a whole number of the ticks",
 		},
@@ -205,7 +206,7 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 
 func TestAConfigThatLeavesAVariableOutOrNamesOneThatIsNoneIsRefused(t *testing.T) {
 	file, err := worldfile.Parse([]byte(
-		`{"config": {"no.such.variable": 1}, "tickMs": 50, "exits": [],
+		`{"config": {"no.such.variable": 1}, "tickMs": 50,
 		  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`,
 	))
 	if err != nil {

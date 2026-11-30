@@ -147,7 +147,10 @@ func TestAMoveToEndsWhereAStaticEntityStopsTheStepAndGoesOnWhenItIsGone(t *testi
 	tiles := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
 	st.PrepareOccupancy(tiles.WidthCells(), tiles.HeightCells())
 	// a gate of 4 by 4 cells whose west side is at 256, like the wall of the test above
-	rock := st.AddStaticEntity(5, state.Vec{X: 256, Y: 128}, 4, 4, tilemaptest.Offsets(4, 4))
+	rock := st.AddStaticEntity(state.StaticSpec{
+		TypeID: 5, Origin: state.Vec{X: 256, Y: 128}, Width: 4, Height: 4, Scale: 1000,
+		Collision: tilemaptest.Offsets(4, 4),
+	})
 	st.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 240, Y: 160})
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{
 		Stable: testStable{zone: zonestate.NewState(9, tiles)},
