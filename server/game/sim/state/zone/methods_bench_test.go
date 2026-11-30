@@ -6,7 +6,6 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zone"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 )
 
@@ -14,7 +13,7 @@ import (
 // with 10 exits and 4 zonelayers. A method that makes something is measured with the one that
 // takes it away, in the same run, so that the state is the same at each.
 func BenchmarkMethods(b *testing.B) {
-	tiles := tilemaptest.New(b, 200, 200, tilemap.Tile{}, nil)
+	tiles := tilemaptest.New(b, 800, 800, state.Vec{X: 32, Y: 32}, nil)
 	st := zone.NewState(sim.NewStateID(state.WorldType, 1), tiles)
 	other := sim.NewStateID(state.ZoneType, 2)
 	var exit state.EntityID
@@ -75,7 +74,7 @@ func BenchmarkMethods(b *testing.B) {
 // BenchmarkView is what a viewer is told of a zone of 200 by 200 tiles with 10 exits: the walls as
 // bits (5,000 bytes) and the exits.
 func BenchmarkView(b *testing.B) {
-	tiles := tilemaptest.New(b, 200, 200, tilemap.Tile{}, nil)
+	tiles := tilemaptest.New(b, 800, 800, state.Vec{X: 32, Y: 32}, nil)
 	st := zone.NewState(sim.NewStateID(state.WorldType, 1), tiles)
 	for i := range 10 {
 		left := int32(1000 * (i + 1))

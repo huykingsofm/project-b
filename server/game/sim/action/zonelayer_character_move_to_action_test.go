@@ -33,7 +33,7 @@ func newMoveTestWorld(
 	st.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 96, Y: 160})
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
 	if zonePublished {
-		tiles := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil)
+		tiles := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
 		reg.Stable = testStable{zone: zonestate.NewState(9, tiles)}
 	} else {
 		reg.Stable = testStable{}
@@ -122,7 +122,7 @@ func TestAMoveToGoesThroughEachPointInOrderAndStopsAtTheLastOne(t *testing.T) {
 func TestAMoveToEndsWhereAWallStopsTheStep(t *testing.T) {
 	st := zonelayerstate.NewState(1, 9)
 	st.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 240, Y: 160})
-	tiles := tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, []tilemap.Tile{{X: 4, Y: 2}})
+	tiles := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, tilemaptest.Block(16, 8, 4, 4))
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{
 		Stable: testStable{zone: zonestate.NewState(9, tiles)},
 	}

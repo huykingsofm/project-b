@@ -22,7 +22,7 @@ const cooldownKey zonelayer.CooldownKey = 1
 func newState() *zonelayer.State { return zonelayer.NewState(1, 9) }
 
 func map10x5(t testing.TB) *tilemap.TileMap {
-	return tilemaptest.New(t, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil)
+	return tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
 }
 
 func TestAnItemAppearsAndDisappearsAndTheEventsSayIt(t *testing.T) {

@@ -29,11 +29,11 @@ import type { Collision } from '../src/world/collision.js';
 import { newWalk, stepWalk, walkDone } from '../src/world/walk.js';
 import { ZoneModel } from '../src/world/model.js';
 
-// The sizes that the tests make their worlds with, which a server tells in Welcome: a tile is 64
-// units and a cell 16.
-export const TILE = 64;
+// The sizes that the tests make their worlds with: a cell is 16 units, as a server tells in Welcome,
+// and the tests lay a map out in blocks of 4 by 4 cells.
+export const BLOCK = 64;
 export const CELL = 16;
-export const CELLS_PER_TILE = TILE / CELL;
+export const CELLS_PER_BLOCK = BLOCK / CELL;
 
 // engineOf is the ID of an engine of the type with the number.
 export function engineOf(type: number, local: bigint): bigint {
@@ -89,16 +89,14 @@ export function zoneLayerView(viewerCharacterId: bigint, viewerEntityId: bigint,
 // zoneOf is a zone of width by height tiles with walls at the tiles given.
 export function zoneOf(width: number, height: number, walls: Array<[number, number]>): ZoneModel {
   const zone = new ZoneModel();
-  zone.widthTiles = width;
-  zone.heightTiles = height;
   zone.cellUnit = CELL;
-  zone.widthCells = width * CELLS_PER_TILE;
-  zone.heightCells = height * CELLS_PER_TILE;
+  zone.widthCells = width * CELLS_PER_BLOCK;
+  zone.heightCells = height * CELLS_PER_BLOCK;
   zone.walls = new Uint8Array(Math.ceil((zone.widthCells * zone.heightCells) / 8));
   for (const [x, y] of walls) {
-    for (let cy = 0; cy < CELLS_PER_TILE; cy++) {
-      for (let cx = 0; cx < CELLS_PER_TILE; cx++) {
-        const index = (y * CELLS_PER_TILE + cy) * zone.widthCells + x * CELLS_PER_TILE + cx;
+    for (let cy = 0; cy < CELLS_PER_BLOCK; cy++) {
+      for (let cx = 0; cx < CELLS_PER_BLOCK; cx++) {
+        const index = (y * CELLS_PER_BLOCK + cy) * zone.widthCells + x * CELLS_PER_BLOCK + cx;
         zone.walls[index >> 3] = (zone.walls[index >> 3] ?? 0) | (1 << (index & 7));
       }
     }
@@ -106,13 +104,11 @@ export function zoneOf(width: number, height: number, walls: Array<[number, numb
   return zone;
 }
 
-// villageZone is the map of Thanh Khe, 100 by 100 tiles, as the world file of the server gives it.
+// villageZone is the map of the big test world, 400 by 400 cells, as the world file of the server gives it.
 export function villageZone(): ZoneModel {
   const root = path.resolve(import.meta.dirname, '../..');
   const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'world-test-big.json'), 'utf8')).zones[0].map.wallRows;
   const zone = new ZoneModel();
-  zone.widthTiles = 100;
-  zone.heightTiles = 100;
   zone.cellUnit = CELL;
   zone.widthCells = 400;
   zone.heightCells = 400;

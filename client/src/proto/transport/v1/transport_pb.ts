@@ -245,7 +245,7 @@ export type Welcome = Message<"transport.v1.Welcome"> & {
 
   /**
    * the values of the configuration that the client needs to act at once (the range and the
-   * cooldown of an attack, the size of a tile and of a cell), each by its name, as the text of its
+   * cooldown of an attack, the size of a cell), each by its name, as the text of its
    * JSON value
    *
    * @generated from field: map<string, string> config = 5;

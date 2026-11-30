@@ -90,7 +90,7 @@ func TestTheWalkVectorsThatTheClientReplaysAreTheWalksOfTheServer(t *testing.T) 
 func makeWalkVector(tiles tilemap.ReadOnlyTileMap, random *rand.Rand) walkVector {
 	radius := []int32{8, 16, 24}[random.IntN(3)]
 	speed := []int32{4, 7, 10, 15}[random.IntN(4)]
-	size := tiles.WidthTiles() * tilemap.TileSize
+	size := tiles.WidthCells() * tilemap.CellSize
 	clamp := func(v int32) int32 { return max(0, min(size-1, v)) }
 	var start state.Vec
 	for {

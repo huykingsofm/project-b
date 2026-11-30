@@ -32,10 +32,10 @@ var (
 )
 
 // EastExitPoint is the middle of the exit on the east edge of Zone1.
-var EastExitPoint = tilemap.Tile{X: 9, Y: 2}.Center()
+var EastExitPoint = state.Vec{X: 608, Y: 160}
 
 // Zone1SouthPoint is the middle of the tile at the south edge of Zone1, below the spawn.
-var Zone1SouthPoint = tilemap.Tile{X: 1, Y: 4}.Center()
+var Zone1SouthPoint = state.Vec{X: 96, Y: 288}
 
 // EastExit is the ID of the exit on the east edge of Zone1, the first entity that the zone holds.
 const EastExit state.EntityID = 1
@@ -207,26 +207,26 @@ func NewCluster(t testing.TB, o engine.Options, regenEvery uint64) *Cluster {
 // NewClusterIn is NewCluster with the configuration store of the cluster given.
 func NewClusterIn(t testing.TB, o engine.Options, store *config.Store, regenEvery uint64) *Cluster {
 	t.Helper()
-	spawn := tilemap.Tile{X: 1, Y: 2}
+	spawn := state.Vec{X: 96, Y: 160}
 	// the east edge of Zone1 leads to the west of Zone2, and the west edge of Zone2 back
 	east := ExitSpec{
-		Area: tilemap.AreaOf(tilemap.Tile{X: 9, Y: 0}, tilemap.Tile{X: 9, Y: 4}), To: Zone2,
-		Arrival: tilemap.Tile{X: 1, Y: 2}.Center(),
+		Area: tilemap.AreaOf(tilemap.Cell{X: 36, Y: 0}, tilemap.Cell{X: 39, Y: 19}), To: Zone2,
+		Arrival: state.Vec{X: 96, Y: 160},
 	}
 	west := ExitSpec{
-		Area: tilemap.AreaOf(tilemap.Tile{X: 0, Y: 0}, tilemap.Tile{X: 0, Y: 4}), To: Zone1,
-		Arrival: tilemap.Tile{X: 8, Y: 2}.Center(),
+		Area: tilemap.AreaOf(tilemap.Cell{X: 0, Y: 0}, tilemap.Cell{X: 3, Y: 19}), To: Zone1,
+		Arrival: state.Vec{X: 544, Y: 160},
 	}
 	return Make(t, o, store,
 		ZoneSpec{
-			Tiles: tilemaptest.New(t, 10, 5, spawn, nil),
+			Tiles: tilemaptest.New(t, 40, 20, spawn, nil),
 			Layers: []LayerSpec{
 				{Capacity: 2, RegenEvery: regenEvery}, {Capacity: 2, RegenEvery: regenEvery},
 			},
 			Exits: []ExitSpec{east},
 		},
 		ZoneSpec{
-			Tiles:  tilemaptest.New(t, 10, 5, spawn, nil),
+			Tiles:  tilemaptest.New(t, 40, 20, spawn, nil),
 			Layers: []LayerSpec{{Capacity: 1, RegenEvery: regenEvery}},
 			Exits:  []ExitSpec{west},
 		},

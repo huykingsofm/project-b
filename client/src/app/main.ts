@@ -68,7 +68,7 @@ async function main(): Promise<void> {
   // the speed of the player's character is what the server tells of it, and may change
   const speedOfSelf = () => session.world.selfEntity()?.character?.speed ?? 0;
   const predictor = new Predictor(session.world, clock, rules, speedOfSelf, tickMs, {
-    smoothing: smoothingFor(settings.tileUnit),
+    smoothing: smoothingFor(settings.cellUnit),
   });
   const scene = new Scene(app, art, mapArt, magic, {
     tickMs,

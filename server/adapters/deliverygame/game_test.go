@@ -157,7 +157,7 @@ func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIs
 
 	wantStates := map[sim.StateID]string{
 		testkit.World:  "world items=0",
-		testkit.Zone1:  "zone map=10x5 exits=1",
+		testkit.Zone1:  "zone map=40x20 exits=1",
 		testkit.Layer1: fmt.Sprintf("zonelayer zone=%d self=1 entities=2", testkit.Zone1),
 	}
 	for engine, text := range wantStates {

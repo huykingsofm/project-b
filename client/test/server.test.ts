@@ -113,7 +113,7 @@ describe('the client against the real server', () => {
     const an = await login('An');
     expect(an.connection.welcome.limits?.maxCommandsPerTick).toBeGreaterThan(0);
     expect(settingsOf(an.connection.welcome)).toEqual({
-      attackRange: 64, attackCooldownTicks: 16, cellUnit: 16, tileUnit: 64,
+      attackRange: 64, attackCooldownTicks: 16, cellUnit: 16,
       maxMovePoints: 512, maxTextBytes: 200,
     });
     an.connection.sendCommand(enterWorld('An'));
@@ -121,7 +121,7 @@ describe('the client against the real server', () => {
     expect(myEntity(an)?.character?.name).toBe('An');
     // the speed of the character is told with it, which is the speed that the world gives at joining
     expect(myEntity(an)?.character?.speed).toBe(10);
-    expect(an.world.zoneOfSelf()?.widthTiles).toBe(10);
+    expect(an.world.zoneOfSelf()?.widthCells).toBe(40);
 
     const binh = await login('Binh');
     binh.connection.sendCommand(enterWorld('Binh'));

@@ -20,7 +20,7 @@ import (
 )
 
 // theFile is the small world file of the repository, with two zones; theVillage is the world of
-// the map of Thanh Khe, 100 by 100 tiles.
+// the map of Thanh Khe, 400 by 400 cells.
 const (
 	theFile    = "../../../test/world-test-small.json"
 	theVillage = "../../../test/world-test-big.json"
@@ -41,7 +41,7 @@ func TestTheWorldFileOfTheRepositoryGivesEveryVariableAndNoOther(t *testing.T) {
 	}
 }
 
-func TestTheClientsAreToldTheRootsOfTheGameAndTheNumbersOfTheAttack(t *testing.T) {
+func TestTheClientsAreToldTheRootOfTheGameAndTheNumbersOfTheAttack(t *testing.T) {
 	file, err := worldfile.Load(theFile)
 	if err != nil {
 		t.Fatal(err)
@@ -54,7 +54,7 @@ func TestTheClientsAreToldTheRootsOfTheGameAndTheNumbersOfTheAttack(t *testing.T
 	told := snapshot.PublicTexts()
 
 	for name, want := range map[string]string{
-		"world.tile_unit": "64", "world.cell_unit": "16",
+		"world.cell_unit":               "16",
 		"zonelayer.normal_attack.range": "64", "zonelayer.normal_attack.cooldown_ticks": "16",
 	} {
 		if told[name] != want {
@@ -116,7 +116,7 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 		"a field that is none": {`{"config": {}, "zones": [], "exits": [], "color": 1}`, "color"},
 		"no zone":              {`{"config": {}, "zones": [], "exits": []}`, "no zone"},
 		"a zone with no layer": {
-			`{"config": {}, "zones": [{"map": {"widthTiles": 2, "heightTiles": 2}}], "exits": []}`,
+			`{"config": {}, "zones": [{"map": {"widthCells": 8, "heightCells": 8}}], "exits": []}`,
 			"no zonelayer",
 		},
 		"an exit to nowhere": {
@@ -184,11 +184,11 @@ func villageMap(t *testing.T) tilemap.ReadOnlyTileMap {
 	return zone.State().TileMap()
 }
 
-func TestTheVillageIs100By100TilesWhereEveryPlaceOfTheMapCanBeReachedFromTheSpawn(t *testing.T) {
+func TestTheVillageIs400By400CellsWhereEveryPlaceOfTheMapCanBeReachedFromTheSpawn(t *testing.T) {
 	tiles := villageMap(t)
-	if tiles.WidthTiles() != 100 || tiles.HeightTiles() != 100 {
+	if tiles.WidthCells() != 400 || tiles.HeightCells() != 400 {
 		t.Fatalf(
-			"the map is %d by %d tiles, want 100 by 100", tiles.WidthTiles(), tiles.HeightTiles(),
+			"the map is %d by %d cells, want 400 by 400", tiles.WidthCells(), tiles.HeightCells(),
 		)
 	}
 

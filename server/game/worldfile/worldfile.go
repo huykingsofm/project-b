@@ -50,16 +50,14 @@ type Zone struct {
 	ZoneLayers []ZoneLayer `json:"zoneLayers"`
 }
 
-// Map is the map of a zone: its size and its spawn in tiles, and its walls, told in tiles or as
-// rows of cells (a tile is a whole number of cells).
+// Map is the map of a zone: its size in cells, its spawn in units, and its walls.
 type Map struct {
-	WidthTiles  int32   `json:"widthTiles"`
-	HeightTiles int32   `json:"heightTiles"`
-	Spawn       Point   `json:"spawn"`
-	WallTiles   []Point `json:"wallTiles"`
+	WidthCells  int32 `json:"widthCells"`
+	HeightCells int32 `json:"heightCells"`
+	// Spawn is where characters appear, in units.
+	Spawn Point `json:"spawn"`
 	// WallRows has one string for each row of cells, from the top, one character for each cell:
-	// WallRowCell is a wall and any other character is free. When there are rows, the wall tiles
-	// are not read.
+	// WallRowCell is a wall and any other character is free. A row that is left out is free.
 	WallRows []string `json:"wallRows"`
 }
 
@@ -72,7 +70,8 @@ type ZoneLayer struct {
 	RegenEvery uint64 `json:"regenEvery"`
 }
 
-// Exit is an area of a zone, in tiles, that leads to a place of another zone.
+// Exit is an area of a zone, in cells (both ends included), that leads to a place, in units, of
+// another zone.
 type Exit struct {
 	From    int   `json:"from"`
 	To      int   `json:"to"`
@@ -84,7 +83,7 @@ type Exit struct {
 // WallRowCell is the character of a wall in a row of WallRows.
 const WallRowCell = '#'
 
-// Point is a place in tiles.
+// Point is a place: in units for a spawn and an arrival, in cells for the ends of an exit.
 type Point struct {
 	X int32 `json:"x"`
 	Y int32 `json:"y"`
@@ -211,8 +210,8 @@ func (f *File) Make(c *cluster.Cluster) error {
 	for _, exit := range f.Exits {
 		commands = append(commands, command.WorldZoneExitAddCommand{
 			FromZoneID: ZoneID(exit.From), ToZoneID: ZoneID(exit.To),
-			Area:    tilemap.AreaOf(tileOf(exit.Min), tileOf(exit.Max)),
-			Arrival: tileOf(exit.Arrival).Center(),
+			Area:    tilemap.AreaOf(cellOf(exit.Min), cellOf(exit.Max)),
+			Arrival: state.Vec{X: exit.Arrival.X, Y: exit.Arrival.Y},
 		})
 	}
 	if err := send(world, commands); err != nil {
@@ -221,40 +220,30 @@ func (f *File) Make(c *cluster.Cluster) error {
 	return stepping.Steps(c, stepsToJoin)
 }
 
-func tileOf(p Point) tilemap.Tile { return tilemap.Tile{X: p.X, Y: p.Y} }
+func cellOf(p Point) tilemap.Cell { return tilemap.Cell{X: p.X, Y: p.Y} }
 
 func (m Map) make() (*tilemap.TileMap, error) {
-	spawn := tilemap.Tile{X: m.Spawn.X, Y: m.Spawn.Y}
-	if len(m.WallRows) > 0 {
-		cells, err := m.wallCells()
-		if err != nil {
-			return nil, err
-		}
-		return tilemap.NewWithCells(m.WidthTiles, m.HeightTiles, spawn, cells)
+	cells, err := m.wallCells()
+	if err != nil {
+		return nil, err
 	}
-	walls := make([]tilemap.Tile, 0, len(m.WallTiles))
-	for _, p := range m.WallTiles {
-		walls = append(walls, tilemap.Tile{X: p.X, Y: p.Y})
-	}
-	return tilemap.New(m.WidthTiles, m.HeightTiles, spawn, walls)
+	return tilemap.New(m.WidthCells, m.HeightCells, state.Vec{X: m.Spawn.X, Y: m.Spawn.Y}, cells)
 }
 
-// wallCells is the cells that WallRows say are walls. The rows are as many as the cells of the
-// height of the map, and each as long as the cells of its width.
+// wallCells is the cells that WallRows say are walls. The rows are no more than the height of the
+// map, and each is as long as its width.
 func (m Map) wallCells() ([]tilemap.Cell, error) {
-	cellsPerTile := tilemap.TileSize / tilemap.CellSize
-	if int32(len(m.WallRows)) != m.HeightTiles*cellsPerTile {
+	if int32(len(m.WallRows)) > m.HeightCells {
 		return nil, fmt.Errorf(
-			"%d rows of walls, want %d (the height in cells)",
-			len(m.WallRows), m.HeightTiles*cellsPerTile,
+			"%d rows of walls, the map is %d cells high", len(m.WallRows), m.HeightCells,
 		)
 	}
 	var cells []tilemap.Cell
 	for y, row := range m.WallRows {
-		if int32(len(row)) != m.WidthTiles*cellsPerTile {
+		if int32(len(row)) != m.WidthCells {
 			return nil, fmt.Errorf(
 				"the row %d of walls has %d cells, want %d (the width in cells)",
-				y, len(row), m.WidthTiles*cellsPerTile,
+				y, len(row), m.WidthCells,
 			)
 		}
 		for x := range len(row) {

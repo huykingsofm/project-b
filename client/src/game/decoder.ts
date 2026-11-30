@@ -154,8 +154,6 @@ export class Decoder implements SyncSink {
   // takeZone makes the model of a zone from its state.
   takeZone(engine: bigint, state: ZoneView): void {
     const zone = new ZoneModel();
-    zone.widthTiles = state.widthTiles;
-    zone.heightTiles = state.heightTiles;
     zone.widthCells = state.widthCells;
     zone.heightCells = state.heightCells;
     zone.cellUnit = this.cellUnit;

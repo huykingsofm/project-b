@@ -9,7 +9,6 @@ import (
 
 // gameValues is the value of every variable of the game, as a test world has them.
 var gameValues = map[string]string{
-	"world.tile_unit":                        "64",
 	"world.cell_unit":                        "16",
 	"world.join.max_health":                  "100",
 	"world.join.speed":                       "3",

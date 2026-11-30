@@ -73,8 +73,6 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zone{
 		Zone: &gamev1.ZoneView{
-			WidthTiles:  uint32(view.WidthTiles),
-			HeightTiles: uint32(view.HeightTiles),
 			WidthCells:  uint32(view.WidthCells),
 			HeightCells: uint32(view.HeightCells),
 			Walls:       view.Walls,

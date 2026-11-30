@@ -9,7 +9,6 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
@@ -25,7 +24,7 @@ func BenchmarkZoneLayersInParallel(b *testing.B) {
 				layers[i] = testkit.LayerSpec{Capacity: 200}
 			}
 			c := testkit.Make(b, testkit.Options(b, 7), nil, testkit.ZoneSpec{
-				Tiles:  tilemaptest.New(b, 10, 5, tilemap.Tile{X: 1, Y: 2}, nil),
+				Tiles:  tilemaptest.New(b, 40, 20, state.Vec{X: 96, Y: 160}, nil),
 				Layers: layers,
 			})
 			engines := make([]*engine.Engine[*zonelayerstate.State], n)

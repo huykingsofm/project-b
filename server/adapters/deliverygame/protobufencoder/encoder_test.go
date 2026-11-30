@@ -241,7 +241,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 	}}
 
 	zoneBytes, err := encoder.EncodeZoneView(0, zone.ZoneView{
-		WidthTiles: 8, HeightTiles: 4, Walls: []byte{1, 2, 3, 4},
+		WidthCells: 32, HeightCells: 16, Walls: []byte{1, 2, 3, 4},
 		Exits: []zone.ExitView{{
 			ID: 4, Area: state.Rect{Min: at, Max: to}, ToZoneID: zoneID, Arrival: to,
 		}},
@@ -250,7 +250,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantZone := &gamev1.EngineView{Body: &gamev1.EngineView_Zone{Zone: &gamev1.ZoneView{
-		WidthTiles: 8, HeightTiles: 4, Walls: []byte{1, 2, 3, 4},
+		WidthCells: 32, HeightCells: 16, Walls: []byte{1, 2, 3, 4},
 		Exits: []*gamev1.Exit{{
 			EntityId: 4, Area: &gamev1.Rect{Min: vec(at), Max: vec(to)}, ToZoneId: uint64(zoneID),
 			Arrival: vec(to),

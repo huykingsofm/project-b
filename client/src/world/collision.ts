@@ -18,7 +18,7 @@ export class Collision {
   }
 
   // freeForBody says whether a body of the radius, a square that reaches `radius` units from its
-  // middle on every side, fits at the position: every tile it touches is in the map and no wall.
+  // middle on every side, fits at the position: every cell it touches is in the map and no wall.
   freeForBody(at: Point, radius: number): boolean {
     if (radius < 0) return false;
     return this.freeCells(
@@ -74,7 +74,7 @@ export class Collision {
 
   // canMove says whether a body at the first position can be at the second, which is no farther
   // than the next row or column of cells on each axis: it looks only at the cells that its front
-  // enters, and when it enters a new row and a new column at once, the two tiles beside that corner
+  // enters, and when it enters a new row and a new column at once, the two cells beside that corner
   // must be free as well.
   private canMove(from: Point, to: Point, radius: number): boolean {
     const dx = Math.sign(to.x - from.x);
@@ -105,5 +105,5 @@ export class Collision {
   }
 }
 
-// How many units apart `sees` looks at a line: less than a tile.
+// How many units apart `sees` looks at a line: less than a cell.
 const SEE_STEP = 8;

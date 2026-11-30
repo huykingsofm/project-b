@@ -2172,10 +2172,8 @@ func (x *ZoneLayerView) GetEntities() []*Entity {
 }
 
 type ZoneView struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	WidthTiles  uint32                 `protobuf:"varint,1,opt,name=width_tiles,json=widthTiles,proto3" json:"width_tiles,omitempty"`
-	HeightTiles uint32                 `protobuf:"varint,2,opt,name=height_tiles,json=heightTiles,proto3" json:"height_tiles,omitempty"`
-	// the size in cells, the grain of the walls: a tile is a whole number of cells
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// the size in cells, the grain of the walls
 	WidthCells  uint32 `protobuf:"varint,5,opt,name=width_cells,json=widthCells,proto3" json:"width_cells,omitempty"`
 	HeightCells uint32 `protobuf:"varint,6,opt,name=height_cells,json=heightCells,proto3" json:"height_cells,omitempty"`
 	// one bit for each cell, row by row, the first cell in the lowest bit of the first byte
@@ -2213,20 +2211,6 @@ func (x *ZoneView) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ZoneView.ProtoReflect.Descriptor instead.
 func (*ZoneView) Descriptor() ([]byte, []int) {
 	return file_game_v1_game_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *ZoneView) GetWidthTiles() uint32 {
-	if x != nil {
-		return x.WidthTiles
-	}
-	return 0
-}
-
-func (x *ZoneView) GetHeightTiles() uint32 {
-	if x != nil {
-		return x.HeightTiles
-	}
-	return 0
 }
 
 func (x *ZoneView) GetWidthCells() uint32 {
@@ -2489,11 +2473,8 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\azone_id\x18\x01 \x01(\x04R\x06zoneId\x12.\n" +
 	"\x13viewer_character_id\x18\x02 \x01(\x04R\x11viewerCharacterId\x12(\n" +
 	"\x10viewer_entity_id\x18\x03 \x01(\x04R\x0eviewerEntityId\x12+\n" +
-	"\bentities\x18\x04 \x03(\v2\x0f.game.v1.EntityR\bentities\"\xcd\x01\n" +
+	"\bentities\x18\x04 \x03(\v2\x0f.game.v1.EntityR\bentities\"\x89\x01\n" +
 	"\bZoneView\x12\x1f\n" +
-	"\vwidth_tiles\x18\x01 \x01(\rR\n" +
-	"widthTiles\x12!\n" +
-	"\fheight_tiles\x18\x02 \x01(\rR\vheightTiles\x12\x1f\n" +
 	"\vwidth_cells\x18\x05 \x01(\rR\n" +
 	"widthCells\x12!\n" +
 	"\fheight_cells\x18\x06 \x01(\rR\vheightCells\x12\x14\n" +

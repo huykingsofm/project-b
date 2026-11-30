@@ -6,8 +6,8 @@ import (
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
@@ -16,7 +16,7 @@ func TestAZonelayerThatTheWorldAskedForHealsAtThePeriodAskedAndOneAskedForNoHeal
 	t *testing.T,
 ) {
 	c := testkit.Make(t, testkit.Options(t, 7), nil, testkit.ZoneSpec{
-		Tiles:  tilemaptest.New(t, 10, 5, tilemap.Tile{}, nil),
+		Tiles:  tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, nil),
 		Layers: []testkit.LayerSpec{{Capacity: 1, RegenEvery: 10}, {Capacity: 1}},
 	})
 	heals, ok := c.ZoneLayer(testkit.Layer1).Scheduler().FindByID(

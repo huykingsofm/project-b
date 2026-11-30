@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Smoother, smoothingFor } from '../src/predict/smoother.js';
-import { random, TILE } from './helpers.js';
+import { CELL, random } from './helpers.js';
 
 const TICK = 50;
 const FRAME = 16;
-const SETTINGS = smoothingFor(TILE);
+const SETTINGS = smoothingFor(CELL);
 const { floor, extra, snapUnits } = SETTINGS;
 
 // A character that follows a place that walks east at `speed` units a tick (and a speed that may

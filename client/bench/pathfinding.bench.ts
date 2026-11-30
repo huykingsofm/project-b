@@ -10,8 +10,6 @@ import { ZoneModel } from '../src/world/model.js';
 const root = path.resolve(import.meta.dirname, '../..');
 const rows: string[] = JSON.parse(readFileSync(path.join(root, 'test', 'world-test-big.json'), 'utf8')).zones[0].map.wallRows;
 const zone = new ZoneModel();
-zone.widthTiles = 100;
-zone.heightTiles = 100;
 zone.widthCells = 400;
 zone.heightCells = 400;
 zone.cellUnit = 16;

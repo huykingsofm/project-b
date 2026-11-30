@@ -94,8 +94,6 @@ export interface ResolvedCommand {
 }
 
 export class ZoneModel {
-  widthTiles = 0;
-  heightTiles = 0;
   // widthCells and heightCells are the size in cells, the grain of the walls
   widthCells = 0;
   heightCells = 0;

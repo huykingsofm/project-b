@@ -250,9 +250,7 @@ message ZoneLayerView {
 }
 
 message ZoneView {
-  uint32 width_tiles = 1;
-  uint32 height_tiles = 2;
-  // the size in cells, the grain of the walls: a tile is a whole number of cells
+  // the size in cells, the grain of the walls
   uint32 width_cells = 5;
   uint32 height_cells = 6;
   // one bit for each cell, row by row, the first cell in the lowest bit of the first byte

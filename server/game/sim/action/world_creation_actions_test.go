@@ -17,7 +17,7 @@ const worldEngineID = sim.StateID(1<<56 | 1) // the first world: its type is 1
 func TestTheWorldAsksForAZoneOfItsOwnOnTheMapAndForAZoneLayerThatStartsByTellingItsZone(
 	t *testing.T,
 ) {
-	tiles, err := tilemap.New(4, 3, tilemap.Tile{X: 1, Y: 1}, nil)
+	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestAZoneLayerThatStartsTellsItsZoneWhoItIsAndTheZoneKnowsItFromThen(t *tes
 	if add != (action.ZoneZoneLayerAddAction{ZoneLayerID: layerID, Capacity: 6}) {
 		t.Fatalf("the zone is told %+v", add)
 	}
-	tiles, err := tilemap.New(2, 2, tilemap.Tile{}, nil)
+	tiles, err := tilemap.New(8, 8, state.Vec{X: 32, Y: 32}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

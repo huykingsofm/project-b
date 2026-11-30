@@ -588,7 +588,7 @@ type Welcome struct {
 	Token  string  `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
 	Limits *Limits `protobuf:"bytes,4,opt,name=limits,proto3" json:"limits,omitempty"`
 	// the values of the configuration that the client needs to act at once (the range and the
-	// cooldown of an attack, the size of a tile and of a cell), each by its name, as the text of its
+	// cooldown of an attack, the size of a cell), each by its name, as the text of its
 	// JSON value
 	Config        map[string]string `protobuf:"bytes,5,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields

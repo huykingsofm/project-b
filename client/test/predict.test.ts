@@ -6,9 +6,9 @@ import type { Rule } from '../src/predict/rule.js';
 import { smoothingFor } from '../src/predict/smoother.js';
 import { StandRule } from '../src/predict/standRule.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
-import { TILE, zoneOf } from './helpers.js';
+import { CELL, zoneOf } from './helpers.js';
 
-const SMOOTHING = smoothingFor(TILE);
+const SMOOTHING = smoothingFor(CELL);
 
 const TICK = 50;
 const SPEED = 10;
