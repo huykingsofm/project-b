@@ -120,6 +120,7 @@ async function main(): Promise<void> {
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
     key: (key) => intent.key(key, performance.now()),
+    shift: (held) => scene.setRunning(held),
   });
   ui.onChat((text) => say(session, text));
   ui.onZoom((factor) => scene.zoomBy(factor));

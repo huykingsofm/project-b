@@ -7,6 +7,8 @@ export interface PointerHandlers {
   leftClick(screenX: number, screenY: number): void;
   // key says a key was pressed, as KeyboardEvent.key says it, in lower case; Escape comes as 'escape'
   key(key: string): void;
+  // shift says that Shift is held (true) or let go (false), also when the window loses the focus
+  shift(held: boolean): void;
 }
 
 // watchPointer reports the clicks on the canvas, with no menu for the right button, and the keys
@@ -23,14 +25,23 @@ export function watchPointer(
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.target instanceof HTMLInputElement || event.repeat) return;
+    if (event.key === 'Shift') handlers.shift(true);
     handlers.key(event.key.toLowerCase());
   };
+  const onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key === 'Shift') handlers.shift(false);
+  };
+  const onBlur = (): void => handlers.shift(false);
   canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('pointerdown', onPointerDown);
   target.addEventListener('keydown', onKeyDown);
+  target.addEventListener('keyup', onKeyUp);
+  target.addEventListener('blur', onBlur);
   return () => {
     canvas.removeEventListener('contextmenu', onContextMenu);
     canvas.removeEventListener('pointerdown', onPointerDown);
     target.removeEventListener('keydown', onKeyDown);
+    target.removeEventListener('keyup', onKeyUp);
+    target.removeEventListener('blur', onBlur);
   };
 }
