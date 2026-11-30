@@ -352,6 +352,7 @@ type ReadOnlyTileMap interface {
 	Free(v state.Vec) bool
 	FreeForBody(position state.Vec, radius int32) bool
 	Go(from, to state.Vec, radius int32) (state.Vec, bool)
+	StepWalk(w Walk, at state.Vec, speed, radius int32) (Walk, []state.Vec, state.Facing)
 }
 
 // mustBe is the limit that allows one value alone: the one that the constant has.
@@ -410,7 +411,7 @@ func (m *TileMap) Go(from, to state.Vec, radius int32) (state.Vec, bool) {
 // keeps to the line, which a step from step does not: the rounding of each step would bend it.
 func PointAlong(from, toward state.Vec, distance int32) state.Vec {
 	dx, dy := int64(toward.X)-int64(from.X), int64(toward.Y)-int64(from.Y)
-	length := isqrt(uint64(dx*dx + dy*dy))
+	length := stretchLength(from, toward)
 	if length <= int64(distance) {
 		return toward
 	}
@@ -418,6 +419,13 @@ func PointAlong(from, toward state.Vec, distance int32) state.Vec {
 		X: from.X + int32(roundDiv(dx*int64(distance), length)),
 		Y: from.Y + int32(roundDiv(dy*int64(distance), length)),
 	}
+}
+
+// stretchLength is the length of the line from a position to a point, in whole units (rounded
+// down), which is what PointAlong compares a distance with.
+func stretchLength(from, toward state.Vec) int64 {
+	dx, dy := int64(toward.X)-int64(from.X), int64(toward.Y)-int64(from.Y)
+	return isqrt(uint64(dx*dx + dy*dy))
 }
 
 // isqrt is the whole part of the square root.

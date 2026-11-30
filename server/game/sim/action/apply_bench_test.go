@@ -114,8 +114,12 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "Move", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterMoveToAction{
-				CharacterID: 1, Points: []state.Vec{state.Vec{X: 2000, Y: 2000}},
+				CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 2000, Y: 2000}}),
 			},
+		), 10)
+	benchApply(b, "MoveReplace", layer, stable,
+		sim.Action[*zonelayerstate.State](
+			action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1},
 		), 10)
 	benchApply(b, "NormalAttackTrigger", layer, stable,
 		sim.Action[*zonelayerstate.State](

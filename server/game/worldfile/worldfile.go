@@ -50,14 +50,17 @@ type Zone struct {
 	ZoneLayers []ZoneLayer `json:"zoneLayers"`
 }
 
-// Map is the map of a zone: its size and its spawn in tiles, and its walls, told in tiles or in
-// cells (a tile is a whole number of cells).
+// Map is the map of a zone: its size and its spawn in tiles, and its walls, told in tiles or as
+// rows of cells (a tile is a whole number of cells).
 type Map struct {
 	WidthTiles  int32   `json:"widthTiles"`
 	HeightTiles int32   `json:"heightTiles"`
 	Spawn       Point   `json:"spawn"`
 	WallTiles   []Point `json:"wallTiles"`
-	WallCells   []Point `json:"wallCells"`
+	// WallRows has one string for each row of cells, from the top, one character for each cell:
+	// WallRowCell is a wall and any other character is free. When there are rows, the wall tiles
+	// are not read.
+	WallRows []string `json:"wallRows"`
 }
 
 // ZoneLayer is one copy of a zone.
@@ -78,7 +81,10 @@ type Exit struct {
 	Arrival Point `json:"arrival"`
 }
 
-// Point is a place in tiles (or in cells, for the wall cells of a map).
+// WallRowCell is the character of a wall in a row of WallRows.
+const WallRowCell = '#'
+
+// Point is a place in tiles.
 type Point struct {
 	X int32 `json:"x"`
 	Y int32 `json:"y"`
@@ -219,10 +225,10 @@ func tileOf(p Point) tilemap.Tile { return tilemap.Tile{X: p.X, Y: p.Y} }
 
 func (m Map) make() (*tilemap.TileMap, error) {
 	spawn := tilemap.Tile{X: m.Spawn.X, Y: m.Spawn.Y}
-	if len(m.WallCells) > 0 {
-		cells := make([]tilemap.Cell, 0, len(m.WallCells))
-		for _, p := range m.WallCells {
-			cells = append(cells, tilemap.Cell{X: p.X, Y: p.Y})
+	if len(m.WallRows) > 0 {
+		cells, err := m.wallCells()
+		if err != nil {
+			return nil, err
 		}
 		return tilemap.NewWithCells(m.WidthTiles, m.HeightTiles, spawn, cells)
 	}
@@ -231,6 +237,33 @@ func (m Map) make() (*tilemap.TileMap, error) {
 		walls = append(walls, tilemap.Tile{X: p.X, Y: p.Y})
 	}
 	return tilemap.New(m.WidthTiles, m.HeightTiles, spawn, walls)
+}
+
+// wallCells is the cells that WallRows say are walls. The rows are as many as the cells of the
+// height of the map, and each as long as the cells of its width.
+func (m Map) wallCells() ([]tilemap.Cell, error) {
+	cellsPerTile := tilemap.TileSize / tilemap.CellSize
+	if int32(len(m.WallRows)) != m.HeightTiles*cellsPerTile {
+		return nil, fmt.Errorf(
+			"%d rows of walls, want %d (the height in cells)",
+			len(m.WallRows), m.HeightTiles*cellsPerTile,
+		)
+	}
+	var cells []tilemap.Cell
+	for y, row := range m.WallRows {
+		if int32(len(row)) != m.WidthTiles*cellsPerTile {
+			return nil, fmt.Errorf(
+				"the row %d of walls has %d cells, want %d (the width in cells)",
+				y, len(row), m.WidthTiles*cellsPerTile,
+			)
+		}
+		for x := range len(row) {
+			if row[x] == WallRowCell {
+				cells = append(cells, tilemap.Cell{X: int32(x), Y: int32(y)})
+			}
+		}
+	}
+	return cells, nil
 }
 
 func send(

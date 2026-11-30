@@ -4,23 +4,36 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 ## Character
 
+### ZoneLayerCharacterMoveToReplaceAction
+
+- Kind: order
+- Priority: `PriorityOrder` (runs before every intent)
+- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points}` makes it first, then the move
+- Fields: `CharacterID`
+- Finds: the [`ZoneLayerCharacterMoveToAction`](#zonelayercharactermovetoaction) entries of the plan (`FindByID` with `ZoneLayerCharacterMoveToActionID`)
+- When busy: does nothing; never sets itself again
+- Steps:
+  1. Cancels every move of the character that is still to run and has an order number (it began in an earlier tick and sets itself again for this one).
+  2. Of the moves of the character that have none (the moves of the commands that came in this tick), cancels all but the last.
+- A move that is not in the plan of this tick (it waits for its zone) is not found: it ends by its order number.
+- Example: the character walks (order 3) and a `MoveTo` arrives at tick 20. The plan of tick 20 holds the old move, this action and the new move: the old move is cancelled, the new one takes order 4 and takes the one step of the tick. Two `MoveTo` in one tick: the last one steps, the first is cancelled.
+
 ### ZoneLayerCharacterMoveToAction
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points}`
-- Fields: `CharacterID`, `Points` (the points to go through, the last is where the move ends), `OrderNumber` (0 for the first run); private: the index of the point it is going to, and the stretch to it (where it began, how far it has gone)
+- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points}`, after [`ZoneLayerCharacterMoveToReplaceAction`](#zonelayercharactermovetoreplaceaction)
+- Fields: `CharacterID`, `Walk` (a [`tilemap.Walk`](../tilemap.md#walk): the points to go through, the last is where the move ends, and how far the character is along them), `OrderNumber` (0 for the first run)
 - Reads: map, from the published zone; if missing, sets itself for the next tick
 - When busy: a later order (a move or an attack) has a later number, and the run ends at its next tick
 - Steps:
   1. Nothing if the character is not in the zonelayer, has no health or no speed.
   2. First run (`OrderNumber` 0): `GiveOrder` takes the next number. Any other run: nothing if the character holds a later number.
   3. Reads the map.
-  4. Goes past the points that the character is at already; nothing more if none is left.
-  5. The stretch to the next point begins where the character is (`began`, `traveled` 0); each tick `traveled` goes up by the speed (at most a cell less one unit) and the character goes to `PointAlong(began, point, traveled)` with `TileMap.Go` (see [tilemap](../tilemap.md#going)): it slides along a corner that it grazes, and when it cannot go at all the move ends where the character is.
-  6. `MoveEntityTo` the position, with the facing of the whole stretch (`FacingOf(began, point)`): it turns the body that way and tells `EntityMoved` with it. At the point, the next one is the point to go to. `ToSelf` while a point is left.
+  4. `TileMap.StepWalk`: the tick of the walk (see [tilemap](../tilemap.md#walk)); nothing more when the character went nowhere (a step was blocked, or no point is left).
+  5. `MoveEntityAlong` the positions of the tick, with the facing of the last stretch (`FacingOf(began, point)`): it turns the body that way and tells one `EntityMoved` with the whole path. `ToSelf` while a point is left.
 - The server finds no way: the client works out the points, and a wall in the way of a step ends the move.
-- Example: speed 3, `Points` = (106, 160) then (106, 166), the character at (100, 160): it is at (103, 160), then (106, 160), then (106, 163), then (106, 166), looking east and then south, and the move ends. A new `MoveTo` at the second tick gives order 2: the run of order 1 ends at its next tick.
+- Example: speed 10, `Points` = (164, 100) then (164, 200), the character at (100, 100): it is at (110, 100) .. (160, 100) in the first six ticks; the seventh tick goes through (164, 100) and ends at (164, 106), one `EntityMoved` with those two positions; then (164, 116), and so on to (164, 200). A new `MoveTo` at the second tick gives order 2: the run of order 1 is cancelled in the tick it arrives.
 
 ### ZoneLayerCharacterNormalAttackTriggerAction
 

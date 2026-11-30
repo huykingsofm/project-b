@@ -121,7 +121,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 	case zonelayerevent.EntityMoved:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
 			EntityMoved: &gamev1.EntityMoved{
-				EntityId: uint64(e.EntityID), From: vecOf(e.From), To: vecOf(e.To),
+				EntityId: uint64(e.EntityID), From: vecOf(e.From), Path: vecsOf(e.Path),
 				Facing: uint32(e.Facing),
 			},
 		}}
@@ -229,6 +229,14 @@ func exitOf(id state.EntityID, area state.Rect, to sim.StateID, arrival state.Ve
 }
 
 func vecOf(v state.Vec) *gamev1.Vec { return &gamev1.Vec{X: v.X, Y: v.Y} }
+
+func vecsOf(vs []state.Vec) []*gamev1.Vec {
+	out := make([]*gamev1.Vec, len(vs))
+	for i, v := range vs {
+		out[i] = vecOf(v)
+	}
+	return out
+}
 
 // text is what a client reads as text: a string of the protocol holds valid UTF-8 only, and what a
 // player wrote may not be.

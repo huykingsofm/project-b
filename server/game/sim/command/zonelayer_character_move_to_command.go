@@ -7,6 +7,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
@@ -44,8 +45,9 @@ func (c ZoneLayerCharacterMoveToCommand) Clone() sim.Command[*zonelayerstate.Sta
 
 func (c ZoneLayerCharacterMoveToCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
+		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: c.CharacterID},
 		action.ZoneLayerCharacterMoveToAction{
-			CharacterID: c.CharacterID, Points: slices.Clone(c.Points),
+			CharacterID: c.CharacterID, Walk: tilemap.NewWalk(c.Points),
 		},
 	}
 }

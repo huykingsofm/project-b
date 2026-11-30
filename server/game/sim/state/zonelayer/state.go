@@ -213,16 +213,19 @@ func (s *State) RemoveItemEntity(entityID state.EntityID) (entity.ItemEntity, bo
 	return item, true
 }
 
-// MoveEntityTo moves an entity to a position that the action has found it can reach, and turns a
-// character body the way the action says: the direction of the whole stretch that it is on, since
-// the direction of one short step is rounded to whole units and flickers between two facings. It
-// reports whether the entity moved.
-func (s *State) MoveEntityTo(entityID state.EntityID, to state.Vec, facing state.Facing) bool {
+// MoveEntityAlong moves an entity through the positions that the action has found it can reach in
+// a tick, the last of which is where it ends, and turns a character body the way the action says:
+// the direction of the whole stretch that it is on, since the direction of one short step is
+// rounded to whole units and flickers between two facings. It reports whether the entity moved.
+func (s *State) MoveEntityAlong(
+	entityID state.EntityID, path []state.Vec, facing state.Facing,
+) bool {
 	e, ok := s.entities.Get(entityID)
-	if !ok {
+	if !ok || len(path) == 0 {
 		return false
 	}
 	from := e.Position()
+	to := path[len(path)-1]
 	if to == from {
 		return false
 	}
@@ -232,7 +235,8 @@ func (s *State) MoveEntityTo(entityID state.EntityID, to state.Vec, facing state
 	}
 	s.entities.Set(entityID, moved)
 	s.events.Add(event.EntityMoved{
-		EntityID: entityID, From: from, To: to, Radius: e.Radius(), Facing: facing,
+		EntityID: entityID, From: from, Path: state.Path(path).Clone(),
+		Radius: e.Radius(), Facing: facing,
 	})
 	return true
 }

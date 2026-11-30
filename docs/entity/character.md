@@ -51,7 +51,7 @@ Its fields are private too:
 | `CharacterIDsWithPlayer()` | the characters that a person plays | |
 | `CharacterEntityByCharacterID(characterID)` | the body of a character | |
 | `CharacterByID(characterID)` | the character, health taken from the body | |
-| `MoveEntityTo(id, to, facing)` | moves any entity to a position that the action found it can reach (`TileMap.Go`), and turns a character body the way the action says: the facing of the whole stretch, since the facing of one rounded step flickers between two directions | `EntityMoved` (with the facing) |
+| `MoveEntityAlong(id, path, facing)` | moves any entity through the positions that the action found it can reach in a tick (`TileMap.StepWalk`), the last of which is where it ends, and turns a character body the way the action says: the facing of the last stretch, since the facing of one rounded step flickers between two directions | one `EntityMoved` (the position it was at, the path, the facing) |
 | `StartEntityAttack(attackerID, targetID, hit, cooldown)` | turns the attacker toward the target | `AttackStarted` (the attacker, the target, the facing, whether it hit, whether it began the cooldown) |
 | `GiveOrder(characterID)` | numbers a new order for the character (a move or an attack) and returns the number; 0 when it is not in the zonelayer | |
 | `DamageEntity(id, amount)` | `OnDamage` on a damageable entity | `EntityHealthChanged`, `EntityDied` at 0 |

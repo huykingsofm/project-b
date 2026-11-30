@@ -28,7 +28,9 @@ var _ gateway.World = (*World)(nil)
 // Config is the limits of what a client may ask. A value that is zero takes the one in the
 // comment.
 type Config struct {
-	// MaxMovePoints is how many points a move may go through at most (32)
+	// MaxMovePoints is how many points a move may go through at most (512): a way across the
+	// whole map of Thanh Khe is about 10,000 units, and the client puts a point every 64 units on
+	// it, so that a character that begins a few steps off the way is brought back to it at once
 	MaxMovePoints int
 	// MaxNameLength is how many characters the name of a character has at most (24)
 	MaxNameLength int
@@ -61,7 +63,7 @@ type World struct {
 // its messages become.
 func New(directory Directory, commands CommandSender, config Config) *World {
 	if config.MaxMovePoints == 0 {
-		config.MaxMovePoints = 32
+		config.MaxMovePoints = 512
 	}
 	if config.MaxNameLength == 0 {
 		config.MaxNameLength = 24

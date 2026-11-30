@@ -1,0 +1,112 @@
+package action_test
+
+import (
+	"testing"
+
+	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+)
+
+// runTick runs the actions as the plan of one tick runs them: sorted by priority, and by arrival
+// among equal priorities.
+func runTick(
+	st *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State], tick uint64,
+	actions ...sim.Action[*zonelayerstate.State],
+) {
+	plan := sim.NewPlan[*zonelayerstate.State]()
+	plan.Build(actions)
+	for {
+		entry, ok := plan.Next(8)
+		if !ok {
+			return
+		}
+		entry.Action().Apply(&sim.Context{Tick: tick}, st, reg, plan)
+	}
+}
+
+func moveTo(order uint64, points ...state.Vec) action.ZoneLayerCharacterMoveToAction {
+	return action.ZoneLayerCharacterMoveToAction{
+		CharacterID: 1, Walk: tilemap.NewWalk(points), OrderNumber: order,
+	}
+}
+
+func TestAMoveGivenWhileTheCharacterWalksIsTheOnlyOneThatStepsInTheTickItComes(t *testing.T) {
+	st, reg := newMoveTestWorld(t, true)
+	start, _ := st.CharacterEntityByCharacterID(1)
+	// the move that the character is on began in an earlier tick and sets itself again for this one
+	runTick(st, reg, 10, moveTo(0, state.Vec{X: 300, Y: start.Position().Y}))
+	old := reg.TakeSelf()[0].Action
+	before, _ := st.CharacterEntityByCharacterID(1)
+
+	north := state.Vec{X: before.Position().X, Y: 60}
+	runTick(st, reg, 11, old,
+		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1}, moveTo(0, north))
+
+	after, _ := st.CharacterEntityByCharacterID(1)
+	if after.Position().X != before.Position().X {
+		t.Fatalf("the replaced move took a step: the character went from %+v to %+v",
+			before.Position(), after.Position())
+	}
+	if got := before.Position().Y - after.Position().Y; got != 3 {
+		t.Fatalf("the new move went %d units in the tick, want one step of 3", got)
+	}
+}
+
+func TestOfTwoMovesThatComeInOneTickTheLastIsTheOneThatSteps(t *testing.T) {
+	st, reg := newMoveTestWorld(t, true)
+	start, _ := st.CharacterEntityByCharacterID(1)
+	east := state.Vec{X: 300, Y: start.Position().Y}
+	north := state.Vec{X: start.Position().X, Y: 60}
+
+	runTick(st, reg, 10,
+		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1}, moveTo(0, east),
+		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1}, moveTo(0, north))
+
+	after, _ := st.CharacterEntityByCharacterID(1)
+	if after.Position().X != start.Position().X || start.Position().Y-after.Position().Y != 3 {
+		t.Fatalf("the character went from %+v to %+v, want one step of 3 north",
+			start.Position(), after.Position())
+	}
+	if self := reg.TakeSelf(); len(self) != 1 {
+		t.Fatalf("%d moves set themselves for the next tick, want only the last", len(self))
+	}
+}
+
+func TestAReplaceOfOneCharacterLeavesTheMovesOfOthersAlone(t *testing.T) {
+	st, reg := newMoveTestWorld(t, true)
+	st.AddCharacterEntity(newCharacter(2, "b", 100, 3, 12), state.Vec{X: 96, Y: 100})
+	other := action.ZoneLayerCharacterMoveToAction{
+		CharacterID: 2, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 100}}),
+	}
+	before, _ := st.CharacterEntityByCharacterID(2)
+
+	runTick(st, reg, 10, action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1}, other)
+
+	after, _ := st.CharacterEntityByCharacterID(2)
+	if after.Position().X-before.Position().X != 3 {
+		t.Fatalf("the move of another character was replaced: %+v to %+v",
+			before.Position(), after.Position())
+	}
+}
+
+func TestAMoveThatIsNotInThePlanOfTheTickEndsByItsOrderNumber(t *testing.T) {
+	st, reg := newMoveTestWorld(t, true)
+	start, _ := st.CharacterEntityByCharacterID(1)
+	runTick(st, reg, 10, moveTo(0, state.Vec{X: 300, Y: start.Position().Y}))
+	old := reg.TakeSelf()[0].Action
+	// the new move runs alone in its tick and takes the order number; the old one comes after it
+	runTick(st, reg, 11, action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1},
+		moveTo(0, state.Vec{X: start.Position().X, Y: 60}))
+	before, _ := st.CharacterEntityByCharacterID(1)
+
+	runTick(st, reg, 12, old)
+
+	after, _ := st.CharacterEntityByCharacterID(1)
+	if after.Position() != before.Position() {
+		t.Fatalf("the old move went on after the new one took the order: %+v to %+v",
+			before.Position(), after.Position())
+	}
+}

@@ -9,7 +9,7 @@
 
 ## Construction
 
-`New(width, height, spawn, walls) (*TileMap, error)`; sizes and coordinates in tiles, each wall tile being 4 by 4 cells. `NewWithCells(width, height, spawn, wallCells)` takes the walls as cells (`tilemap.Cell`). A map has no exit: the world puts exits in a zone while the game runs ([exit](entity/exit.md)). A tile is `TileSize` units (64), the same on the server and the client, and it must not be changed once the game is in production. Returns an error that wraps `ErrInvalid` and says what is wrong when the map is not well formed:
+`New(width, height, spawn, walls) (*TileMap, error)`; sizes and coordinates in tiles, each wall tile being 4 by 4 cells. `NewWithCells(width, height, spawn, wallCells)` takes the walls as cells (`tilemap.Cell`); the world file tells them as rows of cells ([world file](world_file.md)). A map has no exit: the world puts exits in a zone while the game runs ([exit](entity/exit.md)). A tile is `TileSize` units (64), the same on the server and the client, and it must not be changed once the game is in production. Returns an error that wraps `ErrInvalid` and says what is wrong when the map is not well formed:
 
 | Rule | |
 |---|---|
@@ -30,6 +30,7 @@
 | `CanGo(from, to, radius)` | the body fits at `from` and can go to `to`, a step away (less than a cell on each axis); see [Going](#going) |
 | `Go(from, to, radius)` | where the body is after it goes toward `to`, and whether it moved; slides along a corner; see [Going](#going) |
 | `tilemap.PointAlong(from, toward, distance)` | the position at that distance along the line to a point; see [Going](#going) |
+| `StepWalk(walk, at, speed, radius)` | one tick of a [walk](#walk) |
 | `Holds(area)` | the area, in units, is not empty and is in the map |
 
 `tilemap.AreaOf(min, max Tile)` is the area in units of the tiles from `min` to `max`, both included, and `Tile.Center()` the position at the middle of a tile.
@@ -45,6 +46,21 @@
 | Cost | [benchmarks](benchmark/move.md) |
 
 All of it is integers only, so the client that runs the same rules gets the same positions.
+
+## Walk
+
+`tilemap.Walk` is a body going through a list of points; a value, with `Clone`, `Encode` and `DecodeWalk`. The tick is `TileMap.StepWalk(walk, at, speed, radius)`, which returns the walk after the tick, the positions the body went through, and the facing of the last stretch.
+
+| Rule | What it does |
+|---|---|
+| Speed of a tick | `speed`, at most a cell less one unit |
+| A stretch | begins where the body is (`began`, `traveled` 0); it goes to `PointAlong(began, point, traveled + what is left of the speed)` with `Go` |
+| At a point | the speed that is left goes on along the next stretch in the same tick, so a tick covers the same distance whatever the points are; the positions of the tick are the points it reached and the one it ended at |
+| A step that slides or is held up | the stretch goes on with `traveled` at where the body should be, and the tick ends |
+| Blocked | no position in the tick, and the walk is done |
+| Done | no point is left |
+
+The client replays the walks of the server: `server/game/worldfile/testdata/walk_vectors.json` holds 2,000 random walks on the village (the first ticks one by one and a hash of all of them), made by `go test ./server/game/worldfile -run WalkVectors -update`, and `client/test/walkVectors.test.ts` checks that `world/walk.ts` gives the same.
 
 ## Written and copied
 

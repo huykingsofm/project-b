@@ -116,7 +116,7 @@ func TestAPlayerEntersTheWorldWalksAndWhoeverSeesItIsTold(t *testing.T) {
 		moved := gametest.ReceiveMessage(t, c, "EntityMoved", func(m *gamev1.ServerMessage) bool {
 			return m.GetEntityMoved().GetEntityId() == view.GetViewerEntityId()
 		}).GetEntityMoved()
-		if moved.GetTo().GetX() <= moved.GetFrom().GetX() {
+		if moved.GetPath()[len(moved.GetPath())-1].GetX() <= moved.GetFrom().GetX() {
 			t.Fatalf("%s was told %v: the character walks east", name, moved)
 		}
 	}
@@ -167,7 +167,7 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 	}{
 		{gametest.MoveTo(4), gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE},
 		{
-			gametest.MoveTo(5, make33Points()...),
+			gametest.MoveTo(5, makeTooManyPoints()...),
 			gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE,
 		},
 		{
@@ -247,9 +247,9 @@ func TestAPlayerWhoseConnectionClosesIsTakenOutOfTheWorld(t *testing.T) {
 	t.Fatal("the character of a player whose connection closed is still in the world")
 }
 
-// make33Points is one more point than a move may go through.
-func make33Points() []*gamev1.Vec {
-	points := make([]*gamev1.Vec, 33)
+// makeTooManyPoints is one more point than a move may go through (512).
+func makeTooManyPoints() []*gamev1.Vec {
+	points := make([]*gamev1.Vec, 513)
 	for i := range points {
 		points[i] = &gamev1.Vec{X: int32(i), Y: 1}
 	}

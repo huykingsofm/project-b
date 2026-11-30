@@ -15,7 +15,7 @@ func BenchmarkEncoder(b *testing.B) {
 	encoder := protobufencoder.Encoder{}
 	engine := sim.NewStateID(state.ZoneLayerType, 1)
 	b.Run("EncodeEvent of a move", func(b *testing.B) {
-		event := zonelayerevent.EntityMoved{EntityID: 8, From: at, To: to}
+		event := zonelayerevent.EntityMoved{EntityID: 8, From: at, Path: []state.Vec{to}}
 		b.ReportAllocs()
 		for range b.N {
 			encoder.EncodeEvent(engine, 4, event)

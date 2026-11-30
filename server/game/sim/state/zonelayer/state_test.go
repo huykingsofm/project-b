@@ -52,16 +52,16 @@ func TestAnyEntityCanBeMovedIncludingAnItem(t *testing.T) {
 	st := newState()
 	item := st.AddItemEntity(7, 1, state.Vec{X: 3*tile + tile/2, Y: 3*tile + tile/2}, 0)
 	to := state.Vec{X: 5*tile + tile/2, Y: 3*tile + tile/2}
-	if !st.MoveEntityTo(item, to, 0) {
+	if !st.MoveEntityAlong(item, []state.Vec{to}, 0) {
 		t.Fatal("an item did not move")
 	}
 	if e, _ := st.ItemEntityByID(item); e.Position() != to {
 		t.Fatalf("the item is at %+v, want %+v", e.Position(), to)
 	}
-	if st.MoveEntityTo(item, to, 0) {
+	if st.MoveEntityAlong(item, []state.Vec{to}, 0) {
 		t.Fatal("an entity moved to where it is")
 	}
-	if st.MoveEntityTo(state.EntityID(999), to, 0) {
+	if st.MoveEntityAlong(state.EntityID(999), []state.Vec{to}, 0) {
 		t.Fatal("an entity that does not exist moved")
 	}
 }
@@ -80,7 +80,7 @@ func TestACharacterThatMovesLooksTheWayTheActionSaysAndTheEventSaysSo(t *testing
 		{state.Vec{X: 5*tile + 6, Y: 5*tile + 4}, 1},
 		{state.Vec{X: 5*tile + 3, Y: 5*tile + 1}, 10},
 	} {
-		if !st.MoveEntityTo(id, c.to, c.want) {
+		if !st.MoveEntityAlong(id, []state.Vec{c.to}, c.want) {
 			t.Fatalf("the body did not move to %+v", c.to)
 		}
 		body, _ := st.CharacterEntityByCharacterID(1)
@@ -89,6 +89,32 @@ func TestACharacterThatMovesLooksTheWayTheActionSaysAndTheEventSaysSo(t *testing
 			t.Fatalf("the body looks %d and the event says %d, want %d",
 				body.Facing(), moved.Facing, c.want)
 		}
+	}
+}
+
+func TestAStepThatGoesRoundAPointIsOneEventWithThePathAndItsEndIsWhereTheBodyIs(t *testing.T) {
+	st := newState()
+	at := state.Vec{X: 5 * tile, Y: 5 * tile}
+	id := st.AddCharacterEntity(newCharacter(1, "a", 10, 10, 12), at)
+	st.TakeEvents()
+	path := []state.Vec{{X: 5*tile + 4, Y: 5 * tile}, {X: 5*tile + 4, Y: 5*tile + 6}}
+
+	if !st.MoveEntityAlong(id, path, 4) {
+		t.Fatal("the body did not move")
+	}
+	path[0] = state.Vec{X: 1, Y: 1} // what the caller does with its slice after the call
+	body, _ := st.CharacterEntityByCharacterID(1)
+	if body.Position() != (state.Vec{X: 5*tile + 4, Y: 5*tile + 6}) {
+		t.Fatalf("the body is at %+v, want the end of the path", body.Position())
+	}
+	events := st.TakeEvents()
+	if len(events) != 1 {
+		t.Fatalf("%d events, want one for the whole tick", len(events))
+	}
+	moved := events[0].(event.EntityMoved)
+	firstStop := state.Vec{X: 5*tile + 4, Y: 5 * tile}
+	if moved.From != at || len(moved.Path) != 2 || moved.Path[0] != firstStop {
+		t.Fatalf("the event says %+v, want from %+v through the two positions", moved, at)
 	}
 }
 
@@ -226,7 +252,7 @@ func TestTheRadiusOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 	}
 }
 
-func BenchmarkMoveEntityTo(b *testing.B) {
+func BenchmarkMoveEntityAlong(b *testing.B) {
 	st := newState()
 	id := st.AddCharacterEntity(
 		newCharacter(1, "a", 10, 3, 12), state.Vec{X: 100 * tile, Y: 100 * tile},
@@ -234,7 +260,7 @@ func BenchmarkMoveEntityTo(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		to := state.Vec{X: 100*tile + int32(i%2)*3 + 3, Y: 100 * tile}
-		st.MoveEntityTo(id, to, 0)
+		st.MoveEntityAlong(id, []state.Vec{to}, 0)
 		st.TakeEvents()
 	}
 }

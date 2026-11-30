@@ -3,6 +3,7 @@ package state
 import (
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
+	"slices"
 )
 
 // Facing is where a body looks: one of sixteen directions, 22.5 degrees apart. 0 is east, and the
@@ -70,6 +71,12 @@ func EncodeVecs(w *binary.Writer, vecs []Vec) {
 		v.Encode(w)
 	}
 }
+
+// Path is the positions that a body goes through, in order, the last of which is where it ends.
+type Path []Vec
+
+// Clone returns a path that shares nothing with this one.
+func (p Path) Clone() Path { return slices.Clone(p) }
 
 // Rect is a rectangle of units, both ends included.
 type Rect struct{ Min, Max Vec }

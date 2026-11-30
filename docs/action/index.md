@@ -41,6 +41,7 @@ A smaller number runs first; equal priorities run in the order they arrived.
 | Name | Value |
 |---|---|
 | `PrioritySystem` | -200 |
+| `PriorityOrder` | -150 |
 | `PriorityIntent` | -100 |
 | `PriorityModifier` | -50 |
 | `PriorityResolve` | 0 |
@@ -130,6 +131,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zone | [ZoneChatSendAction](zone.md#zonechatsendaction) | intent |
 | zone | [ZoneZoneLayerAddAction](zone.md#zonezonelayeraddaction) | message |
 | zone | [ZoneExitAddAction](zone.md#zoneexitaddaction) | message |
+| zonelayer | [ZoneLayerCharacterMoveToReplaceAction](zonelayer.md#zonelayercharactermovetoreplaceaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToAction](zonelayer.md#zonelayercharactermovetoaction) | intent |
 | zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | intent |
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |
