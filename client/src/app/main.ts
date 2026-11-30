@@ -3,7 +3,7 @@ import { watchPointer } from '../input/pointer.js';
 import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { loadArt } from '../render/assets.js';
-import { loadMapArt } from '../render/mapArt.js';
+import { loadWorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
@@ -34,7 +34,7 @@ async function main(): Promise<void> {
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });
   document.body.prepend(app.canvas);
   const art = await loadArt('/assets/');
-  const mapArt = await loadMapArt('/assets/map/');
+  const worldArt = await loadWorldArt('/world/art.json');
   const magic = makeMagicFrames();
 
   const name = await ui.askName();
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
   const predictor = new Predictor(session.world, clock, rules, speedOfSelf, tickMs, {
     smoothing: smoothingFor(settings.cellUnit),
   });
-  const scene = new Scene(app, art, mapArt, magic, {
+  const scene = new Scene(app, art, worldArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
   });

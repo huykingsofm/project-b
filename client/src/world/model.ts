@@ -1,4 +1,5 @@
 import type { Point } from './geometry.js';
+import type { Occupancy } from './occupancy.js';
 
 // The model of the world as the client knows it: for each engine that it follows, what the server
 // told it. It is changed only by applying a state or an event (see game/decoder.ts), and read by
@@ -27,6 +28,18 @@ export interface ItemDetail {
   count: number;
 }
 
+// StaticDetail is what is known of a static entity (a tree, a rock, a gate): its position is the top
+// left corner of its rectangle, and what it blocks is counted from the cell that the position is in.
+export interface StaticDetail {
+  typeId: number;
+  widthCells: number;
+  heightCells: number;
+  // scale is how big its picture is drawn: 1 is its size
+  scale: number;
+  // collision is the cells that it blocks as dx, dy, dx, dy, ...
+  collision: readonly number[];
+}
+
 export interface Entity {
   id: bigint;
   x: number;
@@ -37,6 +50,7 @@ export interface Entity {
   facing: number;
   character?: CharacterDetail;
   item?: ItemDetail;
+  static?: StaticDetail;
   motion?: Motion;
   // swungAt is when it last started an attack, in milliseconds of the clock of the client
   swungAt?: number;
@@ -59,6 +73,9 @@ export interface Exit {
 
 export class ZoneLayerModel {
   zoneId = 0n;
+  // staticsVersion goes up each time a static entity of the zonelayer comes, goes, moves or changes
+  // what it blocks, so a reader knows to look again
+  staticsVersion = 0;
   // viewerCharacterId is 0 when the viewer holds no character in the zonelayer
   viewerCharacterId = 0n;
   viewerEntityId = 0n;
@@ -106,9 +123,20 @@ export class ZoneModel {
   // walls is one bit for each cell, row by row, the first cell in the lowest bit of the first byte
   walls: Uint8Array = new Uint8Array();
   exits: Exit[] = [];
+  // occupancy is what the static entities of the zonelayer of the player block, besides the walls
+  occupancy: Occupancy | undefined;
 
-  // isWall says whether a cell is a wall; what is outside the map is.
+  // isWall says whether a cell cannot be stood on: it is a wall, a static entity blocks it, or it is
+  // outside the map.
   isWall(cellX: number, cellY: number): boolean {
+    if (cellX < 0 || cellY < 0 || cellX >= this.widthCells || cellY >= this.heightCells) return true;
+    const index = cellY * this.widthCells + cellX;
+    if (((this.walls[index >> 3] ?? 0) >> (index & 7)) & 1) return true;
+    return this.occupancy?.blocked(cellX, cellY) ?? false;
+  }
+
+  // isGroundWall says whether a cell is a wall of the map, whatever stands on it.
+  isGroundWall(cellX: number, cellY: number): boolean {
     if (cellX < 0 || cellY < 0 || cellX >= this.widthCells || cellY >= this.heightCells) return true;
     const index = cellY * this.widthCells + cellX;
     return ((this.walls[index >> 3] ?? 0) >> (index & 7)) & 1 ? true : false;

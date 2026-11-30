@@ -23,11 +23,15 @@ export class ZoneGrid {
   private readonly clearance: Int16Array;
   private readonly labels = new Map<number, Int32Array>();
 
-  // of is the grid of the zone, made the first time it is asked for. A zone that changes its walls is
-  // a new ZoneModel, and has a grid of its own.
+  // version is the version of what the static entities block that the grid was made from
+  readonly version: number;
+
+  // of is the grid of the zone, made the first time it is asked for and again when what the static
+  // entities of the zone block changes. A zone that changes its walls is a new ZoneModel, and has
+  // a grid of its own.
   static of(zone: ZoneModel): ZoneGrid {
     let grid = grids.get(zone);
-    if (grid === undefined) {
+    if (grid === undefined || grid.version !== (zone.occupancy?.version ?? 0)) {
       grid = new ZoneGrid(zone);
       grids.set(zone, grid);
     }
@@ -35,6 +39,7 @@ export class ZoneGrid {
   }
 
   private constructor(private readonly zone: ZoneModel) {
+    this.version = zone.occupancy?.version ?? 0;
     this.cell = zone.cellUnit;
     this.columns = zone.widthCells + 1;
     this.rows = zone.heightCells + 1;

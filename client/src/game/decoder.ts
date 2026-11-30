@@ -6,12 +6,20 @@ import {
   EntityKind,
   ServerMessageSchema,
   type Entity as EntityMessage,
+  type StaticDetail as StaticDetailMessage,
   type ServerMessage,
 } from '../proto/game/v1/game_pb.js';
 import type { Event } from '../proto/transport/v1/transport_pb.js';
 import type { SyncFailure, SyncSink } from '../sync/engineSync.js';
 import { engineType, StateType } from '../world/engineId.js';
-import { ZoneLayerModel, ZoneModel, type Entity, type WorldModel } from '../world/model.js';
+import { Occupancy } from '../world/occupancy.js';
+import {
+  ZoneLayerModel,
+  ZoneModel,
+  type Entity,
+  type StaticDetail,
+  type WorldModel,
+} from '../world/model.js';
 
 // What the decoder tells whoever runs the client, besides changing the model.
 export interface DecoderEvents {
@@ -53,14 +61,24 @@ const STATE_READERS: {
 };
 
 const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K, Body>> } = {
-  entityAppeared: ({ layer }, value) => {
+  entityAppeared: ({ layer, world }, value) => {
     const entity = value.entity === undefined ? undefined : entityOf(value.entity);
-    if (entity !== undefined) layer.entities.set(entity.id, entity);
+    if (entity === undefined) return;
+    layer.entities.set(entity.id, entity);
+    if (entity.static !== undefined) refreshOccupancy(world, layer);
   },
-  entityDisappeared: ({ layer }, value) => {
+  entityDisappeared: ({ layer, world }, value) => {
+    const gone = layer.entities.get(value.entityId);
     layer.entities.delete(value.entityId);
+    if (gone?.static !== undefined) refreshOccupancy(world, layer);
   },
-  entityMoved: ({ layer, tick, now }, value) => {
+  staticChanged: ({ layer, world }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity === undefined || value.static === undefined) return;
+    entity.static = staticOf(value.static, entity.static?.typeId ?? 0);
+    refreshOccupancy(world, layer);
+  },
+  entityMoved: ({ layer, tick, now, world }, value) => {
     const entity = layer.entities.get(value.entityId);
     const from = value.from;
     const path = value.path;
@@ -77,6 +95,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
       if (layer.trail.length > TRAIL_KEPT) layer.trail.shift();
     }
     entity.facing = value.facing;
+    if (entity.static !== undefined) refreshOccupancy(world, layer);
   },
   commandResolved: ({ layer, tick }, value) => {
     layer.resolved.push({ seq: value.seq, tick });
@@ -149,6 +168,7 @@ export class Decoder implements SyncSink {
       if (entity !== undefined) layer.entities.set(entity.id, entity);
     }
     this.world.zoneLayers.set(engine, layer);
+    refreshOccupancy(this.world, layer);
   }
 
   // takeZone makes the model of a zone from its state.
@@ -168,6 +188,9 @@ export class Decoder implements SyncSink {
       toZoneId: exit.toZoneId,
     }));
     this.world.zones.set(engine, zone);
+    for (const layer of this.world.zoneLayers.values()) {
+      if (layer.zoneId === engine) refreshOccupancy(this.world, layer);
+    }
   }
 
   events(engine: bigint, tick: bigint, events: readonly Event[]): void {
@@ -226,6 +249,29 @@ function scopeOf(scope: ChatScope): 'zonelayer' | 'zone' {
   return scope === ChatScope.ZONE ? 'zone' : 'zonelayer';
 }
 
+// staticOf is what is known of a static entity from what the server told of it.
+function staticOf(detail: StaticDetailMessage, typeId: number): StaticDetail {
+  return {
+    typeId,
+    widthCells: detail.widthCells,
+    heightCells: detail.heightCells,
+    scale: detail.scalePermille / 1000,
+    collision: detail.collision,
+  };
+}
+
+// refreshOccupancy tells that the static entities of the zonelayer changed, and makes again what
+// they block in the zone, when the zonelayer is the one of the player.
+function refreshOccupancy(world: WorldModel, layer: ZoneLayerModel): void {
+  layer.staticsVersion++;
+  const zone = world.zones.get(layer.zoneId);
+  if (zone === undefined || layer.viewerCharacterId === 0n) return;
+  const any = [...layer.entities.values()].some((entity) => entity.static !== undefined);
+  zone.occupancy = any
+    ? Occupancy.of(zone.widthCells, zone.heightCells, zone.cellUnit, layer.entities.values())
+    : undefined;
+}
+
 // entityOf is the entity of a message, or none for one of a kind that the client does not know.
 function entityOf(message: EntityMessage): Entity | undefined {
   const entity: Entity = {
@@ -245,6 +291,10 @@ function entityOf(message: EntityMessage): Entity | undefined {
       maxHealth: detail.maxHealth,
       speed: detail.speed,
     };
+    return entity;
+  }
+  if (message.kind === EntityKind.STATIC && message.detail.case === 'static') {
+    entity.static = staticOf(message.detail.value, message.detail.value.typeId);
     return entity;
   }
   if (message.kind === EntityKind.ITEM && message.detail.case === 'item') {

@@ -6,6 +6,7 @@ import {
   EntityKind,
   EntitySchema,
   CharacterDetailSchema,
+  StaticDetailSchema,
   ServerMessageSchema,
   VecSchema,
   ZoneLayerViewSchema,
@@ -71,6 +72,21 @@ export function character(entityId: bigint, characterId: bigint, name: string, x
     pos: create(VecSchema, { x, y }),
     radius: 12,
     detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100, speed: 3 }) },
+  });
+}
+
+// aStatic is a static entity of 2 by 2 cells that blocks all of them, with its origin at (x, y) units.
+export function aStatic(entityId: bigint, x: number, y: number): EntityMessage {
+  return create(EntitySchema, {
+    entityId,
+    kind: EntityKind.STATIC,
+    pos: create(VecSchema, { x, y }),
+    detail: {
+      case: 'static',
+      value: create(StaticDetailSchema, {
+        typeId: 4, widthCells: 2, heightCells: 2, scalePermille: 1250, collision: [0, 0, 1, 0, 0, 1, 1, 1],
+      }),
+    },
   });
 }
 
