@@ -4,6 +4,6 @@ plan/vi/
 .claude
 .archify
 output
-/clientdraft/
+/clientdraft/*
 /.tmp/
 /.world/
