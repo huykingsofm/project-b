@@ -21,7 +21,7 @@ Open the address that Vite prints, give a name, and enter. Open it again in anot
 ## The layers
 
 ```
-app        main.ts wires everything; session.ts makes a player that is logged in and in the world; intent.ts turns what the player does into commands; mover.ts sends the character to a place and keeps it on its way (walking.ts); zoneReady.ts
+app        main.ts wires everything; session.ts makes a player that is logged in and in the world; intent.ts turns what the player does into commands and holds the skill that is aimed; attacker.ts chases a character and attacks it; mover.ts sends the character to a place and keeps it on its way (walking.ts); zoneReady.ts
  ├─ ui         DOM: login, status line, chat
  ├─ render     PixiJS: scene.ts puts together ground.ts, characterViews.ts, effects.ts and the aim; placer.ts says where an entity is drawn; the art, the projection of the ground
  ├─ predict    what the player did: clock, rules by kind of command, the log, the truth, the bias, the Smoother, Predictor

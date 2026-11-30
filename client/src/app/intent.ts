@@ -1,19 +1,10 @@
-import { attack, type CommandSender } from '../game/commands.js';
-import {
-  inAttackRange,
-  nearestPointInAttackRange,
-} from '../game/combat.js';
-import { facingOfMove } from '../game/facing.js';
+import type { CommandSender } from '../game/commands.js';
 import type { Settings } from '../game/settings.js';
 import { skillsOf, type Skill } from '../game/skills.js';
 import type { Point } from '../world/geometry.js';
 import type { Entity, WorldModel } from '../world/model.js';
+import { Attacker } from './attacker.js';
 import type { Mover } from './mover.js';
-
-// How far a target that is chased has to go before the destination is sent again, and how soon it
-// may be: a command costs the limit of commands that the server gives.
-const CHASE_RESEND_DISTANCE = 32;
-const CHASE_RESEND_MS = 100;
 
 // What the intent needs of the screen: which character is under a point, and which place of the
 // ground a point shows.
@@ -22,34 +13,24 @@ export interface Picker {
   groundAt(screenX: number, screenY: number): Point;
 }
 
-interface Chase {
-  targetId: bigint;
-  // where the target was when the destination was last sent
-  sentAtX: number;
-  sentAtY: number;
-  sentAt: number;
-}
-
-// Intent turns what the player does into commands: it holds what the player is aiming, and the
-// character that it chases, and acts at once on what the client knows (R8): the swing of an attack
-// is played when the attack is sent, and the server decides if it lands. A move and an attack
+// Intent turns what the player does into commands: it holds what the player is aiming, and hands a
+// click to the Mover (a place of the ground) or to the Attacker (a character). A move and an attack
 // replace each other, as they do on the server.
 export class Intent {
   private aimed: Skill | undefined;
-  private chase: Chase | undefined;
-  private cooldownUntil = 0;
-  private seenOwnAttack = 0;
+  private readonly attacker: Attacker;
   private readonly skills: ReadonlyMap<string, Skill>;
 
   constructor(
     private readonly world: WorldModel,
-    private readonly sender: CommandSender,
+    sender: CommandSender,
     private readonly picker: Picker,
     private readonly mover: Mover,
-    private readonly settings: Settings,
-    private readonly tickMs: number,
+    settings: Settings,
+    tickMs: number,
   ) {
     this.skills = skillsOf(settings);
+    this.attacker = new Attacker(world, sender, mover, settings, tickMs);
   }
 
   // aiming is the skill that the player is aiming, for the screen to show its range.
@@ -72,10 +53,10 @@ export class Intent {
     this.aimed = undefined;
     const target = this.picker.characterAt(screenX, screenY);
     if (target !== undefined) {
-      this.attackOrChase(target, now);
+      this.attacker.attackOrChase(target, now);
       return;
     }
-    this.chase = undefined;
+    this.attacker.giveUp();
     const self = this.world.selfEntity();
     if (self === undefined) return;
     const ground = this.picker.groundAt(screenX, screenY);
@@ -89,71 +70,13 @@ export class Intent {
     this.aimed = undefined;
     if (skill === undefined || skill.aims !== 'character') return;
     const target = this.picker.characterAt(screenX, screenY);
-    if (target !== undefined) this.attackOrChase(target, now);
+    if (target !== undefined) this.attacker.attackOrChase(target, now);
   }
 
-  // update goes on with a chase: the attack is sent when the character is in range, and the
-  // destination again when the target has gone far from the last one.
+  // update goes on with the way of the character and with a chase.
   update(now: number): void {
-    const chase = this.chase;
-    const layer = this.world.zoneLayerOfSelf();
     const self = this.world.selfEntity();
-    this.takeOwnAttack(layer?.ownAttack);
     if (self !== undefined) this.mover.keepOn(self, now);
-    if (chase === undefined || layer === undefined || self === undefined) return;
-    const target = layer.entities.get(chase.targetId);
-    if (target === undefined || target.dead) {
-      this.chase = undefined;
-      return;
-    }
-    if (inAttackRange(self, target, this.settings.attackRange)) {
-      if (now >= this.cooldownUntil) {
-        this.chase = undefined;
-        this.swing(self, target, now);
-      }
-      return;
-    }
-    const moved = Math.hypot(target.x - chase.sentAtX, target.y - chase.sentAtY);
-    if (moved >= CHASE_RESEND_DISTANCE && now - chase.sentAt >= CHASE_RESEND_MS) {
-      this.goToAttack(self, target, now);
-    }
-  }
-
-  private attackOrChase(target: Entity, now: number): void {
-    const self = this.world.selfEntity();
-    if (self === undefined || target.character === undefined) return;
-    if (inAttackRange(self, target, this.settings.attackRange)) {
-      this.chase = undefined;
-      if (now >= this.cooldownUntil) this.swing(self, target, now);
-      return;
-    }
-    this.goToAttack(self, target, now);
-  }
-
-  // goToAttack sends the character to the nearest point from which its attack reaches the target,
-  // and keeps the chase, to attack when it is there.
-  private goToAttack(self: Entity, target: Entity, now: number): void {
-    this.mover.goTo(self, nearestPointInAttackRange(self, target, this.settings.attackRange), now);
-    this.chase = { targetId: target.id, sentAtX: target.x, sentAtY: target.y, sentAt: now };
-  }
-
-  // takeOwnAttack puts the skill on its cooldown when the server says that the attack began it, and
-  // leaves it as it is when it did not (a miss).
-  private takeOwnAttack(told: { count: number; at: number; cooldown: boolean } | undefined): void {
-    if (told === undefined || told.count === this.seenOwnAttack) return;
-    this.seenOwnAttack = told.count;
-    if (told.cooldown) {
-      this.cooldownUntil = told.at + this.settings.attackCooldownTicks * this.tickMs;
-    }
-  }
-
-  // swing sends the attack and plays it on the character at once, turned to the target.
-  private swing(self: Entity, target: Entity, now: number): void {
-    if (target.character === undefined) return;
-    const seq = this.sender.send(attack(target.character.id));
-    this.mover.stopped(seq, now);
-    const facing = facingOfMove(target.x - self.x, target.y - self.y);
-    if (facing !== undefined) self.facing = facing;
-    self.swungAt = now;
+    this.attacker.update(now);
   }
 }
