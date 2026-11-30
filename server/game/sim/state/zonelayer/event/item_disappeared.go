@@ -6,13 +6,14 @@ import (
 
 // ItemDisappeared says an item is no longer on the ground: it was picked up.
 type ItemDisappeared struct {
-	EntityID state.EntityID
-	At       state.Vec // where the item lay
+	EntityID   state.EntityID
+	At         state.Vec        // where the item lay
+	Visibility state.Visibility // who is told of the entity
 }
 
 func (ItemDisappeared) ID() ID { return ItemDisappearedID }
 
 // Audience is whoever could see the place where the item lay.
 func (e ItemDisappeared) Audience() state.Audience {
-	return state.AudienceInSightOf(state.RectCovering(e.At, e.At))
+	return state.AudienceSeenBy(e.Visibility, state.RectCovering(e.At, e.At))
 }

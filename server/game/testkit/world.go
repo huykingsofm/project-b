@@ -162,7 +162,9 @@ func Make(
 	c := &Cluster{Cluster: cluster, World: world}
 	var commands []sim.Command[*worldstate.State]
 	for _, z := range zones {
-		commands = append(commands, command.WorldZoneAddCommand{Tiles: z.Tiles, Statics: z.Statics})
+		commands = append(commands, command.WorldZoneAddCommand{
+			Tiles: z.Tiles, Statics: z.Statics, TickMs: z.TickMs,
+		})
 	}
 	for i, z := range zones {
 		zoneID := sim.NewStateID(state.ZoneType, uint64(i+1))
@@ -281,6 +283,9 @@ type ZoneSpec struct {
 	Statics []state.StaticSpec
 	Layers  []LayerSpec
 	Exits   []ExitSpec
+	// TickMs is how long a tick of the zone and of its zonelayers is, in milliseconds; 0 gives them
+	// none, and they count a tick as a second.
+	TickMs uint32
 }
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log

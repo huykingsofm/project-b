@@ -28,6 +28,12 @@ var (
 	// worldPlayerJoinActionRadius is how far the body reaches from its middle, in units: the
 	// radius of the art.
 	worldPlayerJoinActionRadius = config.NewVar[int]("world.join.radius", config.Range(0, 32000))
+	// worldPlayerJoinActionSight is how far the character sees, in units, when it is made: a screen
+	// of the client before it is zoomed, about 1,000 units from its middle to the edge. What lies
+	// farther is not told to the client, which limits how far it zooms out by it.
+	worldPlayerJoinActionSight = config.NewVar[int](
+		"world.join.sight_units", config.Range(0, int(zonelayerstate.MaxSightUnits)),
+	)
 )
 
 // WorldPlayerJoinAction gives a player a character in the world, and puts it in the first zone that
@@ -83,6 +89,7 @@ func (a WorldPlayerJoinAction) Apply(
 		return
 	}
 	character.SetPlayerID(a.PlayerID)
+	character.SetSightUnits(int32(worldPlayerJoinActionSight.Get(r.Config())))
 	undo := sim.NewActionMessage(
 		c.Self, onfail.Drop{}, WorldCharacterForgetAction{CharacterID: characterID},
 	)

@@ -341,6 +341,9 @@ func (f *File) checkEntities() []string {
 		if err := t.Collision.check(); err != nil {
 			addf(&problems, "the type %q: %v", t.Name, err)
 		}
+		if _, err := t.visibility(); err != nil {
+			addf(&problems, "the type %q: %v", t.Name, err)
+		}
 		if t.Art != "" && f.sprite(t.Art) == nil {
 			addf(&problems, "the type %q has the art %q, which is none", t.Name, t.Art)
 		}

@@ -14,6 +14,7 @@
     "world.join.max_health": 100,
     "world.join.speed_per_second": 200,
     "world.join.radius": 24,
+    "world.join.sight_units": 1024,
     "world.inventory.slots": 20,
     "world.inventory.stack_limit": 99,
     "zonelayer.normal_attack.cooldown_ms": 800,

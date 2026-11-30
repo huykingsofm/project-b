@@ -13,6 +13,7 @@ var gameValues = map[string]string{
 	"world.join.max_health":               "100",
 	"world.join.speed_per_second":         "3",
 	"world.join.radius":                   "12",
+	"world.join.sight_units":              "1024",
 	"world.inventory.slots":               "20",
 	"world.inventory.stack_limit":         "99",
 	"zonelayer.normal_attack.cooldown_ms": "16000",
@@ -32,6 +33,18 @@ func ConfigDocumentWith(overrides map[string]string) map[string]string {
 func ConfigSnapshot(t testing.TB) *config.Snapshot {
 	t.Helper()
 	return configtest.Snapshot(t, gameValues)
+}
+
+// ConfigSnapshotWith is ConfigSnapshot with the values of the overrides on top.
+func ConfigSnapshotWith(t testing.TB, overrides map[string]string) *config.Snapshot {
+	t.Helper()
+	return configtest.Snapshot(t, gameValues, overrides)
+}
+
+// ConfigStoreWith is ConfigStore with the values of the overrides on top.
+func ConfigStoreWith(t testing.TB, overrides map[string]string) *config.Store {
+	t.Helper()
+	return configtest.Store(t, gameValues, overrides)
 }
 
 // ConfigStore is a store that holds the configuration of a test world.

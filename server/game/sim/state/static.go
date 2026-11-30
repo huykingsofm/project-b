@@ -21,6 +21,9 @@ type StaticSpec struct {
 	// size. It does not change what the entity blocks.
 	Scale     uint16
 	Collision []CellOffset
+	// Visibility says who is told of the entity. The world file gives it from the type of the
+	// entity (seen by all, unless the type says otherwise).
+	Visibility Visibility
 }
 
 // Clone returns a copy of the spec that shares no collision with it.
@@ -36,6 +39,7 @@ func (s StaticSpec) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(s.Width))
 	w.Uvarint(uint64(s.Height))
 	w.Uvarint(uint64(s.Scale))
+	w.Uvarint(uint64(s.Visibility))
 	w.Uvarint(uint64(len(s.Collision)))
 	for _, o := range s.Collision {
 		w.Uvarint(uint64(o.DX))
@@ -48,6 +52,7 @@ func DecodeStaticSpec(r *binary.Reader, version codec.Version) (StaticSpec, erro
 	s := StaticSpec{
 		TypeID: StaticTypeID(r.Uvarint()), Origin: DecodeVec(r, version),
 		Width: uint16(r.Uvarint()), Height: uint16(r.Uvarint()), Scale: uint16(r.Uvarint()),
+		Visibility: Visibility(r.Uvarint()),
 	}
 	n := r.Uvarint()
 	if err := r.Err(); err != nil {

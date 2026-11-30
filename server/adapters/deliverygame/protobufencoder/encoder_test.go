@@ -244,7 +244,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 
 	layer, err := encoder.EncodeZoneLayerView(0, zonelayer.ZoneLayerView{
 		ZoneID: zoneID, ViewerCharacterID: 5, ViewerEntityID: 8,
-		Entities: []zonelayer.EntityView{
+		Entities: []state.EntityView{
 			{
 				ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 400, CharacterID: 5,
 				Name: "Linh", Health: 90, MaxHealth: 100,
@@ -318,5 +318,50 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		if !proto.Equal(&got, c.want) {
 			t.Errorf("%s: the view is %v, want %v", c.name, &got, c.want)
 		}
+	}
+}
+
+func TestTheEventsOfSightAreTheMessagesOfAppearingDisappearingAndSight(t *testing.T) {
+	var e protobufencoder.Encoder
+	entered := zonelayerevent.EntityEnteredCells{
+		Entity: state.EntityView{
+			ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 24, Facing: 3, CharacterID: 5,
+			Name: "Linh", Health: 9, MaxHealth: 10, Speed: 3,
+		},
+		Cells: []state.CellRef{{X: 3, Y: 4}},
+	}
+	appeared := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
+	if appeared.GetEntityId() != 8 || appeared.Kind != gamev1.EntityKind_ENTITY_KIND_CHARACTER ||
+		appeared.GetPos().GetX() != at.X || appeared.Facing != 3 ||
+		appeared.GetCharacter().GetName() != "Linh" || appeared.GetCharacter().GetHealth() != 9 {
+		t.Errorf("an entity that entered cells is told as %v", appeared)
+	}
+	left := messageOf(t, e.EncodeEvent(0, 2, zonelayerevent.EntityLeftCells{
+		EntityID: 8, Cells: []state.CellRef{{X: 1, Y: 1}},
+	}), 2).GetEntityDisappeared()
+	if left.GetEntityId() != 8 {
+		t.Errorf("an entity that left cells is told as %v", left)
+	}
+	sight := messageOf(t, e.EncodeEvent(0, 3, zonelayerevent.CharacterSightChanged{
+		CharacterID: 5, Sight: 1500,
+	}), 3).GetSightChanged()
+	if sight.GetSightUnits() != 1500 {
+		t.Errorf("the sight is told as %v", sight)
+	}
+}
+
+func TestTheStateOfAZonelayerTellsHowFarTheViewerSees(t *testing.T) {
+	bytes, err := protobufencoder.Encoder{}.EncodeZoneLayerView(0, zonelayer.ZoneLayerView{
+		ZoneID: 2, ViewerCharacterID: 5, ViewerEntityID: 8, ViewerSight: 777,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var view gamev1.EngineView
+	if err := proto.Unmarshal(bytes, &view); err != nil {
+		t.Fatal(err)
+	}
+	if got := view.GetZonelayer().GetViewerSightUnits(); got != 777 {
+		t.Errorf("the viewer sees %d units, want 777", got)
 	}
 }

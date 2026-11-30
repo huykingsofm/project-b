@@ -21,6 +21,16 @@ const cooldownKey zonelayer.CooldownKey = 1
 
 func newState() *zonelayer.State { return zonelayer.NewState(1, 9) }
 
+// seeing is the tags of a viewer that holds the character, whose subscription is centred on the
+// cell of the position and that sees `sight` units.
+func seeing(characterID state.CharacterID, at state.Vec, sight int32) state.Tags {
+	return state.NewTags(
+		state.Tag{Kind: state.CharacterTagKind, ID: uint64(characterID)},
+		state.Tag{Kind: state.CellTagKind, ID: zonelayer.CellOf(at).Pack()},
+		state.Tag{Kind: state.SightTagKind, ID: uint64(sight)},
+	)
+}
+
 func map10x5(t testing.TB) *tilemap.TileMap {
 	return tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
 }
@@ -396,13 +406,13 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	anBody := st.AddCharacterEntity(an, state.Vec{X: 5500, Y: 3500})
 	sword := st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
 
-	view := st.View(state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: 7}))
+	view := st.View(seeing(7, state.Vec{X: 3500, Y: 3500}, 20000))
 
 	if view.ZoneID != 1 || view.ViewerCharacterID != 7 || view.ViewerEntityID != binhBody {
 		t.Fatalf("the view is of the zone %d, with the self %d and %d; want 1, 7 and %d",
 			view.ZoneID, view.ViewerCharacterID, view.ViewerEntityID, binhBody)
 	}
-	byID := map[state.EntityID]zonelayer.EntityView{}
+	byID := map[state.EntityID]state.EntityView{}
 	for _, e := range view.Entities {
 		byID[e.ID] = e
 	}
@@ -437,9 +447,10 @@ func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
 func TestAViewSharesNothingWithTheState(t *testing.T) {
 	st := newState()
 	st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
-	view := st.View(state.Tags{})
+	tags := seeing(99, state.Vec{X: 7500, Y: 3500}, 1000)
+	view := st.View(tags)
 	view.Entities[0].Count = 99
-	if again := st.View(state.Tags{}); again.Entities[0].Count != 2 {
+	if again := st.View(tags); again.Entities[0].Count != 2 {
 		t.Fatal("changing a view changed the state")
 	}
 }

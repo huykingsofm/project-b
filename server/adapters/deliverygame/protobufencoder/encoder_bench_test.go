@@ -40,7 +40,7 @@ func BenchmarkEncoder(b *testing.B) {
 	b.Run("EncodeZoneLayerView of 150 entities", func(b *testing.B) {
 		view := zonelayer.ZoneLayerView{ZoneID: 2, ViewerCharacterID: 5, ViewerEntityID: 8}
 		for i := range 150 {
-			view.Entities = append(view.Entities, zonelayer.EntityView{
+			view.Entities = append(view.Entities, state.EntityView{
 				ID: state.EntityID(i + 1), Kind: state.CharacterKindID, Pos: at, Radius: 400,
 				CharacterID: state.CharacterID(i + 1), Name: fmt.Sprintf("Linh %d", i),
 				Health: 90, MaxHealth: 100,

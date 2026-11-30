@@ -30,6 +30,29 @@ type StaticType struct {
 	Foot *Point `json:"foot"`
 	// Collision is what the type blocks.
 	Collision Collision `json:"collision"`
+	// Visibility says who is told of an entity of the type: "all" (everyone who watches the zone,
+	// wherever they are; what is left out is this) or "sight" (only the ones whose sight reaches
+	// it).
+	Visibility string `json:"visibility"`
+}
+
+// The values of the visibility of a type.
+const (
+	visibleToAll   = "all"
+	visibleInSight = "sight"
+)
+
+// visibility is how the entities of the type are seen, and an error for a word that is neither.
+func (t StaticType) visibility() (state.Visibility, error) {
+	switch t.Visibility {
+	case "", visibleToAll:
+		return state.VisibleToAll, nil
+	case visibleInSight:
+		return state.VisibleInSight, nil
+	}
+	return 0, fmt.Errorf(
+		"the visibility %q is neither %q nor %q", t.Visibility, visibleToAll, visibleInSight,
+	)
 }
 
 // Collision is what a type blocks, in one of two ways. A shape, a rectangle or an ellipse of Width
@@ -79,7 +102,14 @@ func (c Collision) check() error {
 // staticSpec is the static entity of the type put with its origin at a place, drawn at a scale in
 // thousandths (1000: its size).
 func (t StaticType) staticSpec(origin state.Vec, scale int32) (state.StaticSpec, error) {
-	spec := state.StaticSpec{TypeID: state.StaticTypeID(t.ID), Origin: origin, Scale: uint16(scale)}
+	visibility, err := t.visibility()
+	if err != nil {
+		return state.StaticSpec{}, err
+	}
+	spec := state.StaticSpec{
+		TypeID: state.StaticTypeID(t.ID), Origin: origin, Scale: uint16(scale),
+		Visibility: visibility,
+	}
 	if t.Collision.isShape() {
 		width, height, offsets, err := footprintCells(
 			t.Collision.Shape, t.Collision.Width, t.Collision.Depth, scale, origin,

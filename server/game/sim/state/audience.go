@@ -18,6 +18,10 @@ const (
 	// InSightOfKind is whoever can see an area of the map. How far an observer sees is decided
 	// where the audience is resolved, not by the event.
 	InSightOfKind
+	// InCellsKind is whoever is told of the cells of the grid of a zonelayer that are listed, the
+	// cells and not the area they cover: what a viewer is told when an entity comes into a cell or
+	// goes out of one.
+	InCellsKind
 )
 
 // AudienceKind says how an Audience names the ones who receive an event.
@@ -36,6 +40,7 @@ type Audience struct {
 	Characters []CharacterID // for CharactersKind
 	Players    []PlayerID    // for PlayersKind
 	Area       Rect          // for InSightOfKind
+	Cells      []CellRef     // for InCellsKind
 }
 
 // AudienceEveryone is everyone who watches the scope the event came from.
@@ -53,3 +58,8 @@ func AudiencePlayers(ids ...PlayerID) Audience {
 
 // AudienceInSightOf is whoever can see the area.
 func AudienceInSightOf(area Rect) Audience { return Audience{Kind: InSightOfKind, Area: area} }
+
+// AudienceInCells is whoever is told of the cells, and only of them.
+func AudienceInCells(cells ...CellRef) Audience {
+	return Audience{Kind: InCellsKind, Cells: slices.Clone(cells)}
+}

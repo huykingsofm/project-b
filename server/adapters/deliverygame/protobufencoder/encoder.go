@@ -60,6 +60,7 @@ func (Encoder) EncodeZoneLayerView(
 			ZoneId:            uint64(view.ZoneID),
 			ViewerCharacterId: uint64(view.ViewerCharacterID),
 			ViewerEntityId:    uint64(view.ViewerEntityID),
+			ViewerSightUnits:  view.ViewerSight,
 			Entities:          entities,
 		},
 	}})
@@ -124,6 +125,14 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			StaticChanged: &gamev1.StaticChanged{
 				EntityId: uint64(e.EntityID), Static: staticDetail(e.Spec),
 			},
+		}}
+	case zonelayerevent.EntityEnteredCells:
+		return appeared(entityOf(e.Entity))
+	case zonelayerevent.EntityLeftCells:
+		return disappeared(e.EntityID, state.Vec{})
+	case zonelayerevent.CharacterSightChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_SightChanged{
+			SightChanged: &gamev1.SightChanged{SightUnits: e.Sight},
 		}}
 	case zonelayerevent.StaticEntityRemoved:
 		return disappeared(e.EntityID, e.Box.Min)
@@ -229,7 +238,7 @@ func chatMessage(
 }
 
 // entityOf is an entity of a view: the same as the one that an event tells of when it appears.
-func entityOf(view zonelayer.EntityView) *gamev1.Entity {
+func entityOf(view state.EntityView) *gamev1.Entity {
 	entity := &gamev1.Entity{
 		EntityId: uint64(view.ID), Pos: vecOf(view.Pos), Radius: view.Radius,
 	}

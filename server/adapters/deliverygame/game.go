@@ -34,19 +34,32 @@ var tagsOfClaimKind = map[uint16]func(d *CharacterDirectory, id uint64) []state.
 }
 
 // channelKeysOfAudience says, for each kind of audience, the channels of an engine that an event of
-// that audience goes to. Whoever can see an area is everyone who subscribes to the engine, until
-// the grid of the map is built. A new kind of audience is a new entry.
-var channelKeysOfAudience = map[state.AudienceKind]func(a state.Audience) []delivery.ChannelKey{
-	state.EveryoneKind:  func(state.Audience) []delivery.ChannelKey { return publicChannelKeys },
-	state.InSightOfKind: func(state.Audience) []delivery.ChannelKey { return publicChannelKeys },
-	state.CharactersKind: func(a state.Audience) []delivery.ChannelKey {
+// that audience goes to. Whoever can see an area is, in a zonelayer, whoever subscribes to a cell
+// that the area touches; in an engine with no grid it is everyone who subscribes to it. A new kind
+// of audience is a new entry.
+var channelKeysOfAudience = map[state.AudienceKind]func(
+	from sim.StateID, a state.Audience,
+) []delivery.ChannelKey{
+	state.EveryoneKind: func(sim.StateID, state.Audience) []delivery.ChannelKey {
+		return publicChannelKeys
+	},
+	state.InSightOfKind: func(from sim.StateID, a state.Audience) []delivery.ChannelKey {
+		if from.Type() != state.ZoneLayerType {
+			return publicChannelKeys
+		}
+		return cellChannelKeys(zonelayer.CellsOfArea(a.Area))
+	},
+	state.InCellsKind: func(_ sim.StateID, a state.Audience) []delivery.ChannelKey {
+		return cellChannelKeys(a.Cells)
+	},
+	state.CharactersKind: func(_ sim.StateID, a state.Audience) []delivery.ChannelKey {
 		keys := make([]delivery.ChannelKey, 0, len(a.Characters))
 		for _, id := range a.Characters {
 			keys = append(keys, characterChannelKey(id))
 		}
 		return keys
 	},
-	state.PlayersKind: func(a state.Audience) []delivery.ChannelKey {
+	state.PlayersKind: func(_ sim.StateID, a state.Audience) []delivery.ChannelKey {
 		keys := make([]delivery.ChannelKey, 0, len(a.Players))
 		for _, id := range a.Players {
 			keys = append(keys, playerChannelKey(id))
@@ -137,7 +150,8 @@ func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
 
 // ChannelsOf says what a connection that holds the claims subscribes to: in the world, in the zone
 // and in the zonelayer that the character of its player is in, the channel for everyone, the one
-// of the character and the one of the person who plays it.
+// of the character and the one of the person who plays it; and in the zonelayer, the channels of
+// the cells that its sight reaches.
 func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 	tags := g.tagsOfClaims(claims)
 	engines := []sim.StateID{g.worldID}
@@ -151,13 +165,18 @@ func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 		for _, key := range channelKeysOfTags(tags) {
 			channels = append(channels, delivery.Channel{Engine: engine, Key: key})
 		}
+		if engine.Type() == state.ZoneLayerType {
+			for _, key := range sightChannelKeys(tags) {
+				channels = append(channels, delivery.Channel{Engine: engine, Key: key})
+			}
+		}
 	}
 	return channels
 }
 
 // Resolve says which channels of the engine an event goes to, by the audience it declares. An event
 // that declares none goes nowhere.
-func (g *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
+func (g *Game) Resolve(from sim.StateID, event sim.Event) []delivery.ChannelKey {
 	declared, ok := event.(interface{ Audience() state.Audience })
 	if !ok {
 		return nil
@@ -167,7 +186,7 @@ func (g *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
 	if !ok {
 		return nil
 	}
-	return channels(audience)
+	return channels(from, audience)
 }
 
 // EncodeEvent writes the event.
@@ -223,4 +242,17 @@ func channelKeysOfTags(tags state.Tags) []delivery.ChannelKey {
 		keys = append(keys, playerChannelKey(state.PlayerID(id)))
 	}
 	return keys
+}
+
+// sightChannelKeys is the channels of the cells that a viewer with the tags subscribes to in its
+// zonelayer: the cells that its sight reaches from the cell that its subscription is centred on. A
+// viewer with no cell subscribes to none.
+func sightChannelKeys(tags state.Tags) []delivery.ChannelKey {
+	packed, ok := tags.IDOfKind(state.CellTagKind)
+	if !ok {
+		return nil
+	}
+	sight, _ := tags.IDOfKind(state.SightTagKind)
+	area := zonelayer.SightArea(state.UnpackCellRef(packed), int32(sight))
+	return cellChannelKeys(zonelayer.CellsOfArea(area))
 }

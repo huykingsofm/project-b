@@ -6,15 +6,16 @@ import (
 
 // ItemAppeared says an item is now lying on the ground at a position.
 type ItemAppeared struct {
-	EntityID state.EntityID
-	ItemID   state.ItemID
-	Count    uint32
-	Pos      state.Vec
+	EntityID   state.EntityID
+	ItemID     state.ItemID
+	Count      uint32
+	Pos        state.Vec
+	Visibility state.Visibility // who is told of the entity
 }
 
 func (ItemAppeared) ID() ID { return ItemAppearedID }
 
 // Audience is whoever can see the place where the item lies.
 func (e ItemAppeared) Audience() state.Audience {
-	return state.AudienceInSightOf(state.RectCovering(e.Pos, e.Pos))
+	return state.AudienceSeenBy(e.Visibility, state.RectCovering(e.Pos, e.Pos))
 }
