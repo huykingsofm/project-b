@@ -1,3 +1,5 @@
+import type { Point } from './geometry.js';
+
 // The model of the world as the client knows it: for each engine that it follows, what the server
 // told it. It is changed only by applying a state or an event (see game/decoder.ts), and read by
 // whoever draws or shows it. A position is in units of the ground, as the server says it.
@@ -6,7 +8,7 @@
 export interface Motion {
   // points are the positions that the entity went through in the tick, from where it was to where
   // it is: two for a straight step, more when it went round a point of its way
-  points: ReadonlyArray<{ x: number; y: number }>;
+  points: readonly Point[];
   // startedAt is the time, in milliseconds of the clock of the client, when the server said it
   startedAt: number;
 }

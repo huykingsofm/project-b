@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Collision, pointAlong } from '../src/world/collision.js';
+import { Collision } from '../src/world/collision.js';
+import { pointAlong } from '../src/world/geometry.js';
 import { CELL, TILE, zoneOf } from './helpers.js';
 
 // The same cases as the tests of PointAlong and CanGo in server/game/sim/tilemap/tilemap_test.go:

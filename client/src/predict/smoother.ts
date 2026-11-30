@@ -1,7 +1,4 @@
-export interface Point {
-  x: number;
-  y: number;
-}
+import type { Point } from '../world/geometry.js';
 
 // SmootherSettings say how a drawn character is brought back to where it should be. None of them is
 // a distance or a time in units or milliseconds of its own: they are ticks, shares of the speed of

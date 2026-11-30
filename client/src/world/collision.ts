@@ -1,3 +1,4 @@
+import type { Point } from './geometry.js';
 import type { ZoneModel } from './model.js';
 
 // The rules of walking that the client holds so that it can plan a way the server will take: the
@@ -6,11 +7,6 @@ import type { ZoneModel } from './model.js';
 // as the Go tests. Positions are whole units. The size of a cell, the grain of the walls that the
 // rules work at, is the one that the server tells (ZoneModel.cellUnit).
 
-
-export interface Point {
-  x: number;
-  y: number;
-}
 
 // Collision answers where a body can stand and go in the map of a zone.
 export class Collision {
@@ -111,38 +107,3 @@ export class Collision {
 
 // How many units apart `sees` looks at a line: less than a tile.
 const SEE_STEP = 8;
-
-// pointAlong is the position at the distance, in units, from a position along the line to a point:
-// the nearest whole position on the line, and the point itself when the distance reaches it.
-// Integers only, as in the server, which takes each position from the start of its line.
-export function pointAlong(from: Point, toward: Point, distance: number): Point {
-  const dx = toward.x - from.x;
-  const dy = toward.y - from.y;
-  const length = stretchLength(from, toward);
-  if (length <= distance) return toward;
-  return {
-    x: from.x + roundDiv(dx * distance, length),
-    y: from.y + roundDiv(dy * distance, length),
-  };
-}
-
-// stretchLength is the length of the line from a position to a point, in whole units (rounded
-// down), which pointAlong compares a distance with.
-export function stretchLength(from: Point, toward: Point): number {
-  const dx = toward.x - from.x;
-  const dy = toward.y - from.y;
-  return isqrt(dx * dx + dy * dy);
-}
-
-function isqrt(n: number): number {
-  let root = Math.floor(Math.sqrt(n));
-  while (root * root > n) root--;
-  while ((root + 1) * (root + 1) <= n) root++;
-  return root;
-}
-
-// roundDiv divides and rounds to the nearest whole number, halves away from zero.
-function roundDiv(a: number, b: number): number {
-  const half = Math.floor(b / 2);
-  return a < 0 ? -Math.trunc((-a + half) / b) : Math.trunc((a + half) / b);
-}

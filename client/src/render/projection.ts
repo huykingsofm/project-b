@@ -1,3 +1,5 @@
+import type { Point } from '../world/geometry.js';
+
 // The ground is measured as the server measures it, in units (a tile is 64), and drawn as the map
 // of the art is: from above, a unit of y as long as a unit of x, so a tile of the ground is a
 // square. This module is the only place that knows the ratio between the two. The server never
@@ -5,11 +7,6 @@
 
 // GROUND_RATIO is how long a unit of y is on the screen, for a unit of x.
 export const GROUND_RATIO = 1;
-
-export interface Point {
-  x: number;
-  y: number;
-}
 
 export class Projection {
   constructor(

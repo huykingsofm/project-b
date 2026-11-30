@@ -10,7 +10,10 @@ import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
 import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
+import type { ClientMessage } from '../proto/game/v1/game_pb.js';
+import type { Point } from '../world/geometry.js';
 import { Intent } from './intent.js';
+import { Mover } from './mover.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
 import { Clock } from '../predict/clock.js';
@@ -69,22 +72,26 @@ async function main(): Promise<void> {
     tickMs,
     presentedSelf: () => predictor.presented(),
   });
+  const sender = { send: (message: ClientMessage) => session.connection.sendCommand(message) };
+  const pather = {
+    path: (from: Point, to: Point, radius: number) => {
+      const zone = session.world.zoneOfSelf();
+      return zone === undefined
+        ? [to]
+        : findPath(zone, from, to, radius, settings.speed, { maxPoints: settings.maxMovePoints });
+    },
+  };
+  const mover = new Mover(sender, pather, tickMs, predictor);
   const intent = new Intent(
     session.world,
-    { send: (message) => session.connection.sendCommand(message) },
+    sender,
     {
       characterAt: (x, y) => scene.characterAt(session.world, x, y),
       groundAt: (x, y) => scene.groundAt(x, y),
     },
-    {
-      path: (from, to, radius) => {
-        const zone = session.world.zoneOfSelf();
-        return zone === undefined ? [to] : findPath(zone, from, to, radius, settings.speed, { maxPoints: settings.maxMovePoints });
-      },
-    },
+    mover,
     settings,
     tickMs,
-    predictor,
   );
   watchPointer(app.canvas, window, {
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),

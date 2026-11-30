@@ -3,6 +3,7 @@ import WebSocket from 'ws';
 import { enterWorld, moveTo } from '../../src/game/commands.js';
 import { Decoder } from '../../src/game/decoder.js';
 import { settingsOf, type Settings } from '../../src/game/settings.js';
+import type { Point } from '../../src/world/geometry.js';
 import { Connection } from '../../src/net/connection.js';
 import type { Transport } from '../../src/net/transport.js';
 import { ServerMessageSchema } from '../../src/proto/game/v1/game_pb.js';
@@ -26,11 +27,6 @@ export interface SendRecord {
   planMs: number;
   movesBefore: number;
   points: Point[];
-}
-
-export interface Point {
-  x: number;
-  y: number;
 }
 
 // MoveRecord is one step of the character of a player, as the server told it: the tick, where the

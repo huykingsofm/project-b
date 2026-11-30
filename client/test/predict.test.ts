@@ -212,7 +212,7 @@ describe('Predictor', () => {
   });
 
   it('does not predict a kind that has no rule, nor before the server has been heard', () => {
-    const { predictor, world, clock } = started();
+    const { predictor, clock } = started();
     expect(predictor.sent('somethingNew', {}, 1, 1000)).toBe(false);
 
     const silent = started();

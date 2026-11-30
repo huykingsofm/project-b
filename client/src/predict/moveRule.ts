@@ -1,5 +1,7 @@
 import { newWalk, stepWalk, walkDone, type Walk } from '../world/walk.js';
 import type { Prediction, Rule, RuleWorld, SelfState } from './rule.js';
+import { MOVE_TO_KIND } from '../game/commands.js';
+import type { Point } from '../world/geometry.js';
 
 // TICKS_MAX is how many ticks a walk is worked out for at most: a way across the whole map is a few
 // hundred.
@@ -7,13 +9,13 @@ const TICKS_MAX = 100_000;
 
 // MoveCommand is a move of the player: the points that were sent.
 export interface MoveCommand {
-  points: ReadonlyArray<{ x: number; y: number }>;
+  points: readonly Point[];
 }
 
 // MoveRule predicts a move with the walk of the server: a tick goes along the points as far as the
 // speed goes (world/walk.ts, tested against the walks that the server made).
 export const MoveRule: Rule<MoveCommand> = {
-  kind: 'moveTo',
+  kind: MOVE_TO_KIND,
   predict: (command, startTick, before, world) => new MovePrediction(command, startTick, before, world),
 };
 

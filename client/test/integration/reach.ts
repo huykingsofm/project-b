@@ -1,5 +1,5 @@
 import type { Collision } from '../../src/world/collision.js';
-import type { Point } from './player.js';
+import type { Point } from '../../src/world/geometry.js';
 
 // Reach says which places of the map a body can walk between, by the rules of the server. The map
 // is walls in cells of 16 units, so whether a body of a radius fits at a position depends only on

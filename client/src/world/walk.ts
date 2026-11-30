@@ -1,4 +1,5 @@
-import { pointAlong, stretchLength, type Collision, type Point } from './collision.js';
+import { type Collision } from './collision.js';
+import { pointAlong, stretchLength, type Point } from './geometry.js';
 
 // A walk is a body going through a list of points, one tick at a time: the rule of the server
 // (tilemap.Walk and StepWalk in Go) in TypeScript, tested against the walks that Go makes. A tick

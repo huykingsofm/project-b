@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findPath, WAYPOINT_SPACING, waypointsOn } from '../src/game/pathfinding.js';
+import { findPath, WAYPOINT_SPACING } from '../src/game/pathfinding.js';
+import { waypointsOn } from '../src/game/waypoints.js';
 import { Collision } from '../src/world/collision.js';
 import { TILE, walk, zoneOf } from './helpers.js';
 

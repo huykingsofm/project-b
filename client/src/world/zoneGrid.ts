@@ -1,4 +1,5 @@
 import type { ZoneModel } from './model.js';
+import type { Point } from './geometry.js';
 
 // The grid of a zone, made once from its walls: the places that are a cell apart (the multiples of
 // 16 units), and for each the largest body that fits there. A body fits at a position by the
@@ -67,7 +68,7 @@ export class ZoneGrid {
   }
 
   // nearest is every place, among those of the pieces, that is as near to a position as any is.
-  nearest(pieces: ReadonlySet<number>, radius: number, to: { x: number; y: number }): number[] {
+  nearest(pieces: ReadonlySet<number>, radius: number, to: Point): number[] {
     const labels = this.piecesFor(radius);
     let best: number[] = [];
     let bestDistance = Infinity;

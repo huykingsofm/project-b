@@ -1,5 +1,6 @@
 import { type Collision } from '../../src/world/collision.js';
-import type { MoveRecord, Point, SendRecord } from './player.js';
+import type { MoveRecord, SendRecord } from './player.js';
+import type { Point } from '../../src/world/geometry.js';
 import { simulate } from './simulate.js';
 
 // Why a move that was given while the character was on its way stopped short of its end. The

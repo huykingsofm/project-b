@@ -1,4 +1,4 @@
-import type { Position } from '../game/combat.js';
+import type { Point } from '../world/geometry.js';
 import type { Entity } from '../world/model.js';
 
 // How long a character that is walking may be quiet before it is taken to have stopped, in ticks
@@ -12,14 +12,14 @@ const DELAYS_KEPT = 4;
 
 // Course is where the character was told to go and what is known of how it goes there.
 interface Course {
-  destination: Position;
+  destination: Point;
   // when the way was last sent
   sentAt: number;
   // whether the server has told a step since it was sent
   stepSeen: boolean;
   resends: number;
   // where the character stood the last time it was sent again
-  stoppedAt?: Position;
+  stoppedAt?: Point;
 }
 
 // Walking is the character on its way to a place that the client sent it to. The server tells a
@@ -40,7 +40,7 @@ export class Walking {
   }
 
   // begin records that the way to the destination was sent at the time.
-  begin(destination: Position, now: number): void {
+  begin(destination: Point, now: number): void {
     this.course = { destination, sentAt: now, stepSeen: false, resends: 0 };
   }
 
@@ -52,7 +52,7 @@ export class Walking {
   // update says where to send the character again when it has stopped before its destination, or
   // nothing: it is on its way, it has arrived, or it has not moved since the last time and the
   // course is given up.
-  update(self: Entity, now: number): Position | undefined {
+  update(self: Entity, now: number): Point | undefined {
     const course = this.course;
     if (course === undefined) return undefined;
     if (self.dead || (self.x === course.destination.x && self.y === course.destination.y)) {

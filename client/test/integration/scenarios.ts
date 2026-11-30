@@ -1,6 +1,7 @@
 import type { MapFacts } from './map.js';
 import { random } from '../helpers.js';
-import type { Player, Point } from './player.js';
+import type { Player } from './player.js';
+import type { Point } from '../../src/world/geometry.js';
 
 // A Scenario is a series of clicks of one player, and the kind of what it tests. The clicks are
 // chosen from a seed, so the same seed makes the same scenarios on the same map.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './server.js';
-import type { Point } from './player.js';
+import type { Point } from '../../src/world/geometry.js';
 
 // MapFacts is what is known of the map of Thanh Khe outside the server, from the file that the
 // client draws: where the props stand and where the water is deep, the places that a player goes to

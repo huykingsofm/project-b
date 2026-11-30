@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Intent } from '../src/app/intent.js';
+import { Mover } from '../src/app/mover.js';
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 
@@ -31,14 +32,15 @@ function started() {
   layer.entities.set(2n, other);
   world.zoneLayers.set(1n, layer);
   const sent: ClientMessage[] = [];
+  const sender = { send: (message: ClientMessage) => sent.push(message) };
   const intent = new Intent(
     world,
-    { send: (message) => sent.push(message) },
+    sender,
     {
       characterAt: (x) => (x >= 1000 ? other : undefined),
       groundAt: (x, y) => ({ x, y }),
     },
-    { path: (_from, to) => [to] },
+    new Mover(sender, { path: (_from, to) => [to] }, TICK),
     SETTINGS,
     TICK,
   );
