@@ -111,3 +111,16 @@ func TestACloneOfAZonelayerHasItsOwnCellsBlocked(t *testing.T) {
 		t.Fatal("the occupancies are the same after a change")
 	}
 }
+
+func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t *testing.T) {
+	c, err := zonelayer.NewCharacter(1, "a", 100, 200, 12) // 200 units a second
+	if err != nil {
+		t.Fatal(err)
+	}
+	for ms, want := range map[uint32]int32{0: 200, 1000: 200, 50: 10, 25: 5, 40: 8} {
+		st := zonelayer.NewState(1, 9).WithTickMs(ms)
+		if got := st.SpeedPerTick(c); got != want {
+			t.Errorf("in a tick of %d ms the character goes %d units, want %d", ms, got, want)
+		}
+	}
+}

@@ -57,7 +57,11 @@ async function main(): Promise<void> {
   }
   ui.setStatus('');
 
-  const tickMs = session.connection.welcome.tickPeriodMs;
+  const tickMs = session.world.zoneOfSelf()?.tickMs ?? 0;
+  if (tickMs <= 0) {
+    ui.setStatus(GIVEN_UP);
+    return;
+  }
   const { settings } = session;
   ui.limitChat(settings.maxTextBytes);
   const clock = new Clock(tickMs, () => session.connection.roundTripMs);
@@ -94,7 +98,6 @@ async function main(): Promise<void> {
     },
     mover,
     settings,
-    tickMs,
   );
   watchPointer(app.canvas, window, {
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),

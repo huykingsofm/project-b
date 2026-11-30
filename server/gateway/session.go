@@ -137,7 +137,7 @@ func (s *session) hello(hello *transportv1.Hello) {
 	s.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Welcome{
 		Welcome: &transportv1.Welcome{
 			ProtocolVersion: ProtocolVersion,
-			TickPeriodMs:    uint32(s.server.config.TickPeriod.Milliseconds()),
+			CommandWindowMs: uint32(s.server.config.CommandWindow.Milliseconds()),
 			Token:           login.Token,
 			Config:          s.server.config.PublicConfig,
 			Limits: &transportv1.Limits{
@@ -185,7 +185,7 @@ func (s *session) command(command *transportv1.GameCommand) {
 // the limit. A client that is over the limit in many windows in a row is closed.
 func (s *session) admit() bool {
 	config := s.server.config
-	tick := time.Now().UnixNano() / int64(config.TickPeriod)
+	tick := time.Now().UnixNano() / int64(config.CommandWindow)
 	if tick != s.windowTick {
 		switch {
 		case tick-s.windowTick > 1 || !s.windowViolated:

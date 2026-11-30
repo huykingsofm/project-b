@@ -73,7 +73,6 @@ export class Player {
       { failed: (_engine, failure) => player.failures.push(String(failure)) },
       player.settings.cellUnit,
     );
-    player.tickMs = player.connection.welcome.tickPeriodMs;
     const sink = player.recording(decoder);
     const sync = new Sync(player.connection, sink);
     player.connection.listen({
@@ -91,6 +90,7 @@ export class Player {
       `entering the world (failures ${JSON.stringify(player.failures)}, refusals ${JSON.stringify(player.refusals)}, entity ${player.entity() !== undefined}, zone ${player.zone() !== undefined}, layers ${player.world.zoneLayers.size}, zones ${player.world.zones.size}, closed ${player.closedWith})`,
       20_000,
     );
+    player.tickMs = player.zone()?.tickMs ?? 0;
     return player;
   }
 

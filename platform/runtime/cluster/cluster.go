@@ -236,8 +236,9 @@ func (c *Cluster) AllOfType[S sim.State]() []*engine.Engine[S] {
 	return out
 }
 
-// Run runs every engine of the cluster on a goroutine of its own, ticking every period, the ones
-// that are added while it runs included, and returns when the context ends and all of them have
+// Run runs every engine of the cluster on a goroutine of its own, ticking every period (an engine
+// whose state says its own period, sim.TickPeriodic, ticks at that), the ones that are added while
+// it runs included, and returns when the context ends and all of them have
 // stopped. An engine is not waited for by the others. When the tick of an engine fails, the whole
 // cluster stops as if the context had ended, and the error is returned. A cluster of a replay has
 // no orchestrator and does not run: Run returns an error at once. An engine that an action asked
@@ -262,8 +263,12 @@ func (c *Cluster) Run(ctx context.Context, period time.Duration) error {
 			if _, retired := e.IsRetired(); retired { // it retired before Run took it
 				continue
 			}
+			enginePeriod := period
+			if own := e.TickPeriod(); own > 0 {
+				enginePeriod = own
+			}
 			wg.Go(func() {
-				t := time.NewTicker(period)
+				t := time.NewTicker(enginePeriod)
 				defer t.Stop()
 				if err := e.Run(ctx, t.C); err != nil {
 					failOnce.Do(func() {

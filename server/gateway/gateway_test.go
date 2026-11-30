@@ -61,7 +61,8 @@ func TestAGuestIsWelcomedWithTheTickAndTheLimitsAndAToken(t *testing.T) {
 	welcome := c.SendHello("An")
 
 	limits := welcome.GetLimits()
-	if welcome.GetProtocolVersion() != gateway.ProtocolVersion || welcome.GetTickPeriodMs() != 50 ||
+	if welcome.GetProtocolVersion() != gateway.ProtocolVersion ||
+		welcome.GetCommandWindowMs() != 50 ||
 		welcome.GetToken() == "" || limits.GetMaxFrameBytes() != 16<<10 ||
 		limits.GetMaxCommandsPerTick() != 8 || limits.GetMaxTextBytes() != 200 {
 		t.Fatalf("the welcome is %v", welcome)
@@ -234,7 +235,7 @@ func TestACommandGoesToTheWorldWithTheClaimsOfTheConnectionAndARefusalComesBackW
 func TestACommandOverTheLimitOfATickIsRefusedAndTheConnectionStaysOpen(t *testing.T) {
 	g := toygateway.Start(t, func(c *gateway.Config) {
 		c.MaxCommandsPerTick = 2
-		c.TickPeriod = 10 * time.Second // the whole test is one window
+		c.CommandWindow = 10 * time.Second // the whole test is one window
 	})
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")
@@ -257,7 +258,7 @@ func TestACommandOverTheLimitOfATickIsRefusedAndTheConnectionStaysOpen(t *testin
 func TestAConnectionOverTheLimitInManyTicksInARowIsClosed(t *testing.T) {
 	g := toygateway.Start(t, func(c *gateway.Config) {
 		c.MaxCommandsPerTick = 1
-		c.TickPeriod = 20 * time.Millisecond
+		c.CommandWindow = 20 * time.Millisecond
 	})
 	c := gatewaytest.Dial(t, g.URL)
 	c.SendHello("An")

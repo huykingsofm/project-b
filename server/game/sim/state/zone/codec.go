@@ -18,6 +18,7 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 		worldID: r.Uint[sim.StateID](), tick: r.Uvarint(),
 		chat: ring.New[ChatMessage](chatKeep),
 	}
+	s.tickMs = uint32(r.Uvarint())
 	if err := r.Err(); err != nil {
 		return nil, err
 	}

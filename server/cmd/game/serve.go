@@ -173,7 +173,7 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	const maxMovePoints, maxTextBytes = 512, 200
 	gatewayServer := gateway.New(
 		gateway.Config{
-			TickPeriod: o.tick, PublicConfig: configStore.Current().Snapshot.PublicTexts(),
+			CommandWindow: o.tick, PublicConfig: configStore.Current().Snapshot.PublicTexts(),
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
 		}, hub, auth.New(authmemory.New()),
 		gatewaygame.New(directory, commands, gatewaygame.Config{

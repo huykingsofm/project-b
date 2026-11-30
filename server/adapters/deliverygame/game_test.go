@@ -172,7 +172,7 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	// a character that walks the 512 units to the exit within the steps below
-	testkit.SetConfig(t, w.cluster, map[string]string{"world.join.speed": "15"})
+	testkit.SetConfig(t, w.cluster, map[string]string{"world.join.speed_per_second": "15"})
 	testkit.Steps(t, w.cluster, 3)
 	join(t, w, 31, "An")
 	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(

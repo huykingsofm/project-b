@@ -38,16 +38,30 @@ const (
 type File struct {
 	// Config is the JSON value of every variable of the configuration, by name.
 	Config map[string]json.RawMessage `json:"config"`
+	// TickMs is how long a tick of the world is, in milliseconds.
+	TickMs uint32 `json:"tickMs"`
 	// Zones are numbered 1, 2, ... in this order; the zonelayers in the order of their zones.
 	Zones []Zone `json:"zones"`
 	// Exits join the zones, by their number in Zones, counted from 0.
 	Exits []Exit `json:"exits"`
 }
 
-// Zone is a zone: its map and its zonelayers.
+// Zone is a zone: its map, how long its tick is, and its zonelayers, which all have the tick of
+// the zone and the same room and heal at the same period.
 type Zone struct {
-	Map        Map         `json:"map"`
-	ZoneLayers []ZoneLayer `json:"zoneLayers"`
+	Map Map `json:"map"`
+	// TickMs is how long a tick of the zone and of each of its zonelayers is, in milliseconds. The
+	// speed of a character in a second and the cooldown of an attack must be a whole number of
+	// units and of ticks in it, or the file is refused.
+	TickMs uint32 `json:"tickMs"`
+	// Layers is how many zonelayers the zone has when it is made: copies of the zone that each
+	// hold Capacity characters. A zone with no room in any of them gives a player that enters no
+	// answer.
+	Layers   int   `json:"layers"`
+	Capacity int32 `json:"capacity"`
+	// RegenEveryMs is how long it takes to heal the characters of a zonelayer, in milliseconds (0:
+	// never); it must be a whole number of ticks of the zone.
+	RegenEveryMs uint64 `json:"regenEveryMs"`
 }
 
 // Map is the map of a zone: its size in cells, its spawn in units, and its walls.
@@ -59,15 +73,6 @@ type Map struct {
 	// WallRows has one string for each row of cells, from the top, one character for each cell:
 	// WallRowCell is a wall and any other character is free. A row that is left out is free.
 	WallRows []string `json:"wallRows"`
-}
-
-// ZoneLayer is one copy of a zone.
-type ZoneLayer struct {
-	// Capacity is how many characters it holds; a zone with no room in any of its zonelayers gives
-	// a player that enters no answer.
-	Capacity int32 `json:"capacity"`
-	// RegenEvery is how many ticks it takes to heal its characters.
-	RegenEvery uint64 `json:"regenEvery"`
 }
 
 // Exit is an area of a zone, in cells (both ends included), that leads to a place, in units, of
@@ -131,10 +136,16 @@ func (f *File) Check() error {
 	if len(f.Zones) == 0 {
 		problems = append(problems, "the world has no zone")
 	}
+	if f.TickMs == 0 {
+		problems = append(problems, "the world has no tick (tickMs)")
+	}
 	for i, zone := range f.Zones {
-		if len(zone.ZoneLayers) == 0 {
-			problems = append(problems, fmt.Sprintf("the zone %d has no zonelayer", i))
+		if zone.Layers < 1 || zone.Capacity < 1 {
+			problems = append(problems, fmt.Sprintf(
+				"the zone %d has no zonelayer or no room in one (layers, capacity)", i,
+			))
 		}
+		problems = append(problems, f.checkTicks(i, zone)...)
 	}
 	for i, exit := range f.Exits {
 		if exit.From < 0 || exit.From >= len(f.Zones) || exit.To < 0 || exit.To >= len(f.Zones) {
@@ -147,6 +158,56 @@ func (f *File) Check() error {
 		return errors.New("the world file does not hold together: " + strings.Join(problems, "; "))
 	}
 	return nil
+}
+
+// checkTicks says what of the times and the speed of the file does not come to whole ticks and
+// whole units in the tick of the zone: a character that goes 190 units in a second cannot go a
+// whole number of units in a tick of 30 ms, and the server will not round it.
+func (f *File) checkTicks(number int, zone Zone) []string {
+	if zone.TickMs == 0 {
+		return []string{fmt.Sprintf("the zone %d has no tick (tickMs)", number)}
+	}
+	var problems []string
+	tick := uint64(zone.TickMs)
+	if zone.RegenEveryMs%tick != 0 {
+		problems = append(problems, fmt.Sprintf(
+			"the zone %d heals every %d ms, which is not a whole number of its ticks of %d ms",
+			number, zone.RegenEveryMs, tick,
+		))
+	}
+	if speed, ok := f.number(speedName); ok && (speed*tick)%1000 != 0 {
+		problems = append(problems, fmt.Sprintf(
+			"a character goes %d units a second, which is not a whole number of units in a tick "+
+				"of %d ms of the zone %d", speed, tick, number,
+		))
+	}
+	if cooldown, ok := f.number(cooldownName); ok && cooldown%tick != 0 {
+		problems = append(problems, fmt.Sprintf(
+			"the cooldown of the attack is %d ms, which is not a whole number of the ticks of "+
+				"%d ms of the zone %d", cooldown, tick, number,
+		))
+	}
+	return problems
+}
+
+// The variables of the configuration that have to agree with the tick of a zone.
+const (
+	speedName    = "world.join.speed_per_second"
+	cooldownName = "zonelayer.normal_attack.cooldown_ms"
+)
+
+// number is the value of a variable of the config that is a whole number, and whether the file
+// gives one: a file that leaves a variable out is refused by CheckConfig, not here.
+func (f *File) number(name string) (uint64, bool) {
+	raw, ok := f.Config[name]
+	if !ok {
+		return 0, false
+	}
+	var n uint64
+	if err := json.Unmarshal(raw, &n); err != nil {
+		return 0, false
+	}
+	return n, true
 }
 
 // CheckConfig returns an error that names every variable of Config that no package declares and
@@ -179,7 +240,7 @@ func ZoneID(number int) sim.StateID { return sim.NewStateID(state.ZoneType, uint
 // the zonelayers, and the exits, by the commands of the game, and steps the cluster until they are
 // made.
 func (f *File) Make(c *cluster.Cluster) error {
-	world, err := makeWorld(c)
+	world, err := makeWorld(c, f.TickMs)
 	if err != nil {
 		return err
 	}
@@ -189,12 +250,13 @@ func (f *File) Make(c *cluster.Cluster) error {
 		if err != nil {
 			return fmt.Errorf("the map of the zone %d: %w", i, err)
 		}
-		commands = append(commands, command.WorldZoneAddCommand{Tiles: tiles})
+		commands = append(commands, command.WorldZoneAddCommand{Tiles: tiles, TickMs: zone.TickMs})
 	}
 	for i, zone := range f.Zones {
-		for _, layer := range zone.ZoneLayers {
+		for range zone.Layers {
 			commands = append(commands, command.WorldZoneLayerAddCommand{
-				ZoneID: ZoneID(i), Capacity: layer.Capacity, RegenEvery: layer.RegenEvery,
+				ZoneID: ZoneID(i), Capacity: zone.Capacity,
+				RegenEvery: zone.RegenEveryMs / uint64(zone.TickMs), TickMs: zone.TickMs,
 			})
 		}
 	}
@@ -266,8 +328,11 @@ func send(
 	return nil
 }
 
-func makeWorld(c *cluster.Cluster) (*engine.Engine[*worldstate.State], error) {
-	if !c.CoordinatorEngine().SendCommand(sim.CreateEngineCommand{State: worldstate.NewState()}) {
+func makeWorld(
+	c *cluster.Cluster, tickMs uint32,
+) (*engine.Engine[*worldstate.State], error) {
+	made := sim.CreateEngineCommand{State: worldstate.NewState().WithTickMs(tickMs)}
+	if !c.CoordinatorEngine().SendCommand(made) {
 		return nil, errors.New("worldfile: the queue of the coordinator engine is full")
 	}
 	for range 10 { // the coordinator asks, the cluster makes the world, the world runs

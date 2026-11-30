@@ -2337,6 +2337,8 @@ type ZoneView struct {
 	// the size in cells, the grain of the walls
 	WidthCells  uint32 `protobuf:"varint,5,opt,name=width_cells,json=widthCells,proto3" json:"width_cells,omitempty"`
 	HeightCells uint32 `protobuf:"varint,6,opt,name=height_cells,json=heightCells,proto3" json:"height_cells,omitempty"`
+	// how long a tick of the zone is, in milliseconds: the zonelayers of the zone tick so too
+	TickPeriodMs uint32 `protobuf:"varint,7,opt,name=tick_period_ms,json=tickPeriodMs,proto3" json:"tick_period_ms,omitempty"`
 	// one bit for each cell, row by row, the first cell in the lowest bit of the first byte
 	Walls         []byte  `protobuf:"bytes,3,opt,name=walls,proto3" json:"walls,omitempty"`
 	Exits         []*Exit `protobuf:"bytes,4,rep,name=exits,proto3" json:"exits,omitempty"`
@@ -2384,6 +2386,13 @@ func (x *ZoneView) GetWidthCells() uint32 {
 func (x *ZoneView) GetHeightCells() uint32 {
 	if x != nil {
 		return x.HeightCells
+	}
+	return 0
+}
+
+func (x *ZoneView) GetTickPeriodMs() uint32 {
+	if x != nil {
+		return x.TickPeriodMs
 	}
 	return 0
 }
@@ -2645,11 +2654,12 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\azone_id\x18\x01 \x01(\x04R\x06zoneId\x12.\n" +
 	"\x13viewer_character_id\x18\x02 \x01(\x04R\x11viewerCharacterId\x12(\n" +
 	"\x10viewer_entity_id\x18\x03 \x01(\x04R\x0eviewerEntityId\x12+\n" +
-	"\bentities\x18\x04 \x03(\v2\x0f.game.v1.EntityR\bentities\"\x89\x01\n" +
+	"\bentities\x18\x04 \x03(\v2\x0f.game.v1.EntityR\bentities\"\xaf\x01\n" +
 	"\bZoneView\x12\x1f\n" +
 	"\vwidth_cells\x18\x05 \x01(\rR\n" +
 	"widthCells\x12!\n" +
-	"\fheight_cells\x18\x06 \x01(\rR\vheightCells\x12\x14\n" +
+	"\fheight_cells\x18\x06 \x01(\rR\vheightCells\x12$\n" +
+	"\x0etick_period_ms\x18\a \x01(\rR\ftickPeriodMs\x12\x14\n" +
 	"\x05walls\x18\x03 \x01(\fR\x05walls\x12#\n" +
 	"\x05exits\x18\x04 \x03(\v2\r.game.v1.ExitR\x05exits\"5\n" +
 	"\tWorldView\x12(\n" +

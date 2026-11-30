@@ -94,6 +94,9 @@ export interface ResolvedCommand {
 }
 
 export class ZoneModel {
+  // tickMs is how long a tick of the zone is, in milliseconds, as the server tells it: each zone has
+  // its own
+  tickMs = 0;
   // widthCells and heightCells are the size in cells, the grain of the walls
   widthCells = 0;
   heightCells = 0;

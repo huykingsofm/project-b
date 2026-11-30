@@ -13,6 +13,7 @@ package zone
 
 import (
 	"iter"
+	"time"
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -47,6 +48,7 @@ type State struct {
 	// Data.
 	worldID    sim.StateID
 	tick       uint64
+	tickMs     uint32 // how long a tick of the engine is, in milliseconds (0: not told)
 	tiles      *tilemap.TileMap
 	entities   table.Table[state.EntityID, state.Entity]
 	zoneLayers stablemap.Map[sim.StateID, ZoneLayerSlot]
@@ -96,6 +98,7 @@ func (s *State) ExitEntityByID(entityID state.EntityID) (entity.ExitEntity, bool
 // View returns what a viewer may see of the zone: its map and its exits, which every viewer sees.
 func (s *State) View(_ state.Tags) ZoneView {
 	view := ZoneView{
+		TickMs:      s.tickMs,
 		WidthCells:  s.tiles.WidthCells(),
 		HeightCells: s.tiles.HeightCells(),
 		Walls:       s.tiles.WallBits(),
@@ -130,6 +133,19 @@ func (s *State) Type() sim.StateType { return state.ZoneType }
 
 // Tick is the tick that the state is at.
 func (s *State) Tick() uint64 { return s.tick }
+
+// TickPeriod is how long a tick of the engine of this state is, or 0 when the state was given none
+// and its engine ticks at the period of the cluster.
+func (s *State) TickPeriod() time.Duration { return state.PeriodOf(s.tickMs) }
+
+// TickMs is the length of a tick in milliseconds: 0 when the state was given none.
+func (s *State) TickMs() uint32 { return s.tickMs }
+
+// WithTickMs gives the state the length of a tick of its engine, in milliseconds, and returns it.
+func (s *State) WithTickMs(ms uint32) *State {
+	s.tickMs = ms
+	return s
+}
 
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
 // engine publishes for the other engines to read.
@@ -184,6 +200,7 @@ func (s *State) RemoveZoneLayer(zoneLayerID sim.StateID) { s.zoneLayers.Delete(z
 func (s *State) Encode(w *binary.Writer) error {
 	w.Uvarint(uint64(s.worldID))
 	w.Uvarint(s.tick)
+	w.Uvarint(uint64(s.tickMs))
 	s.tiles.Encode(w)
 	state.EncodeStaticSpecs(w, s.statics)
 	w.Uvarint(uint64(s.entities.Len()))
@@ -213,6 +230,7 @@ func (s *State) Hash() uint64 {
 	h := sim.NewHasher()
 	h.U64(uint64(s.worldID))
 	h.U64(s.tick)
+	h.U64(uint64(s.tickMs))
 	h.U64(s.lastEntityID)
 	for _, st := range s.statics {
 		h.U64(uint64(st.TypeID))
@@ -236,6 +254,7 @@ func (s *State) clone() *State {
 	return &State{
 		worldID:      s.worldID,
 		tick:         s.tick,
+		tickMs:       s.tickMs,
 		tiles:        s.tiles,
 		statics:      s.statics,
 		entities:     s.entities.Clone(),

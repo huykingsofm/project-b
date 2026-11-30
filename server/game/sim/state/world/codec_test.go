@@ -71,6 +71,7 @@ func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 func worldBytes(zoneLayers []sim.StateID) []byte {
 	var w binary.Writer
 	w.Uvarint(0) // its tick
+	w.Uvarint(0) // the length of its tick: not told
 	w.Uvarint(0) // no zone
 	w.Uvarint(uint64(len(zoneLayers)))
 	for _, id := range zoneLayers {
@@ -105,6 +106,7 @@ func TestAWorldThatHasAPlayerTwiceOrACharacterBeyondTheLastIsAnError(t *testing.
 	bytesWith := func(last uint64, rows ...[2]uint64) []byte {
 		var w binary.Writer
 		w.Uvarint(0) // its tick
+		w.Uvarint(0) // the length of its tick: not told
 		w.Uvarint(0) // no zone
 		w.Uvarint(0) // no zonelayer
 		w.Uvarint(0) // no private message

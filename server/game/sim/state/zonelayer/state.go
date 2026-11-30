@@ -20,6 +20,7 @@ import (
 	"github.com/huykingsofm/project-b/shared/stablebimap"
 	"github.com/huykingsofm/project-b/shared/stablemap"
 	"github.com/huykingsofm/project-b/shared/table"
+	"time"
 )
 
 // entityViewFillerByKind says, for each kind of entity, what a view holds of it beyond what every
@@ -33,7 +34,7 @@ var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, vie
 			view.CharacterID = characterID
 			if c, found := s.characters.Get(characterID); found {
 				view.Name = c.name
-				view.Speed = c.speed
+				view.Speed = s.SpeedPerTick(c)
 			}
 		}
 	},
@@ -56,6 +57,7 @@ type State struct {
 	zoneID     sim.StateID
 	worldID    sim.StateID
 	tick       uint64
+	tickMs     uint32 // how long a tick of the engine is, in milliseconds (0: not told)
 	entities   table.Table[state.EntityID, state.Entity]
 	characters stablemap.Map[state.CharacterID, Character]
 	chat       ring.Ring[ChatMessage]
@@ -89,6 +91,17 @@ func NewState(zoneID, worldID sim.StateID) *State {
 	return s
 }
 
+// SpeedPerTick is how far the character moves in a tick of this zonelayer, in units: the speed
+// that it has in a second, over the ticks in a second. The world file is refused when the speed of
+// a character does not come to whole units in the tick of a zone, so there is nothing left over.
+func (s *State) SpeedPerTick(c Character) int32 {
+	return int32(int64(c.speed) * state.LengthMs(s.tickMs) / 1000)
+}
+
+// TickLengthMs is how many milliseconds a tick of the zonelayer is, for what is told in time to be
+// worked out in ticks: a zonelayer that was given no tick counts it as a second.
+func (s *State) TickLengthMs() int64 { return state.LengthMs(s.tickMs) }
+
 // AdvanceTick takes the state to the next tick.
 func (s *State) AdvanceTick() { s.tick++ }
 
@@ -97,6 +110,19 @@ func (s *State) Type() sim.StateType { return state.ZoneLayerType }
 
 // Tick is the tick that the state is at.
 func (s *State) Tick() uint64 { return s.tick }
+
+// TickPeriod is how long a tick of the engine of this state is, or 0 when the state was given none
+// and its engine ticks at the period of the cluster.
+func (s *State) TickPeriod() time.Duration { return state.PeriodOf(s.tickMs) }
+
+// TickMs is the length of a tick in milliseconds: 0 when the state was given none.
+func (s *State) TickMs() uint32 { return s.tickMs }
+
+// WithTickMs gives the state the length of a tick of its engine, in milliseconds, and returns it.
+func (s *State) WithTickMs(ms uint32) *State {
+	s.tickMs = ms
+	return s
+}
 
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
 // engine publishes for the other engines to read.
@@ -186,7 +212,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
-			Facing: e.Facing(), Speed: c.speed,
+			Facing: e.Facing(), Speed: s.SpeedPerTick(c),
 		},
 	)
 	return e.ID()
@@ -436,6 +462,7 @@ func (s *State) Encode(w *binary.Writer) error {
 	w.Uvarint(uint64(s.zoneID))
 	w.Uvarint(uint64(s.worldID))
 	w.Uvarint(s.tick)
+	w.Uvarint(uint64(s.tickMs))
 	w.Uvarint(uint64(s.entities.Len()))
 	for _, e := range s.entities.All() {
 		if err := entity.Encode(w, e); err != nil {
@@ -477,6 +504,7 @@ func (s *State) Hash() uint64 {
 	h.U64(uint64(s.zoneID))
 	h.U64(uint64(s.worldID))
 	h.U64(s.tick)
+	h.U64(uint64(s.tickMs))
 	h.U64(s.lastEntityID)
 	for _, e := range s.entities.All() {
 		e.Hash(&h)
@@ -502,7 +530,7 @@ func (s *State) Hash() uint64 {
 // clone returns a copy of the data, with an empty event. The copy shares nothing with the state.
 func (s *State) clone() *State {
 	return &State{
-		zoneID: s.zoneID, worldID: s.worldID, tick: s.tick,
+		zoneID: s.zoneID, worldID: s.worldID, tick: s.tick, tickMs: s.tickMs,
 		entities:     s.entities.Clone(),
 		characters:   s.characters.Clone(),
 		chat:         s.chat.Clone(),

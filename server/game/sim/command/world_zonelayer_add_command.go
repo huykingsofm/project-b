@@ -12,7 +12,8 @@ import (
 type WorldZoneLayerAddCommand struct {
 	ZoneID     sim.StateID
 	Capacity   int32
-	RegenEvery uint64
+	RegenEvery uint64 // in ticks of the zone
+	TickMs     uint32 // how long a tick of the zone is, in milliseconds; the zonelayer ticks so too
 }
 
 // decodeWorldZoneLayerAddCommand reads what Encode wrote.
@@ -21,6 +22,7 @@ func decodeWorldZoneLayerAddCommand(
 ) (WorldZoneLayerAddCommand, error) {
 	c := WorldZoneLayerAddCommand{
 		ZoneID: r.Uint[sim.StateID](), Capacity: r.Int[int32](), RegenEvery: r.Uvarint(),
+		TickMs: uint32(r.Uvarint()),
 	}
 	return c, r.Err()
 }
@@ -33,7 +35,7 @@ func (c WorldZoneLayerAddCommand) Clone() sim.Command[*worldstate.State] { retur
 func (c WorldZoneLayerAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldZoneLayerAddAction{
-			ZoneID: c.ZoneID, Capacity: c.Capacity, RegenEvery: c.RegenEvery,
+			ZoneID: c.ZoneID, Capacity: c.Capacity, RegenEvery: c.RegenEvery, TickMs: c.TickMs,
 		},
 	}
 }
@@ -43,5 +45,6 @@ func (c WorldZoneLayerAddCommand) Encode(w *binary.Writer) error {
 	w.Uvarint(uint64(c.ZoneID))
 	w.Varint(int64(c.Capacity))
 	w.Uvarint(c.RegenEvery)
+	w.Uvarint(uint64(c.TickMs))
 	return nil
 }

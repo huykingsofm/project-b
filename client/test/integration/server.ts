@@ -1,5 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -15,13 +15,40 @@ export interface RunningServer {
 
 export const ROOT = path.resolve(import.meta.dirname, '../../..');
 
+// The tick that the world files of the repository are made for, in milliseconds.
+const FILE_TICK_MS = 50;
+
+// shortenedWorld is the world file with every tick shortened to tickMs, and what is told in time and
+// in speed changed with it, so that a character goes as many units in a tick and a cooldown is as
+// many ticks as in the file, in less time: a walk takes little time in a test.
+function shortenedWorld(worldFile: string, tickMs: number): string {
+  const world = JSON.parse(readFileSync(path.join(ROOT, worldFile), 'utf8')) as {
+    config: Record<string, number>;
+    tickMs: number;
+    zones: Array<{ tickMs: number; regenEveryMs: number }>;
+  };
+  const ratio = tickMs / FILE_TICK_MS;
+  world.tickMs = tickMs;
+  world.config['world.join.speed_per_second'] = Math.round((world.config['world.join.speed_per_second'] ?? 0) / ratio);
+  world.config['zonelayer.normal_attack.cooldown_ms'] = Math.round(
+    (world.config['zonelayer.normal_attack.cooldown_ms'] ?? 0) * ratio,
+  );
+  for (const zone of world.zones) {
+    zone.tickMs = tickMs;
+    zone.regenEveryMs = Math.round(zone.regenEveryMs * ratio);
+  }
+  return JSON.stringify(world);
+}
+
 export async function startServer(worldFile: string, tick: string): Promise<RunningServer> {
   const directory = mkdtempSync(path.join(tmpdir(), 'game-field-test-'));
   const binary = path.join(directory, 'game');
   execFileSync('go', ['build', '-o', binary, './server/cmd/game'], { cwd: ROOT });
+  const patched = path.join(directory, 'world.json');
+  writeFileSync(patched, shortenedWorld(worldFile, Number.parseInt(tick, 10)));
   const server: ChildProcess = spawn(
     binary,
-    ['-dir', path.join(directory, 'data'), '-world', path.join(ROOT, worldFile), '-addr', '127.0.0.1:0', '-tick', tick],
+    ['-dir', path.join(directory, 'data'), '-world', patched, '-addr', '127.0.0.1:0', '-tick', tick],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
   const lines: string[] = [];

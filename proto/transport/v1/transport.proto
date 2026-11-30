@@ -57,7 +57,9 @@ message Guest {
 
 message Welcome {
   uint32 protocol_version = 1;
-  uint32 tick_period_ms = 2;
+  // the window in which the commands of a connection are counted against the limit; the length of a
+  // tick is told with the zone, since each zone has its own
+  uint32 command_window_ms = 2;
   // the token to come back with
   string token = 3;
   Limits limits = 4;

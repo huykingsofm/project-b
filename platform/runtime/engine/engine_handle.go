@@ -15,6 +15,9 @@ import (
 // interface and converts the handle to it.
 type EngineHandle interface {
 	StateID() sim.StateID
+	// TickPeriod is how long a tick of the engine is, or 0 when its state does not say and the
+	// cluster ticks it at its own period.
+	TickPeriod() time.Duration
 	// Run runs the engine on its own until the context ends or its tick fails.
 	Run(ctx context.Context, ticks <-chan time.Time) error
 	// RequestRetirement asks the engine to retire between two of its ticks: Run does it, or the

@@ -68,7 +68,7 @@ func (a ZoneLayerCharacterMoveToAction) Apply(
 ) {
 	ch, ok := s.CharacterByID(a.CharacterID)
 	body, found := s.CharacterEntityByCharacterID(a.CharacterID)
-	if !ok || !found || ch.Health() <= 0 || ch.Speed() <= 0 {
+	if !ok || !found || ch.Health() <= 0 || s.SpeedPerTick(ch) <= 0 {
 		return
 	}
 	if a.OrderNumber == 0 {
@@ -82,7 +82,7 @@ func (a ZoneLayerCharacterMoveToAction) Apply(
 		return
 	}
 	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
-	walk, path, facing := tiles.StepWalk(a.Walk, body.Position(), ch.Speed(), ch.Radius())
+	walk, path, facing := tiles.StepWalk(a.Walk, body.Position(), s.SpeedPerTick(ch), ch.Radius())
 	if len(path) == 0 {
 		return
 	}

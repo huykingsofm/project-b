@@ -274,6 +274,8 @@ message ZoneView {
   // the size in cells, the grain of the walls
   uint32 width_cells = 5;
   uint32 height_cells = 6;
+  // how long a tick of the zone is, in milliseconds: the zonelayers of the zone tick so too
+  uint32 tick_period_ms = 7;
   // one bit for each cell, row by row, the first cell in the lowest bit of the first byte
   bytes walls = 3;
   repeated Exit exits = 4;

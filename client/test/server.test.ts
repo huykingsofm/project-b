@@ -113,7 +113,7 @@ describe('the client against the real server', () => {
     const an = await login('An');
     expect(an.connection.welcome.limits?.maxCommandsPerTick).toBeGreaterThan(0);
     expect(settingsOf(an.connection.welcome)).toEqual({
-      attackRange: 64, attackCooldownTicks: 16, cellUnit: 16,
+      attackRange: 64, attackCooldownMs: 800, cellUnit: 16,
       maxMovePoints: 512, maxTextBytes: 200,
     });
     an.connection.sendCommand(enterWorld('An'));

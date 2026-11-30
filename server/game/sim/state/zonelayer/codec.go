@@ -15,6 +15,7 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 	zoneID, worldID := r.Uint[sim.StateID](), r.Uint[sim.StateID]()
 	s := NewState(zoneID, worldID)
 	s.tick = r.Uvarint()
+	s.tickMs = uint32(r.Uvarint())
 	n, err := count(r)
 	if err != nil {
 		return nil, err

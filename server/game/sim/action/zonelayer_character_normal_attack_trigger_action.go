@@ -14,9 +14,11 @@ import (
 const normalAttackDamage = 1
 
 var (
-	// the cooldown of the normal attack, in ticks; the clients are told it, to show the cooldown
+	// the cooldown of the normal attack, in milliseconds; a zone has ticks of its own, and the
+	// world file is refused when the cooldown is not a whole number of them. The clients are told
+	// it, to show the cooldown.
 	zoneLayerCharacterNormalAttackTriggerActionCooldown = config.NewVar[int](
-		"zonelayer.normal_attack.cooldown_ticks", config.Range(1, 600), config.Public,
+		"zonelayer.normal_attack.cooldown_ms", config.Range(1, 600_000), config.Public,
 	)
 	// the range of the normal attack, in units, from the middle of the attacker to the nearest unit
 	// of the body of the target; the clients are told it, to act at once
@@ -96,7 +98,9 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	s.SetCooldown(
 		a.CharacterID,
 		ZoneLayerCharacterNormalAttackTriggerActionCooldownKey,
-		c.Tick+uint64(zoneLayerCharacterNormalAttackTriggerActionCooldown.Get(r.Config())),
+		c.Tick+uint64(
+			zoneLayerCharacterNormalAttackTriggerActionCooldown.Get(r.Config()),
+		)/uint64(s.TickLengthMs()),
 	)
 	p.Append(
 		ZoneLayerCharacterDamageAction{

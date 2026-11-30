@@ -297,7 +297,7 @@ func TestACooldownKeyOfOneActionIsNotTheKeyOfAnother(t *testing.T) {
 func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 	st, reg := newMoveTestWorld(t, true)
 	ch, _ := st.RemoveCharacterEntityToMove(1)
-	ch.SetSpeed(0)
+	ch.SetSpeedPerSecond(0)
 	st.AddCharacterEntity(ch, state.Vec{X: 96, Y: 160})
 	(action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 160}}),

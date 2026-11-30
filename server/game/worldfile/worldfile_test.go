@@ -3,6 +3,7 @@ package worldfile_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
@@ -55,7 +56,7 @@ func TestTheClientsAreToldTheRootOfTheGameAndTheNumbersOfTheAttack(t *testing.T)
 
 	for name, want := range map[string]string{
 		"world.cell_unit":               "16",
-		"zonelayer.normal_attack.range": "64", "zonelayer.normal_attack.cooldown_ticks": "16",
+		"zonelayer.normal_attack.range": "64", "zonelayer.normal_attack.cooldown_ms": "800",
 	} {
 		if told[name] != want {
 			t.Errorf("the clients are told %q for %s, want %q", told[name], name, want)
@@ -111,17 +112,87 @@ func TestTheWorldOfTheFileHasTwoZonesThreeZonelayersAndAnExitEachWay(t *testing.
 	}
 }
 
+func TestEveryEngineTicksAtThePeriodOfItsWorldOrZoneAndAZonelayerAtThatOfItsZone(t *testing.T) {
+	file, err := worldfile.Load(theFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file.TickMs = 40
+	file.Zones[1].TickMs = 25 // 200 units a second is 5 units in 25 ms; 800 ms is 32 ticks
+	store, err := config.NewStore(file.ConfigDocument())
+	if err != nil {
+		t.Fatal(err)
+	}
+	codecs, engines, err := game.NewCodecsAndEngines()
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := engine.Options{
+		Seed: 1, QueueSize: 256, Codecs: codecs, Engines: engines,
+		InitialConfig: store.Current().Snapshot,
+	}
+	orchestrator, err := cluster.NewOrchestrator(t.TempDir(), store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := cluster.NewCluster(engine.NewEnvironment(options), orchestrator, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Make(c); err != nil {
+		t.Fatal(err)
+	}
+
+	world, _ := c.FindOfType[*worldstate.State](worldfile.WorldID)
+	if got := world.TickPeriod(); got != 40*time.Millisecond {
+		t.Fatalf("the world ticks every %v, want 40ms", got)
+	}
+	zoneTicks := map[int]time.Duration{0: 50 * time.Millisecond, 1: 25 * time.Millisecond}
+	for number, want := range zoneTicks {
+		zone, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(number))
+		if got := zone.TickPeriod(); got != want {
+			t.Fatalf("the zone %d ticks every %v, want %v", number, got, want)
+		}
+	}
+	periods := map[time.Duration]int{}
+	for _, layer := range c.AllOfType[*zonelayerstate.State]() {
+		periods[layer.TickPeriod()]++
+	}
+	if periods[50*time.Millisecond] != 2 || periods[25*time.Millisecond] != 1 {
+		t.Fatalf("the zonelayers tick at %v, want two at 50ms and one at 25ms", periods)
+	}
+}
+
 func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 	for name, c := range map[string]struct{ text, want string }{
 		"a field that is none": {`{"config": {}, "zones": [], "exits": [], "color": 1}`, "color"},
-		"no zone":              {`{"config": {}, "zones": [], "exits": []}`, "no zone"},
+		"no zone": {
+			`{"config": {}, "tickMs": 50, "zones": [], "exits": []}`, "no zone",
+		},
+		"no tick": {`{"config": {}, "zones": [], "exits": []}`, "no tick"},
 		"a zone with no layer": {
-			`{"config": {}, "zones": [{"map": {"widthCells": 8, "heightCells": 8}}], "exits": []}`,
+			`{"config": {}, "tickMs": 50, "exits": [],
+			  "zones": [{"tickMs": 50, "map": {"widthCells": 8, "heightCells": 8}}]}`,
 			"no zonelayer",
 		},
 		"an exit to nowhere": {
-			`{"config": {}, "zones": [{"zoneLayers": [{"capacity": 1}]}],
-			  "exits": [{"from": 0, "to": 3}]}`, "not there",
+			`{"config": {}, "tickMs": 50, "exits": [{"from": 0, "to": 3}],
+			  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`, "not there",
+		},
+		"a heal that is not whole ticks": {
+			`{"config": {}, "tickMs": 50, "exits": [],
+			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1, "regenEveryMs": 100}]}`,
+			"not a whole number of its ticks",
+		},
+		"a speed that is not whole units": {
+			`{"config": {"world.join.speed_per_second": 190}, "tickMs": 50, "exits": [],
+			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
+			"not a whole number of units",
+		},
+		"a cooldown that is not whole ticks": {
+			`{"config": {"zonelayer.normal_attack.cooldown_ms": 800}, "tickMs": 50, "exits": [],
+			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
+			"not a whole number of the ticks",
 		},
 		"not json": {`{`, "not well formed"},
 	} {
@@ -134,15 +205,15 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 
 func TestAConfigThatLeavesAVariableOutOrNamesOneThatIsNoneIsRefused(t *testing.T) {
 	file, err := worldfile.Parse([]byte(
-		`{"config": {"no.such.variable": 1}, "exits": [],
-		  "zones": [{"zoneLayers": [{"capacity": 1}]}]}`,
+		`{"config": {"no.such.variable": 1}, "tickMs": 50, "exits": [],
+		  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`,
 	))
 	if err != nil {
 		t.Fatal(err)
 	}
 	err = file.CheckConfig()
 	if err == nil || !strings.Contains(err.Error(), "no.such.variable") ||
-		!strings.Contains(err.Error(), "world.join.speed has no value") {
+		!strings.Contains(err.Error(), "world.join.speed_per_second has no value") {
 		t.Fatalf("error %v, want one that names a variable that is none and one left out", err)
 	}
 }
