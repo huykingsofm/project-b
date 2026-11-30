@@ -47,12 +47,17 @@ export class Player {
   readonly sends: SendRecord[] = [];
   readonly refusals: number[] = [];
   readonly failures: string[] = [];
+  // subscriptions counts the `Subscribed` that came for each engine: a new one is a new generation,
+  // which is when what the player subscribes to changed
+  readonly subscriptions = new Map<bigint, number>();
   // lastTick is the latest tick that the server told of, lastMoveTick the tick of the last step of
   // the character, and lastEventAt when anything last came, in milliseconds of the clock
   lastTick = 0n;
   lastMoveTick = 0n;
   lastEventAt = 0;
   lastMoveAt = 0;
+  // lastStateTick is the tick of the latest state of a zonelayer: the events up to it were not given
+  lastStateTick = 0n;
   closedWith: number | undefined;
   tickMs = 0;
   connection!: Connection;
@@ -79,6 +84,10 @@ export class Player {
       frame: (frame) => {
         sync.handle(frame);
         if (frame.body.case === 'refusal') player.refusals.push(frame.body.value.code);
+        if (frame.body.case === 'subscribed') {
+          const engine = frame.body.value.engineId;
+          player.subscriptions.set(engine, (player.subscriptions.get(engine) ?? 0) + 1);
+        }
       },
       closed: (info) => {
         player.closedWith = info.code;
@@ -131,7 +140,10 @@ export class Player {
 
   private recording(inner: Decoder): SyncSink {
     return {
-      state: (engine, generation, tick, view) => inner.state(engine, generation, tick, view),
+      state: (engine, generation, tick, view) => {
+        if (engineType(engine) === StateType.ZoneLayer) this.lastStateTick = tick;
+        inner.state(engine, generation, tick, view);
+      },
       forget: (engine) => inner.forget(engine),
       failed: (engine, failure) => inner.failed(engine, failure),
       events: (engine, tick, events: readonly Event[]) => {

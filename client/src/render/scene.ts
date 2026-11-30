@@ -7,7 +7,7 @@ import { Effects } from './effects.js';
 import { Ground } from './ground.js';
 import { Placer, type PresentedSelf } from './placer.js';
 import { Projection } from './projection.js';
-import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
+import { ZOOM_DEFAULT, ZOOM_MIN, leastZoomFor, zoomedBy } from './zoom.js';
 import type { WorldArt } from './worldArt.js';
 
 // The scene draws the model: what is in the zonelayer of the player, as the player's camera sees
@@ -36,6 +36,8 @@ export class Scene {
   private readonly views: CharacterViews;
   private readonly placer: Placer;
   private zoom = ZOOM_DEFAULT;
+  // leastZoom is the lowest zoom that the sight of the player's character allows
+  private leastZoom = ZOOM_MIN;
   readonly projection: Projection;
 
   constructor(
@@ -64,6 +66,8 @@ export class Scene {
     if (layer === undefined || zone === undefined) return;
     if (this.ground.use(zone, Number(layer.zoneId & ZONE_LOCAL))) this.views.clear();
     this.ground.showStatics(layer);
+    this.leastZoom = leastZoomFor(layer.sight, this.app.screen.width, this.app.screen.height);
+    this.zoom = Math.max(this.zoom, this.leastZoom);
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
     if (self !== undefined) {
@@ -82,14 +86,14 @@ export class Scene {
     this.effects.animate(now);
   }
 
-  // zoomBy changes the zoom by a factor, within its limits.
   // setRunning tells that the player holds the key of the run: their character is drawn running
   setRunning(running: boolean): void {
     this.views.selfRunning = running;
   }
 
+  // zoomBy changes the zoom by a factor, within its limits and the one that the sight allows.
   zoomBy(factor: number): void {
-    this.zoom = zoomedBy(this.zoom, factor);
+    this.zoom = zoomedBy(this.zoom, factor, this.leastZoom);
   }
 
   // groundAt is the place of the ground that a point of the screen shows, in units.

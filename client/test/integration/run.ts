@@ -217,12 +217,17 @@ export async function runScenario(
   if (single && player.moves.length > mark) {
     const start = (player.moves[mark] as { from: Point }).from;
     const expected = simulate(collision, start, plan, speed, radius);
-    const seen = player.moves.slice(mark).map((m) => m.to);
-    const first = firstDifference(expected, seen);
+    // the steps by their ticks: a client that is given a state in the middle of a walk (what it
+    // subscribes to moved) is not given the steps that the state holds
+    const told = player.moves.slice(mark);
+    const base = (told[0] as { tick: bigint }).tick;
+    const seen: Array<Point | undefined> = [];
+    for (const m of told) seen[Number(m.tick - base)] = m.to;
+    const first = firstDifference(expected, seen, Number(player.lastStateTick - base));
     if (first !== undefined) {
       findings.push({
         kind: 'divergence',
-        detail: `step ${first} of ${seen.length} (client works out ${expected.length}): the client says ${expected[first] ? at(expected[first]) : 'a stop'}, the server went to ${seen[first] ? at(seen[first]) : 'a stop'}; started at ${at(start)}, way ${JSON.stringify(plan)}`,
+        detail: `step ${first} of ${seen.length} (client works out ${expected.length}): the client says ${expected[first] ? at(expected[first]) : 'a stop'}, the server went to ${seen[first] ? at(seen[first] as Point) : 'a stop'}; started at ${at(start)}, way ${JSON.stringify(plan)}`,
       });
     }
   }
@@ -248,11 +253,17 @@ function trace(player: Player, mark: number): string {
   return `[before ${moves.slice(Math.max(0, mark - 2), mark).map(show).join(' ')} | after ${moves.slice(mark, mark + 5).map(show).join(' ')} | last ${moves.slice(-2).map(show).join(' ')}]`;
 }
 
-function firstDifference(a: readonly Point[], b: readonly Point[]): number | undefined {
+// firstDifference is the first step at which the two ways differ: a step that the second does not
+// know, inside it, is a step that the client was not told, and is not compared.
+function firstDifference(
+  a: readonly Point[], b: ReadonlyArray<Point | undefined>, unknownUntil: number,
+): number | undefined {
   const n = Math.max(a.length, b.length);
   for (let i = 0; i < n; i++) {
     const x = a[i];
     const y = b[i];
+    // the steps up to the tick of the last state are in the state, and were not given one by one
+    if (i <= unknownUntil || (i < b.length && y === undefined && x !== undefined)) continue;
     if (x === undefined || y === undefined || x.x !== y.x || x.y !== y.y) return i;
   }
   return undefined;
