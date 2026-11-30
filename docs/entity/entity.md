@@ -47,6 +47,11 @@ Implemented by: character body, item, exit, static entity.
 - **Hash**: the ID, the kind and the bounding box, then the fields of the kind.
 - **Add a kind**: a type that implements `state.Entity` in the package `entity` of the state that holds it, with a constructor (its fields are private), a `KindID` at the end of the list, a decoder in the table of that package, a document here.
 
+## Visibility
+
+- `state.Visible` is implemented by an entity that is seen by more than the ones in sight (`Visibility()`); one that does not is `VisibleInSight`. A static entity gives the one of its spec, which its type in the entities file sets (`visibility`: `all` or `sight`, `all` when left out).
+- The events of an entity say it in their audience (`state.AudienceSeenBy`): everyone for `VisibleToAll`, whoever can see the area for the rest. The zonelayer has a column of visibilities, so the entities that everyone sees are found without walking the others. See [sight](../sight.md).
+
 ## Finding entities in an area
 
 The zonelayer files every entity (a body, an item, a static entity) under the cells of a grid of 256 units (`zonelayer.GridCellUnits`: 16 cells of the map) that its `BoundingBox()` touches ([spatialgrid](../shared.md#spatialgrid)). It follows `AddCharacterEntity`, `AddItemEntity`, `AddStaticEntity`, `MoveEntityAlong`, `MoveStaticEntity` and the removals; it is made from the entities, so it is not written and not hashed, and `DecodeState` makes it again.
