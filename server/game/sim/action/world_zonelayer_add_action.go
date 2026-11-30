@@ -46,6 +46,7 @@ func (a WorldZoneLayerAddAction) Apply(
 ) {
 	start := []sim.Action[*zonelayerstate.State]{
 		ZoneLayerAnnounceToZoneAction{Capacity: a.Capacity},
+		ZoneLayerPopulateAction{},
 	}
 	if a.RegenEvery > 0 {
 		start = append(start, ZoneLayerCharacterRegenAction{Every: a.RegenEvery})

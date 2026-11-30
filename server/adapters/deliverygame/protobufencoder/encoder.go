@@ -112,6 +112,23 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				ItemId: uint32(e.ItemID), Count: e.Count,
 			}},
 		})
+	case zonelayerevent.StaticEntityAppeared:
+		return appeared(&gamev1.Entity{
+			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_STATIC,
+			Pos: vecOf(e.Origin),
+			Detail: &gamev1.Entity_Static{
+				Static: staticDetail(e.TypeID, e.Width, e.Height, e.Collision),
+			},
+		})
+	case zonelayerevent.StaticEntityChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_StaticChanged{
+			StaticChanged: &gamev1.StaticChanged{
+				EntityId: uint64(e.EntityID),
+				Static:   staticDetail(0, e.Width, e.Height, e.Collision),
+			},
+		}}
+	case zonelayerevent.StaticEntityRemoved:
+		return disappeared(e.EntityID, e.Box.Min)
 	case zonelayerevent.CharacterLeft:
 		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemDisappeared:
@@ -185,6 +202,20 @@ func appeared(entity *gamev1.Entity) *gamev1.ServerMessage {
 	}}
 }
 
+// staticDetail is what a viewer is told of a static entity.
+func staticDetail(
+	typeID state.StaticTypeID, width, height uint16, collision []state.CellOffset,
+) *gamev1.StaticDetail {
+	cells := make([]uint32, 0, 2*len(collision))
+	for _, o := range collision {
+		cells = append(cells, uint32(o.DX), uint32(o.DY))
+	}
+	return &gamev1.StaticDetail{
+		TypeId: uint32(typeID), WidthCells: uint32(width), HeightCells: uint32(height),
+		Collision: cells,
+	}
+}
+
 func disappeared(id state.EntityID, at state.Vec) *gamev1.ServerMessage {
 	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
 		EntityDisappeared: &gamev1.EntityDisappeared{EntityId: uint64(id), At: vecOf(at)},
@@ -214,6 +245,11 @@ func entityOf(view zonelayer.EntityView) *gamev1.Entity {
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
 			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
 		}}
+	case state.StaticKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_STATIC
+		entity.Detail = &gamev1.Entity_Static{
+			Static: staticDetail(view.StaticType, view.Width, view.Height, view.Collision),
+		}
 	case state.ItemKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM
 		entity.Detail = &gamev1.Entity_Item{Item: &gamev1.ItemDetail{

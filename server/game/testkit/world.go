@@ -162,7 +162,7 @@ func Make(
 	c := &Cluster{Cluster: cluster, World: world}
 	var commands []sim.Command[*worldstate.State]
 	for _, z := range zones {
-		commands = append(commands, command.WorldZoneAddCommand{Tiles: z.Tiles})
+		commands = append(commands, command.WorldZoneAddCommand{Tiles: z.Tiles, Statics: z.Statics})
 	}
 	for i, z := range zones {
 		zoneID := sim.NewStateID(state.ZoneType, uint64(i+1))
@@ -276,9 +276,11 @@ type ExitSpec struct {
 
 // ZoneSpec says the map of a zone, its zonelayers and its exits.
 type ZoneSpec struct {
-	Tiles  *tilemap.TileMap
-	Layers []LayerSpec
-	Exits  []ExitSpec
+	Tiles *tilemap.TileMap
+	// Statics are the static entities that each zonelayer of the zone starts with.
+	Statics []state.StaticSpec
+	Layers  []LayerSpec
+	Exits   []ExitSpec
 }
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log

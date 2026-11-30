@@ -81,7 +81,8 @@ func (a ZoneLayerCharacterMoveToAction) Apply(
 		r.ToSelf(a)
 		return
 	}
-	walk, path, facing := zone.TileMap().StepWalk(a.Walk, body.Position(), ch.Speed(), ch.Radius())
+	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
+	walk, path, facing := tiles.StepWalk(a.Walk, body.Position(), ch.Speed(), ch.Radius())
 	if len(path) == 0 {
 		return
 	}

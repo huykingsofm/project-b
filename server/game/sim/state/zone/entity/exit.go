@@ -38,11 +38,6 @@ func (e ExitEntity) Position() state.Vec {
 	}
 }
 
-// Radius is half of the larger side of the area, so that a circle of it covers the area.
-func (e ExitEntity) Radius() int32 {
-	return max((e.area.Max.X-e.area.Min.X+1)/2, (e.area.Max.Y-e.area.Min.Y+1)/2)
-}
-
 // BoundingBox is the area.
 func (e ExitEntity) BoundingBox() state.Rect { return e.area }
 

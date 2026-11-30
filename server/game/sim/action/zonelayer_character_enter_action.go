@@ -60,8 +60,9 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 		return
 	}
 	at := a.At
-	if !zone.TileMap().FreeForBody(at, a.Character.Radius()) {
-		at = zone.TileMap().SpawnPosition()
+	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
+	if !tiles.FreeForBody(at, a.Character.Radius()) {
+		at = tiles.SpawnPosition()
 	}
 	s.AddCharacterEntity(a.Character, at)
 }

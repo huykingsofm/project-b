@@ -79,6 +79,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			ZoneID: 3, Capacity: 40, RegenEvery: 10,
 		},
 		action.ZoneLayerAnnounceToZoneActionID: action.ZoneLayerAnnounceToZoneAction{Capacity: 40},
+		action.ZoneLayerPopulateActionID:       action.ZoneLayerPopulateAction{},
 		action.ZoneZoneLayerAddActionID: action.ZoneZoneLayerAddAction{ZoneLayerID: 8,
 			Capacity: 40},
 		action.ZoneExitAddActionID: action.ZoneExitAddAction{

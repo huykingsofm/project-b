@@ -44,12 +44,13 @@ func TestTheWorldAsksForAZoneOfItsOwnOnTheMapAndForAZoneLayerThatStartsByTelling
 		t.Fatalf("the request for the zonelayer is %+v", requests[1])
 	}
 	start := requests[1].StartActions
-	if len(start) != 2 || start[0] != (action.ZoneLayerAnnounceToZoneAction{Capacity: 20}) ||
-		start[1] != (action.ZoneLayerCharacterRegenAction{Every: 15}) {
-		t.Fatalf("the zonelayer starts with %+v, want to announce itself and heal", start)
+	if len(start) != 3 || start[0] != (action.ZoneLayerAnnounceToZoneAction{Capacity: 20}) ||
+		start[1] != (action.ZoneLayerPopulateAction{}) ||
+		start[2] != (action.ZoneLayerCharacterRegenAction{Every: 15}) {
+		t.Fatalf("the zonelayer starts with %+v, want to announce, populate and heal", start)
 	}
-	if got := requests[2].StartActions; len(got) != 1 {
-		t.Fatalf("a zonelayer that heals never starts with %+v, want only the announce", got)
+	if got := requests[2].StartActions; len(got) != 2 {
+		t.Fatalf("a zonelayer that never heals starts with %+v, want announce and populate", got)
 	}
 }
 

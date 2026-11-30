@@ -22,6 +22,10 @@ func everyEntity() []state.Entity {
 	return []state.Entity{
 		entity.NewCharacterEntity(aLayerEntityID(3), at, 256, 80, 100),
 		entity.NewItemEntity(aLayerEntityID(4), at, 7, 5, 90),
+		entity.NewStaticEntity(
+			aLayerEntityID(5), 12, state.Vec{X: 160, Y: 96}, 6, 2,
+			[]state.CellOffset{{DX: 0, DY: 0}, {DX: 0, DY: 1}, {DX: 5, DY: 0}, {DX: 5, DY: 1}},
+		),
 	}
 }
 

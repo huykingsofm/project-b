@@ -22,7 +22,7 @@ func anExit() entity.ExitEntity {
 	)
 }
 
-func TestAnExitIsAnAreaAndItsPositionAndRadiusCoverIt(t *testing.T) {
+func TestAnExitIsAnAreaAndItsPositionAndReachCoverIt(t *testing.T) {
 	e := anExit()
 	if got := e.BoundingBox(); got != e.Area() {
 		t.Fatalf("BoundingBox = %+v, want the area", got)
@@ -30,8 +30,8 @@ func TestAnExitIsAnAreaAndItsPositionAndRadiusCoverIt(t *testing.T) {
 	if got := e.Position(); got != (state.Vec{X: 9499, Y: 2499}) {
 		t.Fatalf("Position = %+v, want the middle of the area", got)
 	}
-	if got := e.Radius(); got != 2500 {
-		t.Fatalf("Radius = %d, want 2500", got)
+	if got := state.ReachOf(e); got != 2500 {
+		t.Fatalf("ReachOf = %d, want 2500", got)
 	}
 	if !e.Contains(state.Vec{X: 9500, Y: 3500}) || e.Contains(state.Vec{X: 8500, Y: 3500}) {
 		t.Fatal("Contains does not follow the area")

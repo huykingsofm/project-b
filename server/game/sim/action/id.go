@@ -35,4 +35,5 @@ const (
 	WorldPlayerJoinActionID
 	ZoneLayerCharacterMoveToReplaceActionID
 	ZoneLayerCharacterCommandResolveActionID
+	ZoneLayerPopulateActionID
 )

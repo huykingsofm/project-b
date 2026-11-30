@@ -52,6 +52,10 @@ type State struct {
 	zoneLayers stablemap.Map[sim.StateID, ZoneLayerSlot]
 	chat       ring.Ring[ChatMessage]
 
+	// statics are the static entities that every zonelayer of the zone puts on its map when it is
+	// made: the zone keeps what the map starts with. The list is never changed.
+	statics []state.StaticSpec
+
 	// lastEntityID is the number that the last entity of the zone was given, counted up from 1.
 	lastEntityID uint64
 
@@ -68,6 +72,16 @@ func NewState(worldID sim.StateID, tiles *tilemap.TileMap) *State {
 	}
 	return s
 }
+
+// WithStatics sets the static entities that every zonelayer of the zone starts with, and returns
+// the state. The zone keeps the list as it is given.
+func (s *State) WithStatics(statics []state.StaticSpec) *State {
+	s.statics = statics
+	return s
+}
+
+// Statics are the static entities that a zonelayer of the zone starts with.
+func (s *State) Statics() []state.StaticSpec { return s.statics }
 
 // ExitEntityByID returns the entity with the ID when it is an exit.
 func (s *State) ExitEntityByID(entityID state.EntityID) (entity.ExitEntity, bool) {
@@ -171,6 +185,7 @@ func (s *State) Encode(w *binary.Writer) error {
 	w.Uvarint(uint64(s.worldID))
 	w.Uvarint(s.tick)
 	s.tiles.Encode(w)
+	state.EncodeStaticSpecs(w, s.statics)
 	w.Uvarint(uint64(s.entities.Len()))
 	for _, e := range s.entities.All() {
 		if err := entity.Encode(w, e); err != nil {
@@ -199,6 +214,11 @@ func (s *State) Hash() uint64 {
 	h.U64(uint64(s.worldID))
 	h.U64(s.tick)
 	h.U64(s.lastEntityID)
+	for _, st := range s.statics {
+		h.U64(uint64(st.TypeID))
+		h.U64(uint64(uint32(st.Origin.X)))
+		h.U64(uint64(uint32(st.Origin.Y)))
+	}
 	for _, l := range s.zoneLayers.All() {
 		h.U64(uint64(l.id))
 		h.U64(uint64(uint32(l.capacity)))
@@ -217,6 +237,7 @@ func (s *State) clone() *State {
 		worldID:      s.worldID,
 		tick:         s.tick,
 		tiles:        s.tiles,
+		statics:      s.statics,
 		entities:     s.entities.Clone(),
 		zoneLayers:   s.zoneLayers.Clone(),
 		chat:         s.chat.Clone(),
@@ -232,6 +253,9 @@ type ReadOnlyZoneState interface {
 	ExitEntityByID(entityID state.EntityID) (entity.ExitEntity, bool)
 	WorldID() sim.StateID
 	TileMap() tilemap.ReadOnlyTileMap
+	// Statics are the static entities that a zonelayer of the zone starts with. They are not to be
+	// changed.
+	Statics() []state.StaticSpec
 	ZoneLayerSlots() iter.Seq2[sim.StateID, ZoneLayerSlot]
 }
 

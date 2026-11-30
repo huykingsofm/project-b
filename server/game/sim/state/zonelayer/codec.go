@@ -58,7 +58,14 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 		s.bodies.Link(characterID, entityID)
 	}
 	s.lastEntityID = r.Uvarint()
-	return s, r.Err()
+	cellCols, cellRows := r.Int[int32](), r.Int[int32]()
+	if err := r.Err(); err != nil {
+		return nil, err
+	}
+	if cellCols > 0 && cellRows > 0 {
+		s.PrepareOccupancy(cellCols, cellRows)
+	}
+	return s, nil
 }
 
 // count reads how many items follow, and refuses a number that claims more than the bytes left can

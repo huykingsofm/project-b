@@ -23,6 +23,7 @@ var decoders = map[state.KindID]func(
 ) (state.Entity, error){
 	state.CharacterKindID: decodeCharacterEntity,
 	state.ItemKindID:      decodeItemEntity,
+	state.StaticKindID:    decodeStaticEntity,
 }
 
 // Encode writes an entity: its kind and then what it is made of. It writes nothing, and

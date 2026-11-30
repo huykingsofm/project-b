@@ -44,3 +44,15 @@ func Join(blocks ...[]tilemap.Cell) []tilemap.Cell {
 	}
 	return cells
 }
+
+// Offsets is the collision of a static entity that blocks every cell of its rectangle of w by h
+// cells.
+func Offsets(w, h uint16) []state.CellOffset {
+	offsets := make([]state.CellOffset, 0, int(w)*int(h))
+	for dy := range h {
+		for dx := range w {
+			offsets = append(offsets, state.CellOffset{DX: dx, DY: dy})
+		}
+	}
+	return offsets
+}

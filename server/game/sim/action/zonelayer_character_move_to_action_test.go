@@ -142,6 +142,39 @@ func TestAMoveToEndsWhereAWallStopsTheStep(t *testing.T) {
 	}
 }
 
+func TestAMoveToEndsWhereAStaticEntityStopsTheStepAndGoesOnWhenItIsGone(t *testing.T) {
+	st := zonelayerstate.NewState(1, 9)
+	tiles := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
+	st.PrepareOccupancy(tiles.WidthCells(), tiles.HeightCells())
+	// a gate of 4 by 4 cells whose west side is at 256, like the wall of the test above
+	rock := st.AddStaticEntity(5, state.Vec{X: 256, Y: 128}, 4, 4, tilemaptest.Offsets(4, 4))
+	st.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 240, Y: 160})
+	reg := &sim.ActionRegistry[*zonelayerstate.State]{
+		Stable: testStable{zone: zonestate.NewState(9, tiles)},
+	}
+	walkEast := func(from int32) action.ZoneLayerCharacterMoveToAction {
+		return action.ZoneLayerCharacterMoveToAction{
+			CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: from + 160, Y: 160}}),
+		}
+	}
+
+	walkEast(240).Apply(&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	reg.TakeSelf()[0].Action.Apply(
+		&sim.Context{Tick: 11}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+	)
+	body, _ := st.CharacterEntityByCharacterID(1)
+	if body.Position().X != 243 {
+		t.Fatalf("the character is at %+v, want it stopped by the rock at 243", body.Position())
+	}
+
+	st.RemoveStaticEntity(rock)
+	walkEast(243).Apply(&sim.Context{Tick: 12}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	body, _ = st.CharacterEntityByCharacterID(1)
+	if body.Position().X <= 243 {
+		t.Fatalf("the character is at %+v, want it to go on once the rock is gone", body.Position())
+	}
+}
+
 func TestTheCloneOfAMoveToSharesItsPointsWithNothing(t *testing.T) {
 	a := action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 1, Y: 2}, {X: 3, Y: 4}}),

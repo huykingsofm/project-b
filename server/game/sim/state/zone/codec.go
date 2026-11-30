@@ -25,6 +25,9 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 	if s.tiles, err = tilemap.Decode(r, version); err != nil {
 		return nil, err
 	}
+	if s.statics, err = state.DecodeStaticSpecs(r, version); err != nil {
+		return nil, err
+	}
 	n, err := count(r)
 	if err != nil {
 		return nil, err

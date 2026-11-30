@@ -19,6 +19,7 @@ enum EntityKind {
   ENTITY_KIND_UNSPECIFIED = 0;
   ENTITY_KIND_CHARACTER = 1;
   ENTITY_KIND_ITEM = 2;
+  ENTITY_KIND_STATIC = 3;
 }
 
 enum ChatScope {
@@ -105,6 +106,7 @@ message ServerMessage {
     PlayerJoined player_joined = 10;
     AttackStarted attack_started = 11;
     CommandResolved command_resolved = 12;
+    StaticChanged static_changed = 13;
   }
 }
 
@@ -120,7 +122,26 @@ message Entity {
   oneof detail {
     CharacterDetail character = 5;
     ItemDetail item = 6;
+    StaticDetail static = 8;
   }
+}
+
+// StaticDetail is what a viewer is told of a static entity (a tree, a rock, a gate). Its position
+// is its origin, the top left corner of its rectangle.
+message StaticDetail {
+  // the type, which the world tells the clients what it looks like
+  uint32 type_id = 1;
+  // the size of the rectangle, in cells
+  uint32 width_cells = 2;
+  uint32 height_cells = 3;
+  // the cells that it blocks, counted from the cell of its origin: dx, dy, dx, dy, ...
+  repeated uint32 collision = 4;
+}
+
+// StaticChanged says the cells that a static entity blocks are now these.
+message StaticChanged {
+  uint64 entity_id = 1;
+  StaticDetail static = 2;
 }
 
 message CharacterDetail {

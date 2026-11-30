@@ -24,6 +24,12 @@ type EntityView struct {
 	// of an item on the ground
 	ItemID state.ItemID
 	Count  uint32
+
+	// of a static entity: its type, its size and the cells that it blocks
+	StaticType state.StaticTypeID
+	Width      uint16
+	Height     uint16
+	Collision  []state.CellOffset
 }
 
 // ZoneLayerView is what a viewer is told of a zonelayer: the entities in it, and which of them is

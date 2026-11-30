@@ -52,8 +52,10 @@ func AreaOf(min, max Cell) state.Rect {
 // Cell is a coordinate of the map in cells: which cell, not where inside it.
 type Cell struct{ X, Y int32 }
 
-// cellOf returns the cell that the position is in.
-func cellOf(v state.Vec) Cell { return cellAt(int64(v.X), int64(v.Y)) }
+// CellOf returns the cell that the position is in.
+func CellOf(v state.Vec) Cell { return cellAt(int64(v.X), int64(v.Y)) }
+
+func cellOf(v state.Vec) Cell { return CellOf(v) }
 
 // cellAt returns the cell of a position given in 64 bits, so that a position plus a radius never
 // wraps around.
@@ -67,6 +69,19 @@ type TileMap struct {
 	cols, rows int32 // in cells
 	spawn      state.Vec
 	blocked    *bitset.Array // one bit for each cell, row by row
+	// occupancy, when it is not nil, says which cells are also taken, by things that stand on the
+	// map and may change: it is set on a copy of the map that a body walks on (WithOccupancy)
+	occupancy *Occupancy
+}
+
+// WithOccupancy returns a map that is the same as this one and also has the cells that the
+// occupancy says are taken as walls. It shares the walls, so it costs one small value, and it
+// changes nothing of the map that it is made from: the map of a zone never changes, and what
+// stands on the map is held by the zonelayer.
+func (m *TileMap) WithOccupancy(occupancy *Occupancy) ReadOnlyTileMap {
+	c := *m
+	c.occupancy = occupancy
+	return &c
 }
 
 // Decode reads what Encode wrote, of the data version given.
@@ -195,7 +210,9 @@ func (m *TileMap) inside(c Cell) bool {
 	return c.X >= 0 && c.Y >= 0 && c.X < m.cols && c.Y < m.rows
 }
 
-func (m *TileMap) isWall(c Cell) bool { return m.blocked.Get(int(c.Y)*int(m.cols) + int(c.X)) }
+func (m *TileMap) isWall(c Cell) bool {
+	return m.blocked.Get(int(c.Y)*int(m.cols)+int(c.X)) || m.occupancy.Blocked(c)
+}
 
 // free reports whether a character can stand in the cell: it is in the map and not a wall.
 func (m *TileMap) free(c Cell) bool { return m.inside(c) && !m.isWall(c) }
@@ -208,6 +225,9 @@ func (m *TileMap) freeCells(min, max Cell) bool {
 		return false
 	}
 	run := int(max.X-min.X) + 1
+	if m.occupancy != nil {
+		run = 1 // the things that stand on the map are told cell by cell
+	}
 	// A row of cells is bits next to each other, which AnyInRange looks at in a read or two; for a
 	// run of a few cells, and for a column (its cells are a width apart), a read of each cell costs
 	// less.
@@ -284,6 +304,7 @@ type ReadOnlyTileMap interface {
 	Free(v state.Vec) bool
 	FreeForBody(position state.Vec, radius int32) bool
 	Go(from, to state.Vec, radius int32) (state.Vec, bool)
+	WithOccupancy(occupancy *Occupancy) ReadOnlyTileMap
 	StepWalk(w Walk, at state.Vec, speed, radius int32) (Walk, []state.Vec, state.Facing)
 }
 

@@ -2,6 +2,7 @@ package action
 
 import (
 	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
@@ -13,7 +14,8 @@ import (
 // when the cluster answers (worldstate.State.HandleDirective), not here (R12): the request only
 // makes the engine.
 type WorldZoneAddAction struct {
-	Tiles *tilemap.TileMap
+	Tiles   *tilemap.TileMap
+	Statics []state.StaticSpec
 }
 
 // decodeWorldZoneAddAction reads what Encode wrote.
@@ -21,7 +23,11 @@ func decodeWorldZoneAddAction(
 	r *binary.Reader, version codec.Version,
 ) (WorldZoneAddAction, error) {
 	tiles, err := tilemap.Decode(r, version)
-	return WorldZoneAddAction{Tiles: tiles}, err
+	if err != nil {
+		return WorldZoneAddAction{}, err
+	}
+	statics, err := state.DecodeStaticSpecs(r, version)
+	return WorldZoneAddAction{Tiles: tiles, Statics: statics}, err
 }
 
 func (a WorldZoneAddAction) ID() sim.ActionID { return WorldZoneAddActionID }
@@ -32,7 +38,7 @@ func (a WorldZoneAddAction) Actor() any { return nil }
 
 // Clone returns a copy that shares no map with the action.
 func (a WorldZoneAddAction) Clone() sim.Action[*worldstate.State] {
-	return WorldZoneAddAction{Tiles: a.Tiles.Clone()}
+	return WorldZoneAddAction{Tiles: a.Tiles.Clone(), Statics: state.CloneStaticSpecs(a.Statics)}
 }
 
 // Apply asks for the zone, which is of this world.
@@ -40,8 +46,12 @@ func (a WorldZoneAddAction) Apply(
 	c *sim.Context, _ *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	r.RequestCreateEngine([]byte{worldstate.TagZone}, zonestate.NewState(c.Self, a.Tiles))
+	zone := zonestate.NewState(c.Self, a.Tiles).WithStatics(a.Statics)
+	r.RequestCreateEngine([]byte{worldstate.TagZone}, zone)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldZoneAddAction) Encode(w *binary.Writer) { a.Tiles.Encode(w) }
+func (a WorldZoneAddAction) Encode(w *binary.Writer) {
+	a.Tiles.Encode(w)
+	state.EncodeStaticSpecs(w, a.Statics)
+}
