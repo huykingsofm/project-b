@@ -16,6 +16,6 @@ Conventions and how to run: [index](index.md). Behavior: [`TileMap.Go`](../tilem
 |---|---|---|---|
 | CanGo | 16.3 | 0 | 0 |
 | StepWalk | 101.7 | 16 | 1 |
-| MoveEntityAlong | 125.3 | 136 | 5 |
+| MoveEntityAlong | 147.8 | 136 | 5 |
 
 - A step costs what a tick of one character costs. The server searches for no way for a player: the client does.

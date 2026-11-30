@@ -9,6 +9,9 @@
 package zonelayer
 
 import (
+	"iter"
+	"slices"
+
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
@@ -17,11 +20,18 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/logging"
 	"github.com/huykingsofm/project-b/shared/ring"
+	"github.com/huykingsofm/project-b/shared/spatialgrid"
 	"github.com/huykingsofm/project-b/shared/stablebimap"
 	"github.com/huykingsofm/project-b/shared/stablemap"
 	"github.com/huykingsofm/project-b/shared/table"
 	"time"
 )
+
+// GridCellUnits is how many units a cell of the grid of the entities is wide and high: a power of
+// two, 16 cells of the map. The grid is made from the entities and never written, so the size can
+// be changed whenever it is wanted; a cell is as large as the area that a client sees is small, so
+// that a cell can later be what a client is told about.
+const GridCellUnits int32 = 256
 
 // entityViewFillerByKind says, for each kind of entity, what a view holds of it beyond what every
 // entity has. A new kind of entity is a new entry.
@@ -66,6 +76,11 @@ type State struct {
 	// 1: it is never given again.
 	lastEntityID uint64
 
+	// grid files each entity under the cells of the grid that its bounding box touches, to find the
+	// entities in an area without looking at all of them. It is made from the entities and kept
+	// with them, so it is not written: Decode makes it again.
+	grid spatialgrid.Grid[state.EntityID]
+
 	// occupied counts, for each cell of the map, the static entities that block it: the cells that
 	// a body cannot enter besides the walls. It is made from the entities and kept with them, so
 	// it is not written: Decode makes it again. cols and rows are the size of the map in cells.
@@ -86,6 +101,11 @@ func NewState(zoneID, worldID sim.StateID) *State {
 	}); err != nil {
 		logging.Error("zonelayer: the column of kinds was not declared", "err", err)
 	}
+	grid, err := spatialgrid.New[state.EntityID](GridCellUnits)
+	if err != nil {
+		logging.Error("zonelayer: the grid of the entities was not made", "err", err)
+	}
+	s.grid = grid
 	return s
 }
 
@@ -200,6 +220,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	id := state.EntityID(s.lastEntityID)
 	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.maxHealth)
 	s.entities.Set(e.ID(), e)
+	s.fileEntity(e)
 	// the state owns its copy: what the caller sent, and keeps, is never changed by the engine
 	// (R13)
 	c = c.Clone()
@@ -237,6 +258,7 @@ func (s *State) AddItemEntity(
 	id := state.EntityID(s.lastEntityID)
 	e := entity.NewItemEntity(id, at, itemID, count, expiry)
 	s.entities.Set(e.ID(), e)
+	s.fileEntity(e)
 	s.events.Add(event.ItemAppeared{EntityID: e.ID(), ItemID: itemID, Count: count, Pos: at})
 	return e.ID()
 }
@@ -248,6 +270,7 @@ func (s *State) RemoveItemEntity(entityID state.EntityID) (entity.ItemEntity, bo
 		return entity.ItemEntity{}, false
 	}
 	s.entities.Delete(entityID)
+	s.grid.Remove(entityID)
 	s.events.Add(event.ItemDisappeared{EntityID: entityID, At: item.Position()})
 	return item, true
 }
@@ -273,6 +296,7 @@ func (s *State) MoveEntityAlong(
 		moved = body.FacedTo(facing)
 	}
 	s.entities.Set(entityID, moved)
+	s.fileEntity(moved)
 	s.events.Add(event.EntityMoved{
 		EntityID: entityID, From: from, Path: state.Path(path).Clone(),
 		Radius: state.ReachOf(e), Facing: facing,
@@ -448,6 +472,48 @@ func (s *State) EntityIDsOfKind(kind state.KindID) []state.EntityID {
 	return ids
 }
 
+// EntityIDsInArea returns the IDs of the entities whose bounding box shares a position with the
+// area, of the kinds given (of every kind when none is), found through the grid and not by walking
+// every entity. They come in the order of the grid, which is the same for the same entities: by the
+// cell of the entity that the area touches first, by row and then by column, and in a cell by ID.
+// The state must not change while the IDs are read: an action that moves or removes what it finds
+// reads them all first.
+func (s *State) EntityIDsInArea(area state.Rect, kinds ...state.KindID) iter.Seq[state.EntityID] {
+	return func(yield func(state.EntityID) bool) {
+		for id := range s.grid.Within(gridBox(area)) {
+			if len(kinds) > 0 {
+				e, _ := s.entities.Get(id)
+				if !slices.Contains(kinds, e.KindID()) {
+					continue
+				}
+			}
+			if !yield(id) {
+				return
+			}
+		}
+	}
+}
+
+// CharacterEntityIDsNear returns the IDs of the bodies of the characters whose nearest unit is at
+// most `radius` units from the position, the way the range of an attack is measured, in the order
+// of EntityIDsInArea. A negative radius reaches nothing.
+func (s *State) CharacterEntityIDsNear(center state.Vec, radius int32) iter.Seq[state.EntityID] {
+	return func(yield func(state.EntityID) bool) {
+		if radius < 0 {
+			return
+		}
+		reach := int64(radius)
+		for id := range s.EntityIDsInArea(
+			state.Rect{Min: center, Max: center}.Grown(radius), state.CharacterKindID,
+		) {
+			e, _ := s.entities.Get(id)
+			if e.BoundingBox().DistanceSquaredFrom(center) <= reach*reach && !yield(id) {
+				return
+			}
+		}
+	}
+}
+
 // ChatMessageCount is how many chat messages the zonelayer keeps.
 func (s *State) ChatMessageCount() int { return s.chat.Len() }
 
@@ -534,6 +600,7 @@ func (s *State) clone() *State {
 		chat:         s.chat.Clone(),
 		bodies:       s.bodies.Clone(),
 		lastEntityID: s.lastEntityID,
+		grid:         s.grid.Clone(),
 		occupancy:    s.occupancy.Clone(),
 	}
 }
@@ -548,6 +615,7 @@ func (s *State) removeCharacterEntity(
 	entityID, _ := s.bodies.GetByV1(characterID)
 	body, _ := s.entities.Get(entityID)
 	s.entities.Delete(entityID)
+	s.grid.Remove(entityID)
 	s.characters.Delete(characterID)
 	s.bodies.UnlinkByV1(characterID)
 	s.events.Add(
@@ -557,6 +625,15 @@ func (s *State) removeCharacterEntity(
 		},
 	)
 	return c, true
+}
+
+// fileEntity files an entity under the cells of the grid that its bounding box touches, or moves it
+// there. A box that cannot be filed (a mistake of the caller: the bodies and things of the game
+// are small) is logged and the entity is left out of the grid.
+func (s *State) fileEntity(e state.Entity) {
+	if err := s.grid.Set(e.ID(), gridBox(e.BoundingBox())); err != nil {
+		logging.Error("zonelayer: an entity was not put in the grid", "entity", e.ID(), "err", err)
+	}
 }
 
 // PrepareOccupancy tells the zonelayer how big the map is, in cells, so that it can keep which
@@ -597,6 +674,7 @@ func (s *State) AddStaticEntity(spec state.StaticSpec) state.EntityID {
 	s.lastEntityID++
 	e := entity.NewStaticEntity(state.EntityID(s.lastEntityID), spec)
 	s.entities.Set(e.ID(), e)
+	s.fileEntity(e)
 	s.occupy(e, 1)
 	s.events.Add(event.StaticEntityAppeared{EntityID: e.ID(), Spec: spec})
 	return e.ID()
@@ -622,6 +700,7 @@ func (s *State) MoveStaticEntity(entityID state.EntityID, origin state.Vec) bool
 	s.occupy(e, -1)
 	moved := e.MovedTo(origin).(entity.StaticEntity)
 	s.entities.Set(entityID, moved)
+	s.fileEntity(moved)
 	s.occupy(moved, 1)
 	s.events.Add(event.EntityMoved{
 		EntityID: entityID, From: e.Position(), Path: state.Path{origin},
@@ -654,6 +733,7 @@ func (s *State) RemoveStaticEntity(entityID state.EntityID) bool {
 	}
 	s.occupy(e, -1)
 	s.entities.Delete(entityID)
+	s.grid.Remove(entityID)
 	s.events.Add(event.StaticEntityRemoved{EntityID: entityID, Box: e.BoundingBox()})
 	return true
 }
@@ -664,6 +744,15 @@ var _ ReadOnlyZoneLayerState = (*State)(nil)
 // a copy that another engine published, which it must never change (R5, R12).
 type ReadOnlyZoneLayerState interface {
 	CharacterCount() int
+	// EntityIDsInArea returns the IDs of the entities in an area, of the kinds given.
+	EntityIDsInArea(area state.Rect, kinds ...state.KindID) iter.Seq[state.EntityID]
+	// CharacterEntityIDsNear returns the IDs of the bodies of the characters near a position.
+	CharacterEntityIDsNear(center state.Vec, radius int32) iter.Seq[state.EntityID]
 	// CellBlocked reports whether a static entity blocks the cell.
 	CellBlocked(c tilemap.Cell) bool
+}
+
+// gridBox is the box of the grid of a rectangle of the state.
+func gridBox(r state.Rect) spatialgrid.Box {
+	return spatialgrid.Box{MinX: r.Min.X, MinY: r.Min.Y, MaxX: r.Max.X, MaxY: r.Max.Y}
 }

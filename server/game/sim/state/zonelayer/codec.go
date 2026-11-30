@@ -26,6 +26,7 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 			return nil, err
 		}
 		s.entities.Set(e.ID(), e)
+		s.fileEntity(e)
 	}
 	if n, err = count(r); err != nil {
 		return nil, err

@@ -19,10 +19,10 @@ Conventions and how to run: [index](index.md). Behavior: [checkpoint](../checkpo
 
 | Benchmark | ns/op | B/op | allocs/op | Size written |
 |---|---|---|---|---|
-| TakeCheckpointZoneLayer | 48,000 | 99,400 | 792 | |
+| TakeCheckpointZoneLayer | 52,200 | 129,800 | 798 | |
 | EncodeCheckpointZoneLayer | 24,800 | 34,300 | 16 | 7.2 KB |
-| RestoreZoneLayer | 169,600 | 189,100 | 1,390 | |
-| CloneZoneLayer | 39,300 | 86,600 | 632 | |
+| RestoreZoneLayer | 270,700 | 310,700 | 1,864 | |
+| CloneZoneLayer | 46,700 | 117,000 | 638 | |
 | HashZoneLayerWithWhatItWaitsFor | 14,100 | 12,100 | 308 | |
 | HashZoneLayerState | 12,200 | 12,000 | 301 | |
 | TakeCheckpointWorld | 191,000 | 582,600 | 2,021 | |
@@ -30,7 +30,7 @@ Conventions and how to run: [index](index.md). Behavior: [checkpoint](../checkpo
 | RestoreWorld | 874,000 | 851,700 | 3,096 | |
 | CloneWorld | 212,000 | 582,500 | 2,018 | |
 | HashWorld | 107,000 | 96 | 6 | |
-| StepZoneLayer | 50,300 | 85,300 | 647 | |
+| StepZoneLayer | 50,800 | 113,300 | 653 | |
 | StepZoneLayerTakingACheckpoint | 64,100 | 99,300 | 888 | |
 | StepWorld | 241,800 | 583,100 | 2,021 | |
 | StepWorldTakingACheckpoint | 391,000 | 583,800 | 2,033 | |
@@ -40,7 +40,7 @@ Conventions and how to run: [index](index.md). Behavior: [checkpoint](../checkpo
 ## Reading
 
 - **The tick a checkpoint is taken at:** 14 µs more for the zonelayer (64 against 50 µs) and 149 µs more for the world (391 against 242 µs). Most of it is the hash of the engine, which the log has at that tick (14 µs and 107 µs alone); the rest is the clone of the scheduler (150 actions for the zonelayer: one allocation each), of the random numbers and of what the peer knows. The state is the clone that is published anyway. Once a period (600 ticks), so at most 0.3 percent of a tick of 45 ms on the tick it is taken at, and nothing on the others.
-- **Taking a checkpoint between two ticks** (`Engine.Checkpoint`) is a clone of the state and of the rest: 48 µs for the zonelayer, 191 µs for the world, about what the clone of the state costs alone. It is done once, at the handover of a recovery, not on a tick.
+- **Taking a checkpoint between two ticks** (`Engine.Checkpoint`) is a clone of the state and of the rest: 52 µs for the zonelayer, 191 µs for the world, about what the clone of the state costs alone. It is done once, at the handover of a recovery, not on a tick.
 - **Encoding is on the goroutine of the writer:** 25 µs and 7.2 KB for the zonelayer, 0.45 ms and 123 KB for the world, proportional to the players (their inventories); 0.06 and 1 percent of a tick of 45 ms, on no tick. The zonelayer was 8.5 KB before an entity ID was written as a small number: the 150 actions that remove an item wait with the ID of the item entity, which was 9 bytes with the type of its state in it and is 1 byte now, so the scheduler is 780 bytes where it was 2,130.
 - **Writing a file is 2.8 to 3.1 ms, nearly all of it the two syncs** (the file, then the directory), on WSL2: the size changes little. One writer for a cluster of 2,000 players (14 engines) spends some 40 ms in a period of 600 ticks, off the ticks of the engines; the queue holds what comes while it waits. A run of this table once found 8.4 to 9 ms on the same code; it was the disk of the machine at that time, and the run was done again.
 - **A tick of the world is 242 µs with nothing sent to it,** most of it the clone it publishes (212 µs). The hash of the engine is worked out only at the ticks the log records it at (every 20 ticks, and at a checkpoint), so a tick pays it once in 20 on average.
