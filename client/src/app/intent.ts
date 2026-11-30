@@ -21,8 +21,17 @@ export interface Pather {
   path(from: Position, to: Position, radius: number): Position[];
 }
 
+// CommandSender sends a command and returns the number that it was given.
 export interface CommandSender {
-  send(message: ClientMessage): void;
+  send(message: ClientMessage): number;
+}
+
+// Forecast is what the intent needs of the prediction of what the player did: where the character
+// will be when a command that is sent now reaches the server, which is where its way is worked out
+// from, and a way to say that a command was sent, so that it is predicted.
+export interface Forecast {
+  startOfNext(now: number): Position | undefined;
+  sent(kind: string, command: unknown, seq: number, now: number): void;
 }
 
 // What the intent needs of the screen: which character is under a point, and which place of the
@@ -59,6 +68,7 @@ export class Intent {
     private readonly pather: Pather,
     private readonly settings: Settings,
     private readonly tickMs: number,
+    private readonly forecast?: Forecast,
   ) {
     this.skills = skillsOf(settings);
     this.walking = new Walking(tickMs);
@@ -162,14 +172,20 @@ export class Intent {
   // goTo works out the way to a point and sends it, and notes where it ends: the point itself, or
   // the place nearest to it that the character can reach. A point with no way to it sends nothing.
   private goTo(self: Entity, to: Position, now: number): void {
-    const points = this.pather.path(self, to, self.radius);
+    const points = this.pather.path(this.forecast?.startOfNext(now) ?? self, to, self.radius);
     const destination = points[points.length - 1];
     if (destination === undefined) {
       this.walking.end();
       return;
     }
-    this.sender.send(moveTo(points));
+    this.sendMove(points, now);
     this.walking.begin(destination, now);
+  }
+
+  // sendMove sends the points of a move, and has the prediction work out what the move does.
+  private sendMove(points: Position[], now: number): void {
+    const seq = this.sender.send(moveTo(points));
+    this.forecast?.sent('moveTo', { points }, seq, now);
   }
 
   // walkOn sends the character again to its destination when it has stopped on the way to it, from
@@ -177,14 +193,15 @@ export class Intent {
   private walkOn(self: Entity, now: number): void {
     const destination = this.walking.update(self, now);
     if (destination === undefined) return;
-    const points = this.pather.path(self, destination, self.radius);
-    if (points.length > 0) this.sender.send(moveTo(points));
+    const points = this.pather.path(this.forecast?.startOfNext(now) ?? self, destination, self.radius);
+    if (points.length > 0) this.sendMove(points, now);
   }
 
   // swing sends the attack and plays it on the character at once, turned to the target.
   private swing(self: Entity, target: Entity, now: number): void {
     if (target.character === undefined) return;
-    this.sender.send(attack(target.character.id));
+    const seq = this.sender.send(attack(target.character.id));
+    this.forecast?.sent('stand', {}, seq, now);
     this.walking.end();
     const facing = facingOfMove(target.x - self.x, target.y - self.y);
     if (facing !== undefined) self.facing = facing;

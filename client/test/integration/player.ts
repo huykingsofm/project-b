@@ -105,9 +105,10 @@ export class Player {
     return { x: entity?.x ?? 0, y: entity?.y ?? 0 };
   }
 
-  send(points: Point[], planMs = 0): void {
+  // send gives the server a move through the points, and returns the number that it was given
+  send(points: Point[], planMs = 0): number {
     this.sends.push({ tick: this.lastTick, ms: performance.now(), planMs, movesBefore: this.moves.length, points });
-    this.connection.sendCommand(moveTo(points));
+    return this.connection.sendCommand(moveTo(points));
   }
 
   // waitStopped waits until the character has taken no step for QUIET_TICKS ticks of the server,

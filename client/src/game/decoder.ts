@@ -20,6 +20,10 @@ export interface DecoderEvents {
 
 // Decoder is the sink of Sync for this game: it reads the bytes of a state and of an event as the
 // messages of game.v1, and changes the model by them.
+// How many steps of the trail of the player's character, and how many resolved commands, are kept.
+const TRAIL_KEPT = 256;
+const RESOLVED_KEPT = 64;
+
 export class Decoder implements SyncSink {
   constructor(
     private readonly world: WorldModel,
@@ -65,11 +69,16 @@ export class Decoder implements SyncSink {
     }
   }
 
-  events(engine: bigint, _tick: bigint, events: readonly Event[]): void {
+  events(engine: bigint, tick: bigint, events: readonly Event[]): void {
     const type = engineType(engine);
+    const layer = type === StateType.ZoneLayer ? this.world.zoneLayers.get(engine) : undefined;
+    if (layer !== undefined && Number(tick) > layer.tick) {
+      layer.tick = Number(tick);
+      layer.tickAt = this.now();
+    }
     for (const event of events) {
       const message = fromBinary(ServerMessageSchema, event.message);
-      if (type === StateType.ZoneLayer) this.zoneLayerEvent(engine, message);
+      if (type === StateType.ZoneLayer) this.zoneLayerEvent(engine, Number(tick), message);
       else if (type === StateType.Zone) this.zoneEvent(message);
       else if (type === StateType.World) this.worldEvent(message);
     }
@@ -84,7 +93,7 @@ export class Decoder implements SyncSink {
     this.events_.failed(engine, failure);
   }
 
-  private zoneLayerEvent(engine: bigint, message: ServerMessage): void {
+  private zoneLayerEvent(engine: bigint, tick: number, message: ServerMessage): void {
     const layer = this.world.zoneLayers.get(engine);
     if (layer === undefined) return;
     switch (message.body.case) {
@@ -108,7 +117,17 @@ export class Decoder implements SyncSink {
         };
         entity.x = to.x;
         entity.y = to.y;
+        if (entity.id === layer.viewerEntityId) {
+          layer.trail.push({ tick, x: to.x, y: to.y, fromX: from.x, fromY: from.y });
+          if (layer.trail.length > TRAIL_KEPT) layer.trail.shift();
+        }
         entity.facing = message.body.value.facing;
+        return;
+      }
+      case 'commandResolved': {
+        layer.resolved.push({ seq: message.body.value.seq, tick });
+        layer.resolvedCount++;
+        if (layer.resolved.length > RESOLVED_KEPT) layer.resolved.shift();
         return;
       }
       case 'attackStarted': {

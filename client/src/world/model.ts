@@ -64,6 +64,31 @@ export class ZoneLayerModel {
   // ownAttack is the last attack of the player's character that the server told: whether it hit and
   // whether it began the cooldown of the attack; `count` goes up with each, so a reader knows a new one
   ownAttack?: { count: number; at: number; hit: boolean; cooldown: boolean };
+  // tick is the latest tick of the zonelayer that the server told of, with or without events, and
+  // tickAt the time on the clock of the client when it came
+  tick = 0;
+  tickAt = 0;
+  // trail is where the player's character was at the end of each tick that it moved in, the newest
+  // last: what the server said of it, for what the client predicts to be put right by
+  readonly trail: TrailStep[] = [];
+  // resolved is the commands of the player that the server said took effect, with the tick they
+  // did, the newest last; `resolvedCount` goes up with each, so a reader knows the new ones
+  readonly resolved: ResolvedCommand[] = [];
+  resolvedCount = 0;
+}
+
+export interface TrailStep {
+  tick: number;
+  // where the character was at the end of the tick, and where it was before it
+  x: number;
+  y: number;
+  fromX: number;
+  fromY: number;
+}
+
+export interface ResolvedCommand {
+  seq: number;
+  tick: number;
 }
 
 export class ZoneModel {

@@ -19,6 +19,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [protocol.md](protocol.md) | The protocol between the client and the server: layers, messages, choices |
 | [client.md](client.md) | The web client: the layers, the data flow, the art, the tools; the demo first |
 | [move-and-attack.md](move-and-attack.md) | The unit of the world, the move to a point, the normal attack and the facing; pending approval |
+| [prediction.md](prediction.md) | The system that predicts what the player does (a move, a blow, a skill, a projectile); the structure and the move are built |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item

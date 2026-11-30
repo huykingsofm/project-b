@@ -4,6 +4,7 @@ import { motionAt } from '../world/motion.js';
 import { appearanceOf } from './appearance.js';
 import type { Art } from './assets.js';
 import { CharacterRig } from './characterRig.js';
+import { facingOfMove } from '../game/facing.js';
 import { facingOf } from './directions.js';
 import { MAGIC_FRAMES } from './magic.js';
 import type { MapArt } from './mapArt.js';
@@ -40,6 +41,10 @@ interface Timed {
 export interface SceneOptions {
   // tickMs is the length of a tick of the server: a move is shown over one tick
   tickMs: number;
+  // presentedSelf is where the player's own character is drawn at a time, with what the player did
+  // over what the server told; nothing when it is not known, and the scene then draws the move that
+  // the server told
+  presentedSelf?: (now: number) => { x: number; y: number; moving: boolean } | undefined;
 }
 
 export class Scene {
@@ -48,6 +53,7 @@ export class Scene {
   private readonly things = new Container();
   private readonly effects = new Container();
   private readonly aimRing = new Graphics();
+  private selfEntityId = 0n;
   private readonly views = new Map<bigint, EntityView>();
   private readonly timed: Timed[] = [];
   private zone: ZoneModel | undefined;
@@ -75,6 +81,7 @@ export class Scene {
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
     this.useZone(zone);
+    this.selfEntityId = layer.viewerEntityId;
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
     if (self !== undefined) {
@@ -178,6 +185,10 @@ export class Scene {
   }
 
   private screenOf(entity: Entity, now: number): { x: number; y: number; moving: boolean } {
+    const presented = entity.id === this.selfEntityId ? this.options.presentedSelf?.(now) : undefined;
+    if (presented !== undefined) {
+      return { ...this.projection.toScreen(presented.x, presented.y), moving: presented.moving };
+    }
     const motion = entity.motion;
     if (motion === undefined) return { ...this.projection.toScreen(entity.x, entity.y), moving: false };
     const t = (now - motion.startedAt) / this.options.tickMs;
@@ -193,10 +204,14 @@ export class Scene {
     const at = this.screenOf(entity, now);
     view.root.position.set(at.x, at.y);
     view.root.zIndex = at.y;
-    if (at.moving) {
-      view.travel += Math.hypot(at.x - view.last.x, (at.y - view.last.y) / this.projection.ratio);
-    }
+    const dx = at.x - view.last.x;
+    const dy = (at.y - view.last.y) / this.projection.ratio;
+    if (at.moving) view.travel += Math.hypot(dx, dy);
     view.last = { x: at.x, y: at.y };
+    // the server tells the facing of the player's own character a round trip late, so while it walks
+    // on what the player did, it looks the way it goes
+    const predicted = isSelf && this.options.presentedSelf?.(now) !== undefined;
+    const facing = predicted && at.moving ? (facingOfMove(dx, dy) ?? entity.facing) : entity.facing;
     const castAge = entity.swungAt === undefined ? undefined : now - entity.swungAt;
     const pose = poseOf({
       travel: view.travel,
@@ -205,7 +220,7 @@ export class Scene {
       seconds: now / 1000,
       phase: Number(detail.id % 7n) / 7,
     });
-    view.rig.show(facingOf(entity.facing), pose);
+    view.rig.show(facingOf(facing), pose);
     view.rig.root.alpha = entity.dead ? 0.35 : 1;
     view.name.text = detail.name;
     view.name.alpha = entity.dead ? 0.5 : 1;

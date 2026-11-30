@@ -69,6 +69,7 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `EntityAppeared` | the whole entity: ID, kind, position, radius, and for a character its ID, name, health and maximum health, and for an item its ID and count | `CharacterEntered`, `ItemAppeared` |
 | `EntityDisappeared` | entity ID, where it was | `CharacterLeft`, `ItemDisappeared` |
 | `EntityMoved` | entity ID, from, the path (the positions it went through in the tick, the last is where it is), the facing | `EntityMoved` |
+| `CommandResolved` | the number the client gave a command, the entities it made (private to the character whose command it was; the tick of the frame is the tick it took effect in) | `CommandResolved` |
 | `HealthChanged` | entity ID, the change, the health now | `EntityHealthChanged` |
 | `EntityDied` | entity ID, where | `EntityDied` |
 | `ChatMessage` | the scope (zonelayer or zone), the character that said it, the text, the tick | `ChatMessageSent` of a zonelayer or a zone |

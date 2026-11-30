@@ -13,6 +13,11 @@ import { settingsOf } from '../game/settings.js';
 import { Intent } from './intent.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
+import { Clock } from '../predict/clock.js';
+import { MoveRule } from '../predict/moveRule.js';
+import { Predictor } from '../predict/predictor.js';
+import type { Rule } from '../predict/rule.js';
+import { StandRule } from '../predict/standRule.js';
 import { ZoneReady } from './zoneReady.js';
 
 // The composition root: the only place that knows every piece, and gives each what it needs.
@@ -52,7 +57,16 @@ async function main(): Promise<void> {
     ui.setStatus(error instanceof Error ? error.message : 'The server settings are not usable.');
     return;
   }
-  const scene = new Scene(app, art, mapArt, magic, { tickMs });
+  const clock = new Clock(tickMs, () => session.connection.roundTripMs);
+  const rules = new Map<string, Rule<never>>([
+    [MoveRule.kind, MoveRule],
+    [StandRule.kind, StandRule],
+  ]);
+  const predictor = new Predictor(session.world, clock, rules, settings.speed, tickMs);
+  const scene = new Scene(app, art, mapArt, magic, {
+    tickMs,
+    presentedSelf: (now) => predictor.presented(now),
+  });
   const intent = new Intent(
     session.world,
     { send: (message) => session.connection.sendCommand(message) },
@@ -68,6 +82,7 @@ async function main(): Promise<void> {
     },
     settings,
     tickMs,
+    predictor,
   );
   watchPointer(app.canvas, window, {
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),
@@ -88,6 +103,7 @@ async function main(): Promise<void> {
   app.ticker.add(() => {
     const now = performance.now();
     zoneReady.prepare(session.world);
+    predictor.update(now);
     intent.update(now);
     scene.draw(session.world, now, intent.aiming?.range);
     ui.showChat(session.world.chat);

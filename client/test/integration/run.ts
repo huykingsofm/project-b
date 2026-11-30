@@ -1,10 +1,15 @@
 import { Walking } from '../../src/app/walking.js';
+import { Clock } from '../../src/predict/clock.js';
+import { MoveRule } from '../../src/predict/moveRule.js';
+import { Predictor } from '../../src/predict/predictor.js';
+import type { Rule } from '../../src/predict/rule.js';
+import { StandRule } from '../../src/predict/standRule.js';
 import { findPath } from '../../src/game/pathfinding.js';
 import { Collision } from '../../src/world/collision.js';
 import { sleep, until, type Player, type Point } from './player.js';
 import type { Scenario } from './scenarios.js';
 import type { Reach } from './reach.js';
-import { explainStop, type StopReport } from './explain.js';
+import { explainStop, whereTheServerBegan, type StopReport } from './explain.js';
 import { simulate } from './simulate.js';
 
 // What a scenario found. The first five are a mismatch between the client and the server, or a
@@ -35,11 +40,28 @@ export interface Outcome {
   // resends is how many times the client sent the character again to its destination because it
   // had stopped on the way (app/walking.ts), as it does in the game
   resends: number;
+  // startDrift is how far, in units, the place that the last way was worked out from is from the
+  // place the server began it from, when that can be told
+  startDrift?: number;
 }
 
 // walkings is the Walking of each player: it keeps what it learned of the connection from one
 // scenario to the next, as the one of the game does.
 const walkings = new WeakMap<Player, Walking>();
+
+// predictors is the prediction of what each player did, as the game has it.
+const predictors = new WeakMap<Player, Predictor>();
+
+function predictorOf(player: Player, speed: number): Predictor {
+  let predictor = predictors.get(player);
+  if (predictor === undefined) {
+    const clock = new Clock(player.tickMs, () => player.connection.roundTripMs);
+    const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
+    predictor = new Predictor(player.world, clock, rules, speed, player.tickMs);
+    predictors.set(player, predictor);
+  }
+  return predictor;
+}
 
 const DETOUR_RATIO = 1.1;
 
@@ -54,6 +76,9 @@ export async function runScenario(
   // graceMs is how long to go on looking after the character has stopped and the client has no more
   // to send it, for a step that was on its way to the client (a slow connection)
   graceMs = 0,
+  // predict says whether the way is worked out from where the character will be when the command
+  // arrives (the prediction of the game), or from the last place that the server said
+  predict = true,
 ): Promise<Outcome> {
   const zone = player.zone();
   const entity = player.entity();
@@ -76,6 +101,15 @@ export async function runScenario(
     walkings.set(player, walking);
   }
   let resends = 0;
+  const predictor = predict ? predictorOf(player, speed) : undefined;
+  const startOfNext = (): Point => {
+    predictor?.update(performance.now());
+    return predictor?.startOfNext(performance.now()) ?? player.position();
+  };
+  const send = (points: Point[], planMs: number): void => {
+    const seq = player.send(points, planMs);
+    predictor?.sent('moveTo', { points }, seq, performance.now());
+  };
   // settle waits until the character has stopped and the client has no more to send it: a character
   // that is not at its destination is sent there again, as the game does
   const settle = async (): Promise<void> => {
@@ -86,10 +120,10 @@ export async function runScenario(
       const destination = self === undefined ? undefined : (walking as Walking).update(self, performance.now());
       if (destination !== undefined) {
         const started = performance.now();
-        const again = findPath(zone, player.position(), destination, radius, speed, spacing);
+        const again = findPath(zone, startOfNext(), destination, radius, speed, spacing);
         if (again.length > 0) {
           resends++;
-          player.send(again, performance.now() - started);
+          send(again, performance.now() - started);
         }
       } else if (!(walking as Walking).active || Date.now() > deadline) {
         const told = player.moves.length;
@@ -103,7 +137,7 @@ export async function runScenario(
   for (const [index, step] of scenario.steps.entries()) {
     if (step.afterTicks === undefined) await settle();
     else await sleep(step.afterTicks * player.tickMs);
-    from = player.position();
+    from = startOfNext();
     const target = step.target(player);
     const planStart = performance.now();
     const planned = findPath(zone, from, target, radius, speed, spacing);
@@ -129,7 +163,7 @@ export async function runScenario(
       length += Math.hypot(point.x - previous.x, point.y - previous.y);
       previous = point;
     }
-    player.send(plan, planMs);
+    send(plan, planMs);
     walking.begin(plan[plan.length - 1] as Point, performance.now());
     try {
       await until(() => player.moves.length > mark, 'the first step', 3_000);
@@ -145,6 +179,8 @@ export async function runScenario(
   if (plan.length === 0) return { scenario, player: nameOf(player), findings, length, resends };
 
   await settle();
+  const began = whereTheServerBegan(collision, radius, speed, player.moves.slice(mark), plan);
+  const startDrift = began === undefined ? undefined : Math.hypot(began.x - from.x, began.y - from.y);
   const end = plan[plan.length - 1] as Point;
   const final = player.position();
   // a click while the character is on its way is worked out from where the client read it, a few
@@ -192,7 +228,7 @@ export async function runScenario(
   }
   const refused = player.refusals.length - refusalsBefore;
   if (refused > 0) findings.push({ kind: 'refused', detail: `${refused} refusals, codes ${player.refusals.slice(refusalsBefore)}` });
-  return { scenario, player: nameOf(player), findings, length, resends };
+  return { scenario, player: nameOf(player), findings, length, resends, ...(startDrift === undefined ? {} : { startDrift }) };
 }
 
 // trace is a few of the steps that the server told, as ticks and places: the last before the way was

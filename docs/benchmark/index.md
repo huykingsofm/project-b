@@ -8,6 +8,7 @@ The results of the benchmarks, as of the code now. Rule: [ways of working](../..
 |---|---|---|
 | [move.md](move.md) | the path of a move: `TileMap.Reach` and `State.MoveEntity` | `sim/tilemap`, `sim/state/zonelayer` |
 | [client_pathfinding.md](client_pathfinding.md) | the way that the client works out on the map of Thanh Khe | `client/src/game/pathfinding.ts` |
+| [client_predict.md](client_predict.md) | the character that the client draws from what the player did | `client/src/predict/` |
 | [logging.md](logging.md) | a log call and the encoding of a batch | `shared/logging` |
 | [bitset.md](bitset.md) | `bitset.Array` against `[]bool` | `shared/bitset` |
 | [segmentlog.md](segmentlog.md) | appending to and reading the segment log | `shared/segmentlog` |
