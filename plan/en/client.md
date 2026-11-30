@@ -15,7 +15,7 @@ The demo draws the art that the owner made, which is kept outside the repository
 | chat in the zonelayer and in the zone | `Chat`; `ChatMessage` |
 | the refusals of the server, as a line of text | `Refusal`, `RefusalReason` |
 
-It does not show monsters, drops, items, skills or the exits between zones: the server has none of them yet (the rabbit of the draft waits for the first monster), and each is added when the server has it. Prediction of the move (R8) is not in the demo either: the player is moved by what the server says, and the rule of the move, tested against the vectors of Go, is the next step.
+It does not show monsters, drops, items, skills or the exits between zones: the server has none of them yet (the first monster is yet to come), and each is added when the server has it. Prediction of the move (R8) is not in the demo either: the player is moved by what the server says, and the rule of the move, tested against the vectors of Go, is the next step.
 
 ## The shape
 
@@ -59,11 +59,11 @@ socket ─► net ─► sync ─► game (decode) ─► world ─► render (e
 
 ## The ground and the screen
 
-The server measures the ground as it is, in units (a tile is 64), and knows nothing of the angle of the view. The client draws it as the map of the art is drawn, from above: a single module, `render/projection`, turns a ground position into a screen position (`x` as it is, `y` times a ratio that is 1, then the camera and the zoom), so a tile is a square and a circle on the ground is a circle. The draft of the art draws its map the same way; its ratio of 0.62 is only for the feet and the rings of its characters. Nothing else in the client knows the ratio. The zoom is the player's (the wheel, the buttons and the keys `+` and `-`), from 0.45 to 1.65 and 1 at the start, as in the draft; the camera follows the character.
+The server measures the ground as it is, in units (a tile is 64), and knows nothing of the angle of the view. The client draws it as the map of the art is drawn, from above: a single module, `render/projection`, turns a ground position into a screen position (`x` as it is, `y` times a ratio that is 1, then the camera and the zoom), so a tile is a square and a circle on the ground is a circle. Nothing else in the client knows the ratio. The zoom is the player's (the wheel, the buttons and the keys `+` and `-`), from 0.45 to 1.65 and 1 at the start; the camera follows the character.
 
 ## The art
 
-Only the images that the demo draws are copied from the draft, to `client/public/assets/`, and each has a typed description in `render/assets.ts`: the file, the size of a cell, the frames of each clip, the foot of the sprite, and for a character the table that says which of the nine drawn views a direction uses and whether it is mirrored (the sixteen directions of the draft are nine drawn views and seven mirrors). The draft draws a character as layers that it composes with colors for the school; the demo composes them the same way (`render/characterRig.ts`): a body of the nine views, a cape, a crown and a weapon from the sheet of gear, put together by a pose that the code works out (`render/pose.ts`: how far apart the feet are, how high the body is lifted, how far it leans, the angle of the weapon), as the draft does. The server knows no look, so the client works it out from the ID of the character (`render/appearance.ts`: a style, a school for the base, tint and weapon, and a realm for the size, the ring, the cape and the crown).
+Only the images that the demo draws are kept in `client/public/assets/`, and each has a typed description in `render/assets.ts`: the file, the size of a cell, the frames of each clip, the foot of the sprite, and for a character the table that says which of the nine drawn views a direction uses and whether it is mirrored (the sixteen directions are nine drawn views and seven mirrors). A character is drawn as layers composed with colors for the school (`render/characterRig.ts`): a body of the nine views, a cape, a crown and a weapon from the sheet of gear, put together by a pose that the code works out (`render/pose.ts`: how far apart the feet are, how high the body is lifted, how far it leans, the angle of the weapon). The server knows no look, so the client works it out from the ID of the character (`render/appearance.ts`: a style, a school for the base, tint and weapon, and a realm for the size, the ring, the cape and the crown).
 
 ## The protocol code
 

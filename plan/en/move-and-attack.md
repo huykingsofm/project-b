@@ -5,7 +5,7 @@ Status: the server is built (2026-11-29): the unit, `MoveTo` through the points 
 ## Units
 
 - **A tile is 64 units, and a unit is a pixel of the art.** `tilemap.TileSize` is 64. It must not change once the game is in production; before it, the owner may.
-- **Speed:** a character walks 10 units a tick, 200 units a second, 3.1 tiles a second (a tick is 50 ms), a little more than the 185 units a second of the draft of the art. A speed is a whole number of units a tick. A step goes along the line to the point, rounded to whole units, so its length is between 9.8 and 10 units, and shorter than a cell.
+- **Speed:** a character walks 10 units a tick, 200 units a second, 3.1 tiles a second (a tick is 50 ms). A speed is a whole number of units a tick. A step goes along the line to the point, rounded to whole units, so its length is between 9.8 and 10 units, and shorter than a cell.
 - **The size of a map** is 100 by 100 tiles, 6,400 by 6,400 units. The village of the art is 40 by 27 tiles; the owner makes the map and gives it later.
 - **The body** of a character is a square of radius 24 units, 48 wide, three quarters of a tile; the character is drawn a tile wide. A body of 28 would cut off the well and the two bridges of the map that the game began with. The range of the normal attack is 64, from the middle of the attacker to the edge of the target; it is set again when the owner looks at it.
 

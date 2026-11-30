@@ -6,7 +6,7 @@ import { CAST_MS, RUN_STRIDE, STRIDE, poseOf } from '../src/render/pose.js';
 const STILL = { travel: 0, moving: false, castAge: undefined, seconds: 0, phase: 0 };
 
 describe('poseOf', () => {
-  it('stands with the breath of the draft: four poses over a turn', () => {
+  it('stands with the breath: four poses over a turn', () => {
     const lifts = [0.125, 0.375, 0.625, 0.875].map((turn) => poseOf({ ...STILL, seconds: turn / 1.3 }).lift);
     expect(lifts.map((lift) => Math.round(lift * 1e6) / 1e6)).toEqual([0, -1, -2, -1]);
   });
