@@ -83,7 +83,9 @@ func (w *World) ClaimsOf(player auth.PlayerID) []delivery.ClaimKey {
 // Command turns the bytes of a ClientMessage into the command of the simulation for the character
 // of the player that the claims hold, and gives it to the engine that takes it. It returns why it
 // did not, as a game.v1.RefusalReason, or RefusalAccepted.
-func (w *World) Command(claims []delivery.ClaimKey, message []byte) gateway.RefusalCode {
+func (w *World) Command(
+	claims []delivery.ClaimKey, seq uint32, message []byte,
+) gateway.RefusalCode {
 	playerID, ok := playerOf(claims)
 	if !ok {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
@@ -101,7 +103,7 @@ func (w *World) Command(claims []delivery.ClaimKey, message []byte) gateway.Refu
 	}
 	switch body := clientMessage.GetBody().(type) {
 	case *gamev1.ClientMessage_MoveTo:
-		return w.moveTo(characterID, tags, body.MoveTo)
+		return w.moveTo(characterID, tags, seq, body.MoveTo)
 	case *gamev1.ClientMessage_Attack:
 		target := state.CharacterID(body.Attack.GetTargetCharacterId())
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterNormalAttackTriggerCommand{
@@ -134,7 +136,7 @@ func (w *World) enterWorld(playerID state.PlayerID, enter *gamev1.EnterWorld) ga
 }
 
 func (w *World) moveTo(
-	characterID state.CharacterID, tags state.Tags, move *gamev1.MoveTo,
+	characterID state.CharacterID, tags state.Tags, seq uint32, move *gamev1.MoveTo,
 ) gateway.RefusalCode {
 	points := move.GetPoints()
 	if len(points) == 0 || len(points) > w.config.MaxMovePoints {
@@ -145,7 +147,9 @@ func (w *World) moveTo(
 		vecs = append(vecs, state.Vec{X: point.GetX(), Y: point.GetY()})
 	}
 	return w.sendToZoneLayer(
-		tags, command.ZoneLayerCharacterMoveToCommand{CharacterID: characterID, Points: vecs},
+		tags, command.ZoneLayerCharacterMoveToCommand{
+			CharacterID: characterID, Points: vecs, Seq: seq,
+		},
 	)
 }
 

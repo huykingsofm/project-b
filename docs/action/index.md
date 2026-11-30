@@ -131,6 +131,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zone | [ZoneChatSendAction](zone.md#zonechatsendaction) | intent |
 | zone | [ZoneZoneLayerAddAction](zone.md#zonezonelayeraddaction) | message |
 | zone | [ZoneExitAddAction](zone.md#zoneexitaddaction) | message |
+| zonelayer | [ZoneLayerCharacterCommandResolveAction](zonelayer.md#zonelayercharactercommandresolveaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToReplaceAction](zonelayer.md#zonelayercharactermovetoreplaceaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToAction](zonelayer.md#zonelayercharactermovetoaction) | intent |
 | zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | intent |

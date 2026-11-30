@@ -174,7 +174,8 @@ func (s *session) command(command *transportv1.GameCommand) {
 		s.refuse(command.GetSeq(), RefusalTooFast)
 		return
 	}
-	if code := s.server.world.Command(s.claims, command.GetMessage()); code != RefusalAccepted {
+	code := s.server.world.Command(s.claims, command.GetSeq(), command.GetMessage())
+	if code != RefusalAccepted {
 		s.refuse(command.GetSeq(), code)
 	}
 }

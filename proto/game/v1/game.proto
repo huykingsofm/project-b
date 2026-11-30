@@ -104,6 +104,7 @@ message ServerMessage {
     ExitAdded exit_added = 9;
     PlayerJoined player_joined = 10;
     AttackStarted attack_started = 11;
+    CommandResolved command_resolved = 12;
   }
 }
 
@@ -149,6 +150,16 @@ message EntityDisappeared {
   uint64 entity_id = 1;
   // where it was
   Vec at = 2;
+}
+
+// CommandResolved tells the player that its command with the number seq took effect, in the tick of
+// the frame it comes in, and the entities that it made (a projectile), so that the client can match
+// what it predicted with what the server did. A command that is refused has a Refusal and no
+// CommandResolved.
+message CommandResolved {
+  // the number that the client gave the command
+  uint32 seq = 1;
+  repeated uint64 entity_ids = 2;
 }
 
 message EntityMoved {

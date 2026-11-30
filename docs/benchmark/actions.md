@@ -28,7 +28,8 @@ A zonelayer (the copy: 1,075 ns, 1,776 B, 24 allocations):
 | CharactersRemove | 1,908 | 854 | 2,256 | 35 |
 | ItemPickup | 1,665 | 590 | 2,216 | 35 |
 | Move | 1,294 | 211 | 1,936 | 25 |
-| MoveReplace | 1,170 | 87 | 1,936 | 25 |
+| MoveReplace | 1,179 | 103 | 1,936 | 25 |
+| CommandResolve | 1,253 | 177 | 2,000 | 27 |
 | NormalAttackTrigger | 1,614 | 539 | 2,152 | 32 |
 | Regen | 1,226 | 151 | 1,912 | 26 |
 | ShieldGrant | 1,298 | 223 | 1,944 | 27 |

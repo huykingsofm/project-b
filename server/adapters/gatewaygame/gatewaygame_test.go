@@ -112,6 +112,12 @@ func TestAPlayerEntersTheWorldWalksAndWhoeverSeesItIsTold(t *testing.T) {
 	an.Send(gametest.MoveTo(2, &gamev1.Vec{X: 400, Y: 160}))
 	w.settle(t)
 
+	isResolved := func(m *gamev1.ServerMessage) bool { return m.GetCommandResolved() != nil }
+	resolved := gametest.ReceiveMessage(t, an, "CommandResolved", isResolved).GetCommandResolved()
+	if resolved.GetSeq() != 2 {
+		t.Fatalf("the player was told %v, want its command 2 resolved", resolved)
+	}
+
 	for name, c := range map[string]*gatewaytest.Client{"the one that moved": an, "another": binh} {
 		moved := gametest.ReceiveMessage(t, c, "EntityMoved", func(m *gamev1.ServerMessage) bool {
 			return m.GetEntityMoved().GetEntityId() == view.GetViewerEntityId()

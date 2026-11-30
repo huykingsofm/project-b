@@ -125,6 +125,12 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Facing: uint32(e.Facing),
 			},
 		}}
+	case zonelayerevent.CommandResolved:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_CommandResolved{
+			CommandResolved: &gamev1.CommandResolved{
+				Seq: e.Seq, EntityIds: entityIDsOf(e.EntityIDs),
+			},
+		}}
 	case zonelayerevent.AttackStarted:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_AttackStarted{
 			AttackStarted: &gamev1.AttackStarted{
@@ -229,6 +235,14 @@ func exitOf(id state.EntityID, area state.Rect, to sim.StateID, arrival state.Ve
 }
 
 func vecOf(v state.Vec) *gamev1.Vec { return &gamev1.Vec{X: v.X, Y: v.Y} }
+
+func entityIDsOf(ids []state.EntityID) []uint64 {
+	out := make([]uint64, len(ids))
+	for i, id := range ids {
+		out[i] = uint64(id)
+	}
+	return out
+}
 
 func vecsOf(vs []state.Vec) []*gamev1.Vec {
 	out := make([]*gamev1.Vec, len(vs))
