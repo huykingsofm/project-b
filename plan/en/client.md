@@ -4,7 +4,7 @@ Status: the demo is built (2026-11-29); [docs/client.md](../../docs/client.md) s
 
 ## Scope of the demo
 
-The demo uses the art of the draft that the owner made (`clientdraft/`, kept outside the repository) and nothing else of it: the draft is not a reference for the code. It shows only what the server does now, and no more:
+The demo draws the art that the owner made, which is kept outside the repository and which the server gives to the client with the world. It shows only what the server does now, and no more:
 
 | Shows | Server side it uses |
 |---|---|
@@ -74,7 +74,7 @@ Only the images that the demo draws are copied from the draft, to `client/public
 - `client/` is an npm package: TypeScript with `strict`, Vite, PixiJS 8, Vitest. `npm run dev` serves the client and passes `/ws` to the Go server (so the browser is on one origin and the server needs no check of it yet), `npm run build` makes the files, `npm test` and `npm run typecheck` check them.
 - `make client-ci` runs the generation check, the type check, the tests and the build; it is not part of `make ci`.
 - Tests are of `net`, `sync`, `world`, `game`, `input` and `render/projection`, all in Node. `sync` has the cases of [protocol.md](protocol.md): a state that comes before the frames it holds, a lost frame, a new generation, a refused state. One more test starts the real server (the binary of `server/cmd/game`) and runs a client of `net`, `sync`, `world` and `game` against it: it logs in, enters, walks and attacks, and the model ends with what the server says.
-- The walks of the server are replayed: `server/game/worldfile/testdata/walk_vectors.json` holds random walks that Go made with its own rule (`go test ./server/game/worldfile -run WalkVectors -update`), and `test/walkVectors.test.ts` checks that the client's `world/walk.ts` gives every tick of them, so the client and the server cannot differ unseen. The integration tests (`test/integration/`, `npm run integration`) run the logic of the client in Node against the real server over a WebSocket, with no browser: 480 walks on the map of Thanh Khe, and with a slow connection (`npm run integration-latency`).
+- The walks of the server are replayed: `server/game/worldfile/testdata/walk_vectors.json` holds random walks that Go made with its own rule (`go test ./server/game/worldfile -run WalkVectors -update`), and `test/walkVectors.test.ts` checks that the client's `world/walk.ts` gives every tick of them, so the client and the server cannot differ unseen. The integration tests (`test/integration/`, `npm run integration`) run the logic of the client in Node against the real server over a WebSocket, with no browser: 480 walks on world 1, and with a slow connection (`npm run integration-latency`).
 
 ## Order of the work
 
@@ -93,7 +93,7 @@ Only the images that the demo draws are copied from the draft, to `client/public
 
 | Choice | Proposed |
 |---|---|
-| The code of the client | new, in `client/`, by the layers above; `clientdraft/` gives the images only |
+| The code of the client | new, in `client/`, by the layers above; the images come from the art of the world |
 | The ratio of the view | a constant of the client, 1 (from above, as the art), in one module; the server never sees it |
 | Prediction (R8) | not in the demo; the next step, with the vectors of Go |
 | The character | layers of the art put together by a pose: body, cape, crown and weapon; a look worked out from its ID until the server tells it |

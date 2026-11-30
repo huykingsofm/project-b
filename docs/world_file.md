@@ -87,4 +87,4 @@ A shape collision is made at the `scale` of a placement; the rectangle starts at
 
 ## Examples
 
-`test/world-test-small.json` has two zones of 40 by 20 cells with a tunnel between them, on the entities of `test/configs/`. `test/world-test-big.json` is world 1, 400 by 400 cells with 230 static entities, without its ground. The world that is played is made from the map bundle of the draft by `clientdraft/tools/make-world-1.py` (outside Git) into `.world/`: its walls are the water, each prop is a static entity of one of 34 types, and its ground and pictures are in the art.
+`test/world-test-small.json` has two zones of 40 by 20 cells with a tunnel between them, on the entities of `test/configs/`. `test/world-test-big.json` is world 1, 400 by 400 cells with 230 static entities, without its ground. The world that is played is kept in `.world/` (outside Git): its walls are the water, each prop is a static entity of one of 34 types, and its ground and pictures are in the art.

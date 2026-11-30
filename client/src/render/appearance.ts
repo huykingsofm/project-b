@@ -1,7 +1,7 @@
 // How a character looks: a style of body, a school (which gives the base, the tint and a weapon),
 // and a realm (which gives the size, the ring and the cape and crown). The server knows none of
 // it, so the client works it out from the ID of the character: the same character looks the same
-// to every client. The tables are those of the draft of the art (clientdraft/src/content.js).
+// to every client.
 
 export interface Appearance {
   // base is the column of the sheet of bodies, and style its row

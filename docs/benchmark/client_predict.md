@@ -18,7 +18,7 @@ World 1, a body of radius 24, a speed of 10 units a tick; the mean time of one f
 
 The latency test (`npm run integration-latency` with `PREDICT=0` and without, 240 ways for each cell) measures how far the place that a way is worked out from is from the place the server began it from, in units (median / 90th / most):
 
-These numbers were taken on the map of Thanh Khe that the world had before world 1, and the test has not been run again on the new one (it takes about 25 minutes).
+These numbers were taken on the map that the world had before world 1, and the test has not been run again on the new one (it takes about 25 minutes).
 
 | Round trip | No prediction | Prediction |
 |---|---|---|

@@ -1,6 +1,6 @@
 // The motion of a character is a pose worked out from the code, not a frame drawn: a pose is how
 // far the feet are swept apart, how far the body is lifted, how far it leans, and the angle of the
-// weapon. The tables are those of the draft of the art (clientdraft/src/motion.js).
+// weapon.
 
 export interface Pose {
   // sweep is how far the feet are apart, in pixels of the art

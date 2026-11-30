@@ -7,7 +7,6 @@ what it emits, a gateway that takes WebSockets, a login, and a server that wires
 speaks the protocol can log in as a guest, enter the world, walk, chat and see the others. It
 builds and its tests pass; `go run ./server/cmd/game -dir <dir> -world test/world-test-small.json` runs the server ([docs/server.md](docs/server.md)).
 There is no database yet. `client/` is a web client that shows what the server does today ([docs/client.md](docs/client.md)).
-The offline prototype, its art, and the Thanh Khê export are indexed in [docs/clientdraft.md](docs/clientdraft.md).
 
 ```
 make hooks   # once for each clone: runs make ci before every commit
