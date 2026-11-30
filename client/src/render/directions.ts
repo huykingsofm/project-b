@@ -11,10 +11,13 @@ const VIEWS: readonly View[] = [
 ];
 
 const STEP = Math.PI / 8;
+const clean = (value: number): number => (Math.abs(value) < 1e-9 ? 0 : value);
 
 export interface Facing {
   view: View;
   mirror: boolean;
+  // y is how far the direction goes south, from -1 (north) to 1 (south)
+  y: number;
 }
 
 // facingOf is the view to draw for a direction, and whether to mirror it: the directions that go
@@ -23,5 +26,5 @@ export function facingOf(heading: number): Facing {
   const index = ((heading % 16) + 16) % 16;
   const view = VIEWS[index] ?? 'south';
   const angle = STEP * (index > 8 ? index - 16 : index);
-  return { view, mirror: Math.cos(angle) < -1e-9 };
+  return { view, mirror: Math.cos(angle) < -1e-9, y: clean(Math.sin(angle)) };
 }

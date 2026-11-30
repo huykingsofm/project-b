@@ -10,6 +10,10 @@ export default defineConfig({
   },
   test: {
     include: ['test/**/*.test.ts'],
+    // the tests that run the real server are `npm run integration`
+    exclude: ['test/integration/**', 'node_modules/**'],
+    // the tests that run the real server count ticks of it, and take the machine for a while: one file at a time
+    fileParallelism: false,
     testTimeout: 30_000,
   },
 });

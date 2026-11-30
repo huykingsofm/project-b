@@ -119,12 +119,20 @@ export function cellOf(unit: number): number {
 export function pointAlong(from: Point, toward: Point, distance: number): Point {
   const dx = toward.x - from.x;
   const dy = toward.y - from.y;
-  const length = isqrt(dx * dx + dy * dy);
+  const length = stretchLength(from, toward);
   if (length <= distance) return toward;
   return {
     x: from.x + roundDiv(dx * distance, length),
     y: from.y + roundDiv(dy * distance, length),
   };
+}
+
+// stretchLength is the length of the line from a position to a point, in whole units (rounded
+// down), which pointAlong compares a distance with.
+export function stretchLength(from: Point, toward: Point): number {
+  const dx = toward.x - from.x;
+  const dy = toward.y - from.y;
+  return isqrt(dx * dx + dy * dy);
 }
 
 function isqrt(n: number): number {

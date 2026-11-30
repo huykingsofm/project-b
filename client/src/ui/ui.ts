@@ -1,3 +1,4 @@
+import { BUTTON_FACTOR } from '../render/zoom.js';
 import type { ChatLine } from '../world/model.js';
 
 // The DOM around the canvas: the login, the line of status, the chat and the hint. It changes
@@ -11,16 +12,30 @@ export class Ui {
   private readonly chatInput = element('input', 'chat-input');
   private readonly hint = element('div', 'hint');
   private chatListener: ((text: string) => void) | undefined;
+  private zoomListener: ((factor: number) => void) | undefined;
   private shown = 0;
 
   constructor(private readonly root: HTMLElement) {
     this.chatInput.placeholder = 'Enter to chat · /z for the zone';
     this.chatInput.maxLength = 200;
-    this.hint.textContent = 'Right click: move, or attack a character · A, then click a character: attack · Esc: cancel';
+    this.hint.textContent = 'Right click: move, or attack a character · A, then click a character: attack · Esc: cancel · Wheel, + and -: zoom';
     const chat = element('div', 'chat');
     chat.append(this.chatLog, this.chatInput);
-    root.append(this.status, chat, this.hint);
+    const zoom = element('div', 'zoom');
+    for (const [label, factor] of [['−', 1 / BUTTON_FACTOR], ['+', BUTTON_FACTOR]] as const) {
+      const button = element('button', '');
+      button.textContent = label;
+      button.setAttribute('aria-label', factor > 1 ? 'Zoom in' : 'Zoom out');
+      button.addEventListener('click', () => this.zoomListener?.(factor));
+      zoom.append(button);
+    }
+    root.append(this.status, chat, this.hint, zoom);
     window.addEventListener('keydown', (event) => {
+      if (document.activeElement !== this.chatInput && (event.key === '+' || event.key === '=')) {
+        this.zoomListener?.(BUTTON_FACTOR);
+      } else if (document.activeElement !== this.chatInput && event.key === '-') {
+        this.zoomListener?.(1 / BUTTON_FACTOR);
+      }
       if (event.key === 'Enter' && document.activeElement !== this.chatInput) {
         this.chatInput.focus();
         event.preventDefault();
@@ -63,6 +78,10 @@ export class Ui {
 
   onChat(listener: (text: string) => void): void {
     this.chatListener = listener;
+  }
+
+  onZoom(listener: (factor: number) => void): void {
+    this.zoomListener = listener;
   }
 
   setStatus(text: string): void {

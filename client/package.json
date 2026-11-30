@@ -6,7 +6,10 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench": "vitest bench --run",
+    "integration": "vitest run --config vitest.integration.config.ts test/integration/walks.test.ts",
+    "integration-latency": "LATENCY_REPORT=${LATENCY_REPORT:-latency-report.json} vitest run --config vitest.integration.config.ts test/integration/latency.test.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",

@@ -1,0 +1,162 @@
+import { ColorMatrixFilter, Container, Graphics, Sprite } from 'pixi.js';
+import type { Appearance } from './appearance.js';
+import type { Art } from './assets.js';
+import { BODY_CELL, BODY_COLUMNS, bodyRegion } from './bodyLayout.js';
+import type { Facing, View } from './directions.js';
+import type { Pose } from './pose.js';
+
+// A character is drawn from layers of the art, as the draft of the art does it (the rig of
+// clientdraft/src/render.js): a body of the nine views, a cape, a crown and a weapon from the sheet
+// of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
+// the feet at the point FEET, and drawn at SCALE: a cell is a tile (64 units) wide.
+
+export const SCALE = 64 / BODY_CELL;
+const FEET = { x: 48, y: 82 };
+const BODY_SIZE = 76;
+const REALM_GROWTH = 4;
+const LEGS_TOP = 72;
+const LEGS_HEIGHT = BODY_CELL - LEGS_TOP;
+const TORSO_HEIGHT = 75;
+const HALF = BODY_CELL / 2;
+const RING = { width: 31, grow: 2, height: 8 };
+
+// GRIPS is where the hand is in each view, in the cell.
+const GRIPS: Record<View, readonly [number, number]> = {
+  east: [61, 54], ese: [62, 54], southeast: [64, 54], sse: [65, 57], south: [33, 58],
+  north: [65, 55], nne: [65, 54], northeast: [63, 53], ene: [62, 53],
+};
+
+const tints = new Map<string, ColorMatrixFilter>();
+
+// tintOf is the filter that turns a body to the hue of its school and makes it richer with its
+// realm; one filter for each tint is shared.
+function tintOf(hue: number, realm: number): ColorMatrixFilter | undefined {
+  if (hue === 0 && realm === 0) return undefined;
+  const key = `${hue}/${realm}`;
+  let filter = tints.get(key);
+  if (filter === undefined) {
+    filter = new ColorMatrixFilter();
+    if (hue !== 0) filter.hue(hue, true);
+    if (realm !== 0) filter.saturate(realm * 0.17 * 1.5, true);
+    tints.set(key, filter);
+  }
+  return filter;
+}
+
+export class CharacterRig {
+  // root has its origin at the feet
+  readonly root = new Container();
+  private readonly outer = new Container();
+  private readonly lean = new Container();
+  private readonly content = new Container();
+  private readonly body = new Container();
+  private readonly capeBehind = new Sprite();
+  private readonly capeFront = new Sprite();
+  private readonly legLeft = new Sprite();
+  private readonly legRight = new Sprite();
+  private readonly torso = new Sprite();
+  private readonly crown = new Sprite();
+  private readonly grip = new Container();
+  private readonly weapon = new Sprite();
+  private readonly size: number;
+  private view: View | undefined;
+  private legLeftAt = { x: 0, y: LEGS_TOP };
+  private legRightAt = { x: HALF, y: LEGS_TOP };
+
+  constructor(private readonly art: Art, private readonly look: Appearance) {
+    this.size = BODY_SIZE + look.realm * REALM_GROWTH;
+    this.outer.scale.set(SCALE);
+    this.root.addChild(this.outer);
+    if (look.realm > 0) this.outer.addChild(this.ring());
+    this.outer.addChild(this.lean);
+    this.lean.addChild(this.content);
+    const filter = tintOf(look.hue, look.realm);
+    if (filter !== undefined) this.body.filters = [filter];
+    this.body.addChild(this.legLeft, this.legRight, this.torso);
+    this.content.addChild(this.capeBehind, this.body, this.capeFront, this.crown, this.grip);
+    this.grip.addChild(this.weapon);
+    this.capeBehind.visible = false;
+    this.capeFront.visible = false;
+    this.crown.visible = look.crown >= 0;
+    this.grip.visible = look.weapon >= 0;
+    if (look.cape >= 0) {
+      this.capeBehind.texture = art.gear(look.cape);
+      this.capeFront.texture = art.gear(look.cape);
+    }
+    if (look.crown >= 0) {
+      this.crown.texture = art.gear(look.crown);
+      this.crown.position.set(32, -19 + (2 - look.realm) * 2);
+      this.crown.width = 34;
+      this.crown.height = 34;
+    }
+    if (look.weapon >= 0) {
+      this.weapon.texture = art.gear(look.weapon);
+      this.weapon.position.set(-9, -43);
+      this.weapon.width = 42;
+      this.weapon.height = 50;
+    }
+  }
+
+  // show puts the character in the facing and the pose.
+  show(facing: Facing, pose: Pose): void {
+    const vertical = Math.abs(facing.y) === 1;
+    const rear = facing.y < 0;
+    if (this.view !== facing.view) {
+      this.view = facing.view;
+      this.setBody(facing.view);
+    }
+    this.outer.scale.x = facing.mirror ? -SCALE : SCALE;
+    this.lean.rotation = vertical ? pose.lean * 0.45 : pose.lean;
+    this.lean.scale.set(
+      1 + Math.abs(pose.lean) * 0.07,
+      1 - (vertical ? pose.lean * facing.y * 0.25 : Math.abs(pose.lean) * 0.08),
+    );
+    this.content.position.set(-FEET.x, -FEET.y + pose.lift);
+    const dx = vertical ? 0 : pose.sweep * 0.56;
+    const dy = vertical ? pose.sweep * 0.55 : pose.sweep * 0.29;
+    this.legLeft.position.set(this.legLeftAt.x + dx, this.legLeftAt.y + dy);
+    this.legRight.position.set(this.legRightAt.x - dx, this.legRightAt.y - dy);
+    if (this.look.cape >= 0) {
+      this.capeBehind.visible = !rear;
+      this.capeFront.visible = rear;
+      this.capeBehind.position.set(13 - pose.sweep / 2, 19);
+      this.capeBehind.width = 69;
+      this.capeBehind.height = 69;
+      this.capeFront.position.set(20 - pose.sweep / 3, 21);
+      this.capeFront.width = 58;
+      this.capeFront.height = 59;
+    }
+    if (this.look.weapon >= 0) {
+      const south = facing.view === 'south';
+      this.grip.position.set(...GRIPS[facing.view]);
+      this.grip.rotation = pose.swing * (south ? -1 : 1);
+      this.grip.scale.x = south ? -1 : 1;
+    }
+  }
+
+  private setBody(view: View): void {
+    const cell = this.look.style * BODY_COLUMNS + this.look.base;
+    const place = (sprite: Sprite, x: number, y: number, width: number, height: number) => {
+      const region = bodyRegion(this.size, x, y, width, height);
+      sprite.texture = this.art.bodyPart(view, cell, region.x, region.y, region.width, region.height);
+      sprite.width = (region.width * this.size) / BODY_CELL;
+      sprite.height = (region.height * this.size) / BODY_CELL;
+      return region;
+    };
+    const left = place(this.legLeft, 0, LEGS_TOP, HALF, LEGS_HEIGHT);
+    this.legLeftAt = { x: left.left, y: left.top };
+    const right = place(this.legRight, HALF, LEGS_TOP, HALF, LEGS_HEIGHT);
+    this.legRightAt = { x: right.left, y: right.top };
+    const torso = place(this.torso, 0, 0, BODY_CELL, TORSO_HEIGHT);
+    this.torso.position.set(torso.left, torso.top);
+  }
+
+  private ring(): Graphics {
+    const ring = new Graphics();
+    const width = this.look.realm === 1 ? 1 : 2;
+    ring
+      .ellipse(0, 0, RING.width + this.look.realm * RING.grow, RING.height)
+      .stroke({ color: this.look.realm === 1 ? this.look.color : 0xffd887, alpha: 0.7, width });
+    return ring;
+  }
+}

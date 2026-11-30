@@ -1,160 +1,256 @@
-import { CELL, Collision, TILE, tileOf, type Point } from '../world/collision.js';
+import { CELL, Collision, type Point } from '../world/collision.js';
 import type { ZoneModel } from '../world/model.js';
+import { stepsOf, walkThrough } from '../world/walk.js';
+import { ZoneGrid } from '../world/zoneGrid.js';
 
 // The way that the client works out for the character: the server finds no way, it steps straight
-// toward each point that the client sends. The way is A* on the tiles (a tile is on the way when the
-// body fits at its middle, and a step to the tile beside it when the body can go in a straight line),
-// then the points that are not needed are left out: from each point the next is the farthest of the
-// way that the body sees in a straight line.
+// toward each point that the client sends. The way is A* on the places that are a cell apart, the
+// grain that the server's walls are told at, then the points that are not needed are left out: from
+// each point the next is the farthest of the way that the body sees in a straight line and that the
+// server's own rule walks, with the points that are put on the stretch, to its end (see findPath).
 
 // MAX_POINTS is how many points the server takes in a move (`MaxMovePoints` of the gateway).
-export const MAX_POINTS = 32;
+export const MAX_POINTS = 512;
 
-// PLAN_MARGIN is how much wider than the body the way is planned, in units: the server starts the
-// way from where the character is when the command reaches it, which is a few steps from where the
-// client read it, and a way that grazes a corner would then touch it. A cell is enough for both.
-export const PLAN_MARGIN = 16;
+// TURNS_MAX is how many points the way itself has at most, before the points between them are put
+// on it.
+const TURNS_MAX = 128;
 
-// MARGINS are the margins that a stretch tries, from the whole one to none.
-const MARGINS = [PLAN_MARGIN, 8, 4, 0];
-
-const SIDE_COST = 10;
-const DIAGONAL_COST = 14;
+// WAYPOINT_SPACING is how far apart the points that the game sends are on the stretches of a way, in
+// units. A character that begins a few steps off the way is back on it at the first point, and the
+// offset does not go on along a long stretch.
+export const WAYPOINT_SPACING = 64;
 
 // findPath returns the points to go through from a position to a point, the last of which is where
-// the move ends: the point itself when it can be stood on and reached, else the reachable tile
-// nearest to it. It returns no point when the body is already as near as it can get. The way keeps
-// PLAN_MARGIN units from what the body cannot stand on, and is planned for the body alone when
-// there is no way with the margin.
-export function findPath(zone: ZoneModel, from: Point, target: Point, radius: number): Point[] {
-  const to = inside(zone, target, radius);
-  const wide = findPathFor(zone, from, to, radius, radius + PLAN_MARGIN);
-  return wide.length > 0 ? wide : findPathFor(zone, from, to, radius, radius);
-}
-
-// inside is the nearest place of the map where the body stands to a point: a point clicked by the
-// edge of the map, where the body does not fit, is the body at the edge.
-function inside(zone: ZoneModel, point: Point, radius: number): Point {
-  const width = zone.widthCells * CELL;
-  const height = zone.heightCells * CELL;
-  return {
-    x: Math.max(radius, Math.min(width - radius - 1, point.x)),
-    y: Math.max(radius, Math.min(height - radius - 1, point.y)),
-  };
-}
-
-function findPathFor(zone: ZoneModel, from: Point, to: Point, radius: number, plan: number): Point[] {
+// the move ends: the point itself when it can be stood on and reached, else the reachable place
+// nearest to it. It returns no point when the body is already as near as it can get. The way goes
+// as near to the walls as the body fits, and each of its stretches is one that the rule of the
+// server walks to its end, from where the character is at that point of its tick, with a point
+// every `spacing` units put on it (and farther apart when the way would pass MAX_POINTS).
+export function findPath(
+  zone: ZoneModel,
+  from: Point,
+  target: Point,
+  radius: number,
+  speed: number,
+  spacing: number = WAYPOINT_SPACING,
+): Point[] {
   const collision = new Collision(zone);
-  // a stretch keeps the margin from walls, as much of it as the two ends allow: one that starts or
-  // ends nearer to a wall than the margin (the body where it stands, a point clicked by a wall or
-  // the edge of the map) keeps what room there is, down to the body alone; otherwise the way would
-  // go to the middle of a tile and back to the point
-  const visible = (at: Point, point: Point): boolean => {
-    const margin = MARGINS.find(
-      (m) => collision.freeForBody(at, radius + m) && collision.freeForBody(point, radius + m),
-    );
-    return margin !== undefined && collision.sees(at, point, radius + margin);
-  };
-  if (visible(from, to)) return [to];
-  const tiles = tilesOfWay(zone, collision, from, to, plan);
-  if (tiles.length === 0) return [];
-  // the body is rarely in the middle of its tile, and the way is made of the middles of tiles, so
-  // the first point it can go to may be the middle of its own tile
-  const start = { x: tileOf(from.x), y: tileOf(from.y) };
-  const lastTile = tiles[tiles.length - 1];
-  const lastIsGoal = lastTile !== undefined && tileOf(to.x) === lastTile.x && tileOf(to.y) === lastTile.y;
-  // the point itself is a candidate like the middles of the tiles, so that a stretch goes straight to
-  // it when it sees it, and the way does not go to the middle of the last tile and back
-  const centres = [start, ...tiles].map(centreOf).filter((c) => c.x !== from.x || c.y !== from.y);
-  if (lastIsGoal) centres.push(to);
+  const to = nearestFit(collision, target, radius);
+  if (from.x === to.x && from.y === to.y) return [];
+  const body = { radius, speed };
+  const direct = [...waypointsOn(from, to, spacing), to];
+  if (walksTo(collision, from, direct, body, stepsOf(speed)) !== undefined) {
+    return direct.length <= MAX_POINTS ? direct : [to];
+  }
+  const way = placesOfWay(zone, collision, from, to, radius, true);
+  if (way.places.length === 0) return [];
+  // the point itself is a candidate like the places of the way, so that a stretch goes straight to
+  // it when it sees it, and the way does not go to a place and a few units back to the point
+  const candidates = way.places.filter((c) => c.x !== from.x || c.y !== from.y);
+  if (way.reachesGoal) candidates.push(to);
+  let every = spacing;
+  for (;;) {
+    const points = stretchesOf(collision, from, candidates, body, every);
+    if (points.length <= MAX_POINTS || every > 1 << 20) return points.slice(0, MAX_POINTS);
+    every *= 2;
+  }
+}
+
+interface Body {
+  radius: number;
+  speed: number;
+}
+
+// walksTo is how much of its speed a body has left in the tick that it reaches the last of the
+// points at, walking them from a position with `first` units to go in the first tick, and
+// undefined when it does not reach it.
+function walksTo(collision: Collision, from: Point, points: Point[], body: Body, first: number): number | undefined {
+  const end = walkThrough(collision, from, points, body.radius, body.speed, first);
+  return end.reached ? end.first : undefined;
+}
+
+// stretchesOf takes the places of a way and leaves out the ones that are not needed: from each
+// point the next is the farthest place that the body sees in a straight line and that the server's
+// rule walks to its end, with the points between put on the stretch. The speed that is left of a
+// tick at the end of a stretch is the speed the next stretch begins with, since the server goes on
+// along it in the same tick.
+function stretchesOf(collision: Collision, from: Point, candidates: Point[], body: Body, spacing: number): Point[] {
   const points: Point[] = [];
+  let turns = 0;
   let at = from;
+  let first = stepsOf(body.speed);
   let index = 0;
-  while (index < centres.length && points.length < MAX_POINTS) {
+  while (index < candidates.length && turns < TURNS_MAX) {
     let best = index;
-    for (let i = index; i < centres.length; i++) {
-      const centre = centres[i];
-      if (centre !== undefined && visible(at, centre)) best = i;
-      else if (i > best + 1) break;
+    let bestFirst: number | undefined;
+    for (let i = index; i < candidates.length; i++) {
+      const candidate = candidates[i];
+      if (candidate === undefined) continue;
+      const left = collision.sees(at, candidate, body.radius)
+        ? walksTo(collision, at, [...waypointsOn(at, candidate, spacing), candidate], body, first)
+        : undefined;
+      if (left !== undefined) {
+        best = i;
+        bestFirst = left;
+      } else if (i > best + LOOKAHEAD) break;
     }
-    const next = centres[best];
+    const next = candidates[best];
     if (next === undefined) break;
-    points.push(next);
+    const stretch = [...waypointsOn(at, next, spacing), next];
+    points.push(...stretch);
+    // a stretch that is taken with no sign that it is walked goes on with a whole tick
+    first = bestFirst ?? walkThrough(collision, at, stretch, body.radius, body.speed, first).first;
+    turns++;
     at = next;
     index = best + 1;
   }
   return points;
 }
 
-interface Tile {
-  x: number;
-  y: number;
+// FIT_REACH is how far from a clicked point, in units, the nearest place where the body fits is
+// looked for.
+const FIT_REACH = 192;
+
+// nearestFit is the place nearest to a point where the body fits: the point itself when it does,
+// else the nearest of the places around it (the edge of the map, a wall, a tree), found by rings
+// of growing size. A point with no place for the body within FIT_REACH is left as it is.
+function nearestFit(collision: Collision, point: Point, radius: number): Point {
+  if (collision.freeForBody(point, radius)) return point;
+  let best: Point | undefined;
+  let bestDistance = Infinity;
+  let reach = FIT_REACH;
+  for (let ring = 1; ring <= reach; ring++) {
+    for (let step = -ring; step <= ring; step++) {
+      for (const [dx, dy] of [[step, -ring], [step, ring], [-ring, step], [ring, step]] as const) {
+        const candidate = { x: point.x + dx, y: point.y + dy };
+        const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
+        if (distance >= bestDistance || !collision.freeForBody(candidate, radius)) continue;
+        best = candidate;
+        bestDistance = distance;
+        // a farther ring cannot hold a nearer place once the ring is beyond the distance found
+        reach = Math.min(reach, Math.ceil(distance));
+      }
+    }
+  }
+  return best ?? point;
 }
 
-function centreOf(tile: Tile): Point {
-  return { x: tile.x * TILE + TILE / 2, y: tile.y * TILE + TILE / 2 };
+// LOOKAHEAD is how many places beyond the farthest that a stretch sees are looked at for one that it
+// sees as well: a wall can be in the way of the next few places and not of the ones after.
+const LOOKAHEAD = 12;
+
+// STEP_COST and DIAGONAL_COST are the lengths of a step to the place beside another, and to the one
+// across a corner, in units.
+const STEP_COST = CELL;
+const DIAGONAL_COST = Math.SQRT2 * CELL;
+
+interface Way {
+  // places are the places to go through, in order, the first not where the character is
+  places: Point[];
+  // reachesGoal says whether the last of them is one that the point itself can be reached from
+  reachesGoal: boolean;
 }
 
-// tilesOfWay is the tiles to go through from the one of `from` to the one of `to`, the first left
-// out, or to the tile nearest to the goal that can be reached when the goal cannot.
-function tilesOfWay(zone: ZoneModel, collision: Collision, from: Point, to: Point, radius: number): Tile[] {
-  const width = zone.widthTiles;
-  const height = zone.heightTiles;
-  const start = { x: tileOf(from.x), y: tileOf(from.y) };
-  const goal = { x: tileOf(to.x), y: tileOf(to.y) };
-  const inside = (t: Tile): boolean => t.x >= 0 && t.y >= 0 && t.x < width && t.y < height;
-  if (!inside(start) || !inside(goal) || (start.x === goal.x && start.y === goal.y)) return [];
-  const indexOf = (t: Tile): number => t.y * width + t.x;
-  const estimate = (t: Tile): number => {
-    const dx = Math.abs(t.x - goal.x);
-    const dy = Math.abs(t.y - goal.y);
-    return SIDE_COST * (dx + dy) - (2 * SIDE_COST - DIAGONAL_COST) * Math.min(dx, dy);
+// placesOfWay is A* on the places of the grid of the cells: the places are the multiples of a cell
+// (what the server's walls are told in), and a body fits at a position by the multiple of a cell
+// that it is nearest, so the grid has every way that a body can go ([ZoneGrid]: where a body of a
+// radius fits, and the piece of the map that each place is in). A place is on the way when a body
+// of the radius fits at it, and a step to the place beside it is made when the two fit (and, across
+// a corner, the two places at the corner as well). The way starts from a place near `from` that the
+// body sees in a straight line, and ends at a place near `to` that sees it. Only when the places
+// near `to` are in a piece of the map that no place near `from` is in is there no way to them: it
+// is then empty, or, when `partial`, the way to the places nearest to `to` among those that can be
+// reached. It is empty as well when the body is already as near as it can get.
+function placesOfWay(
+  zone: ZoneModel,
+  collision: Collision,
+  from: Point,
+  to: Point,
+  radius: number,
+  partial: boolean,
+): Way {
+  const grid = ZoneGrid.of(zone);
+  const columns = grid.columns;
+  const index = (i: number, j: number): number => j * columns + i;
+  const fits = (i: number, j: number): boolean => grid.fits(i, j, radius);
+  const near = (point: Point, sees: (place: Point) => boolean): number[] => {
+    const found: number[] = [];
+    const i0 = Math.floor(point.x / CELL);
+    const j0 = Math.floor(point.y / CELL);
+    for (let j = j0 - 1; j <= j0 + 2; j++) {
+      for (let i = i0 - 1; i <= i0 + 2; i++) {
+        if (fits(i, j) && sees({ x: i * CELL, y: j * CELL })) found.push(index(i, j));
+      }
+    }
+    return found;
   };
-  const cost = new Int32Array(width * height).fill(0x7fffffff);
-  const parent = new Int32Array(width * height).fill(-1);
-  const closed = new Uint8Array(width * height);
+  const sources = near(from, (place) => collision.sees(from, place, radius));
+  const pieces = new Set(sources.map((at) => grid.piece(at % columns, Math.floor(at / columns), radius)));
+  const reachable = near(to, (place) => collision.sees(place, to, radius)).filter((at) =>
+    pieces.has(grid.piece(at % columns, Math.floor(at / columns), radius)),
+  );
+  const reachesGoal = reachable.length > 0;
+  // when the point cannot be reached, the way goes to the places that are as near to it as any
+  // that can be reached, and ends at the first of them that A* comes to
+  const goals = new Set(reachesGoal ? reachable : partial ? grid.nearest(pieces, radius, to) : []);
+  if (sources.length === 0 || goals.size === 0) return { places: [], reachesGoal: false };
+  const cost = new Float64Array(columns * grid.rows).fill(Infinity);
+  const parent = new Int32Array(columns * grid.rows).fill(-1);
+  const closed = new Uint8Array(columns * grid.rows);
   const queue = new MinQueue();
-  const startIndex = indexOf(start);
-  cost[startIndex] = 0;
-  queue.push(startIndex, estimate(start));
-  let nearest = startIndex;
-  let nearestEstimate = estimate(start);
-  const goalIndex = indexOf(goal);
+  const estimate = (at: number): number => {
+    const dx = Math.abs((at % columns) * CELL - to.x);
+    const dy = Math.abs(Math.floor(at / columns) * CELL - to.y);
+    return Math.max(dx, dy) + (DIAGONAL_COST / STEP_COST - 1) * Math.min(dx, dy);
+  };
+  for (const source of sources) {
+    cost[source] = Math.hypot((source % columns) * CELL - from.x, Math.floor(source / columns) * CELL - from.y);
+    queue.push(source, (cost[source] ?? 0) + estimate(source));
+  }
+  let end = -1;
   while (queue.size > 0) {
     const current = queue.pop();
     if (closed[current] === 1) continue;
     closed[current] = 1;
-    const here = { x: current % width, y: Math.floor(current / width) };
-    const e = estimate(here);
-    if (e < nearestEstimate || (e === nearestEstimate && (cost[current] ?? 0) < (cost[nearest] ?? 0))) {
-      nearest = current;
-      nearestEstimate = e;
+    if (goals.has(current)) {
+      end = current;
+      break;
     }
-    if (current === goalIndex) break;
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const next = { x: here.x + dx, y: here.y + dy };
-        if ((dx === 0 && dy === 0) || !inside(next) || closed[indexOf(next)] === 1) continue;
-        const centre = centreOf(next);
-        if (!collision.freeForBody(centre, radius) || !collision.sees(centreOf(here), centre, radius)) continue;
-        const through = (cost[current] ?? 0) + (dx !== 0 && dy !== 0 ? DIAGONAL_COST : SIDE_COST);
-        const nextIndex = indexOf(next);
-        if (through < (cost[nextIndex] ?? 0x7fffffff)) {
-          cost[nextIndex] = through;
-          parent[nextIndex] = current;
-          queue.push(nextIndex, through + estimate(next));
+    const i = current % columns;
+    const j = Math.floor(current / columns);
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        if (di === 0 && dj === 0) continue;
+        const a = i + di;
+        const b = j + dj;
+        if (!fits(a, b) || closed[index(a, b)] === 1) continue;
+        if (di !== 0 && dj !== 0 && !(fits(i + di, j) && fits(i, j + dj))) continue;
+        const through = (cost[current] ?? 0) + (di !== 0 && dj !== 0 ? DIAGONAL_COST : STEP_COST);
+        const next = index(a, b);
+        if (through < (cost[next] ?? Infinity)) {
+          cost[next] = through;
+          parent[next] = current;
+          queue.push(next, through + estimate(next));
         }
       }
     }
   }
-  const way: Tile[] = [];
-  for (let index = nearest; index !== startIndex && index >= 0; index = parent[index] ?? -1) {
-    way.push({ x: index % width, y: Math.floor(index / width) });
+  if (end < 0) return { places: [], reachesGoal: false };
+  const places: Point[] = [];
+  for (let at = end; at >= 0; at = parent[at] ?? -1) {
+    places.push({ x: (at % columns) * CELL, y: Math.floor(at / columns) * CELL });
   }
-  return way.reverse();
+  places.reverse();
+  // the way that goes nowhere nearer than where the character is, is no way
+  const lastPlace = places[places.length - 1] as Point;
+  if (!reachesGoal && Math.hypot(lastPlace.x - to.x, lastPlace.y - to.y) >= Math.hypot(from.x - to.x, from.y - to.y) - 1) {
+    return { places: [], reachesGoal: false };
+  }
+  return { places, reachesGoal };
 }
 
-// MinQueue is the tiles waiting to be looked at, the one with the least estimate first.
+// MinQueue is the places waiting to be looked at, the one with the least estimate first.
 class MinQueue {
   private readonly items: Array<{ index: number; estimate: number }> = [];
 
@@ -210,4 +306,20 @@ class MinQueue {
   private before(a: { index: number; estimate: number }, b: { index: number; estimate: number }): boolean {
     return a.estimate !== b.estimate ? a.estimate < b.estimate : a.index < b.index;
   }
+}
+
+// waypointsOn are the points that are put between two points of a way, one every `spacing` units
+// or farther apart, the stretch cut into equal pieces; the points themselves are not in it.
+export function waypointsOn(from: Point, to: Point, spacing: number): Point[] {
+  if (spacing <= 0) return [];
+  const count = Math.floor(Math.hypot(to.x - from.x, to.y - from.y) / spacing);
+  const out: Point[] = [];
+  for (let k = 1; k <= count; k++) {
+    const share = k / (count + 1);
+    out.push({
+      x: Math.round(from.x + (to.x - from.x) * share),
+      y: Math.round(from.y + (to.y - from.y) * share),
+    });
+  }
+  return out;
 }

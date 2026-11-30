@@ -6,7 +6,13 @@ import { walk, zoneOf } from './helpers.js';
 // the map of world.json, the first zone: 10 by 5 tiles with a tree on the tiles (5,0) and (5,1)
 const zone = zoneOf(10, 5, [[5, 0], [5, 1]]);
 const collision = new Collision(zone);
-const RADIUS = 12;
+// the body and the speed of world.json
+const RADIUS = 24;
+const SPEED = 10;
+// JITTER is how far the server can be from where the client read the character, in units on each
+// axis: a step and a half. The whole log of a real game, with the character read 3 ticks late, is
+// walked with no step blocked.
+const JITTER = 16;
 
 // random is a generator of numbers that is the same every run.
 function random(seed: number): () => number {
@@ -26,15 +32,18 @@ describe('walking the way that the client works out', () => {
     for (let i = 0; i < 4000; i++) {
       const from = somewhere(next);
       const to = somewhere(next);
-      const moved = { x: from.x + Math.floor(next() * 21 - 10), y: from.y + Math.floor(next() * 21 - 10) };
-      if (![from, to, moved].every((p) => collision.freeForBody(p, RADIUS))) continue;
-      const points = findPath(zone, from, to, RADIUS);
+      const moved = { x: from.x + Math.floor(next() * (2 * JITTER + 1) - JITTER), y: from.y + Math.floor(next() * (2 * JITTER + 1) - JITTER) };
+      // the end of a way is a place where the body fits with room to spare: the client moves a
+      // click that is closer to a wall than that
+      if (!collision.freeForBody(to, RADIUS + JITTER)) continue;
+      if (![from, moved].every((p) => collision.freeForBody(p, RADIUS))) continue;
+      const points = findPath(zone, from, to, RADIUS, SPEED);
       if (points.length === 0) continue;
       walks++;
-      const result = walk(collision, moved, points);
+      const result = walk(collision, moved, points, SPEED, RADIUS);
       if (result.blocked) stuck.push(JSON.stringify({ from, moved, to, points, at: result.at }));
     }
-    expect(walks).toBeGreaterThan(3000);
+    expect(walks).toBeGreaterThan(1500);
     expect(stuck.slice(0, 3)).toEqual([]);
   });
 
@@ -46,10 +55,10 @@ describe('walking the way that the client works out', () => {
       if (!collision.freeForBody(at, RADIUS)) continue;
       for (let click = 0; click < 12; click++) {
         const to = somewhere(next);
-        const points = findPath(zone, at, to, RADIUS);
+        const points = findPath(zone, at, to, RADIUS, SPEED);
         if (points.length === 0) continue;
         // the character goes on for some ticks before the next click
-        const partial = walk(collision, at, points.slice(0, 1));
+        const partial = walk(collision, at, points.slice(0, 1), SPEED, RADIUS);
         if (partial.blocked) stuck.push(JSON.stringify({ at, to, points }));
         const first = points[0];
         if (first === undefined) continue;
@@ -57,6 +66,7 @@ describe('walking the way that the client works out', () => {
         const fraction = next();
         at = walk(
           collision, at, [{ x: Math.round(at.x + (first.x - at.x) * fraction * 0.6), y: Math.round(at.y + (first.y - at.y) * fraction * 0.6) }],
+          SPEED, RADIUS,
         ).at;
         if (length === 0) break;
       }

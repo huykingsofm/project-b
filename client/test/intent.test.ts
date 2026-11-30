@@ -5,7 +5,7 @@ import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 
 const TICK = 50;
 // what the server tells in Welcome
-const SETTINGS = { attackRange: 64, attackCooldownTicks: 16 };
+const SETTINGS = { attackRange: 64, attackCooldownTicks: 16, speed: 3 };
 
 function body(id: bigint, name: string, x: number, y: number): Entity {
   return {
@@ -82,7 +82,7 @@ describe('Intent', () => {
   });
 
   it('sends the destination again when the chased character has gone far', () => {
-    const { intent, sent, other } = started();
+    const { intent, sent, self, other } = started();
     intent.rightClick(1000, 0, 0);
 
     other.x = 420;
@@ -90,6 +90,7 @@ describe('Intent', () => {
     expect(kinds(sent)).toEqual(['moveTo']);
 
     other.x = 460;
+    self.motion = { points: [{ x: 100, y: 100 }, { x: 102, y: 100 }], startedAt: 190 }; // it walks
     intent.update(200);
     expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
   });
@@ -99,6 +100,7 @@ describe('Intent', () => {
     intent.rightClick(1000, 0, 0);
     intent.rightClick(300, 300, 10);
     self.x = 380;
+    self.motion = { points: [{ x: 378, y: 100 }, { x: 380, y: 100 }], startedAt: 390 }; // it walks
 
     intent.update(400);
 
@@ -165,5 +167,101 @@ describe('Intent', () => {
     intent.rightClick(1000, 0, 120);
 
     expect(kinds(sent)).toEqual(['attack', 'attack']);
+  });
+
+  describe('a character that stops before its destination', () => {
+    // the server told a step at the time, and the character is where the step ended
+    const stepsTo = (self: Entity, x: number, y: number, at: number): void => {
+      self.motion = { points: [{ x: self.x, y: self.y }, { x, y }], startedAt: at };
+      self.x = x;
+      self.y = y;
+    };
+
+    it('is sent again to the same place from where the server last said it was', () => {
+      const { intent, sent, self } = started();
+      intent.rightClick(300, 250, 0);
+      stepsTo(self, 160, 120, 60);
+
+      intent.update(100); // 40 ms after the step, a tick is 50
+      expect(kinds(sent)).toEqual(['moveTo']);
+      intent.update(60 + 4 * TICK + 10 + 1); // quiet for four ticks and the 10 ms that the first step took
+
+      expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
+      expect(sent[1]?.body).toMatchObject({ case: 'moveTo', value: { points: [{ x: 300, y: 250 }] } });
+    });
+
+    it('is not sent again while it walks, nor when it has arrived', () => {
+      const { intent, sent, self } = started();
+      intent.rightClick(300, 250, 0);
+      for (let at = 50; at <= 1000; at += 50) {
+        stepsTo(self, self.x + 2, self.y + 1, at);
+        intent.update(at + 10);
+      }
+      stepsTo(self, 300, 250, 1050);
+      intent.update(5000);
+
+      expect(kinds(sent)).toEqual(['moveTo']);
+    });
+
+    it('waits as long as the connection takes to answer, which it learns from its first step', () => {
+      const { intent, sent, self } = started();
+      intent.rightClick(300, 250, 0);
+      stepsTo(self, 160, 120, 450); // the first step came 450 ms after the command: the connection is slow
+      intent.update(460);
+
+      intent.update(450 + 4 * TICK + 1);
+      expect(kinds(sent)).toEqual(['moveTo']);
+      intent.update(450 + 4 * TICK + 400 + 1);
+      expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
+    });
+
+    it('is given up when it is still where it was the last time it was sent again', () => {
+      const { intent, sent, self } = started();
+      intent.rightClick(300, 250, 0);
+      stepsTo(self, 160, 120, 60);
+      intent.update(1000);
+      intent.update(2000); // sent again at 1000, and it has not moved since
+
+      expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
+      intent.update(3000);
+      expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
+    });
+
+    it('waits for the answer to a way that it sent again before it gives the course up', () => {
+      const { intent, sent, self } = started();
+      intent.rightClick(300, 250, 0);
+      stepsTo(self, 160, 120, 60);
+      intent.update(1000); // sent again at 1000: the quiet limit is 4 ticks and the 10 ms of the first step
+
+      intent.update(1000 + 4 * TICK + 10 + 1); // as long as the limit: the answer may be on its way
+      intent.update(1000 + 2 * (4 * TICK + 10) - 1);
+      expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
+
+      intent.update(1000 + 2 * (4 * TICK + 10) + 1); // twice as long: it is still where it was, so it is given up
+      intent.update(5000);
+      expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
+    });
+
+    it('is sent again when it moved after the way was sent again and stopped somewhere else', () => {
+      const { intent, sent, self } = started();
+      intent.rightClick(300, 250, 0);
+      stepsTo(self, 160, 120, 60);
+      intent.update(1000);
+      stepsTo(self, 200, 150, 1100);
+      intent.update(1100 + 4 * TICK + 50 + 1); // the longest first step took 50 ms by now
+
+      expect(kinds(sent)).toEqual(['moveTo', 'moveTo', 'moveTo']);
+    });
+
+    it('is not sent again after an attack, which is another order', () => {
+      const { intent, sent, self, other } = started();
+      intent.rightClick(300, 250, 0);
+      other.x = 170;
+      stepsTo(self, 160, 120, 60);
+      intent.rightClick(1000, 0, 70); // the other character is in range
+      intent.update(5000);
+
+      expect(kinds(sent)).toEqual(['moveTo', 'attack']);
+    });
   });
 });

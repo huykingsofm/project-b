@@ -42,12 +42,12 @@ describe('Decoder', () => {
     const { world, decoder } = started();
 
     decoder.events(ZONELAYER, 6n, [
-      event(0, message({ case: 'entityMoved', value: create(EntityMovedSchema, { entityId: 12n, from: create(VecSchema, { x: 3500, y: 2500 }), to: create(VecSchema, { x: 3600, y: 2500 }) }) })),
+      event(0, message({ case: 'entityMoved', value: create(EntityMovedSchema, { entityId: 12n, from: create(VecSchema, { x: 3500, y: 2500 }), path: [create(VecSchema, { x: 3600, y: 2500 })] }) })),
     ]);
 
     const entity = world.zoneLayers.get(ZONELAYER)?.entities.get(12n);
     expect(entity?.x).toBe(3600);
-    expect(entity?.motion).toEqual({ fromX: 3500, fromY: 2500, toX: 3600, toY: 2500, startedAt: 1000 });
+    expect(entity?.motion).toEqual({ points: [{ x: 3500, y: 2500 }, { x: 3600, y: 2500 }], startedAt: 1000 });
   });
 
   it('turns an entity the way the server says, when it moves and when it attacks', () => {
@@ -55,7 +55,7 @@ describe('Decoder', () => {
     const layer = world.zoneLayers.get(ZONELAYER);
 
     decoder.events(ZONELAYER, 6n, [
-      event(0, message({ case: 'entityMoved', value: create(EntityMovedSchema, { entityId: 12n, from: create(VecSchema, { x: 3500, y: 2500 }), to: create(VecSchema, { x: 3497, y: 2500 }), facing: 8 }) })),
+      event(0, message({ case: 'entityMoved', value: create(EntityMovedSchema, { entityId: 12n, from: create(VecSchema, { x: 3500, y: 2500 }), path: [create(VecSchema, { x: 3497, y: 2500 })], facing: 8 }) })),
     ]);
     expect(layer?.entities.get(12n)?.facing).toBe(8);
 

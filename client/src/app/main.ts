@@ -3,6 +3,8 @@ import { watchPointer } from '../input/pointer.js';
 import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { loadArt } from '../render/assets.js';
+import { loadMapArt } from '../render/mapArt.js';
+import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
@@ -11,10 +13,10 @@ import { settingsOf } from '../game/settings.js';
 import { Intent } from './intent.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
+import { ZoneReady } from './zoneReady.js';
 
 // The composition root: the only place that knows every piece, and gives each what it needs.
 
-const ZOOM = 1.6;
 const GIVEN_UP = 'The state of the world could not be followed. Reload the page to enter again.';
 
 async function main(): Promise<void> {
@@ -23,6 +25,7 @@ async function main(): Promise<void> {
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });
   document.body.prepend(app.canvas);
   const art = await loadArt('/assets/');
+  const mapArt = await loadMapArt('/assets/map/');
   const magic = makeMagicFrames();
 
   const name = await ui.askName();
@@ -49,7 +52,7 @@ async function main(): Promise<void> {
     ui.setStatus(error instanceof Error ? error.message : 'The server settings are not usable.');
     return;
   }
-  const scene = new Scene(app, art, magic, { tickMs, zoom: ZOOM });
+  const scene = new Scene(app, art, mapArt, magic, { tickMs });
   const intent = new Intent(
     session.world,
     { send: (message) => session.connection.sendCommand(message) },
@@ -60,7 +63,7 @@ async function main(): Promise<void> {
     {
       path: (from, to, radius) => {
         const zone = session.world.zoneOfSelf();
-        return zone === undefined ? [to] : findPath(zone, from, to, radius);
+        return zone === undefined ? [to] : findPath(zone, from, to, radius, settings.speed);
       },
     },
     settings,
@@ -72,8 +75,19 @@ async function main(): Promise<void> {
     key: (key) => intent.key(key, performance.now()),
   });
   ui.onChat((text) => say(session, text));
+  ui.onZoom((factor) => scene.zoomBy(factor));
+  app.canvas.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      scene.zoomBy(wheelFactor(event.deltaY));
+    },
+    { passive: false },
+  );
+  const zoneReady = new ZoneReady();
   app.ticker.add(() => {
     const now = performance.now();
+    zoneReady.prepare(session.world);
     intent.update(now);
     scene.draw(session.world, now, intent.aiming?.range);
     ui.showChat(session.world.chat);
