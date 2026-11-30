@@ -128,6 +128,8 @@ message CharacterDetail {
   string name = 2;
   int32 health = 3;
   int32 max_health = 4;
+  // how far the character goes in a tick, in units
+  int32 speed = 5;
 }
 
 message ItemDetail {

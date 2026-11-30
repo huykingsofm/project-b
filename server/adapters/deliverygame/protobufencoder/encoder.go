@@ -103,7 +103,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			Pos: vecOf(e.Pos), Radius: e.Radius, Facing: uint32(e.Facing),
 			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
-				Health: e.Health, MaxHealth: e.MaxHealth,
+				Health: e.Health, MaxHealth: e.MaxHealth, Speed: e.Speed,
 			}},
 		})
 	case zonelayerevent.ItemAppeared:
@@ -214,7 +214,7 @@ func entityOf(view zonelayer.EntityView) *gamev1.Entity {
 		entity.Facing = uint32(view.Facing)
 		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
-			Health: view.Health, MaxHealth: view.MaxHealth,
+			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
 		}}
 	case state.ItemKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM

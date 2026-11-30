@@ -19,10 +19,10 @@ var (
 		"world.join.max_health", config.Range(1, 1_000_000),
 	)
 	// worldPlayerJoinActionSpeed is in units a tick: 10 is 200 units a second at 20 ticks a second,
-	// about three tiles (64 units) a second. It is told to the clients, so that they work out where
-	// a move takes a character.
+	// about three tiles (64 units) a second. It is the speed that a character begins with; the
+	// clients are told the speed of each character with the character.
 	worldPlayerJoinActionSpeed = config.NewVar[int](
-		"world.join.speed", config.Range(1, 32000), config.Public,
+		"world.join.speed", config.Range(1, 32000),
 	)
 	// worldPlayerJoinActionRadius is how far the body reaches from its middle, in units: the
 	// radius of the art.

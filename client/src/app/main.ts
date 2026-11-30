@@ -65,7 +65,9 @@ async function main(): Promise<void> {
     [MoveRule.kind, MoveRule],
     [StandRule.kind, StandRule],
   ]);
-  const predictor = new Predictor(session.world, clock, rules, () => settings.speed, tickMs, {
+  // the speed of the player's character is what the server tells of it, and may change
+  const speedOfSelf = () => session.world.selfEntity()?.character?.speed ?? 0;
+  const predictor = new Predictor(session.world, clock, rules, speedOfSelf, tickMs, {
     smoothing: smoothingFor(settings.tileUnit),
   });
   const scene = new Scene(app, art, mapArt, magic, {
@@ -76,9 +78,10 @@ async function main(): Promise<void> {
   const pather = {
     path: (from: Point, to: Point, radius: number) => {
       const zone = session.world.zoneOfSelf();
-      return zone === undefined
+      const speed = speedOfSelf();
+      return zone === undefined || speed <= 0
         ? [to]
-        : findPath(zone, from, to, radius, settings.speed, { maxPoints: settings.maxMovePoints });
+        : findPath(zone, from, to, radius, speed, { maxPoints: settings.maxMovePoints });
     },
   };
   const mover = new Mover(sender, pather, tickMs, predictor);

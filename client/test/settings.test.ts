@@ -8,7 +8,6 @@ const told = {
   'world.cell_unit': '16',
   'zonelayer.normal_attack.range': '64',
   'zonelayer.normal_attack.cooldown_ticks': '16',
-  'world.join.speed': '10',
 };
 
 
@@ -17,7 +16,7 @@ const limits = create(LimitsSchema, { maxMovePoints: 512, maxTextBytes: 200 });
 describe('settingsOf', () => {
   it('reads the numbers that the server tells in Welcome', () => {
     expect(settingsOf({ config: told, limits })).toEqual({
-      attackRange: 64, attackCooldownTicks: 16, speed: 10, cellUnit: 16, tileUnit: 64,
+      attackRange: 64, attackCooldownTicks: 16, cellUnit: 16, tileUnit: 64,
       maxMovePoints: 512, maxTextBytes: 200,
     });
   });

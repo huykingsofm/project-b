@@ -12,8 +12,6 @@ export interface Settings {
   attackRange: number;
   // attackCooldownTicks is how many ticks the cooldown of the normal attack is
   attackCooldownTicks: number;
-  // speed is how far a character goes in a tick, in units, when it enters the world
-  speed: number;
   // cellUnit is how many units a cell is wide and high: the grain that the walls are told in
   cellUnit: number;
   // tileUnit is how many units a tile is wide and high
@@ -48,7 +46,6 @@ export function settingsOf(welcome: Pick<Welcome, 'config' | 'limits'>): Setting
   return {
     attackRange: number('zonelayer.normal_attack.range'),
     attackCooldownTicks: number('zonelayer.normal_attack.cooldown_ticks'),
-    speed: number('world.join.speed'),
     cellUnit: positive('world.cell_unit'),
     tileUnit: positive('world.tile_unit'),
     maxMovePoints,

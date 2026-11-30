@@ -2,6 +2,7 @@ import { fromBinary } from '@bufbuild/protobuf';
 import {
   ChatScope,
   EngineViewSchema,
+  type EngineView,
   EntityKind,
   ServerMessageSchema,
   type Entity as EntityMessage,
@@ -24,6 +25,102 @@ export interface DecoderEvents {
 const TRAIL_KEPT = 256;
 const RESOLVED_KEPT = 64;
 
+// The readers of the state of an engine and the handlers of the events of a zonelayer, by the case
+// of the message that they take: a new message is a new entry.
+type Body = NonNullable<ServerMessage['body']>;
+type Value<K extends string, B extends { case: string | undefined }> = Extract<B, { case: K }> extends {
+  value: infer V;
+}
+  ? V
+  : never;
+type ZoneLayerView = Value<'zonelayer', NonNullable<EngineView['body']>>;
+type ZoneView = Value<'zone', NonNullable<EngineView['body']>>;
+type StateReader<V> = (decoder: Decoder, engine: bigint, value: V) => void;
+
+interface EventContext {
+  layer: ZoneLayerModel;
+  tick: number;
+  now: number;
+  world: WorldModel;
+}
+type ZoneLayerEvent<V> = (context: EventContext, value: V) => void;
+
+const STATE_READERS: {
+  [K in NonNullable<EngineView['body']>['case'] & string]?: StateReader<Value<K, NonNullable<EngineView['body']>>>;
+} = {
+  zonelayer: (decoder, engine, value) => decoder.takeZoneLayer(engine, value),
+  zone: (decoder, engine, value) => decoder.takeZone(engine, value),
+};
+
+const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K, Body>> } = {
+  entityAppeared: ({ layer }, value) => {
+    const entity = value.entity === undefined ? undefined : entityOf(value.entity);
+    if (entity !== undefined) layer.entities.set(entity.id, entity);
+  },
+  entityDisappeared: ({ layer }, value) => {
+    layer.entities.delete(value.entityId);
+  },
+  entityMoved: ({ layer, tick, now }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    const from = value.from;
+    const path = value.path;
+    const to = path[path.length - 1];
+    if (entity === undefined || from === undefined || to === undefined) return;
+    entity.motion = {
+      points: [{ x: from.x, y: from.y }, ...path.map((p) => ({ x: p.x, y: p.y }))],
+      startedAt: now,
+    };
+    entity.x = to.x;
+    entity.y = to.y;
+    if (entity.id === layer.viewerEntityId) {
+      layer.trail.push({ tick, x: to.x, y: to.y, fromX: from.x, fromY: from.y });
+      if (layer.trail.length > TRAIL_KEPT) layer.trail.shift();
+    }
+    entity.facing = value.facing;
+  },
+  commandResolved: ({ layer, tick }, value) => {
+    layer.resolved.push({ seq: value.seq, tick });
+    layer.resolvedCount++;
+    if (layer.resolved.length > RESOLVED_KEPT) layer.resolved.shift();
+  },
+  attackStarted: ({ layer, now }, value) => {
+    const attacker = layer.entities.get(value.attackerEntityId);
+    if (attacker === undefined) return;
+    attacker.facing = value.facing;
+    if (attacker.id === layer.viewerEntityId) {
+      // the client of the attacker played the swing when it sent the attack
+      layer.ownAttack = {
+        count: (layer.ownAttack?.count ?? 0) + 1,
+        at: now,
+        hit: value.hit,
+        cooldown: value.cooldown,
+      };
+    } else {
+      attacker.swungAt = now;
+    }
+    const target = layer.entities.get(value.targetEntityId);
+    if (value.hit && target !== undefined) target.struckAt = now;
+  },
+  healthChanged: ({ layer, now }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity?.character === undefined) return;
+    entity.character.health = value.health;
+    entity.hit = { at: now, change: value.change };
+  },
+  entityDied: ({ layer }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity !== undefined) entity.dead = true;
+  },
+  chatMessage: ({ world, now }, value) => {
+    world.chat.push({
+      scope: scopeOf(value.scope),
+      fromName: world.nameOf(value.fromCharacterId),
+      text: value.text,
+      receivedAt: now,
+    });
+  },
+};
+
 export class Decoder implements SyncSink {
   constructor(
     private readonly world: WorldModel,
@@ -35,41 +132,43 @@ export class Decoder implements SyncSink {
 
   state(engine: bigint, _generation: bigint, _tick: bigint, bytes: Uint8Array): void {
     const view = fromBinary(EngineViewSchema, bytes);
-    switch (view.body.case) {
-      case 'zonelayer': {
-        const layer = new ZoneLayerModel();
-        layer.zoneId = view.body.value.zoneId;
-        layer.viewerCharacterId = view.body.value.viewerCharacterId;
-        layer.viewerEntityId = view.body.value.viewerEntityId;
-        for (const message of view.body.value.entities) {
-          const entity = entityOf(message);
-          if (entity !== undefined) layer.entities.set(entity.id, entity);
-        }
-        this.world.zoneLayers.set(engine, layer);
-        return;
-      }
-      case 'zone': {
-        const zone = new ZoneModel();
-        zone.widthTiles = view.body.value.widthTiles;
-        zone.heightTiles = view.body.value.heightTiles;
-        zone.widthCells = view.body.value.widthCells;
-        zone.heightCells = view.body.value.heightCells;
-        zone.cellUnit = this.cellUnit;
-        zone.walls = view.body.value.walls;
-        zone.exits = view.body.value.exits.map((exit) => ({
-          entityId: exit.entityId,
-          minX: exit.area?.min?.x ?? 0,
-          minY: exit.area?.min?.y ?? 0,
-          maxX: exit.area?.max?.x ?? 0,
-          maxY: exit.area?.max?.y ?? 0,
-          toZoneId: exit.toZoneId,
-        }));
-        this.world.zones.set(engine, zone);
-        return;
-      }
-      default:
-        return; // the items of the character are not shown yet
+    // the items of the character are not shown yet
+    const body = view.body;
+    if (body.case === undefined) return;
+    (STATE_READERS[body.case] as StateReader<typeof body.value> | undefined)?.(this, engine, body.value);
+  }
+
+  // takeZoneLayer makes the model of a zonelayer from its state.
+  takeZoneLayer(engine: bigint, state: ZoneLayerView): void {
+    const layer = new ZoneLayerModel();
+    layer.zoneId = state.zoneId;
+    layer.viewerCharacterId = state.viewerCharacterId;
+    layer.viewerEntityId = state.viewerEntityId;
+    for (const message of state.entities) {
+      const entity = entityOf(message);
+      if (entity !== undefined) layer.entities.set(entity.id, entity);
     }
+    this.world.zoneLayers.set(engine, layer);
+  }
+
+  // takeZone makes the model of a zone from its state.
+  takeZone(engine: bigint, state: ZoneView): void {
+    const zone = new ZoneModel();
+    zone.widthTiles = state.widthTiles;
+    zone.heightTiles = state.heightTiles;
+    zone.widthCells = state.widthCells;
+    zone.heightCells = state.heightCells;
+    zone.cellUnit = this.cellUnit;
+    zone.walls = state.walls;
+    zone.exits = state.exits.map((exit) => ({
+      entityId: exit.entityId,
+      minX: exit.area?.min?.x ?? 0,
+      minY: exit.area?.min?.y ?? 0,
+      maxX: exit.area?.max?.x ?? 0,
+      maxY: exit.area?.max?.y ?? 0,
+      toZoneId: exit.toZoneId,
+    }));
+    this.world.zones.set(engine, zone);
   }
 
   events(engine: bigint, tick: bigint, events: readonly Event[]): void {
@@ -98,84 +197,12 @@ export class Decoder implements SyncSink {
 
   private zoneLayerEvent(engine: bigint, tick: number, message: ServerMessage): void {
     const layer = this.world.zoneLayers.get(engine);
-    if (layer === undefined) return;
-    switch (message.body.case) {
-      case 'entityAppeared': {
-        const entity = message.body.value.entity === undefined ? undefined : entityOf(message.body.value.entity);
-        if (entity !== undefined) layer.entities.set(entity.id, entity);
-        return;
-      }
-      case 'entityDisappeared':
-        layer.entities.delete(message.body.value.entityId);
-        return;
-      case 'entityMoved': {
-        const entity = layer.entities.get(message.body.value.entityId);
-        const from = message.body.value.from;
-        const path = message.body.value.path;
-        const to = path[path.length - 1];
-        if (entity === undefined || from === undefined || to === undefined) return;
-        entity.motion = {
-          points: [{ x: from.x, y: from.y }, ...path.map((p) => ({ x: p.x, y: p.y }))],
-          startedAt: this.now(),
-        };
-        entity.x = to.x;
-        entity.y = to.y;
-        if (entity.id === layer.viewerEntityId) {
-          layer.trail.push({ tick, x: to.x, y: to.y, fromX: from.x, fromY: from.y });
-          if (layer.trail.length > TRAIL_KEPT) layer.trail.shift();
-        }
-        entity.facing = message.body.value.facing;
-        return;
-      }
-      case 'commandResolved': {
-        layer.resolved.push({ seq: message.body.value.seq, tick });
-        layer.resolvedCount++;
-        if (layer.resolved.length > RESOLVED_KEPT) layer.resolved.shift();
-        return;
-      }
-      case 'attackStarted': {
-        const attacker = layer.entities.get(message.body.value.attackerEntityId);
-        if (attacker === undefined) return;
-        attacker.facing = message.body.value.facing;
-        const now = this.now();
-        if (attacker.id === layer.viewerEntityId) {
-          // the client of the attacker played the swing when it sent the attack
-          layer.ownAttack = {
-            count: (layer.ownAttack?.count ?? 0) + 1,
-            at: now,
-            hit: message.body.value.hit,
-            cooldown: message.body.value.cooldown,
-          };
-        } else {
-          attacker.swungAt = now;
-        }
-        const target = layer.entities.get(message.body.value.targetEntityId);
-        if (message.body.value.hit && target !== undefined) target.struckAt = now;
-        return;
-      }
-      case 'healthChanged': {
-        const entity = layer.entities.get(message.body.value.entityId);
-        if (entity?.character === undefined) return;
-        entity.character.health = message.body.value.health;
-        entity.hit = { at: this.now(), change: message.body.value.change };
-        return;
-      }
-      case 'entityDied': {
-        const entity = layer.entities.get(message.body.value.entityId);
-        if (entity !== undefined) entity.dead = true;
-        return;
-      }
-      case 'chatMessage':
-        this.world.chat.push({
-          scope: scopeOf(message.body.value.scope),
-          fromName: this.world.nameOf(message.body.value.fromCharacterId),
-          text: message.body.value.text,
-          receivedAt: this.now(),
-        });
-        return;
-      default:
-        return;
-    }
+    const body = message.body;
+    if (layer === undefined || body.case === undefined) return;
+    (ZONE_LAYER_EVENTS[body.case] as ZoneLayerEvent<typeof body.value> | undefined)?.(
+      { layer, tick, now: this.now(), world: this.world },
+      body.value,
+    );
   }
 
   private zoneEvent(message: ServerMessage): void {
@@ -212,7 +239,13 @@ function entityOf(message: EntityMessage): Entity | undefined {
   };
   if (message.kind === EntityKind.CHARACTER && message.detail.case === 'character') {
     const detail = message.detail.value;
-    entity.character = { id: detail.characterId, name: detail.name, health: detail.health, maxHealth: detail.maxHealth };
+    entity.character = {
+      id: detail.characterId,
+      name: detail.name,
+      health: detail.health,
+      maxHealth: detail.maxHealth,
+      speed: detail.speed,
+    };
     return entity;
   }
   if (message.kind === EntityKind.ITEM && message.detail.case === 'item') {

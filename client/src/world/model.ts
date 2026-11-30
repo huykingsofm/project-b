@@ -18,6 +18,8 @@ export interface CharacterDetail {
   name: string;
   health: number;
   maxHealth: number;
+  // how far the character goes in a tick, in units
+  speed: number;
 }
 
 export interface ItemDetail {

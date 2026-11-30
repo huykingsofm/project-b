@@ -1092,11 +1092,13 @@ func (*Entity_Character) isEntity_Detail() {}
 func (*Entity_Item) isEntity_Detail() {}
 
 type CharacterDetail struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CharacterId   uint64                 `protobuf:"varint,1,opt,name=character_id,json=characterId,proto3" json:"character_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Health        int32                  `protobuf:"varint,3,opt,name=health,proto3" json:"health,omitempty"`
-	MaxHealth     int32                  `protobuf:"varint,4,opt,name=max_health,json=maxHealth,proto3" json:"max_health,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	CharacterId uint64                 `protobuf:"varint,1,opt,name=character_id,json=characterId,proto3" json:"character_id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Health      int32                  `protobuf:"varint,3,opt,name=health,proto3" json:"health,omitempty"`
+	MaxHealth   int32                  `protobuf:"varint,4,opt,name=max_health,json=maxHealth,proto3" json:"max_health,omitempty"`
+	// how far the character goes in a tick, in units
+	Speed         int32 `protobuf:"varint,5,opt,name=speed,proto3" json:"speed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1155,6 +1157,13 @@ func (x *CharacterDetail) GetHealth() int32 {
 func (x *CharacterDetail) GetMaxHealth() int32 {
 	if x != nil {
 		return x.MaxHealth
+	}
+	return 0
+}
+
+func (x *CharacterDetail) GetSpeed() int32 {
+	if x != nil {
+		return x.Speed
 	}
 	return 0
 }
@@ -2404,13 +2413,14 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x06facing\x18\a \x01(\rR\x06facing\x128\n" +
 	"\tcharacter\x18\x05 \x01(\v2\x18.game.v1.CharacterDetailH\x00R\tcharacter\x12)\n" +
 	"\x04item\x18\x06 \x01(\v2\x13.game.v1.ItemDetailH\x00R\x04itemB\b\n" +
-	"\x06detail\"\x7f\n" +
+	"\x06detail\"\x95\x01\n" +
 	"\x0fCharacterDetail\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
 	"\x06health\x18\x03 \x01(\x05R\x06health\x12\x1d\n" +
 	"\n" +
-	"max_health\x18\x04 \x01(\x05R\tmaxHealth\";\n" +
+	"max_health\x18\x04 \x01(\x05R\tmaxHealth\x12\x14\n" +
+	"\x05speed\x18\x05 \x01(\x05R\x05speed\";\n" +
 	"\n" +
 	"ItemDetail\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\rR\x06itemId\x12\x14\n" +

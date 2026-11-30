@@ -70,7 +70,7 @@ export function character(entityId: bigint, characterId: bigint, name: string, x
     kind: EntityKind.CHARACTER,
     pos: create(VecSchema, { x, y }),
     radius: 12,
-    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100 }) },
+    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100, speed: 3 }) },
   });
 }
 

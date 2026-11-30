@@ -31,6 +31,7 @@ var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, vie
 			view.CharacterID = characterID
 			if c, found := s.characters.Get(characterID); found {
 				view.Name = c.name
+				view.Speed = c.speed
 			}
 		}
 	},
@@ -171,7 +172,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
-			Facing: e.Facing(),
+			Facing: e.Facing(), Speed: c.speed,
 		},
 	)
 	return e.ID()

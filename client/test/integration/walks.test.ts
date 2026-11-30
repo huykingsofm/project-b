@@ -1,5 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readMapFacts } from './map.js';
 import { Player, sleep } from './player.js';
@@ -10,7 +9,7 @@ import { ZoneReady } from '../../src/app/zoneReady.js';
 import { WAYPOINT_SPACING } from '../../src/game/pathfinding.js';
 import { Collision } from '../../src/world/collision.js';
 import type { ZoneModel } from '../../src/world/model.js';
-import { ROOT, startServer, type RunningServer } from './server.js';
+import { startServer, type RunningServer } from './server.js';
 
 // Hundreds of walks on the real map of Thanh Khe, against the real server: each scenario is a few
 // clicks of a player, the client works out the way as it does in the game, and what the server did
@@ -35,13 +34,12 @@ afterAll(async () => {
 
 describe('walking on the map of Thanh Khe against the real server', () => {
   it('has every walk end where the way of the client ends, step by step as the client works out', async () => {
-    const config = JSON.parse(readFileSync(path.join(ROOT, WORLD), 'utf8')).config as Record<string, number>;
-    const speed = config['world.join.speed'] as number;
     const facts = readMapFacts();
     const players = await Promise.all(
       Array.from({ length: PLAYERS }, (_, i) => Player.enter(server.url, `Walker${i}`)),
     );
     const first = players[0] as Player;
+    const speed = first.entity()?.character?.speed ?? 0;
     const reach = new Reach(new Collision(first.zone() as ZoneModel), first.entity()?.radius ?? 0, facts.size);
     // the server is given a moment after the characters come in
     for (const player of players) new ZoneReady().prepare(player.world);

@@ -1,5 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readMapFacts } from './map.js';
 import { Player, sleep } from './player.js';
@@ -7,7 +6,7 @@ import { Reach } from './reach.js';
 import { FAILURES, runScenario, type Outcome } from './run.js';
 import { random } from '../helpers.js';
 import { makeScenarios } from './scenarios.js';
-import { ROOT, startServer } from './server.js';
+import { startServer } from './server.js';
 import { ZoneReady } from '../../src/app/zoneReady.js';
 import { Collision } from '../../src/world/collision.js';
 import type { ZoneModel } from '../../src/world/model.js';
@@ -38,8 +37,6 @@ const DETAIL = (process.env.LATENCY_REPORT ?? '').replace(/\.json$/, '') + '-cas
 
 describe.skipIf(process.env.LATENCY_REPORT === undefined)('walking with a connection that is slow', () => {
   it('counts the moves that end short for each round trip and each way of sending the way', async () => {
-    const config = JSON.parse(readFileSync(path.join(ROOT, WORLD), 'utf8')).config as Record<string, number>;
-    const speed = config['world.join.speed'] as number;
     const facts = readMapFacts();
     const scenarios = makeScenarios(SCENARIOS, facts, 77).filter((s) => MID_MOVE.has(s.category));
     const rows: Array<Record<string, unknown>> = [];
@@ -57,6 +54,7 @@ describe.skipIf(process.env.LATENCY_REPORT === undefined)('walking with a connec
         for (const player of players) new ZoneReady().prepare(player.world);
         await sleep(1500);
         const first = players[0] as Player;
+        const speed = first.entity()?.character?.speed ?? 0;
         const reach = new Reach(new Collision(first.zone() as ZoneModel), first.entity()?.radius ?? 0, facts.size);
         const outcomes: Outcome[] = [];
         await Promise.all(
