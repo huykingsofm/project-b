@@ -2,7 +2,6 @@ package command
 
 import (
 	"errors"
-	"slices"
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
@@ -40,12 +39,6 @@ func decodeZoneLayerCharactersRemoveCommand(
 
 func (ZoneLayerCharactersRemoveCommand) ID() sim.CommandID {
 	return ZoneLayerCharactersRemoveCommandID
-}
-
-// Clone returns the command with a copy of the list of IDs.
-func (c ZoneLayerCharactersRemoveCommand) Clone() sim.Command[*zonelayerstate.State] {
-	c.CharacterIDs = slices.Clone(c.CharacterIDs)
-	return c
 }
 
 func (c ZoneLayerCharactersRemoveCommand) Translate() []sim.Action[*zonelayerstate.State] {

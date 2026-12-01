@@ -152,7 +152,6 @@ func (c addCommand) Encode(w *binary.Writer) error {
 func (c addCommand) Translate() []sim.Action[*toyState] {
 	return []sim.Action[*toyState]{addAction{N: c.N}}
 }
-func (c addCommand) Clone() sim.Command[*toyState] { return c }
 
 func decodeAddCommand(r *binary.Reader, _ codec.Version) (addCommand, error) {
 	c := addCommand{N: r.Varint()}

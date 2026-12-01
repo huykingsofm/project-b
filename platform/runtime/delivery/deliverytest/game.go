@@ -109,7 +109,7 @@ func (g *Game) SetSubscriptions(claim delivery.ClaimKey, channels ...delivery.Ch
 func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.released = append(g.released, slices.Clone(claims))
+	g.released = append(g.released, claims)
 }
 
 // Released is the claims that connections let go of, in the order they were told.

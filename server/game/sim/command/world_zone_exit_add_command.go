@@ -32,9 +32,6 @@ func decodeWorldZoneExitAddCommand(
 
 func (WorldZoneExitAddCommand) ID() sim.CommandID { return WorldZoneExitAddCommandID }
 
-// Clone returns the command itself: it holds only values.
-func (c WorldZoneExitAddCommand) Clone() sim.Command[*worldstate.State] { return c }
-
 func (c WorldZoneExitAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{action.WorldZoneExitAddAction(c)}
 }

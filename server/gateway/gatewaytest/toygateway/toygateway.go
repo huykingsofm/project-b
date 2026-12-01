@@ -115,7 +115,7 @@ func (w *World) Command(
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.commands = append(w.commands, slices.Clone(message))
-	w.claims = append(w.claims, slices.Clone(claims))
+	w.claims = append(w.claims, claims)
 	return w.refusal
 }
 

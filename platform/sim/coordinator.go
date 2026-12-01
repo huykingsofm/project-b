@@ -173,11 +173,6 @@ func (c UpdateConfigCommand) Translate() []Action[*CoordinatorState] {
 	return []Action[*CoordinatorState]{UpdateConfigAction{Set: c.Set}}
 }
 
-// Clone returns a copy that shares neither list with the command.
-func (c UpdateConfigCommand) Clone() Command[*CoordinatorState] {
-	return UpdateConfigCommand{Set: slices.Clone(c.Set)}
-}
-
 // UpdateConfigAction sets the variables of Set (see CoordinatorState.ApplyConfigChange). An action
 // does not fail: a change that the configuration refuses is logged and changes nothing.
 type UpdateConfigAction struct {
@@ -268,7 +263,7 @@ func (a CreateEngineAction) Apply(
 		logging.Error("the coordinator engine was asked for an engine with no state")
 		return
 	}
-	r.RequestCreateEngineOf(a.Tag, a.State.Clone(), slices.Clone(a.Start))
+	r.RequestCreateEngineOf(a.Tag, a.State, a.Start)
 }
 
 // Encode writes the tag and the engine: not its ID, which EncodeAction writes first.
@@ -343,9 +338,6 @@ func (c CreateEngineCommand) Translate() []Action[*CoordinatorState] {
 	return []Action[*CoordinatorState]{CreateEngineAction(c)}
 }
 
-// Clone returns the command itself: the action copies the state it makes the engine from.
-func (c CreateEngineCommand) Clone() Command[*CoordinatorState] { return c }
-
 // RetireEngineCommand is what the code that runs the cluster sends the coordinator engine to have
 // an engine ended.
 type RetireEngineCommand struct{ Target StateID }
@@ -366,9 +358,6 @@ func (c RetireEngineCommand) Encode(w *binary.Writer) error {
 func (c RetireEngineCommand) Translate() []Action[*CoordinatorState] {
 	return []Action[*CoordinatorState]{RetireEngineAction(c)}
 }
-
-// Clone returns the command itself: it holds only values.
-func (c RetireEngineCommand) Clone() Command[*CoordinatorState] { return c }
 
 // encodeChange writes what an action and a command of the configuration both hold.
 func encodeChange(w *binary.Writer, set []ConfigOverride) {

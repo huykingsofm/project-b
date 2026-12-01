@@ -77,7 +77,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 - An action that must wait sets itself at the tick it knows it can run.
 - The plan is indexed by the ID of its actions and by their author, so an action can find others without walking the plan; [`ZoneLayerCharacterShieldGrantAction`](action/zonelayer.md#zonelayercharactershieldgrantaction) is the pattern.
 - A cancellable action implements `sim.Cancellable[S]` (a `sim.Action[S]` with one more method, `ApplyCancel`).
-- Every action is a value type, with its methods on the value ([R13](../plan/rule/r13-clone-or-value.md)): an action that changes as it runs sets a changed copy of itself for a later tick. Its `Clone` returns itself, and one that holds a character clones the character: a checkpoint and an engine that takes a message copy actions with it.
+- Every action is a value type, with its methods on the value ([R13](../plan/rule/r13-clone-or-value.md)): an action that changes as it runs sets a changed copy of itself for a later tick. Its `Clone` returns itself, and one that holds a character clones the character: a checkpoint copies actions with it.
 - Cooldowns: [action/index.md](action/index.md#cooldowns).
 
 ## Reading other states
@@ -91,7 +91,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 - A message decides what a failed delivery means with its `OnFail`: [action/index](action/index.md#failed-delivery).
 - The kind runs itself (`OnFail.Handle`) on the bouncer of the engine (`platform/runtime/engine/bounce.go`), through `sim.Bouncer`.
 - A message and its `OnFail` are written by one codec (`platform/sim/codecs.go`): [eventlog](eventlog.md#messages-and-actions).
-- The engine that takes a message runs a clone of it (`Message.Clone`: each action and the `OnFail` with their `Clone`): the sender keeps the message until it is acked, and an action may change what it holds as it runs.
+- The engine that takes a message runs it as it is, shared with the sender, who keeps it until it is acked: an action does not change what it holds, it sets a changed copy of itself.
 
 ## Chat
 

@@ -30,11 +30,6 @@ func (ZoneLayerCharacterNormalAttackTriggerCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterNormalAttackTriggerCommandID
 }
 
-// Clone returns the command itself: it holds only values.
-func (c ZoneLayerCharacterNormalAttackTriggerCommand) Clone() sim.Command[*zonelayerstate.State] {
-	return c
-}
-
 func (
 	c ZoneLayerCharacterNormalAttackTriggerCommand,
 ) Translate() []sim.Action[*zonelayerstate.State] {

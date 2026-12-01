@@ -25,9 +25,6 @@ func decodeZoneChatSendCommand(
 
 func (ZoneChatSendCommand) ID() sim.CommandID { return ZoneChatSendCommandID }
 
-// Clone returns the command itself: it holds only values.
-func (c ZoneChatSendCommand) Clone() sim.Command[*zonestate.State] { return c }
-
 func (c ZoneChatSendCommand) Translate() []sim.Action[*zonestate.State] {
 	return []sim.Action[*zonestate.State]{
 		action.ZoneChatSendAction{FromID: c.FromID, Text: c.Text},

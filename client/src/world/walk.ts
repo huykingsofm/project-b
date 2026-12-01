@@ -30,7 +30,7 @@ export interface WalkStep {
 }
 
 export function newWalk(points: readonly Point[]): Walk {
-  return { points: points.map((p) => ({ ...p })), next: 0, began: { x: 0, y: 0 }, traveled: 0, begun: false };
+  return { points, next: 0, began: { x: 0, y: 0 }, traveled: 0, begun: false };
 }
 
 // walkDone says whether no point is left to go to: the body was at the last one, or a step was

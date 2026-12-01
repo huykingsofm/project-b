@@ -30,11 +30,6 @@ func (ZoneLayerCharacterShieldGrantCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterShieldGrantCommandID
 }
 
-// Clone returns the command itself: it holds only values.
-func (c ZoneLayerCharacterShieldGrantCommand) Clone() sim.Command[*zonelayerstate.State] {
-	return c
-}
-
 func (c ZoneLayerCharacterShieldGrantCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
 		action.ZoneLayerCharacterShieldGrantAction{

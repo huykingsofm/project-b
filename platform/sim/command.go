@@ -27,7 +27,4 @@ type BaseCommand interface {
 type Command[S State] interface {
 	BaseCommand
 	Translate() []Action[S]
-	// Clone returns a copy that shares nothing with the command. A command that holds only values
-	// returns itself.
-	Clone() Command[S]
 }

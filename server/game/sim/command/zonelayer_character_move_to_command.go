@@ -1,8 +1,6 @@
 package command
 
 import (
-	"slices"
-
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -39,12 +37,6 @@ func decodeZoneLayerCharacterMoveToCommand(
 
 func (ZoneLayerCharacterMoveToCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterMoveToCommandID
-}
-
-// Clone returns a copy that shares its points with nothing: the sender keeps the command it sent.
-func (c ZoneLayerCharacterMoveToCommand) Clone() sim.Command[*zonelayerstate.State] {
-	c.Points = slices.Clone(c.Points)
-	return c
 }
 
 func (c ZoneLayerCharacterMoveToCommand) Translate() []sim.Action[*zonelayerstate.State] {

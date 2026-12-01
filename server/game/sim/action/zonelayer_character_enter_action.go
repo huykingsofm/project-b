@@ -64,7 +64,9 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 	if !tiles.FreeForBody(at, a.Character.Radius()) {
 		at = tiles.SpawnPosition()
 	}
-	s.AddCharacterEntity(a.Character, at)
+	// the state changes the cooldowns of the character it is given, and the action is shared with
+	// the message that holds it: the state is given a copy
+	s.AddCharacterEntity(a.Character.Clone(), at)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
