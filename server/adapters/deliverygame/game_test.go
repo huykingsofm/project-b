@@ -124,7 +124,7 @@ func TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t
 	}
 	for _, id := range []state.CharacterID{1, 2, 3} {
 		kept, loaded := w.directory.TagsOfCharacter(id).All(), read.TagsOfCharacter(id).All()
-		if len(kept) != 2 || !slices.Equal(kept, loaded) {
+		if len(kept) != 4 || !slices.Equal(kept, loaded) { // zone, zonelayer, cell, sight
 			t.Fatalf("the character %d is %v by the events and %v by the copies", id, kept, loaded)
 		}
 	}

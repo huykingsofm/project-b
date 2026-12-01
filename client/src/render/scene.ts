@@ -82,12 +82,13 @@ export class Scene {
     this.effects.animate(now);
   }
 
-  // zoomBy changes the zoom by a factor, within its limits.
   // setRunning tells that the player holds the key of the run: their character is drawn running
   setRunning(running: boolean): void {
     this.views.selfRunning = running;
   }
 
+  // zoomBy changes the zoom by a factor, within its limits. A screen zoomed out may show more than
+  // the character sees, and then the ground beyond its sight is empty of characters and items.
   zoomBy(factor: number): void {
     this.zoom = zoomedBy(this.zoom, factor);
   }

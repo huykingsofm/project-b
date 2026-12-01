@@ -34,10 +34,13 @@ import (
 // large against the body of a character, so that a cell can later be what a client is told about.
 const GridCellUnits int32 = 256
 
-// entityViewFillerByKind says, for each kind of entity, what a view holds of it beyond what every
-// entity has. A new kind of entity is a new entry.
-var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, view *EntityView){
-	state.CharacterKindID: func(s *State, e state.Entity, view *EntityView) {
+// entityViewFiller adds to a view what the kind of an entity holds beyond what every entity has.
+type entityViewFiller func(s *State, e state.Entity, view *state.EntityView)
+
+// entityViewFillerByKind says, for each kind of entity, what a view holds of it. A new kind of
+// entity is a new entry.
+var entityViewFillerByKind = map[state.KindID]entityViewFiller{
+	state.CharacterKindID: func(s *State, e state.Entity, view *state.EntityView) {
 		body := e.(entity.CharacterEntity)
 		view.Radius = body.Radius()
 		view.Health, view.MaxHealth = body.Health(), body.MaxHealth()
@@ -49,11 +52,11 @@ var entityViewFillerByKind = map[state.KindID]func(s *State, e state.Entity, vie
 			}
 		}
 	},
-	state.StaticKindID: func(_ *State, e state.Entity, view *EntityView) {
+	state.StaticKindID: func(_ *State, e state.Entity, view *state.EntityView) {
 		static := e.(entity.StaticEntity)
 		view.Static = static.Spec()
 	},
-	state.ItemKindID: func(_ *State, e state.Entity, view *EntityView) {
+	state.ItemKindID: func(_ *State, e state.Entity, view *state.EntityView) {
 		item := e.(entity.ItemEntity)
 		view.Radius = item.Radius()
 		view.ItemID, view.Count = item.ItemID(), item.Count()
@@ -101,6 +104,12 @@ func NewState(zoneID, worldID sim.StateID) *State {
 		return e.KindID(), true
 	}); err != nil {
 		logging.Error("zonelayer: the column of kinds was not declared", "err", err)
+	}
+	// the column of visibilities finds the entities that everyone is told of
+	if err := s.entities.Index(func(e state.Entity) (state.Visibility, bool) {
+		return state.VisibilityOf(e), true
+	}); err != nil {
+		logging.Error("zonelayer: the column of visibilities was not declared", "err", err)
 	}
 	grid, err := spatialgrid.New[state.EntityID](GridCellUnits)
 	if err != nil {
@@ -232,7 +241,8 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
-			Facing: e.Facing(), Speed: s.SpeedPerTick(c),
+			Facing: e.Facing(), Speed: s.SpeedPerTick(c), Sight: c.sight,
+			Visibility: state.VisibilityOf(e),
 		},
 	)
 	return e.ID()
@@ -260,7 +270,9 @@ func (s *State) AddItemEntity(
 	e := entity.NewItemEntity(id, at, itemID, count, expiry)
 	s.entities.Set(e.ID(), e)
 	s.fileEntity(e)
-	s.events.Add(event.ItemAppeared{EntityID: e.ID(), ItemID: itemID, Count: count, Pos: at})
+	s.events.Add(event.ItemAppeared{
+		EntityID: e.ID(), ItemID: itemID, Count: count, Pos: at, Visibility: state.VisibilityOf(e),
+	})
 	return e.ID()
 }
 
@@ -272,7 +284,9 @@ func (s *State) RemoveItemEntity(entityID state.EntityID) (entity.ItemEntity, bo
 	}
 	s.entities.Delete(entityID)
 	s.grid.Remove(entityID)
-	s.events.Add(event.ItemDisappeared{EntityID: entityID, At: item.Position()})
+	s.events.Add(event.ItemDisappeared{
+		EntityID: entityID, At: item.Position(), Visibility: state.VisibilityOf(item),
+	})
 	return item, true
 }
 
@@ -300,8 +314,9 @@ func (s *State) MoveEntityAlong(
 	s.fileEntity(moved)
 	s.events.Add(event.EntityMoved{
 		EntityID: entityID, From: from, Path: state.Path(path).Clone(),
-		Radius: state.ReachOf(e), Facing: facing,
+		Radius: state.ReachOf(e), Facing: facing, Visibility: state.VisibilityOf(e),
 	})
+	s.tellCellsChanged(e, moved)
 	return true
 }
 
@@ -337,6 +352,7 @@ func (s *State) StartEntityAttack(attackerID, targetID state.EntityID, hit, cool
 		AttackerID: attackerID, TargetID: targetID, Facing: body.Facing(),
 		AttackerPos: body.Position(), TargetPos: target.Position(), Radius: body.Radius(),
 		Hit: hit, Cooldown: cooldown,
+		Visibility: state.MoreVisible(state.VisibilityOf(body), state.VisibilityOf(target)),
 	})
 }
 
@@ -367,17 +383,21 @@ func (s *State) DamageEntity(entityID state.EntityID, amount int32) bool {
 	s.entities.Set(entityID, after)
 	s.events.Add(
 		event.EntityHealthChanged{
-			EntityID: entityID,
-			Change:   after.Health() - d.Health(),
-			Health:   after.Health(),
-			At:       e.Position(),
-			Radius:   state.ReachOf(e),
+			EntityID:   entityID,
+			Change:     after.Health() - d.Health(),
+			Health:     after.Health(),
+			At:         e.Position(),
+			Radius:     state.ReachOf(e),
+			Visibility: state.VisibilityOf(e),
 		},
 	)
 	if after.Health() > 0 {
 		return false
 	}
-	s.events.Add(event.EntityDied{EntityID: entityID, At: e.Position(), Radius: state.ReachOf(e)})
+	s.events.Add(event.EntityDied{
+		EntityID: entityID, At: e.Position(), Radius: state.ReachOf(e),
+		Visibility: state.VisibilityOf(e),
+	})
 	return true
 }
 
@@ -396,11 +416,12 @@ func (s *State) HealAllEntities(amount int32) {
 		s.entities.Set(entityID, after)
 		s.events.Add(
 			event.EntityHealthChanged{
-				EntityID: entityID,
-				Change:   after.Health() - d.Health(),
-				Health:   after.Health(),
-				At:       e.Position(),
-				Radius:   state.ReachOf(e),
+				EntityID:   entityID,
+				Change:     after.Health() - d.Health(),
+				Health:     after.Health(),
+				At:         e.Position(),
+				Radius:     state.ReachOf(e),
+				Visibility: state.VisibilityOf(e),
 			},
 		)
 	}
@@ -426,16 +447,14 @@ func (s *State) View(tags state.Tags) ZoneLayerView {
 	if id, ok := tags.IDOfKind(state.CharacterTagKind); ok {
 		if entityID, found := s.bodies.GetByV1(state.CharacterID(id)); found {
 			view.ViewerCharacterID, view.ViewerEntityID = state.CharacterID(id), entityID
+			if c, ok := s.characters.Get(state.CharacterID(id)); ok {
+				view.ViewerSight = c.sight
+			}
 		}
 	}
-	for _, e := range s.entities.All() {
-		entityView := EntityView{
-			ID: e.ID(), Kind: e.KindID(), Pos: e.Position(),
-		}
-		if fillView, ok := entityViewFillerByKind[e.KindID()]; ok {
-			fillView(s, e, &entityView)
-		}
-		view.Entities = append(view.Entities, entityView)
+	for _, id := range s.entityIDsSeenBy(tags, view.ViewerEntityID) {
+		e, _ := s.entities.Get(id)
+		view.Entities = append(view.Entities, s.entityView(e))
 	}
 	return view
 }
@@ -583,6 +602,7 @@ func (s *State) Hash() uint64 {
 		h.String(c.name)
 		h.U64(uint64(c.playerID))
 		h.U64(uint64(uint32(c.speed)))
+		h.U64(uint64(uint32(c.sight)))
 		h.U64(c.orderNumber)
 		for key, until := range c.cooldowns.All() {
 			h.U64(uint64(key))
@@ -623,6 +643,7 @@ func (s *State) removeCharacterEntity(
 		event.CharacterLeft{
 			EntityID: entityID, CharacterID: characterID,
 			At: body.Position(), Radius: state.ReachOf(body), LeftTheWorld: leftTheWorld,
+			Visibility: state.VisibilityOf(body),
 		},
 	)
 	return c, true
@@ -635,6 +656,76 @@ func (s *State) fileEntity(e state.Entity) {
 	if err := s.grid.Set(e.ID(), gridBox(e.BoundingBox())); err != nil {
 		logging.Error("zonelayer: an entity was not put in the grid", "entity", e.ID(), "err", err)
 	}
+}
+
+// entityView is what a viewer is told of an entity.
+func (s *State) entityView(e state.Entity) state.EntityView {
+	view := state.EntityView{ID: e.ID(), Kind: e.KindID(), Pos: e.Position()}
+	if fillView, ok := entityViewFillerByKind[e.KindID()]; ok {
+		fillView(s, e, &view)
+	}
+	return view
+}
+
+// entityIDsSeenBy returns the IDs of the entities that a viewer with the tags is told of, by ID:
+// the ones that everyone is told of, the ones in the cells that the tags say it subscribes to, and
+// its own body. A viewer with no cell in its tags is told of the first and the last.
+func (s *State) entityIDsSeenBy(tags state.Tags, own state.EntityID) []state.EntityID {
+	var ids []state.EntityID
+	for id := range s.entities.Lookup(state.VisibleToAll) {
+		ids = append(ids, id)
+	}
+	if packed, ok := tags.IDOfKind(state.CellTagKind); ok {
+		sight, _ := tags.IDOfKind(state.SightTagKind)
+		area := SightArea(state.UnpackCellRef(packed), int32(sight))
+		for id := range s.EntityIDsInArea(area) {
+			ids = append(ids, id)
+		}
+	}
+	if own != 0 {
+		ids = append(ids, own)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
+// tellCellsChanged tells the clients that an entity that is seen only by the ones in sight went
+// from the cells it touched to others: the cells that it left, and the whole entity in the cells it
+// touches now. It tells nothing when the cells are the same.
+func (s *State) tellCellsChanged(before, after state.Entity) {
+	if state.VisibilityOf(after) == state.VisibleToAll {
+		return
+	}
+	// the cells are a rectangle of cells: most moves leave it as it is, and cost no allocation
+	boxBefore, boxAfter := before.BoundingBox(), after.BoundingBox()
+	sameCells := CellOf(boxBefore.Min) == CellOf(boxAfter.Min) &&
+		CellOf(boxBefore.Max) == CellOf(boxAfter.Max)
+	if sameCells {
+		return
+	}
+	was, now := CellsOfArea(boxBefore), CellsOfArea(boxAfter)
+	var left []state.CellRef
+	for _, cell := range was {
+		if !slices.Contains(now, cell) {
+			left = append(left, cell)
+		}
+	}
+	if len(left) > 0 {
+		s.events.Add(event.EntityLeftCells{EntityID: after.ID(), Cells: left})
+	}
+	s.events.Add(event.EntityEnteredCells{Entity: s.entityView(after), Cells: now})
+}
+
+// SetCharacterSight sets how far a character sees, in units, and tells the character. It reports
+// whether the character is in the zonelayer.
+func (s *State) SetCharacterSight(characterID state.CharacterID, sight int32) bool {
+	c := s.characters.Ptr(characterID)
+	if c == nil {
+		return false
+	}
+	c.SetSightUnits(sight)
+	s.events.Add(event.CharacterSightChanged{CharacterID: characterID, Sight: c.sight})
+	return true
 }
 
 // PrepareOccupancy tells the zonelayer how big the map is, in cells, so that it can keep which
@@ -705,8 +796,9 @@ func (s *State) MoveStaticEntity(entityID state.EntityID, origin state.Vec) bool
 	s.occupy(moved, 1)
 	s.events.Add(event.EntityMoved{
 		EntityID: entityID, From: e.Position(), Path: state.Path{origin},
-		Radius: state.ReachOf(moved),
+		Radius: state.ReachOf(moved), Visibility: state.VisibilityOf(moved),
 	})
+	s.tellCellsChanged(e, moved)
 	return true
 }
 
@@ -735,7 +827,9 @@ func (s *State) RemoveStaticEntity(entityID state.EntityID) bool {
 	s.occupy(e, -1)
 	s.entities.Delete(entityID)
 	s.grid.Remove(entityID)
-	s.events.Add(event.StaticEntityRemoved{EntityID: entityID, Box: e.BoundingBox()})
+	s.events.Add(event.StaticEntityRemoved{
+		EntityID: entityID, Box: e.BoundingBox(), Visibility: e.Visibility(),
+	})
 	return true
 }
 

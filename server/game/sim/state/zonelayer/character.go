@@ -40,6 +40,9 @@ type Character struct {
 	radius int32
 	speed  int32
 
+	// how far the character sees, in units: the area around it that it is told of
+	sight int32
+
 	// the number of the last order that the character was given (a move or an attack): an order
 	// that goes on over many ticks stops when the number is no longer its own
 	orderNumber uint64
@@ -82,6 +85,7 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 		maxHealth:   r.Int[int32](),
 		radius:      r.Int[int32](),
 		speed:       r.Int[int32](),
+		sight:       r.Int[int32](),
 		orderNumber: r.Uvarint(),
 	}
 	n := r.Uvarint()
@@ -115,6 +119,7 @@ func (c Character) Encode(w *binary.Writer) {
 	w.Varint(int64(c.maxHealth))
 	w.Varint(int64(c.radius))
 	w.Varint(int64(c.speed))
+	w.Varint(int64(c.sight))
 	w.Uvarint(c.orderNumber)
 	w.Uvarint(uint64(c.cooldowns.Len()))
 	for key, until := range c.cooldowns.All() {
@@ -167,6 +172,13 @@ func (c *Character) SetPlayerID(playerID state.PlayerID) { c.playerID = playerID
 
 // SetHealth sets the health of the character, before it enters a zonelayer.
 func (c *Character) SetHealth(health int32) { c.health = health }
+
+// SetSightUnits sets how far the character sees, in units. Inside a zonelayer, change it with
+// SetCharacterSight, which tells the character.
+func (c *Character) SetSightUnits(units int32) { c.sight = min(max(units, 0), MaxSightUnits) }
+
+// SightUnits is how far the character sees, in units.
+func (c Character) SightUnits() int32 { return c.sight }
 
 // SetSpeedPerSecond sets how far the character moves in a second, in units.
 func (c *Character) SetSpeedPerSecond(speed int32) { c.speed = speed }

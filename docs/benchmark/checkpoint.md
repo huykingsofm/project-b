@@ -19,10 +19,10 @@ Conventions and how to run: [index](index.md). Behavior: [checkpoint](../checkpo
 
 | Benchmark | ns/op | B/op | allocs/op | Size written |
 |---|---|---|---|---|
-| TakeCheckpointZoneLayer | 52,200 | 129,800 | 798 | |
-| EncodeCheckpointZoneLayer | 24,800 | 34,300 | 16 | 7.2 KB |
-| RestoreZoneLayer | 270,700 | 310,700 | 1,864 | |
-| CloneZoneLayer | 46,700 | 117,000 | 638 | |
+| TakeCheckpointZoneLayer | 55,000 | 132,800 | 804 | |
+| EncodeCheckpointZoneLayer | 27,400 | 34,300 | 16 | 7.2 KB |
+| RestoreZoneLayer | 281,000 | 319,300 | 1,882 | |
+| CloneZoneLayer | 48,900 | 120,000 | 644 | |
 | HashZoneLayerWithWhatItWaitsFor | 14,100 | 12,100 | 308 | |
 | HashZoneLayerState | 12,200 | 12,000 | 301 | |
 | TakeCheckpointWorld | 191,000 | 582,600 | 2,021 | |
@@ -30,7 +30,7 @@ Conventions and how to run: [index](index.md). Behavior: [checkpoint](../checkpo
 | RestoreWorld | 874,000 | 851,700 | 3,096 | |
 | CloneWorld | 212,000 | 582,500 | 2,018 | |
 | HashWorld | 107,000 | 96 | 6 | |
-| StepZoneLayer | 50,800 | 113,300 | 653 | |
+| StepZoneLayer | 54,400 | 115,800 | 659 | |
 | StepZoneLayerTakingACheckpoint | 64,100 | 99,300 | 888 | |
 | StepWorld | 241,800 | 583,100 | 2,021 | |
 | StepWorldTakingACheckpoint | 391,000 | 583,800 | 2,033 | |

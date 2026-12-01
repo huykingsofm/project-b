@@ -44,6 +44,7 @@ The file is **refused** when a speed does not come to a whole number of units, o
 | `ground` | characters walk over it (a bridge), and it is not sorted with them |
 | `foot` | `{x, y}`: where the picture stands, counted from the top left corner of the rectangle of the entity, in units at the size of the picture; by default the middle of the rectangle |
 | `collision` | what it blocks, in one of two ways below |
+| `visibility` | who is told of an entity of the type: `all` (everyone who watches the zonelayer, wherever they are; the default) or `sight` (only the ones whose sight reaches it); see [sight](sight.md) |
 
 A **shape** collision, `{shape, width, depth}`, is a `rect`, an `ellipse` or `none` (a rectangle that blocks nothing) of `width` by `depth` units at the size of the picture. It is worked out into cells for each place the type is put at, whatever the scale. A **cells** collision, `{widthCells, heightCells, cells}`, is a rectangle of that many cells where the listed cells `[dx, dy]` (from the top left one) are blocked: any shape, a gate with a gap in it, and the same wherever it is put (it cannot be scaled).
 

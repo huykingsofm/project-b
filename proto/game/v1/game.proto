@@ -107,6 +107,7 @@ message ServerMessage {
     AttackStarted attack_started = 11;
     CommandResolved command_resolved = 12;
     StaticChanged static_changed = 13;
+    SightChanged sight_changed = 14;
   }
 }
 
@@ -144,6 +145,13 @@ message StaticDetail {
 message StaticChanged {
   uint64 entity_id = 1;
   StaticDetail static = 2;
+}
+
+// SightChanged says how far the character of the player sees is now this many units: only the
+// player is told. What the client holds of the zonelayer changes to the area that it reaches in the
+// next state that it is given.
+message SightChanged {
+  int32 sight_units = 1;
 }
 
 message CharacterDetail {
@@ -270,6 +278,10 @@ message ZoneLayerView {
   uint64 viewer_character_id = 2;
   uint64 viewer_entity_id = 3;
   repeated Entity entities = 4;
+  // how far the character of the viewer sees, in units; 0 when the viewer holds no character in
+  // the zonelayer. It is the area around the character that the entities are told of, so a client
+  // limits how far it zooms out by it.
+  int32 viewer_sight_units = 5;
 }
 
 message ZoneView {

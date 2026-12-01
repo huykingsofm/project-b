@@ -10,8 +10,9 @@ import (
 type CharacterLeft struct {
 	EntityID    state.EntityID
 	CharacterID state.CharacterID
-	At          state.Vec // where the body was
-	Radius      int32     // of the body
+	At          state.Vec        // where the body was
+	Radius      int32            // of the body
+	Visibility  state.Visibility // who was told of the body
 	// LeftTheWorld is true when the character is out of the world, and false when it is on its way
 	// to another zonelayer, where it will enter.
 	LeftTheWorld bool
@@ -21,5 +22,5 @@ func (CharacterLeft) ID() ID { return CharacterLeftID }
 
 // Audience is whoever could see any part of the body where it was.
 func (e CharacterLeft) Audience() state.Audience {
-	return state.AudienceInSightOf(state.RectCovering(e.At, e.At).Grown(e.Radius))
+	return state.AudienceSeenBy(e.Visibility, state.RectCovering(e.At, e.At).Grown(e.Radius))
 }

@@ -47,7 +47,7 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 	big.Uvarint(1)
 	big.String("x")
 	big.Uvarint(0) // no player
-	for range 4 {
+	for range 5 {  // health, most health, radius, speed and sight
 		big.Varint(1)
 	}
 	big.Uvarint(0) // no order

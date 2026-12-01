@@ -29,13 +29,14 @@ A zonelayer:
 | SetCooldown | 25.6 | 0 | 0 |
 | SendMessage | 42.8 | 48 | 2 |
 | CharacterByID | 53.5 | 0 | 0 |
-| AddItemEntity and RemoveItemEntity | 482 | 184 | 6 |
-| AddCharacterEntity and RemoveCharacterEntityToMove | 1,070 | 224 | 6 |
-| AddCharacterEntity and RemoveCharacterEntityFromWorld | 1,070 | 224 | 6 |
+| AddItemEntity and RemoveItemEntity | 688 | 296 | 8 |
+| AddCharacterEntity and RemoveCharacterEntityToMove | 1,286 | 256 | 7 |
+| AddCharacterEntity and RemoveCharacterEntityFromWorld | 1,284 | 256 | 7 |
 | CharacterIDsWithPlayer (150 characters) | 1,483 | 0 | 0 |
 | EntityIDsOfKind | 2,809 | 4,192 | 13 |
 | HealAllEntities | 3,121 | 0 | 0 |
-| View | 39,482 | 58,688 | 309 |
+| View, sight 1,024 (154 entities of 300) | 65,100 | 106,900 | 176 |
+| View, sight 8,192 (all 300) | 119,500 | 132,000 | 323 |
 
 A zone:
 

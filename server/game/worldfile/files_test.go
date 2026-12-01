@@ -277,3 +277,38 @@ func TestATunnelJoinsTheExitsOfTwoZonesAndComesOutAtTheArrivalOfTheOtherEnd(t *t
 		t.Fatal("a tunnel is not an exit at each end")
 	}
 }
+
+func TestATypeIsSeenByAllUnlessItsVisibilityIsSightAndAWordThatIsNeitherIsRefused(t *testing.T) {
+	files := theFiles()
+	files["entities.json"] = strings.Replace(theEntities,
+		`{"id": 2, "name": "block",`, `{"id": 2, "name": "block", "visibility": "sight",`, 1)
+	files["entities.json"] = strings.Replace(files["entities.json"],
+		`{"id": 3, "name": "gate",`, `{"id": 3, "name": "gate", "visibility": "all",`, 1)
+	file, err := worldfile.Load(aWorld(t, aZone, `[]`, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := clusterOf(t, file).AllOfType[*zonelayerstate.State]()[0].State()
+	want := map[state.StaticTypeID]state.Visibility{
+		1: state.VisibleToAll, 2: state.VisibleInSight, 3: state.VisibleToAll,
+	}
+	ids := st.EntityIDsOfKind(state.StaticKindID)
+	if len(ids) != len(want) {
+		t.Fatalf("%d static entities, want %d", len(ids), len(want))
+	}
+	for _, id := range ids {
+		static, _ := st.StaticEntityByID(id)
+		if got := static.Visibility(); got != want[static.TypeID()] {
+			t.Errorf("the type %d is seen as %d, want %d",
+				static.TypeID(), got, want[static.TypeID()])
+		}
+	}
+
+	files = theFiles()
+	files["entities.json"] = strings.Replace(theEntities,
+		`{"id": 2, "name": "block",`, `{"id": 2, "name": "block", "visibility": "fog",`, 1)
+	if _, err := worldfile.Load(aWorld(t, aZone, `[]`, files)); err == nil ||
+		!strings.Contains(err.Error(), `the visibility "fog"`) {
+		t.Errorf("a visibility that is neither all nor sight: error %v", err)
+	}
+}

@@ -17,11 +17,15 @@ type AttackStarted struct {
 	Radius      int32 // of the attacker
 	Hit         bool  // the target was in range, so the attack hits
 	Cooldown    bool  // the attack began the cooldown of the attack of the attacker
+	// Visibility is the one of the two entities that more of the others see
+	Visibility state.Visibility
 }
 
 func (AttackStarted) ID() ID { return AttackStartedID }
 
 // Audience is whoever can see any part of the attacker or of the target.
 func (e AttackStarted) Audience() state.Audience {
-	return state.AudienceInSightOf(state.RectCovering(e.AttackerPos, e.TargetPos).Grown(e.Radius))
+	return state.AudienceSeenBy(
+		e.Visibility, state.RectCovering(e.AttackerPos, e.TargetPos).Grown(e.Radius),
+	)
 }

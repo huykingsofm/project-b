@@ -17,12 +17,14 @@ type CharacterEntered struct {
 	Health      int32 // of the body
 	MaxHealth   int32 // of the body
 	Facing      state.Facing
-	Speed       int32 // how far the character goes in a tick, in units
+	Speed       int32            // how far the character goes in a tick, in units
+	Sight       int32            // how far the character sees, in units
+	Visibility  state.Visibility // who is told of the body
 }
 
 func (CharacterEntered) ID() ID { return CharacterEnteredID }
 
 // Audience is whoever can see any part of the body where it appeared.
 func (e CharacterEntered) Audience() state.Audience {
-	return state.AudienceInSightOf(state.RectCovering(e.Pos, e.Pos).Grown(e.Radius))
+	return state.AudienceSeenBy(e.Visibility, state.RectCovering(e.Pos, e.Pos).Grown(e.Radius))
 }

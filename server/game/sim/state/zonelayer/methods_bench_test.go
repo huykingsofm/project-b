@@ -124,14 +124,18 @@ func BenchmarkMethods(b *testing.B) {
 // entities).
 func BenchmarkView(b *testing.B) {
 	st, _, _ := aPopulatedZoneLayer()
-	tags := state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: 75})
-
-	b.Run("View", func(b *testing.B) {
-		b.ReportAllocs()
-		for b.Loop() {
-			st.View(tags)
-		}
-	})
+	at := state.Vec{X: 1000 + 40*74, Y: 2500} // the character 75
+	for _, sight := range []int32{1024, zonelayer.MaxSightUnits} {
+		tags := seeing(75, at, sight)
+		b.Run(fmt.Sprintf("View/sight=%d", sight), func(b *testing.B) {
+			b.ReportAllocs()
+			held := 0
+			for b.Loop() {
+				held = len(st.View(tags).Entities)
+			}
+			b.ReportMetric(float64(held), "entities")
+		})
+	}
 }
 
 // BenchmarkAreaQuery is the entities in an area of 600 by 600 units, found through the grid and by

@@ -48,6 +48,10 @@ proto      the TypeScript that buf makes from proto/ (make client-proto)
 - A move is drawn along the positions that `EntityMoved` tells for the tick (`world/motion.ts`), at one speed whatever its corners.
 - The ground is drawn from above, as the map of the art: `render/projection.ts` is the only place that knows the ratio (1) between a unit of y and a unit of x. The zoom (`render/zoom.ts`) goes from 0.45 to 1.65, starts at 1, and is changed by the wheel, the buttons and the keys `+` and `-`; the camera follows the character. A character is drawn 64 units wide.
 
+## Sight
+
+The server tells the client only of what its character sees ([sight](sight.md)). The decoder merges a state that is given again into the zonelayer model, keeps what the client made of an entity, puts the position of the state in the trail of the character, makes again what the static entities block only when they changed, and sets `ZoneLayerModel.sight`.
+
 ## The art
 
 `public/assets/` holds the images of the bodies that the demo draws: nine views of the bodies (a sheet of 5 by 4 cells of 96 pixels each) and the sheet of gear (4 columns: weapons 0 to 3, capes 4 and 5, crowns 6 and 7). The map is not in the client: the server gives the art of the world as one document (`GET /world/art.json`: the tilesets, the sprites, what each type of static entity is drawn with, and the layers of the ground of each zone) and the pictures that it names, and `render/worldArt.ts` loads them. The scene draws a sprite for each tile of each layer of the zone (a tile of a tileset is drawn with the height of the ratio of the view) and, for each static entity of the zonelayer, the sprite of its type with its foot where the type says, at its scale (`render/ground.ts`: they are made again when `ZoneLayerModel.staticsVersion` changes, not each frame). A static entity that characters walk over (a bridge) is part of the ground; any other is sorted with the characters by its foot. The ground of a zone is told by the number of the zone. The effect of the normal attack is drawn on a canvas by `render/magic.ts`.

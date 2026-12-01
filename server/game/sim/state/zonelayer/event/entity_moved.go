@@ -8,11 +8,12 @@ import (
 // which is where it is, in one tick, and which way it looks now. A path of one position is a
 // straight step; one of more is a step that went round a point of its way.
 type EntityMoved struct {
-	EntityID state.EntityID
-	From     state.Vec
-	Path     state.Path
-	Radius   int32        // of the entity
-	Facing   state.Facing // the way it looks now
+	EntityID   state.EntityID
+	From       state.Vec
+	Path       state.Path
+	Radius     int32            // of the entity
+	Facing     state.Facing     // the way it looks now
+	Visibility state.Visibility // who is told of the entity
 }
 
 func (EntityMoved) ID() ID { return EntityMovedID }
@@ -25,5 +26,5 @@ func (e EntityMoved) Audience() state.Audience {
 		low = state.Vec{X: min(low.X, at.X), Y: min(low.Y, at.Y)}
 		high = state.Vec{X: max(high.X, at.X), Y: max(high.Y, at.Y)}
 	}
-	return state.AudienceInSightOf(state.RectCovering(low, high).Grown(e.Radius))
+	return state.AudienceSeenBy(e.Visibility, state.RectCovering(low, high).Grown(e.Radius))
 }

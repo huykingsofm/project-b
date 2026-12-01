@@ -14,7 +14,7 @@ func (StaticEntityAppeared) ID() ID { return StaticEntityAppearedID }
 
 // Audience is whoever can see any part of the rectangle of the entity.
 func (e StaticEntityAppeared) Audience() state.Audience {
-	return state.AudienceInSightOf(boxOf(e.Spec))
+	return state.AudienceSeenBy(e.Spec.Visibility, boxOf(e.Spec))
 }
 
 // StaticEntityChanged says the cells that a static entity blocks are now these.
@@ -27,19 +27,23 @@ func (StaticEntityChanged) ID() ID { return StaticEntityChangedID }
 
 // Audience is whoever can see any part of the rectangle of the entity.
 func (e StaticEntityChanged) Audience() state.Audience {
-	return state.AudienceInSightOf(boxOf(e.Spec))
+	return state.AudienceSeenBy(e.Spec.Visibility, boxOf(e.Spec))
 }
 
 // StaticEntityRemoved says a static entity is no longer on the map.
 type StaticEntityRemoved struct {
 	EntityID state.EntityID
 	Box      state.Rect // where it stood
+	// Visibility is the one that the entity had
+	Visibility state.Visibility
 }
 
 func (StaticEntityRemoved) ID() ID { return StaticEntityRemovedID }
 
 // Audience is whoever could see any part of the place where it stood.
-func (e StaticEntityRemoved) Audience() state.Audience { return state.AudienceInSightOf(e.Box) }
+func (e StaticEntityRemoved) Audience() state.Audience {
+	return state.AudienceSeenBy(e.Visibility, e.Box)
+}
 
 // boxOf is the rectangle of a static entity, in units.
 func boxOf(spec state.StaticSpec) state.Rect {

@@ -203,6 +203,7 @@ func TestANumberThatIsNotACommandOrTooLargeForACooldownKeyIsAnError(t *testing.T
 	w2.Varint(1)
 	w2.Varint(1)
 	w2.Varint(1)
+	w2.Varint(1)      // the sight
 	w2.Uvarint(0)     // no order
 	w2.Uvarint(1)     // one cooldown
 	w2.Uvarint(70000) // a number that is not one of a key: it is more than 16 bits

@@ -37,7 +37,8 @@ The simulation core touches nothing outside: no gateway, no database, no network
 | Everyone | everyone who watches the scope |
 | Characters | a list of characters |
 | Players | a list of players |
-| InSightOf | whoever can see an area; the area of an entity's event is its position or path grown by the entity's radius |
+| InSightOf | whoever can see an area; the area of an entity's event is its position or path grown by the entity's radius; in a zonelayer, whoever is told of a cell that it touches ([sight](sight.md)) |
+| InCells | whoever is told of the listed cells of the grid of a zonelayer |
 
 - A private event is never addressed to everyone.
 - Events do not name connections; whatever sends events to clients, or to an NPC that must decide, resolves the audience.

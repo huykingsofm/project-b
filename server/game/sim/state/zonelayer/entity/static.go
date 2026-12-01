@@ -59,6 +59,9 @@ func (e StaticEntity) Spec() state.StaticSpec { return e.spec }
 // TypeID is the type of the entity.
 func (e StaticEntity) TypeID() state.StaticTypeID { return e.spec.TypeID }
 
+// Visibility is how the entity is seen: the one of its type.
+func (e StaticEntity) Visibility() state.Visibility { return e.spec.Visibility }
+
 // Size is the width and the height of the rectangle, in cells.
 func (e StaticEntity) Size() (width, height uint16) { return e.spec.Width, e.spec.Height }
 
@@ -90,6 +93,7 @@ func (e StaticEntity) Hash(h *sim.Hasher) {
 	h.U64(uint64(e.spec.Width))
 	h.U64(uint64(e.spec.Height))
 	h.U64(uint64(e.spec.Scale))
+	h.U64(uint64(e.spec.Visibility))
 	for _, o := range e.spec.Collision {
 		h.U64(uint64(o.DX)<<16 | uint64(o.DY))
 	}

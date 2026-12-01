@@ -90,13 +90,17 @@ export function aStatic(entityId: bigint, x: number, y: number): EntityMessage {
   });
 }
 
-export function zoneLayerView(viewerCharacterId: bigint, viewerEntityId: bigint, entities: EntityMessage[]): Uint8Array {
+export function zoneLayerView(
+  viewerCharacterId: bigint, viewerEntityId: bigint, entities: EntityMessage[], viewerSightUnits = 0,
+): Uint8Array {
   return toBinary(
     EngineViewSchema,
     create(EngineViewSchema, {
       body: {
         case: 'zonelayer',
-        value: create(ZoneLayerViewSchema, { zoneId: ZONE, viewerCharacterId, viewerEntityId, entities }),
+        value: create(ZoneLayerViewSchema, {
+          zoneId: ZONE, viewerCharacterId, viewerEntityId, entities, viewerSightUnits,
+        }),
       },
     }),
   );

@@ -17,6 +17,7 @@ var aTree = []state.CellOffset{{DX: 0, DY: 0}, {DX: 1, DY: 0}, {DX: 0, DY: 1}, {
 // aTreeSpec is a tree of 2 by 2 cells with its origin on the cell (10, 6).
 var aTreeSpec = state.StaticSpec{
 	TypeID: 2, Origin: state.Vec{X: 160, Y: 96}, Width: 2, Height: 2, Scale: 1000, Collision: aTree,
+	Visibility: state.VisibleToAll,
 }
 
 func populated() (*zonelayer.State, state.EntityID) {
