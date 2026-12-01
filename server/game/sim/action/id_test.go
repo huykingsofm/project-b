@@ -31,7 +31,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 		action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
 		action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
-		action.ZoneLayerCharacterAutoAction{},
+		action.ZoneLayerCharacterAutoAction{}, action.ZoneLayerSpawnerAddAction{},
+		action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
 	}
 }
 

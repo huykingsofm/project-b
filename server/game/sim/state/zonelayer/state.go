@@ -71,6 +71,10 @@ type State struct {
 	characters stablemap.Map[state.CharacterID, Character]
 	chat       ring.Ring[ChatMessage]
 
+	// spawners are where monsters appear, and lastSpawnerID the number that the last was given
+	spawners      stablemap.Map[state.SpawnerID, Spawner]
+	lastSpawnerID state.SpawnerID
+
 	// bodies links each character to the entity that is its body, and back.
 	bodies stablebimap.BiMap[state.CharacterID, state.EntityID]
 	// lastEntityID is the number that the last entity of the zonelayer was given, counted up from
@@ -280,6 +284,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	s.characters.Set(c.characterID, c)
 	s.bodies.Link(c.characterID, e.ID())
 	s.fileViewer(c.characterID)
+	s.monsterArrived(c.spawnerID)
 	s.events.Add(
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
@@ -584,6 +589,11 @@ func (s *State) Encode(w *binary.Writer) error {
 	}
 	w.Varint(int64(cellCols))
 	w.Varint(int64(cellRows))
+	w.Uvarint(uint64(s.lastSpawnerID))
+	w.Uvarint(uint64(s.spawners.Len()))
+	for _, sp := range s.spawners.All() {
+		sp.encode(w)
+	}
 	return nil
 }
 
@@ -622,6 +632,15 @@ func (s *State) Hash() uint64 {
 			h.U64(until)
 		}
 	}
+	h.U64(uint64(s.lastSpawnerID))
+	for _, sp := range s.spawners.All() {
+		h.U64(uint64(sp.id))
+		h.U64(uint64(sp.spec.Species))
+		h.U64(uint64(sp.alive))
+		h.U64(uint64(sp.pending))
+		h.U64(sp.pendingSince)
+		h.U64(uint64(sp.group.ID))
+	}
 	return h.Sum()
 }
 
@@ -634,9 +653,10 @@ func (s *State) clone() *State {
 		chat:         s.chat.Clone(),
 		bodies:       s.bodies.Clone(),
 		lastEntityID: s.lastEntityID,
-		grid:         s.grid.Clone(),
-		viewers:      s.viewers.Clone(),
-		occupancy:    s.occupancy.Clone(),
+		spawners:     s.spawners.Clone(), lastSpawnerID: s.lastSpawnerID,
+		grid:      s.grid.Clone(),
+		viewers:   s.viewers.Clone(),
+		occupancy: s.occupancy.Clone(),
 	}
 }
 
@@ -657,6 +677,7 @@ func (s *State) removeCharacterEntity(
 	s.viewers.Remove(characterID)
 	s.characters.Delete(characterID)
 	s.bodies.UnlinkByV1(characterID)
+	s.monsterGone(c.spawnerID)
 	s.events.Add(
 		event.CharacterLeft{
 			EntityID: entityID, CharacterID: characterID,

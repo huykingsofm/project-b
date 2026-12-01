@@ -169,9 +169,14 @@ func Make(
 	for i, z := range zones {
 		zoneID := sim.NewStateID(state.ZoneType, uint64(i+1))
 		for _, l := range z.Layers {
-			commands = append(commands, command.WorldZoneLayerAddCommand{
+			add := command.WorldZoneLayerAddCommand{
 				ZoneID: zoneID, Capacity: l.Capacity, RegenEvery: l.RegenEvery,
-			})
+			}
+			if len(z.Spawners) > 0 {
+				// a zonelayer has a tick of its own only for the monsters that have to know it
+				add.TickMs, add.Spawners = z.TickMs, z.Spawners
+			}
+			commands = append(commands, add)
 		}
 	}
 	for _, c := range commands {
@@ -286,6 +291,8 @@ type ZoneSpec struct {
 	// TickMs is how long a tick of the zone and of its zonelayers is, in milliseconds; 0 gives them
 	// none, and they count a tick as a second.
 	TickMs uint32
+	// Spawners are the places where monsters appear in each zonelayer of the zone.
+	Spawners state.SpawnerSpecs
 }
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log

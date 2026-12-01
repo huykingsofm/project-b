@@ -65,6 +65,7 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 		if a.Character.Species().IsMonster() {
 			// a monster is made at a place that was chosen for it, and is not put at the spawn
 			// point
+			s.NoteMonsterNotMade(a.Character.SpawnerID())
 			return
 		}
 		at = tiles.SpawnPosition()

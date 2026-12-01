@@ -402,6 +402,7 @@ func (f *File) checkMap(i int) []string {
 	if _, err := f.makeTileMap(i); err != nil {
 		addf(&problems, "the map of the zone %d: %v", number, err)
 	}
+	problems = append(problems, f.checkSpawners(i)...)
 	for _, p := range m.Placements {
 		t := f.staticType(p.Type)
 		if t == nil {
@@ -486,6 +487,7 @@ func (f *File) Make(c *cluster.Cluster) error {
 			commands = append(commands, command.WorldZoneLayerAddCommand{
 				ZoneID: ZoneID(i), Capacity: zone.Capacity,
 				RegenEvery: zone.RegenEveryMs / uint64(zone.TickMs), TickMs: zone.TickMs,
+				Spawners: f.spawnerSpecs(i),
 			})
 		}
 	}
@@ -609,4 +611,61 @@ func makeWorld(
 // addf adds a problem to the list.
 func addf(problems *[]string, format string, args ...any) {
 	*problems = append(*problems, fmt.Sprintf(format, args...))
+}
+
+// speciesByName is the species that a map names in a spawner.
+var speciesByName = map[string]state.Species{"rabbit": state.SpeciesRabbit}
+
+// monsterSpeedNames is, for a species, the variable of the configuration that holds how many units
+// a second it goes.
+var monsterSpeedNames = map[state.Species]string{
+	state.SpeciesRabbit: "monster.rabbit.speed_per_second",
+}
+
+// checkSpawners says what of the spawners of the map of the zone with the index is wrong: a species
+// that is none, a center outside the map, a number of monsters or a time that is nothing, a time
+// that is not a whole number of the ticks of the zone, and a monster that goes a number of units a
+// second that is not a whole number of units in a tick of the zone.
+func (f *File) checkSpawners(i int) []string {
+	m, number := &f.maps[i], i+1
+	var problems []string
+	tick := uint64(f.Zones[i].TickMs)
+	for k, sp := range m.Spawners {
+		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, number)
+		species, known := speciesByName[sp.Species]
+		switch {
+		case !known:
+			addf(&problems, "%s is of %q, which is no species", which, sp.Species)
+			continue
+		case sp.Max < 1 || sp.Radius < 0 || sp.EveryMs == 0:
+			addf(&problems, "%s has no monsters, or no time, or a radius below 0", which)
+		case tick != 0 && sp.EveryMs%tick != 0:
+			addf(&problems, "%s works every %d ms, which is not a whole number of ticks of %d ms",
+				which, sp.EveryMs, tick)
+		}
+		width, height := m.WidthCells*tilemap.CellSize, m.HeightCells*tilemap.CellSize
+		if c := sp.Center; c.X < 0 || c.Y < 0 || c.X >= width || c.Y >= height {
+			addf(&problems, "%s is outside the map", which)
+		}
+		speed, ok := f.number(monsterSpeedNames[species])
+		if ok && tick != 0 && (speed*tick)%1000 != 0 {
+			addf(&problems, "a monster of %s goes %d units a second, which is not a whole number "+
+				"of units in a tick of %d ms", which, speed, tick)
+		}
+	}
+	return problems
+}
+
+// spawnerSpecs is the spawners of the map of the zone with the index, as the world is asked for
+// them: the time is in ticks of the zone.
+func (f *File) spawnerSpecs(i int) state.SpawnerSpecs {
+	tick := uint64(f.Zones[i].TickMs)
+	var specs state.SpawnerSpecs
+	for _, sp := range f.maps[i].Spawners {
+		specs = append(specs, state.SpawnerSpec{
+			Species: speciesByName[sp.Species], Center: state.Vec{X: sp.Center.X, Y: sp.Center.Y},
+			Radius: sp.Radius, Max: sp.Max, EveryTicks: sp.EveryMs / tick,
+		})
+	}
+	return specs
 }

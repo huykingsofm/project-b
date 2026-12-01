@@ -61,7 +61,13 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{3, 1 << 40, 9}},
 	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},
-	command.WorldZoneLayerAddCommand{ZoneID: 3, Capacity: 40, RegenEvery: 10},
+	command.WorldZoneLayerAddCommand{
+		ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50,
+		Spawners: state.SpawnerSpecs{{
+			Species: state.SpeciesRabbit, Center: state.Vec{X: 3, Y: 4}, Radius: 5, Max: 6,
+			EveryTicks: 7,
+		}},
+	},
 	command.WorldZoneExitAddCommand{
 		FromZoneID: 6, Area: tilemap.AreaOf(tilemap.Cell{X: 12, Y: 0}, tilemap.Cell{X: 15, Y: 11}),
 		ToZoneID: 5, Arrival: state.Vec{X: 3, Y: -4},

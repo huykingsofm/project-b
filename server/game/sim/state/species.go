@@ -12,5 +12,14 @@ const (
 	SpeciesRabbit
 )
 
+// CorpseKindOf is the kind of the corpse that a monster of the species leaves, and false for a
+// species that leaves none.
+func CorpseKindOf(s Species) (KindID, bool) {
+	if s == SpeciesRabbit {
+		return RabbitCorpseKindID, true
+	}
+	return 0, false
+}
+
 // IsMonster says whether the character is a monster and not a person.
 func (s Species) IsMonster() bool { return s != SpeciesPerson }

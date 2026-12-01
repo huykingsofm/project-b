@@ -76,7 +76,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.WorldZoneAddActionID: action.WorldZoneAddAction{Tiles: tiles},
 		action.WorldZoneLayerAddActionID: action.WorldZoneLayerAddAction{
-			ZoneID: 3, Capacity: 40, RegenEvery: 10,
+			ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50,
+			Spawners: state.SpawnerSpecs{aSpawnerSpec()},
 		},
 		action.ZoneLayerAnnounceToZoneActionID: action.ZoneLayerAnnounceToZoneAction{Capacity: 40},
 		action.ZoneLayerPopulateActionID:       action.ZoneLayerPopulateAction{},
@@ -99,6 +100,16 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,
 		},
 		action.ZoneLayerCharacterAutoActionID: action.ZoneLayerCharacterAutoAction{CharacterID: 8},
+		action.ZoneLayerSpawnerAddActionID: action.ZoneLayerSpawnerAddAction{
+			Spec: aSpawnerSpec(), Template: aTemplate(),
+			Group: state.Group{ID: 4, ShareSight: true},
+		},
+		action.ZoneLayerSpawnerSpawnActionID: action.ZoneLayerSpawnerSpawnAction{
+			SpawnerID: 3, Fill: true,
+		},
+		action.ZoneLayerCorpseEntityRemoveActionID: action.ZoneLayerCorpseEntityRemoveAction{
+			EntityID: 12,
+		},
 	}
 }
 
@@ -118,7 +129,8 @@ func codecs(t testing.TB) *sim.Codecs {
 
 func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
 	actions, c := everyAction(), codecs(t)
-	for id := sim.ActionID(1); id <= action.ZoneLayerCharacterAutoActionID; id++ { // the last ID
+	last := action.ZoneLayerCorpseEntityRemoveActionID
+	for id := sim.ActionID(1); id <= last; id++ {
 		a, ok := actions[id]
 		if !ok {
 			t.Fatalf("the action with the ID %d has no sample in this test", id)
@@ -298,5 +310,13 @@ func aTemplate() state.CharacterTemplate {
 			Targets:       state.TargetOtherGroups | state.TargetPlayers,
 			ReactionTicks: 20, Focus: 3,
 		},
+	}
+}
+
+// aSpawnerSpec is a spawner with every field set to something that is not the zero value.
+func aSpawnerSpec() state.SpawnerSpec {
+	return state.SpawnerSpec{
+		Species: state.SpeciesRabbit, Center: state.Vec{X: 1568, Y: 3808}, Radius: 350, Max: 15,
+		EveryTicks: 100,
 	}
 }

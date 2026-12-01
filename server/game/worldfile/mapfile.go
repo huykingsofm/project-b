@@ -17,6 +17,8 @@ type MapFile struct {
 	Exits []MapExit `json:"exits"`
 	// Placements are the entities that stand on the map when a zonelayer is made.
 	Placements []Placement `json:"placements"`
+	// Spawners are the places where monsters appear when a zonelayer is made.
+	Spawners []MapSpawner `json:"spawners"`
 	// Art is what the ground looks like, for the clients; a map without it is drawn as nothing.
 	Art *MapArt `json:"art"`
 }
@@ -49,4 +51,15 @@ type ArtLayer struct {
 	Name    string   `json:"name"`
 	Tileset string   `json:"tileset"`
 	Cells   [][3]int `json:"cells"`
+}
+
+// MapSpawner is a place where monsters of a species appear: a circle of units round a center, how
+// many of them live at once, and how often, in milliseconds, one that is missing appears. What a
+// monster of the species is, is in the configuration.
+type MapSpawner struct {
+	Species string `json:"species"`
+	Center  Point  `json:"center"`
+	Radius  int32  `json:"radius"`
+	Max     int32  `json:"max"`
+	EveryMs uint64 `json:"everyMs"`
 }

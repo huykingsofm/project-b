@@ -77,6 +77,10 @@ The client replays the walks of the server: `server/game/worldfile/testdata/walk
 
 What differs from the client: the search looks at a window round the two positions (24 cells beyond them) and not at the whole map, and finds no piece of the map to tell that a place cannot be reached, so a way that must go round farther than the window is not found, and a point that cannot be reached gets no way where the client goes to the nearest place that it can reach. `PathOptions.WholeMap` makes it look at the whole map, which is how the vectors are made. A decision is worked out with floating-point numbers, so it uses only the operations that are exact on every machine ([R9](../plan/rule/r09-state-and-events.md)).
 
+## A place near a body
+
+`TileMap.RandomNearbyPlace(from, radius, limit, random)` is the place that a body that walks about by itself goes to. It does not choose it: it spreads over the places a cell apart where the body fits, ring after ring (breadth first), within `limit` (not farther than `MaxDistance` from the body and not farther than `Range` from `Center`), and stops after a ring by chance, the more likely the nearer the ring is to the end that the limit allows, or at that end; the place is one of the last ring, taken by the generator it is given (the seeded one of the action, so a replay takes the same place).
+
 ## Written and copied
 
 | Call | What it does |

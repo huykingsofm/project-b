@@ -19,6 +19,16 @@ var gameValues = map[string]string{
 	"zonelayer.normal_attack.cooldown_ms": "16000",
 	"zonelayer.normal_attack.range":       "64",
 	"zonelayer.pickup.radius":             "128",
+	"monster.rabbit.max_health":           "10",
+	"monster.rabbit.speed_per_second":     "120",
+	"monster.rabbit.radius":               "16",
+	"monster.rabbit.corpse_ms":            "5000",
+	"monster.rabbit.auto.patrol_range":    "192",
+	"monster.rabbit.auto.activity_range":  "512",
+	"monster.rabbit.auto.engage_range":    "256",
+	"monster.rabbit.auto.chase_range":     "384",
+	"monster.rabbit.auto.reaction_ticks":  "20",
+	"monster.rabbit.auto.targets":         "5",
 }
 
 // ConfigDocument is the configuration of a test world: the values of the platform and of the game.
