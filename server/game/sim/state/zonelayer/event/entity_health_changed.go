@@ -10,13 +10,12 @@ type EntityHealthChanged struct {
 	Change     int32
 	Health     int32
 	At         state.Vec        // where the entity is
-	Radius     int32            // of the entity
 	Visibility state.Visibility // who is told of the entity
 }
 
 func (EntityHealthChanged) ID() ID { return EntityHealthChangedID }
 
-// Audience is whoever can see any part of the entity.
+// Audience is whoever can see the entity.
 func (e EntityHealthChanged) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, state.RectCovering(e.At, e.At).Grown(e.Radius))
+	return state.AudienceSeenBy(e.Visibility, e.At)
 }

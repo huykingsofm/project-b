@@ -13,7 +13,7 @@ Conventions and how to run: [index](index.md). Behavior: [actions](../action/ind
 
 - A method that makes something is measured with the one that takes it away, in the same run (`AddCharacterEntity and RemoveCharacterEntityToMove`), so that the state is the same at each run; the number is of both.
 - A method that gives back one field, with no work (`CharacterCount`, `EntityCount`, `TileMap`, `ZoneIDs`, ...), is not here: the compiler takes the call out and the benchmark would say 0.5 ns. `AdvanceTick`, `Tick`, `Type`, `Clone`, `TakeEvents`, `Encode` and `Hash` are the ones that every engine calls on every state: the copy and the hash are in [checkpoint](checkpoint.md), the move in [move](move.md).
-- `MoveEntity` is in [move](move.md), the queries of an area in [grid](grid.md).
+- `MoveEntity` is in [move](move.md).
 
 ## Results
 

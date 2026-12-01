@@ -52,17 +52,6 @@ Implemented by: character body, item, exit, static entity.
 - `state.Visible` is implemented by an entity that is seen by more than the ones in sight (`Visibility()`); one that does not is `VisibleInSight`. A static entity gives the one of its spec, which its type in the entities file sets (`visibility`: `all` or `sight`, `all` when left out).
 - The events of an entity say it in their audience (`state.AudienceSeenBy`): everyone for `VisibleToAll`, whoever can see the area for the rest. The zonelayer has a column of visibilities, so the entities that everyone sees are found without walking the others. See [sight](../sight.md).
 
-## Finding entities in an area
+## The grid of the entities
 
-The zonelayer files every entity (a body, an item, a static entity) under the cells of a grid of 256 units (`zonelayer.GridCellUnits`: 16 cells of the map) that its `BoundingBox()` touches ([spatialgrid](../shared.md#spatialgrid)). It follows `AddCharacterEntity`, `AddItemEntity`, `AddStaticEntity`, `MoveEntityAlong`, `MoveStaticEntity` and the removals; it is made from the entities, so it is not written and not hashed, and `DecodeState` makes it again.
-
-| Method | Result |
-|---|---|
-| `EntityIDsInArea(area, kinds...)` | an `iter.Seq` of the IDs of the entities whose box shares a position with the area (a `state.Rect`, both corners included), of the kinds given or of every kind |
-| `CharacterEntityIDsNear(center, radius)` | the IDs of the bodies of the characters whose nearest unit is at most `radius` units from `center`, as the range of an attack is measured; a negative radius reaches nothing |
-
-- Both are in `ReadOnlyZoneLayerState`. They give the IDs in the order of the grid: the same for the same entities, not the order of `EntityIDs`. The size of a cell is a constant, since a state reads no configuration; changing it changes that order, so an action never depends on it (it chooses by distance, then by ID).
-- The state must not change while the IDs are read: an action that moves or removes what it finds reads them all first.
-- A box of more than 4,096 grid cells (a mistake) is logged and left out of the grid.
-- Cost: [grid](../benchmark/grid.md): 0.4 µs for an area of 600 by 600 units among 300 entities, where looking at every entity takes 4 µs.
-
+The zonelayer keeps each entity (a body, an item, a static entity) in the one cell, of a grid of 256 units (`zonelayer.GridCellUnits`), that its `Position()` is in ([spatialgrid](../shared.md#spatialgrid)), however large its box is. It follows `AddCharacterEntity`, `AddItemEntity`, `AddStaticEntity`, `MoveEntityAlong`, `MoveStaticEntity` and the removals; it is made from the entities, so it is not written and not hashed, and `DecodeState` makes it again. It is how [sight](../sight.md) finds the entities within a circle. The state must not change while the points of a query are read.

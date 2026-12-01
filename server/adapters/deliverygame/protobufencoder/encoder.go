@@ -126,9 +126,9 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				EntityId: uint64(e.EntityID), Static: staticDetail(e.Spec),
 			},
 		}}
-	case zonelayerevent.EntityEnteredCells:
+	case zonelayerevent.EntityEnteredSight:
 		return appeared(entityOf(e.Entity))
-	case zonelayerevent.EntityLeftCells:
+	case zonelayerevent.EntityLeftSight:
 		return disappeared(e.EntityID, state.Vec{})
 	case zonelayerevent.CharacterSightChanged:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_SightChanged{

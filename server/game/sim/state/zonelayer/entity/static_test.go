@@ -25,9 +25,6 @@ func TestAStaticEntityIsARectangleFromItsOriginAndBlocksTheCellsOfItsCollision(t
 	if got := gate.BoundingBox(); got != want {
 		t.Fatalf("BoundingBox = %+v, want %+v", got, want)
 	}
-	if got := state.ReachOf(gate); got != 95 {
-		t.Fatalf("ReachOf = %d, want the whole width, 95", got)
-	}
 	var cells []tilemap.Cell
 	for c := range gate.Cells() {
 		cells = append(cells, c)

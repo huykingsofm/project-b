@@ -68,8 +68,6 @@ type Hub[V any] struct {
 	connections map[ConnectionID]*Connection
 	subscribers *subscribers
 	lastTick    map[sim.StateID]uint64
-	// seen is the events of the tick that a connection has been given, while its blocks are joined
-	seen eventSet
 }
 
 // NewHub makes a hub. It returns an error when a port of the game is missing.
@@ -210,17 +208,15 @@ func (h *Hub[V]) runSteps(steps []func()) {
 
 func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 	h.lastTick[from] = tick
-	toSend := map[*Connection][]*Block{}
 	for _, block := range h.buildBlocks(from, tick, events) {
-		for _, c := range h.subscribers.ofChannel[block.Channel] {
-			toSend[c] = append(toSend[c], block)
+		for _, c := range block.subscribers.connections {
+			c.pending = append(c.pending, block)
 		}
+		block.subscribers.block = nil
 	}
 	for _, c := range h.subscribers.ofEngine[from] {
-		blocks := toSend[c]
-		if len(blocks) > 1 {
-			blocks = h.withoutRepeats(blocks, len(events))
-		}
+		blocks := c.pending
+		c.pending = nil
 		h.give(c, TickFrame{
 			Engine: from, Tick: tick, Generation: c.links[from].generation, Blocks: blocks,
 		})
@@ -228,33 +224,17 @@ func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 	h.followTags(from, events)
 }
 
-// withoutRepeats is the blocks of one connection with each event in the frame once: an event that
-// goes to several channels that the connection subscribes to (an entity that touches several cells)
-// is in the first block that has it, and left out of the others. A block that holds no event of an
-// earlier one stays the one that every other connection is given; an emptied block is dropped.
-func (h *Hub[V]) withoutRepeats(blocks []*Block, events int) []*Block {
-	h.seen.reset(events)
-	kept := make([]*Block, 0, len(blocks))
-	for _, block := range blocks {
-		if block = block.withoutSeen(&h.seen); block.Count > 0 {
-			kept = append(kept, block)
-		}
-	}
-	return kept
-}
-
 // buildBlocks makes one block for each channel that has an event and a connection that subscribes
 // to it. An event is encoded once, however many channels it has, and not at all when no connection
 // subscribes to any.
 func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) []*Block {
 	var blocks []*Block
-	index := map[Channel]*Block{}
 	for i, event := range events {
 		var entry []byte
 		isEncoded := false
 		for _, key := range h.config.Routes.Resolve(from, event) {
-			channel := Channel{Engine: from, Key: key}
-			if len(h.subscribers.ofChannel[channel]) == 0 {
+			subs := h.subscribers.ofChannel[Channel{Engine: from, Key: key}]
+			if subs == nil {
 				continue
 			}
 			if !isEncoded {
@@ -263,13 +243,14 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 			if len(entry) == 0 {
 				break
 			}
-			block := index[channel]
+			block := subs.block
 			if block == nil {
-				block = &Block{Channel: channel, Tick: tick}
-				index[channel] = block
+				channel := Channel{Engine: from, Key: key}
+				block = &Block{Channel: channel, Tick: tick, subscribers: subs}
+				subs.block = block
 				blocks = append(blocks, block)
 			}
-			block.add(uint32(i), entry)
+			block.add(entry)
 		}
 	}
 	return blocks

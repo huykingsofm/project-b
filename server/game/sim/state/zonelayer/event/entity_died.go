@@ -8,13 +8,12 @@ import (
 type EntityDied struct {
 	EntityID   state.EntityID
 	At         state.Vec        // where the entity was
-	Radius     int32            // of the entity
 	Visibility state.Visibility // who is told of the entity
 }
 
 func (EntityDied) ID() ID { return EntityDiedID }
 
-// Audience is whoever can see any part of the entity where it died.
+// Audience is whoever can see the entity where it died.
 func (e EntityDied) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, state.RectCovering(e.At, e.At).Grown(e.Radius))
+	return state.AudienceSeenBy(e.Visibility, e.At)
 }

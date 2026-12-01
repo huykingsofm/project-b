@@ -81,24 +81,19 @@ Benchmarks: [channels](benchmark/channels.md).
 
 ## spatialgrid
 
-`shared/spatialgrid`. An index of boxes by the cells of a grid, to find the boxes in an area without looking at all of them. The package imports only `cmp`, `iter` and the standard library; it knows boxes and keys, not what they stand for.
+`shared/spatialgrid`. An index of points by the cells of a grid, to find the points in an area without looking at all of them. The package imports only the standard library; it knows points and keys, not what they stand for.
 
 ### Entry points
 
 | Call | What it does |
 |---|---|
-| `spatialgrid.New[K](cellSize)` | an empty `Grid[K]`; `ErrCellSize` when the size is not a power of two (1 to 2^30), so the cell of a position is a shift; `K` is `cmp.Ordered` |
-| `g.Set(key, box)` | puts a box under a key, or moves the key: the cells it is filed under change only when the box touches other cells; `ErrBox` (nothing changes) for corners the wrong way round or a box of more than `MaxCellsPerBox` (4,096) cells |
-| `g.Remove(key)` | takes a key out; false when it was not there; a cell left empty is given up |
-| `g.Within(area)` | an `iter.Seq[K]` of the keys of the boxes that share a position with the area |
-| `g.Box(key)`, `g.Len()`, `g.Cells()`, `g.CellSize()` | the box of a key; how many boxes; how many cells hold something; the size of a cell |
-| `g.Clone()` | a copy that shares nothing: four allocations, whatever the number of boxes |
+| `spatialgrid.NewPoints[K](cellSize)` | an empty `Points[K]`; `ErrCellSize` when the size is not a power of two (1 to 2^30), so the cell of a position is a shift; `K` is `cmp.Ordered` |
+| `p.Set(key, x, y)` | puts a key at a position, or moves it: inside its cell only the entry changes |
+| `p.Remove(key)` | takes a key out; false when it was not there; a cell left empty is given up |
+| `p.Within(area)` | an `iter.Seq[Point[K]]` (`Key`, `X`, `Y`) of the points inside the area, a `Box` with both corners included |
+| `p.Len()`, `p.Clone()` | how many points; a copy that shares nothing |
 
-- A `Box` has both corners included, as `state.Rect` does. A box is filed under every cell it touches, so a box of any size is found.
-- The order of `Within` is a function of the boxes and nothing else: the cells that the area touches by row and then by column, and in a cell by key. A box that touches several cells of the area is given once, in the first of them. No Go map is in it, so a replay reads the same order.
-- A grid is made of sorted arrays (the cells that hold something, the keys of each, the boxes by key), so `Set` and `Remove` are a binary search and a move of a few elements: about 70 ns for a move in a grid of 150 boxes. A cell that nothing touches takes no room, so the size of the map does not matter.
-- The grid must not change while the keys of `Within` are read.
-- Not safe for a writer and a reader at the same time; what another goroutine reads is a `Clone`.
-
-Benchmarks: [grid](benchmark/grid.md).
-
+- Each point is in one cell, however large the thing it stands for, so a query gives each point once and looks up no key. The area to ask for is grown by the reach of what is looked for.
+- The order of `Within` is a function of the points and nothing else: by cell, by row and then by column, and in a cell by key. No Go map is in it, so a replay reads the same order.
+- It is made of sorted arrays, so `Set` and `Remove` are a binary search and a move of a few elements. A cell that nothing is in takes no room, so the size of the map does not matter.
+- The index must not change while the points of `Within` are read. Not safe for a writer and a reader at the same time; what another goroutine reads is a `Clone`.

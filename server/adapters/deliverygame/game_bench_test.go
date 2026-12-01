@@ -54,7 +54,7 @@ func BenchmarkGame(b *testing.B) {
 		b.ReportAllocs()
 		to := state.Vec{X: 3010, Y: 3000}
 		moved := zonelayerevent.EntityMoved{
-			EntityID: 1000, From: to, Path: state.Path{to}, Radius: 24,
+			EntityID: 1000, From: to, Path: state.Path{to},
 		}
 		for b.Loop() {
 			ports.ApplyEvent(testkit.Layer1, moved)
@@ -81,7 +81,7 @@ func BenchmarkGame(b *testing.B) {
 	b.Run("Resolve an event for whoever sees an area", func(b *testing.B) {
 		b.ReportAllocs()
 		to := state.Vec{X: 3010, Y: 3000}
-		moved := zonelayerevent.EntityMoved{EntityID: 1, From: to, Path: state.Path{to}, Radius: 24}
+		moved := zonelayerevent.EntityMoved{EntityID: 1, From: to, Path: state.Path{to}}
 		for b.Loop() {
 			ports.Resolve(testkit.Layer1, moved)
 		}
@@ -89,7 +89,7 @@ func BenchmarkGame(b *testing.B) {
 	b.Run("Resolve an event for whoever sees an area, across four cells", func(b *testing.B) {
 		b.ReportAllocs()
 		at := state.Vec{X: 256, Y: 256}
-		moved := zonelayerevent.EntityMoved{EntityID: 1, From: at, Path: state.Path{at}, Radius: 24}
+		moved := zonelayerevent.EntityMoved{EntityID: 1, From: at, Path: state.Path{at}}
 		for b.Loop() {
 			ports.Resolve(testkit.Layer1, moved)
 		}

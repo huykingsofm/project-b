@@ -124,7 +124,7 @@ func TestTheCharacterDirectoryThatTheEventsKeepIsTheOneThatIsReadFromTheCopies(t
 	}
 	for _, id := range []state.CharacterID{1, 2, 3} {
 		kept, loaded := w.directory.TagsOfCharacter(id).All(), read.TagsOfCharacter(id).All()
-		if len(kept) != 4 || !slices.Equal(kept, loaded) { // zone, zonelayer, cell, sight
+		if len(kept) != 2 || !slices.Equal(kept, loaded) { // zone, zonelayer
 			t.Fatalf("the character %d is %v by the events and %v by the copies", id, kept, loaded)
 		}
 	}
@@ -265,8 +265,8 @@ func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
 	if len(public) != 1 {
 		t.Fatalf("an event for everyone goes to %v, want the public channel", public)
 	}
-	if got := game.Resolve(0, zonelayerevent.EntityMoved{}); !slices.Equal(got, public) {
-		t.Fatalf("an event for whoever sees an area goes to %v, want the public channel", got)
+	if got := game.Resolve(0, zonelayerevent.EntityMoved{}); len(got) != 0 {
+		t.Fatalf("an event for whoever sees a point that no one sees goes to %v, want none", got)
 	}
 	private := game.Resolve(0, worldevent.CharacterItemAdded{CharacterID: 7})
 	if len(private) != 1 || slices.Equal(private, public) {

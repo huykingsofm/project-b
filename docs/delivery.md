@@ -50,7 +50,7 @@
 - A client drops every frame with a tick up to the tick of its state, those it kept and those that come: the copy can be published before the hub has handled the events up to its tick.
 - The queue of a connection holds `QueueSize` frames; a connection that does not read is closed at once (`ErrQueueFull`) and the hub drops its subscriptions and claims. The queue from the engines has no limit: above `BacklogWarnAt` it is a warning ([logged problems](logged_problems.md#queues-with-no-limit)).
 - A copy behind its engine by more than `CopyLagWarnTicks`, a state not ready in time, and a state that could not be made are warnings, and nothing is dropped for them.
-- The events of a block are never changed after it is made, so every connection that subscribes to the channel gets the same block, unless an event of it is in an earlier block of that connection: the connection is then given a copy that has the other events, and a block that has no other is left out, so an event is in a frame once.
+- The events of a block are never changed after it is made, so every connection that subscribes to the channel gets the same block.
 
 ## Tests
 

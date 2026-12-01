@@ -1,0 +1,98 @@
+package spatialgrid_test
+
+import (
+	"errors"
+	"math/rand/v2"
+	"slices"
+	"testing"
+
+	"github.com/huykingsofm/project-b/shared/spatialgrid"
+)
+
+func newPoints(t testing.TB) spatialgrid.Points[uint32] {
+	t.Helper()
+	p, err := spatialgrid.NewPoints[uint32](256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func pointKeys(p *spatialgrid.Points[uint32], area spatialgrid.Box) []uint32 {
+	var keys []uint32
+	for point := range p.Within(area) {
+		keys = append(keys, point.Key)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+func TestPointsFindWhatIsInAnAreaAfterAnyMoveAndRemoveLikeAScanDoes(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	p := newPoints(t)
+	at := map[uint32][2]int32{}
+	for range 4000 {
+		key := uint32(r.IntN(60))
+		switch r.IntN(4) {
+		case 0:
+			p.Remove(key)
+			delete(at, key)
+		default:
+			x, y := r.Int32N(3000)-500, r.Int32N(3000)-500
+			if old, ok := at[key]; ok && r.IntN(2) == 0 { // a short step, often inside a cell
+				x, y = old[0]+r.Int32N(40)-20, old[1]+r.Int32N(40)-20
+			}
+			p.Set(key, x, y)
+			at[key] = [2]int32{x, y}
+		}
+		x0, y0 := r.Int32N(3000)-500, r.Int32N(3000)-500
+		area := spatialgrid.Box{
+			MinX: x0, MinY: y0, MaxX: x0 + r.Int32N(900), MaxY: y0 + r.Int32N(900),
+		}
+		var want []uint32
+		for key, pos := range at {
+			inside := pos[0] >= area.MinX && pos[0] <= area.MaxX
+			if inside && pos[1] >= area.MinY && pos[1] <= area.MaxY {
+				want = append(want, key)
+			}
+		}
+		slices.Sort(want)
+		if got := pointKeys(&p, area); !slices.Equal(got, want) {
+			t.Fatalf("area %+v: got %v, want %v", area, got, want)
+		}
+	}
+	if p.Len() != len(at) {
+		t.Fatalf("Len = %d, want %d", p.Len(), len(at))
+	}
+}
+
+func TestAClonedPointsIsNotChangedByTheOneItCameFrom(t *testing.T) {
+	p := newPoints(t)
+	p.Set(1, 10, 10)
+	p.Set(2, 900, 900)
+	c := p.Clone()
+	p.Set(1, 5000, 5000)
+	p.Remove(2)
+	all := spatialgrid.Box{MinX: -1 << 20, MinY: -1 << 20, MaxX: 1 << 20, MaxY: 1 << 20}
+	if got := pointKeys(&c, all); !slices.Equal(got, []uint32{1, 2}) {
+		t.Fatalf("the clone holds %v, want [1 2]", got)
+	}
+	for point := range c.Within(all) {
+		if point.Key == 1 && (point.X != 10 || point.Y != 10) {
+			t.Fatalf("the clone holds the key 1 at %d,%d", point.X, point.Y)
+		}
+	}
+}
+
+func TestACellSizeThatIsNotAPowerOfTwoIsAnError(t *testing.T) {
+	for _, size := range []int32{0, -4, 3, 100, 1<<30 + 1} {
+		if _, err := spatialgrid.NewPoints[uint32](size); !errors.Is(err, spatialgrid.ErrCellSize) {
+			t.Errorf("NewPoints(%d) = %v, want ErrCellSize", size, err)
+		}
+	}
+	for _, size := range []int32{1, 2, 256, 1 << 30} {
+		if _, err := spatialgrid.NewPoints[uint32](size); err != nil {
+			t.Errorf("NewPoints(%d) = %v", size, err)
+		}
+	}
+}

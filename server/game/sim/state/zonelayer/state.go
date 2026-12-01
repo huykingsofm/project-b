@@ -9,7 +9,6 @@
 package zonelayer
 
 import (
-	"iter"
 	"slices"
 
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -27,11 +26,9 @@ import (
 	"time"
 )
 
-// GridCellUnits is how many units a cell of the grid of the entities is wide and high: a power of
-// two, 16 cells of the map, and a constant because a state reads no configuration. The grid is made
-// from the entities and never written, so a change of size breaks no file, but it changes the
-// order in which the entities of an area come, so an action never depends on that order. A cell is
-// large against the body of a character, so that a cell can later be what a client is told about.
+// GridCellUnits is how many units a cell of the grids of a zonelayer is wide and high: a power of
+// two. The grids only find what may be in an area, so that what is seen is chosen among a few
+// entities and not all of them; they are never what a client is told about.
 const GridCellUnits int32 = 256
 
 // entityViewFiller adds to a view what the kind of an entity holds beyond what every entity has.
@@ -80,10 +77,13 @@ type State struct {
 	// 1: it is never given again.
 	lastEntityID uint64
 
-	// grid files each entity under the cells of the grid that its bounding box touches, to find the
-	// entities in an area without looking at all of them. It is made from the entities and kept
-	// with them, so it is not written: Decode makes it again.
-	grid spatialgrid.Grid[state.EntityID]
+	// grid files each entity in the one cell that its position is in, however large its box is, and
+	// viewers files each character in the cell of its body: to find the entities in an area, and
+	// the characters whose sight may reach it, without looking at all of them. They are made from
+	// the entities and the characters and kept with them, so they are not written: Decode makes
+	// them again.
+	grid    spatialgrid.Points[state.EntityID]
+	viewers Viewers
 
 	// occupied counts, for each cell of the map, the static entities that block it: the cells that
 	// a body cannot enter besides the walls. It is made from the entities and kept with them, so
@@ -111,11 +111,13 @@ func NewState(zoneID, worldID sim.StateID) *State {
 	}); err != nil {
 		logging.Error("zonelayer: the column of visibilities was not declared", "err", err)
 	}
-	grid, err := spatialgrid.New[state.EntityID](GridCellUnits)
-	if err != nil {
+	var err error
+	if s.grid, err = spatialgrid.NewPoints[state.EntityID](GridCellUnits); err != nil {
 		logging.Error("zonelayer: the grid of the entities was not made", "err", err)
 	}
-	s.grid = grid
+	if s.viewers, err = NewViewers(); err != nil {
+		logging.Error("zonelayer: the grid of the viewers was not made", "err", err)
+	}
 	return s
 }
 
@@ -230,13 +232,11 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	id := state.EntityID(s.lastEntityID)
 	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.maxHealth)
 	s.entities.Set(e.ID(), e)
-	s.fileEntity(e)
-	// the state owns its copy: what the caller sent, and keeps, is never changed by the engine
-	// (R13)
-	c = c.Clone()
+	s.addToGrid(e)
 	c.health, c.maxHealth, c.radius = 0, 0, 0 // from here on they are the body's
 	s.characters.Set(c.characterID, c)
 	s.bodies.Link(c.characterID, e.ID())
+	s.fileViewer(c.characterID)
 	s.events.Add(
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
@@ -269,7 +269,7 @@ func (s *State) AddItemEntity(
 	id := state.EntityID(s.lastEntityID)
 	e := entity.NewItemEntity(id, at, itemID, count, expiry)
 	s.entities.Set(e.ID(), e)
-	s.fileEntity(e)
+	s.addToGrid(e)
 	s.events.Add(event.ItemAppeared{
 		EntityID: e.ID(), ItemID: itemID, Count: count, Pos: at, Visibility: state.VisibilityOf(e),
 	})
@@ -283,7 +283,7 @@ func (s *State) RemoveItemEntity(entityID state.EntityID) (entity.ItemEntity, bo
 		return entity.ItemEntity{}, false
 	}
 	s.entities.Delete(entityID)
-	s.grid.Remove(entityID)
+	s.dropFromGrid(item)
 	s.events.Add(event.ItemDisappeared{
 		EntityID: entityID, At: item.Position(), Visibility: state.VisibilityOf(item),
 	})
@@ -311,12 +311,15 @@ func (s *State) MoveEntityAlong(
 		moved = body.FacedTo(facing)
 	}
 	s.entities.Set(entityID, moved)
-	s.fileEntity(moved)
+	s.addToGrid(moved)
+	if characterID, isBody := s.bodies.GetByV2(entityID); isBody {
+		s.fileViewer(characterID)
+	}
 	s.events.Add(event.EntityMoved{
-		EntityID: entityID, From: from, Path: state.Path(path).Clone(),
-		Radius: state.ReachOf(e), Facing: facing, Visibility: state.VisibilityOf(e),
+		EntityID: entityID, From: from, Path: path,
+		Facing: facing, Visibility: state.VisibilityOf(e),
 	})
-	s.tellCellsChanged(e, moved)
+	s.tellSightChanged(e, moved)
 	return true
 }
 
@@ -327,7 +330,7 @@ func (s *State) ResolveCharacterCommand(
 	characterID state.CharacterID, seq uint32, entityIDs []state.EntityID,
 ) {
 	s.events.Add(event.CommandResolved{
-		CharacterID: characterID, Seq: seq, EntityIDs: state.EntityIDs(entityIDs).Clone(),
+		CharacterID: characterID, Seq: seq, EntityIDs: entityIDs,
 	})
 }
 
@@ -350,7 +353,7 @@ func (s *State) StartEntityAttack(attackerID, targetID state.EntityID, hit, cool
 	}
 	s.events.Add(event.AttackStarted{
 		AttackerID: attackerID, TargetID: targetID, Facing: body.Facing(),
-		AttackerPos: body.Position(), TargetPos: target.Position(), Radius: body.Radius(),
+		AttackerPos: body.Position(), TargetPos: target.Position(),
 		Hit: hit, Cooldown: cooldown,
 		Visibility: state.MoreVisible(state.VisibilityOf(body), state.VisibilityOf(target)),
 	})
@@ -387,7 +390,6 @@ func (s *State) DamageEntity(entityID state.EntityID, amount int32) bool {
 			Change:     after.Health() - d.Health(),
 			Health:     after.Health(),
 			At:         e.Position(),
-			Radius:     state.ReachOf(e),
 			Visibility: state.VisibilityOf(e),
 		},
 	)
@@ -395,8 +397,7 @@ func (s *State) DamageEntity(entityID state.EntityID, amount int32) bool {
 		return false
 	}
 	s.events.Add(event.EntityDied{
-		EntityID: entityID, At: e.Position(), Radius: state.ReachOf(e),
-		Visibility: state.VisibilityOf(e),
+		EntityID: entityID, At: e.Position(), Visibility: state.VisibilityOf(e),
 	})
 	return true
 }
@@ -420,7 +421,6 @@ func (s *State) HealAllEntities(amount int32) {
 				Change:     after.Health() - d.Health(),
 				Health:     after.Health(),
 				At:         e.Position(),
-				Radius:     state.ReachOf(e),
 				Visibility: state.VisibilityOf(e),
 			},
 		)
@@ -452,7 +452,7 @@ func (s *State) View(tags state.Tags) ZoneLayerView {
 			}
 		}
 	}
-	for _, id := range s.entityIDsSeenBy(tags, view.ViewerEntityID) {
+	for _, id := range s.entityIDsSeenBy(view.ViewerEntityID, view.ViewerSight) {
 		e, _ := s.entities.Get(id)
 		view.Entities = append(view.Entities, s.entityView(e))
 	}
@@ -490,48 +490,6 @@ func (s *State) EntityIDsOfKind(kind state.KindID) []state.EntityID {
 		ids = append(ids, id)
 	}
 	return ids
-}
-
-// EntityIDsInArea returns the IDs of the entities whose bounding box shares a position with the
-// area, of the kinds given (of every kind when none is), found through the grid and not by walking
-// every entity. They come in the order of the grid, which is the same for the same entities: by the
-// cell of the entity that the area touches first, by row and then by column, and in a cell by ID.
-// The state must not change while the IDs are read: an action that moves or removes what it finds
-// reads them all first.
-func (s *State) EntityIDsInArea(area state.Rect, kinds ...state.KindID) iter.Seq[state.EntityID] {
-	return func(yield func(state.EntityID) bool) {
-		for id := range s.grid.Within(gridBox(area)) {
-			if len(kinds) > 0 {
-				e, _ := s.entities.Get(id)
-				if !slices.Contains(kinds, e.KindID()) {
-					continue
-				}
-			}
-			if !yield(id) {
-				return
-			}
-		}
-	}
-}
-
-// CharacterEntityIDsNear returns the IDs of the bodies of the characters whose nearest unit is at
-// most `radius` units from the position, the way the range of an attack is measured, in the order
-// of EntityIDsInArea. A negative radius reaches nothing.
-func (s *State) CharacterEntityIDsNear(center state.Vec, radius int32) iter.Seq[state.EntityID] {
-	return func(yield func(state.EntityID) bool) {
-		if radius < 0 {
-			return
-		}
-		reach := int64(radius)
-		for id := range s.EntityIDsInArea(
-			state.Rect{Min: center, Max: center}.Grown(radius), state.CharacterKindID,
-		) {
-			e, _ := s.entities.Get(id)
-			if e.BoundingBox().DistanceSquaredFrom(center) <= reach*reach && !yield(id) {
-				return
-			}
-		}
-	}
 }
 
 // ChatMessageCount is how many chat messages the zonelayer keeps.
@@ -622,6 +580,7 @@ func (s *State) clone() *State {
 		bodies:       s.bodies.Clone(),
 		lastEntityID: s.lastEntityID,
 		grid:         s.grid.Clone(),
+		viewers:      s.viewers.Clone(),
 		occupancy:    s.occupancy.Clone(),
 	}
 }
@@ -636,26 +595,18 @@ func (s *State) removeCharacterEntity(
 	entityID, _ := s.bodies.GetByV1(characterID)
 	body, _ := s.entities.Get(entityID)
 	s.entities.Delete(entityID)
-	s.grid.Remove(entityID)
+	s.dropFromGrid(body)
+	s.viewers.Remove(characterID)
 	s.characters.Delete(characterID)
 	s.bodies.UnlinkByV1(characterID)
 	s.events.Add(
 		event.CharacterLeft{
 			EntityID: entityID, CharacterID: characterID,
-			At: body.Position(), Radius: state.ReachOf(body), LeftTheWorld: leftTheWorld,
+			At: body.Position(), LeftTheWorld: leftTheWorld,
 			Visibility: state.VisibilityOf(body),
 		},
 	)
 	return c, true
-}
-
-// fileEntity files an entity under the cells of the grid that its bounding box touches, or moves it
-// there. A box that cannot be filed (a mistake of the caller: the bodies and things of the game
-// are small) is logged and the entity is left out of the grid.
-func (s *State) fileEntity(e state.Entity) {
-	if err := s.grid.Set(e.ID(), gridBox(e.BoundingBox())); err != nil {
-		logging.Error("zonelayer: an entity was not put in the grid", "entity", e.ID(), "err", err)
-	}
 }
 
 // entityView is what a viewer is told of an entity.
@@ -667,53 +618,94 @@ func (s *State) entityView(e state.Entity) state.EntityView {
 	return view
 }
 
-// entityIDsSeenBy returns the IDs of the entities that a viewer with the tags is told of, by ID:
-// the ones that everyone is told of, the ones in the cells that the tags say it subscribes to, and
-// its own body. A viewer with no cell in its tags is told of the first and the last.
-func (s *State) entityIDsSeenBy(tags state.Tags, own state.EntityID) []state.EntityID {
+// entityIDsSeenBy returns the IDs of the entities that the viewer whose body is `own` is told of,
+// by ID: the ones that everyone is told of, the ones whose position is within its sight from its
+// body, and its own body.
+func (s *State) entityIDsSeenBy(own state.EntityID, sight int32) []state.EntityID {
 	var ids []state.EntityID
 	for id := range s.entities.Lookup(state.VisibleToAll) {
 		ids = append(ids, id)
 	}
-	if packed, ok := tags.IDOfKind(state.CellTagKind); ok {
-		sight, _ := tags.IDOfKind(state.SightTagKind)
-		area := SightArea(state.UnpackCellRef(packed), int32(sight))
-		for id := range s.EntityIDsInArea(area) {
-			ids = append(ids, id)
+	if body, ok := s.entities.Get(own); ok {
+		at := body.Position()
+		for point := range s.grid.Within(gridBox(SightSquare(at, sight))) {
+			if Sees(at, sight, state.Vec{X: point.X, Y: point.Y}) {
+				ids = append(ids, point.Key)
+			}
 		}
-	}
-	if own != 0 {
 		ids = append(ids, own)
 	}
 	slices.Sort(ids)
 	return slices.Compact(ids)
 }
 
-// tellCellsChanged tells the clients that an entity that is seen only by the ones in sight went
-// from the cells it touched to others: the cells that it left, and the whole entity in the cells it
-// touches now. It tells nothing when the cells are the same.
-func (s *State) tellCellsChanged(before, after state.Entity) {
-	if state.VisibilityOf(after) == state.VisibleToAll {
-		return
-	}
-	// the cells are a rectangle of cells: most moves leave it as it is, and cost no allocation
-	boxBefore, boxAfter := before.BoundingBox(), after.BoundingBox()
-	sameCells := CellOf(boxBefore.Min) == CellOf(boxAfter.Min) &&
-		CellOf(boxBefore.Max) == CellOf(boxAfter.Max)
-	if sameCells {
-		return
-	}
-	was, now := CellsOfArea(boxBefore), CellsOfArea(boxAfter)
-	var left []state.CellRef
-	for _, cell := range was {
-		if !slices.Contains(now, cell) {
-			left = append(left, cell)
+// tellSightChanged tells the clients that an entity that is seen only by the ones in sight went
+// from one position to another: the ones whose sight reached its position before and no longer
+// does are told that it left, and the ones whose sight reaches it now and did not are told the
+// whole entity. When the entity is the body of a character, that character is told in the same way
+// of what its sight no longer reaches and what it newly reaches. Nothing is kept of what a viewer
+// was told: it is worked out from where both were, so a body that goes in and out of sight between
+// two ticks is not told.
+func (s *State) tellSightChanged(before, after state.Entity) {
+	from, to := before.Position(), after.Position()
+	if state.VisibilityOf(after) != state.VisibleToAll {
+		var entered, left []state.CharacterID
+		for viewer := range s.viewers.Near(state.RectCovering(from, to)) {
+			if bodyID, _ := s.bodies.GetByV1(viewer.ID); bodyID == after.ID() {
+				continue
+			}
+			was, now := Sees(viewer.At, viewer.Sight, from), Sees(viewer.At, viewer.Sight, to)
+			switch {
+			case now && !was:
+				entered = append(entered, viewer.ID)
+			case was && !now:
+				left = append(left, viewer.ID)
+			}
+		}
+		if len(left) > 0 {
+			s.events.Add(event.EntityLeftSight{EntityID: after.ID(), Viewers: left})
+		}
+		if len(entered) > 0 {
+			s.events.Add(event.EntityEnteredSight{Entity: s.entityView(after), Viewers: entered})
 		}
 	}
-	if len(left) > 0 {
-		s.events.Add(event.EntityLeftCells{EntityID: after.ID(), Cells: left})
+	characterID, isBody := s.bodies.GetByV2(after.ID())
+	if !isBody {
+		return
 	}
-	s.events.Add(event.EntityEnteredCells{Entity: s.entityView(after), Cells: now})
+	c, _ := s.characters.Get(characterID)
+	s.tellSightMoved(characterID, c.sight, from, c.sight, to)
+}
+
+// tellSightMoved tells a character what it newly sees and what it no longer sees, when its sight
+// and its position change from the ones before to the ones after.
+func (s *State) tellSightMoved(
+	characterID state.CharacterID, sightBefore int32, before state.Vec, sightAfter int32,
+	after state.Vec,
+) {
+	bodyID, _ := s.bodies.GetByV1(characterID)
+	viewers := []state.CharacterID{characterID}
+	was, now := SightSquare(before, sightBefore), SightSquare(after, sightAfter)
+	covering := state.Rect{
+		Min: state.Vec{X: min(was.Min.X, now.Min.X), Y: min(was.Min.Y, now.Min.Y)},
+		Max: state.Vec{X: max(was.Max.X, now.Max.X), Y: max(was.Max.Y, now.Max.Y)},
+	}
+	for point := range s.grid.Within(gridBox(covering)) {
+		at := state.Vec{X: point.X, Y: point.Y}
+		wasSeen, nowSeen := Sees(before, sightBefore, at), Sees(after, sightAfter, at)
+		if wasSeen == nowSeen || point.Key == bodyID {
+			continue
+		}
+		e, _ := s.entities.Get(point.Key)
+		if state.VisibilityOf(e) == state.VisibleToAll {
+			continue
+		}
+		if nowSeen {
+			s.events.Add(event.EntityEnteredSight{Entity: s.entityView(e), Viewers: viewers})
+		} else {
+			s.events.Add(event.EntityLeftSight{EntityID: point.Key, Viewers: viewers})
+		}
+	}
 }
 
 // SetCharacterSight sets how far a character sees, in units, and tells the character. It reports
@@ -723,8 +715,14 @@ func (s *State) SetCharacterSight(characterID state.CharacterID, sight int32) bo
 	if c == nil {
 		return false
 	}
+	before := c.sight
 	c.SetSightUnits(sight)
+	s.fileViewer(characterID)
 	s.events.Add(event.CharacterSightChanged{CharacterID: characterID, Sight: c.sight})
+	if bodyID, ok := s.bodies.GetByV1(characterID); ok {
+		body, _ := s.entities.Get(bodyID)
+		s.tellSightMoved(characterID, before, body.Position(), c.sight, body.Position())
+	}
 	return true
 }
 
@@ -766,7 +764,7 @@ func (s *State) AddStaticEntity(spec state.StaticSpec) state.EntityID {
 	s.lastEntityID++
 	e := entity.NewStaticEntity(state.EntityID(s.lastEntityID), spec)
 	s.entities.Set(e.ID(), e)
-	s.fileEntity(e)
+	s.addToGrid(e)
 	s.occupy(e, 1)
 	s.events.Add(event.StaticEntityAppeared{EntityID: e.ID(), Spec: spec})
 	return e.ID()
@@ -792,13 +790,13 @@ func (s *State) MoveStaticEntity(entityID state.EntityID, origin state.Vec) bool
 	s.occupy(e, -1)
 	moved := e.MovedTo(origin).(entity.StaticEntity)
 	s.entities.Set(entityID, moved)
-	s.fileEntity(moved)
+	s.addToGrid(moved)
 	s.occupy(moved, 1)
 	s.events.Add(event.EntityMoved{
 		EntityID: entityID, From: e.Position(), Path: state.Path{origin},
-		Radius: state.ReachOf(moved), Visibility: state.VisibilityOf(moved),
+		Visibility: state.VisibilityOf(moved),
 	})
-	s.tellCellsChanged(e, moved)
+	s.tellSightChanged(e, moved)
 	return true
 }
 
@@ -826,7 +824,7 @@ func (s *State) RemoveStaticEntity(entityID state.EntityID) bool {
 	}
 	s.occupy(e, -1)
 	s.entities.Delete(entityID)
-	s.grid.Remove(entityID)
+	s.dropFromGrid(e)
 	s.events.Add(event.StaticEntityRemoved{
 		EntityID: entityID, Box: e.BoundingBox(), Visibility: e.Visibility(),
 	})
@@ -839,12 +837,32 @@ var _ ReadOnlyZoneLayerState = (*State)(nil)
 // a copy that another engine published, which it must never change (R5, R12).
 type ReadOnlyZoneLayerState interface {
 	CharacterCount() int
-	// EntityIDsInArea returns the IDs of the entities in an area, of the kinds given.
-	EntityIDsInArea(area state.Rect, kinds ...state.KindID) iter.Seq[state.EntityID]
-	// CharacterEntityIDsNear returns the IDs of the bodies of the characters near a position.
-	CharacterEntityIDsNear(center state.Vec, radius int32) iter.Seq[state.EntityID]
 	// CellBlocked reports whether a static entity blocks the cell.
 	CellBlocked(c tilemap.Cell) bool
+}
+
+// addToGrid puts an entity in the cell that its position is in.
+func (s *State) addToGrid(e state.Entity) {
+	at := e.Position()
+	s.grid.Set(e.ID(), at.X, at.Y)
+}
+
+// dropFromGrid takes an entity out of the grid.
+func (s *State) dropFromGrid(e state.Entity) { s.grid.Remove(e.ID()) }
+
+// fileViewer files a character at the position of its body. A character with no body is not
+// filed.
+func (s *State) fileViewer(characterID state.CharacterID) {
+	bodyID, ok := s.bodies.GetByV1(characterID)
+	if !ok {
+		return
+	}
+	body, found := s.entities.Get(bodyID)
+	c, known := s.characters.Get(characterID)
+	if !found || !known {
+		return
+	}
+	s.viewers.Set(characterID, body.Position(), c.sight)
 }
 
 // gridBox is the box of the grid of a rectangle of the state.

@@ -401,13 +401,12 @@ func (c *sightClient) applyMessage(r *engineRecord, message *gamev1.ServerMessag
 	}
 }
 
-// regionOf is the area that the subscription of a client reaches, by the tags that the directory
-// keeps.
-func (w *sightWorld) regionOf(c *sightClient) state.Rect {
-	tags := state.NewTags(w.directory.TagsOfPlayer(c.player)...)
-	packed, _ := tags.IDOfKind(state.CellTagKind)
-	sight, _ := tags.IDOfKind(state.SightTagKind)
-	return zonelayer.SightArea(state.UnpackCellRef(packed), int32(sight))
+// canSee reports whether the position is within the sight of the character of a client, from its
+// body.
+func (w *sightWorld) canSee(c *sightClient, target state.Vec) bool {
+	layer := w.store.LatestCopy(w.layer).(*zonelayer.State)
+	character, _ := layer.CharacterByID(c.character)
+	return zonelayer.Sees(w.positionOf(c.character), character.SightUnits(), target)
 }
 
 func TestAClientHoldsWhatItsSightReachesAndNothingFartherAway(t *testing.T) {
@@ -471,32 +470,6 @@ func TestAClientIsToldOfWhatComesIntoItsSightWithoutAskingForAnotherState(t *tes
 	if still.subscribed(w.layer) != generations {
 		t.Errorf("the first client, which did not move, was given %d new generations",
 			still.subscribed(w.layer)-generations)
-	}
-}
-
-func TestAClientThatWalksFarIsGivenAStateOnlyWhenItsSubscriptionMoves(t *testing.T) {
-	w := newSightWorld(t, 6, nil)
-	walker := w.clients[0]
-	// the others stand along the way of the first
-	for i, to := range []state.Vec{
-		{X: 1000, Y: 800}, {X: 1800, Y: 1600}, {X: 2600, Y: 2400}, {X: 3400, Y: 3200},
-		{X: 3000, Y: 600},
-	} {
-		w.walk(w.clients[i+1].character, to)
-	}
-	w.run(500)
-	w.checkAll("when the others are in place")
-	before := walker.subscribed(w.layer)
-	w.walk(walker.character, state.Vec{X: 3600, Y: 3400})
-	for i := range 90 {
-		w.run(10)
-		w.checkAll(fmt.Sprintf("while the first walks, tick %d", i))
-	}
-	generations := walker.subscribed(w.layer) - before
-	// 4,800 units along the way, and the subscription moves when the viewer is two cells (512
-	// units) from its centre
-	if generations < 3 || generations > 12 {
-		t.Errorf("the subscription of the walker moved %d times on 4,800 units", generations)
 	}
 }
 
@@ -579,7 +552,7 @@ func TestACrowdThatWalksAtRandomKeepsEveryClientEqualToWhatItMaySee(t *testing.T
 	}
 }
 
-func TestEveryEntityThatIsToldIsInTheCellsOfTheClient(t *testing.T) {
+func TestEveryEntityThatIsToldIsInTheSightOfTheClient(t *testing.T) {
 	w := newSightWorld(t, 12, nil)
 	r := rand.New(rand.NewPCG(9, 10))
 	for range 8 {
@@ -588,15 +561,14 @@ func TestEveryEntityThatIsToldIsInTheCellsOfTheClient(t *testing.T) {
 		}
 		w.run(60)
 		for _, c := range w.clients {
-			region := w.regionOf(c)
 			for id, e := range c.entities(w.layer) {
 				if e.Kind == gamev1.EntityKind_ENTITY_KIND_STATIC {
 					continue
 				}
 				at := state.Vec{X: e.Pos.X, Y: e.Pos.Y}
-				if !region.Grown(int32(e.Radius)).Contains(at) {
-					t.Fatalf("the player %d holds the entity %d at %+v, outside its cells %+v",
-						c.player, id, at, region)
+				if !w.canSee(c, at) {
+					t.Fatalf("the player %d holds the entity %d at %+v, outside its sight",
+						c.player, id, at)
 				}
 			}
 		}

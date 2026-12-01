@@ -13,13 +13,6 @@ const (
 	ZoneTagKind
 	// ZoneLayerTagKind is the zonelayer that something is in: its ID is the ID of its engine.
 	ZoneLayerTagKind
-	// CellTagKind is the cell of the grid of its zonelayer that a viewer's subscription is centred
-	// on: its ID is a CellRef packed. It is not where the viewer is: it follows the viewer only
-	// when the viewer is two cells from it, so a viewer on the border of a cell does not change
-	// what it subscribes to at every step.
-	CellTagKind
-	// SightTagKind is how far a viewer sees, in units: its ID is the number.
-	SightTagKind
 )
 
 // TagKind says what a Tag names.

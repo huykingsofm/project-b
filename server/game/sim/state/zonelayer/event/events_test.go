@@ -38,28 +38,25 @@ func TestEveryEventHasItsOwnIDAndNoneIsZero(t *testing.T) {
 
 func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 	at, to := state.Vec{X: 1000, Y: 2000}, state.Vec{X: 3000, Y: 1000}
-	t.Run("a body of a radius is seen when any part of it is in sight", func(t *testing.T) {
-		got := event.EntityMoved{From: at, Path: []state.Vec{to}, Radius: 500}.Audience().Area
-		want := state.Rect{Min: state.Vec{X: 500, Y: 500}, Max: state.Vec{X: 3500, Y: 2500}}
-		if got != want {
-			t.Fatalf("the area is %+v, want %+v", got, want)
+	t.Run("only the position of what is seen counts, however large it is", func(t *testing.T) {
+		got := event.EntityMoved{From: at, Path: []state.Vec{to}}.Audience().Points
+		if !slices.Equal(got, []state.Vec{at, to}) {
+			t.Fatalf("the points are %+v, want where it was and where it is", got)
 		}
 		bent := event.EntityMoved{
-			From: at, Path: []state.Vec{{X: 5000, Y: 2000}, to}, Radius: 500,
-		}.Audience().Area
-		wantBent := state.Rect{Min: state.Vec{X: 500, Y: 500}, Max: state.Vec{X: 5500, Y: 2500}}
-		if bent != wantBent {
-			t.Fatalf("the area of a path that goes round a point is %+v, want %+v", bent, wantBent)
+			From: at, Path: []state.Vec{{X: 5000, Y: 2000}, to},
+		}.Audience().Points
+		if !slices.Equal(bent, []state.Vec{at, to}) {
+			t.Fatalf("the points of a path that goes round a point are %+v, want the ends", bent)
 		}
 		for _, e := range []event.Event{
 			event.CharacterEntered{Pos: at, Radius: 500},
-			event.CharacterLeft{At: at, Radius: 500},
-			event.EntityDied{At: at, Radius: 500},
-			event.EntityHealthChanged{At: at, Radius: 500},
+			event.CharacterLeft{At: at},
+			event.EntityDied{At: at},
+			event.EntityHealthChanged{At: at},
 		} {
-			want := state.Rect{Min: state.Vec{X: 500, Y: 1500}, Max: state.Vec{X: 1500, Y: 2500}}
-			if got := e.Audience().Area; got != want {
-				t.Fatalf("%T has the area %+v, want %+v", e, got, want)
+			if got := e.Audience().Points; !slices.Equal(got, []state.Vec{at}) {
+				t.Fatalf("%T has the points %+v, want its position", e, got)
 			}
 		}
 	})
@@ -67,22 +64,20 @@ func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 		event event.Event
 		want  state.Audience
 	}{
-		{event.CharacterEntered{Pos: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
-		{event.CharacterLeft{At: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
+		{event.CharacterEntered{Pos: at}, state.AudienceInSightOf(at)},
+		{event.CharacterLeft{At: at}, state.AudienceInSightOf(at)},
 		{event.ChatMessageSent{}, state.AudienceEveryone()},
-		{event.EntityDied{At: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
-		{event.EntityHealthChanged{At: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
+		{event.EntityDied{At: at}, state.AudienceInSightOf(at)},
+		{event.EntityHealthChanged{At: at}, state.AudienceInSightOf(at)},
 		{
 			event.EntityMoved{From: at, Path: []state.Vec{to}},
-			state.AudienceInSightOf(
-				state.Rect{Min: state.Vec{X: 1000, Y: 1000}, Max: state.Vec{X: 3000, Y: 2000}},
-			),
+			state.AudienceInSightOf(at, to),
 		},
-		{event.ItemAppeared{Pos: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
-		{event.ItemDisappeared{At: at}, state.AudienceInSightOf(state.RectCovering(at, at))},
+		{event.ItemAppeared{Pos: at}, state.AudienceInSightOf(at)},
+		{event.ItemDisappeared{At: at}, state.AudienceInSightOf(at)},
 	} {
 		got := c.event.Audience()
-		if got.Kind == 0 || got.Kind != c.want.Kind || got.Area != c.want.Area ||
+		if got.Kind == 0 || got.Kind != c.want.Kind || !slices.Equal(got.Points, c.want.Points) ||
 			!slices.Equal(got.Characters, c.want.Characters) {
 			t.Errorf("%T has the audience %+v, want %+v", c.event, got, c.want)
 		}
