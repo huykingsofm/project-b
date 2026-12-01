@@ -201,12 +201,12 @@ func (e *Engine[S]) IsRetired() (retiredTick uint64, retired bool) {
 }
 
 // SendCommand gives the engine a command, without waiting. It reports false when the queue is full.
+// The engine keeps the command as it is: a caller that changes it afterwards sends a copy.
 func (e *Engine[S]) SendCommand(c sim.Command[S]) bool {
 	if c == nil {
 		logging.Error("a nil command was sent and is not taken", "engine", e.peer.me)
 		return false
 	}
-	c = c.Clone() // the caller keeps its command and may change it: the engine keeps a copy
 	select {
 	case e.commands <- c:
 		return true

@@ -85,15 +85,13 @@ func TestTheFilesOfAWholeClusterRunHoldWhatTheMemoryLogHolds(t *testing.T) {
 	compareWithFiles(t, dir, mem, c.Env.Codecs)
 }
 
-// The engines must not depend on memory they share with the sender of a command. The sender here
-// goes on using the character it sent and changes its cooldowns; the same run with every command
-// written to bytes and read back, which shares nothing with the sender, must give the same hash at
-// every tick that records one and the same state at the end. (The memory log keeps a command as the
-// sender gave it, so its command records are not compared.)
+// A command that was written to bytes and read back, as one that came from a client is, must give
+// the same hash at every tick that records one and the same state at the end as the command itself.
+// (The memory log keeps a command as the sender gave it, so its command records are not compared.)
 func TestACommandThatIsCopiedGivesTheSameRunAsOneThatIsNot(t *testing.T) {
 	run := func(roundTrip bool) ([]eventlog.Record, []uint64) {
 		c, _, mem := testkit.NewWorld(t, 7, 10)
-		s := testkit.Sender{T: t, RoundTrip: roundTrip, Reuses: true, Codecs: c.Env.Codecs}
+		s := testkit.Sender{T: t, RoundTrip: roundTrip, Codecs: c.Env.Codecs}
 		testkit.RunScenario(t, c, s)
 		var hashes []eventlog.Record
 		for _, r := range mem.Records {

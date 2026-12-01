@@ -25,9 +25,6 @@ func decodeWorldPlayerJoinCommand(
 
 func (WorldPlayerJoinCommand) ID() sim.CommandID { return WorldPlayerJoinCommandID }
 
-// Clone returns the command itself: it holds only values.
-func (c WorldPlayerJoinCommand) Clone() sim.Command[*worldstate.State] { return c }
-
 func (c WorldPlayerJoinCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldPlayerJoinAction{PlayerID: c.PlayerID, Name: c.Name},

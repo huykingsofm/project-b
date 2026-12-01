@@ -124,14 +124,12 @@ func TestAWalkWhoseBodyIsAtItsLastPointMakesNoStepAndIsDone(t *testing.T) {
 	}
 }
 
-func TestAWalkSharesNothingWithThePointsItWasMadeOfNorWithItsClone(t *testing.T) {
-	points := []state.Vec{{X: 164, Y: 100}, {X: 164, Y: 200}}
-	w := tilemap.NewWalk(points)
-	points[0] = state.Vec{X: 1, Y: 1}
+func TestAWalkSharesNothingWithItsClone(t *testing.T) {
+	w := tilemap.NewWalk([]state.Vec{{X: 164, Y: 100}, {X: 164, Y: 200}})
 	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, nil)
 	_, path, _ := m.StepWalk(w, state.Vec{X: 100, Y: 100}, walkSpeed, walkRadius)
 	if len(path) != 1 || path[0].Y != 100 || path[0].X <= 100 {
-		t.Fatalf("the walk follows the points that were changed after it was made: %v", path)
+		t.Fatalf("the walk goes through %v", path)
 	}
 	if err := aliasing.Disjoint(w, w.Clone()); err != nil {
 		t.Fatalf("the clone shares memory with the walk: %v", err)

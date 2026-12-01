@@ -5,14 +5,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
-
-// theLayer is the zonelayer that the entities of these tests are in.
-var theLayer = sim.NewStateID(state.ZoneLayerType, 1)
 
 // aLayerEntityID is the ID of the entity that the zonelayer gave the number local.
 func aLayerEntityID(local uint64) state.EntityID { return state.EntityID(local) }

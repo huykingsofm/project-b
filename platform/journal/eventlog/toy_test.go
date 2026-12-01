@@ -110,7 +110,6 @@ func (c toyMove) Encode(w *binary.Writer) error {
 func (c toyMove) Translate() []sim.Action[*toyState] {
 	return []sim.Action[*toyState]{toyMoveAction{c.CharacterID, c.Dir, c.Ticks}}
 }
-func (c toyMove) Clone() sim.Command[*toyState] { return c }
 func decodeToyMove(r *binary.Reader, _ codec.Version) (toyMove, error) {
 	c := toyMove{CharacterID: r.Uvarint(), Dir: r.Uint8(), Ticks: uint32(r.Uvarint())}
 	return c, r.Err()
@@ -130,7 +129,6 @@ func (c toyChat) Encode(w *binary.Writer) error {
 func (c toyChat) Translate() []sim.Action[*toyState] {
 	return []sim.Action[*toyState]{toyChatAction{c.FromID, c.Text}}
 }
-func (c toyChat) Clone() sim.Command[*toyState] { return c }
 func decodeToyChat(r *binary.Reader, _ codec.Version) (toyChat, error) {
 	c := toyChat{FromID: r.Uvarint(), Text: r.String()}
 	return c, r.Err()
@@ -148,7 +146,6 @@ func (c toyEnter) Encode(w *binary.Writer) error {
 	return nil
 }
 func (c toyEnter) Translate() []sim.Action[*toyState] { return nil }
-func (c toyEnter) Clone() sim.Command[*toyState]      { return c }
 func decodeToyEnter(r *binary.Reader, _ codec.Version) (toyEnter, error) {
 	c := toyEnter{Name: r.String(), Cooldown: r.Uvarint()}
 	return c, r.Err()

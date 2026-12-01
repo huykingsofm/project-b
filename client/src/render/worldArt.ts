@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
-import { tileFrame, type TilesetEntry } from './tileFrame.js';
+import { tileFrame } from './tileFrame.js';
 
 // The look of the world, as the server gives it (`/world/art.json`) and the pictures that it names:
 // the tilesets of the ground, the sprites of the things that stand on it, what each type of static

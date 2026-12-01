@@ -11,7 +11,7 @@ The results of the benchmarks, as of the code now. Rule: [ways of working](../..
 | [client_predict.md](client_predict.md) | the character that the client draws from what the player did | `client/src/predict/` |
 | [logging.md](logging.md) | a log call and the encoding of a batch | `shared/logging` |
 | [sight.md](sight.md) | one tick of a crowd through the delivery with and without sight, and the view of a viewer | `server/adapters/deliverygame/protobufencoder`, `sim/state/zonelayer` |
-| [grid.md](grid.md) | the grid of the entities: moving, finding and copying a box, and the entities in an area against looking at every one | `shared/spatialgrid`, `sim/state/zonelayer` |
+| [load.md](load.md) | the server and the client under a crowd of players, for two versions, on 1, 2 and 4 processors | `tools/loadbench`, `client/bench` |
 | [bitset.md](bitset.md) | `bitset.Array` against `[]bool` | `shared/bitset` |
 | [segmentlog.md](segmentlog.md) | appending to and reading the segment log | `shared/segmentlog` |
 | [eventlog.md](eventlog.md) | recording and reading the event log in files | `platform/journal/eventlog` |

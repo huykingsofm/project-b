@@ -29,9 +29,6 @@ func decodeWorldZoneLayerAddCommand(
 
 func (WorldZoneLayerAddCommand) ID() sim.CommandID { return WorldZoneLayerAddCommandID }
 
-// Clone returns the command itself: it holds only values.
-func (c WorldZoneLayerAddCommand) Clone() sim.Command[*worldstate.State] { return c }
-
 func (c WorldZoneLayerAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldZoneLayerAddAction{

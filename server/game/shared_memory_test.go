@@ -14,8 +14,8 @@ import (
 )
 
 // A caller that keeps the character it sent (a gateway, an adapter that saves it) and reads it
-// while the engine runs must not race with the engine: the state that the character enters owns its
-// own copy of it (R13).
+// while the engine runs must not race with the engine: the action that makes it enter hands the
+// state a copy of it (R13).
 func TestACallerThatKeepsTheCharacterItSentCanReadItWhileTheEngineChangesItsCooldowns(
 	t *testing.T,
 ) {

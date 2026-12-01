@@ -34,9 +34,6 @@ func (ZoneLayerCharacterExitToCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterExitToCommandID
 }
 
-// Clone returns the command itself: it holds only values.
-func (c ZoneLayerCharacterExitToCommand) Clone() sim.Command[*zonelayerstate.State] { return c }
-
 func (c ZoneLayerCharacterExitToCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
 		action.ZoneLayerCharacterExitToAction{

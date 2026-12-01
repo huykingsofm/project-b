@@ -128,7 +128,7 @@ func (w *LineCacheWriter) SafeChanged(safe map[sim.StateID]uint64, final bool) {
 		)
 		return
 	}
-	w.written = maps.Clone(safe)
+	w.written = safe
 }
 
 // due says whether an engine is a period past what was written.

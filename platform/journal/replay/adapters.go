@@ -1,8 +1,6 @@
 package replay
 
 import (
-	"maps"
-
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/runtime/router"
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
@@ -83,7 +81,7 @@ type replayStable struct {
 
 func newReplayStable(copyReads map[copyKey]int) *replayStable {
 	return &replayStable{
-		copyReads: maps.Clone(copyReads), reads: map[readKey]uint64{},
+		copyReads: copyReads, reads: map[readKey]uint64{},
 		states: map[sim.StateID]map[uint64]sim.State{},
 	}
 }

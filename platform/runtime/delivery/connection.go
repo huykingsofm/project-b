@@ -43,6 +43,8 @@ type Connection struct {
 	// owned by the goroutine of the Hub
 	links       map[sim.StateID]*engineLink
 	generations map[sim.StateID]uint64
+	// pending is the blocks that the tick being fanned out holds for the connection
+	pending []*Block
 }
 
 func newConnection(id ConnectionID, queueSize int) *Connection {

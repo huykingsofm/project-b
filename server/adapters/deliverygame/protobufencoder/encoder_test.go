@@ -323,12 +323,12 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 
 func TestTheEventsOfSightAreTheMessagesOfAppearingDisappearingAndSight(t *testing.T) {
 	var e protobufencoder.Encoder
-	entered := zonelayerevent.EntityEnteredCells{
+	entered := zonelayerevent.EntityEnteredSight{
 		Entity: state.EntityView{
 			ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 24, Facing: 3, CharacterID: 5,
 			Name: "Linh", Health: 9, MaxHealth: 10, Speed: 3,
 		},
-		Cells: []state.CellRef{{X: 3, Y: 4}},
+		Viewers: []state.CharacterID{5},
 	}
 	appeared := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
 	if appeared.GetEntityId() != 8 || appeared.Kind != gamev1.EntityKind_ENTITY_KIND_CHARACTER ||
@@ -336,8 +336,8 @@ func TestTheEventsOfSightAreTheMessagesOfAppearingDisappearingAndSight(t *testin
 		appeared.GetCharacter().GetName() != "Linh" || appeared.GetCharacter().GetHealth() != 9 {
 		t.Errorf("an entity that entered cells is told as %v", appeared)
 	}
-	left := messageOf(t, e.EncodeEvent(0, 2, zonelayerevent.EntityLeftCells{
-		EntityID: 8, Cells: []state.CellRef{{X: 1, Y: 1}},
+	left := messageOf(t, e.EncodeEvent(0, 2, zonelayerevent.EntityLeftSight{
+		EntityID: 8, Viewers: []state.CharacterID{5},
 	}), 2).GetEntityDisappeared()
 	if left.GetEntityId() != 8 {
 		t.Errorf("an entity that left cells is told as %v", left)

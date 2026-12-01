@@ -27,18 +27,17 @@ func New(k int) (*Array, error) {
 	return &Array{words: make([]uint64, (k+63)/64), k: k}, nil
 }
 
-// FromWords makes an Array of k bits from the words that Words gave; it keeps its own copy. The
-// bits past k in the last word are cleared.
+// FromWords makes an Array of k bits from the words that Words gave, which it keeps as they are:
+// the caller does not change them afterwards. It clears the bits past k in the last of them.
 func FromWords(k int, words []uint64) (*Array, error) {
-	a, err := New(k)
-	if err != nil {
-		return nil, err
+	if k < 0 {
+		return nil, ErrNegativeLength
 	}
-	if len(words) != len(a.words) {
+	if len(words) != (k+63)/64 {
 		return nil, ErrWords
 	}
-	copy(a.words, words)
-	if rest := uint(k) & 63; rest != 0 && len(a.words) > 0 {
+	a := &Array{words: words, k: k}
+	if rest := uint(k) & 63; rest != 0 {
 		a.words[len(a.words)-1] &= 1<<rest - 1
 	}
 	return a, nil

@@ -24,9 +24,9 @@ type Walk struct {
 	begun    bool
 }
 
-// NewWalk is a walk through the points, which it copies.
+// NewWalk is a walk through the points, which it keeps as they are: no step of a walk changes them.
 func NewWalk(points []state.Vec) Walk {
-	return Walk{points: append([]state.Vec(nil), points...)}
+	return Walk{points: points}
 }
 
 // DecodeWalk reads what Encode wrote, of the data version given.

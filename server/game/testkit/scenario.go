@@ -53,9 +53,6 @@ func RunScenarioKeeping(
 	an := NewCharacter(1, "An", 100, 1000, 0)
 	an.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 9)
 	c.Zone(Zone1).SendCommand(s.Via(command.ZoneCharacterEnterCommand{Character: an}))
-	if s.Reuses {
-		an.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 1<<40)
-	}
 	Steps(t, c, 4)
 	c.Zone(Zone1).SendCommand(
 		s.Via(command.ZoneCharacterEnterCommand{Character: NewCharacter(2, "Binh", 100, 1000, 0)}),
@@ -104,13 +101,11 @@ func RunScenarioKeeping(
 }
 
 // Sender gives the commands of a scenario to the engines as they are, or after they were written to
-// bytes and read back: a copy that shares nothing with what the caller made, as a command that came
-// from a client does.
+// bytes and read back: what a command that came from a client is.
 type Sender struct {
 	T         testing.TB
 	RoundTrip bool
 	Codecs    *sim.Codecs // reads the commands back, when RoundTrip is set
-	Reuses    bool        // the Sender goes on using the value it sent, and changes it
 }
 
 func (s Sender) Via[C sim.BaseCommand](c C) C {

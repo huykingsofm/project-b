@@ -60,7 +60,7 @@ Every piece of data belongs to exactly one engine. Another engine reads a publis
 
 ### [R13. Every piece of data in the simulation is a value or can be cloned (hard)](r13-clone-or-value.md)
 
-Every type held in a state is a value or has a `Clone` that copies everything; nothing is shared between a state, an engine and a published copy. What crosses between goroutines is a value; tests find any sharing.
+Every type held in a state is a value or has a `Clone` that copies everything; nothing is shared between a state, an engine and a published copy. What crosses between goroutines is a value. The one that changes data copies it; a function never copies what it is given, and a getter gives a copy when the receiver could change what it holds.
 
 ### [R14. Documents of the code are reference, written as structure (hard)](r14-docs-are-reference.md)
 

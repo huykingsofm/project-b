@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "vite.config.ts", "vitest.integration.config.ts"]
+  "include": ["src", "test", "bench", "vite.config.ts", "vitest.integration.config.ts", "vitest.bench.config.ts"]
 }

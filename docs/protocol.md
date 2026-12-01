@@ -29,10 +29,10 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 
 | Event | Message |
 |---|---|
-| `zonelayer.CharacterEntered`, `ItemAppeared`, `EntityEnteredCells` | `EntityAppeared`, with the whole entity |
+| `zonelayer.CharacterEntered`, `ItemAppeared`, `EntityEnteredSight` | `EntityAppeared`, with the whole entity |
 | `zonelayer.StaticEntityAppeared` | `EntityAppeared`, with an `Entity` of the kind `STATIC` and a `StaticDetail` (type, size in cells, scale in thousandths, the cells it blocks as `dx, dy, ...`) at its origin |
 | `zonelayer.StaticEntityChanged` | `StaticChanged` (the new `StaticDetail`) |
-| `zonelayer.CharacterLeft`, `ItemDisappeared`, `StaticEntityRemoved`, `EntityLeftCells` | `EntityDisappeared` |
+| `zonelayer.CharacterLeft`, `ItemDisappeared`, `StaticEntityRemoved`, `EntityLeftSight` | `EntityDisappeared` |
 | `zonelayer.CharacterSightChanged` | `SightChanged` (`sight_units`): told to the player alone |
 | `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged`, `EntityDied` |
 | `zonelayer.CommandResolved` | `CommandResolved` (`seq` and the `entity_ids` that the command made): private to the character whose command it was; the tick of the frame is the tick the command took effect in |

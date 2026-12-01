@@ -138,8 +138,8 @@ func (c *peer) handleReturnedMessages(tick uint64, rpl eventlog.Log) {
 }
 
 // receivedMessages takes the messages that other engines sent since the last tick, in the order
-// they arrived, as copies that share nothing with what their senders keep, and writes each to the
-// event log.
+// they arrived, and writes each to the event log. A message is shared with its sender, which keeps
+// it until it is acked: nothing that runs changes it.
 func (c *peer) receivedMessages(tick uint64, rpl eventlog.Log) []sim.Message {
 	var messages []sim.Message
 	arrived := c.in.In.TakeNow()
@@ -147,9 +147,6 @@ func (c *peer) receivedMessages(tick uint64, rpl eventlog.Log) []sim.Message {
 		if c.seenBefore(m.Head()) {
 			continue
 		}
-		// the sender keeps the message until it is acked, and the actions of the message may change
-		// as they run: the engine runs a copy that shares nothing with it
-		m = m.Clone()
 		rpl.Append(c.me, tick, eventlog.Inbound{Message: m})
 		if h := m.Head(); h.Seq != 0 {
 			c.takenMessages = append(

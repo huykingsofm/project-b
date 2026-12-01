@@ -35,8 +35,6 @@ func (c RetireLayerCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{RetireLayerAction{Layer: c.Layer}}
 }
 
-func (c RetireLayerCommand) Clone() sim.Command[*worldstate.State] { return c }
-
 // RetireLayerAction makes the world forget a zonelayer and asks for its engine to be retired.
 type RetireLayerAction struct{ Layer sim.StateID }
 

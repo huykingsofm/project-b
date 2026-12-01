@@ -6,32 +6,33 @@ Conventions and how to run: [index](index.md). Behavior: [sight](../sight.md).
 
 | Name | Package | Measures |
 |---|---|---|
-| `BenchmarkTickOfACrowd/players=<n>/sight=<units>` | `server/adapters/deliverygame/protobufencoder` | one tick of the cluster (the world, the zone and the zonelayer) with the delivery of its events and the writing of the frame of every connection as the gateway makes it, for `n` players that walk about at random on the map of 6,400 by 6,400 units at 10 units a tick; the same crowd with a sight of 1,024 units and with one of 8,192 (`MaxSightUnits`: every cell of the map, which every client was told of before sight) |
+| `BenchmarkTickOfACrowd/players=<n>/sight=<units>` | `server/adapters/deliverygame/protobufencoder` | one tick of the cluster (the world, the zone and the zonelayer) with the delivery of its events and the writing of the frame of every connection as the gateway makes it, for `n` players that walk about at random on the map of 6,400 by 6,400 units at 10 units a tick; the same crowd with a sight of 1,024 units and with one of 8,192 (`MaxSightUnits`: the whole map, which every client was told of before sight) |
 | `BenchmarkView/View/sight=<units>` | `sim/state/zonelayer` | `View(tags)` of a zonelayer of 150 characters with an item by each, for a viewer in the middle |
 | `BenchmarkGame/<case>` | `server/adapters/deliverygame` | what the hub asks of the game for an event and for a change of what a connection holds: [deliverygame](deliverygame.md) |
 
 ## Results
 
-One tick of the cluster with `n` players, with the delivery and the frames (`-benchtime=300x`, `200x` for 500):
+One tick of the cluster with `n` players, with the delivery and the frames (`-benchtime=300x`, `200x` for 500; the median of three runs). The `cell design` is the one that subscribed each connection to the channels of the cells around it, kept on the branch before the grid was taken out of the delivery:
 
-| Players | Sight | ms/tick | bytes/tick/connection | MB/tick | allocs/tick |
-|---|---|---|---|---|---|
-| 150 | 1,024 | 1.30 | 1,917 | 1.7 | 8,120 |
-| 150 | 8,192 (the whole map) | 4.90 | 5,790 | 7.6 | 9,073 |
-| 500 | 1,024 | 2.78 | 1,887 | 4.9 | 19,037 |
-| 500 | 8,192 (the whole map) | 11.28 | 9,820 | 29.3 | 24,368 |
+| Players | Sight | ms/tick | bytes/tick/connection | MB/tick | allocs/tick | ms/tick, cell design | bytes, cell design |
+|---|---|---|---|---|---|---|---|
+| 150 | 1,024 | 1.18 | 630 | 0.8 | 7,512 | 1.24 | 1,488 |
+| 150 | 8,192 (the whole map) | 2.26 | 3,561 | 2.5 | 7,484 | 5.04 | 4,377 |
+| 500 | 1,024 | 3.31 | 612 | 2.2 | 18,603 | 3.44 | 1,475 |
+| 500 | 8,192 (the whole map) | 9.8 (8 to 47 between runs) | 6,039 | 14.0 | 21,910 | 13.86 | 7,850 |
 
 `View(tags)` of the zonelayer of 150 characters and 150 items:
 
 | Sight | Entities in the view | ns/op | B/op | allocs/op |
 |---|---|---|---|---|
-| 1,024 | 154 | 65,100 | 106,900 | 176 |
-| 8,192 | 300 | 119,500 | 132,000 | 323 |
+| 1,024 | 102 | 23,500 | 56,400 | 122 |
+| 8,192 | 300 | 60,700 | 132,000 | 323 |
 
 ## Reading
 
-- **Sight makes a tick 3.8 to 4.1 times cheaper for the crowd of 150 and 500, and the bytes that a connection is given 3 to 5 times fewer:** a client holds and is told of the part of the crowd around it. At 500 players on this map the bytes for each connection stay at 1.9 KB a tick when the crowd grows, while a client that sees the whole map is given 9.8 KB. The whole-map figure is the cost with the channels of cells and not the cost of the one public channel that every client had before sight; it says what a client that sees everything costs, not the old server.
-- **A tick of 150 players takes 1.3 ms and one of 500 takes 2.8 ms** of the cluster, the delivery and the frames, on one machine: the targets are 45 ms for a tick of a layer and 20 ms of the network layer.
-- **A view for a viewer in the middle holds half of the entities and takes 65 µs**, which is more than the 42 µs that a view of all 300 took before sight: 0.42 µs for each entity against 0.14 µs, since a view now walks the cells of the subscription and looks each key up in the grid (`Grid.find`, 27 percent of the time), sorts the IDs and joins them with the ones that everyone sees. It is made when the subscription of a client moves, once for each 512 units of way, off the goroutine of the engine.
-- **The costs that sight adds to what an engine does:** a step of a move 186 ns (117 ns before the grid, 148 with it), an entity added and removed 1.3 µs for a body, the clone of a zonelayer 48.9 µs (37.5 µs before the grid), and reading it from its bytes 281 µs ([checkpoint](checkpoint.md)); a move that keeps the cells of its entity allocates nothing.
-- **What could be made cheaper, and is not:** the grid finds the entry of each key by a binary search in the read; an index into an array of entries would take away the 27 percent of the view.
+- **A connection is given 2.3 to 2.4 times fewer bytes than with the cells** at a sight of 1,024 (630 against 1,488, and 612 against 1,475 for 500 players), because it is told of the entities whose position is within the circle of its sight, and not of the squares of the cells that the circle touches.
+- **A tick costs about the same as with the cells** at a sight of 1,024: 1.18 ms against 1.24 for 150 players and 3.3 against 3.44 for 500. Finding who sees an entity, and what a body sees as it walks, is done with the grid of points and the circle; telling who sees an entity that moved is a look up in the list that the events of sight keep.
+- **A view takes 23 µs at a sight of 1,024 and holds 102 of 300 entities**, against 65 µs with the cells.
+- **The load of the whole server is in the load benchmark, not here**: a crowd that stands in one place costs the most, since every body sees every other and each move is told to all of them.
+- **A cell of the grid that lies wholly inside a circle is taken as it is, and one wholly outside is left out:** it does not change these figures, where a body has few others near it; it is what spares the crowd that stands in one place ([load](load.md)).
+- **What could be made cheaper, and is not:** the events of a tick for a connection are put in as many blocks as it has channels.

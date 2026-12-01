@@ -21,30 +21,6 @@ func benchMessage(seq uint64) sim.Message {
 	).Stamp(sim.Header{From: sim.StateID(11), Seq: seq})
 }
 
-var benchRecords = map[string]eventlog.Record{
-	"inbound, 2 actions": {Tick: 123456, Body: eventlog.Inbound{Message: benchMessage(98765)}},
-	"command, move": {
-		Tick: 123456,
-		Body: eventlog.Command{
-			Command: toyMove{
-				CharacterID: 7, Dir: 1, Ticks: 3,
-			},
-		},
-	},
-	"command, chat": {
-		Tick: 123456,
-		Body: eventlog.Command{
-			Command: toyChat{
-				FromID: 7, Text: "xin chào mọi người, hôm nay thế nào",
-			},
-		},
-	},
-	"hash": {Tick: 123456, Body: eventlog.Hash{Value: 0xdeadbeefcafef00d}},
-	"stable read": {
-		Tick: 123456, Body: eventlog.StableRead{Source: sim.StateID(12), CopyTick: 123455},
-	},
-}
-
 // tickRecorder records the ticks of one engine: two stable reads, a hash, 5 commands
 // and the rest inbound messages, as a busy zonelayer does.
 type tickRecorder struct {

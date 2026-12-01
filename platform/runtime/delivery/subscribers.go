@@ -9,27 +9,41 @@ import (
 // subscribers is who subscribes to what, for the goroutine of the Hub: the connections of each
 // channel and the connections of each engine, in the order they started to subscribe.
 type subscribers struct {
-	ofChannel map[Channel][]*Connection
+	ofChannel map[Channel]*channelSubscribers
 	ofEngine  map[sim.StateID][]*Connection
+}
+
+// channelSubscribers is the connections of a channel, and the block that the events of the tick
+// that is being fanned out have made for it, which the Hub clears when it has given it out.
+type channelSubscribers struct {
+	connections []*Connection
+	block       *Block
 }
 
 func newSubscribers() *subscribers {
 	return &subscribers{
-		ofChannel: map[Channel][]*Connection{}, ofEngine: map[sim.StateID][]*Connection{},
+		ofChannel: map[Channel]*channelSubscribers{}, ofEngine: map[sim.StateID][]*Connection{},
 	}
 }
 
 func (l *subscribers) addChannel(channel Channel, connection *Connection) {
-	l.ofChannel[channel] = append(l.ofChannel[channel], connection)
+	subs := l.ofChannel[channel]
+	if subs == nil {
+		subs = &channelSubscribers{}
+		l.ofChannel[channel] = subs
+	}
+	subs.connections = append(subs.connections, connection)
 }
 
 func (l *subscribers) removeChannel(channel Channel, connection *Connection) {
-	rest := slices.DeleteFunc(l.ofChannel[channel], matchesConnection(connection))
-	if len(rest) == 0 {
-		delete(l.ofChannel, channel)
+	subs := l.ofChannel[channel]
+	if subs == nil {
 		return
 	}
-	l.ofChannel[channel] = rest
+	subs.connections = slices.DeleteFunc(subs.connections, matchesConnection(connection))
+	if len(subs.connections) == 0 {
+		delete(l.ofChannel, channel)
+	}
 }
 
 func (l *subscribers) addEngine(engine sim.StateID, connection *Connection) {

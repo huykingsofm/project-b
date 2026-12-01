@@ -11,9 +11,6 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// theZone is the zone that the exits of these tests are in.
-var theZone = sim.NewStateID(state.ZoneType, 1)
-
 func anExit() entity.ExitEntity {
 	return entity.NewExitEntity(
 		state.EntityID(5),
@@ -29,9 +26,6 @@ func TestAnExitIsAnAreaAndItsPositionAndReachCoverIt(t *testing.T) {
 	}
 	if got := e.Position(); got != (state.Vec{X: 9499, Y: 2499}) {
 		t.Fatalf("Position = %+v, want the middle of the area", got)
-	}
-	if got := state.ReachOf(e); got != 2500 {
-		t.Fatalf("ReachOf = %d, want 2500", got)
 	}
 	if !e.Contains(state.Vec{X: 9500, Y: 3500}) || e.Contains(state.Vec{X: 8500, Y: 3500}) {
 		t.Fatal("Contains does not follow the area")

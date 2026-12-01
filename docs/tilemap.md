@@ -68,7 +68,7 @@ The client replays the walks of the server: `server/game/worldfile/testdata/walk
 |---|---|
 | `m.Encode(w)` | writes the size in cells, the spawn and the walls (as the words of the bit array); the zone writes its map with its state, in its checkpoint and in the record that begins its log |
 | `tilemap.Decode(r, version)` | reads what `Encode` wrote; a size that its words do not fit is an error |
-| `m.Clone()` | a copy that shares nothing with the map: the map never changes and the engines share one, but a command or an action that holds one is copied like anything that holds a reference (R13) |
+| `m.Clone()` | a copy that shares nothing with the map: the map never changes and the engines share one, so nothing that holds one copies it (R13) |
 
 
 ## Occupancy

@@ -83,10 +83,6 @@ export class ZoneLayerModel {
   // around the character that the client holds entities of. 0 when it is not known.
   sight = 0;
   entities = new Map<bigint, Entity>();
-  // gone is what was taken off in the tick that is being applied, so that the entity that the
-  // server tells again in the same tick (it left one cell and came into the next) keeps what the
-  // client made of it. It is emptied when the tick changes.
-  readonly gone = new Map<bigint, Entity>();
   // ownAttack is the last attack of the player's character that the server told: whether it hit and
   // whether it began the cooldown of the attack; `count` goes up with each, so a reader knows a new one
   ownAttack?: { count: number; at: number; hit: boolean; cooldown: boolean };

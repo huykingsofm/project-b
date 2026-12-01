@@ -12,9 +12,9 @@ type StaticEntityAppeared struct {
 
 func (StaticEntityAppeared) ID() ID { return StaticEntityAppearedID }
 
-// Audience is whoever can see any part of the rectangle of the entity.
+// Audience is whoever sees the origin of the entity.
 func (e StaticEntityAppeared) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Spec.Visibility, boxOf(e.Spec))
+	return state.AudienceSeenBy(e.Spec.Visibility, e.Spec.Origin)
 }
 
 // StaticEntityChanged says the cells that a static entity blocks are now these.
@@ -25,9 +25,9 @@ type StaticEntityChanged struct {
 
 func (StaticEntityChanged) ID() ID { return StaticEntityChangedID }
 
-// Audience is whoever can see any part of the rectangle of the entity.
+// Audience is whoever sees the origin of the entity.
 func (e StaticEntityChanged) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Spec.Visibility, boxOf(e.Spec))
+	return state.AudienceSeenBy(e.Spec.Visibility, e.Spec.Origin)
 }
 
 // StaticEntityRemoved says a static entity is no longer on the map.
@@ -40,19 +40,7 @@ type StaticEntityRemoved struct {
 
 func (StaticEntityRemoved) ID() ID { return StaticEntityRemovedID }
 
-// Audience is whoever could see any part of the place where it stood.
+// Audience is whoever could see the origin of the place where it stood.
 func (e StaticEntityRemoved) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.Box)
-}
-
-// boxOf is the rectangle of a static entity, in units.
-func boxOf(spec state.StaticSpec) state.Rect {
-	const cell = 16 // the size of a cell of the map, which this package does not import
-	return state.Rect{
-		Min: spec.Origin,
-		Max: state.Vec{
-			X: spec.Origin.X + int32(spec.Width)*cell - 1,
-			Y: spec.Origin.Y + int32(spec.Height)*cell - 1,
-		},
-	}
+	return state.AudienceSeenBy(e.Visibility, e.Box.Min)
 }

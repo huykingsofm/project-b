@@ -18,15 +18,6 @@ const (
 // write it.
 type StaticTypeID uint16
 
-// ReachOf is how far from its position the entity reaches on any side: the distance to the farthest
-// edge of its bounding box. A body reaches its radius; an entity whose position is a corner of its
-// box reaches the whole of its side. It is what an event grows the area that it covers by, to tell
-// whoever sees any part of the entity.
-func ReachOf(e Entity) int32 {
-	at, box := e.Position(), e.BoundingBox()
-	return max(at.X-box.Min.X, box.Max.X-at.X, at.Y-box.Min.Y, box.Max.Y-at.Y)
-}
-
 // BoundingBoxAround is the smallest rectangle that holds a circle of the radius at the position.
 func BoundingBoxAround(pos Vec, radius int32) Rect {
 	return Rect{

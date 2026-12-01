@@ -24,12 +24,6 @@ func decodeZoneCharacterEnterCommand(
 
 func (ZoneCharacterEnterCommand) ID() sim.CommandID { return ZoneCharacterEnterCommandID }
 
-// Clone returns a copy of the command that shares nothing with it: the character holds cooldowns.
-func (c ZoneCharacterEnterCommand) Clone() sim.Command[*zonestate.State] {
-	c.Character = c.Character.Clone()
-	return c
-}
-
 func (c ZoneCharacterEnterCommand) Translate() []sim.Action[*zonestate.State] {
 	return []sim.Action[*zonestate.State]{action.ZoneCharacterEnterAction{Character: c.Character}}
 }

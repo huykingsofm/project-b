@@ -81,7 +81,7 @@ func TestTheEventsOfAChannelAreOneBlockSharedByEveryConnectionThatSubscribes(t *
 	if len(frameA.Blocks) != 1 || len(frameB.Blocks) != 1 || frameA.Blocks[0] != frameB.Blocks[0] {
 		t.Fatalf("the two connections were not given one block: %+v and %+v", frameA, frameB)
 	}
-	if got := string(frameA.Blocks[0].Bytes); got != "hit" || frameA.Blocks[0].Count != 1 {
+	if got := bytesOf(frameA.Blocks[0]); got != "hit" || frameA.Blocks[0].Count() != 1 {
 		t.Fatalf("the event is %q, want hit", got)
 	}
 	if game.EncodeCalls() != 1 {
@@ -98,8 +98,8 @@ func TestAnEventThatTheEncoderGivesNoBytesForIsLeftOutOfTheBlock(t *testing.T) {
 	hub.Emit(toyEngine, 1, []sim.Event{toyEvent("", publicKey), toyEvent("hit", publicKey)})
 
 	block := receiveAs[delivery.TickFrame](t, a).Blocks[0]
-	if string(block.Bytes) != "hit" || block.Count != 1 {
-		t.Fatalf("the block is %q of %d events, want hit of 1", block.Bytes, block.Count)
+	if bytesOf(block) != "hit" || block.Count() != 1 {
+		t.Fatalf("the block is %q of %d events, want hit of 1", bytesOf(block), block.Count())
 	}
 }
 
@@ -470,22 +470,23 @@ func TestAStateAskedForByAConnectionThatWasClosedIsNeverGiven(t *testing.T) {
 	receiveNothing(t, c)
 }
 
-func TestTheEntriesOfABlockAreJoinedInOrderAndAnEventForAChannelTwiceIsAddedOnce(t *testing.T) {
+func TestTheEntriesOfABlockAreJoinedInOrder(t *testing.T) {
 	game := deliverytest.NewGame()
 	game.SetSubscriptions(claimA, publicChannel)
 	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
 	c := connect(t, hub, claimA)
 
 	hub.Emit(toyEngine, 1, []sim.Event{
-		toyEvent("one", publicKey, publicKey), toyEvent("two", publicKey),
+		toyEvent("one", publicKey), toyEvent("two", publicKey),
 	})
 
 	frame := receiveAs[delivery.TickFrame](t, c)
 	if len(frame.Blocks) != 1 {
 		t.Fatalf("the frame holds %d blocks, want 1", len(frame.Blocks))
 	}
-	if block := frame.Blocks[0]; string(block.Bytes) != "onetwo" || block.Count != 2 {
-		t.Fatalf("the block is %q with %d events, want onetwo with 2", block.Bytes, block.Count)
+	if block := frame.Blocks[0]; bytesOf(block) != "onetwo" || block.Count() != 2 {
+		t.Fatalf("the block is %q with %d events, want onetwo with 2",
+			bytesOf(block), block.Count())
 	}
 }
 
@@ -529,3 +530,6 @@ func TestTheGameIsNotToldWhenTheHubStopsNorOfAConnectionThatHeldNoClaim(t *testi
 		t.Fatalf("the game was told %v, want nothing", got)
 	}
 }
+
+// bytesOf is the entries of a block put one after the other.
+func bytesOf(block *delivery.Block) string { return string(block.AppendTo(nil)) }

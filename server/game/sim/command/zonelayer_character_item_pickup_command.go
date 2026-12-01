@@ -33,9 +33,6 @@ func (ZoneLayerCharacterItemPickupCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterItemPickupCommandID
 }
 
-// Clone returns the command itself: it holds only values.
-func (c ZoneLayerCharacterItemPickupCommand) Clone() sim.Command[*zonelayerstate.State] { return c }
-
 func (c ZoneLayerCharacterItemPickupCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
 		action.ZoneLayerCharacterItemPickupAction{

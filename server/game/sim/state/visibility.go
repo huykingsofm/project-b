@@ -33,11 +33,11 @@ func VisibilityOf(e Entity) Visibility {
 // entities is told to everyone as soon as one of them is seen by all.
 func MoreVisible(a, b Visibility) Visibility { return max(a, b) }
 
-// AudienceSeenBy is the audience of an event about something with the visibility, that covers the
-// area: everyone for what all see, and whoever can see the area for the rest.
-func AudienceSeenBy(v Visibility, area Rect) Audience {
+// AudienceSeenBy is the audience of an event about something with the visibility, that is at the
+// points: everyone for what all see, and whoever sees one of the points for the rest.
+func AudienceSeenBy(v Visibility, points ...Vec) Audience {
 	if v == VisibleToAll {
 		return AudienceEveryone()
 	}
-	return AudienceInSightOf(area)
+	return AudienceInSightOf(points...)
 }

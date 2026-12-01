@@ -13,13 +13,6 @@ const (
 	ZoneTagKind
 	// ZoneLayerTagKind is the zonelayer that something is in: its ID is the ID of its engine.
 	ZoneLayerTagKind
-	// CellTagKind is the cell of the grid of its zonelayer that a viewer's subscription is centred
-	// on: its ID is a CellRef packed. It is not where the viewer is: it follows the viewer only
-	// when the viewer is two cells from it, so a viewer on the border of a cell does not change
-	// what it subscribes to at every step.
-	CellTagKind
-	// SightTagKind is how far a viewer sees, in units: its ID is the number.
-	SightTagKind
 )
 
 // TagKind says what a Tag names.
@@ -32,8 +25,8 @@ type Tag struct {
 }
 
 // Tags is what is true of a viewer at a moment, one tag for each kind at most: it is what a state
-// is given to decide what the viewer may see of it. A value of Tags is never changed: WithTag and
-// WithoutKind return another.
+// is given to decide what the viewer may see of it. A value of Tags is never changed: WithTag
+// returns another.
 type Tags struct {
 	list []Tag
 }
@@ -68,13 +61,6 @@ func (t Tags) WithTag(tag Tag) Tags {
 	list = append(list, tag)
 	slices.SortFunc(list, func(a, b Tag) int { return int(a.Kind) - int(b.Kind) })
 	return Tags{list: list}
-}
-
-// WithoutKind returns the tags with no tag of the kind.
-func (t Tags) WithoutKind(kind TagKind) Tags {
-	return Tags{list: slices.DeleteFunc(slices.Clone(t.list), func(tag Tag) bool {
-		return tag.Kind == kind
-	})}
 }
 
 // All returns the tags, ordered by kind.

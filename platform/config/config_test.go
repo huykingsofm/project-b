@@ -18,12 +18,12 @@ var (
 	testOn    = config.NewVar[bool]("test.on")
 	testName  = config.NewVar[string]("test.name")
 	testKeys  = config.NewVar[[]string]("test.keys")
-	testOther = config.NewVar[int]("test.other", config.Min(0))
+	_         = config.NewVar[int]("test.other", config.Min(0))
 	testPlain = config.NewVar[string](
 		"test.plain", config.Parse(func(text string) (string, error) { return text, nil }),
 	)
-	testRoot   = config.NewVar[int]("test.root", config.Fixed, config.Public)
-	testShared = config.NewVar[int]("test.shared", config.Public)
+	_ = config.NewVar[int]("test.root", config.Fixed, config.Public)
+	_ = config.NewVar[int]("test.shared", config.Public)
 )
 
 // document is a whole configuration, as the test variables need it, with the values of the

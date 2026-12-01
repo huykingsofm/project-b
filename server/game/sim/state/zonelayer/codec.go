@@ -26,7 +26,7 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 			return nil, err
 		}
 		s.entities.Set(e.ID(), e)
-		s.fileEntity(e)
+		s.addToGrid(e)
 	}
 	if n, err = count(r); err != nil {
 		return nil, err
@@ -58,6 +58,9 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 		characterID := r.Uint[state.CharacterID]()
 		entityID := state.EntityID(r.Uvarint())
 		s.bodies.Link(characterID, entityID)
+	}
+	for _, characterID := range s.characters.Keys() {
+		s.fileViewer(characterID)
 	}
 	s.lastEntityID = r.Uvarint()
 	cellCols, cellRows := r.Int[int32](), r.Int[int32]()

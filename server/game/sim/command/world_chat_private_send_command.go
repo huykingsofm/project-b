@@ -28,9 +28,6 @@ func decodeWorldChatPrivateSendCommand(
 
 func (WorldChatPrivateSendCommand) ID() sim.CommandID { return WorldChatPrivateSendCommandID }
 
-// Clone returns the command itself: it holds only values.
-func (c WorldChatPrivateSendCommand) Clone() sim.Command[*worldstate.State] { return c }
-
 func (c WorldChatPrivateSendCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldChatPrivateSendAction{FromID: c.FromID, ToID: c.ToID, Text: c.Text},

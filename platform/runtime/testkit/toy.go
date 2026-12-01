@@ -231,8 +231,6 @@ func (c ToyCommand) Translate() []sim.Action[*ToyState] {
 	return []sim.Action[*ToyState]{ToyAction{N: c.N}}
 }
 
-func (c ToyCommand) Clone() sim.Command[*ToyState] { return c }
-
 // ForwardAction sends an add to another engine, and sets itself again when Again is more than 0.
 type ForwardAction struct {
 	To    sim.StateID

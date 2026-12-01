@@ -97,7 +97,7 @@ func RecoveryPlanFrom(
 		}
 	}
 	return &RecoveryPlan{
-		limits: limits, starts: maps.Clone(starts), logs: logs, checkpoints: checkpoints,
+		limits: limits, starts: starts, logs: logs, checkpoints: checkpoints,
 	}, nil
 }
 

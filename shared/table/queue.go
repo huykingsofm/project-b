@@ -157,12 +157,6 @@ func (q *PriorityQueue[V, P]) Lookup2First[A comparable](a A) iter.Seq2[int64, V
 	return func(yield func(int64, V) bool) { q.each(q.cols.keys2First(a), yield) }
 }
 
-// Lookup2FirstAs is Lookup2First that gives each element as a T, and leaves out the ones that are
-// not one.
-func (q *PriorityQueue[V, P]) Lookup2FirstAs[A comparable, T any](a A) iter.Seq2[int64, T] {
-	return as[int64, V, T](q.Lookup2First(a))
-}
-
 // add stores an element and gives it its key, and does not put it in the order.
 func (q *PriorityQueue[V, P]) add(v V) slot[P] {
 	key := int64(len(q.vals))

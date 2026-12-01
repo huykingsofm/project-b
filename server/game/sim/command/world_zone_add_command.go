@@ -36,13 +36,6 @@ func decodeWorldZoneAddCommand(
 
 func (WorldZoneAddCommand) ID() sim.CommandID { return WorldZoneAddCommandID }
 
-// Clone returns a copy that shares no map with the command.
-func (c WorldZoneAddCommand) Clone() sim.Command[*worldstate.State] {
-	return WorldZoneAddCommand{
-		Tiles: c.Tiles.Clone(), Statics: state.CloneStaticSpecs(c.Statics), TickMs: c.TickMs,
-	}
-}
-
 func (c WorldZoneAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldZoneAddAction{Tiles: c.Tiles, Statics: c.Statics, TickMs: c.TickMs},

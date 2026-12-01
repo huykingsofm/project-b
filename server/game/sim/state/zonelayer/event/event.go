@@ -22,8 +22,8 @@ const (
 	StaticEntityAppearedID
 	StaticEntityChangedID
 	StaticEntityRemovedID
-	EntityEnteredCellsID
-	EntityLeftCellsID
+	EntityEnteredSightID
+	EntityLeftSightID
 	CharacterSightChangedID
 )
 

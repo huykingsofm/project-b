@@ -15,5 +15,5 @@ func (ItemDisappeared) ID() ID { return ItemDisappearedID }
 
 // Audience is whoever could see the place where the item lay.
 func (e ItemDisappeared) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, state.RectCovering(e.At, e.At))
+	return state.AudienceSeenBy(e.Visibility, e.At)
 }

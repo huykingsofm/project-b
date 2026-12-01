@@ -15,13 +15,10 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
-	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
-	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
 
 // aCharacter is a character of full health, as NewCharacter makes it.
@@ -337,57 +334,6 @@ func TestTheIDsOfTheCommandsAreFixedForTheFormatOfTheLog(t *testing.T) {
 		command.ZoneLayerCharacterShieldGrantCommandID != 9 ||
 		command.WorldPlayerJoinCommandID != 14 {
 		t.Fatal("the ID of a command changed")
-	}
-}
-
-// Commands come from outside, with the goroutine that sends one still holding what it sent, so what
-// a command holds is a value or has Clone, and the state that takes it copies it (R13).
-func TestEveryCommandHoldsOnlyValuesOrTypesWithClone(t *testing.T) {
-	rules := aliasing.Rules{Boundary: true}
-	for _, c := range examples {
-		if err := aliasing.CheckCloneable(reflect.TypeOf(c), rules); err != nil {
-			t.Errorf("%T: %v", c, err)
-		}
-	}
-}
-
-// cloneOf calls the Clone of the type of state that the command is addressed to.
-func cloneOf(t *testing.T, c sim.BaseCommand) sim.BaseCommand {
-	t.Helper()
-	switch c := c.(type) {
-	case sim.Command[*zonelayerstate.State]:
-		return c.Clone()
-	case sim.Command[*zonestate.State]:
-		return c.Clone()
-	case sim.Command[*worldstate.State]:
-		return c.Clone()
-	}
-	t.Fatalf("%T is a command of no type of state", c)
-	return nil
-}
-
-func TestTheCloneOfEveryCommandIsTheSameCommandAndSharesNothingWithIt(t *testing.T) {
-	for _, c := range examples {
-		got := cloneOf(t, c)
-		if reflect.TypeOf(got) != reflect.TypeOf(c) {
-			t.Errorf("%T cloned into a %T", c, got)
-		}
-		if !reflect.DeepEqual(got, c) {
-			t.Errorf("%T: the clone is %+v, want %+v", c, got, c)
-		}
-		if err := aliasing.Disjoint(c, got); err != nil {
-			t.Errorf("%T shares memory with its clone: %v", c, err)
-		}
-	}
-}
-
-func TestTheCloneOfACommandThatHoldsCooldownsIsNotChangedByItsSender(t *testing.T) {
-	sent := command.ZoneCharacterEnterCommand{Character: characterWithCooldowns()}
-	kept := sent.Clone().(command.ZoneCharacterEnterCommand)
-	key := action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey
-	sent.Character.SetCooldown(key, 999)
-	if until, _ := kept.Character.CooldownUntil(key); until == 999 {
-		t.Fatal("the sender changed the clone")
 	}
 }
 

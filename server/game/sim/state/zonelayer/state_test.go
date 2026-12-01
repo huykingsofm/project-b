@@ -7,8 +7,6 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/shared/table"
 	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
@@ -21,18 +19,9 @@ const cooldownKey zonelayer.CooldownKey = 1
 
 func newState() *zonelayer.State { return zonelayer.NewState(1, 9) }
 
-// seeing is the tags of a viewer that holds the character, whose subscription is centred on the
-// cell of the position and that sees `sight` units.
-func seeing(characterID state.CharacterID, at state.Vec, sight int32) state.Tags {
-	return state.NewTags(
-		state.Tag{Kind: state.CharacterTagKind, ID: uint64(characterID)},
-		state.Tag{Kind: state.CellTagKind, ID: zonelayer.CellOf(at).Pack()},
-		state.Tag{Kind: state.SightTagKind, ID: uint64(sight)},
-	)
-}
-
-func map10x5(t testing.TB) *tilemap.TileMap {
-	return tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
+// viewedBy is the tags of a viewer that holds the character.
+func viewedBy(characterID state.CharacterID) state.Tags {
+	return state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: uint64(characterID)})
 }
 
 func TestAnItemAppearsAndDisappearsAndTheEventsSayIt(t *testing.T) {
@@ -112,7 +101,6 @@ func TestAStepThatGoesRoundAPointIsOneEventWithThePathAndItsEndIsWhereTheBodyIs(
 	if !st.MoveEntityAlong(id, path, 4) {
 		t.Fatal("the body did not move")
 	}
-	path[0] = state.Vec{X: 1, Y: 1} // what the caller does with its slice after the call
 	body, _ := st.CharacterEntityByCharacterID(1)
 	if body.Position() != (state.Vec{X: 5*tile + 4, Y: 5*tile + 6}) {
 		t.Fatalf("the body is at %+v, want the end of the path", body.Position())
@@ -292,27 +280,6 @@ func TestACharacterWithANegativeRadiusIsAnErrorNotACharacter(t *testing.T) {
 	}
 }
 
-// R13: a character that enters is copied, so the state shares nothing with what the caller sent and
-// still holds.
-func TestACharacterThatEntersSharesNothingWithTheStateItEnters(t *testing.T) {
-	st := newState()
-	c := newCharacter(1, "a", 10, 1000, 0)
-	c.SetCooldown(cooldownKey, 5)
-	st.AddCharacterEntity(c, state.Vec{X: 1500, Y: 1500})
-	stored, _ := st.CharacterByID(1)
-	if err := aliasing.Disjoint(c, stored); err != nil {
-		t.Fatal(err)
-	}
-	st.SetCooldown(1, cooldownKey, 99)
-	if got, _ := c.CooldownUntil(cooldownKey); got != 5 || len(c.CooldownKeys()) != 1 {
-		t.Fatalf(
-			"the state changed the character that was sent: %d, %d cooldowns",
-			got,
-			len(c.CooldownKeys()),
-		)
-	}
-}
-
 // R13: a character that leaves is the one the state held, now outside it; what it gives up is not
 // shared with a copy that was published.
 func TestAClonedStateSharesNoMemoryWithTheState(t *testing.T) {
@@ -406,7 +373,8 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	anBody := st.AddCharacterEntity(an, state.Vec{X: 5500, Y: 3500})
 	sword := st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
 
-	view := st.View(seeing(7, state.Vec{X: 3500, Y: 3500}, 20000))
+	st.SetCharacterSight(7, 20000)
+	view := st.View(viewedBy(7))
 
 	if view.ZoneID != 1 || view.ViewerCharacterID != 7 || view.ViewerEntityID != binhBody {
 		t.Fatalf("the view is of the zone %d, with the self %d and %d; want 1, 7 and %d",
@@ -447,7 +415,9 @@ func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
 func TestAViewSharesNothingWithTheState(t *testing.T) {
 	st := newState()
 	st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
-	tags := seeing(99, state.Vec{X: 7500, Y: 3500}, 1000)
+	st.AddCharacterEntity(newCharacter(99, "a", 10, 1000, 0), state.Vec{X: 7500, Y: 3500})
+	st.SetCharacterSight(99, 1000)
+	tags := viewedBy(99)
 	view := st.View(tags)
 	view.Entities[0].Count = 99
 	if again := st.View(tags); again.Entities[0].Count != 2 {

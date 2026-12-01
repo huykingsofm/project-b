@@ -2,7 +2,6 @@ package zonelayer_test
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -124,9 +123,9 @@ func BenchmarkMethods(b *testing.B) {
 // entities).
 func BenchmarkView(b *testing.B) {
 	st, _, _ := aPopulatedZoneLayer()
-	at := state.Vec{X: 1000 + 40*74, Y: 2500} // the character 75
 	for _, sight := range []int32{1024, zonelayer.MaxSightUnits} {
-		tags := seeing(75, at, sight)
+		st.SetCharacterSight(75, sight)
+		tags := viewedBy(75)
 		b.Run(fmt.Sprintf("View/sight=%d", sight), func(b *testing.B) {
 			b.ReportAllocs()
 			held := 0
@@ -134,61 +133,6 @@ func BenchmarkView(b *testing.B) {
 				held = len(st.View(tags).Entities)
 			}
 			b.ReportMetric(float64(held), "entities")
-		})
-	}
-}
-
-// BenchmarkAreaQuery is the entities in an area of 600 by 600 units, found through the grid and by
-// walking every entity, on a zonelayer of n characters with an item by each, spread over the map
-// of 400 by 400 cells. The area is the one that a bot or an attack looks at.
-func BenchmarkAreaQuery(b *testing.B) {
-	for _, n := range []int{150, 500, 2000} {
-		st := newState()
-		r := rand.New(rand.NewPCG(1, 2))
-		for i := range n {
-			at := state.Vec{X: r.Int32N(6000) + 100, Y: r.Int32N(6000) + 100}
-			st.AddCharacterEntity(newCharacter(state.CharacterID(i+1), "Binh", 100, 250, 24), at)
-			st.AddItemEntity(7, 1, at, 0)
-		}
-		areas := make([]state.Rect, 1024)
-		for i := range areas {
-			areas[i] = square(r.Int32N(5800)+100, r.Int32N(5800)+100, 600)
-		}
-		b.Run(fmt.Sprintf("EntityIDsInArea/characters=%d", n), func(b *testing.B) {
-			b.ReportAllocs()
-			found, i := 0, 0
-			for b.Loop() {
-				for range st.EntityIDsInArea(areas[i%len(areas)]) {
-					found++
-				}
-				i++
-			}
-		})
-		b.Run(fmt.Sprintf("CharacterEntityIDsNear/characters=%d", n), func(b *testing.B) {
-			b.ReportAllocs()
-			found, i := 0, 0
-			for b.Loop() {
-				area := areas[i%len(areas)]
-				for range st.CharacterEntityIDsNear(
-					state.Vec{X: area.Min.X + 300, Y: area.Min.Y + 300}, 300,
-				) {
-					found++
-				}
-				i++
-			}
-		})
-		b.Run(fmt.Sprintf("walking every entity/characters=%d", n), func(b *testing.B) {
-			b.ReportAllocs()
-			found, i := 0, 0
-			for b.Loop() {
-				area := areas[i%len(areas)]
-				for _, id := range st.EntityIDs() {
-					if e, _ := st.EntityByID(id); e.BoundingBox().Intersects(area) {
-						found++
-					}
-				}
-				i++
-			}
 		})
 	}
 }

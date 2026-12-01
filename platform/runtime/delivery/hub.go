@@ -208,64 +208,66 @@ func (h *Hub[V]) runSteps(steps []func()) {
 
 func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 	h.lastTick[from] = tick
-	toSend := map[*Connection][]*Block{}
-	for _, block := range h.buildBlocks(from, tick, events) {
-		for _, c := range h.subscribers.ofChannel[block.Channel] {
-			toSend[c] = append(toSend[c], block)
+	blocks, changed := h.buildBlocks(from, tick, events)
+	for _, block := range blocks {
+		for _, c := range block.subscribers.connections {
+			c.pending = append(c.pending, block)
 		}
+		block.subscribers.block = nil
 	}
 	for _, c := range h.subscribers.ofEngine[from] {
+		blocks := c.pending
+		c.pending = nil
 		h.give(c, TickFrame{
-			Engine: from, Tick: tick, Generation: c.links[from].generation, Blocks: toSend[c],
+			Engine: from, Tick: tick, Generation: c.links[from].generation, Blocks: blocks,
 		})
 	}
-	h.followTags(from, events)
+	h.refreshClaimHolders(changed)
 }
 
-// buildBlocks makes one block for each channel that has an event and a connection that subscribes
-// to it. An event is encoded once, however many channels it has, and not at all when no connection
-// subscribes to any.
-func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) []*Block {
-	var blocks []*Block
-	index := map[Channel]*Block{}
+// buildBlocks lets the game take each event into its tags, which is the claims that it returns
+// (the connections that hold them subscribe to what they should from the next event of the stream),
+// and makes one block for each channel that has an event and a connection that subscribes to it. An
+// event is encoded once, however many channels it has, and not at all when no connection subscribes
+// to any.
+func (h *Hub[V]) buildBlocks(
+	from sim.StateID, tick uint64, events []sim.Event,
+) (blocks []*Block, changed []ClaimKey) {
+	// the entry of each event, encoded once, which every block that holds the event refers to
+	entries := make([][]byte, len(events))
 	for i, event := range events {
-		var entry []byte
-		isEncoded := false
-		for _, key := range h.config.Routes.Resolve(from, event) {
-			channel := Channel{Engine: from, Key: key}
-			if len(h.subscribers.ofChannel[channel]) == 0 {
-				continue
-			}
-			if !isEncoded {
-				entry, isEncoded = h.config.EventEncoder.EncodeEvent(from, uint32(i), event), true
-			}
-			if len(entry) == 0 {
-				break
-			}
-			block := index[channel]
-			if block == nil {
-				block = &Block{Channel: channel, Tick: tick}
-				index[channel] = block
-				blocks = append(blocks, block)
-			}
-			block.add(uint32(i), entry)
-		}
-	}
-	return blocks
-}
-
-// followTags lets the game take the events into its tags, and makes the connections that hold what
-// changed subscribe to what they should from the next event of the stream.
-func (h *Hub[V]) followTags(from sim.StateID, events []sim.Event) {
-	var changed []ClaimKey
-	for _, event := range events {
+		// the game takes the event into what it keeps before it says where the event goes, so that
+		// the places that it keeps are the ones of the engine when it emitted the event
 		for _, claim := range h.config.Tags.ApplyEvent(from, event) {
 			if !slices.Contains(changed, claim) {
 				changed = append(changed, claim)
 			}
 		}
+		var entry []byte
+		isEncoded := false
+		for _, key := range h.config.Routes.Resolve(from, event) {
+			subs := h.subscribers.ofChannel[Channel{Engine: from, Key: key}]
+			if subs == nil {
+				continue
+			}
+			if !isEncoded {
+				entry, isEncoded = h.config.EventEncoder.EncodeEvent(from, uint32(i), event), true
+				entries[i] = entry
+			}
+			if len(entry) == 0 {
+				break
+			}
+			block := subs.block
+			if block == nil {
+				channel := Channel{Engine: from, Key: key}
+				block = &Block{Channel: channel, Tick: tick, entries: entries, subscribers: subs}
+				subs.block = block
+				blocks = append(blocks, block)
+			}
+			block.add(uint32(i))
+		}
 	}
-	h.refreshClaimHolders(changed)
+	return blocks, changed
 }
 
 // dropEngine ends the subscribing of every connection to an engine that retired, and lets the game

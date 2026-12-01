@@ -121,12 +121,6 @@ func (t *Table[K, V]) Lookup2First[A comparable](a A) iter.Seq2[K, V] {
 	return t.values(t.cols.keys2First(a))
 }
 
-// Lookup2FirstAs is Lookup2First that gives each value as a T, and leaves out the values that are
-// not one.
-func (t *Table[K, V]) Lookup2FirstAs[A comparable, T any](a A) iter.Seq2[K, T] {
-	return as[K, V, T](t.Lookup2First(a))
-}
-
 // values gives the value of each key that a column found. The columns and the data agree, so a
 // key the data does not have is not there.
 func (t *Table[K, V]) values(keys []K) iter.Seq2[K, V] {
