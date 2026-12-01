@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -100,36 +101,41 @@ func (s *runningServer) stop() {
 }
 
 // tickSummary is what the server logged of the time of the ticks of its zonelayer, over the lines
-// that came after a point of its log.
+// that came after a point of its log: the classes of all the lines added together, and the time
+// that a share of the ticks took at most, as the upper bound of a class of a power of two of
+// microseconds, so each is the next power of two above the time that it stands for.
 type tickSummary struct {
 	Lines   int
+	Ticks   uint64
 	P50     time.Duration
+	P80     time.Duration
+	P90     time.Duration
+	P95     time.Duration
 	P99     time.Duration
+	P999    time.Duration
 	Longest time.Duration
 }
 
 var (
-	tickLine   = regexp.MustCompile(`the time of the ticks of an engine`)
-	engineAt   = regexp.MustCompile(`engine=(\d+)`)
-	durationOf = map[string]*regexp.Regexp{
-		"p50":     regexp.MustCompile(`p50=(\S+)`),
-		"p99":     regexp.MustCompile(`p99=(\S+)`),
-		"longest": regexp.MustCompile(`longest=(\S+)`),
-	}
+	tickLine = regexp.MustCompile(`the time of the ticks of an engine`)
+	engineAt = regexp.MustCompile(`engine=(\d+)`)
+	longest  = regexp.MustCompile(`longest=(\S+)`)
+	classesN = regexp.MustCompile(`classes="([^"]*)"`)
+	classOf  = regexp.MustCompile(`<(\d+)us=(\d+)`)
 )
 
 // zoneLayerType is the type of the engine of a zonelayer, in the top 8 bits of its ID.
 const zoneLayerType = 3
 
-// tickTimesSince reads the summaries that the zonelayer logged after the offset: the median of the
-// p50, the largest p99 and the longest tick.
+// tickTimesSince reads the summaries that the zonelayer logged after the offset, and puts together
+// the classes of the time of their ticks.
 func (s *runningServer) tickTimesSince(offset int64) tickSummary {
 	data, err := os.ReadFile(s.logPath)
 	if err != nil || int64(len(data)) < offset {
 		return tickSummary{}
 	}
 	var out tickSummary
-	var p50s []time.Duration
+	counts := map[int]uint64{}
 	for line := range strings.SplitSeq(string(data[offset:]), "\n") {
 		if !tickLine.MatchString(line) {
 			continue
@@ -142,22 +148,37 @@ func (s *runningServer) tickTimesSince(offset int64) tickSummary {
 		if id>>56 != zoneLayerType {
 			continue
 		}
-		get := func(name string) time.Duration {
-			found := durationOf[name].FindStringSubmatch(line)
-			if found == nil {
-				return 0
-			}
-			d, _ := time.ParseDuration(strings.Trim(found[1], `"`))
-			return d
-		}
 		out.Lines++
-		p50s = append(p50s, get("p50"))
-		out.P99 = max(out.P99, get("p99"))
-		out.Longest = max(out.Longest, get("longest"))
+		if found := longest.FindStringSubmatch(line); found != nil {
+			d, _ := time.ParseDuration(strings.Trim(found[1], `"`))
+			out.Longest = max(out.Longest, d)
+		}
+		if found := classesN.FindStringSubmatch(line); found != nil {
+			for _, class := range classOf.FindAllStringSubmatch(found[1], -1) {
+				bound, _ := strconv.Atoi(class[1])
+				n, _ := strconv.ParseUint(class[2], 10, 64)
+				counts[bound] += n
+				out.Ticks += n
+			}
+		}
 	}
-	if len(p50s) > 0 {
-		out.P50 = medianOf(p50s)
+	bounds := make([]int, 0, len(counts))
+	for bound := range counts {
+		bounds = append(bounds, bound)
 	}
+	slices.Sort(bounds)
+	atMost := func(share float64) time.Duration {
+		want := uint64(float64(out.Ticks)*share + 0.5)
+		var seen uint64
+		for _, bound := range bounds {
+			if seen += counts[bound]; seen >= want && seen > 0 {
+				return time.Duration(bound) * time.Microsecond
+			}
+		}
+		return out.Longest
+	}
+	out.P50, out.P80, out.P90 = atMost(0.5), atMost(0.8), atMost(0.9)
+	out.P95, out.P99, out.P999 = atMost(0.95), atMost(0.99), atMost(0.999)
 	return out
 }
 

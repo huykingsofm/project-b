@@ -297,18 +297,25 @@ func (b *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
 	}
 }
 
-// intervalPercentiles are the times between two ticks of the zonelayer, as the watched players saw
+// intervalStats are the times between two ticks of the zonelayer, as the watched players saw
 // them: a server that holds its tick gives 50 ms each time, and one that is late gives longer.
-func (c *crowd) intervalPercentiles() (p50, p99, longest time.Duration) {
+type intervalStats struct {
+	P50, P80, P90, P95, P99, P999, Longest time.Duration
+}
+
+func (c *crowd) intervalStats() intervalStats {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if len(c.intervals) == 0 {
-		return 0, 0, 0
+		return intervalStats{}
 	}
 	sorted := append([]time.Duration(nil), c.intervals...)
 	slices.Sort(sorted)
 	at := func(q float64) time.Duration { return sorted[int(float64(len(sorted)-1)*q)] }
-	return at(0.5), at(0.99), sorted[len(sorted)-1]
+	return intervalStats{
+		P50: at(0.5), P80: at(0.8), P90: at(0.9), P95: at(0.95), P99: at(0.99), P999: at(0.999),
+		Longest: sorted[len(sorted)-1],
+	}
 }
 
 func cpuList(cpus []int) string {

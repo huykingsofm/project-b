@@ -14,8 +14,8 @@ go run ./tools/loadbench -out .tmp/loadbench -cores 1,2,4 [-old-sight] [-only ch
 |---|---|
 | CPU of the server, and in its busiest second | `/proc` of the server, over the measure; as cores and as a share of the cores it was given |
 | Memory | RSS when the server started, at the end and the most held |
-| Tick of the zonelayer | what the server logs (`engine.log_tick_times_every_ticks`): median, p99 and longest, as the bounds of power-of-two buckets in milliseconds, so a ratio between two of them is rough |
-| Time between two ticks for a player | 20 watched players: how late the server is as they see it |
+| Tick of the zonelayer | what the server logs (`engine.log_tick_times_every_ticks`): the classes of all its lines added together, and from them p50, p80, p90, p95, p99 and p99.9, and the longest tick. Each percentile is the upper bound of a class of a power of two of microseconds (1, 2, 4, 8 ms...), so it is the next power of two above the time that it stands for, and a ratio between two of them is rough |
+| Time between two ticks for a player | 20 watched players: how late the server is as they see it; p50, p80, p90, p95, p99, p99.9 and the longest, as the times themselves |
 | Bytes and frames sent | counted by the players, as KB/s for a player |
 | Closes, refusals, warnings | connections that the server closed, commands refused, warnings and errors in the log |
 | The client | real clients in node (`client/bench`): CPU, heap, entities held, decoder failures |
@@ -50,6 +50,14 @@ Each cell is one run; the old version is the one with the cells of the grid as c
 - A server on one processor with 1,000 players is full in both versions (0.98 of a core); the new one holds more memory there.
 - Hotspot with 4 processors: the figures of the new version vary much from one run to the next (CPU 0.81 to 1.09, bytes 86 to 155 KB/s for the same code), since the crowd gathers differently each time.
 - `churn-500` has no close, refusal or warning in either version; the longest tick of the new version is 11 to 17 ms with 2 and 4 processors, against 1 to 12 ms for the old.
+
+## The memory of a server that is full
+
+At 1,000 players on one processor (spread-1000) the server uses 285 MB at the end and 353 MB at most, against 154 and 236 MB for the old version. With 2 or 4 processors it uses as much or less (99 against 115 MB, 95 against 97 MB).
+
+- The heap of the server that is alive (a profile of it, taken every 6 s) is 100 to 155 MB for the new version and 53 to 93 MB for the old one. The resident memory is about twice that, as the collector lets the heap grow to twice what is alive before it collects.
+- What is alive at most in the new version is what a tick makes: the events of sight (`EntityEnteredSight` with the whole entity, and the lists of characters of each), the events of the tick that wait for the hub, and the lists of the characters that see an entity, which a move copies for the body it belongs to. With one processor the server is full (0.98 core), the tick has p99 of 65 ms against the 50 ms of its period, and what an engine emits waits in a queue that has no limit.
+- Most of what is allocated is the blocks of the hub: `Block.add` is 61 percent of the bytes (11.9 GB in a run), since each connection has a block of its own for each tick and a move is copied into the block of every character that sees it, where the old version shared one block among the connections of a cell.
 
 ## Reading
 

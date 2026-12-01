@@ -192,8 +192,8 @@ type result struct {
 	RSSIdleMB, RSSEndMB, RSSPeakMB   float64
 	Threads                          int
 	// what it logged of the time of its ticks, and what the players saw of the time between ticks
-	TickP50MS, TickP99MS, TickLongestMS float64
-	SeenP50MS, SeenP99MS, SeenLongestMS float64
+	TickP50MS, TickP80MS, TickP90MS, TickP95MS, TickP99MS, TickP999MS, TickLongestMS float64
+	SeenP50MS, SeenP80MS, SeenP90MS, SeenP95MS, SeenP99MS, SeenP999MS, SeenLongestMS float64
 	// what it sent, over all the players
 	MBPerSecond, KBPerPlayerSecond, FramesPerSecond float64
 	DiskMB, DiskMBPerMinute                         float64
@@ -245,7 +245,7 @@ func runOne(o options, v version, s scenario, cores int) error {
 	own1 := ownCPUSeconds()
 	rss, peak, _ := memoryKB(srv.pid)
 	disk1 := directorySize(srv.dataDir)
-	p50, p99, longest := c.intervalPercentiles()
+	seen := c.intervalStats()
 	ticks := srv.tickTimesSince(offset)
 	r := result{
 		Version: v.name, Scenario: s.name, Cores: cores, Players: s.players,
@@ -254,8 +254,12 @@ func runOne(o options, v version, s scenario, cores int) error {
 		RSSIdleMB:    float64(idleKB) / 1024, RSSEndMB: float64(rss) / 1024,
 		RSSPeakMB: float64(peak) / 1024,
 		Threads:   threadCount(srv.pid),
-		TickP50MS: ms(ticks.P50), TickP99MS: ms(ticks.P99), TickLongestMS: ms(ticks.Longest),
-		SeenP50MS: ms(p50), SeenP99MS: ms(p99), SeenLongestMS: ms(longest),
+		TickP50MS: ms(ticks.P50), TickP80MS: ms(ticks.P80), TickP90MS: ms(ticks.P90),
+		TickP95MS: ms(ticks.P95), TickP99MS: ms(ticks.P99), TickP999MS: ms(ticks.P999),
+		TickLongestMS: ms(ticks.Longest),
+		SeenP50MS:     ms(seen.P50), SeenP80MS: ms(seen.P80), SeenP90MS: ms(seen.P90),
+		SeenP95MS: ms(seen.P95), SeenP99MS: ms(seen.P99), SeenP999MS: ms(seen.P999),
+		SeenLongestMS:     ms(seen.Longest),
 		MBPerSecond:       float64(c.bytes.Load()) / elapsed / (1 << 20),
 		KBPerPlayerSecond: float64(c.bytes.Load()) / elapsed / 1024 / float64(s.players),
 		FramesPerSecond:   float64(c.frames.Load()) / elapsed,
