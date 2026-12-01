@@ -34,4 +34,5 @@ One tick of the cluster with `n` players, with the delivery and the frames (`-be
 - **A tick costs about the same as with the cells** at a sight of 1,024: 1.38 ms against 1.24 for 150 players and 2.96 against 3.44 for 500. Finding who sees an entity, and what a body sees as it walks, is done with the grid of points and the circle; telling who sees an entity that moved is a look up in the list that the events of sight keep.
 - **A view takes 23 µs at a sight of 1,024 and holds 102 of 300 entities**, against 65 µs with the cells.
 - **The load of the whole server is in the load benchmark, not here**: a crowd that stands in one place costs the most, since every body sees every other and each move is told to all of them.
-- **What could be made cheaper, and is not:** a cell of the grid that lies wholly inside or wholly outside a circle needs no test of its entities; the events of a tick for a connection are put in as many blocks as it has channels.
+- **A cell of the grid that lies wholly inside a circle is taken as it is, and one wholly outside is left out:** it does not change these figures, where a body has few others near it; it is what spares the crowd that stands in one place ([load](load.md)).
+- **What could be made cheaper, and is not:** the events of a tick for a connection are put in as many blocks as it has channels.

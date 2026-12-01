@@ -21,6 +21,9 @@ import (
 	"time"
 )
 
+// churnPerSecond is how many players leave, and are replaced, each second of a churn scenario.
+const churnPerSecond = 10
+
 // scenario is a crowd: how many players, and how they stand and walk.
 type scenario struct {
 	name      string
@@ -30,7 +33,7 @@ type scenario struct {
 
 var scenarios = []scenario{
 	{"spread-150", 150, spread}, {"spread-500", 500, spread}, {"spread-1000", 1000, spread},
-	{"hotspot-500", 500, hotspot}, {"idle-500", 500, idle},
+	{"hotspot-500", 500, hotspot}, {"idle-500", 500, idle}, {"churn-500", 500, churn},
 }
 
 // version is a server to measure, with the world file it takes and the client that goes with it.
@@ -216,6 +219,9 @@ func runOne(o options, v version, s scenario, cores int) error {
 	defer c.stop()
 	if err := c.join(s.players, 20, 1); err != nil {
 		return err
+	}
+	if s.behaviour == churn {
+		go c.churn(churnPerSecond, 20, 3)
 	}
 	time.Sleep(o.warmup)
 

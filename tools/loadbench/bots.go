@@ -32,6 +32,8 @@ const (
 	hotspot
 	// idle players enter the world and stand where they come in
 	idle
+	// churn players are spread, and some of them leave and are replaced by others all the time
+	churn
 )
 
 var spawn = point{x: 3224, y: 3144}
@@ -63,6 +65,13 @@ type crowd struct {
 
 	mu        sync.Mutex
 	intervals []time.Duration
+
+	// botsMu holds bots, which churn changes while the others read it
+	botsMu sync.Mutex
+	// names counts the players that were made, to give each a name of its own
+	names atomic.Int64
+	// churned is how many players were replaced
+	churned atomic.Int64
 }
 
 // bot is one player.
@@ -86,6 +95,7 @@ type bot struct {
 func (c *crowd) join(count int, watched int, seed uint64) error {
 	r := rand.New(rand.NewPCG(seed, 99))
 	c.bots = make([]*bot, count)
+	c.names.Store(int64(count))
 	limit := make(chan struct{}, 40)
 	var wg sync.WaitGroup
 	var failed atomic.Int64
@@ -185,8 +195,41 @@ func (b *bot) wander() {
 
 func clampUnits(v int32) int32 { return max(100, min(mapUnits-100, v)) }
 
+// churn replaces a player that is not watched, `perSecond` times a second, until the crowd stops:
+// it closes the connection of one, which the server answers by taking its character out of the
+// world, and opens another in its place, which enters the world and walks.
+func (c *crowd) churn(perSecond, watched int, seed uint64) {
+	r := rand.New(rand.NewPCG(seed, 5))
+	ticker := time.NewTicker(time.Second / time.Duration(perSecond))
+	defer ticker.Stop()
+	for range ticker.C {
+		c.botsMu.Lock()
+		if len(c.bots) <= watched || c.bots[0] == nil || c.bots[0].stopped.Load() {
+			c.botsMu.Unlock()
+			return
+		}
+		i := watched + r.IntN(len(c.bots)-watched)
+		old := c.bots[i]
+		index := int(c.names.Add(1))
+		next := &bot{
+			crowd: c, index: index, home: homeOf(r, c.behaviour),
+			rand: rand.New(rand.NewPCG(seed+uint64(index), 7)),
+		}
+		c.bots[i] = next
+		c.botsMu.Unlock()
+		old.stopped.Store(true)
+		if old.socket != nil {
+			_ = old.socket.NetConn().Close()
+		}
+		c.churned.Add(1)
+		go func() { _ = next.connect() }()
+	}
+}
+
 // stop closes the connections.
 func (c *crowd) stop() {
+	c.botsMu.Lock()
+	defer c.botsMu.Unlock()
 	for _, b := range c.bots {
 		if b == nil {
 			continue
