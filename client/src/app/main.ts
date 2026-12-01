@@ -8,6 +8,7 @@ import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
+import { groupIdOf } from '../game/commands.js';
 import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
@@ -55,12 +56,13 @@ async function main(): Promise<void> {
   const worldArt = await loadWorldArt('/world/art.json');
   const magic = makeMagicFrames();
 
-  const name = await ui.askName();
+  const login = await ui.askLogin();
+  const name = login.name;
   ui.setStatus('Entering…');
   const socket = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
   let session: Session;
   try {
-    session = await startSession(openWebSocket(socket), name, () => performance.now(), {
+    session = await startSession(openWebSocket(socket), name, groupIdOf(login.group), () => performance.now(), {
       refused: (code) => ui.setStatus(refusalText(code)),
       closed: (code) => ui.setStatus(`${closeText(code)} Reload the page to enter again.`),
       failed: () => ui.setStatus(GIVEN_UP),

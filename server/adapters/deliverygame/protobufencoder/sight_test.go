@@ -67,6 +67,16 @@ func newSightWorldSeeing(
 	t testing.TB, players int, statics []state.StaticSpec, sight int,
 ) *sightWorld {
 	t.Helper()
+	return newSightWorldInGroups(t, players, statics, sight, 0)
+}
+
+// newSightWorldInGroups is newSightWorldSeeing with the players in groups of `groupSize` (one after
+// the other: the first group holds the first players), which share their sight; a group size of 0
+// or 1 puts no one in a group.
+func newSightWorldInGroups(
+	t testing.TB, players int, statics []state.StaticSpec, sight, groupSize int,
+) *sightWorld {
+	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
 	commands := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
@@ -109,7 +119,11 @@ func newSightWorldSeeing(
 		t: t, cluster: cluster, hub: hub, directory: directory, store: store, layer: testkit.Layer1,
 	}
 	for i := range players {
-		w.clients = append(w.clients, w.join(state.PlayerID(100+i)))
+		var group state.GroupID
+		if groupSize > 1 {
+			group = state.GroupID(i/groupSize + 1)
+		}
+		w.clients = append(w.clients, w.join(state.PlayerID(100+i), group))
 	}
 	w.run(12 + players/20)
 	for i, c := range w.clients {
@@ -122,8 +136,9 @@ func newSightWorldSeeing(
 	return w
 }
 
-// join opens a connection that holds the player and asks the world for its character.
-func (w *sightWorld) join(player state.PlayerID) *sightClient {
+// join opens a connection that holds the player and asks the world for its character, in the group
+// (0: none).
+func (w *sightWorld) join(player state.PlayerID, group state.GroupID) *sightClient {
 	c := &sightClient{
 		w: w, player: player, conn: w.hub.Open(), engines: map[uint64]*engineRecord{},
 		moves: map[uint64]int{},
@@ -133,7 +148,8 @@ func (w *sightWorld) join(player state.PlayerID) *sightClient {
 		w.t.Fatal(err)
 	}
 	// the queue of the world holds a few hundred: a crowd joins as the world takes them in
-	for !w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: player, Name: "p"}) {
+	join := command.WorldPlayerJoinCommand{PlayerID: player, Name: "p", GroupID: group}
+	for !w.cluster.World.SendCommand(join) {
 		testkit.Steps(w.t, w.cluster, 1)
 	}
 	return c

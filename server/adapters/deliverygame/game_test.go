@@ -280,3 +280,57 @@ func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
 		t.Fatalf("a value that declares no audience goes to %v", nothing)
 	}
 }
+
+func TestAnEventOfWhatAGroupSeesGoesToTheChannelOfTheGroupOnceAndAConnectionOfItSubscribesToIt(
+	t *testing.T,
+) {
+	directory := deliverygame.NewCharacterDirectory()
+	game := deliverygame.NewGame(
+		testkit.World, directory, deliverygametest.TextEncoder{},
+		deliverygame.NewGuestCharacterRemover(
+			directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
+		),
+	)
+	enter := func(id state.CharacterID, x int32, group state.Group) {
+		game.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
+			CharacterID: id, EntityID: state.EntityID(id), ZoneID: testkit.Zone1,
+			Pos: state.Vec{X: x}, Radius: 24, Sight: 500, Group: group,
+		})
+	}
+	together := state.Group{ID: 9, ShareSight: true}
+	enter(1, 0, together)
+	enter(2, 3000, together)
+	enter(3, 6000, state.Group{})
+	game.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 31, CharacterID: 1})
+	game.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 33, CharacterID: 3})
+
+	appeared := func(x int32) zonelayerevent.ItemAppeared {
+		return zonelayerevent.ItemAppeared{Pos: state.Vec{X: x}, Visibility: state.VisibleInSight}
+	}
+	first := slices.Clone(game.Resolve(testkit.Layer1, appeared(100)))
+	second := slices.Clone(game.Resolve(testkit.Layer1, appeared(3100)))
+	alone := slices.Clone(game.Resolve(testkit.Layer1, appeared(6100)))
+	if len(first) != 1 || !slices.Equal(first, second) {
+		t.Fatalf("what two of a group see goes to %v and %v, want the group", first, second)
+	}
+	if len(alone) != 1 || slices.Equal(alone, first) {
+		t.Fatalf("what a character in no group sees goes to %v, want its own channel", alone)
+	}
+	if got := game.Resolve(testkit.Layer1, appeared(1500)); len(got) != 0 {
+		t.Fatalf("what no one sees goes to %v", got)
+	}
+
+	subscribesTo := func(playerID uint64, key delivery.ChannelKey) bool {
+		claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(state.PlayerID(playerID))}
+		channels := game.ChannelsOf(claims)
+		return slices.ContainsFunc(channels, func(c delivery.Channel) bool {
+			return c.Engine == testkit.Layer1 && c.Key == key
+		})
+	}
+	if !subscribesTo(31, first[0]) {
+		t.Fatal("a character of the group does not subscribe to the channel of the group")
+	}
+	if subscribesTo(33, first[0]) || !subscribesTo(33, alone[0]) {
+		t.Fatal("the connection of a character in no group must subscribe to its own channel only")
+	}
+}

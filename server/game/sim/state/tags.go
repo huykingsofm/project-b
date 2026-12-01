@@ -13,6 +13,9 @@ const (
 	ZoneTagKind
 	// ZoneLayerTagKind is the zonelayer that something is in: its ID is the ID of its engine.
 	ZoneLayerTagKind
+	// SharedGroupTagKind is the group whose sight the character shares: its ID is a GroupID. A
+	// character that is in no group, or in one that does not share, has none.
+	SharedGroupTagKind
 )
 
 // TagKind says what a Tag names.

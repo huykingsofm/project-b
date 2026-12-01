@@ -14,7 +14,13 @@ func theWatchers(
 	t *testing.T, d *deliverygame.CharacterDirectory, moved zonelayerevent.EntityMoved,
 ) []state.CharacterID {
 	t.Helper()
-	ids := d.WatchersOfMove(testkit.Layer1, moved)
+	var ids []state.CharacterID
+	for _, owner := range d.WatchersOfMove(testkit.Layer1, moved) {
+		if owner.IsGroup() {
+			t.Fatalf("the owner %+v is a group, and no character here is in one", owner)
+		}
+		ids = append(ids, owner.Character)
+	}
 	slices.Sort(ids)
 	return ids
 }
@@ -38,13 +44,14 @@ func TestAMoveIsToldToTheCharactersThatSeeTheEntityAndEventsOfSightKeepThemUpToD
 	}
 
 	d.ApplyEvent(testkit.Layer1, zonelayerevent.EntityLeftSight{
-		EntityID: 99, Viewers: []state.CharacterID{2},
+		EntityID: 99, Owners: []state.SightOwner{state.SightOwnerOfCharacter(2)},
 	})
 	if got := theWatchers(t, d, move); !slices.Equal(got, []state.CharacterID{1}) {
 		t.Fatalf("after the second left its sight the move is told to %v, want [1]", got)
 	}
 	d.ApplyEvent(testkit.Layer1, zonelayerevent.EntityEnteredSight{
-		Entity: state.EntityView{ID: 99}, Viewers: []state.CharacterID{2},
+		Entity: state.EntityView{ID: 99},
+		Owners: []state.SightOwner{state.SightOwnerOfCharacter(2)},
 	})
 	if got := theWatchers(t, d, move); !slices.Equal(got, []state.CharacterID{1, 2}) {
 		t.Fatalf("after the second saw it again the move is told to %v, want both", got)

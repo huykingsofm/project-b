@@ -61,6 +61,9 @@ message ClientMessage {
 
 message EnterWorld {
   string name = 1;
+  // the group that the character joins, which the client works out from what the player typed; 0 is
+  // no group. The server does not check it yet.
+  uint64 group_id = 2;
 }
 
 // MoveTo sends the character through the points, at its speed, in order: the client works out the

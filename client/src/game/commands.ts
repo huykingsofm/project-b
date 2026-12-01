@@ -23,10 +23,19 @@ export const STAND_KIND = 'stand';
 // The commands that a player gives, as the messages of game.v1. The character that acts is never
 // in them: the server knows it from the connection.
 
-export function enterWorld(name: string): ClientMessage {
+export function enterWorld(name: string, groupId: bigint = 0n): ClientMessage {
   return create(ClientMessageSchema, {
-    body: { case: 'enterWorld', value: create(EnterWorldSchema, { name }) },
+    body: { case: 'enterWorld', value: create(EnterWorldSchema, { name, groupId }) },
   });
+}
+
+// groupIdOf is the ID of the group that a player typed: a whole number, and 0 (no group) for nothing
+// or for anything that is not one.
+export function groupIdOf(text: string): bigint {
+  const digits = text.trim();
+  if (!/^\d{1,20}$/.test(digits)) return 0n;
+  const id = BigInt(digits);
+  return id <= 0xffffffffffffffffn ? id : 0n;
 }
 
 // moveTo asks to go through the points, the last of which is where the move ends: the client works

@@ -50,8 +50,9 @@ export class Ui {
     });
   }
 
-  // askName shows the login and returns the name that the player gives.
-  askName(): Promise<string> {
+  // askLogin shows the login and returns the name that the player gives, and the group that they
+  // type (a number, or nothing): the game works out what group it is.
+  askLogin(): Promise<{ name: string; group: string }> {
     return new Promise((resolve) => {
       const form = element('form', 'login');
       const title = element('h1', '');
@@ -60,15 +61,19 @@ export class Ui {
       input.placeholder = 'Your name';
       input.maxLength = 24;
       input.required = true;
+      const group = element('input', '');
+      group.placeholder = 'Group (a number, or none)';
+      group.maxLength = 20;
+      group.inputMode = 'numeric';
       const button = element('button', '');
       button.textContent = 'Enter';
-      form.append(title, input, button);
+      form.append(title, input, group, button);
       form.addEventListener('submit', (event) => {
         event.preventDefault();
         const name = input.value.trim();
         if (name === '') return;
         form.remove();
-        resolve(name);
+        resolve({ name, group: group.value });
       });
       this.root.append(form);
       input.focus();

@@ -45,13 +45,16 @@ var (
 type WorldPlayerJoinAction struct {
 	PlayerID state.PlayerID
 	Name     string
+	GroupID  state.GroupID // 0 for none
 }
 
 // decodeWorldPlayerJoinAction reads what Encode wrote.
 func decodeWorldPlayerJoinAction(
 	r *binary.Reader, _ codec.Version,
 ) (WorldPlayerJoinAction, error) {
-	a := WorldPlayerJoinAction{PlayerID: r.Uint[state.PlayerID](), Name: r.String()}
+	a := WorldPlayerJoinAction{
+		PlayerID: r.Uint[state.PlayerID](), Name: r.String(), GroupID: r.Uint[state.GroupID](),
+	}
 	return a, r.Err()
 }
 
@@ -90,6 +93,7 @@ func (a WorldPlayerJoinAction) Apply(
 	}
 	character.SetPlayerID(a.PlayerID)
 	character.SetSightUnits(int32(worldPlayerJoinActionSight.Get(r.Config())))
+	character.SetGroup(s.AddGroupIfMissing(a.GroupID))
 	undo := sim.NewActionMessage(
 		c.Self, onfail.Drop{}, WorldCharacterForgetAction{CharacterID: characterID},
 	)
@@ -102,4 +106,5 @@ func (a WorldPlayerJoinAction) Apply(
 func (a WorldPlayerJoinAction) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(a.PlayerID))
 	w.String(a.Name)
+	w.Uvarint(uint64(a.GroupID))
 }

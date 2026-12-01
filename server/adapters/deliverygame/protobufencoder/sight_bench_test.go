@@ -25,13 +25,25 @@ func BenchmarkTickOfACrowd(b *testing.B) {
 			if sight >= 8192 {
 				name = fmt.Sprintf("players=%d/sight=the whole map", players)
 			}
-			b.Run(name, func(b *testing.B) { benchCrowd(b, players, sight) })
+			b.Run(name, func(b *testing.B) { benchCrowd(b, players, sight, 0) })
 		}
 	}
 }
 
-func benchCrowd(b *testing.B, players, sight int) {
-	w := newSightWorldSeeing(b, players, nil, sight)
+// BenchmarkTickOfACrowdInGroups is BenchmarkTickOfACrowd with 500 players in groups that share
+// their sight, of the size in the name (a size of 1 is a group of no one: every character sees by
+// itself), at the sight of the game and at half of it.
+func BenchmarkTickOfACrowdInGroups(b *testing.B) {
+	for _, sight := range []int{1024, 512} {
+		for _, groupSize := range []int{1, 5, 20, 100} {
+			name := fmt.Sprintf("players=500/sight=%d/group=%d", sight, groupSize)
+			b.Run(name, func(b *testing.B) { benchCrowd(b, 500, sight, groupSize) })
+		}
+	}
+}
+
+func benchCrowd(b *testing.B, players, sight, groupSize int) {
+	w := newSightWorldInGroups(b, players, nil, sight, groupSize)
 	var wg sync.WaitGroup
 	var bytes atomic.Int64
 	stop := make(chan struct{})

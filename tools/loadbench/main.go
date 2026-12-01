@@ -24,16 +24,21 @@ import (
 // churnPerSecond is how many players leave, and are replaced, each second of a churn scenario.
 const churnPerSecond = 10
 
-// scenario is a crowd: how many players, and how they stand and walk.
+// scenario is a crowd: how many players, how they stand and walk, and how many of them are in each
+// group that shares its sight (0 or 1: none is in a group).
 type scenario struct {
 	name      string
 	players   int
 	behaviour behaviour
+	groupSize int
 }
 
 var scenarios = []scenario{
-	{"spread-150", 150, spread}, {"spread-500", 500, spread}, {"spread-1000", 1000, spread},
-	{"hotspot-500", 500, hotspot}, {"idle-500", 500, idle}, {"churn-500", 500, churn},
+	{"spread-150", 150, spread, 0}, {"spread-500", 500, spread, 0},
+	{"spread-1000", 1000, spread, 0}, {"hotspot-500", 500, hotspot, 0},
+	{"idle-500", 500, idle, 0}, {"churn-500", 500, churn, 0},
+	{"groups-500-5", 500, spread, 5}, {"groups-500-20", 500, spread, 20},
+	{"groups-500-100", 500, spread, 100},
 }
 
 // version is a server to measure, with the world file it takes and the client that goes with it.
@@ -215,7 +220,7 @@ func runOne(o options, v version, s scenario, cores int) error {
 	}
 	defer srv.stop()
 	idleKB, _, _ := memoryKB(srv.pid)
-	c := &crowd{url: srv.url, behaviour: s.behaviour}
+	c := &crowd{url: srv.url, behaviour: s.behaviour, groupSize: s.groupSize}
 	defer c.stop()
 	if err := c.join(s.players, 20, 1); err != nil {
 		return err

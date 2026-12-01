@@ -241,10 +241,14 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 		event.CharacterEntered{
 			EntityID: e.ID(), CharacterID: c.characterID, ZoneID: s.zoneID, Name: c.name,
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
-			Facing: e.Facing(), Speed: s.SpeedPerTick(c), Sight: c.sight,
+			Facing: e.Facing(), Speed: s.SpeedPerTick(c), Sight: c.sight, Group: c.group,
 			Visibility: state.VisibilityOf(e),
 		},
 	)
+	if c.group.IsSharing() {
+		// the group sees what this character sees; a character by itself is given its view
+		s.tellSightMoved(c.characterID, sightCircle{}, circleAt(at, c.sight))
+	}
 	return e.ID()
 }
 
@@ -444,15 +448,17 @@ func (s *State) WorldID() sim.StateID { return s.worldID }
 // a viewer yet; what will be, is left out here.
 func (s *State) View(tags state.Tags) ZoneLayerView {
 	view := ZoneLayerView{ZoneID: s.zoneID}
+	var circles []sightCircle
 	if id, ok := tags.IDOfKind(state.CharacterTagKind); ok {
 		if entityID, found := s.bodies.GetByV1(state.CharacterID(id)); found {
 			view.ViewerCharacterID, view.ViewerEntityID = state.CharacterID(id), entityID
 			if c, ok := s.characters.Get(state.CharacterID(id)); ok {
 				view.ViewerSight = c.sight
+				circles = s.circlesOfSightOf(c)
 			}
 		}
 	}
-	for _, id := range s.entityIDsSeenBy(view.ViewerEntityID, view.ViewerSight) {
+	for _, id := range s.entityIDsSeenBy(view.ViewerEntityID, circles) {
 		e, _ := s.entities.Get(id)
 		view.Entities = append(view.Entities, s.entityView(e))
 	}
@@ -561,6 +567,8 @@ func (s *State) Hash() uint64 {
 		h.U64(uint64(c.playerID))
 		h.U64(uint64(uint32(c.speed)))
 		h.U64(uint64(uint32(c.sight)))
+		h.U64(uint64(c.group.ID))
+		h.Bool(c.group.ShareSight)
 		h.U64(c.orderNumber)
 		for key, until := range c.cooldowns.All() {
 			h.U64(uint64(key))
@@ -594,6 +602,9 @@ func (s *State) removeCharacterEntity(
 	}
 	entityID, _ := s.bodies.GetByV1(characterID)
 	body, _ := s.entities.Get(entityID)
+	if c.group.IsSharing() {
+		s.tellSightMoved(characterID, circleAt(body.Position(), c.sight), sightCircle{})
+	}
 	s.entities.Delete(entityID)
 	s.dropFromGrid(body)
 	s.viewers.Remove(characterID)
@@ -618,25 +629,48 @@ func (s *State) entityView(e state.Entity) state.EntityView {
 	return view
 }
 
+// sightCircle is the circle that a character sees by, or none: a character that is not in the
+// zonelayer yet, or is not any more, sees nothing.
+type sightCircle struct {
+	at      state.Vec
+	sight   int32
+	present bool
+}
+
+// circleAt is the circle of a character at a position, seeing `sight` units.
+func circleAt(at state.Vec, sight int32) sightCircle {
+	return sightCircle{at: at, sight: sight, present: true}
+}
+
+// sees says whether the circle reaches the position.
+func (c sightCircle) sees(target state.Vec) bool {
+	return c.present && Sees(c.at, c.sight, target)
+}
+
+// square is the square that holds the circle.
+func (c sightCircle) square() state.Rect { return SightSquare(c.at, c.sight) }
+
 // entityIDsSeenBy returns the IDs of the entities that the viewer whose body is `own` is told of,
-// by ID: the ones that everyone is told of, the ones whose position is within its sight from its
-// body, and its own body.
-func (s *State) entityIDsSeenBy(own state.EntityID, sight int32) []state.EntityID {
+// by ID: the ones that everyone is told of, the ones whose position is within one of the circles of
+// its sight (its own, and the ones of the characters of its group that share their sight with it),
+// and its own body.
+func (s *State) entityIDsSeenBy(own state.EntityID, circles []sightCircle) []state.EntityID {
 	var ids []state.EntityID
 	for id := range s.entities.Lookup(state.VisibleToAll) {
 		ids = append(ids, id)
 	}
-	if body, ok := s.entities.Get(own); ok {
-		at := body.Position()
-		for cell, list := range s.grid.Cells(gridBox(SightSquare(at, sight))) {
-			rect := rectOf(cell)
-			if !SeesSome(at, sight, rect) {
-				continue
-			}
-			whole := SeesWhole(at, sight, rect)
-			for _, point := range list {
-				if whole || Sees(at, sight, state.Vec{X: point.X, Y: point.Y}) {
-					ids = append(ids, point.Key)
+	if _, ok := s.entities.Get(own); ok {
+		for _, circle := range circles {
+			for cell, list := range s.grid.Cells(gridBox(circle.square())) {
+				rect := rectOf(cell)
+				if !SeesSome(circle.at, circle.sight, rect) {
+					continue
+				}
+				whole := SeesWhole(circle.at, circle.sight, rect)
+				for _, point := range list {
+					if whole || circle.sees(state.Vec{X: point.X, Y: point.Y}) {
+						ids = append(ids, point.Key)
+					}
 				}
 			}
 		}
@@ -646,65 +680,157 @@ func (s *State) entityIDsSeenBy(own state.EntityID, sight int32) []state.EntityI
 	return slices.Compact(ids)
 }
 
+// circlesOfSightOf are the circles that the character sees by: its own, and when its group shares
+// its sight, the ones of the characters of the group that have a body.
+func (s *State) circlesOfSightOf(c Character) []sightCircle {
+	body, found := s.bodies.GetByV1(c.characterID)
+	if !found {
+		return nil
+	}
+	own, _ := s.entities.Get(body)
+	circles := []sightCircle{circleAt(own.Position(), c.sight)}
+	if !c.group.IsSharing() {
+		return circles
+	}
+	for _, other := range s.characters.All() {
+		if other.characterID == c.characterID || other.group.ID != c.group.ID {
+			continue
+		}
+		if otherBody, ok := s.bodies.GetByV1(other.characterID); ok {
+			e, _ := s.entities.Get(otherBody)
+			circles = append(circles, circleAt(e.Position(), other.sight))
+		}
+	}
+	return circles
+}
+
+// groupsSeeing returns the groups, each once and in order, that have a character whose own sight
+// reaches the position.
+func (s *State) groupsSeeing(at state.Vec) []state.GroupID {
+	var groups []state.GroupID
+	for viewer := range s.viewers.Seeing(at) {
+		if viewer.Group != 0 {
+			groups = append(groups, viewer.Group)
+		}
+	}
+	slices.Sort(groups)
+	return slices.Compact(groups)
+}
+
+// otherCharacterOfGroupSees says whether a character of the group, other than `except`, sees the
+// position by its own sight.
+func (s *State) otherCharacterOfGroupSees(
+	group state.GroupID, except state.CharacterID, at state.Vec,
+) bool {
+	for viewer := range s.viewers.Seeing(at) {
+		if viewer.Group == group && viewer.ID != except {
+			return true
+		}
+	}
+	return false
+}
+
 // tellSightChanged tells the clients that an entity that is seen only by the ones in sight went
-// from one position to another: the ones whose sight reached its position before and no longer
+// from one position to another: the owners whose sight reached its position before and no longer
 // does are told that it left, and the ones whose sight reaches it now and did not are told the
-// whole entity. When the entity is the body of a character, that character is told in the same way
-// of what its sight no longer reaches and what it newly reaches. Nothing is kept of what a viewer
-// was told: it is worked out from where both were, so a body that goes in and out of sight between
-// two ticks is not told.
+// whole entity. An owner is a character that sees by itself, or a group: a group sees a position
+// when a character of it does. When the entity is the body of a character, the owner of that
+// character is told in the same way of what its sight no longer reaches and what it newly reaches.
+// Nothing is kept of what an owner was told: it is worked out from where both were, so a body that
+// goes in and out of sight between two ticks is not told.
 func (s *State) tellSightChanged(before, after state.Entity) {
 	from, to := before.Position(), after.Position()
+	bodyOf, isBody := s.bodies.GetByV2(after.ID())
 	if state.VisibilityOf(after) != state.VisibleToAll {
-		var entered, left []state.CharacterID
+		var bodyGroup state.GroupID
+		if isBody {
+			c, _ := s.characters.Get(bodyOf)
+			if c.group.IsSharing() {
+				bodyGroup = c.group.ID
+			}
+		}
+		var entered, left []state.SightOwner
+		var groups []state.GroupID
 		for viewer := range s.viewers.Crossing(from, to) {
-			if bodyID, _ := s.bodies.GetByV1(viewer.ID); bodyID == after.ID() {
+			switch {
+			case isBody && viewer.ID == bodyOf:
+				continue
+			case viewer.Group != 0:
+				// its group sees the body of a character of the group wherever it goes
+				if viewer.Group != bodyGroup {
+					groups = append(groups, viewer.Group)
+				}
 				continue
 			}
 			was, now := Sees(viewer.At, viewer.Sight, from), Sees(viewer.At, viewer.Sight, to)
 			switch {
 			case now && !was:
-				entered = append(entered, viewer.ID)
+				entered = append(entered, viewer.Owner())
 			case was && !now:
-				left = append(left, viewer.ID)
+				left = append(left, viewer.Owner())
+			}
+		}
+		if len(groups) > 0 {
+			slices.Sort(groups)
+			groups = slices.Compact(groups)
+			wasSeen, nowSeen := s.groupsSeeing(from), s.groupsSeeing(to)
+			for _, group := range groups {
+				was, now := slices.Contains(wasSeen, group), slices.Contains(nowSeen, group)
+				switch {
+				case now && !was:
+					entered = append(entered, state.SightOwnerOfGroup(group))
+				case was && !now:
+					left = append(left, state.SightOwnerOfGroup(group))
+				}
 			}
 		}
 		if len(left) > 0 {
-			s.events.Add(event.EntityLeftSight{EntityID: after.ID(), Viewers: left})
+			s.events.Add(event.EntityLeftSight{EntityID: after.ID(), Owners: left})
 		}
 		if len(entered) > 0 {
-			s.events.Add(event.EntityEnteredSight{Entity: s.entityView(after), Viewers: entered})
+			s.events.Add(event.EntityEnteredSight{Entity: s.entityView(after), Owners: entered})
 		}
 	}
-	characterID, isBody := s.bodies.GetByV2(after.ID())
 	if !isBody {
 		return
 	}
-	c, _ := s.characters.Get(characterID)
-	s.tellSightMoved(characterID, c.sight, from, c.sight, to)
+	c, _ := s.characters.Get(bodyOf)
+	s.tellSightMoved(bodyOf, circleAt(from, c.sight), circleAt(to, c.sight))
 }
 
-// tellSightMoved tells a character what it newly sees and what it no longer sees, when its sight
-// and its position change from the ones before to the ones after.
-func (s *State) tellSightMoved(
-	characterID state.CharacterID, sightBefore int32, before state.Vec, sightAfter int32,
-	after state.Vec,
-) {
+// tellSightMoved tells the owner of a character what it newly sees and what it no longer sees, when
+// the circle that the character sees by goes from the one before to the one after; a circle that
+// is not present is where the character was not there yet (it appears) or is not any more (it is
+// gone). A group does not newly see what another character of it saw already, and does not lose
+// what another still sees.
+func (s *State) tellSightMoved(characterID state.CharacterID, before, after sightCircle) {
 	bodyID, _ := s.bodies.GetByV1(characterID)
-	viewers := []state.CharacterID{characterID}
-	was, now := SightSquare(before, sightBefore), SightSquare(after, sightAfter)
-	covering := state.Rect{
-		Min: state.Vec{X: min(was.Min.X, now.Min.X), Y: min(was.Min.Y, now.Min.Y)},
-		Max: state.Vec{X: max(was.Max.X, now.Max.X), Y: max(was.Max.Y, now.Max.Y)},
+	c, _ := s.characters.Get(characterID)
+	owner := c.SightOwner()
+	owners := []state.SightOwner{owner}
+	var covering state.Rect
+	switch {
+	case before.present && after.present:
+		was, now := before.square(), after.square()
+		covering = state.Rect{
+			Min: state.Vec{X: min(was.Min.X, now.Min.X), Y: min(was.Min.Y, now.Min.Y)},
+			Max: state.Vec{X: max(was.Max.X, now.Max.X), Y: max(was.Max.Y, now.Max.Y)},
+		}
+	case before.present:
+		covering = before.square()
+	case after.present:
+		covering = after.square()
+	default:
+		return
 	}
 	for cell, list := range s.grid.Cells(gridBox(covering)) {
 		rect := rectOf(cell)
-		if sameSight(rect, before, sightBefore, sightBefore, after, sightAfter, sightAfter) {
+		if s.sameSightOfCircles(rect, before, after) {
 			continue
 		}
 		for _, point := range list {
 			at := state.Vec{X: point.X, Y: point.Y}
-			wasSeen, nowSeen := Sees(before, sightBefore, at), Sees(after, sightAfter, at)
+			wasSeen, nowSeen := before.sees(at), after.sees(at)
 			if wasSeen == nowSeen || point.Key == bodyID {
 				continue
 			}
@@ -712,12 +838,30 @@ func (s *State) tellSightMoved(
 			if state.VisibilityOf(e) == state.VisibleToAll {
 				continue
 			}
+			if owner.IsGroup() && s.otherCharacterOfGroupSees(owner.Group, characterID, at) {
+				continue
+			}
 			if nowSeen {
-				s.events.Add(event.EntityEnteredSight{Entity: s.entityView(e), Viewers: viewers})
+				s.events.Add(event.EntityEnteredSight{Entity: s.entityView(e), Owners: owners})
 			} else {
-				s.events.Add(event.EntityLeftSight{EntityID: point.Key, Viewers: viewers})
+				s.events.Add(event.EntityLeftSight{EntityID: point.Key, Owners: owners})
 			}
 		}
+	}
+}
+
+// sameSightOfCircles says whether whoever stands in the box has nothing to be told of what it sees
+// when the character goes from one circle to the other.
+func (s *State) sameSightOfCircles(box state.Rect, before, after sightCircle) bool {
+	switch {
+	case before.present && after.present:
+		return sameSight(
+			box, before.at, before.sight, before.sight, after.at, after.sight, after.sight,
+		)
+	case before.present:
+		return !SeesSome(before.at, before.sight, box)
+	default:
+		return !SeesSome(after.at, after.sight, box)
 	}
 }
 
@@ -734,7 +878,9 @@ func (s *State) SetCharacterSight(characterID state.CharacterID, sight int32) bo
 	s.events.Add(event.CharacterSightChanged{CharacterID: characterID, Sight: c.sight})
 	if bodyID, ok := s.bodies.GetByV1(characterID); ok {
 		body, _ := s.entities.Get(bodyID)
-		s.tellSightMoved(characterID, before, body.Position(), c.sight, body.Position())
+		s.tellSightMoved(
+			characterID, circleAt(body.Position(), before), circleAt(body.Position(), c.sight),
+		)
 	}
 	return true
 }
@@ -875,7 +1021,7 @@ func (s *State) fileViewer(characterID state.CharacterID) {
 	if !found || !known {
 		return
 	}
-	s.viewers.Set(characterID, body.Position(), c.sight)
+	s.viewers.Set(characterID, body.Position(), c.sight, c.SightOwner().Group)
 }
 
 // gridBox is the box of the grid of a rectangle of the state.

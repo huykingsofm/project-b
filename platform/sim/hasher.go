@@ -23,6 +23,15 @@ func (h *Hasher) U64(v uint64) {
 	*h = Hasher((bits.RotateLeft64(uint64(*h), 5) ^ v) * hasherMul)
 }
 
+// Bool writes a boolean.
+func (h *Hasher) Bool(v bool) {
+	if v {
+		h.U64(1)
+		return
+	}
+	h.U64(0)
+}
+
 // String writes a text, eight bytes at a time, with its length so that two texts in a row cannot
 // run together.
 func (h *Hasher) String(s string) { hashBytes(h, s) }

@@ -448,8 +448,11 @@ func (*ClientMessage_TakeExit) isClientMessage_Body() {}
 func (*ClientMessage_Chat) isClientMessage_Body() {}
 
 type EnterWorld struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// the group that the character joins, which the client works out from what the player typed; 0 is
+	// no group. The server does not check it yet.
+	GroupId       uint64 `protobuf:"varint,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -489,6 +492,13 @@ func (x *EnterWorld) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *EnterWorld) GetGroupId() uint64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
 }
 
 // MoveTo sends the character through the points, at its speed, in order: the client works out the
@@ -2610,10 +2620,11 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\apick_up\x18\x04 \x01(\v2\x0f.game.v1.PickUpH\x00R\x06pickUp\x120\n" +
 	"\ttake_exit\x18\x05 \x01(\v2\x11.game.v1.TakeExitH\x00R\btakeExit\x12#\n" +
 	"\x04chat\x18\x06 \x01(\v2\r.game.v1.ChatH\x00R\x04chatB\x06\n" +
-	"\x04body\" \n" +
+	"\x04body\";\n" +
 	"\n" +
 	"EnterWorld\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\".\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x19\n" +
+	"\bgroup_id\x18\x02 \x01(\x04R\agroupId\".\n" +
 	"\x06MoveTo\x12$\n" +
 	"\x06points\x18\x01 \x03(\v2\f.game.v1.VecR\x06points\"8\n" +
 	"\x06Attack\x12.\n" +

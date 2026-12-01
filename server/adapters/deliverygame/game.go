@@ -45,7 +45,10 @@ var channelKeysOfAudience = map[state.AudienceKind]func(
 		return publicChannelKeys
 	},
 	state.InSightOfKind: func(g *Game, from sim.StateID, a state.Audience) []delivery.ChannelKey {
-		return g.keysOfCharacters(g.directory.CharactersSeeing(from, a.Points...))
+		return g.keysOfOwners(g.directory.OwnersSeeing(from, a.Points...))
+	},
+	state.SightOwnersKind: func(g *Game, _ sim.StateID, a state.Audience) []delivery.ChannelKey {
+		return g.keysOfOwners(a.Owners)
 	},
 	state.CharactersKind: func(g *Game, _ sim.StateID, a state.Audience) []delivery.ChannelKey {
 		return g.keysOfCharacters(a.Characters)
@@ -166,7 +169,7 @@ func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 func (g *Game) Resolve(from sim.StateID, event sim.Event) []delivery.ChannelKey {
 	if moved, ok := event.(zonelayerevent.EntityMoved); ok && len(moved.Path) > 0 &&
 		moved.Audience().Kind == state.InSightOfKind {
-		return g.keysOfCharacters(g.directory.WatchersOfMove(from, moved))
+		return g.keysOfOwners(g.directory.WatchersOfMove(from, moved))
 	}
 	declared, ok := event.(interface{ Audience() state.Audience })
 	if !ok {
@@ -186,6 +189,21 @@ func (g *Game) keysOfCharacters(ids []state.CharacterID) []delivery.ChannelKey {
 	g.keys = g.keys[:0]
 	for _, id := range ids {
 		g.keys = append(g.keys, characterChannelKey(id))
+	}
+	return g.keys
+}
+
+// keysOfOwners is the channels of the owners of a sight, in the list that the game keeps and gives
+// again for the next event: the channel of the group for a group whose characters share their
+// sight, and the channel of the character for one that sees by itself.
+func (g *Game) keysOfOwners(owners []state.SightOwner) []delivery.ChannelKey {
+	g.keys = g.keys[:0]
+	for _, owner := range owners {
+		if owner.IsGroup() {
+			g.keys = append(g.keys, groupChannelKey(owner.Group))
+		} else {
+			g.keys = append(g.keys, characterChannelKey(owner.Character))
+		}
 	}
 	return g.keys
 }
@@ -233,7 +251,8 @@ func newWrongStateTypeError(from sim.StateID, published sim.State) error {
 }
 
 // channelKeysOfTags is what a viewer with the tags subscribes to in an engine: the channel for
-// everyone, the channel of its character and the channel of the person who plays it.
+// everyone, the channel of its character, the channel of the person who plays it, and the channel
+// of the group whose sight it shares.
 func channelKeysOfTags(tags state.Tags) []delivery.ChannelKey {
 	keys := []delivery.ChannelKey{publicChannelKey()}
 	if id, ok := tags.IDOfKind(state.CharacterTagKind); ok {
@@ -241,6 +260,9 @@ func channelKeysOfTags(tags state.Tags) []delivery.ChannelKey {
 	}
 	if id, ok := tags.IDOfKind(state.PlayerTagKind); ok {
 		keys = append(keys, playerChannelKey(state.PlayerID(id)))
+	}
+	if id, ok := tags.IDOfKind(state.SharedGroupTagKind); ok {
+		keys = append(keys, groupChannelKey(state.GroupID(id)))
 	}
 	return keys
 }
