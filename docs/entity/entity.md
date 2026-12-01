@@ -46,3 +46,18 @@ Implemented by: character body, item, exit, static entity.
 - **Units**: positions, radii and distances are in units; an entity may stand anywhere on the map. Only the walls and the cells that a static entity blocks are cut into cells (16 units each).
 - **Hash**: the ID, the kind and the bounding box, then the fields of the kind.
 - **Add a kind**: a type that implements `state.Entity` in the package `entity` of the state that holds it, with a constructor (its fields are private), a `KindID` at the end of the list, a decoder in the table of that package, a document here.
+
+## Finding entities in an area
+
+The zonelayer files every entity (a body, an item, a static entity) under the cells of a grid of 256 units (`zonelayer.GridCellUnits`: 16 cells of the map) that its `BoundingBox()` touches ([spatialgrid](../shared.md#spatialgrid)). It follows `AddCharacterEntity`, `AddItemEntity`, `AddStaticEntity`, `MoveEntityAlong`, `MoveStaticEntity` and the removals; it is made from the entities, so it is not written and not hashed, and `DecodeState` makes it again.
+
+| Method | Result |
+|---|---|
+| `EntityIDsInArea(area, kinds...)` | an `iter.Seq` of the IDs of the entities whose box shares a position with the area (a `state.Rect`, both corners included), of the kinds given or of every kind |
+| `CharacterEntityIDsNear(center, radius)` | the IDs of the bodies of the characters whose nearest unit is at most `radius` units from `center`, as the range of an attack is measured; a negative radius reaches nothing |
+
+- Both are in `ReadOnlyZoneLayerState`. They give the IDs in the order of the grid: the same for the same entities, not the order of `EntityIDs`. The size of a cell is a constant, since a state reads no configuration; changing it changes that order, so an action never depends on it (it chooses by distance, then by ID).
+- The state must not change while the IDs are read: an action that moves or removes what it finds reads them all first.
+- A box of more than 4,096 grid cells (a mistake) is logged and left out of the grid.
+- Cost: [grid](../benchmark/grid.md): 0.4 µs for an area of 600 by 600 units among 300 entities, where looking at every entity takes 4 µs.
+

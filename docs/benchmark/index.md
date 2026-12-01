@@ -10,6 +10,7 @@ The results of the benchmarks, as of the code now. Rule: [ways of working](../..
 | [client_pathfinding.md](client_pathfinding.md) | the way that the client works out on the map of world 1 | `client/src/game/pathfinding.ts` |
 | [client_predict.md](client_predict.md) | the character that the client draws from what the player did | `client/src/predict/` |
 | [logging.md](logging.md) | a log call and the encoding of a batch | `shared/logging` |
+| [grid.md](grid.md) | the grid of the entities: moving, finding and copying a box, and the entities in an area against looking at every one | `shared/spatialgrid`, `sim/state/zonelayer` |
 | [bitset.md](bitset.md) | `bitset.Array` against `[]bool` | `shared/bitset` |
 | [segmentlog.md](segmentlog.md) | appending to and reading the segment log | `shared/segmentlog` |
 | [eventlog.md](eventlog.md) | recording and reading the event log in files | `platform/journal/eventlog` |

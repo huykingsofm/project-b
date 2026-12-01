@@ -94,11 +94,11 @@ Goal: a client that works from end to end (client to server and back to client) 
 
 ## Phase 3: Space
 
-**Progress:** not started
+**Progress:** in progress. Built: the grid of the entities of a zonelayer (`shared/spatialgrid`, the queries `EntityIDsInArea` and `CharacterEntityIDsNear`; [docs/entity/entity.md](../../docs/entity/entity.md#finding-entities-in-an-area), [benchmark](../../docs/benchmark/grid.md)). The cells that changed in a tick wait for sight, which reads them.
 
 **Priority:** high; planned for the near future, before the later phases that depend on telling clients what changed. The choices behind it are in [decisions.md](decisions.md).
 
-- **Grid:** a spatial index and localizing the map: each entity belongs to one or more cells by its `BoundingBox`, lookup by area, and knowing which cells changed in the tick. (agreed, detailed design pending approval)
+- **Grid (built, except the cells that changed):** a spatial index: each entity belongs to one or more cells of 256 units by its `BoundingBox`, and the zonelayer finds the entities in an area. Knowing which cells changed in the tick is built with sight, which is its only reader. (agreed)
 - **Sight:** entering and leaving sight; who sees whom: the cell is the base of what a client holds, an audience has channels, required tags and excluded tags, and a tag that changes makes a new generation ([decisions.md](decisions.md#sight-what-a-client-holds-and-what-it-is-told-phase-3)). (agreed, owner 2026-11-29; detail pending approval)
 - **Loading state:** a new entity stays hidden until it has loaded. (agreed, detail pending approval)
 - **`observe`:** project events into observations per viewer; group by cell once and reuse; a no-leak test (see [proposed-designs.md](proposed-designs.md)). (pending approval)
