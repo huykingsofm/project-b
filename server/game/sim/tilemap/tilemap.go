@@ -306,6 +306,8 @@ type ReadOnlyTileMap interface {
 	Go(from, to state.Vec, radius int32) (state.Vec, bool)
 	WithOccupancy(occupancy *Occupancy) ReadOnlyTileMap
 	StepWalk(w Walk, at state.Vec, speed, radius int32) (Walk, []state.Vec, state.Facing)
+	Sees(from, to state.Vec, radius int32) bool
+	FindPath(from, target state.Vec, radius, speed int32, options PathOptions) []state.Vec
 }
 
 // mustBe is the limit that allows one value alone: the one that the constant has.

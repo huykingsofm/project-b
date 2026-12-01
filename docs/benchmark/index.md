@@ -7,6 +7,7 @@ The results of the benchmarks, as of the code now. Rule: [ways of working](../..
 | File | Benchmarks | Code |
 |---|---|---|
 | [move.md](move.md) | the path of a move: `TileMap.Reach` and `State.MoveEntity` | `sim/tilemap`, `sim/state/zonelayer` |
+| [path.md](path.md) | the way that the server works out for a character that moves by itself, in a window and in the whole map | `sim/tilemap` |
 | [client_pathfinding.md](client_pathfinding.md) | the way that the client works out on the map of world 1 | `client/src/game/pathfinding.ts` |
 | [client_predict.md](client_predict.md) | the character that the client draws from what the player did | `client/src/predict/` |
 | [logging.md](logging.md) | a log call and the encoding of a batch | `shared/logging` |

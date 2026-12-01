@@ -73,9 +73,20 @@ func (w Walk) Done() bool { return int(w.next) >= len(w.points) }
 func (m *TileMap) StepWalk(
 	w Walk, at state.Vec, speed, radius int32,
 ) (Walk, []state.Vec, state.Facing) {
+	next, path, facing, _ := m.stepWalkWithBudget(w, at, min(speed, CellSize-1), radius)
+	return next, path, facing
+}
+
+// stepWalkWithBudget is StepWalk for a tick that has `budget` units to go, which is the speed of
+// the body unless the tick is the one that a walk began in the middle of, and it returns how much
+// of the budget was not used: what goes on along the next stretch when the walk ended on its last
+// point.
+func (m *TileMap) stepWalkWithBudget(
+	w Walk, at state.Vec, budget, radius int32,
+) (Walk, []state.Vec, state.Facing, int32) {
 	var path []state.Vec
 	var facing state.Facing
-	left := min(speed, CellSize-1)
+	left := budget
 	for left > 0 {
 		for !w.Done() && at == w.points[w.next] {
 			w.next++
@@ -116,5 +127,5 @@ func (m *TileMap) StepWalk(
 		w.begun = false
 		left -= used
 	}
-	return w, path, facing
+	return w, path, facing, left
 }
