@@ -11,7 +11,6 @@ import {
   ZoneViewSchema,
   type ServerMessage,
 } from '../src/proto/game/v1/game_pb.js';
-import { ZOOM_MAX, ZOOM_MIN, leastZoomFor, zoomedBy } from '../src/render/zoom.js';
 import { WorldModel } from '../src/world/model.js';
 import { CELL, ZONE, aStatic, character, event, ZONELAYER, zoneLayerView } from './helpers.js';
 
@@ -173,26 +172,5 @@ describe('what the client holds when its sight is what the server tells', () => 
     expect(layerOf(world)!.staticsVersion).toBe(before + 1);
     decoder.state(ZONELAYER, 3n, 9n, view());
     expect(layerOf(world)!.entities.has(50n)).toBe(false);
-  });
-});
-
-describe('the zoom that the sight allows', () => {
-  it('limits nothing for a character that has no sight told', () => {
-    expect(leastZoomFor(0, 1920, 1080)).toBe(ZOOM_MIN);
-    expect(zoomedBy(1, 0.001)).toBe(ZOOM_MIN);
-  });
-
-  it('does not let the screen show more than half of the sight on each side', () => {
-    // a screen of 1920 pixels shows 960 units each way of the middle at the zoom 1
-    expect(leastZoomFor(1024, 1920, 1080)).toBeCloseTo(0.9375);
-    expect(leastZoomFor(2048, 1920, 1080)).toBeCloseTo(0.469, 2);
-    expect(leastZoomFor(100_000, 1920, 1080)).toBe(ZOOM_MIN);
-    expect(leastZoomFor(100, 1920, 1080)).toBe(ZOOM_MAX);
-  });
-
-  it('keeps the zoom out at the limit that it is given', () => {
-    expect(zoomedBy(1, 0.001, 0.9)).toBe(0.9);
-    expect(zoomedBy(1, 1.28, 0.9)).toBeCloseTo(1.28);
-    expect(zoomedBy(1, 100, 0.9)).toBe(ZOOM_MAX);
   });
 });

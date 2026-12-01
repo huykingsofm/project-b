@@ -50,7 +50,7 @@ proto      the TypeScript that buf makes from proto/ (make client-proto)
 
 ## Sight
 
-The server tells the client only of what its character sees ([sight](sight.md)). The decoder merges a state that is given again into the zonelayer model, keeps what the client made of an entity, puts the position of the state in the trail of the character, makes again what the static entities block only when they changed, and sets `ZoneLayerModel.sight`, which limits how far the scene zooms out.
+The server tells the client only of what its character sees ([sight](sight.md)). The decoder merges a state that is given again into the zonelayer model, keeps what the client made of an entity, puts the position of the state in the trail of the character, makes again what the static entities block only when they changed, and sets `ZoneLayerModel.sight`.
 
 ## The art
 

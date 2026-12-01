@@ -39,7 +39,7 @@ What a client is told of a zonelayer: only the entities in the cells that its ch
 - The position of the player's character in the state is put in the trail at the tick of the state: the events up to it are not given, and a hole in the trail would make the prediction wrong for the ticks in it.
 - What the static entities block, and what is made from it (the grid of the way finder, the sprites), is made again only when the static entities of the state are not the same as before (`staticsSignature`).
 - An entity that leaves a cell and comes into the next in one tick is taken off and put back in the same tick: the model keeps what it was in `ZoneLayerModel.gone`, which is emptied when the tick changes, so its move is not lost.
-- The zoom cannot go below what the sight allows (`leastZoomFor`: the larger side of the screen over twice the sight).
+- The zoom is not limited by the sight: a screen zoomed out shows ground beyond what the character sees, where no character or item is drawn, which is how the edge of the sight is seen.
 
 ## Not built
 
