@@ -68,6 +68,8 @@ type Hub[V any] struct {
 	connections map[ConnectionID]*Connection
 	subscribers *subscribers
 	lastTick    map[sim.StateID]uint64
+	// seen is the events of the tick that a connection has been given, while its blocks are joined
+	seen eventSet
 }
 
 // NewHub makes a hub. It returns an error when a port of the game is missing.
@@ -215,11 +217,30 @@ func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 		}
 	}
 	for _, c := range h.subscribers.ofEngine[from] {
+		blocks := toSend[c]
+		if len(blocks) > 1 {
+			blocks = h.withoutRepeats(blocks, len(events))
+		}
 		h.give(c, TickFrame{
-			Engine: from, Tick: tick, Generation: c.links[from].generation, Blocks: toSend[c],
+			Engine: from, Tick: tick, Generation: c.links[from].generation, Blocks: blocks,
 		})
 	}
 	h.followTags(from, events)
+}
+
+// withoutRepeats is the blocks of one connection with each event in the frame once: an event that
+// goes to several channels that the connection subscribes to (an entity that touches several cells)
+// is in the first block that has it, and left out of the others. A block that holds no event of an
+// earlier one stays the one that every other connection is given; an emptied block is dropped.
+func (h *Hub[V]) withoutRepeats(blocks []*Block, events int) []*Block {
+	h.seen.reset(events)
+	kept := make([]*Block, 0, len(blocks))
+	for _, block := range blocks {
+		if block = block.withoutSeen(&h.seen); block.Count > 0 {
+			kept = append(kept, block)
+		}
+	}
+	return kept
 }
 
 // buildBlocks makes one block for each channel that has an event and a connection that subscribes

@@ -25,7 +25,7 @@ What a client is told of a zonelayer: only the entities in the cells that its ch
 | `CharacterSightChanged` | the character |
 
 - When the cells that an entity in sight touches change in a move, `MoveEntityAlong` tells, after the `EntityMoved` and in this order, `EntityLeftCells` for the cells it left and `EntityEnteredCells` for all the cells it is in. A viewer that sees only a cell that was left drops the entity; one that sees a cell that the entity is still in gets it again, as it is, from the second, so it never loses an entity that it should hold.
-- An event for several channels reaches a client once for each; it carries its number in the tick, and the client drops the copy.
+- An event for several channels that a client subscribes to is in its frame once: the hub leaves it out of every block of the connection but the first that holds it. It carries its number in the tick all the same, and the client still drops a copy.
 - The client ignores an event of an entity that it does not know; the whole entity comes in `EntityEnteredCells` in the same tick, after.
 
 ## The tags and the directory

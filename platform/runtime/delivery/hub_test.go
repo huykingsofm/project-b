@@ -2,6 +2,7 @@ package delivery_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -527,5 +528,66 @@ func TestTheGameIsNotToldWhenTheHubStopsNorOfAConnectionThatHeldNoClaim(t *testi
 
 	if got := game.ReleasedClaims(); len(got) != 0 {
 		t.Fatalf("the game was told %v, want nothing", got)
+	}
+}
+
+func TestAnEventForTwoChannelsThatAConnectionSubscribesToIsInItsFrameOnce(t *testing.T) {
+	game := deliverytest.NewGame()
+	other := delivery.ChannelKey{Kind: 9, ID: 1}
+	game.SetSubscriptions(claimA, publicChannel, delivery.Channel{Engine: toyEngine, Key: other})
+	game.SetSubscriptions(claimB, publicChannel)
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	a, b := connect(t, hub, claimA), connect(t, hub, claimB)
+
+	// the first event is for both channels, the second for the second only, the third for the first
+	hub.Emit(toyEngine, 1, []sim.Event{
+		toyEvent("one", publicKey, other), toyEvent("two", other), toyEvent("three", publicKey),
+	})
+
+	frameA, frameB := receiveAs[delivery.TickFrame](t, a), receiveAs[delivery.TickFrame](t, b)
+	var held []string
+	for _, block := range frameA.Blocks {
+		held = append(held, string(block.Bytes))
+	}
+	if got := strings.Join(held, "|"); got != "onethree|two" {
+		t.Fatalf("the connection of two channels was given %q, want onethree and two", got)
+	}
+	// the connection of one channel is given the block that is shared, as it was
+	if len(frameB.Blocks) != 1 || frameB.Blocks[0] != frameA.Blocks[0] ||
+		string(frameB.Blocks[0].Bytes) != "onethree" {
+		t.Fatalf("the other connection was given %+v, want the first block as it is", frameB.Blocks)
+	}
+}
+
+func TestABlockThatHoldsOnlyEventsOfAnEarlierOneIsLeftOutOfTheFrame(t *testing.T) {
+	game := deliverytest.NewGame()
+	other := delivery.ChannelKey{Kind: 9, ID: 1}
+	game.SetSubscriptions(claimA, publicChannel, delivery.Channel{Engine: toyEngine, Key: other})
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	a := connect(t, hub, claimA)
+
+	hub.Emit(toyEngine, 1, []sim.Event{toyEvent("one", publicKey, other)})
+
+	frame := receiveAs[delivery.TickFrame](t, a)
+	only := len(frame.Blocks) == 1 && string(frame.Blocks[0].Bytes) == "one" &&
+		frame.Blocks[0].Count == 1
+	if !only {
+		t.Fatalf("the frame is %+v, want one block with the event once", frame.Blocks)
+	}
+}
+
+func TestTheRepeatsOfOneTickAreForgottenAtTheNext(t *testing.T) {
+	game := deliverytest.NewGame()
+	other := delivery.ChannelKey{Kind: 9, ID: 1}
+	game.SetSubscriptions(claimA, publicChannel, delivery.Channel{Engine: toyEngine, Key: other})
+	hub := deliverytest.RunHub(t, game, stable.NewStateStore(), nil)
+	a := connect(t, hub, claimA)
+
+	for tick := uint64(1); tick <= 3; tick++ {
+		hub.Emit(toyEngine, tick, []sim.Event{toyEvent("e", publicKey, other)})
+		frame := receiveAs[delivery.TickFrame](t, a)
+		if len(frame.Blocks) != 1 || frame.Blocks[0].Count != 1 {
+			t.Fatalf("tick %d: the frame is %+v, want the event once", tick, frame.Blocks)
+		}
 	}
 }
