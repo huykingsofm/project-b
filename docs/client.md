@@ -23,7 +23,7 @@ Open the address that Vite prints, give a name, and enter. Open it again in anot
 ```
 app        main.ts wires everything; session.ts makes a player that is logged in and in the world; intent.ts turns what the player does into commands and holds the skill that is aimed; attacker.ts chases a character and attacks it; mover.ts sends the character to a place and keeps it on its way (walking.ts); zoneReady.ts
  ├─ ui         DOM: login, status line, chat
- ├─ render     PixiJS: scene.ts puts together ground.ts, characterViews.ts, effects.ts and the aim; placer.ts says where an entity is drawn; the art, the projection of the ground
+ ├─ render     PixiJS: scene.ts puts together ground.ts, characterViews.ts, effects.ts and the aim; placer.ts says where an entity is drawn; cameraFocus.ts says what the camera looks at (locked on the character, or free: two spaces within 0.3 s change between the two, the mouse at the edge of the screen pushes a free camera, and one space takes it back to the character); the art, the projection of the ground
  ├─ predict    what the player did: clock, rules by kind of command, the log, the truth, the bias, the Smoother, Predictor
  └─ input      the mouse and the keys on the screen, as they happen
 game       Decoder (a state or an event into the model), commands (the messages a player gives), settings (what Welcome tells), the way finder (pathfinding.ts, astar.ts, nearestFit.ts, waypoints.ts), the range of the attack, the facing, the skills of the key map
@@ -65,7 +65,7 @@ The length of a tick is told with the map of the zone (`ZoneModel.tickMs`), not 
 ## The character
 
 - `render/characterRig.ts` puts a character together from layers, in the pixels of the 96 by 96 cell with the feet at (48, 82): a cape behind the body (in front of it when the character looks north), the two legs and the torso cut from the body (the legs move apart by the pose), a crown and a weapon in the hand of the view (`GRIPS`). The view and the mirror come from `render/directions.ts` (nine drawn views, seven mirrored).
-- `render/pose.ts`: the pose is `sweep`, `lift`, `lean`, `swing`. The attack (7 poses over 380 ms from the `swungAt` of the character) comes first, then the walk (8 poses for each `STRIDE` of 96 units of the way gone, counted by the scene) and the breath (4 poses, 1.3 a second).
+- `render/pose.ts`: the pose is `sweep`, `lift`, `lean`, `swing`, and, for the walk, `feet` (each foot by itself: how far along the way and how far lifted). The attack (7 poses over 380 ms from the `swungAt` of the character) comes first, then the run (8 poses for each `RUN_STRIDE`, when the player holds the key of the run), then the walk (a turn of the two feet for each `STRIDE` of 96 units of the way gone, counted by the scene; the same as the walk of the actor of `clientdraft`) and the breath (4 poses, 1.3 a second).
 - `render/appearance.ts`: the look is worked out from the ID of the character: a school (9: base, tint, ring color, weapon), a style (4 rows) and a realm (3: size of the body, ring, cape and crown).
 
 ## Tests

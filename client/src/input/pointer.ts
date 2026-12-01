@@ -5,6 +5,8 @@ export interface PointerHandlers {
   // rightClick and leftClick say where on the canvas the button was pressed, in pixels
   rightClick(screenX: number, screenY: number): void;
   leftClick(screenX: number, screenY: number): void;
+  // hover says where the mouse is on the canvas, or that it has left it
+  hover(screenX: number | undefined, screenY: number | undefined): void;
   // key says a key was pressed, as KeyboardEvent.key says it, in lower case; Escape comes as 'escape'
   key(key: string): void;
   // shift says that Shift is held (true) or let go (false), also when the window loses the focus
@@ -19,6 +21,8 @@ export function watchPointer(
   handlers: PointerHandlers,
 ): () => void {
   const onContextMenu = (event: Event): void => event.preventDefault();
+  const onPointerMove = (event: PointerEvent): void => handlers.hover(event.offsetX, event.offsetY);
+  const onPointerLeave = (): void => handlers.hover(undefined, undefined);
   const onPointerDown = (event: PointerEvent): void => {
     if (event.button === 2) handlers.rightClick(event.offsetX, event.offsetY);
     else if (event.button === 0) handlers.leftClick(event.offsetX, event.offsetY);
@@ -26,6 +30,8 @@ export function watchPointer(
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.target instanceof HTMLInputElement || event.repeat) return;
     if (event.key === 'Shift') handlers.shift(true);
+    // space is for the game, not for the button or the page that has the focus
+    if (event.key === ' ') event.preventDefault();
     handlers.key(event.key.toLowerCase());
   };
   const onKeyUp = (event: KeyboardEvent): void => {
@@ -34,12 +40,16 @@ export function watchPointer(
   const onBlur = (): void => handlers.shift(false);
   canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerleave', onPointerLeave);
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);
   target.addEventListener('blur', onBlur);
   return () => {
     canvas.removeEventListener('contextmenu', onContextMenu);
     canvas.removeEventListener('pointerdown', onPointerDown);
+    canvas.removeEventListener('pointermove', onPointerMove);
+    canvas.removeEventListener('pointerleave', onPointerLeave);
     target.removeEventListener('keydown', onKeyDown);
     target.removeEventListener('keyup', onKeyUp);
     target.removeEventListener('blur', onBlur);

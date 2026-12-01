@@ -17,7 +17,7 @@ export class Ui {
 
   constructor(private readonly root: HTMLElement) {
     this.chatInput.placeholder = 'Enter to chat · /z for the zone';
-    this.hint.textContent = 'Right click: move, or attack a character · A, then click a character: attack · Esc: cancel · Wheel, + and -: zoom';
+    this.hint.textContent = 'Right click: move, or attack a character · A, then click a character: attack · Esc: cancel · Wheel, + and -: zoom · Space twice: free camera, or back to the character · Space: centre a free camera';
     const chat = element('div', 'chat');
     chat.append(this.chatLog, this.chatInput);
     const zoom = element('div', 'zoom');

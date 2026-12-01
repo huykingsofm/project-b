@@ -3,6 +3,7 @@ import type { Point } from '../world/geometry.js';
 import type { Entity, WorldModel } from '../world/model.js';
 import type { Art } from './assets.js';
 import { CharacterViews } from './characterViews.js';
+import { CameraFocus } from './cameraFocus.js';
 import { Effects } from './effects.js';
 import { Ground } from './ground.js';
 import { Placer, type PresentedSelf } from './placer.js';
@@ -37,6 +38,8 @@ export class Scene {
   private readonly placer: Placer;
   private zoom = ZOOM_DEFAULT;
   readonly projection: Projection;
+  // focus is what the camera looks at: the character, or where the player took it
+  readonly focus = new CameraFocus();
 
   constructor(
     private readonly app: Application,
@@ -67,7 +70,11 @@ export class Scene {
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
     if (self !== undefined) {
-      const at = this.placer.screenOf(self, true, now);
+      const at = this.focus.update(now, this.placer.screenOf(self, true, now), {
+        screen: this.app.screen,
+        map: this.mapSize(zone.widthCells * zone.cellUnit, zone.heightCells * zone.cellUnit),
+        zoom: this.zoom,
+      });
       this.camera.position.set(
         this.app.screen.width / 2 - at.x * this.zoom,
         this.app.screen.height / 2 - at.y * this.zoom,
@@ -82,9 +89,28 @@ export class Scene {
     this.effects.animate(now);
   }
 
+  // mapSize is the size of a map of that many units, in the pixels of the ground.
+  private mapSize(width: number, height: number): { width: number; height: number } {
+    const corner = this.projection.toScreen(width, height);
+    return { width: corner.x, height: corner.y };
+  }
+
   // setRunning tells that the player holds the key of the run: their character is drawn running
   setRunning(running: boolean): void {
     this.views.selfRunning = running;
+  }
+
+  // highlight outlines the character that is drawn under a point of the screen (the mouse), if there is
+  // one, and takes the outline off the one that was; it is called every frame, since the camera moves.
+  highlight(world: WorldModel, screen: Point | undefined): void {
+    const target = screen === undefined ? undefined : this.characterAt(world, screen.x, screen.y);
+    this.views.setHighlighted(target?.id);
+  }
+
+  // markMove shows the mark of a move at a place of the ground.
+  markMove(ground: Point, now: number): void {
+    const at = this.projection.toScreen(ground.x, ground.y);
+    this.effects.moveMark(at.x, at.y, now);
   }
 
   // zoomBy changes the zoom by a factor, within its limits. A screen zoomed out may show more than

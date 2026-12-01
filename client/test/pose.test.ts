@@ -11,12 +11,26 @@ describe('poseOf', () => {
     expect(lifts.map((lift) => Math.round(lift * 1e6) / 1e6)).toEqual([0, -1, -2, -1]);
   });
 
-  it('walks through eight poses for one stride of the way, and begins again', () => {
-    const sweeps = Array.from({ length: 8 }, (_, i) =>
-      poseOf({ ...STILL, moving: true, travel: ((i + 0.5) / 8) * STRIDE }).sweep,
-    );
-    sweeps.forEach((sweep, i) => expect(sweep).toBeCloseTo([0, 2, 4, 2, 0, -2, -4, -2][i] ?? NaN, 6));
-    expect(poseOf({ ...STILL, moving: true, travel: STRIDE * 3 }).sweep).toBeCloseTo(-1, 6);
+  it('walks with each foot by itself: on the ground and back, then lifted and swung forward', () => {
+    const at = (turn: number) => poseOf({ ...STILL, moving: true, travel: turn * STRIDE });
+    const start = at(0);
+    expect(start.sweep).toBeCloseTo(3, 6);
+    expect(start.feet?.[0]).toEqual([9, 0]);
+    expect(start.feet?.[1]?.[0]).toBeCloseTo(-9, 6);
+    expect(start.feet?.[1]?.[1]).toBeCloseTo(0, 6);
+    // a quarter turn: the first foot is under the body, the other is at the top of its swing
+    const quarter = at(0.25);
+    expect(quarter.sweep).toBeCloseTo(0, 6);
+    expect(quarter.feet?.[0]?.[0]).toBeCloseTo(0, 6);
+    expect(quarter.feet?.[1]?.[0]).toBeCloseTo(0, 6);
+    expect(quarter.feet?.[1]?.[1]).toBeCloseTo(4, 6);
+  });
+
+  it('goes round from the end of the walk to its beginning without a jump', () => {
+    const at = (turn: number) => poseOf({ ...STILL, moving: true, travel: turn * STRIDE });
+    expect(at(1 - 1e-9).sweep).toBeCloseTo(at(0).sweep, 6);
+    expect(at(1 - 1e-9).feet?.[0]?.[0]).toBeCloseTo(at(0).feet?.[0]?.[0] ?? NaN, 5);
+    expect(at(3.25).sweep).toBeCloseTo(at(0.25).sweep, 6);
   });
 
   it('swings through seven poses while it attacks, whatever else it does', () => {
@@ -26,18 +40,12 @@ describe('poseOf', () => {
     swings.forEach((swing, i) => expect(swing).toBeCloseTo([-0.52, -1.15, 0.76, 1.04, 0.7, 0.37, 0.14][i] ?? NaN, 6));
   });
 
-  it('goes over between two poses, and round from the last pose of the walk to the first', () => {
-    const at = (turn: number) => poseOf({ ...STILL, moving: true, travel: turn * STRIDE }).sweep;
-    expect(at(1 / 8)).toBeCloseTo(1, 6);
-    expect(at(0)).toBeCloseTo(-1, 6);
-    expect(at(1 - 1e-9)).toBeCloseTo(-1, 6);
-  });
-
   it('runs through its own eight poses, faster for the same way, when it is told to run', () => {
     const sweeps = Array.from({ length: 8 }, (_, i) =>
       poseOf({ ...STILL, moving: true, running: true, travel: ((i + 0.5) / 8) * RUN_STRIDE }).sweep,
     );
     sweeps.forEach((sweep, i) => expect(sweep).toBeCloseTo([0, 4, 7, 4, 0, -4, -7, -4][i] ?? NaN, 6));
+    expect(poseOf({ ...STILL, moving: true, running: true, travel: 10 }).feet).toBeUndefined();
   });
 
   it('is over the attack when its time has passed', () => {

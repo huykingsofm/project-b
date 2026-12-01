@@ -13,6 +13,11 @@ export interface Picker {
   groundAt(screenX: number, screenY: number): Point;
 }
 
+// What the intent needs of the screen to tell the player that a move was given: where to.
+export interface MoveMarks {
+  markMove(ground: Point, now: number): void;
+}
+
 // Intent turns what the player does into commands: it holds what the player is aiming, and hands a
 // click to the Mover (a place of the ground) or to the Attacker (a character). A move and an attack
 // replace each other, as they do on the server.
@@ -27,6 +32,7 @@ export class Intent {
     private readonly picker: Picker,
     private readonly mover: Mover,
     settings: Settings,
+    private readonly marks?: MoveMarks,
   ) {
     this.skills = skillsOf(settings);
     this.attacker = new Attacker(world, sender, mover, settings);
@@ -59,7 +65,9 @@ export class Intent {
     const self = this.world.selfEntity();
     if (self === undefined) return;
     const ground = this.picker.groundAt(screenX, screenY);
-    this.mover.goTo(self, { x: Math.round(ground.x), y: Math.round(ground.y) }, now);
+    const to = { x: Math.round(ground.x), y: Math.round(ground.y) };
+    this.marks?.markMove(to, now);
+    this.mover.goTo(self, to, now);
   }
 
   // leftClick uses the skill that is aimed on the character that is under the point; with no skill

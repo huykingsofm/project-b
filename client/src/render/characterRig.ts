@@ -1,9 +1,10 @@
-import { ColorMatrixFilter, Container, Graphics, Sprite } from 'pixi.js';
+import { ColorMatrixFilter, Container, Graphics, Matrix, Sprite } from 'pixi.js';
 import type { Appearance } from './appearance.js';
 import type { Art } from './assets.js';
 import { BODY_CELL, BODY_COLUMNS, bodyRegion } from './bodyLayout.js';
 import type { Facing, View } from './directions.js';
-import type { Pose } from './pose.js';
+import { outlineFilter } from './outline.js';
+import { WALK_DEPTH, type Pose } from './pose.js';
 
 // A character is drawn from layers of the art, (the rig): a body of the nine views, a cape, a crown and a weapon from the sheet
 // of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
@@ -13,7 +14,10 @@ export const SCALE = 64 / BODY_CELL;
 const FEET = { x: 48, y: 82 };
 const BODY_SIZE = 76;
 const REALM_GROWTH = 4;
-const LEGS_TOP = 72;
+// LEGS_TOP is the knee: the legs are cut from here, and a foot that is put by itself is slanted from it
+const LEGS_TOP = 69;
+// ANKLE is how far below the knee the foot is, which a slant is taken by
+const ANKLE = 16;
 const LEGS_HEIGHT = BODY_CELL - LEGS_TOP;
 const TORSO_HEIGHT = 75;
 const HALF = BODY_CELL / 2;
@@ -59,6 +63,7 @@ export class CharacterRig {
   private readonly weapon = new Sprite();
   private readonly size: number;
   private view: View | undefined;
+  private highlighted = false;
   private legLeftAt = { x: 0, y: LEGS_TOP };
   private legRightAt = { x: HALF, y: LEGS_TOP };
 
@@ -96,6 +101,13 @@ export class CharacterRig {
     }
   }
 
+  // setHighlighted puts an outline round the character, or takes it off.
+  setHighlighted(on: boolean): void {
+    if (on === this.highlighted) return;
+    this.highlighted = on;
+    this.root.filters = on ? [outlineFilter()] : [];
+  }
+
   // show puts the character in the facing and the pose.
   show(facing: Facing, pose: Pose): void {
     const vertical = Math.abs(facing.y) === 1;
@@ -111,10 +123,18 @@ export class CharacterRig {
       1 - (vertical ? pose.lean * facing.y * 0.25 : Math.abs(pose.lean) * 0.08),
     );
     this.content.position.set(-FEET.x, -FEET.y + pose.lift);
-    const dx = vertical ? 0 : pose.sweep * 0.56;
-    const dy = vertical ? pose.sweep * 0.55 : pose.sweep * 0.29;
-    this.legLeft.position.set(this.legLeftAt.x + dx, this.legLeftAt.y + dy);
-    this.legRight.position.set(this.legRightAt.x - dx, this.legRightAt.y - dy);
+    if (pose.feet === undefined) {
+      const dx = vertical ? 0 : pose.sweep * 0.56;
+      const dy = vertical ? pose.sweep * 0.55 : pose.sweep * 0.29;
+      this.putLeg(this.legLeft, this.legLeftAt, dx, dy);
+      this.putLeg(this.legRight, this.legRightAt, -dx, -dy);
+    } else {
+      const [left, right] = pose.feet;
+      for (const [leg, at, foot] of [[this.legLeft, this.legLeftAt, left], [this.legRight, this.legRightAt, right]] as const) {
+        const [stride, clearance] = foot ?? [0, 0];
+        this.slantLeg(leg, at, stride * Math.abs(facing.x), stride * facing.y * WALK_DEPTH - clearance);
+      }
+    }
     if (this.look.cape >= 0) {
       this.capeBehind.visible = !rear;
       this.capeFront.visible = rear;
@@ -131,6 +151,21 @@ export class CharacterRig {
       this.grip.rotation = pose.swing * (south ? -1 : 1);
       this.grip.scale.x = south ? -1 : 1;
     }
+  }
+
+  // putLeg puts a leg at its place moved by (dx, dy), as it was cut.
+  private putLeg(leg: Sprite, at: { x: number; y: number }, dx: number, dy: number): void {
+    this.slantLeg(leg, at, 0, 0, dx, dy);
+  }
+
+  // slantLeg puts a leg at its place, with the foot (dx, dy) away from where it stands: the leg is
+  // slanted from the knee, so the foot goes where it should and the knee stays; (moveX, moveY) moves the
+  // whole leg.
+  private slantLeg(leg: Sprite, at: { x: number; y: number }, dx: number, dy: number, moveX = 0, moveY = 0): void {
+    const grain = this.size / BODY_CELL;
+    leg.setFromMatrix(
+      new Matrix(grain, 0, (grain * dx) / ANKLE, grain * (1 + dy / ANKLE), at.x + moveX, at.y + moveY),
+    );
   }
 
   private setBody(view: View): void {

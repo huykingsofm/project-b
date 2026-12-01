@@ -32,6 +32,7 @@ function started() {
   layer.entities.set(2n, other);
   world.zoneLayers.set(1n, layer);
   const sent: ClientMessage[] = [];
+  const marked: Array<{ x: number; y: number }> = [];
   const sender = { send: (message: ClientMessage) => sent.push(message) };
   const intent = new Intent(
     world,
@@ -42,8 +43,9 @@ function started() {
     },
     new Mover(sender, { path: (_from, to) => [to] }, TICK),
     SETTINGS,
+    { markMove: (ground) => marked.push(ground) },
   );
-  return { intent, sent, self, other, layer };
+  return { intent, sent, self, other, layer, marked };
 }
 
 const kinds = (sent: ClientMessage[]) => sent.map((m) => m.body.case);
@@ -55,6 +57,14 @@ describe('Intent', () => {
     intent.rightClick(300, 250, 0);
 
     expect(sent[0]?.body).toMatchObject({ case: 'moveTo', value: { points: [{ x: 300, y: 250 }] } });
+  });
+
+  it('marks the place that the right mouse sends the character to, and no place when it attacks', () => {
+    const { intent, marked } = started();
+    intent.rightClick(300.4, 200.6, 0);
+    expect(marked).toEqual([{ x: 300, y: 201 }]);
+    intent.rightClick(1000, 100, 10);
+    expect(marked).toHaveLength(1);
   });
 
   it('attacks at once a character in range that the right mouse presses, and plays the swing', () => {
