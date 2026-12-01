@@ -18,10 +18,16 @@ func newPoints(t testing.TB) spatialgrid.Points[uint32] {
 	return p
 }
 
+// pointKeys is the keys of the points inside the area, found through the cells that it touches.
 func pointKeys(p *spatialgrid.Points[uint32], area spatialgrid.Box) []uint32 {
 	var keys []uint32
-	for point := range p.Within(area) {
-		keys = append(keys, point.Key)
+	for _, list := range p.Cells(area) {
+		for _, point := range list {
+			if point.X >= area.MinX && point.X <= area.MaxX && point.Y >= area.MinY &&
+				point.Y <= area.MaxY {
+				keys = append(keys, point.Key)
+			}
+		}
 	}
 	slices.Sort(keys)
 	return keys
@@ -77,9 +83,11 @@ func TestAClonedPointsIsNotChangedByTheOneItCameFrom(t *testing.T) {
 	if got := pointKeys(&c, all); !slices.Equal(got, []uint32{1, 2}) {
 		t.Fatalf("the clone holds %v, want [1 2]", got)
 	}
-	for point := range c.Within(all) {
-		if point.Key == 1 && (point.X != 10 || point.Y != 10) {
-			t.Fatalf("the clone holds the key 1 at %d,%d", point.X, point.Y)
+	for _, list := range c.Cells(all) {
+		for _, point := range list {
+			if point.Key == 1 && (point.X != 10 || point.Y != 10) {
+				t.Fatalf("the clone holds the key 1 at %d,%d", point.X, point.Y)
+			}
 		}
 	}
 }

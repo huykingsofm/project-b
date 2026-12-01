@@ -45,14 +45,10 @@ var channelKeysOfAudience = map[state.AudienceKind]func(
 		return publicChannelKeys
 	},
 	state.InSightOfKind: func(g *Game, from sim.StateID, a state.Audience) []delivery.ChannelKey {
-		return characterChannelKeysOf(g.directory.CharactersSeeing(from, a.Points...))
+		return g.keysOfCharacters(g.directory.CharactersSeeing(from, a.Points...))
 	},
-	state.CharactersKind: func(_ *Game, _ sim.StateID, a state.Audience) []delivery.ChannelKey {
-		keys := make([]delivery.ChannelKey, 0, len(a.Characters))
-		for _, id := range a.Characters {
-			keys = append(keys, characterChannelKey(id))
-		}
-		return keys
+	state.CharactersKind: func(g *Game, _ sim.StateID, a state.Audience) []delivery.ChannelKey {
+		return g.keysOfCharacters(a.Characters)
 	},
 	state.PlayersKind: func(_ *Game, _ sim.StateID, a state.Audience) []delivery.ChannelKey {
 		keys := make([]delivery.ChannelKey, 0, len(a.Players))
@@ -105,6 +101,8 @@ type Game struct {
 	directory *CharacterDirectory
 	encoder   ClientEncoder
 	remover   *GuestCharacterRemover
+	// keys is the list that keysOfCharacters gives again
+	keys []delivery.ChannelKey
 }
 
 // NewGame makes the game of the world with the ID, with the directory that it keeps, the encoder
@@ -166,10 +164,9 @@ func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 // Resolve says which channels of the engine an event goes to, by the audience it declares. An event
 // that declares none goes nowhere.
 func (g *Game) Resolve(from sim.StateID, event sim.Event) []delivery.ChannelKey {
-	g.directory.Track(from, event)
 	if moved, ok := event.(zonelayerevent.EntityMoved); ok && len(moved.Path) > 0 &&
 		moved.Audience().Kind == state.InSightOfKind {
-		return characterChannelKeysOf(g.directory.WatchersOfMove(from, moved))
+		return g.keysOfCharacters(g.directory.WatchersOfMove(from, moved))
 	}
 	declared, ok := event.(interface{ Audience() state.Audience })
 	if !ok {
@@ -183,13 +180,14 @@ func (g *Game) Resolve(from sim.StateID, event sim.Event) []delivery.ChannelKey 
 	return channels(g, from, audience)
 }
 
-// characterChannelKeysOf is the channels of the characters.
-func characterChannelKeysOf(ids []state.CharacterID) []delivery.ChannelKey {
-	keys := make([]delivery.ChannelKey, 0, len(ids))
+// keysOfCharacters is the channels of the characters, in a list that the game keeps and gives
+// again for the next event: the hub reads what Resolve gives before it asks for another.
+func (g *Game) keysOfCharacters(ids []state.CharacterID) []delivery.ChannelKey {
+	g.keys = g.keys[:0]
 	for _, id := range ids {
-		keys = append(keys, characterChannelKey(id))
+		g.keys = append(g.keys, characterChannelKey(id))
 	}
-	return keys
+	return g.keys
 }
 
 // EncodeEvent writes the event.

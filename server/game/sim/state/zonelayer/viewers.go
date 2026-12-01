@@ -64,25 +64,13 @@ func (v *Viewers) Remove(id state.CharacterID) {
 	}
 }
 
-// Sight is how far the character sees, when it is in the index.
-func (v *Viewers) Sight(id state.CharacterID) (int32, bool) {
-	sight, ok := v.sights[id]
-	return sight, ok
-}
-
-// Near gives the characters that may see something in the area: the ones whose position is within
-// the farthest sight of it. The sight of each chooses among them (Sees). The index must not change
-// while they are read.
-func (v *Viewers) Near(area state.Rect) iter.Seq[Viewer] {
-	return func(yield func(Viewer) bool) {
-		for _, list := range v.at.Cells(gridBox(area.Grown(v.most))) {
-			for _, point := range list {
-				if !yield(v.viewer(point)) {
-					return
-				}
-			}
-		}
+// Get is the character with where it is and how far it sees, when it is in the index.
+func (v *Viewers) Get(id state.CharacterID) (Viewer, bool) {
+	point, ok := v.at.Get(id)
+	if !ok {
+		return Viewer{}, false
 	}
+	return v.viewer(point), true
 }
 
 // Seeing gives the characters whose sight reaches the position. A cell of the grid that holds
@@ -115,8 +103,7 @@ func (v *Viewers) Crossing(from, to state.Vec) iter.Seq[Viewer] {
 		area := gridBox(state.RectCovering(from, to).Grown(v.most))
 		for cell, list := range v.at.Cells(area) {
 			rect := rectOf(cell)
-			if SeesWhole(from, v.least, rect) && SeesWhole(to, v.least, rect) ||
-				!SeesSome(from, v.most, rect) && !SeesSome(to, v.most, rect) {
+			if sameSight(rect, from, v.least, v.most, to, v.least, v.most) {
 				continue
 			}
 			for _, point := range list {

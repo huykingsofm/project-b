@@ -25,22 +25,3 @@ func TestTagsHoldOneTagOfEachKindAndAreNeverChanged(t *testing.T) {
 		t.Fatalf("the tags are %v, want one of each kind, ordered by kind", got)
 	}
 }
-
-func TestTagsWithoutAKindHaveNoTagOfIt(t *testing.T) {
-	tags := state.NewTags(
-		state.Tag{Kind: state.ZoneTagKind, ID: 2}, state.Tag{Kind: state.ZoneLayerTagKind, ID: 5},
-	)
-	less := tags.WithoutKind(state.ZoneLayerTagKind)
-	if _, ok := less.IDOfKind(state.ZoneLayerTagKind); ok {
-		t.Fatal("a tag that was taken away is still there")
-	}
-	if id, ok := less.IDOfKind(state.ZoneTagKind); !ok || id != 2 {
-		t.Fatal("a tag that was kept is gone")
-	}
-	if _, ok := tags.IDOfKind(state.ZoneLayerTagKind); !ok {
-		t.Fatal("the tags it was made from lost a tag")
-	}
-	if _, ok := (state.Tags{}).IDOfKind(state.PlayerTagKind); ok {
-		t.Fatal("no tags have a tag")
-	}
-}

@@ -20,11 +20,9 @@ type bodyKey struct {
 	entity    state.EntityID
 }
 
-// place is where a character is: the zone and the zonelayer it is in, and where its body is.
-type place struct {
-	zone, zoneLayer sim.StateID
-	pos             state.Vec
-}
+// place is where a character is: the zone and the zonelayer it is in. Where its body is and how far
+// it sees are in the index of the viewers of the zonelayer.
+type place struct{ zone, zoneLayer sim.StateID }
 
 // tags is the tags of the place.
 func (p place) tags() state.Tags {
@@ -91,16 +89,16 @@ func (d *CharacterDirectory) LoadFromCopies(
 			playedCharacterIDsByZoneLayer[id] = ids
 		}
 		for _, characterID := range layer.CharacterIDs() {
-			p := place{zone: layer.ZoneID(), zoneLayer: id}
+			var at state.Vec
 			if body, ok := layer.CharacterEntityByCharacterID(characterID); ok {
-				p.pos = body.Position()
+				at = body.Position()
 				d.bodies[bodyKey{id, body.ID()}] = characterID
 			}
 			var sight int32
 			if c, ok := layer.CharacterByID(characterID); ok {
 				sight = c.SightUnits()
 			}
-			d.setPlace(characterID, p, sight)
+			d.setPlace(characterID, place{zone: layer.ZoneID(), zoneLayer: id}, at, sight)
 		}
 	}
 	return playedCharacterIDsByZoneLayer
@@ -109,7 +107,10 @@ func (d *CharacterDirectory) LoadFromCopies(
 // ApplyEvent takes an event of the engine into the directory and returns the players whose tags it
 // changed. A player that joined plays the character it was given, until it leaves; a character that
 // enters a zonelayer is in it, whatever it was before, and one that leaves is in none, unless it
-// has entered another since.
+// has entered another since. It keeps where each body is and how far it sees, and who sees each
+// entity that moved (the events of sight say who comes into sight and who leaves it). The hub
+// calls it for each event before it asks where the event goes, so what the directory holds then is
+// what the zonelayer had when it emitted the event.
 func (d *CharacterDirectory) ApplyEvent(from sim.StateID, event sim.Event) []state.PlayerID {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -121,54 +122,32 @@ func (d *CharacterDirectory) ApplyEvent(from sim.StateID, event sim.Event) []sta
 		d.characters.UnlinkByV2(e.CharacterID) // not the character that the player has since
 		return []state.PlayerID{e.PlayerID}
 	case zonelayerevent.CharacterEntered:
-		return d.playersOf(e.CharacterID) // its place was set when the event was resolved (Track)
+		d.setPlace(e.CharacterID, place{zone: e.ZoneID, zoneLayer: from}, e.Pos, e.Sight)
+		d.bodies[bodyKey{from, e.EntityID}] = e.CharacterID
+		d.followWatchers(from, e)
+		return d.playersOf(e.CharacterID)
 	case zonelayerevent.CharacterLeft:
+		d.followWatchers(from, e)
 		delete(d.bodies, bodyKey{from, e.EntityID})
 		if current, ok := d.places[e.CharacterID]; ok && current.zoneLayer == from {
 			d.dropPlace(e.CharacterID)
 			return d.playersOf(e.CharacterID)
 		}
+	case zonelayerevent.EntityMoved:
+		if id, ok := d.bodies[bodyKey{from, e.EntityID}]; ok && len(e.Path) > 0 {
+			if viewer, ok := d.viewer(from, id); ok {
+				d.viewers[from].Set(id, e.Path[len(e.Path)-1], viewer.Sight)
+			}
+		}
+	case zonelayerevent.CharacterSightChanged:
+		if viewer, ok := d.viewer(from, e.CharacterID); ok {
+			d.viewers[from].Set(e.CharacterID, viewer.At, e.Sight)
+		}
+	case zonelayerevent.EntityEnteredSight, zonelayerevent.EntityLeftSight,
+		zonelayerevent.ItemDisappeared, zonelayerevent.StaticEntityRemoved:
+		d.followWatchers(from, e)
 	}
 	return nil
-}
-
-// Track keeps where a body is and how far it sees from an event, for the ones that say it, and who
-// sees each entity from the events of sight. The events of a tick are resolved before any of them
-// is applied, so this is called as each is resolved, to resolve it with the places that the
-// zonelayer had when it emitted it. ApplyEvent leaves these events to it.
-func (d *CharacterDirectory) Track(from sim.StateID, event sim.Event) {
-	switch event.(type) {
-	case zonelayerevent.CharacterEntered, zonelayerevent.EntityMoved,
-		zonelayerevent.CharacterSightChanged, zonelayerevent.EntityEnteredSight,
-		zonelayerevent.EntityLeftSight, zonelayerevent.CharacterLeft,
-		zonelayerevent.ItemDisappeared, zonelayerevent.StaticEntityRemoved:
-		d.mu.Lock()
-		d.track(from, event)
-		d.followWatchers(from, event)
-		d.mu.Unlock()
-	}
-}
-
-// track is Track for the events that set a place. The caller holds the lock.
-func (d *CharacterDirectory) track(from sim.StateID, event sim.Event) {
-	switch e := event.(type) {
-	case zonelayerevent.CharacterEntered:
-		d.setPlace(e.CharacterID, place{zone: e.ZoneID, zoneLayer: from, pos: e.Pos}, e.Sight)
-		d.bodies[bodyKey{from, e.EntityID}] = e.CharacterID
-	case zonelayerevent.EntityMoved:
-		characterID, ok := d.bodies[bodyKey{from, e.EntityID}]
-		if !ok || len(e.Path) == 0 {
-			return
-		}
-		p := d.places[characterID]
-		p.pos = e.Path[len(e.Path)-1]
-		sight, _ := d.viewers[from].Sight(characterID)
-		d.setPlace(characterID, p, sight)
-	case zonelayerevent.CharacterSightChanged:
-		if p, ok := d.places[e.CharacterID]; ok && p.zoneLayer == from {
-			d.setPlace(e.CharacterID, p, e.Sight)
-		}
-	}
 }
 
 // ApplyEngineRetirement forgets where the characters were that were in a zonelayer, or in a zone,
@@ -252,59 +231,55 @@ func (d *CharacterDirectory) CharactersSeeing(
 	defer d.mu.RUnlock()
 	var seeing []state.CharacterID
 	for _, at := range points {
-		seeing = d.charactersSeeing(zoneLayer, at, seeing)
+		seeing = d.appendCharactersSeeing(seeing, zoneLayer, at)
 	}
-	return seeing
+	return distinct(seeing)
 }
 
-// charactersSeeing adds to `into` the characters that see the point, and that are not in it yet.
-// The caller holds the lock.
-func (d *CharacterDirectory) charactersSeeing(
-	zoneLayer sim.StateID, at state.Vec, into []state.CharacterID,
+// appendCharactersSeeing adds to `into` the characters that see the point. The caller holds the
+// lock.
+func (d *CharacterDirectory) appendCharactersSeeing(
+	into []state.CharacterID, zoneLayer sim.StateID, at state.Vec,
 ) []state.CharacterID {
-	index := d.viewers[zoneLayer]
-	if index == nil {
-		return into
-	}
-	for id := range index.Seeing(at) {
-		if !slices.Contains(into, id) {
+	if index := d.viewers[zoneLayer]; index != nil {
+		for id := range index.Seeing(at) {
 			into = append(into, id)
 		}
 	}
 	return into
 }
 
+// distinct is the characters, in order and each once.
+func distinct(ids []state.CharacterID) []state.CharacterID {
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
 // WatchersOfMove returns the characters that an EntityMoved is told to: the ones that saw the
 // entity where it was, and the ones that see it where it is, and the character whose body it is.
 // The ones that see it only where it is are told the whole entity as well, by the events of the
-// zonelayer.
+// zonelayer. The list is the one that the directory keeps, which the caller only reads.
 func (d *CharacterDirectory) WatchersOfMove(
 	from sim.StateID, moved zonelayerevent.EntityMoved,
 ) []state.CharacterID {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	last := moved.Path[len(moved.Path)-1]
-	own, isBody := d.bodies[bodyKey{from, moved.EntityID}]
-	watchers, known := d.watchers[from][moved.EntityID]
-	if !known {
-		// the first move since the watchers were forgotten: look for them where it ended, and where
-		// it began for the ones that the events do not tell of leaving
-		whole := d.charactersSeeing(from, moved.From, nil)
-		watchers = d.charactersSeeing(from, last, nil)
-		if d.watchers[from] == nil {
-			d.watchers[from] = map[state.EntityID][]state.CharacterID{}
-		}
-		d.watchers[from][moved.EntityID] = slices.Clone(watchers)
-		for _, id := range whole {
-			if !slices.Contains(watchers, id) {
-				watchers = append(watchers, id)
-			}
-		}
+	if watchers, known := d.watchers[from][moved.EntityID]; known {
+		return watchers
 	}
-	if isBody && !slices.Contains(watchers, own) {
-		watchers = append(slices.Clone(watchers), own)
+	// the first move since the watchers were forgotten: the ones that see it where it ended are
+	// kept, with its own character, and the ones that saw it where it began are told of this move
+	// only, since the events of sight tell the others when they lose it
+	kept := d.appendCharactersSeeing(nil, from, moved.Path[len(moved.Path)-1])
+	if own, isBody := d.bodies[bodyKey{from, moved.EntityID}]; isBody {
+		kept = append(kept, own)
 	}
-	return watchers
+	kept = distinct(kept)
+	if d.watchers[from] == nil {
+		d.watchers[from] = map[state.EntityID][]state.CharacterID{}
+	}
+	d.watchers[from][moved.EntityID] = kept
+	return distinct(d.appendCharactersSeeing(slices.Clone(kept), from, moved.From))
 }
 
 // followWatchers takes into the watchers what an event says of who sees whom. The caller holds the
@@ -338,9 +313,9 @@ func (d *CharacterDirectory) followWatchers(from sim.StateID, event sim.Event) {
 	}
 }
 
-// setPlace keeps where a character is and how far it sees, and files it in the index of its
-// zonelayer. The caller holds the lock.
-func (d *CharacterDirectory) setPlace(id state.CharacterID, p place, sight int32) {
+// setPlace keeps where a character is, where its body is and how far it sees, and files it in the
+// index of its zonelayer. The caller holds the lock.
+func (d *CharacterDirectory) setPlace(id state.CharacterID, p place, at state.Vec, sight int32) {
 	if old, ok := d.places[id]; ok && old.zoneLayer != p.zoneLayer {
 		d.unfile(id, old.zoneLayer)
 	}
@@ -354,7 +329,18 @@ func (d *CharacterDirectory) setPlace(id state.CharacterID, p place, sight int32
 		index = &made
 		d.viewers[p.zoneLayer] = index
 	}
-	index.Set(id, p.pos, sight)
+	index.Set(id, at, sight)
+}
+
+// viewer is where a character is and how far it sees, in the index of its zonelayer. The caller
+// holds the lock.
+func (d *CharacterDirectory) viewer(
+	zoneLayer sim.StateID, id state.CharacterID,
+) (zonelayer.Viewer, bool) {
+	if index := d.viewers[zoneLayer]; index != nil {
+		return index.Get(id)
+	}
+	return zonelayer.Viewer{}, false
 }
 
 // dropPlace forgets where a character is. The caller holds the lock.

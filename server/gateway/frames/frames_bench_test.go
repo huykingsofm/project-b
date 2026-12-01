@@ -10,10 +10,11 @@ import (
 
 func BenchmarkAppendServerFrame(b *testing.B) {
 	// the block of a channel with 150 events, shared by every connection that subscribes
-	block := &delivery.Block{Count: 150}
-	for number := range 150 {
-		block.Bytes = append(block.Bytes, entryOf(b, uint32(number), "a move of an entity")...)
+	entries := make([][]byte, 150)
+	for number := range entries {
+		entries[number] = entryOf(b, uint32(number), "a move of an entity")
 	}
+	block := delivery.NewBlock(delivery.Channel{}, 0, entries...)
 	tick := delivery.TickFrame{
 		Engine: sim.StateID(3<<56 | 7), Tick: 41, Generation: 2, Blocks: []*delivery.Block{block},
 	}

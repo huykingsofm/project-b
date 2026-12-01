@@ -699,8 +699,7 @@ func (s *State) tellSightMoved(
 	}
 	for cell, list := range s.grid.Cells(gridBox(covering)) {
 		rect := rectOf(cell)
-		if SeesWhole(before, sightBefore, rect) && SeesWhole(after, sightAfter, rect) ||
-			!SeesSome(before, sightBefore, rect) && !SeesSome(after, sightAfter, rect) {
+		if sameSight(rect, before, sightBefore, sightBefore, after, sightAfter, sightAfter) {
 			continue
 		}
 		for _, point := range list {

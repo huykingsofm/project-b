@@ -61,6 +61,15 @@ func NewPoints[K cmp.Ordered](cellSize int32) (Points[K], error) {
 // Len is how many points are in the index.
 func (p *Points[K]) Len() int { return len(p.entries) }
 
+// Get is the point of a key, when it is in the index.
+func (p *Points[K]) Get(key K) (Point[K], bool) {
+	i, ok := p.find(key)
+	if !ok {
+		return Point[K]{}, false
+	}
+	return p.entries[i], true
+}
+
 // Set puts a key at a position: a key that is in the index is moved.
 func (p *Points[K]) Set(key K, x, y int32) {
 	next := Point[K]{Key: key, X: x, Y: y}
@@ -93,19 +102,11 @@ func (p *Points[K]) Remove(key K) bool {
 	return true
 }
 
-// Within gives the points inside the area, both corners included, by cell and in a cell by key. The
-// index must not change while the points are read.
-func (p *Points[K]) Within(area Box) iter.Seq[Point[K]] {
-	return func(yield func(Point[K]) bool) {
-		p.walk(area, func(i int) bool { return p.yieldCell(i, area, yield) })
-	}
-}
-
 // Cells gives each cell that holds points and that the area touches, by row and then by column: the
 // rectangle of positions of the cell, both corners included, and all its points, by key, whether or
-// not they are in the area. A caller that knows that the whole cell is wanted, or none of it, does
-// not look at each point. The points are not to be changed or kept, and the index must not change
-// while they are read.
+// not they are in the area, so a caller takes the whole cell, or none of it, or looks at each
+// point. The points are not to be changed or kept, and the index must not change while they are
+// read.
 func (p *Points[K]) Cells(area Box) iter.Seq2[Box, []Point[K]] {
 	return func(yield func(Box, []Point[K]) bool) {
 		p.walk(area, func(i int) bool {
@@ -168,16 +169,6 @@ func (p *Points[K]) Clone() Points[K] {
 		shift: p.shift, cellKeys: slices.Clone(p.cellKeys), cellList: lists,
 		entries: slices.Clone(p.entries),
 	}
-}
-
-func (p *Points[K]) yieldCell(i int, area Box, yield func(Point[K]) bool) bool {
-	for _, point := range p.cellList[i] {
-		if point.X >= area.MinX && point.X <= area.MaxX && point.Y >= area.MinY &&
-			point.Y <= area.MaxY && !yield(point) {
-			return false
-		}
-	}
-	return true
 }
 
 func (p *Points[K]) find(key K) (int, bool) {

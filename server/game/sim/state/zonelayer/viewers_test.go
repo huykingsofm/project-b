@@ -46,8 +46,8 @@ func TestViewersFindTheCharactersWhoseSightReachesAPositionAndFollowEveryChange(
 	if got := seeingAt(&clone, at); !slices.Equal(got, []state.CharacterID{1, 2}) {
 		t.Fatalf("the clone is changed by the index it came from: %v", got)
 	}
-	if sight, ok := clone.Sight(1); !ok || sight != 500 {
-		t.Fatalf("the sight of the first in the clone is %d, %v", sight, ok)
+	if got, ok := clone.Get(1); !ok || got.Sight != 500 || got.At != (state.Vec{X: 0, Y: 0}) {
+		t.Fatalf("the first in the clone is %+v, %v", got, ok)
 	}
 }
 

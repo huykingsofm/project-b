@@ -91,9 +91,6 @@ func (u *unsettledMessages) Clone() unsettledMessages {
 // AddUnsent puts a message that is to go at the next flush.
 func (u *unsettledMessages) AddUnsent(m sim.Message) { u.unsent = append(u.unsent, m) }
 
-// Unsent is the messages that are to go, in the order they will. The list is a view.
-func (u *unsettledMessages) Unsent() []sim.Message { return u.unsent }
-
 // SetUnsent sets the messages that are to go, as a checkpoint says.
 func (u *unsettledMessages) SetUnsent(messages []sim.Message) { u.unsent = messages }
 

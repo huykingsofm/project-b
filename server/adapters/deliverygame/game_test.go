@@ -261,14 +261,14 @@ func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
 			directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
 		),
 	)
-	public := game.Resolve(0, zonelayerevent.ChatMessageSent{})
+	public := slices.Clone(game.Resolve(0, zonelayerevent.ChatMessageSent{}))
 	if len(public) != 1 {
 		t.Fatalf("an event for everyone goes to %v, want the public channel", public)
 	}
 	if got := game.Resolve(0, zonelayerevent.EntityMoved{}); len(got) != 0 {
 		t.Fatalf("an event for whoever sees a point that no one sees goes to %v, want none", got)
 	}
-	private := game.Resolve(0, worldevent.CharacterItemAdded{CharacterID: 7})
+	private := slices.Clone(game.Resolve(0, worldevent.CharacterItemAdded{CharacterID: 7}))
 	if len(private) != 1 || slices.Equal(private, public) {
 		t.Fatalf("an event for a character goes to %v, want its own channel", private)
 	}

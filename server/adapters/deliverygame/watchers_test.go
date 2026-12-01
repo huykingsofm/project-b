@@ -24,7 +24,7 @@ func TestAMoveIsToldToTheCharactersThatSeeTheEntityAndEventsOfSightKeepThemUpToD
 ) {
 	d := deliverygame.NewCharacterDirectory()
 	enter := func(id state.CharacterID, body state.EntityID, x int32) {
-		d.Track(testkit.Layer1, zonelayerevent.CharacterEntered{
+		d.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 			CharacterID: id, EntityID: body, Pos: state.Vec{X: x}, Sight: 500,
 		})
 	}
@@ -37,13 +37,13 @@ func TestAMoveIsToldToTheCharactersThatSeeTheEntityAndEventsOfSightKeepThemUpToD
 		t.Fatalf("the first move is told to %v, want both that see it", got)
 	}
 
-	d.Track(testkit.Layer1, zonelayerevent.EntityLeftSight{
+	d.ApplyEvent(testkit.Layer1, zonelayerevent.EntityLeftSight{
 		EntityID: 99, Viewers: []state.CharacterID{2},
 	})
 	if got := theWatchers(t, d, move); !slices.Equal(got, []state.CharacterID{1}) {
 		t.Fatalf("after the second left its sight the move is told to %v, want [1]", got)
 	}
-	d.Track(testkit.Layer1, zonelayerevent.EntityEnteredSight{
+	d.ApplyEvent(testkit.Layer1, zonelayerevent.EntityEnteredSight{
 		Entity: state.EntityView{ID: 99}, Viewers: []state.CharacterID{2},
 	})
 	if got := theWatchers(t, d, move); !slices.Equal(got, []state.CharacterID{1, 2}) {
@@ -59,10 +59,10 @@ func TestAMoveIsToldToTheCharactersThatSeeTheEntityAndEventsOfSightKeepThemUpToD
 
 func TestTheMoveOfABodyIsAlwaysToldToItsCharacter(t *testing.T) {
 	d := deliverygame.NewCharacterDirectory()
-	d.Track(testkit.Layer1, zonelayerevent.CharacterEntered{
+	d.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 		CharacterID: 1, EntityID: 10, Pos: state.Vec{}, Sight: 100,
 	})
-	d.Track(testkit.Layer1, zonelayerevent.CharacterEntered{
+	d.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 		CharacterID: 2, EntityID: 11, Pos: state.Vec{X: 5000}, Sight: 100,
 	})
 	moved := zonelayerevent.EntityMoved{

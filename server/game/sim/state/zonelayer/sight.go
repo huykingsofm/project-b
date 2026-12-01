@@ -38,3 +38,16 @@ func SeesSome(at state.Vec, sight int32, box state.Rect) bool {
 	reach := int64(sight)
 	return box.DistanceSquaredFrom(at) <= reach*reach
 }
+
+// sameSight reports whether the positions of the box are all on one side of the circle at `before`
+// that sees at least `fromLeast` units (and at most `fromMost`) and all on one side of the circle
+// at `after` (`toLeast` and `toMost`): all inside both, or all outside both. Whoever stands in the
+// box then has nothing to be told of what it sees when the viewer goes from one circle to the
+// other.
+func sameSight(
+	box state.Rect, before state.Vec, fromLeast, fromMost int32,
+	after state.Vec, toLeast, toMost int32,
+) bool {
+	return SeesWhole(before, fromLeast, box) && SeesWhole(after, toLeast, box) ||
+		!SeesSome(before, fromMost, box) && !SeesSome(after, toMost, box)
+}

@@ -64,13 +64,13 @@ func appendTickFrame(dst []byte, f delivery.TickFrame) ([]byte, error) {
 	}
 	size := len(header)
 	for _, block := range f.Blocks {
-		size += len(block.Bytes)
+		size += block.Size()
 	}
 	dst = protowire.AppendTag(dst, batchFieldNumber, protowire.BytesType)
 	dst = protowire.AppendVarint(dst, uint64(size))
 	dst = append(dst, header...)
 	for _, block := range f.Blocks {
-		dst = append(dst, block.Bytes...)
+		dst = block.AppendTo(dst)
 	}
 	return dst, nil
 }

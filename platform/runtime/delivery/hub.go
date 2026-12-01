@@ -208,7 +208,8 @@ func (h *Hub[V]) runSteps(steps []func()) {
 
 func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 	h.lastTick[from] = tick
-	for _, block := range h.buildBlocks(from, tick, events) {
+	blocks, changed := h.buildBlocks(from, tick, events)
+	for _, block := range blocks {
 		for _, c := range block.subscribers.connections {
 			c.pending = append(c.pending, block)
 		}
@@ -221,15 +222,27 @@ func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 			Engine: from, Tick: tick, Generation: c.links[from].generation, Blocks: blocks,
 		})
 	}
-	h.followTags(from, events)
+	h.refreshClaimHolders(changed)
 }
 
-// buildBlocks makes one block for each channel that has an event and a connection that subscribes
-// to it. An event is encoded once, however many channels it has, and not at all when no connection
-// subscribes to any.
-func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) []*Block {
-	var blocks []*Block
+// buildBlocks lets the game take each event into its tags, which is the claims that it returns
+// (the connections that hold them subscribe to what they should from the next event of the stream),
+// and makes one block for each channel that has an event and a connection that subscribes to it. An
+// event is encoded once, however many channels it has, and not at all when no connection subscribes
+// to any.
+func (h *Hub[V]) buildBlocks(
+	from sim.StateID, tick uint64, events []sim.Event,
+) (blocks []*Block, changed []ClaimKey) {
+	// the entry of each event, encoded once, which every block that holds the event refers to
+	entries := make([][]byte, len(events))
 	for i, event := range events {
+		// the game takes the event into what it keeps before it says where the event goes, so that
+		// the places that it keeps are the ones of the engine when it emitted the event
+		for _, claim := range h.config.Tags.ApplyEvent(from, event) {
+			if !slices.Contains(changed, claim) {
+				changed = append(changed, claim)
+			}
+		}
 		var entry []byte
 		isEncoded := false
 		for _, key := range h.config.Routes.Resolve(from, event) {
@@ -239,6 +252,7 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 			}
 			if !isEncoded {
 				entry, isEncoded = h.config.EventEncoder.EncodeEvent(from, uint32(i), event), true
+				entries[i] = entry
 			}
 			if len(entry) == 0 {
 				break
@@ -246,28 +260,14 @@ func (h *Hub[V]) buildBlocks(from sim.StateID, tick uint64, events []sim.Event) 
 			block := subs.block
 			if block == nil {
 				channel := Channel{Engine: from, Key: key}
-				block = &Block{Channel: channel, Tick: tick, subscribers: subs}
+				block = &Block{Channel: channel, Tick: tick, entries: entries, subscribers: subs}
 				subs.block = block
 				blocks = append(blocks, block)
 			}
-			block.add(entry)
+			block.add(uint32(i))
 		}
 	}
-	return blocks
-}
-
-// followTags lets the game take the events into its tags, and makes the connections that hold what
-// changed subscribe to what they should from the next event of the stream.
-func (h *Hub[V]) followTags(from sim.StateID, events []sim.Event) {
-	var changed []ClaimKey
-	for _, event := range events {
-		for _, claim := range h.config.Tags.ApplyEvent(from, event) {
-			if !slices.Contains(changed, claim) {
-				changed = append(changed, claim)
-			}
-		}
-	}
-	h.refreshClaimHolders(changed)
+	return blocks, changed
 }
 
 // dropEngine ends the subscribing of every connection to an engine that retired, and lets the game

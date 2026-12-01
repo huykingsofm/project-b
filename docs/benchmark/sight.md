@@ -16,10 +16,10 @@ One tick of the cluster with `n` players, with the delivery and the frames (`-be
 
 | Players | Sight | ms/tick | bytes/tick/connection | MB/tick | allocs/tick | ms/tick, cell design | bytes, cell design |
 |---|---|---|---|---|---|---|---|
-| 150 | 1,024 | 1.38 | 630 | 0.9 | 7,272 | 1.24 | 1,488 |
-| 150 | 8,192 (the whole map) | 3.07 | 3,561 | 3.3 | 6,756 | 5.04 | 4,377 |
-| 500 | 1,024 | 2.96 | 612 | 2.5 | 18,022 | 3.44 | 1,475 |
-| 500 | 8,192 (the whole map) | 20.6 (12 to 58 between runs) | 6,033 | 18.5 | 19,105 | 13.86 | 7,850 |
+| 150 | 1,024 | 1.18 | 630 | 0.8 | 7,512 | 1.24 | 1,488 |
+| 150 | 8,192 (the whole map) | 2.26 | 3,561 | 2.5 | 7,484 | 5.04 | 4,377 |
+| 500 | 1,024 | 3.31 | 612 | 2.2 | 18,603 | 3.44 | 1,475 |
+| 500 | 8,192 (the whole map) | 9.8 (8 to 47 between runs) | 6,039 | 14.0 | 21,910 | 13.86 | 7,850 |
 
 `View(tags)` of the zonelayer of 150 characters and 150 items:
 
@@ -31,7 +31,7 @@ One tick of the cluster with `n` players, with the delivery and the frames (`-be
 ## Reading
 
 - **A connection is given 2.3 to 2.4 times fewer bytes than with the cells** at a sight of 1,024 (630 against 1,488, and 612 against 1,475 for 500 players), because it is told of the entities whose position is within the circle of its sight, and not of the squares of the cells that the circle touches.
-- **A tick costs about the same as with the cells** at a sight of 1,024: 1.38 ms against 1.24 for 150 players and 2.96 against 3.44 for 500. Finding who sees an entity, and what a body sees as it walks, is done with the grid of points and the circle; telling who sees an entity that moved is a look up in the list that the events of sight keep.
+- **A tick costs about the same as with the cells** at a sight of 1,024: 1.18 ms against 1.24 for 150 players and 3.3 against 3.44 for 500. Finding who sees an entity, and what a body sees as it walks, is done with the grid of points and the circle; telling who sees an entity that moved is a look up in the list that the events of sight keep.
 - **A view takes 23 µs at a sight of 1,024 and holds 102 of 300 entities**, against 65 µs with the cells.
 - **The load of the whole server is in the load benchmark, not here**: a crowd that stands in one place costs the most, since every body sees every other and each move is told to all of them.
 - **A cell of the grid that lies wholly inside a circle is taken as it is, and one wholly outside is left out:** it does not change these figures, where a body has few others near it; it is what spares the crowd that stands in one place ([load](load.md)).

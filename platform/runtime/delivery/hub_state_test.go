@@ -238,7 +238,7 @@ func runAClientThatConnectsAfter(t *testing.T, connectAfter, lag int) {
 func eventsIn(frame delivery.TickFrame) int64 {
 	var n int64
 	for _, block := range frame.Blocks {
-		n += int64(block.Count)
+		n += int64(block.Count())
 	}
 	return n
 }

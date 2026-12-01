@@ -42,18 +42,17 @@ func TestATickFrameIsTheHeaderAndTheBlocksJoinedAsTheyAre(t *testing.T) {
 		var blocks []*delivery.Block
 		number := uint32(0)
 		for range random.IntN(4) {
-			block := &delivery.Block{}
+			var entries [][]byte
 			for range 1 + random.IntN(5) {
 				message := string(rune('a' + random.IntN(26)))
 				for range random.IntN(300) {
 					message += "x"
 				}
-				block.Bytes = append(block.Bytes, entryOf(t, number, message)...)
-				block.Count++
+				entries = append(entries, entryOf(t, number, message))
 				want = append(want, &transportv1.Event{Number: number, Message: []byte(message)})
 				number++
 			}
-			blocks = append(blocks, block)
+			blocks = append(blocks, delivery.NewBlock(delivery.Channel{}, 0, entries...))
 		}
 		tick := delivery.TickFrame{
 			Engine: sim.StateID(3<<56 | 7), Tick: 41, Generation: 2, Blocks: blocks,

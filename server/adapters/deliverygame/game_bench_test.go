@@ -50,25 +50,15 @@ func BenchmarkGame(b *testing.B) {
 			ports.ApplyEvent(testkit.Layer1, moved)
 		}
 	})
-	b.Run("ApplyEvent of a move that keeps the cell of a subscription", func(b *testing.B) {
+	b.Run("ApplyEvent of the move of a body", func(b *testing.B) {
 		b.ReportAllocs()
-		to := state.Vec{X: 3010, Y: 3000}
-		moved := zonelayerevent.EntityMoved{
-			EntityID: 1000, From: to, Path: state.Path{to},
-		}
-		for b.Loop() {
-			ports.ApplyEvent(testkit.Layer1, moved)
-		}
-	})
-	b.Run("ApplyEvent of a move that moves the cell of a subscription", func(b *testing.B) {
-		b.ReportAllocs()
-		far := zonelayerevent.EntityMoved{EntityID: 1000, Path: state.Path{{X: 3000, Y: 3000}}}
-		near := zonelayerevent.EntityMoved{EntityID: 1000, Path: state.Path{{X: 6000, Y: 3000}}}
+		near := zonelayerevent.EntityMoved{EntityID: 1000, Path: state.Path{{X: 3010, Y: 3000}}}
+		far := zonelayerevent.EntityMoved{EntityID: 1000, Path: state.Path{{X: 3020, Y: 3000}}}
 		for i := 0; b.Loop(); i++ {
 			if i%2 == 0 {
-				ports.ApplyEvent(testkit.Layer1, far)
-			} else {
 				ports.ApplyEvent(testkit.Layer1, near)
+			} else {
+				ports.ApplyEvent(testkit.Layer1, far)
 			}
 		}
 	})
@@ -78,7 +68,7 @@ func BenchmarkGame(b *testing.B) {
 			ports.ChannelsOf(claims)
 		}
 	})
-	b.Run("Resolve an event for whoever sees an area", func(b *testing.B) {
+	b.Run("Resolve the move of an entity that characters see", func(b *testing.B) {
 		b.ReportAllocs()
 		to := state.Vec{X: 3010, Y: 3000}
 		moved := zonelayerevent.EntityMoved{EntityID: 1, From: to, Path: state.Path{to}}
@@ -86,12 +76,11 @@ func BenchmarkGame(b *testing.B) {
 			ports.Resolve(testkit.Layer1, moved)
 		}
 	})
-	b.Run("Resolve an event for whoever sees an area, across four cells", func(b *testing.B) {
+	b.Run("Resolve an event for whoever sees a point", func(b *testing.B) {
 		b.ReportAllocs()
-		at := state.Vec{X: 256, Y: 256}
-		moved := zonelayerevent.EntityMoved{EntityID: 1, From: at, Path: state.Path{at}}
+		appeared := zonelayerevent.ItemAppeared{EntityID: 7, Pos: state.Vec{X: 3010, Y: 3000}}
 		for b.Loop() {
-			ports.Resolve(testkit.Layer1, moved)
+			ports.Resolve(testkit.Layer1, appeared)
 		}
 	})
 	b.Run("Resolve an event for everyone", func(b *testing.B) {
