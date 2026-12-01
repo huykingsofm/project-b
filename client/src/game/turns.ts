@@ -1,4 +1,4 @@
-import type { Point } from '../world/geometry.js';
+import { distance, roundHalfUp, type Point } from '../world/geometry.js';
 
 // mergeTurns makes a way turn less. A way round an obstacle goes to one corner of it and then to the
 // next, which are two turns; where the lines of the stretch before and the stretch after cross a little
@@ -38,13 +38,13 @@ function crossing(a: Point, b: Point, c: Point, d: Point): Point | undefined {
   const sx = d.x - c.x;
   const sy = d.y - c.y;
   const denominator = rx * sy - ry * sx;
-  if (Math.abs(denominator) < 1e-6 * Math.hypot(rx, ry) * Math.hypot(sx, sy)) return undefined; // parallel
+  if (Math.abs(denominator) < 1e-6 * distance(rx, ry) * distance(sx, sy)) return undefined; // parallel
   const cax = c.x - a.x;
   const cay = c.y - a.y;
   const t = (cax * sy - cay * sx) / denominator;
   const u = (cax * ry - cay * rx) / denominator;
   if (t < 1 || u > 0) return undefined;
-  return { x: Math.round(a.x + t * rx), y: Math.round(a.y + t * ry) };
+  return { x: roundHalfUp(a.x + t * rx), y: roundHalfUp(a.y + t * ry) };
 }
 
 // lengthOf is how long a way is, from a position through its points.
@@ -52,7 +52,7 @@ export function lengthOf(from: Point, points: readonly Point[]): number {
   let length = 0;
   let at = from;
   for (const p of points) {
-    length += Math.hypot(p.x - at.x, p.y - at.y);
+    length += distance(p.x - at.x, p.y - at.y);
     at = p;
   }
   return length;
