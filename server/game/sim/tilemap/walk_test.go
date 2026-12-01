@@ -164,3 +164,33 @@ func BenchmarkStepWalk(b *testing.B) {
 		m.StepWalk(w, at, walkSpeed, walkRadius)
 	}
 }
+
+func TestAWalkThatSlidesAlongAWallNeverGoesFasterThanItsSpeedAfterIt(t *testing.T) {
+	var walls []tilemap.Cell
+	for x := range int32(10) {
+		walls = append(walls, tilemap.Cell{X: x, Y: 8}, tilemap.Cell{X: x, Y: 9})
+	}
+	m := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 96}, walls)
+	start := state.Vec{X: 100, Y: 100}
+	w := tilemap.NewWalk([]state.Vec{{X: 300, Y: 220}})
+	ticks := ticksOf(t, m, w, start)
+	if len(ticks) < 10 {
+		t.Fatalf("the walk went on for %d ticks only: %v", len(ticks), ticks)
+	}
+	slid := false
+	from := start
+	for i, path := range ticks {
+		length := lengthOf(from, path)
+		if length < walkSpeed-1 {
+			slid = true
+		}
+		if length > walkSpeed+1 {
+			t.Fatalf("the tick %d went %.1f units, more than the speed %d: %v", i+1, length,
+				walkSpeed, path)
+		}
+		from = path[len(path)-1]
+	}
+	if !slid {
+		t.Fatal("the walk never slid along the wall, so the test shows nothing")
+	}
+}

@@ -88,7 +88,9 @@ export function stepWalk(
     position = went.at;
     path.push(position);
     if (!same(position, target)) {
-      traveled = reach;
+      // a step that slid went less than the speed: the stretch begins again from where the body is
+      if (same(position, step)) traveled = reach;
+      else begun = false;
       break;
     }
     next++;

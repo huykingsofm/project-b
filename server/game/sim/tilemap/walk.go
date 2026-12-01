@@ -11,7 +11,8 @@ import (
 // stretch to the next point (PointAlong, so the rounding of each step does not bend the line); at a
 // point, what is left of the speed goes on along the next stretch in the same tick, so a body
 // covers the same distance in a tick whatever the points are. A step that a corner is in the way of
-// slides along it (Go); a step that cannot go at all ends the walk.
+// slides along it (Go), and the walk goes on from where the body is, with no catching up; a step
+// that cannot go at all ends the walk.
 //
 // A Walk is a value that holds a list of points, which no method changes: Clone copies the list.
 type Walk struct {
@@ -102,7 +103,13 @@ func (m *TileMap) StepWalk(
 		at = arrived
 		path = append(path, at)
 		if at != target {
-			w.traveled = reach
+			if at == step {
+				w.traveled = reach
+			} else {
+				// a step that slid went less than the speed: the stretch begins again from where
+				// the body is, so that it does not catch up with steps beyond its speed
+				w.begun = false
+			}
 			break
 		}
 		w.next++
