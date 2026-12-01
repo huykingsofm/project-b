@@ -49,12 +49,14 @@ func (b *Block) withoutSeen(seen *eventSet) *Block {
 		}
 		return b
 	}
-	kept := &Block{Channel: b.Channel, Tick: b.Tick}
+	// the copy is made once and holds no numbers: it is only read by the frame of one connection
+	kept := &Block{Channel: b.Channel, Tick: b.Tick, Bytes: make([]byte, 0, len(b.Bytes))}
 	start := 0
 	for i, number := range b.numbers {
 		if !seen.has(number) {
 			seen.add(number)
-			kept.add(number, b.Bytes[start:b.ends[i]])
+			kept.Bytes = append(kept.Bytes, b.Bytes[start:b.ends[i]]...)
+			kept.Count++
 		}
 		start = b.ends[i]
 	}
