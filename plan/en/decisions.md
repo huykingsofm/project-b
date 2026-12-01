@@ -47,7 +47,7 @@ The problem: with N entities that move and V viewers in the same crowd, telling 
 
 | Choice | Options | What it changes |
 |---|---|---|
-| Who sees what | A grid of cells: each event is filed under its cells once, and a viewer takes the cells around it | The cost drops from N times V to about N times the number of viewers per cell; needs the grid of this phase |
+| Who sees what | A grid of points: each entity and each character is filed in the cell of its position, and the viewers that see a position are found in the cells that the farthest sight reaches | The cost drops from N times V to about N times the viewers near a position, and fewer still when a cell lies wholly inside or outside a circle; built in phase 3 ([sight](../../docs/sight.md)) |
 | Moves | One `EntityMoved` per entity per tick (first `From`, last `To`) instead of one per step | Fewer events when several actions move the same entity |
 | Send rate | Near entities every tick, far ones every few ticks | Bandwidth and CPU in a crowd, at the price of rougher far movement |
 | Visible limit | A viewer is told about at most M entities, the nearest or the most relevant | A hard bound on the cost per viewer |
@@ -114,7 +114,7 @@ The dispatcher has one goroutine and one queue on purpose. What one engine emitt
 | Audience | Channel | Built | Sent to |
 |---|---|---|---|
 | Everyone (world, zone or zonelayer) | the public channel of that scope | once for the whole scope | every connection that subscribes to the scope, the same bytes |
-| In sight of an area | a grid block, for each block the area covers (phase 3); until then the public channel of the zonelayer | once for each block | the viewers that see the block |
+| In sight of some positions | the channel of each character whose sight reaches one of them (phase 3) | once, however many characters | the characters that see the position |
 | Characters or players | a private channel of each recipient, in the engine that emitted | for each recipient | that recipient only |
 | A group (a sect, later a sect inside a zone) | the channel of the group | once for the group | the members of the group |
 
@@ -131,7 +131,7 @@ One event may have several channels; a connection that subscribes to two of them
 
 Why this loses no event: the frames that the connection did not get are those before its first frame, which have a tick below it; a state at the tick of the first frame minus one or later holds them, and every frame from the first one up is kept. A tick that jumps in the frames of an engine means a frame was lost, and the client syncs again from the start. The order of the engine's publish and emit does not matter to this; the wait of the gateway makes it true when they are asynchronous.
 
-**A new generation.** When a channel is added to an engine that is synced, or one is taken away, the client needs a new state: every event is a change of the state of its engine (R9), so a channel that has content (the members of a sect, a block of the grid) holds events that apply to data that the client's state does not have, and the system cannot know that a channel is empty. A new generation says so: the client asks again, and a request of an old generation is refused. A new channel of a state that is small may later get a smaller state of its own (phase 3).
+**A new generation.** When a channel is added to an engine that is synced, or one is taken away, the client needs a new state: every event is a change of the state of its engine (R9), so a channel that has content (the members of a sect) holds events that apply to data that the client's state does not have, and the system cannot know that a channel is empty. A new generation says so: the client asks again, and a request of an old generation is refused. A new channel of a state that is small may later get a smaller state of its own (phase 3).
 
 **A connection that comes, goes or is replaced.** The adapter manages no connection; the gateway closes and attaches, and the hub tells the game what was released (`ClaimObserver`, on the goroutine of the hub, where the directory is), so no other goroutine reads it. The game decides what it means. (Decided 2026-11-29: the plan first had the gateway tell the adapter.)
 

@@ -26,6 +26,7 @@ What a client is told of a zonelayer: only the entities whose position its chara
 
 - When an entity in sight moves, `MoveEntityAlong` tells, after the `EntityMoved`, `EntityLeftSight` and `EntityEnteredSight` to the characters for whom the position before and the position after are not on the same side of their sight. When the entity is a body, its character is told in the same way of what its sight reaches now and did not, and what it no longer reaches. `SetCharacterSight` does the same for a change of sight. Nothing is kept of what each viewer was told: it is worked out from the positions, so an entity that goes in and out of a circle between two ticks is not told, and one that stands on the edge and crosses it again and again comes and goes again and again.
 - The client ignores an event of an entity that it does not know; the whole entity comes in `EntityEnteredSight` in the same tick, after.
+- The hub takes each event into the directory before it asks where the event goes, so the character that leaves a zonelayer is no longer in it when its own `CharacterLeft` is resolved, and is not told of its own leaving by that zonelayer: it is told of the engine that it goes to, or that it is gone, by the change of what it subscribes to.
 
 ## The directory and who is told of a move
 

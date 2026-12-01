@@ -87,14 +87,13 @@ Benchmarks: [channels](benchmark/channels.md).
 
 | Call | What it does |
 |---|---|
-| `spatialgrid.NewPoints[K](cellSize)` | an empty `Points[K]`; `ErrCellSize` when the size is not a power of two (1 to 2^30), so the cell of a position is a shift; `K` is `cmp.Ordered` |
-| `p.Set(key, x, y)` | puts a key at a position, or moves it: inside its cell only the entry changes |
-| `p.Remove(key)` | takes a key out; false when it was not there; a cell left empty is given up |
-| `p.Within(area)` | an `iter.Seq[Point[K]]` (`Key`, `X`, `Y`) of the points inside the area, a `Box` with both corners included |
-| `p.Cells(area)` | an `iter.Seq2[Box, []Point[K]]`: each cell that holds points and that the area touches, with the box of the cell (both corners included) and all its points, by key, in the area or not; for a caller that takes a whole cell, or none of it, without a test of each point; the points are not to be changed or kept |
+| `spatialgrid.NewPoints[K, V](cellSize)` | an empty `Points[K, V]`; `ErrCellSize` when the size is not a power of two (1 to 2^30), so the cell of a position is a shift; `K` is `cmp.Ordered`, `V` is what goes with each point (the sight of a character; `struct{}` for none) |
+| `p.Set(key, x, y, value)` | puts a key at a position with a value, or moves it: inside its cell only the entry changes |
+| `p.Get(key)`, `p.Remove(key)` | the `Point[K, V]` (`Key`, `X`, `Y`, `Value`) of a key, when it is in; takes a key out (false when it was not there), and a cell left empty is given up |
+| `p.Cells(area)` | an `iter.Seq2[Box, []Point[K, V]]`: each cell that holds points and that the area (a `Box`, both corners included) touches, with the box of the cell (both corners included) and all its points, by key, in the area or not; a caller takes the whole cell, or none of it, or looks at each point; the points are not to be changed or kept |
 | `p.Len()`, `p.Clone()` | how many points; a copy that shares nothing |
 
 - Each point is in one cell, however large the thing it stands for, so a query gives each point once and looks up no key. The area to ask for is grown by the reach of what is looked for.
-- The order of `Within` is a function of the points and nothing else: by cell, by row and then by column, and in a cell by key. No Go map is in it, so a replay reads the same order.
+- The order of `Cells` is a function of the points and nothing else: by cell, by row and then by column, and in a cell by key. No Go map is in it, so a replay reads the same order.
 - It is made of sorted arrays, so `Set` and `Remove` are a binary search and a move of a few elements. A cell that nothing is in takes no room, so the size of the map does not matter.
-- The index must not change while the points of `Within` are read. Not safe for a writer and a reader at the same time; what another goroutine reads is a `Clone`.
+- The index must not change while the cells of `Cells` are read. Not safe for a writer and a reader at the same time; what another goroutine reads is a `Clone`.

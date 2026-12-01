@@ -13,11 +13,10 @@ import { ROOT, startServer, type RunningServer } from './server.js';
 
 // What each client holds of the big map of the tests, world 1, when the server tells it only of what
 // its sight reaches: against the real server, with players who walk the way they do in the game. At
-// the end of every walk, each player is compared with what its sight reaches, worked out from where
-// every player says it is.
+// the end of every walk, each player is compared with what its sight reaches (a circle, by the
+// position of the other), worked out from where every player says it is.
 
 const WORLD = 'test/world-test-big.json';
-const CELL = 256;
 let server: RunningServer;
 
 beforeAll(async () => {
@@ -65,10 +64,10 @@ const layerOf = (player: Player) => player.world.zoneLayerOfSelf();
 const heldCharacters = (player: Player): Set<bigint> => new Set(
   [...(layerOf(player)?.entities.values() ?? [])].filter((e) => e.character !== undefined).map((e) => e.id),
 );
-const reachOf = (sight: number): number => (Math.ceil(sight / CELL) + 1 + 2) * CELL;
 
-// check fails when a player holds a character that is farther than its cells reach, or does not hold
-// one that is within its sight; it says which, and where everyone was.
+// check fails when a player holds a character whose position is farther than its sight, or does not
+// hold one whose position is within it; it says which, and where everyone was. Only the position of
+// the other counts, as a circle, however large it is.
 function check(players: Player[], when: string): void {
   const ids = players.map((p) => p.entity()?.id);
   for (const [i, player] of players.entries()) {
@@ -81,15 +80,14 @@ function check(players: Player[], when: string): void {
       if (i === j) continue;
       const id = ids[j];
       const at = other.position();
-      const radius = other.entity()?.radius ?? 0;
-      const distance = Math.max(Math.abs(at.x - me.x), Math.abs(at.y - me.y));
+      const distance = Math.hypot(at.x - me.x, at.y - me.y);
       const where = `${when}: player ${i} at ${me.x},${me.y} and player ${j} at ${at.x},${at.y}`;
-      if (distance <= sight + radius) {
+      if (distance <= sight) {
         expect(held.has(id as bigint), `${where}: it is within the sight and must be held`).toBe(true);
         const entity = layer?.entities.get(id as bigint);
         expect({ x: entity?.x, y: entity?.y }, `${where}: where it is held`).toEqual(at);
-      } else if (distance > reachOf(sight) + radius) {
-        expect(held.has(id as bigint), `${where}: it is out of reach and must not be held`).toBe(false);
+      } else {
+        expect(held.has(id as bigint), `${where}: it is out of sight and must not be held`).toBe(false);
       }
     }
   }
@@ -143,7 +141,7 @@ describe('what the client holds when it is told only of what its sight reaches',
     expect(heldCharacters(stayer).has(goerBody)).toBe(true);
   });
 
-  it('is given a state when what it subscribes to moves, and not for every step', async () => {
+  it('is not given another state while it walks: it is told what comes into sight and leaves it', async () => {
     const [walker] = await enter(1);
     const player = walker as Player;
     const layerId = [...player.world.zoneLayers.keys()][0] as bigint;
@@ -151,7 +149,6 @@ describe('what the client holds when it is told only of what its sight reaches',
     const moves = player.moves.length;
     await walkAll([[player, places.roadNorth as Point]]);
     await walkAll([[player, places.bandits as Point]]);
-    const used = (player.subscriptions.get(layerId) ?? 0) - before;
     // how far the character went, by the steps that the server told
     let length = 0;
     for (const move of player.moves.slice(moves)) {
@@ -162,10 +159,7 @@ describe('what the client holds when it is told only of what its sight reaches',
       }
     }
     expect(length).toBeGreaterThan(6000);
-    // the subscription moves when the player is two cells (512 units) from its middle: never for less
-    // than 512 units of the way, and at least once in a few cells
-    expect(used).toBeLessThanOrEqual(Math.floor(length / (2 * CELL)) + 2);
-    expect(used).toBeGreaterThanOrEqual(Math.floor(length / (6 * CELL)));
+    expect(player.subscriptions.get(layerId) ?? 0).toBe(before);
   });
 
   it('is told what is said in the zonelayer wherever the player is', async () => {

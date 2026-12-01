@@ -2,9 +2,11 @@ package eventlog_test
 
 import (
 	"bufio"
+	"io/fs"
 	"math/rand/v2"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -35,6 +37,39 @@ func lastTick(t testing.TB, dir string, engine sim.StateID) uint64 {
 		t.Fatalf("%v: %v", engine, r.Err())
 	}
 	return last
+}
+
+// bytesOfLogs is how many bytes the files of the log of each engine hold.
+func bytesOfLogs(dir string) [3]int64 {
+	var sizes [3]int64
+	for i, e := range killEngines {
+		root := eventlog.EngineDir(dir, e)
+		_ = filepath.WalkDir(root, func(_ string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() {
+				if info, infoErr := d.Info(); infoErr == nil {
+					sizes[i] += info.Size()
+				}
+			}
+			return nil
+		})
+	}
+	return sizes
+}
+
+// waitForGrowth waits until the files of the log of every engine hold more than they did before
+// the round: the process says it is ready when it has recorded ticks, and on a machine that is
+// busy they come to the files later than that.
+func waitForGrowth(t *testing.T, dir string, before [3]int64) {
+	t.Helper()
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		now := bytesOfLogs(dir)
+		if now[0] > before[0] && now[1] > before[1] && now[2] > before[2] {
+			return
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	t.Fatalf("the files of the logs did not grow in 30 s: they held %v", before)
 }
 
 // TestKillChild is the process that TestAProcessThatIsKilled... starts and kills: it is not a test.
@@ -92,6 +127,7 @@ func killRounds(t *testing.T, records int) {
 	rng := rand.New(rand.NewPCG(7, 8))
 	var previous [3]uint64
 	for round := range 6 {
+		sizes := bytesOfLogs(dir)
 		cmd := exec.Command(os.Args[0], "-test.run=^TestKillChild$")
 		cmd.Env = append(
 			os.Environ(),
@@ -110,6 +146,7 @@ func killRounds(t *testing.T, records int) {
 			cmd.Process.Kill()
 			t.Fatalf("round %d: the process did not say it was ready: %q, %v", round, line, err)
 		}
+		waitForGrowth(t, dir, sizes)
 		time.Sleep(time.Duration(rng.IntN(60)) * time.Millisecond) // a different moment each round
 		if err := cmd.Process.Kill(); err != nil {
 			t.Fatal(err)

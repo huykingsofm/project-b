@@ -82,7 +82,7 @@ type State struct {
 	// the characters whose sight may reach it, without looking at all of them. They are made from
 	// the entities and the characters and kept with them, so they are not written: Decode makes
 	// them again.
-	grid    spatialgrid.Points[state.EntityID]
+	grid    spatialgrid.Points[state.EntityID, struct{}]
 	viewers Viewers
 
 	// occupied counts, for each cell of the map, the static entities that block it: the cells that
@@ -112,7 +112,7 @@ func NewState(zoneID, worldID sim.StateID) *State {
 		logging.Error("zonelayer: the column of visibilities was not declared", "err", err)
 	}
 	var err error
-	if s.grid, err = spatialgrid.NewPoints[state.EntityID](GridCellUnits); err != nil {
+	if s.grid, err = spatialgrid.NewPoints[state.EntityID, struct{}](GridCellUnits); err != nil {
 		logging.Error("zonelayer: the grid of the entities was not made", "err", err)
 	}
 	if s.viewers, err = NewViewers(); err != nil {
@@ -857,7 +857,7 @@ type ReadOnlyZoneLayerState interface {
 // addToGrid puts an entity in the cell that its position is in.
 func (s *State) addToGrid(e state.Entity) {
 	at := e.Position()
-	s.grid.Set(e.ID(), at.X, at.Y)
+	s.grid.Set(e.ID(), at.X, at.Y, struct{}{})
 }
 
 // dropFromGrid takes an entity out of the grid.

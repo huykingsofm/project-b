@@ -19,6 +19,7 @@
 | the log of the program | `shared/logging` | `the queue of the log is long`, with `backlog`; `WithBacklogWarnAt` (4096) |
 | the checkpoints to write | `checkpoint.FileWriter` | `the checkpoints that wait to be written are many`, with `waiting`; the second argument of `NewFileWriter` |
 | the batches of the event log to write | `segmentlog.Writer` | `the writer of the log is behind`, with `dir` and `batches`; `Options.BacklogWarnAt` |
+| the events of the engines that wait for the hub | `delivery.Hub` | none: with the server full (one processor, 1,000 players) it grows with the work that is late, and the memory with it ([load](benchmark/load.md#the-memory-of-a-server-that-is-full)) |
 | the events of the engines for the connections | `delivery.Hub` | `the queue of the dispatcher is long`, with `backlog`; `Config.BacklogWarnAt` |
 
 - Each warns at most once in 10 seconds (the log, once in a flush period) and nothing is dropped or refused for it: what is long is for whoever reads the log to find out why. The one queue that is bounded is what the clients send: the commands of an engine (`QueueSize`).

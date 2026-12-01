@@ -9,9 +9,9 @@ import (
 	"github.com/huykingsofm/project-b/shared/spatialgrid"
 )
 
-func newPoints(t testing.TB) spatialgrid.Points[uint32] {
+func newPoints(t testing.TB) spatialgrid.Points[uint32, struct{}] {
 	t.Helper()
-	p, err := spatialgrid.NewPoints[uint32](256)
+	p, err := spatialgrid.NewPoints[uint32, struct{}](256)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -19,7 +19,7 @@ func newPoints(t testing.TB) spatialgrid.Points[uint32] {
 }
 
 // pointKeys is the keys of the points inside the area, found through the cells that it touches.
-func pointKeys(p *spatialgrid.Points[uint32], area spatialgrid.Box) []uint32 {
+func pointKeys(p *spatialgrid.Points[uint32, struct{}], area spatialgrid.Box) []uint32 {
 	var keys []uint32
 	for _, list := range p.Cells(area) {
 		for _, point := range list {
@@ -48,7 +48,7 @@ func TestPointsFindWhatIsInAnAreaAfterAnyMoveAndRemoveLikeAScanDoes(t *testing.T
 			if old, ok := at[key]; ok && r.IntN(2) == 0 { // a short step, often inside a cell
 				x, y = old[0]+r.Int32N(40)-20, old[1]+r.Int32N(40)-20
 			}
-			p.Set(key, x, y)
+			p.Set(key, x, y, struct{}{})
 			at[key] = [2]int32{x, y}
 		}
 		x0, y0 := r.Int32N(3000)-500, r.Int32N(3000)-500
@@ -74,10 +74,10 @@ func TestPointsFindWhatIsInAnAreaAfterAnyMoveAndRemoveLikeAScanDoes(t *testing.T
 
 func TestAClonedPointsIsNotChangedByTheOneItCameFrom(t *testing.T) {
 	p := newPoints(t)
-	p.Set(1, 10, 10)
-	p.Set(2, 900, 900)
+	p.Set(1, 10, 10, struct{}{})
+	p.Set(2, 900, 900, struct{}{})
 	c := p.Clone()
-	p.Set(1, 5000, 5000)
+	p.Set(1, 5000, 5000, struct{}{})
 	p.Remove(2)
 	all := spatialgrid.Box{MinX: -1 << 20, MinY: -1 << 20, MaxX: 1 << 20, MaxY: 1 << 20}
 	if got := pointKeys(&c, all); !slices.Equal(got, []uint32{1, 2}) {
@@ -94,12 +94,13 @@ func TestAClonedPointsIsNotChangedByTheOneItCameFrom(t *testing.T) {
 
 func TestACellSizeThatIsNotAPowerOfTwoIsAnError(t *testing.T) {
 	for _, size := range []int32{0, -4, 3, 100, 1<<30 + 1} {
-		if _, err := spatialgrid.NewPoints[uint32](size); !errors.Is(err, spatialgrid.ErrCellSize) {
+		_, err := spatialgrid.NewPoints[uint32, struct{}](size)
+		if !errors.Is(err, spatialgrid.ErrCellSize) {
 			t.Errorf("NewPoints(%d) = %v, want ErrCellSize", size, err)
 		}
 	}
 	for _, size := range []int32{1, 2, 256, 1 << 30} {
-		if _, err := spatialgrid.NewPoints[uint32](size); err != nil {
+		if _, err := spatialgrid.NewPoints[uint32, struct{}](size); err != nil {
 			t.Errorf("NewPoints(%d) = %v", size, err)
 		}
 	}
@@ -109,7 +110,7 @@ func TestCellsGiveEveryPointOfTheCellsTheAreaTouchesAndTheirBoxesHoldThem(t *tes
 	r := rand.New(rand.NewPCG(7, 8))
 	p := newPoints(t)
 	for key := range uint32(80) {
-		p.Set(key, r.Int32N(3000)-500, r.Int32N(3000)-500)
+		p.Set(key, r.Int32N(3000)-500, r.Int32N(3000)-500, struct{}{})
 	}
 	for range 200 {
 		x0, y0 := r.Int32N(3000)-500, r.Int32N(3000)-500

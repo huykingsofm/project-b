@@ -20,8 +20,8 @@ type Viewer struct {
 // by the farthest that any of them sees. It is kept with the characters and never written. The
 // state of a zonelayer and the delivery of its events each hold one.
 type Viewers struct {
-	at     spatialgrid.Points[state.CharacterID]
-	sights map[state.CharacterID]int32
+	// at files each character at the position of its body, with how far it sees
+	at spatialgrid.Points[state.CharacterID, int32]
 	// counts is how many characters see each distance, and least and most the nearest and the
 	// farthest of them
 	counts      map[int32]int32
@@ -30,20 +30,20 @@ type Viewers struct {
 
 // NewViewers makes an empty index.
 func NewViewers() (Viewers, error) {
-	at, err := spatialgrid.NewPoints[state.CharacterID](GridCellUnits)
+	at, err := spatialgrid.NewPoints[state.CharacterID, int32](GridCellUnits)
 	if err != nil {
 		return Viewers{}, err
 	}
-	return Viewers{at: at, sights: map[state.CharacterID]int32{}, counts: map[int32]int32{}}, nil
+	return Viewers{at: at, counts: map[int32]int32{}}, nil
 }
 
 // Set puts a character at a position, seeing `sight` units: one that is in the index is moved.
 func (v *Viewers) Set(id state.CharacterID, at state.Vec, sight int32) {
-	old, known := v.sights[id]
-	if known && old != sight {
-		v.uncount(old)
+	previous, known := v.at.Get(id)
+	if known && previous.Value != sight {
+		v.uncount(previous.Value)
 	}
-	if !known || old != sight {
+	if !known || previous.Value != sight {
 		v.counts[sight]++
 		if len(v.counts) == 1 {
 			v.least, v.most = sight, sight
@@ -51,15 +51,13 @@ func (v *Viewers) Set(id state.CharacterID, at state.Vec, sight int32) {
 			v.least, v.most = min(v.least, sight), max(v.most, sight)
 		}
 	}
-	v.sights[id] = sight
-	v.at.Set(id, at.X, at.Y)
+	v.at.Set(id, at.X, at.Y, sight)
 }
 
 // Remove takes a character out of the index.
 func (v *Viewers) Remove(id state.CharacterID) {
-	if old, known := v.sights[id]; known {
-		v.uncount(old)
-		delete(v.sights, id)
+	if previous, known := v.at.Get(id); known {
+		v.uncount(previous.Value)
 		v.at.Remove(id)
 	}
 }
@@ -70,7 +68,7 @@ func (v *Viewers) Get(id state.CharacterID) (Viewer, bool) {
 	if !ok {
 		return Viewer{}, false
 	}
-	return v.viewer(point), true
+	return viewerOf(point), true
 }
 
 // Seeing gives the characters whose sight reaches the position. A cell of the grid that holds
@@ -86,7 +84,7 @@ func (v *Viewers) Seeing(at state.Vec) iter.Seq[state.CharacterID] {
 			}
 			whole := SeesWhole(at, v.least, rect)
 			for _, point := range list {
-				viewer := v.viewer(point)
+				viewer := viewerOf(point)
 				if (whole || Sees(viewer.At, viewer.Sight, at)) && !yield(viewer.ID) {
 					return
 				}
@@ -107,7 +105,7 @@ func (v *Viewers) Crossing(from, to state.Vec) iter.Seq[Viewer] {
 				continue
 			}
 			for _, point := range list {
-				if !yield(v.viewer(point)) {
+				if !yield(viewerOf(point)) {
 					return
 				}
 			}
@@ -115,10 +113,8 @@ func (v *Viewers) Crossing(from, to state.Vec) iter.Seq[Viewer] {
 	}
 }
 
-func (v *Viewers) viewer(point spatialgrid.Point[state.CharacterID]) Viewer {
-	return Viewer{
-		ID: point.Key, At: state.Vec{X: point.X, Y: point.Y}, Sight: v.sights[point.Key],
-	}
+func viewerOf(point spatialgrid.Point[state.CharacterID, int32]) Viewer {
+	return Viewer{ID: point.Key, At: state.Vec{X: point.X, Y: point.Y}, Sight: point.Value}
 }
 
 func rectOf(b spatialgrid.Box) state.Rect {
@@ -128,8 +124,7 @@ func rectOf(b spatialgrid.Box) state.Rect {
 // Clone returns an index that shares nothing with this one.
 func (v *Viewers) Clone() Viewers {
 	return Viewers{
-		at: v.at.Clone(), sights: maps.Clone(v.sights), counts: maps.Clone(v.counts),
-		least: v.least, most: v.most,
+		at: v.at.Clone(), counts: maps.Clone(v.counts), least: v.least, most: v.most,
 	}
 }
 

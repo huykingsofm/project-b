@@ -56,7 +56,7 @@ type ZoneLayerEvent<V> = (context: EventContext, value: V) => void;
 const STATE_READERS: {
   [K in NonNullable<EngineView['body']>['case'] & string]?: StateReader<Value<K, NonNullable<EngineView['body']>>>;
 } = {
-  zonelayer: (decoder, engine, value, tick) => decoder.takeZoneLayer(engine, value, tick),
+  zonelayer: (decoder, engine, value) => decoder.takeZoneLayer(engine, value),
   zone: (decoder, engine, value) => decoder.takeZone(engine, value),
 };
 
@@ -64,12 +64,8 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
   entityAppeared: ({ layer, world }, value) => {
     const incoming = value.entity === undefined ? undefined : entityOf(value.entity);
     if (incoming === undefined) return;
-    // an entity that the client knows is told again when it comes into another cell: what the
-    // client keeps of it for the screen stays
-    const entity = mergeEntity(layer.entities.get(incoming.id) ?? layer.gone.get(incoming.id), incoming);
-    layer.gone.delete(entity.id);
-    layer.entities.set(entity.id, entity);
-    if (entity.static !== undefined) refreshOccupancy(world, layer);
+    layer.entities.set(incoming.id, incoming);
+    if (incoming.static !== undefined) refreshOccupancy(world, layer);
   },
   sightChanged: ({ layer }, value) => {
     layer.sight = value.sightUnits;
@@ -77,7 +73,6 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
   entityDisappeared: ({ layer, world }, value) => {
     const gone = layer.entities.get(value.entityId);
     layer.entities.delete(value.entityId);
-    if (gone !== undefined) layer.gone.set(gone.id, gone);
     if (gone?.static !== undefined) refreshOccupancy(world, layer);
   },
   staticChanged: ({ layer, world }, value) => {
@@ -165,35 +160,20 @@ export class Decoder implements SyncSink {
     (STATE_READERS[body.case] as StateReader<typeof body.value> | undefined)?.(this, engine, body.value, tick);
   }
 
-  // takeZoneLayer makes the model of a zonelayer from its state. A zonelayer that the client already
-  // follows keeps what the client has made of it (the tick, the trail of its own character, the
-  // commands that were resolved) and the entities that are in the state: the state replaces the
-  // entities, and an entity that is not in it is gone from the sight of the client. A state is
-  // asked for again whenever what the client subscribes to changes, which happens while the
-  // character walks.
-  takeZoneLayer(engine: bigint, state: ZoneLayerView, tick: bigint): void {
-    const previous = this.world.zoneLayers.get(engine);
-    const layer = previous ?? new ZoneLayerModel();
-    const known = layer.entities;
+  // takeZoneLayer makes the model of a zonelayer from its state, which the client is given once, when
+  // it subscribes to the engine: what comes into its sight and leaves it after is told by events.
+  takeZoneLayer(engine: bigint, state: ZoneLayerView): void {
+    const layer = new ZoneLayerModel();
     layer.zoneId = state.zoneId;
     layer.viewerCharacterId = state.viewerCharacterId;
     layer.viewerEntityId = state.viewerEntityId;
     layer.sight = state.viewerSightUnits;
-    layer.entities = new Map();
-    layer.gone.clear();
     for (const message of state.entities) {
       const incoming = entityOf(message);
-      if (incoming !== undefined) layer.entities.set(incoming.id, mergeEntity(known.get(incoming.id), incoming));
+      if (incoming !== undefined) layer.entities.set(incoming.id, incoming);
     }
     this.world.zoneLayers.set(engine, layer);
-    if (previous !== undefined) rememberStateStep(layer, tick);
-    // what the static entities block is made again, and what is made from it (the grid of the way
-    // finder, the sprites of the ground), only when it is not what it was: a state is given again
-    // whenever the subscription of the client moves, and the static entities do not
-    const zone = this.world.zones.get(layer.zoneId);
-    if (zone?.occupancy === undefined || staticsSignature(known) !== staticsSignature(layer.entities)) {
-      refreshOccupancy(this.world, layer);
-    }
+    refreshOccupancy(this.world, layer);
   }
 
   // takeZone makes the model of a zone from its state.
@@ -222,7 +202,6 @@ export class Decoder implements SyncSink {
     const type = engineType(engine);
     const layer = type === StateType.ZoneLayer ? this.world.zoneLayers.get(engine) : undefined;
     if (layer !== undefined && Number(tick) > layer.tick) {
-      layer.gone.clear();
       layer.tick = Number(tick);
       layer.tickAt = this.now();
     }
@@ -296,60 +275,6 @@ function refreshOccupancy(world: WorldModel, layer: ZoneLayerModel): void {
   zone.occupancy = any
     ? Occupancy.of(zone.widthCells, zone.heightCells, zone.cellUnit, layer.entities.values())
     : undefined;
-}
-
-// rememberStateStep puts where the player's character is, in a state of tick `tick`, in the trail of
-// what the server told of it. The events that the state holds are not given (they came before it),
-// so without this the trail would have a hole where the state was asked for.
-function rememberStateStep(layer: ZoneLayerModel, tick: bigint): void {
-  const self = layer.entities.get(layer.viewerEntityId);
-  const last = layer.trail[layer.trail.length - 1];
-  if (self === undefined || (last !== undefined && last.tick >= Number(tick))) return;
-  layer.trail.push({ tick: Number(tick), x: self.x, y: self.y, fromX: last?.x ?? self.x, fromY: last?.y ?? self.y });
-  if (layer.trail.length > TRAIL_KEPT) layer.trail.shift();
-}
-
-// staticsSignature is a number that tells the static entities of a set of entities, with where they
-// stand and what they block, from any others: two sets with the same signature have the same ones.
-function staticsSignature(entities: ReadonlyMap<bigint, Entity>): string {
-  let low = 0x811c9dc5;
-  let high = 0x01000193;
-  let count = 0;
-  const mix = (n: number): void => {
-    low = Math.imul(low ^ n, 0x01000193) >>> 0;
-    high = Math.imul(high + (n | 0), 0x85ebca6b) >>> 0;
-  };
-  for (const entity of entities.values()) {
-    const detail = entity.static;
-    if (detail === undefined) continue;
-    count++;
-    mix(Number(entity.id & 0xffffffffn));
-    mix(entity.x);
-    mix(entity.y);
-    mix(detail.typeId);
-    mix(detail.widthCells);
-    mix(detail.heightCells);
-    mix(Math.round(detail.scale * 1000));
-    mix(detail.collision.length);
-    for (const n of detail.collision) mix(n);
-  }
-  return `${count}:${low}:${high}`;
-}
-
-// mergeEntity is the entity as the server tells it now, with what the client made of the one it
-// knew: how it moved, when it attacked and was struck, and the effect of the last damage. A motion
-// that does not end where the server says the entity is is dropped.
-function mergeEntity(known: Entity | undefined, incoming: Entity): Entity {
-  if (known === undefined) return incoming;
-  const merged: Entity = { ...incoming, dead: known.dead };
-  const end = known.motion?.points[known.motion.points.length - 1];
-  if (known.motion !== undefined && end !== undefined && end.x === incoming.x && end.y === incoming.y) {
-    merged.motion = known.motion;
-  }
-  if (known.swungAt !== undefined) merged.swungAt = known.swungAt;
-  if (known.struckAt !== undefined) merged.struckAt = known.struckAt;
-  if (known.hit !== undefined) merged.hit = known.hit;
-  return merged;
 }
 
 // entityOf is the entity of a message, or none for one of a kind that the client does not know.
