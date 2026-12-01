@@ -97,32 +97,56 @@ func (p *Points[K]) Remove(key K) bool {
 // index must not change while the points are read.
 func (p *Points[K]) Within(area Box) iter.Seq[Point[K]] {
 	return func(yield func(Point[K]) bool) {
-		if area.MinX > area.MaxX || area.MinY > area.MaxY {
-			return
-		}
-		qx0, qy0 := area.MinX>>p.shift, area.MinY>>p.shift
-		qx1, qy1 := area.MaxX>>p.shift, area.MaxY>>p.shift
-		if int64(qy1)-int64(qy0)+1 <= int64(len(p.cellKeys)) {
-			for y := qy0; y <= qy1; y++ {
-				last := packCell(qx1, y)
-				for i := p.firstCellAtLeast(packCell(qx0, y)); i < len(p.cellKeys) &&
-					p.cellKeys[i] <= last; i++ {
-					if !p.yieldCell(i, area, yield) {
-						return
-					}
+		p.walk(area, func(i int) bool { return p.yieldCell(i, area, yield) })
+	}
+}
+
+// Cells gives each cell that holds points and that the area touches, by row and then by column: the
+// rectangle of positions of the cell, both corners included, and all its points, by key, whether or
+// not they are in the area. A caller that knows that the whole cell is wanted, or none of it, does
+// not look at each point. The points are not to be changed or kept, and the index must not change
+// while they are read.
+func (p *Points[K]) Cells(area Box) iter.Seq2[Box, []Point[K]] {
+	return func(yield func(Box, []Point[K]) bool) {
+		p.walk(area, func(i int) bool {
+			x, y := unpackCell(p.cellKeys[i])
+			cell := Box{
+				MinX: x << p.shift, MinY: y << p.shift,
+				MaxX: (x+1)<<p.shift - 1, MaxY: (y+1)<<p.shift - 1,
+			}
+			return yield(cell, p.cellList[i])
+		})
+	}
+}
+
+// walk calls visit with the position of each cell that holds something and that the area touches,
+// by row and then by column, until it returns false.
+func (p *Points[K]) walk(area Box, visit func(i int) bool) {
+	if area.MinX > area.MaxX || area.MinY > area.MaxY {
+		return
+	}
+	qx0, qy0 := area.MinX>>p.shift, area.MinY>>p.shift
+	qx1, qy1 := area.MaxX>>p.shift, area.MaxY>>p.shift
+	if int64(qy1)-int64(qy0)+1 <= int64(len(p.cellKeys)) {
+		for y := qy0; y <= qy1; y++ {
+			last := packCell(qx1, y)
+			for i := p.firstCellAtLeast(packCell(qx0, y)); i < len(p.cellKeys) &&
+				p.cellKeys[i] <= last; i++ {
+				if !visit(i) {
+					return
 				}
 			}
-			return
 		}
-		last := packCell(qx1, qy1)
-		for i := p.firstCellAtLeast(packCell(qx0, qy0)); i < len(p.cellKeys) &&
-			p.cellKeys[i] <= last; i++ {
-			if x, _ := unpackCell(p.cellKeys[i]); x < qx0 || x > qx1 {
-				continue
-			}
-			if !p.yieldCell(i, area, yield) {
-				return
-			}
+		return
+	}
+	last := packCell(qx1, qy1)
+	for i := p.firstCellAtLeast(packCell(qx0, qy0)); i < len(p.cellKeys) &&
+		p.cellKeys[i] <= last; i++ {
+		if x, _ := unpackCell(p.cellKeys[i]); x < qx0 || x > qx1 {
+			continue
+		}
+		if !visit(i) {
+			return
 		}
 	}
 }

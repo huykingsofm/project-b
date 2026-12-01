@@ -91,6 +91,7 @@ Benchmarks: [channels](benchmark/channels.md).
 | `p.Set(key, x, y)` | puts a key at a position, or moves it: inside its cell only the entry changes |
 | `p.Remove(key)` | takes a key out; false when it was not there; a cell left empty is given up |
 | `p.Within(area)` | an `iter.Seq[Point[K]]` (`Key`, `X`, `Y`) of the points inside the area, a `Box` with both corners included |
+| `p.Cells(area)` | an `iter.Seq2[Box, []Point[K]]`: each cell that holds points and that the area touches, with the box of the cell (both corners included) and all its points, by key, in the area or not; for a caller that takes a whole cell, or none of it, without a test of each point; the points are not to be changed or kept |
 | `p.Len()`, `p.Clone()` | how many points; a copy that shares nothing |
 
 - Each point is in one cell, however large the thing it stands for, so a query gives each point once and looks up no key. The area to ask for is grown by the reach of what is looked for.

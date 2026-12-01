@@ -8,6 +8,7 @@ What a client is told of a zonelayer: only the entities whose position its chara
 |---|---|
 | Sight | how far a character sees, in units, at most `MaxSightUnits` (8,192): `Character.SightUnits()`, from `world.join.sight_units` (1,024 by default: a screen of the client before it is zoomed) when the world makes it; `SetCharacterSight` changes it and tells the character (`CharacterSightChanged`, told as `SightChanged`) |
 | `Sees(at, sight, target)` | the one rule: `target` is within `sight` units of `at`, by the squares of the distances |
+| Whole cells | a cell of the grid that lies wholly inside a circle (`SeesWhole`: its farthest corner is within the sight) is taken as it is, and one that lies wholly outside (`SeesSome` is false: its nearest position is not) is left out, without a test of each point; only the cells that the circle cuts are tested point by point. `Points.Cells` gives the cells with their points; `Viewers.Seeing` and `Viewers.Crossing` use the nearest and the farthest sight of the characters of the zonelayer for the same |
 | Grid | `zonelayer.GridCellUnits` (256) units a cell; the state keeps each entity in the one cell of its position (`spatialgrid.Points`) and each character in the cell of its body (`Viewers`), to find what a circle reaches without looking at all of it; they are made from the entities and never written |
 | Channels | the public channel of the zonelayer (what everyone is told), the channel of the character and of the person; there is no channel of a cell |
 | View | `View(tags)` holds the entities that everyone sees, the ones whose position is within the sight of the viewer, and its own body, by ID |
@@ -30,6 +31,7 @@ What a client is told of a zonelayer: only the entities whose position its chara
 
 - `CharacterDirectory` keeps, for each character, its zone and zonelayer, where its body is and how far it sees (`Viewers` of each zonelayer), from `CharacterEntered`, `EntityMoved` of its body, `CharacterSightChanged` and `CharacterLeft`, and from the published copies when the server starts. The tags of a player are its own, its character's, and the zone and zonelayer of the character.
 - The hub resolves the events of a tick before it applies any, so `Game.Resolve` calls `Track` as each event is resolved, and the places are the ones that the zonelayer had when it emitted the event. `ApplyEvent` only returns the players whose claims changed.
+- In a move, the cells of the grid that lie wholly inside both circles (the one before and the one after) or wholly outside both are left out; only the characters or the entities of the cells that a circle cuts are tested.
 - A move of an entity is told to the characters that see it, which the directory keeps for each entity that has moved (`WatchersOfMove`): `EntityEnteredSight` and `EntityLeftSight` add and take away, and an entry that the directory has not made yet is made by `Viewers` at the first move. When a character enters or leaves the zonelayer the entries are forgotten and made again. The character whose body it is always gets its own move.
 
 ## The client
@@ -44,6 +46,6 @@ What a client is told of a zonelayer: only the entities whose position its chara
 
 - Sharing the sight between characters of a group.
 - Levels of detail (required and excluded tags of an audience), the loading state of a new entity, and a command or an action that changes the sight of a character.
-- Skipping the test of each entity for a cell of the grid that lies wholly inside, or wholly outside, the circles.
+- Telling the entering and leaving only every few ticks, which would make an entity come into sight late and spare the work of each move.
 
 Benchmarks: [sight](benchmark/sight.md).

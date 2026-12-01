@@ -99,3 +99,21 @@ func TestAViewerThatWalksIsToldOfWhatItReachesAndNoLongerReaches(t *testing.T) {
 		t.Fatalf("the viewer whose sight shrank was told that it lost %v", leftIDs)
 	}
 }
+
+func TestSightOfAWholeBoxAndOfSomeOfItAreTheFarthestAndTheNearestCorner(t *testing.T) {
+	at := state.Vec{X: 0, Y: 0}
+	box := state.Rect{Min: state.Vec{X: 300, Y: 0}, Max: state.Vec{X: 355, Y: 55}}
+	// the nearest position is (300, 0), 300 away; the farthest is (355, 55), about 359.2 away
+	cases := []struct {
+		sight       int32
+		some, whole bool
+	}{{299, false, false}, {300, true, false}, {359, true, false}, {360, true, true}}
+	for _, c := range cases {
+		if got := zonelayer.SeesSome(at, c.sight, box); got != c.some {
+			t.Errorf("sight %d: SeesSome = %v, want %v", c.sight, got, c.some)
+		}
+		if got := zonelayer.SeesWhole(at, c.sight, box); got != c.whole {
+			t.Errorf("sight %d: SeesWhole = %v, want %v", c.sight, got, c.whole)
+		}
+	}
+}

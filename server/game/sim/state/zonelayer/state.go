@@ -628,9 +628,16 @@ func (s *State) entityIDsSeenBy(own state.EntityID, sight int32) []state.EntityI
 	}
 	if body, ok := s.entities.Get(own); ok {
 		at := body.Position()
-		for point := range s.grid.Within(gridBox(SightSquare(at, sight))) {
-			if Sees(at, sight, state.Vec{X: point.X, Y: point.Y}) {
-				ids = append(ids, point.Key)
+		for cell, list := range s.grid.Cells(gridBox(SightSquare(at, sight))) {
+			rect := rectOf(cell)
+			if !SeesSome(at, sight, rect) {
+				continue
+			}
+			whole := SeesWhole(at, sight, rect)
+			for _, point := range list {
+				if whole || Sees(at, sight, state.Vec{X: point.X, Y: point.Y}) {
+					ids = append(ids, point.Key)
+				}
 			}
 		}
 		ids = append(ids, own)
@@ -650,7 +657,7 @@ func (s *State) tellSightChanged(before, after state.Entity) {
 	from, to := before.Position(), after.Position()
 	if state.VisibilityOf(after) != state.VisibleToAll {
 		var entered, left []state.CharacterID
-		for viewer := range s.viewers.Near(state.RectCovering(from, to)) {
+		for viewer := range s.viewers.Crossing(from, to) {
 			if bodyID, _ := s.bodies.GetByV1(viewer.ID); bodyID == after.ID() {
 				continue
 			}
@@ -690,20 +697,27 @@ func (s *State) tellSightMoved(
 		Min: state.Vec{X: min(was.Min.X, now.Min.X), Y: min(was.Min.Y, now.Min.Y)},
 		Max: state.Vec{X: max(was.Max.X, now.Max.X), Y: max(was.Max.Y, now.Max.Y)},
 	}
-	for point := range s.grid.Within(gridBox(covering)) {
-		at := state.Vec{X: point.X, Y: point.Y}
-		wasSeen, nowSeen := Sees(before, sightBefore, at), Sees(after, sightAfter, at)
-		if wasSeen == nowSeen || point.Key == bodyID {
+	for cell, list := range s.grid.Cells(gridBox(covering)) {
+		rect := rectOf(cell)
+		if SeesWhole(before, sightBefore, rect) && SeesWhole(after, sightAfter, rect) ||
+			!SeesSome(before, sightBefore, rect) && !SeesSome(after, sightAfter, rect) {
 			continue
 		}
-		e, _ := s.entities.Get(point.Key)
-		if state.VisibilityOf(e) == state.VisibleToAll {
-			continue
-		}
-		if nowSeen {
-			s.events.Add(event.EntityEnteredSight{Entity: s.entityView(e), Viewers: viewers})
-		} else {
-			s.events.Add(event.EntityLeftSight{EntityID: point.Key, Viewers: viewers})
+		for _, point := range list {
+			at := state.Vec{X: point.X, Y: point.Y}
+			wasSeen, nowSeen := Sees(before, sightBefore, at), Sees(after, sightAfter, at)
+			if wasSeen == nowSeen || point.Key == bodyID {
+				continue
+			}
+			e, _ := s.entities.Get(point.Key)
+			if state.VisibilityOf(e) == state.VisibleToAll {
+				continue
+			}
+			if nowSeen {
+				s.events.Add(event.EntityEnteredSight{Entity: s.entityView(e), Viewers: viewers})
+			} else {
+				s.events.Add(event.EntityLeftSight{EntityID: point.Key, Viewers: viewers})
+			}
 		}
 	}
 }

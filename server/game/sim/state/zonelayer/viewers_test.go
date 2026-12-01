@@ -1,6 +1,7 @@
 package zonelayer_test
 
 import (
+	"math/rand/v2"
 	"slices"
 	"testing"
 
@@ -47,5 +48,63 @@ func TestViewersFindTheCharactersWhoseSightReachesAPositionAndFollowEveryChange(
 	}
 	if sight, ok := clone.Sight(1); !ok || sight != 500 {
 		t.Fatalf("the sight of the first in the clone is %d, %v", sight, ok)
+	}
+}
+
+// Seeing and Crossing leave out a whole cell without a look at each character, and give a whole
+// cell as it is: what they give must be what looking at every character gives.
+func TestViewersThatSkipOrTakeAWholeCellGiveWhatLookingAtEveryCharacterGives(t *testing.T) {
+	r := rand.New(rand.NewPCG(11, 12))
+	v, err := zonelayer.NewViewers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	type viewer struct {
+		at    state.Vec
+		sight int32
+	}
+	all := map[state.CharacterID]viewer{}
+	for round := range 300 {
+		id := state.CharacterID(r.IntN(60) + 1)
+		if r.IntN(5) == 0 {
+			v.Remove(id)
+			delete(all, id)
+		} else {
+			w := viewer{
+				at:    state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)},
+				sight: []int32{100, 400, 1024, 1500}[r.IntN(4)],
+			}
+			v.Set(id, w.at, w.sight)
+			all[id] = w
+		}
+		from := state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)}
+		to := state.Vec{X: from.X + r.Int32N(30) - 15, Y: from.Y + r.Int32N(30) - 15}
+		if r.IntN(3) == 0 {
+			to = state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)}
+		}
+		var want []state.CharacterID
+		var changed []state.CharacterID
+		for id, w := range all {
+			if zonelayer.Sees(w.at, w.sight, from) {
+				want = append(want, id)
+			}
+			if zonelayer.Sees(w.at, w.sight, from) != zonelayer.Sees(w.at, w.sight, to) {
+				changed = append(changed, id)
+			}
+		}
+		slices.Sort(want)
+		if got := seeingAt(&v, from); !slices.Equal(got, want) {
+			t.Fatalf("round %d: Seeing(%+v) = %v, want %v", round, from, got, want)
+		}
+		var crossing []state.CharacterID
+		for w := range v.Crossing(from, to) {
+			crossing = append(crossing, w.ID)
+		}
+		for _, id := range changed {
+			if !slices.Contains(crossing, id) {
+				t.Fatalf("round %d: %d sees only one of %+v and %+v, and Crossing leaves it out",
+					round, id, from, to)
+			}
+		}
 	}
 }

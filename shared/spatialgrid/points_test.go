@@ -96,3 +96,37 @@ func TestACellSizeThatIsNotAPowerOfTwoIsAnError(t *testing.T) {
 		}
 	}
 }
+
+func TestCellsGiveEveryPointOfTheCellsTheAreaTouchesAndTheirBoxesHoldThem(t *testing.T) {
+	r := rand.New(rand.NewPCG(7, 8))
+	p := newPoints(t)
+	for key := range uint32(80) {
+		p.Set(key, r.Int32N(3000)-500, r.Int32N(3000)-500)
+	}
+	for range 200 {
+		x0, y0 := r.Int32N(3000)-500, r.Int32N(3000)-500
+		area := spatialgrid.Box{
+			MinX: x0, MinY: y0, MaxX: x0 + r.Int32N(900), MaxY: y0 + r.Int32N(900),
+		}
+		var inside []uint32
+		for cell, list := range p.Cells(area) {
+			if cell.MaxX-cell.MinX != 255 || cell.MaxY-cell.MinY != 255 {
+				t.Fatalf("the box of a cell is %+v, want 256 by 256 positions", cell)
+			}
+			for _, point := range list {
+				if point.X < cell.MinX || point.X > cell.MaxX || point.Y < cell.MinY ||
+					point.Y > cell.MaxY {
+					t.Fatalf("the point %+v is not in the box %+v of its cell", point, cell)
+				}
+				if point.X >= area.MinX && point.X <= area.MaxX && point.Y >= area.MinY &&
+					point.Y <= area.MaxY {
+					inside = append(inside, point.Key)
+				}
+			}
+		}
+		slices.Sort(inside)
+		if want := pointKeys(&p, area); !slices.Equal(inside, want) {
+			t.Fatalf("the points of the cells that are in %+v: %v, want %v", area, inside, want)
+		}
+	}
+}
