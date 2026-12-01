@@ -29,8 +29,8 @@ describe('Projection', () => {
 
 describe('the views of a character', () => {
   it('draws the west as the east mirrored, and the south as drawn', () => {
-    expect(facingOf(0)).toMatchObject({ view: 'east', mirror: false, y: 0 });
-    expect(facingOf(8)).toMatchObject({ view: 'east', mirror: true });
+    expect(facingOf(0)).toMatchObject({ view: 'east', mirror: false, x: 1, y: 0 });
+    expect(facingOf(8)).toMatchObject({ view: 'east', mirror: true, x: -1 });
     expect(facingOf(4)).toMatchObject({ view: 'south', mirror: false, y: 1 });
     expect(facingOf(12)).toMatchObject({ view: 'north', mirror: false, y: -1 });
     expect(facingOf(2)).toMatchObject({ view: 'southeast', mirror: false });

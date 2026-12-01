@@ -31,6 +31,8 @@ interface EntityView {
 // the layers of the art, with its name and its health, in the pose that what it does says.
 export class CharacterViews {
   private readonly views = new Map<bigint, EntityView>();
+  // highlighted is the character whose outline is on, if any
+  private highlighted: bigint | undefined;
   // selfRunning is whether the player holds the key of the run: their own character is drawn running
   selfRunning = false;
 
@@ -102,6 +104,15 @@ export class CharacterViews {
   // clear forgets every view, when what they were put in is made again.
   clear(): void {
     this.views.clear();
+  }
+
+  // setHighlighted outlines the character with the id, and no other; nothing takes the outline off.
+  setHighlighted(id: bigint | undefined): void {
+    if (this.highlighted !== undefined && id !== this.highlighted) {
+      this.views.get(this.highlighted)?.rig.setHighlighted(false);
+    }
+    this.highlighted = id;
+    if (id !== undefined) this.views.get(id)?.rig.setHighlighted(true);
   }
 
   // footOf is where on the screen the view of an entity stands, or nothing when it has none.

@@ -48,6 +48,8 @@ async function main(): Promise<void> {
   const ui = new Ui(document.body);
   const app = new Application();
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });
+  // the cursor of the page is the one of the game, also where the canvas sets its own
+  app.renderer.events.cursorStyles.default = 'url(/assets/cursor-default.png) 6 2, default';
   document.body.prepend(app.canvas);
   const art = await loadArt('/assets/');
   const worldArt = await loadWorldArt('/world/art.json');
@@ -115,11 +117,20 @@ async function main(): Promise<void> {
     },
     mover,
     settings,
+    { markMove: (ground, at) => scene.markMove(ground, at) },
   );
+  let mouse: Point | undefined;
   watchPointer(app.canvas, window, {
+    hover: (x, y) => {
+      mouse = x === undefined || y === undefined ? undefined : { x, y };
+      scene.focus.pointerAt(mouse);
+    },
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
-    key: (key) => intent.key(key, performance.now()),
+    key: (key) => {
+      if (key === ' ') scene.focus.space(performance.now());
+      else intent.key(key, performance.now());
+    },
     shift: (held) => scene.setRunning(held),
   });
   ui.onChat((text) => say(session, text));
@@ -139,6 +150,7 @@ async function main(): Promise<void> {
     predictor.update(now);
     intent.update(now);
     scene.draw(session.world, now, intent.aiming?.range);
+    scene.highlight(session.world, mouse);
     ui.showChat(session.world.chat);
   });
 }

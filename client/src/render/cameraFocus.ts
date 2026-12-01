@@ -1,0 +1,102 @@
+import type { Point } from '../world/geometry.js';
+
+// What the camera looks at. It is locked on the player's character at first. Space twice in a row
+// within DOUBLE_PRESS_MS unlocks it, and again locks it. Unlocked, the camera goes where the mouse
+// pushes it, near the edge of the screen, and one space takes it back to the character without locking
+// it; locked, one space does nothing.
+
+// DOUBLE_PRESS_MS is the longest time between two presses of space that make a double press.
+export const DOUBLE_PRESS_MS = 300;
+// EDGE_SHARE is how much of the screen, at each side, pushes the camera when the mouse is in it: the
+// mouse need not touch the edge, it is enough that it is in the outer part (the last 10%).
+export const EDGE_SHARE = 0.1;
+// PAN_PIXELS_PER_SECOND is how fast the camera goes when it is pushed, on the screen.
+export const PAN_PIXELS_PER_SECOND = 900;
+// RECENTER_MS is how long the camera takes to come back to the character: it goes to where the
+// character is as it comes, and stays there when it has come, so it does not follow it after.
+export const RECENTER_MS = 180;
+// the longest time that a frame moves the camera by, so that a frame that came late does not throw it
+const FRAME_LIMIT_MS = 100;
+
+export interface CameraSpace {
+  // width and height of the screen, in pixels
+  screen: { width: number; height: number };
+  // the size of the map, in the pixels of the ground (the zoom of the ground, not of the camera)
+  map: { width: number; height: number };
+  // zoom is how much the camera enlarges the ground
+  zoom: number;
+}
+
+export class CameraFocus {
+  private locked = true;
+  private focus: Point | undefined;
+  // recentering is the way back to the character that is on: where the camera was and when it began
+  private recentering: { from: Point; at: number } | undefined;
+  private lastSpaceAt = Number.NEGATIVE_INFINITY;
+  private lastFrameAt: number | undefined;
+  private pointer: Point | undefined;
+
+  // isLocked says whether the camera follows the character.
+  get isLocked(): boolean {
+    return this.locked;
+  }
+
+  // space is a press of the space key at the time: twice within DOUBLE_PRESS_MS changes between locked
+  // and unlocked; once takes an unlocked camera back to the character.
+  space(now: number): void {
+    if (now - this.lastSpaceAt <= DOUBLE_PRESS_MS) {
+      this.lastSpaceAt = Number.NEGATIVE_INFINITY;
+      this.locked = !this.locked;
+      this.recentering = undefined;
+      return;
+    }
+    this.lastSpaceAt = now;
+    if (!this.locked && this.focus !== undefined) {
+      this.recentering = { from: { x: this.focus.x, y: this.focus.y }, at: now };
+    }
+  }
+
+  // pointerAt is where the mouse is on the screen, or nothing when it is out of the canvas.
+  pointerAt(point: Point | undefined): void {
+    this.pointer = point;
+  }
+
+  // update is the place of the ground, in pixels, that the middle of the screen shows at the time, for
+  // a character at `self`.
+  update(now: number, self: Point, space: CameraSpace): Point {
+    const elapsed = this.lastFrameAt === undefined ? 0 : Math.min(FRAME_LIMIT_MS, Math.max(0, now - this.lastFrameAt));
+    this.lastFrameAt = now;
+    if (this.locked || this.focus === undefined) {
+      this.focus = { x: self.x, y: self.y };
+      this.recentering = undefined;
+      return this.focus;
+    }
+    const focus = this.focus;
+    const push = this.push(space.screen);
+    if (push.x !== 0 || push.y !== 0) {
+      this.recentering = undefined;
+      const step = (PAN_PIXELS_PER_SECOND * elapsed) / 1000 / space.zoom;
+      focus.x += push.x * step;
+      focus.y += push.y * step;
+    } else if (this.recentering !== undefined) {
+      const { from, at } = this.recentering;
+      const progress = Math.min(1, Math.max(0, (now - at) / RECENTER_MS));
+      const eased = 1 - (1 - progress) ** 3;
+      focus.x = from.x + (self.x - from.x) * eased;
+      focus.y = from.y + (self.y - from.y) * eased;
+      if (progress >= 1) this.recentering = undefined;
+    }
+    focus.x = Math.min(space.map.width, Math.max(0, focus.x));
+    focus.y = Math.min(space.map.height, Math.max(0, focus.y));
+    return { x: focus.x, y: focus.y };
+  }
+
+  // push is the way that the mouse pushes the camera: -1, 0 or 1 on each axis.
+  private push(screen: { width: number; height: number }): Point {
+    const pointer = this.pointer;
+    if (pointer === undefined) return { x: 0, y: 0 };
+    const side = (at: number, size: number): number =>
+      at <= size * EDGE_SHARE ? -1 : at >= size * (1 - EDGE_SHARE) ? 1 : 0;
+    return { x: side(pointer.x, screen.width), y: side(pointer.y, screen.height) };
+  }
+}

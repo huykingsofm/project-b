@@ -16,6 +16,8 @@ const clean = (value: number): number => (Math.abs(value) < 1e-9 ? 0 : value);
 export interface Facing {
   view: View;
   mirror: boolean;
+  // x is how far the direction goes east, from -1 (west) to 1 (east)
+  x: number;
   // y is how far the direction goes south, from -1 (north) to 1 (south)
   y: number;
 }
@@ -26,5 +28,5 @@ export function facingOf(heading: number): Facing {
   const index = ((heading % 16) + 16) % 16;
   const view = VIEWS[index] ?? 'south';
   const angle = STEP * (index > 8 ? index - 16 : index);
-  return { view, mirror: Math.cos(angle) < -1e-9, y: clean(Math.sin(angle)) };
+  return { view, mirror: Math.cos(angle) < -1e-9, x: clean(Math.cos(angle)), y: clean(Math.sin(angle)) };
 }
