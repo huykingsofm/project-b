@@ -11,9 +11,6 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// theZone is the zone that the exits of these tests are in.
-var theZone = sim.NewStateID(state.ZoneType, 1)
-
 func anExit() entity.ExitEntity {
 	return entity.NewExitEntity(
 		state.EntityID(5),

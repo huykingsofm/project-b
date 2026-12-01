@@ -341,11 +341,6 @@ func TestAWorldThatRanLongAfterItsLastCheckpointIsHandedOver(t *testing.T) {
 	}
 }
 
-// removeLog takes the log of the engine out of the files.
-func removeLog(dir string, id sim.StateID) error {
-	return os.RemoveAll(eventlog.EngineDir(dir, id))
-}
-
 // testkitMessageFor is a message for the zonelayer with the ID.
 func testkitMessageFor(id sim.StateID) sim.Message {
 	return sim.NewActionMessage[*zonelayerstate.State](

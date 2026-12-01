@@ -3,6 +3,7 @@ linters:
   default: none
   enable:
     - lll
+    - unused
   settings:
     lll:
       line-length: 100

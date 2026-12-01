@@ -7,8 +7,6 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
-	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/shared/table"
 	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
@@ -24,10 +22,6 @@ func newState() *zonelayer.State { return zonelayer.NewState(1, 9) }
 // viewedBy is the tags of a viewer that holds the character.
 func viewedBy(characterID state.CharacterID) state.Tags {
 	return state.NewTags(state.Tag{Kind: state.CharacterTagKind, ID: uint64(characterID)})
-}
-
-func map10x5(t testing.TB) *tilemap.TileMap {
-	return tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
 }
 
 func TestAnItemAppearsAndDisappearsAndTheEventsSayIt(t *testing.T) {

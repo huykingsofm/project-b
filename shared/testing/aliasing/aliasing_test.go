@@ -163,7 +163,7 @@ func (u usesShared) Clone() usesShared { return u } // shares S, which never cha
 
 type withEvents struct {
 	Count  int
-	events []any
+	events []any //nolint:unused // a field that is not data, which the check must skip
 }
 
 func (w withEvents) Clone() withEvents { return withEvents{Count: w.Count} }
