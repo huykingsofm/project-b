@@ -1,6 +1,7 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import { BODY_CELL, BODY_COLUMNS } from './bodyLayout.js';
 import type { View } from './directions.js';
+import { RABBIT_CELL } from './rabbitAtlas.js';
 
 // The art that the demo draws, from public/assets.
 //
@@ -29,6 +30,8 @@ export interface Art {
   bodyPart(view: View, cell: number, x: number, y: number, width: number, height: number): Texture;
   // gear is the texture of a piece of gear
   gear(index: number): Texture;
+  // rabbitCell is the cell of the sheet of the rabbit at the row and the column
+  rabbitCell(row: number, column: number): Texture;
 }
 
 export async function loadArt(baseUrl: string): Promise<Art> {
@@ -39,6 +42,7 @@ export async function loadArt(baseUrl: string): Promise<Art> {
     }),
   );
   const gear = await Assets.load<Texture>(`${baseUrl}gear.webp`);
+  const rabbit = await Assets.load<Texture>(`${baseUrl}rabbit.webp`);
   const cache = new Map<string, Texture>();
   const part = (key: string, sheet: Texture, frame: Rectangle) => {
     let texture = cache.get(key);
@@ -49,6 +53,12 @@ export async function loadArt(baseUrl: string): Promise<Art> {
     return texture;
   };
   return {
+    rabbitCell: (row, column) =>
+      part(
+        `rabbit/${row}/${column}`,
+        rabbit,
+        new Rectangle(column * RABBIT_CELL, row * RABBIT_CELL, RABBIT_CELL, RABBIT_CELL),
+      ),
     bodyPart: (view, cell, x, y, width, height) => {
       const sheet = sheets.get(view);
       if (sheet === undefined) throw new Error(`no body sheet for the view ${view}`);

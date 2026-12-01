@@ -19,6 +19,7 @@ import {
   type Entity,
   type StaticDetail,
   type WorldModel,
+  SPECIES_RABBIT,
 } from '../world/model.js';
 
 // What the decoder tells whoever runs the client, besides changing the model.
@@ -295,7 +296,12 @@ function entityOf(message: EntityMessage): Entity | undefined {
       health: detail.health,
       maxHealth: detail.maxHealth,
       speed: detail.speed,
+      species: detail.species,
     };
+    return entity;
+  }
+  if (message.kind === EntityKind.RABBIT_CORPSE) {
+    entity.corpse = { species: SPECIES_RABBIT };
     return entity;
   }
   if (message.kind === EntityKind.STATIC && message.detail.case === 'static') {

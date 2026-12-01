@@ -1,10 +1,13 @@
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { steadyFacing } from '../game/facing.js';
 import type { Point } from '../world/geometry.js';
-import type { Entity } from '../world/model.js';
+import { SPECIES_RABBIT, type Entity } from '../world/model.js';
 import { appearanceOf } from './appearance.js';
 import type { Art } from './assets.js';
 import { CharacterRig } from './characterRig.js';
+import { RABBIT_BASELINE, RABBIT_CELL, rabbitColumnOf, rabbitRowOf } from './rabbitAtlas.js';
+import { RABBIT_SCALE, rabbitFrameOf } from './rabbitFrame.js';
+import { RabbitRig } from './rabbitRig.js';
 import { facingOf } from './directions.js';
 import type { Effects } from './effects.js';
 import type { Placer } from './placer.js';
@@ -13,7 +16,7 @@ import type { Projection } from './projection.js';
 
 interface EntityView {
   root: Container;
-  rig: CharacterRig;
+  rig: CharacterRig | RabbitRig;
   shadow: Graphics;
   name: Text;
   bar: Graphics;
@@ -31,6 +34,7 @@ interface EntityView {
 // the layers of the art, with its name and its health, in the pose that what it does says.
 export class CharacterViews {
   private readonly views = new Map<bigint, EntityView>();
+  private readonly corpses = new Map<bigint, Sprite>();
   // highlighted is the character whose outline is on, if any
   private highlighted: bigint | undefined;
   // selfRunning is whether the player holds the key of the run: their own character is drawn running
@@ -68,15 +72,23 @@ export class CharacterViews {
     }
     const facing = view.facing;
     const castAge = entity.swungAt === undefined ? undefined : now - entity.swungAt;
-    const pose = poseOf({
-      travel: view.travel,
-      moving: at.moving,
-      running: isSelf && this.selfRunning,
-      castAge,
-      seconds: now / 1000,
-      phase: Number(detail.id % 7n) / 7,
-    });
-    view.rig.show(facingOf(facing), pose);
+    const phase = Number(detail.id % 7n) / 7;
+    if (view.rig instanceof RabbitRig) {
+      view.rig.show(
+        facingOf(facing),
+        rabbitFrameOf({ travel: view.travel, moving: at.moving, castAge, seconds: now / 1000, phase }),
+      );
+    } else {
+      const pose = poseOf({
+        travel: view.travel,
+        moving: at.moving,
+        running: isSelf && this.selfRunning,
+        castAge,
+        seconds: now / 1000,
+        phase,
+      });
+      view.rig.show(facingOf(facing), pose);
+    }
     view.rig.root.alpha = entity.dead ? 0.35 : 1;
     view.name.text = detail.name;
     view.name.alpha = entity.dead ? 0.5 : 1;
@@ -99,11 +111,37 @@ export class CharacterViews {
         this.views.delete(id);
       }
     }
+    for (const [id, corpse] of this.corpses) {
+      if (!entities.has(id)) {
+        corpse.destroy();
+        this.corpses.delete(id);
+      }
+    }
+  }
+
+  // showCorpse draws what a monster left where it died, and makes its view when it has none: the
+  // standing rabbit lying on its side, a stand-in for the art of a corpse that there is not yet.
+  showCorpse(entity: Entity, now: number): void {
+    let corpse = this.corpses.get(entity.id);
+    if (corpse === undefined) {
+      corpse = new Sprite(this.art.rabbitCell(rabbitRowOf('south'), rabbitColumnOf('idle', 0)));
+      corpse.anchor.set(0.5, RABBIT_BASELINE / RABBIT_CELL);
+      corpse.scale.set(RABBIT_SCALE);
+      corpse.rotation = Math.PI / 2;
+      corpse.tint = 0x9a9a9a;
+      corpse.alpha = 0.75;
+      this.things.addChild(corpse);
+      this.corpses.set(entity.id, corpse);
+    }
+    const at = this.placer.screenOf(entity, false, now);
+    corpse.position.set(at.x, at.y - RABBIT_SCALE * 6);
+    corpse.zIndex = at.y - 1;
   }
 
   // clear forgets every view, when what they were put in is made again.
   clear(): void {
     this.views.clear();
+    this.corpses.clear();
   }
 
   // setHighlighted outlines the character with the id, and no other; nothing takes the outline off.
@@ -124,17 +162,20 @@ export class CharacterViews {
   private make(entity: Entity, isSelf: boolean, now: number): EntityView {
     const root = new Container();
     const shadow = new Graphics();
-    shadow.ellipse(0, 0, 18, 7).fill({ color: 0x000000, alpha: 0.28 });
+    const isRabbit = entity.character?.species === SPECIES_RABBIT;
+    shadow.ellipse(0, 0, isRabbit ? 12 : 18, isRabbit ? 5 : 7).fill({ color: 0x000000, alpha: 0.28 });
     if (isSelf) shadow.ellipse(0, 0, 22, 9).stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
-    const rig = new CharacterRig(this.art, appearanceOf(entity.character?.id ?? 0n));
+    const rig = isRabbit
+      ? new RabbitRig(this.art)
+      : new CharacterRig(this.art, appearanceOf(entity.character?.id ?? 0n));
     const name = new Text({
       text: '',
       style: { fontSize: 12, fill: isSelf ? 0xfff1a8 : 0xffffff, stroke: { color: 0x000000, width: 3 } },
     });
     name.anchor.set(0.5, 1);
-    name.position.set(0, -62);
+    name.position.set(0, isRabbit ? -38 : -62);
     const bar = new Graphics();
-    bar.position.set(-20, -60);
+    bar.position.set(-20, isRabbit ? -36 : -60);
     root.addChild(shadow, rig.root, name, bar);
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);
