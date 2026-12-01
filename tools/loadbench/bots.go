@@ -325,9 +325,3 @@ func cpuList(cpus []int) string {
 	}
 	return strings.Join(parts, ",")
 }
-
-func medianOf(values []time.Duration) time.Duration {
-	sorted := append([]time.Duration(nil), values...)
-	slices.Sort(sorted)
-	return sorted[len(sorted)/2]
-}

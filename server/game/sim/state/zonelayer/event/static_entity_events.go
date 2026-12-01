@@ -44,15 +44,3 @@ func (StaticEntityRemoved) ID() ID { return StaticEntityRemovedID }
 func (e StaticEntityRemoved) Audience() state.Audience {
 	return state.AudienceSeenBy(e.Visibility, e.Box.Min)
 }
-
-// boxOf is the rectangle of a static entity, in units.
-func boxOf(spec state.StaticSpec) state.Rect {
-	const cell = 16 // the size of a cell of the map, which this package does not import
-	return state.Rect{
-		Min: spec.Origin,
-		Max: state.Vec{
-			X: spec.Origin.X + int32(spec.Width)*cell - 1,
-			Y: spec.Origin.Y + int32(spec.Height)*cell - 1,
-		},
-	}
-}
