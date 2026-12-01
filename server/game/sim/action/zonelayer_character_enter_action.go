@@ -62,11 +62,18 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 	at := a.At
 	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
 	if !tiles.FreeForBody(at, a.Character.Radius()) {
+		if a.Character.Species().IsMonster() {
+			// a monster is made at a place that was chosen for it, and is not put at the spawn
+			// point
+			return
+		}
 		at = tiles.SpawnPosition()
 	}
 	// the state changes the cooldowns of the character it is given, and the action is shared with
 	// the message that holds it: the state is given a copy
-	s.AddCharacterEntity(a.Character.Clone(), at)
+	character := a.Character.Clone()
+	character.SetAutoHome(at)
+	s.AddCharacterEntity(character, at)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.

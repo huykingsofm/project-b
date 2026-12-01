@@ -36,4 +36,5 @@ const (
 	ZoneLayerCharacterMoveToReplaceActionID
 	ZoneLayerCharacterCommandResolveActionID
 	ZoneLayerPopulateActionID
+	WorldCharacterCreateActionID
 )

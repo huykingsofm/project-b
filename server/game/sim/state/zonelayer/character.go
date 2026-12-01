@@ -46,6 +46,13 @@ type Character struct {
 	// the group that the character is in, which the world gave it when it joined: none, or one
 	group state.Group
 
+	// what the character is, the spawner that made it (0: none), how many ticks its corpse lies
+	// when it dies (0: none), and what it does by itself
+	species     state.Species
+	spawnerID   state.SpawnerID
+	corpseTicks uint32
+	auto        state.AutoMode
+
 	// the number of the last order that the character was given (a move or an attack): an order
 	// that goes on over many ticks stops when the number is no longer its own
 	orderNumber uint64
@@ -96,6 +103,14 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 		return Character{}, err
 	}
 	c.group = group
+	c.species = state.Species(r.Uint[uint8]())
+	c.spawnerID = r.Uint[state.SpawnerID]()
+	c.corpseTicks = r.Uint[uint32]()
+	auto, err := state.DecodeAutoMode(r, version)
+	if err != nil {
+		return Character{}, err
+	}
+	c.auto = auto
 	n := r.Uvarint()
 	for i := uint64(0); i < n && r.Err() == nil; i++ {
 		code, until := r.Uvarint(), r.Uvarint()
@@ -130,6 +145,10 @@ func (c Character) Encode(w *binary.Writer) {
 	w.Varint(int64(c.sight))
 	w.Uvarint(c.orderNumber)
 	c.group.Encode(w)
+	w.Uvarint(uint64(c.species))
+	w.Uvarint(uint64(c.spawnerID))
+	w.Uvarint(uint64(c.corpseTicks))
+	c.auto.Encode(w)
 	w.Uvarint(uint64(c.cooldowns.Len()))
 	for key, until := range c.cooldowns.All() {
 		w.Uvarint(uint64(key))
@@ -185,6 +204,43 @@ func (c *Character) SetHealth(health int32) { c.health = health }
 // SetSightUnits sets how far the character sees, in units. Inside a zonelayer, change it with
 // SetCharacterSight, which tells the character.
 func (c *Character) SetSightUnits(units int32) { c.sight = min(max(units, 0), MaxSightUnits) }
+
+// NewCharacterOfTemplate makes the character that the world makes from a template, with the ID that
+// the world gave it, in the group, and made by the spawner (0: none). Its home is where it enters:
+// the zonelayer puts it there.
+func NewCharacterOfTemplate(
+	characterID state.CharacterID, t state.CharacterTemplate, group state.Group,
+	spawnerID state.SpawnerID,
+) (Character, error) {
+	c, err := NewCharacter(characterID, t.Name, t.MaxHealth, t.SpeedPerSecond, t.Radius)
+	if err != nil {
+		return Character{}, err
+	}
+	c.SetSightUnits(t.Sight)
+	c.SetGroup(group)
+	c.species, c.spawnerID, c.corpseTicks, c.auto = t.Species, spawnerID, t.CorpseTicks, t.Auto
+	return c, nil
+}
+
+// Species is what the character is: a person, or a monster.
+func (c Character) Species() state.Species { return c.species }
+
+// SpawnerID is the spawner that made the character, 0 when none did.
+func (c Character) SpawnerID() state.SpawnerID { return c.spawnerID }
+
+// CorpseTicks is how many ticks the corpse of the character lies when it dies, 0 for none.
+func (c Character) CorpseTicks() uint32 { return c.corpseTicks }
+
+// SetAutoHome puts the home of what the character does by itself where it is, when it does
+// something: the middle of its ranges is the place where it began.
+func (c *Character) SetAutoHome(at state.Vec) {
+	if c.auto.Enabled {
+		c.auto.Home = at
+	}
+}
+
+// Auto is what the character does by itself.
+func (c Character) Auto() state.AutoMode { return c.auto }
 
 // SetGroup puts the character in the group that the world gave it: it is what the group says of
 // sharing sight from then on, until it is put in another.

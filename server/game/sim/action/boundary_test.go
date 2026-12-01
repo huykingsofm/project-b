@@ -30,7 +30,7 @@ var allActions = []any{
 	action.ZoneLayerAnnounceToZoneAction{}, action.ZoneLayerPopulateAction{},
 	action.ZoneZoneLayerAddAction{}, action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 	action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
-	action.WorldPlayerJoinAction{},
+	action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
 }
 
 func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {

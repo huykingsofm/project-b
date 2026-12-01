@@ -95,6 +95,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 3,
 		},
 		action.WorldPlayerJoinActionID: action.WorldPlayerJoinAction{PlayerID: 1 << 40, Name: "An"},
+		action.WorldCharacterCreateActionID: action.WorldCharacterCreateAction{
+			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,
+		},
 	}
 }
 
@@ -114,7 +117,7 @@ func codecs(t testing.TB) *sim.Codecs {
 
 func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
 	actions, c := everyAction(), codecs(t)
-	for id := sim.ActionID(1); id <= action.WorldPlayerJoinActionID; id++ { // the last ID
+	for id := sim.ActionID(1); id <= action.WorldCharacterCreateActionID; id++ { // the last ID
 		a, ok := actions[id]
 		if !ok {
 			t.Fatalf("the action with the ID %d has no sample in this test", id)
@@ -279,5 +282,20 @@ func TestTheActorOfEveryActionThatHasOneCanBeCompared(t *testing.T) {
 	}
 	if n == 0 {
 		t.Fatal("no action of the game has an actor: the test checks nothing")
+	}
+}
+
+// aTemplate is a template of a monster with every field set to something that is not the zero
+// value.
+func aTemplate() state.CharacterTemplate {
+	return state.CharacterTemplate{
+		Species: state.SpeciesRabbit, Name: "Thỏ", MaxHealth: 10, SpeedPerSecond: 120, Radius: 16,
+		Sight: 0, CorpseTicks: 100,
+		Auto: state.AutoMode{
+			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
+			EngageRange: 256, ChaseRange: 384,
+			Targets:       state.TargetOtherGroups | state.TargetPlayers,
+			ReactionTicks: 20, Focus: 3,
+		},
 	}
 }

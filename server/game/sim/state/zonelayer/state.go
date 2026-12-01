@@ -569,6 +569,10 @@ func (s *State) Hash() uint64 {
 		h.U64(uint64(uint32(c.sight)))
 		h.U64(uint64(c.group.ID))
 		h.Bool(c.group.ShareSight)
+		h.U64(uint64(c.species))
+		h.U64(uint64(c.spawnerID))
+		h.U64(uint64(c.corpseTicks))
+		hashAutoMode(&h, c.auto)
 		h.U64(c.orderNumber)
 		for key, until := range c.cooldowns.All() {
 			h.U64(uint64(key))
@@ -1027,4 +1031,18 @@ func (s *State) fileViewer(characterID state.CharacterID) {
 // gridBox is the box of the grid of a rectangle of the state.
 func gridBox(r state.Rect) spatialgrid.Box {
 	return spatialgrid.Box{MinX: r.Min.X, MinY: r.Min.Y, MaxX: r.Max.X, MaxY: r.Max.Y}
+}
+
+// hashAutoMode works what a character does by itself into the hash.
+func hashAutoMode(h *sim.Hasher, a state.AutoMode) {
+	h.Bool(a.Enabled)
+	h.U64(uint64(uint32(a.Home.X)))
+	h.U64(uint64(uint32(a.Home.Y)))
+	h.U64(uint64(uint32(a.PatrolRange)))
+	h.U64(uint64(uint32(a.ActivityRange)))
+	h.U64(uint64(uint32(a.EngageRange)))
+	h.U64(uint64(uint32(a.ChaseRange)))
+	h.U64(uint64(a.Targets))
+	h.U64(uint64(a.ReactionTicks))
+	h.U64(uint64(a.Focus))
 }
