@@ -14,12 +14,19 @@ const (
 	characterChannelKind
 	// playerChannelKind is for one person: its ID is a PlayerID.
 	playerChannelKind
+	// groupChannelKind is for the characters of a group that share their sight: its ID is a
+	// GroupID.
+	groupChannelKind
 )
 
 func publicChannelKey() delivery.ChannelKey { return delivery.ChannelKey{Kind: publicChannelKind} }
 
 func characterChannelKey(id state.CharacterID) delivery.ChannelKey {
 	return delivery.ChannelKey{Kind: characterChannelKind, ID: uint64(id)}
+}
+
+func groupChannelKey(id state.GroupID) delivery.ChannelKey {
+	return delivery.ChannelKey{Kind: groupChannelKind, ID: uint64(id)}
 }
 
 func playerChannelKey(id state.PlayerID) delivery.ChannelKey {

@@ -11,8 +11,8 @@ import (
 
 func seeingAt(v *zonelayer.Viewers, at state.Vec) []state.CharacterID {
 	var ids []state.CharacterID
-	for id := range v.Seeing(at) {
-		ids = append(ids, id)
+	for viewer := range v.Seeing(at) {
+		ids = append(ids, viewer.ID)
 	}
 	slices.Sort(ids)
 	return ids
@@ -23,18 +23,18 @@ func TestViewersFindTheCharactersWhoseSightReachesAPositionAndFollowEveryChange(
 	if err != nil {
 		t.Fatal(err)
 	}
-	v.Set(1, state.Vec{X: 0, Y: 0}, 500)
-	v.Set(2, state.Vec{X: 900, Y: 0}, 300)
-	v.Set(3, state.Vec{X: 5000, Y: 5000}, 8000)
+	v.Set(1, state.Vec{X: 0, Y: 0}, 500, 0)
+	v.Set(2, state.Vec{X: 900, Y: 0}, 300, 0)
+	v.Set(3, state.Vec{X: 5000, Y: 5000}, 8000, 0)
 	at := state.Vec{X: 450, Y: 0}
 	if got := seeingAt(&v, at); !slices.Equal(got, []state.CharacterID{1, 3}) {
 		t.Fatalf("the characters that see %+v: %v, want 1 and 3 (2 is too far)", at, got)
 	}
-	v.Set(3, state.Vec{X: 5000, Y: 5000}, 100) // the farthest sight shrinks: 8000 goes
+	v.Set(3, state.Vec{X: 5000, Y: 5000}, 100, 0) // the farthest sight shrinks: 8000 goes
 	if got := seeingAt(&v, at); !slices.Equal(got, []state.CharacterID{1}) {
 		t.Fatalf("after the third saw less: %v, want 1", got)
 	}
-	v.Set(2, state.Vec{X: 600, Y: 0}, 300) // moved near
+	v.Set(2, state.Vec{X: 600, Y: 0}, 300, 0) // moved near
 	if got := seeingAt(&v, at); !slices.Equal(got, []state.CharacterID{1, 2}) {
 		t.Fatalf("after the second moved near: %v, want 1 and 2", got)
 	}
@@ -74,7 +74,7 @@ func TestViewersThatSkipOrTakeAWholeCellGiveWhatLookingAtEveryCharacterGives(t *
 				at:    state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)},
 				sight: []int32{100, 400, 1024, 1500}[r.IntN(4)],
 			}
-			v.Set(id, w.at, w.sight)
+			v.Set(id, w.at, w.sight, 0)
 			all[id] = w
 		}
 		from := state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)}

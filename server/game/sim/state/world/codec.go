@@ -90,6 +90,16 @@ func DecodeState(r *binary.Reader, _ codec.Version) (*State, error) {
 		s.characters.Link(playerID, characterID)
 		s.characterNames.Set(characterID, r.String())
 	}
+	if n, err = count(r); err != nil {
+		return nil, err
+	}
+	for range n {
+		group, err := state.DecodeGroup(r)
+		if err != nil {
+			return nil, err
+		}
+		s.groups.Set(group.ID, group)
+	}
 	return s, r.Err()
 }
 

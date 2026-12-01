@@ -81,6 +81,7 @@ func worldBytes(zoneLayers []sim.StateID) []byte {
 	w.Uvarint(0) // no inventory
 	w.Uvarint(0) // no character given
 	w.Uvarint(0) // no player has a character
+	w.Uvarint(0) // no group
 	return w.B
 }
 
@@ -118,6 +119,7 @@ func TestAWorldThatHasAPlayerTwiceOrACharacterBeyondTheLastIsAnError(t *testing.
 			w.Uvarint(row[1])
 			w.String("An")
 		}
+		w.Uvarint(0) // no group
 		return w.B
 	}
 	if _, err := world.DecodeState(binary.NewReader(bytesWith(2, [2]uint64{5, 1})), 1); err != nil {

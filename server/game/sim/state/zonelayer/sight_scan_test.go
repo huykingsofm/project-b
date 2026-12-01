@@ -8,6 +8,9 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 )
 
+// viewerOwner is the sight of the character 1, which is in no group.
+var viewerOwner = state.SightOwnerOfCharacter(1)
+
 func TestSightReachesTheCircleAroundTheViewerAndNothingFarther(t *testing.T) {
 	at := state.Vec{X: 1000, Y: 1000}
 	cases := []struct {
@@ -49,7 +52,7 @@ func TestABodyThatWalksIntoSightIsToldToTheViewerThatSeesItAndOutOfItToo(t *test
 		}
 	}
 	if len(entered) != 1 || entered[0].Entity.ID != other ||
-		len(entered[0].Viewers) != 1 || entered[0].Viewers[0] != 1 {
+		len(entered[0].Owners) != 1 || entered[0].Owners[0] != viewerOwner {
 		t.Fatalf("the events of the walk into sight: %+v", entered)
 	}
 
@@ -60,7 +63,7 @@ func TestABodyThatWalksIntoSightIsToldToTheViewerThatSeesItAndOutOfItToo(t *test
 			left = append(left, got)
 		}
 	}
-	if len(left) != 1 || left[0].EntityID != other || left[0].Viewers[0] != 1 {
+	if len(left) != 1 || left[0].EntityID != other || left[0].Owners[0] != viewerOwner {
 		t.Fatalf("the events of the walk out of sight: %+v", left)
 	}
 }
@@ -80,7 +83,7 @@ func TestAViewerThatWalksIsToldOfWhatItReachesAndNoLongerReaches(t *testing.T) {
 	st.MoveEntityAlong(viewer, []state.Vec{{X: 2500, Y: 1000}}, 0)
 	var enteredIDs []state.EntityID
 	for _, e := range st.TakeEvents() {
-		if got, ok := e.(event.EntityEnteredSight); ok && got.Viewers[0] == 1 {
+		if got, ok := e.(event.EntityEnteredSight); ok && got.Owners[0] == viewerOwner {
 			enteredIDs = append(enteredIDs, got.Entity.ID)
 		}
 	}
@@ -91,7 +94,7 @@ func TestAViewerThatWalksIsToldOfWhatItReachesAndNoLongerReaches(t *testing.T) {
 	st.SetCharacterSight(1, 100)
 	var leftIDs []state.EntityID
 	for _, e := range st.TakeEvents() {
-		if got, ok := e.(event.EntityLeftSight); ok && got.Viewers[0] == 1 {
+		if got, ok := e.(event.EntityLeftSight); ok && got.Owners[0] == viewerOwner {
 			leftIDs = append(leftIDs, got.EntityID)
 		}
 	}

@@ -71,6 +71,10 @@ type State struct {
 	characters      stablebimap.BiMap[state.PlayerID, state.CharacterID]
 	characterNames  stablemap.Map[state.CharacterID, string]
 
+	// groups is the groups that a character joined: the world keeps them (R12), and a character
+	// carries the one it is in when it enters a zonelayer
+	groups stablemap.Map[state.GroupID, state.Group]
+
 	// Events: not data, never cloned.
 	events sim.Events[sim.Event]
 }
@@ -202,6 +206,20 @@ func (s *State) JoinPlayer(
 	return characterID, true
 }
 
+// AddGroupIfMissing gives the group with the ID that the world keeps, and makes it when it has
+// none: a group shares its sight at first. It returns no group for ID 0, which is no group.
+func (s *State) AddGroupIfMissing(id state.GroupID) state.Group {
+	if id == 0 {
+		return state.Group{}
+	}
+	if group, ok := s.groups.Get(id); ok {
+		return group
+	}
+	group := state.Group{ID: id, ShareSight: true}
+	s.groups.Set(id, group)
+	return group
+}
+
 // ForgetCharacter forgets a character that left the world for good: the inventory with the items
 // in it, and the player that played it, which is told. It does nothing for a character that the
 // world does not know.
@@ -315,6 +333,10 @@ func (s *State) Encode(w *binary.Writer) error {
 		w.Uvarint(uint64(characterID))
 		w.String(name)
 	}
+	w.Uvarint(uint64(s.groups.Len()))
+	for _, group := range s.groups.All() {
+		group.Encode(w)
+	}
 	return nil
 }
 
@@ -341,6 +363,10 @@ func (s *State) Hash() uint64 {
 	for playerID, characterID := range s.characters.AllV1() {
 		h.U64(uint64(playerID))
 		h.U64(uint64(characterID))
+	}
+	for _, group := range s.groups.All() {
+		h.U64(uint64(group.ID))
+		h.Bool(group.ShareSight)
 	}
 	return h.Sum()
 }
@@ -379,6 +405,7 @@ func (s *State) clone() *State {
 		lastCharacterID: s.lastCharacterID,
 		characters:      s.characters.Clone(),
 		characterNames:  s.characterNames.Clone(),
+		groups:          s.groups.Clone(),
 	}
 }
 

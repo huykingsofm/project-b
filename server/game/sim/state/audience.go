@@ -16,6 +16,10 @@ const (
 	// InSightOfKind is whoever sees any of some points of the map. How far an observer sees is
 	// decided where the audience is resolved, not by the event.
 	InSightOfKind
+	// SightOwnersKind is a list of sight owners: each is a group whose characters share their
+	// sight, or a character that sees by itself, and an event that goes to an owner goes to all
+	// that see by it.
+	SightOwnersKind
 )
 
 // AudienceKind says how an Audience names the ones who receive an event.
@@ -34,6 +38,7 @@ type Audience struct {
 	Characters []CharacterID // for CharactersKind
 	Players    []PlayerID    // for PlayersKind
 	Points     []Vec         // for InSightOfKind
+	Owners     []SightOwner  // for SightOwnersKind
 }
 
 // AudienceEveryone is everyone who watches the scope the event came from.
@@ -47,6 +52,11 @@ func AudienceCharacters(ids ...CharacterID) Audience {
 // AudiencePlayers is the given players, and only them.
 func AudiencePlayers(ids ...PlayerID) Audience {
 	return Audience{Kind: PlayersKind, Players: ids}
+}
+
+// AudienceSightOwners is the given sight owners, and only them.
+func AudienceSightOwners(owners ...SightOwner) Audience {
+	return Audience{Kind: SightOwnersKind, Owners: owners}
 }
 
 // AudienceInSightOf is whoever sees any of the points: a viewer sees a point when it is within its

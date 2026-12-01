@@ -26,6 +26,7 @@ export interface SessionEvents {
 export async function startSession(
   transport: Transport,
   name: string,
+  groupId: bigint,
   now: () => number,
   events: SessionEvents,
 ): Promise<Session> {
@@ -49,7 +50,7 @@ export async function startSession(
     },
     closed: (info) => events.closed(info.code),
   });
-  connection.sendCommand(enterWorld(name));
+  connection.sendCommand(enterWorld(name, groupId));
   return { connection, world, settings };
 }
 

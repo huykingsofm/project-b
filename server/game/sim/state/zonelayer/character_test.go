@@ -51,6 +51,8 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 		big.Varint(1)
 	}
 	big.Uvarint(0) // no order
+	big.Uvarint(0) // no group
+	big.Bool(false)
 	big.Uvarint(1)
 	big.Uvarint(70000)
 	big.Uvarint(5)

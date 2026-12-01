@@ -129,7 +129,9 @@ func (w *World) enterWorld(playerID state.PlayerID, enter *gamev1.EnterWorld) ga
 	if !w.isAllowedName(name) {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_NAME)
 	}
-	if !w.commands.SendToWorld(command.WorldPlayerJoinCommand{PlayerID: playerID, Name: name}) {
+	if !w.commands.SendToWorld(command.WorldPlayerJoinCommand{
+		PlayerID: playerID, Name: name, GroupID: state.GroupID(enter.GetGroupId()),
+	}) {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BUSY)
 	}
 	return gateway.RefusalAccepted

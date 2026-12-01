@@ -30,6 +30,7 @@ The server has 1, 2 and 4 of the processors 0, 2, 4 and 6, and the players the p
 | `hotspot-500` | all within 250 units of the spawn, in one crowd |
 | `idle-500` | enter the world and stand still |
 | `churn-500` | spread, and each second 10 of them (not the 20 that are watched) leave and are replaced by others that enter the world |
+| `groups-500-5`, `groups-500-20`, `groups-500-100` | spread, with the players in groups of 5, 20 or 100 that share their sight (the bots send the number of their group in `EnterWorld`) |
 
 ## Results
 
@@ -56,6 +57,23 @@ Each cell is one run, of both versions in the same session. The old version is t
 - **The bytes that a player is given are 40 to 70 percent fewer** except in the crowd that stands in one place, where everyone sees everyone.
 - **The server uses about the same processor, or less,** though the tick of the zonelayer is 2 to 4 times longer, since each move works out who comes into sight and who leaves it. The tick stays far below the 50 ms of its period, except for the server that is full.
 - **Whole cells matter for the crowd that stands in one place:** the median tick of `hotspot-500` fell from 8 ms to 2 ms with one processor when a cell that lies wholly inside the sight was taken as it is.
+
+## Groups that share their sight
+
+`spread-500` with the players in groups of 5 and of 20, 1 and 4 processors, one run of each. The old version is the server before groups (`main`), which ignores the group that the bots send, so it is the same crowd with no group: the column that the new one is read against. The ticks are the bounds of classes of a power of two.
+
+| Scenario, processors | CPU old | CPU new | KB/s old | KB/s new | Tick p50 old | Tick p50 new | Tick p99.9 old | Tick p99.9 new |
+|---|---|---|---|---|---|---|---|---|
+| spread-500, 1 | 0.42 | 0.42 | 16.5 | 16.4 | 2 | 2 | 8 | 4 |
+| groups-500-5, 1 | 0.42 | 0.52 | 16.4 | 56.4 | 2 | 8 | 4 | 16 |
+| groups-500-20, 1 | 0.42 | 0.58 | 16.4 | 107.8 | 2 | 4 | 4 | 8 |
+| groups-500-5, 4 | 0.54 | 0.70 | 15.8 | 56.4 | 2 | 8 | 16 | 16 |
+| groups-500-20, 4 | 0.55 | 0.58 | 16.4 | 62.5 | 2 | 4 | 16 | 16 |
+
+- **A server with no group costs what it did:** `spread-500` on one processor is 0.42 cores in both, with the same bytes and ticks (on 4 processors the bytes of the old run, 9.8 KB/s, are lower than in every other run of the same crowd, which is a difference of the crowd and not of the code).
+- **A player is given 3.4 times the bytes with groups of 5 and 3.8 to 6.6 times with groups of 20** (more on one processor, where the crowd gathers differently), as the benchmark of the tick says ([sight](sight.md)).
+- **The processor of the server is 1.06 to 1.4 times as much,** and the tick of the zonelayer is 2 to 4 times as long (4 to 8 ms at its median, against a period of 50 ms): working out who sees what for a group looks at the characters that see the position, which a character that sees by itself does not. The time between two ticks that a player sees does not change (p99.9 within 8 percent), and there is no close, refusal or warning.
+- Each cell is one run: the figures vary from one run to the next as in the other scenarios, and the tick is rough since it is a class of a power of two.
 
 ## The memory of a server that is full
 

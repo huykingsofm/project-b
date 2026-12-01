@@ -38,6 +38,15 @@ const (
 
 var spawn = point{x: 3224, y: 3144}
 
+// groupOf is the group of the player with the index: the players are in groups of the size of the
+// scenario, one after the other, from the group 1; 0 is no group.
+func (c *crowd) groupOf(index int) uint64 {
+	if c.groupSize < 2 {
+		return 0
+	}
+	return uint64(index/c.groupSize) + 1
+}
+
 func homeOf(r *rand.Rand, b behaviour) point {
 	switch b {
 	case hotspot:
@@ -53,6 +62,7 @@ func homeOf(r *rand.Rand, b behaviour) point {
 type crowd struct {
 	url       string
 	behaviour behaviour
+	groupSize int
 	bots      []*bot
 
 	// what is counted, from the moment that measuring is on
@@ -269,7 +279,9 @@ func (b *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
 		b.crowd.joined.Add(1)
 		go b.keepAlive()
 		b.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_EnterWorld{
-			EnterWorld: &gamev1.EnterWorld{Name: fmt.Sprintf("bot%d", b.index)},
+			EnterWorld: &gamev1.EnterWorld{
+				Name: fmt.Sprintf("bot%d", b.index), GroupId: b.crowd.groupOf(b.index),
+			},
 		}})
 	case *transportv1.ServerFrame_Subscribed:
 		engine := body.Subscribed.EngineId

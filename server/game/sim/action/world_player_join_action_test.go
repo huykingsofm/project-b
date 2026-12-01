@@ -96,3 +96,30 @@ func TestAWorldThatKnowsNoZoneHasNowhereToPutAPlayer(t *testing.T) {
 		t.Fatal("a player was given a character in a world with no zone")
 	}
 }
+
+func TestAPlayerThatJoinsWithAGroupGetsACharacterInItAndTheWorldKeepsTheGroup(t *testing.T) {
+	st, reg := aWorldWithTwoZones(t)
+	action.WorldPlayerJoinAction{PlayerID: 5, Name: "An", GroupID: 7}.Apply(
+		&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State](),
+	)
+	message := reg.Take()[0].(*sim.ActionMessage[*zonestate.State])
+	got := message.Actions[0].(action.ZoneCharacterEnterAction).Character.Group()
+	if want := (state.Group{ID: 7, ShareSight: true}); got != want {
+		t.Fatalf("the character is in %+v, want %+v", got, want)
+	}
+	if again := st.AddGroupIfMissing(7); again != got {
+		t.Fatalf("the world keeps %+v for the group, want %+v", again, got)
+	}
+}
+
+func TestAPlayerThatJoinsWithoutAGroupGetsACharacterInNone(t *testing.T) {
+	st, reg := aWorldWithTwoZones(t)
+	action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}.Apply(
+		&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State](),
+	)
+	message := reg.Take()[0].(*sim.ActionMessage[*zonestate.State])
+	enter := message.Actions[0].(action.ZoneCharacterEnterAction)
+	if got := enter.Character.Group(); got != (state.Group{}) {
+		t.Fatalf("the character is in %+v, want no group", got)
+	}
+}

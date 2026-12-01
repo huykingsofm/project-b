@@ -43,6 +43,9 @@ type Character struct {
 	// how far the character sees, in units: the area around it that it is told of
 	sight int32
 
+	// the group that the character is in, which the world gave it when it joined: none, or one
+	group state.Group
+
 	// the number of the last order that the character was given (a move or an attack): an order
 	// that goes on over many ticks stops when the number is no longer its own
 	orderNumber uint64
@@ -88,6 +91,11 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 		sight:       r.Int[int32](),
 		orderNumber: r.Uvarint(),
 	}
+	group, err := state.DecodeGroup(r)
+	if err != nil {
+		return Character{}, err
+	}
+	c.group = group
 	n := r.Uvarint()
 	for i := uint64(0); i < n && r.Err() == nil; i++ {
 		code, until := r.Uvarint(), r.Uvarint()
@@ -121,6 +129,7 @@ func (c Character) Encode(w *binary.Writer) {
 	w.Varint(int64(c.speed))
 	w.Varint(int64(c.sight))
 	w.Uvarint(c.orderNumber)
+	c.group.Encode(w)
 	w.Uvarint(uint64(c.cooldowns.Len()))
 	for key, until := range c.cooldowns.All() {
 		w.Uvarint(uint64(key))
@@ -176,6 +185,22 @@ func (c *Character) SetHealth(health int32) { c.health = health }
 // SetSightUnits sets how far the character sees, in units. Inside a zonelayer, change it with
 // SetCharacterSight, which tells the character.
 func (c *Character) SetSightUnits(units int32) { c.sight = min(max(units, 0), MaxSightUnits) }
+
+// SetGroup puts the character in the group that the world gave it: it is what the group says of
+// sharing sight from then on, until it is put in another.
+func (c *Character) SetGroup(group state.Group) { c.group = group }
+
+// Group is the group that the character is in, with ID 0 when it is in none.
+func (c Character) Group() state.Group { return c.group }
+
+// SightOwner is whose sight the character sees by: its group when the group shares its sight, and
+// the character itself when it has none or the group does not.
+func (c Character) SightOwner() state.SightOwner {
+	if c.group.IsSharing() {
+		return state.SightOwnerOfGroup(c.group.ID)
+	}
+	return state.SightOwnerOfCharacter(c.characterID)
+}
 
 // SightUnits is how far the character sees, in units.
 func (c Character) SightUnits() int32 { return c.sight }
