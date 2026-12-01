@@ -46,6 +46,9 @@ func DecodeWalk(r *binary.Reader, version codec.Version) (Walk, error) {
 	return w, r.Err()
 }
 
+// Points are the points that the walk goes through, as a list that is the caller's.
+func (w Walk) Points() []state.Vec { return append([]state.Vec(nil), w.points...) }
+
 // Clone returns a walk that shares its points with nothing.
 func (w Walk) Clone() Walk {
 	w.points = append([]state.Vec(nil), w.points...)

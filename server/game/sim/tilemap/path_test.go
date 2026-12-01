@@ -1,6 +1,8 @@
 package tilemap_test
 
 import (
+	"math"
+	"math/rand/v2"
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -139,5 +141,47 @@ func BenchmarkFindPath(b *testing.B) {
 				m.FindPath(from, target, 16, 6, c.o)
 			}
 		})
+	}
+}
+
+func TestARandomNearbyPlaceIsOneWhereTheBodyFitsWithinTheLimitAndIsRepeatedBySeed(t *testing.T) {
+	m := tilemaptest.New(t, 100, 100, state.Vec{X: 96, Y: 96}, aWallOfCells(52, 45, 10))
+	from := state.Vec{X: 800, Y: 800}
+	limit := tilemap.PlaceLimit{Center: from, Range: 200, MaxDistance: 120}
+	seen := map[state.Vec]bool{}
+	for seed := range uint64(60) {
+		place, ok := m.RandomNearbyPlace(from, 16, limit, rand.New(rand.NewPCG(seed, 1)))
+		if !ok || !m.FreeForBody(place, 16) {
+			t.Fatalf("the place %v is not one where the body fits (%v)", place, ok)
+		}
+		dx, dy := float64(place.X-from.X), float64(place.Y-from.Y)
+		if math.Hypot(dx, dy) > 120 {
+			t.Fatalf("the place %v is %.0f units away, the limit is 120", place, math.Hypot(dx, dy))
+		}
+		again, _ := m.RandomNearbyPlace(from, 16, limit, rand.New(rand.NewPCG(seed, 1)))
+		if again != place {
+			t.Fatalf("the same seed gave %v and %v", place, again)
+		}
+		seen[place] = true
+	}
+	if len(seen) < 15 {
+		t.Fatalf("60 seeds gave %d places, want many different ones", len(seen))
+	}
+}
+
+func TestARandomNearbyPlaceStaysWithinTheRangeOfItsCenter(t *testing.T) {
+	m := tilemaptest.New(t, 100, 100, state.Vec{X: 96, Y: 96}, nil)
+	from := state.Vec{X: 800, Y: 800}
+	limit := tilemap.PlaceLimit{Center: state.Vec{X: 900, Y: 800}, Range: 130, MaxDistance: 400}
+	for seed := range uint64(60) {
+		place, ok := m.RandomNearbyPlace(from, 16, limit, rand.New(rand.NewPCG(seed, 2)))
+		if !ok || math.Hypot(float64(place.X-900), float64(place.Y-800)) > 130 {
+			t.Fatalf("the place %v is out of the range of the center (%v)", place, ok)
+		}
+	}
+	if _, ok := m.RandomNearbyPlace(
+		state.Vec{X: 3000, Y: 3000}, 16, limit, rand.New(rand.NewPCG(1, 1)),
+	); ok {
+		t.Fatal("a body far from the range got a place")
 	}
 }

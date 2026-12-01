@@ -37,4 +37,5 @@ const (
 	ZoneLayerCharacterCommandResolveActionID
 	ZoneLayerPopulateActionID
 	WorldCharacterCreateActionID
+	ZoneLayerCharacterAutoActionID
 )

@@ -98,6 +98,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldCharacterCreateActionID: action.WorldCharacterCreateAction{
 			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,
 		},
+		action.ZoneLayerCharacterAutoActionID: action.ZoneLayerCharacterAutoAction{CharacterID: 8},
 	}
 }
 
@@ -117,7 +118,7 @@ func codecs(t testing.TB) *sim.Codecs {
 
 func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
 	actions, c := everyAction(), codecs(t)
-	for id := sim.ActionID(1); id <= action.WorldCharacterCreateActionID; id++ { // the last ID
+	for id := sim.ActionID(1); id <= action.ZoneLayerCharacterAutoActionID; id++ { // the last ID
 		a, ok := actions[id]
 		if !ok {
 			t.Fatalf("the action with the ID %d has no sample in this test", id)

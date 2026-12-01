@@ -308,6 +308,9 @@ type ReadOnlyTileMap interface {
 	StepWalk(w Walk, at state.Vec, speed, radius int32) (Walk, []state.Vec, state.Facing)
 	Sees(from, to state.Vec, radius int32) bool
 	FindPath(from, target state.Vec, radius, speed int32, options PathOptions) []state.Vec
+	RandomNearbyPlace(
+		from state.Vec, radius int32, limit PlaceLimit, random Random,
+	) (state.Vec, bool)
 }
 
 // mustBe is the limit that allows one value alone: the one that the constant has.

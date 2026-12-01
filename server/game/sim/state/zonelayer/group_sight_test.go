@@ -162,3 +162,29 @@ func TestTheViewOfACharacterOfAGroupHoldsWhatTheOthersOfItSee(t *testing.T) {
 		t.Fatalf("the first of the group sees %v, want its body, the second and %d", got, far)
 	}
 }
+
+func TestTheNearestCharacterIsTheNearestBodyThatIsAcceptedAndTheLowerIDOfTwoAtTheSameDistance(
+	t *testing.T,
+) {
+	st := newState()
+	st.AddCharacterEntity(newCharacter(5, "far", 10, 1000, 0), state.Vec{X: 1500, Y: 1000})
+	st.AddCharacterEntity(newCharacter(7, "near", 10, 1000, 0), state.Vec{X: 1100, Y: 1000})
+	st.AddCharacterEntity(newCharacter(6, "nearer", 10, 1000, 0), state.Vec{X: 900, Y: 1000})
+	st.AddCharacterEntity(newCharacter(3, "outside", 10, 1000, 0), state.Vec{X: 1000, Y: 3000})
+	at := state.Vec{X: 1000, Y: 1000}
+	all := func(zonelayer.Character, state.Vec) bool { return true }
+
+	if id, ok := st.NearestCharacter(at, 600, all); !ok || id != 6 {
+		t.Fatalf("the nearest is %d (%v), want 6: as near as 7 and with the lower ID", id, ok)
+	}
+	notSix := func(c zonelayer.Character, _ state.Vec) bool { return c.CharacterID() != 6 }
+	if id, ok := st.NearestCharacter(at, 600, notSix); !ok || id != 7 {
+		t.Fatalf("the nearest that is accepted is %d (%v), want 7", id, ok)
+	}
+	if _, ok := st.NearestCharacter(at, 50, all); ok {
+		t.Fatal("a character was found within 50 units of an empty place")
+	}
+	if id, ok := st.NearestCharacter(at, 3000, all); !ok || id != 6 {
+		t.Fatalf("within 3000 the nearest is %d (%v), want 6", id, ok)
+	}
+}

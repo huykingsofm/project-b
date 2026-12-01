@@ -38,5 +38,6 @@ func Register(c *sim.Codecs) error {
 		c.RegisterAction(decodeZoneLayerCharacterMoveToReplaceAction),
 		c.RegisterAction(decodeZoneLayerCharacterCommandResolveAction),
 		c.RegisterAction(decodeWorldCharacterCreateAction),
+		c.RegisterAction(decodeZoneLayerCharacterAutoAction),
 	)
 }

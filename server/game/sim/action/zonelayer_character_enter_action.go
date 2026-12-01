@@ -48,7 +48,7 @@ func (a ZoneLayerCharacterEnterAction) Clone() sim.Action[*zonelayerstate.State]
 
 // Apply gives the character a body.
 func (a ZoneLayerCharacterEnterAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
 	if _, held := s.CharacterByID(a.Character.CharacterID()); held {
@@ -74,6 +74,11 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 	character := a.Character.Clone()
 	character.SetAutoHome(at)
 	s.AddCharacterEntity(character, at)
+	if auto := character.Auto(); auto.Enabled && auto.ReactionTicks > 0 {
+		// the characters that were made together do not all react in the same tick
+		first := 1 + uint64(character.CharacterID())%uint64(auto.ReactionTicks)
+		r.ToSelfAt(c.Tick+first, ZoneLayerCharacterAutoAction{CharacterID: character.CharacterID()})
+	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.

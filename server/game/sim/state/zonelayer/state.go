@@ -208,6 +208,49 @@ func (s *State) CharacterEntityByCharacterID(
 	return e, ok
 }
 
+// NearestCharacter is the character whose body is nearest to a position, within `within` units of
+// it from the middle of the body, among the ones that `accept` says yes to (it is given the
+// character and where its body is); of two at the same distance, the one with the lower ID.
+func (s *State) NearestCharacter(
+	at state.Vec, within int32, accept func(c Character, bodyAt state.Vec) bool,
+) (state.CharacterID, bool) {
+	var best state.CharacterID
+	bestDistance, found := int64(within)*int64(within), false
+	for cell, list := range s.grid.Cells(gridBox(SightSquare(at, within))) {
+		if !SeesSome(at, within, rectOf(cell)) {
+			continue
+		}
+		for _, point := range list {
+			characterID, isBody := s.bodies.GetByV2(point.Key)
+			if !isBody {
+				continue
+			}
+			bodyAt := state.Vec{X: point.X, Y: point.Y}
+			dx, dy := int64(bodyAt.X)-int64(at.X), int64(bodyAt.Y)-int64(at.Y)
+			distance := dx*dx + dy*dy
+			if distance > bestDistance ||
+				(found && distance == bestDistance && characterID > best) {
+				continue
+			}
+			if c, ok := s.CharacterByID(characterID); ok && accept(c, bodyAt) {
+				best, bestDistance, found = characterID, distance, true
+			}
+		}
+	}
+	return best, found
+}
+
+// SetAutoFocus sets the character that a character goes after in auto mode, 0 for none. It reports
+// whether the character is in the zonelayer.
+func (s *State) SetAutoFocus(characterID, focus state.CharacterID) bool {
+	c := s.characters.Ptr(characterID)
+	if c == nil {
+		return false
+	}
+	c.auto.Focus = focus
+	return true
+}
+
 // CooldownUntil returns the first tick at which the character is free of what the key stands for,
 // or 0 when the key has no cooldown.
 func (s *State) CooldownUntil(characterID state.CharacterID, key CooldownKey) uint64 {
