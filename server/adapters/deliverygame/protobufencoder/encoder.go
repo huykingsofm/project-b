@@ -303,14 +303,25 @@ func vecsOf(vs []state.Vec) []*gamev1.Vec {
 // player wrote may not be.
 func text(s string) string { return strings.ToValidUTF8(s, "�") }
 
-// skillDetailsOf is the skills that a character owns, as the client is told them.
+// skillWithRange and skillWithCooldown are what a client is told of the skills that have them.
+type (
+	skillWithRange    interface{ RangeUnits() int32 }
+	skillWithCooldown interface{ CooldownMilliseconds() int32 }
+)
+
+// skillDetailsOf is the skills that a character owns, as the client is told them: the reach and
+// the cooldown of the ones that have them.
 func skillDetailsOf(skills state.Skills) []*gamev1.SkillDetail {
 	details := make([]*gamev1.SkillDetail, 0, len(skills))
-	for _, skill := range skills {
-		details = append(details, &gamev1.SkillDetail{
-			SkillId: uint32(skill.ID), RangeUnits: skill.RangeUnits,
-			DamageScaleBasisPoints: skill.DamageScaleBasisPoints,
-		})
+	for _, owned := range skills {
+		detail := &gamev1.SkillDetail{SkillId: uint32(owned.ID())}
+		if ranged, isRanged := owned.(skillWithRange); isRanged {
+			detail.RangeUnits = ranged.RangeUnits()
+		}
+		if cooled, isCooled := owned.(skillWithCooldown); isCooled {
+			detail.CooldownMilliseconds = cooled.CooldownMilliseconds()
+		}
+		details = append(details, detail)
 	}
 	return details
 }

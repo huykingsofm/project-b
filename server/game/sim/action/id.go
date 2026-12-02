@@ -16,7 +16,7 @@ const (
 	ZoneLayerChatSendActionID
 	ZoneLayerCharacterEnterActionID
 	ZoneLayerCharacterMoveToActionID
-	ZoneLayerCharacterNormalAttackTriggerActionID
+	ZoneLayerCharacterSkillCastActionID
 	ZoneLayerCharacterDamageActionID
 	ZoneLayerCharacterShieldGrantActionID
 	ZoneLayerCharacterRegenActionID
@@ -41,4 +41,5 @@ const (
 	ZoneLayerSpawnerAddActionID
 	ZoneLayerSpawnerSpawnActionID
 	ZoneLayerCorpseEntityRemoveActionID
+	ZoneLayerCharacterNormalAttackTriggerActionID
 )

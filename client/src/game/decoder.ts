@@ -300,7 +300,7 @@ function entityOf(message: EntityMessage): Entity | undefined {
       skills: detail.skills.map((skill) => ({
         skillId: skill.skillId,
         rangeUnits: skill.rangeUnits,
-        damageScaleBasisPoints: skill.damageScaleBasisPoints,
+        cooldownMilliseconds: skill.cooldownMilliseconds,
       })),
     };
     return entity;

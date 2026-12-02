@@ -50,13 +50,15 @@ func (s Spawner) Clone() Spawner {
 	return s
 }
 
-func decodeSpawner(r *binary.Reader, version codec.Version) (Spawner, error) {
+func decodeSpawner(
+	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+) (Spawner, error) {
 	s := Spawner{id: r.Uint[state.SpawnerID]()}
 	var err error
 	if s.spec, err = state.DecodeSpawnerSpec(r, version); err != nil {
 		return Spawner{}, err
 	}
-	if s.template, err = state.DecodeCharacterTemplate(r, version); err != nil {
+	if s.template, err = state.DecodeCharacterTemplate(r, version, skillDecoder); err != nil {
 		return Spawner{}, err
 	}
 	if s.group, err = state.DecodeGroup(r); err != nil {

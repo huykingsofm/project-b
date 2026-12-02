@@ -257,21 +257,12 @@ func (s *State) SetAutoFocus(characterID, focus state.CharacterID) bool {
 	return true
 }
 
-// CooldownUntil returns the first tick at which the character is free of what the key stands for,
-// or 0 when the key has no cooldown.
-func (s *State) CooldownUntil(characterID state.CharacterID, key CooldownKey) uint64 {
-	c, ok := s.characters.Get(characterID)
-	if !ok {
-		return 0
-	}
-	until, _ := c.cooldowns.Get(key)
-	return until
-}
-
-// SetCooldown sets the first tick at which the character is free of what the key stands for.
-func (s *State) SetCooldown(characterID state.CharacterID, key CooldownKey, until uint64) {
+// SetCharacterSkill puts usedSkill in the place of the skill of the same kind that the character
+// owns, as it is after a use. It does nothing when the character is not in the zonelayer or does
+// not own a skill of the kind.
+func (s *State) SetCharacterSkill(characterID state.CharacterID, usedSkill state.Skill) {
 	if c := s.characters.Ptr(characterID); c != nil {
-		c.cooldowns.Set(key, until)
+		c.skills = c.skills.Replaced(usedSkill)
 	}
 }
 
@@ -631,10 +622,7 @@ func (s *State) Hash() uint64 {
 		h.U64(uint64(c.corpseTicks))
 		hashAutoMode(&h, c.auto)
 		h.U64(c.orderNumber)
-		for key, until := range c.cooldowns.All() {
-			h.U64(uint64(key))
-			h.U64(until)
-		}
+		c.skills.Hash(&h)
 	}
 	h.U64(uint64(s.lastSpawnerID))
 	for _, spawner := range s.spawners.All() {

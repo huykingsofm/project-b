@@ -13,7 +13,7 @@ const (
 	ZoneCharacterEnterCommandID
 	ZoneChatSendCommandID
 	ZoneLayerCharacterMoveToCommandID
-	ZoneLayerCharacterNormalAttackTriggerCommandID
+	ZoneLayerCharacterSkillCastCommandID
 	ZoneLayerChatSendCommandID
 	ZoneLayerCharacterExitToCommandID
 	ZoneLayerCharacterItemPickupCommandID

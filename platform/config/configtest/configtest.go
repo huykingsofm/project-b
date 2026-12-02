@@ -22,19 +22,14 @@ var platform = map[string]string{
 	"unsettled_messages.resend_step_ticks":  "20",
 }
 
-// Document returns the values of the platform joined with the values of the others, for the
-// variables that the program declares, as the text of their JSON: a document that is a whole
-// configuration when every variable of the program has a value in one of them. The others win.
+// Document returns the values of the platform joined with the values of the others, as the text of
+// their JSON: a document that is a whole configuration when every variable of the program has a
+// value in one of them. A name that the program does not declare is kept, since config.Lazy reads
+// it. The others win.
 func Document(others ...map[string]string) map[string]string {
-	all := maps.Clone(platform)
+	document := maps.Clone(platform)
 	for _, other := range others {
-		maps.Copy(all, other)
-	}
-	document := map[string]string{}
-	for _, name := range config.Names() {
-		if text, ok := all[name]; ok {
-			document[name] = text
-		}
+		maps.Copy(document, other)
 	}
 	return document
 }

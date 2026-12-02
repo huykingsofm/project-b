@@ -26,7 +26,7 @@ type ZoneLayerCharacterEnterAction struct {
 func decodeZoneLayerCharacterEnterAction(
 	r *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterEnterAction, error) {
-	c, err := zonelayerstate.DecodeCharacter(r, version)
+	c, err := zonelayerstate.DecodeCharacter(r, version, SkillDecoder{})
 	if err != nil {
 		return ZoneLayerCharacterEnterAction{}, err
 	}
@@ -70,7 +70,7 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 		}
 		at = tiles.SpawnPosition()
 	}
-	// the state changes the cooldowns of the character it is given, and the action is shared with
+	// the state changes the skills of the character it is given, and the action is shared with
 	// the message that holds it: the state is given a copy
 	character := a.Character.Clone()
 	character.SetAutoHome(at)

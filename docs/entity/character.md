@@ -39,13 +39,12 @@ Its fields are private too:
 | `Radius()` | radius of the body, in units; not negative (`NewCharacter` returns an error otherwise) |
 | `Health()`, `MaxHealth()` | health and most health |
 | `Stats()`, `MaxHealth()` | the stats ([skill](../skill.md)); once the character has a body, the most health is the one of the body |
-| `Skills()`, `SkillByID(id)`, `SetSkills(skills)` | the skills that it owns: a character uses only those |
+| `Skills()`, `SkillByID(id)`, `SetSkills(skills)` | the skills that it owns, each with what it remembers (its cooldown): a character uses only those |
 | `Species()` | what the character is: a person or a monster ([monster](../monster.md)) |
 | `SpawnerID()` | the spawner that made the monster, 0 for a person |
 | `CorpseTicks()` | how many ticks the corpse of a monster lies |
 | `Auto()`, `SetAutoHome(at)` | what the character does by itself; the home is set when the body enters, and only for a character in auto mode |
 | `Group()`, `SetGroup(group)` | the group of the character |
-| `CooldownUntil(key)`, `CooldownKeys()` | tick at which the character is free, per key (see [action index](../action/index.md#cooldowns)) |
 
 `Health`, `MaxHealth` and `Radius` of a `Character` read from the state are those of the body.
 
@@ -62,6 +61,7 @@ Its fields are private too:
 | `MoveEntityAlong(id, path, facing)` | moves any entity through the positions that the action found it can reach in a tick (`TileMap.StepWalk`), the last of which is where it ends, and turns a character body the way the action says: the facing of the last stretch, since the facing of one rounded step flickers between two directions | one `EntityMoved` (the position it was at, the path, the facing) |
 | `ResolveCharacterCommand(characterID, seq, entityIDs)` | tells the character that its command with the number `seq` took effect in this tick, and which entities it made | `CommandResolved` (private to the character) |
 | `StartEntityAttack(attackerID, targetID, hit, cooldown)` | turns the attacker toward the target | `AttackStarted` (the attacker, the target, the facing, whether it hit, whether it began the cooldown) |
+| `SetCharacterSkill(characterID, skill)` | puts the skill, as it is after a use, in the place of the one of its kind | |
 | `GiveOrder(characterID)` | numbers a new order for the character (a move or an attack) and returns the number; 0 when it is not in the zonelayer | |
 | `DamageEntity(id, amount)` | `OnDamage` on a damageable entity | `EntityHealthChanged`, `EntityDied` at 0 |
 | `HealAllEntities(amount)` | `OnHeal` on every damageable entity above 0 health | `EntityHealthChanged` for each that changed |

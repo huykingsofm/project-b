@@ -1,11 +1,10 @@
 package action
 
 import (
-	"fmt"
-
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/shared/logging"
 )
 
 // What a character is when it is made, in the configuration of the world, for each species. The
@@ -13,29 +12,21 @@ import (
 // a test world, which the game of cultivation replaces with its own. The rabbit is the first
 // monster.
 //
-// Each species has its stats (health, attack, defense), the names of the skills that it owns when
-// it is made (`starting_skills`, of skillIDsByName), and for each of those skills the numbers that
-// it has for the species: how far it reaches, in units, and how much of the attack it deals, in
-// basis points (10,000 is 100 percent). The speed is in units a second, and the world file is
-// refused when it does not come to whole units in the tick of a zone. The ranges of the auto mode
-// of a monster are in units, from the place where it is made (the patrol range and the activity
-// range) or from where it is (the chase range), the reaction in ticks of the zone, and the time
-// that its corpse lies in milliseconds.
+// Each species has its stats (health, attack, defense) and the names of the skills that it owns
+// when it is made (`skills`, of package skill). The numbers of each skill for the species are
+// read by the skill from `<species>.skill.<name>.<number>` and are not declared (config.Lazy).
+// The speed is in units a second, and the world file is refused when it does not come to whole
+// units in the tick of a zone. The ranges of the auto mode of a monster are in units, from the
+// place where it is made (the patrol range and the activity range) or from where it is (the
+// chase range), the reaction in ticks of the zone, and the time that its corpse lies in
+// milliseconds.
 var (
 	worldPlayerJoinMaxHealth = config.NewVar[int](
 		"world.join.max_health", config.Range(1, 1_000_000),
 	)
 	worldPlayerJoinAttack  = config.NewVar[int]("world.join.attack", config.Range(0, 1_000_000))
 	worldPlayerJoinDefense = config.NewVar[int]("world.join.defense", config.Range(0, 1_000_000))
-	worldPlayerJoinSkills  = config.NewVar[[]string](
-		"world.join.starting_skills", config.Check(skillNamesAreKnown),
-	)
-	worldPlayerJoinNormalAttackRange = config.NewVar[int](
-		"world.join.skill.normal_attack.range_units", config.Range(0, 32000),
-	)
-	worldPlayerJoinNormalAttackScale = config.NewVar[int](
-		"world.join.skill.normal_attack.damage_scale_basis_points", config.Range(0, 10_000_000),
-	)
+	worldPlayerJoinSkills  = config.NewVar[[]string]("world.join.skills")
 	// worldPlayerJoinSpeed is in units a second: 200 is about three tiles (64 units) a second. It
 	// is the speed that a character begins with. Each zone works out how far that is in a tick of
 	// its own; the clients are told the speed of each character in units a tick.
@@ -57,17 +48,8 @@ var (
 	)
 	monsterRabbitAttack  = config.NewVar[int]("monster.rabbit.attack", config.Range(0, 1_000_000))
 	monsterRabbitDefense = config.NewVar[int]("monster.rabbit.defense", config.Range(0, 1_000_000))
-	monsterRabbitSkills  = config.NewVar[[]string](
-		"monster.rabbit.starting_skills", config.Check(skillNamesAreKnown),
-	)
-	monsterRabbitNormalAttackRange = config.NewVar[int](
-		"monster.rabbit.skill.normal_attack.range_units", config.Range(0, 32000),
-	)
-	monsterRabbitNormalAttackScale = config.NewVar[int](
-		"monster.rabbit.skill.normal_attack.damage_scale_basis_points",
-		config.Range(0, 10_000_000),
-	)
-	monsterRabbitSpeed = config.NewVar[int](
+	monsterRabbitSkills  = config.NewVar[[]string]("monster.rabbit.skills")
+	monsterRabbitSpeed   = config.NewVar[int](
 		"monster.rabbit.speed_per_second", config.Range(1, 32000),
 	)
 	monsterRabbitRadius   = config.NewVar[int]("monster.rabbit.radius", config.Range(0, 32000))
@@ -105,33 +87,19 @@ var (
 // monsterRabbitName is what a rabbit is called.
 const monsterRabbitName = "Thỏ"
 
-// skillIDsByName is the skills that the configuration can name, by name: a skill that a species
-// owns when it is made is one of these. A new skill is a new entry (R0).
-var skillIDsByName = map[string]state.SkillID{"normal_attack": state.NormalAttackSkillID}
-
 // characterDefinitionsBySpecies is what the configuration says of each species: a new species is a
 // new entry, and nothing that reads the table changes (R0).
 var characterDefinitionsBySpecies = map[state.Species]characterDefinition{
 	state.SpeciesPerson: {
-		templateOf: personTemplateOf,
-		skillNumbers: map[state.SkillID]skillNumbers{
-			state.NormalAttackSkillID: {
-				rangeUnits:             worldPlayerJoinNormalAttackRange,
-				damageScaleBasisPoints: worldPlayerJoinNormalAttackScale,
-			},
-		},
-		startingSkills: worldPlayerJoinSkills,
+		templateOf:   personTemplateOf,
+		skillNames:   worldPlayerJoinSkills,
+		skillsPrefix: "world.join",
 	},
 	state.SpeciesRabbit: {
 		templateOf:      rabbitTemplateOf,
 		spawnerLimitsOf: rabbitSpawnerLimitsOf,
-		skillNumbers: map[state.SkillID]skillNumbers{
-			state.NormalAttackSkillID: {
-				rangeUnits:             monsterRabbitNormalAttackRange,
-				damageScaleBasisPoints: monsterRabbitNormalAttackScale,
-			},
-		},
-		startingSkills: monsterRabbitSkills,
+		skillNames:      monsterRabbitSkills,
+		skillsPrefix:    "monster.rabbit",
 	},
 }
 
@@ -165,19 +133,10 @@ func monsterSpawnerSpecOf(
 	}, true
 }
 
-func skillNamesAreKnown(names []string) error {
-	for _, name := range names {
-		if _, known := skillIDsByName[name]; !known {
-			return fmt.Errorf("the skill %q is none", name)
-		}
-	}
-	return nil
-}
-
 func personTemplateOf(configuration config.ReadOnlySnapshot, _ uint32) state.CharacterTemplate {
 	return state.CharacterTemplate{
 		Species: state.SpeciesPerson,
-		Stats: state.Stats{
+		Stats: state.CharacterStats{
 			MaxHealth: int32(worldPlayerJoinMaxHealth.Get(configuration)),
 			Attack:    int32(worldPlayerJoinAttack.Get(configuration)),
 			Defense:   int32(worldPlayerJoinDefense.Get(configuration)),
@@ -193,7 +152,7 @@ func rabbitTemplateOf(
 ) state.CharacterTemplate {
 	return state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: monsterRabbitName,
-		Stats: state.Stats{
+		Stats: state.CharacterStats{
 			MaxHealth: int32(monsterRabbitMaxHealth.Get(configuration)),
 			Attack:    int32(monsterRabbitAttack.Get(configuration)),
 			Defense:   int32(monsterRabbitDefense.Get(configuration)),
@@ -228,35 +187,27 @@ type characterDefinition struct {
 	) state.CharacterTemplate
 	// spawnerLimitsOf is nil for a species that no spawner makes
 	spawnerLimitsOf func(configuration config.ReadOnlySnapshot, tickMs uint32) (int32, uint64)
-	// startingSkills is the names of the skills that the species owns when it is made, and
-	// skillNumbers the numbers that each of them has for the species
-	startingSkills config.Var[[]string]
-	skillNumbers   map[state.SkillID]skillNumbers
+	// skillNames is the names of the skills that the species owns when it is made, and
+	// skillsPrefix the start of the names in the configuration that give their numbers
+	skillNames   config.Var[[]string]
+	skillsPrefix string
 }
 
 // startingSkillsOf is the skills that a character of the species owns when it is made, in the
-// order that the configuration names them, with the numbers that the configuration gives them.
-// A name that is none, or has no numbers for the species, is left out: the world file is refused
-// for the first.
+// order that the configuration names them, with the numbers that the configuration gives them. A
+// name that is no skill is left out and logged, and so is a second skill of a kind.
 func (d characterDefinition) startingSkillsOf(configuration config.ReadOnlySnapshot) state.Skills {
 	var skills state.Skills
-	for _, name := range d.startingSkills.Get(configuration) {
-		id := skillIDsByName[name]
-		numbers, given := d.skillNumbers[id]
-		if _, owned := skills.ByID(id); !given || owned {
+	for _, name := range d.skillNames.Get(configuration) {
+		made, known := NewSkill(name, d.skillsPrefix, configuration)
+		if !known {
+			logging.Warn("action: the configuration names a skill that is none, it is left out",
+				"species", d.skillsPrefix, "skill", name)
 			continue
 		}
-		skills = append(skills, state.Skill{
-			ID:                     id,
-			RangeUnits:             int32(numbers.rangeUnits.Get(configuration)),
-			DamageScaleBasisPoints: int32(numbers.damageScaleBasisPoints.Get(configuration)),
-		})
+		if _, owned := skills.ByID(made.ID()); !owned {
+			skills = append(skills, made)
+		}
 	}
 	return skills
-}
-
-// skillNumbers are the variables of the configuration that give a skill its numbers for a species.
-type skillNumbers struct {
-	rangeUnits             config.Var[int]
-	damageScaleBasisPoints config.Var[int]
 }

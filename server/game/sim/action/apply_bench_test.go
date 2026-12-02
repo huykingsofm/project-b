@@ -93,7 +93,7 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "Damage", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterDamageAction{
-				CasterCharacterID: 1, TargetCharacterID: 2, SkillID: state.NormalAttackSkillID,
+				CasterCharacterID: 1, TargetCharacterID: 2, DamageScaleBasisPoints: 10_000,
 			},
 		), 10)
 	benchApply(b, "Enter", layer, stable,
@@ -125,6 +125,12 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "MoveReplace", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1},
+		), 10)
+	benchApply(b, "SkillCast", layer, stable,
+		sim.Action[*zonelayerstate.State](
+			action.ZoneLayerCharacterSkillCastAction{
+				CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+			},
 		), 10)
 	benchApply(b, "NormalAttackTrigger", layer, stable,
 		sim.Action[*zonelayerstate.State](

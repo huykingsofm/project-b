@@ -5,7 +5,6 @@ import { LimitsSchema } from '../src/proto/transport/v1/transport_pb.js';
 
 const told = {
   'world.cell_unit': '16',
-  'zonelayer.normal_attack.cooldown_ms': '800',
 };
 
 
@@ -14,7 +13,7 @@ const limits = create(LimitsSchema, { maxMovePoints: 512, maxTextBytes: 200 });
 describe('settingsOf', () => {
   it('reads the numbers that the server tells in Welcome', () => {
     expect(settingsOf({ config: told, limits })).toEqual({
-      attackCooldownMs: 800, cellUnit: 16,
+      cellUnit: 16,
       maxMovePoints: 512, maxTextBytes: 200,
     });
   });
@@ -26,14 +25,14 @@ describe('settingsOf', () => {
   });
 
   it('refuses a server that does not tell a number', () => {
-    const { 'zonelayer.normal_attack.cooldown_ms': _cooldown, ...rest } = told;
+    const { 'world.cell_unit': _cell, ...rest } = told;
 
-    expect(() => settingsOf({ config: rest, limits })).toThrow(/zonelayer.normal_attack.cooldown_ms/);
+    expect(() => settingsOf({ config: rest, limits })).toThrow(/world.cell_unit/);
     expect(() => settingsOf({ config: told, limits: undefined })).toThrow(SettingsError);
   });
 
   it('refuses a value that is not a number, or a size that is not a whole number above 0', () => {
-    expect(() => settingsOf({ config: { ...told, 'zonelayer.normal_attack.cooldown_ms': '"far"' }, limits })).toThrow(/not a number/);
+    expect(() => settingsOf({ config: { ...told, 'world.cell_unit': '"far"' }, limits })).toThrow(/not a number/);
     expect(() => settingsOf({ config: { ...told, 'world.cell_unit': '0' }, limits })).toThrow(/world.cell_unit/);
   });
 

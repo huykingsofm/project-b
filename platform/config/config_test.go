@@ -3,10 +3,12 @@ package config_test
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/config"
+	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
 // The tests declare variables of their own, with names that begin with "test.", so they do not
@@ -91,7 +93,7 @@ func TestABadValueRefusesTheWholeDocumentAndNamesEachOne(t *testing.T) {
 	}
 }
 
-func TestUnknownNamesAreIgnored(t *testing.T) {
+func TestANameThatNoVariableDeclaresIsKeptAfterTheDeclaredOnesInTheOrderOfTheNames(t *testing.T) {
 	extra := map[string]string{"zeta": "1", "test.count": "4", "alpha": "2"}
 	s, err := config.Build(document(extra))
 	if err != nil {
@@ -99,6 +101,50 @@ func TestUnknownNamesAreIgnored(t *testing.T) {
 	}
 	if testCount.Get(s) != 4 {
 		t.Fatalf("count %d", testCount.Get(s))
+	}
+	var names []string
+	for name := range s.Texts() {
+		names = append(names, name)
+	}
+	if len(names) < 2 || names[len(names)-2] != "alpha" || names[len(names)-1] != "zeta" {
+		t.Fatalf("the names are %v, want alpha and zeta last, in that order", names)
+	}
+	var w binary.Writer
+	s.Encode(&w)
+	back, err := config.DecodeSnapshot(binary.NewReader(w.B))
+	if err != nil || !maps.Equal(maps.Collect(back.Texts()), maps.Collect(s.Texts())) {
+		t.Fatalf("the snapshot came back as %v, error %v", maps.Collect(back.Texts()), err)
+	}
+}
+
+func TestLazyReadsAValueThatNothingDeclaresAndUsesTheDefaultWhenItIsLeftOutOrSpoiled(t *testing.T) {
+	s, err := config.Build(document(map[string]string{
+		"lazy.good": "12", "lazy.spoiled": `"x"`,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parse := func(text string) (int, error) { return strconv.Atoi(text) }
+	for name, want := range map[string]int{
+		"lazy.good": 12, "lazy.spoiled": 99, "lazy.left_out": 99,
+	} {
+		if got := config.Lazy(s, name, parse, 99); got != want {
+			t.Errorf("%s is %d, want %d", name, got, want)
+		}
+	}
+}
+
+func TestADifferenceInANameThatNoVariableDeclaresMakesANewSnapshotAndNoneMakesNone(t *testing.T) {
+	first, _ := config.Build(document(map[string]string{"lazy.a": "1"}))
+	same, _ := first.Apply(map[string]string{"lazy.a": "1"})
+	changed, _ := first.Apply(map[string]string{"lazy.a": "2"})
+	gone, _ := first.Apply(map[string]string{"lazy.a": ""})
+	if same != first || changed == first || len(first.Diff(changed)) != 1 {
+		t.Fatalf("same %v, changed %v, diff %v",
+			same == first, changed == first, first.Diff(changed))
+	}
+	if _, kept := gone.Text("lazy.a"); kept {
+		t.Fatal("an empty text did not take the name away")
 	}
 }
 

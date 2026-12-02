@@ -17,7 +17,7 @@ type CharacterTemplate struct {
 	Name    string
 	// Stats are the numbers that it fights by, and it has all its health when it is made; Skills
 	// are the skills that it owns when it is made
-	Stats  Stats
+	Stats  CharacterStats
 	Skills Skills
 	// SpeedPerSecond is how far it goes in a second, Radius how far its body reaches, and Sight
 	// how far it sees, in units
@@ -30,14 +30,16 @@ type CharacterTemplate struct {
 	Auto AutoMode
 }
 
-// DecodeCharacterTemplate reads what Encode wrote.
-func DecodeCharacterTemplate(r *binary.Reader, version codec.Version) (CharacterTemplate, error) {
+// DecodeCharacterTemplate reads what Encode wrote, with the decoder for the skills in it.
+func DecodeCharacterTemplate(
+	r *binary.Reader, version codec.Version, skillDecoder SkillDecoder,
+) (CharacterTemplate, error) {
 	t := CharacterTemplate{Species: Species(r.Uint[uint8]()), Name: r.String()}
-	stats, err := DecodeStats(r)
+	stats, err := DecodeCharacterStats(r)
 	if err != nil {
 		return CharacterTemplate{}, err
 	}
-	skills, err := DecodeSkills(r, version)
+	skills, err := DecodeSkills(r, skillDecoder)
 	if err != nil {
 		return CharacterTemplate{}, err
 	}

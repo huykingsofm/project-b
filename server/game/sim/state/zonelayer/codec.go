@@ -10,8 +10,11 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// DecodeState reads what State.Encode wrote, of the data version given.
-func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
+// DecodeState reads what State.Encode wrote, of the data version given, with the decoder for the
+// skills of its characters and spawners.
+func DecodeState(
+	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+) (*State, error) {
 	zoneID, worldID := r.Uint[sim.StateID](), r.Uint[sim.StateID]()
 	s := NewState(zoneID, worldID)
 	s.tick = r.Uvarint()
@@ -33,7 +36,7 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 	}
 	for range n {
 		id := r.Uint[state.CharacterID]()
-		c, err := DecodeCharacter(r, version)
+		c, err := DecodeCharacter(r, version, skillDecoder)
 		if err != nil {
 			return nil, err
 		}
@@ -75,7 +78,7 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 		return nil, err
 	}
 	for range n {
-		spawner, err := decodeSpawner(r, version)
+		spawner, err := decodeSpawner(r, version, skillDecoder)
 		if err != nil {
 			return nil, err
 		}

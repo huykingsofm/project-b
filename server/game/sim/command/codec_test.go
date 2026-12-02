@@ -24,23 +24,23 @@ import (
 
 // aCharacter is a character of full health, as NewCharacter makes it.
 func aCharacter(id state.CharacterID, name string) zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(id, name, state.Stats{MaxHealth: 100}, 250, 256)
+	c, err := zonelayerstate.NewCharacter(id, name, state.CharacterStats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		panic(err)
 	}
 	return c
 }
 
-// characterWithCooldowns is a character that has been playing: it has cooldowns, in an order that
-// is not the order of the numbers of their keys.
-func characterWithCooldowns() zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(7, "Binh Nguyên", state.Stats{MaxHealth: 100}, 250, 256)
+// characterWithSkills is a character that has been playing: it owns a skill that has been used.
+func characterWithSkills() zonelayerstate.Character {
+	c, err := zonelayerstate.NewCharacter(
+		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100}, 250, 256,
+	)
 	if err != nil {
 		panic(err)
 	}
 	c.SetHealth(80)
-	c.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 1_000_006)
-	c.SetCooldown(zonelayerstate.CooldownKey(2), 52_004)
+	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
 	return c
 }
 
@@ -48,13 +48,15 @@ func characterWithCooldowns() zonelayerstate.Character {
 var examples = []sim.BaseCommand{
 	command.WorldChatPrivateSendCommand{FromID: 10, ToID: 20, Text: "psst"},
 	command.WorldPlayerJoinCommand{PlayerID: 1 << 40, Name: "An"},
-	command.ZoneCharacterEnterCommand{Character: characterWithCooldowns()},
+	command.ZoneCharacterEnterCommand{Character: characterWithSkills()},
 	command.ZoneCharacterEnterCommand{
 		Character: aCharacter(1, "An"),
 	},
 	command.ZoneChatSendCommand{FromID: 1, Text: "hello zone"},
 	command.ZoneLayerCharacterMoveToCommand{CharacterID: 1, Points: []state.Vec{{X: 608, Y: 160}}},
-	command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2},
+	command.ZoneLayerCharacterSkillCastCommand{
+		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+	},
 	command.ZoneLayerChatSendCommand{FromID: 1, Text: "xin chào"},
 	command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: anEntityID(9)},
 	command.ZoneLayerCharacterItemPickupCommand{CharacterID: 2, ItemEntityID: anEntityID(1 << 40)},
@@ -115,20 +117,18 @@ func TestEveryKindOfCommandComesBackAsItWasWritten(t *testing.T) {
 	}
 }
 
-func TestTheCooldownsOfACharacterKeepTheirOrder(t *testing.T) {
+func TestTheSkillsOfACharacterComeBackInTheCommandThatCarriesIt(t *testing.T) {
 	codecs := codecs(t)
 	var w binary.Writer
 	if err := sim.EncodeCommand(
-		&w, command.ZoneCharacterEnterCommand{Character: characterWithCooldowns()},
+		&w, command.ZoneCharacterEnterCommand{Character: characterWithSkills()},
 	); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := codecs.DecodeCommand(binary.NewReader(w.B), 1)
 	ch := got.(command.ZoneCharacterEnterCommand).Character
-	keys := ch.CooldownKeys()
-	if len(keys) != 2 ||
-		keys[0] != any(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey) {
-		t.Fatalf("keys %v, want the attack key first as it was set", keys)
+	if !reflect.DeepEqual(ch.Skills(), characterWithSkills().Skills()) {
+		t.Fatalf("skills %v, want %v", ch.Skills(), characterWithSkills().Skills())
 	}
 }
 
@@ -173,7 +173,7 @@ func TestACommandThatCannotBeWrittenIsRefusedAndWritesNothingAndAnUnknownOneIsRe
 	}
 }
 
-func TestANumberThatIsNotACommandOrTooLargeForACooldownKeyIsAnError(t *testing.T) {
+func TestANumberThatIsNotACommandOrTooLargeForASkillIsAnError(t *testing.T) {
 	codecs := codecs(t)
 	var w binary.Writer
 	w.Uvarint(999)
@@ -194,20 +194,16 @@ func TestANumberThatIsNotACommandOrTooLargeForACooldownKeyIsAnError(t *testing.T
 	for range 3 { // the most health, the attack and the defense
 		w2.Varint(1)
 	}
-	w2.Uvarint(0)  // no skill
-	w2.Uvarint(0)  // no group
-	w2.Bool(false) // that does not share
-	w2.Uvarint(0)  // a person
-	w2.Uvarint(0)  // no spawner
-	w2.Uvarint(0)  // no corpse
+	w2.Uvarint(1)     // one skill
+	w2.Uvarint(70000) // that is none
+	w2.Uvarint(0)     // no group
+	w2.Bool(false)    // that does not share
+	w2.Uvarint(0)     // a person
+	w2.Uvarint(0)     // no spawner
+	w2.Uvarint(0)     // no corpse
 	new(state.AutoMode).Encode(&w2)
-	w2.Uvarint(1)     // one cooldown
-	w2.Uvarint(70000) // a number that is not one of a key: it is more than 16 bits
-	w2.Uvarint(5)
-	if _, err := codecs.DecodeCommand(binary.NewReader(w2.B), 1); !errors.Is(
-		err, zonelayerstate.ErrUnknownCooldownKey,
-	) {
-		t.Fatalf("a cooldown key that is too large: %v", err)
+	if _, err := codecs.DecodeCommand(binary.NewReader(w2.B), 1); err == nil {
+		t.Fatal("a skill that is none was read")
 	}
 	var w3 binary.Writer
 	w3.Uvarint(2)

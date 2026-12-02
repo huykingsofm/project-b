@@ -15,7 +15,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -73,8 +72,8 @@ type Zone struct {
 	// Map is the path of the file of its map.
 	Map string `json:"map"`
 	// TickMs is how long a tick of the zone and of each of its zonelayers is, in milliseconds. The
-	// speed of a character in a second and the cooldown of an attack must be a whole number of
-	// units and of ticks in it, or the file is refused.
+	// speed of a character in a second must be a whole number of units in it, or the file is
+	// refused.
 	TickMs uint32 `json:"tickMs"`
 	// Layers is how many zonelayers the zone has when it is made: copies of the zone that each
 	// hold Capacity characters. A zone with no room in any of them gives a player that enters no
@@ -253,20 +252,11 @@ func (f *File) checkTicks(number int, zone Zone) []string {
 				"of %d ms of the zone %d", speed, tick, number,
 		))
 	}
-	if cooldown, ok := f.number(cooldownName); ok && cooldown%tick != 0 {
-		problems = append(problems, fmt.Sprintf(
-			"the cooldown of the attack is %d ms, which is not a whole number of the ticks of "+
-				"%d ms of the zone %d", cooldown, tick, number,
-		))
-	}
 	return problems
 }
 
 // The variables of the configuration that have to agree with the tick of a zone.
-const (
-	speedName    = "world.join.speed_per_second"
-	cooldownName = "zonelayer.normal_attack.cooldown_ms"
-)
+const speedName = "world.join.speed_per_second"
 
 // number is the value of a variable of the config that is a whole number, and whether the file
 // gives one: a file that leaves a variable out is refused by CheckConfig, not here.
@@ -426,19 +416,12 @@ func scaleOf(p Placement) int32 {
 	return int32(math.Round(p.Scale * 1000))
 }
 
-// CheckConfig returns an error that names every variable of Config that no package declares and
-// every declared variable that Config leaves out. It is asked once every package of the program is
-// linked, since a package declares its variables as it starts.
+// CheckConfig returns an error that names every declared variable that Config leaves out. A name
+// that no package declares is kept and read by config.Lazy, so it is not refused. It is asked once
+// every package of the program is linked, since a package declares its variables as it starts.
 func (f *File) CheckConfig() error {
-	declared := config.Names()
 	var problems []string
-	for name := range f.Config {
-		if !slices.Contains(declared, name) {
-			problems = append(problems, "the variable "+name+" is not declared by the program")
-		}
-	}
-	slices.Sort(problems)
-	for _, name := range declared {
+	for _, name := range config.Names() {
 		if _, ok := f.Config[name]; !ok {
 			problems = append(problems, "the variable "+name+" has no value")
 		}

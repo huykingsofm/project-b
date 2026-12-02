@@ -12,7 +12,7 @@
 | `config.Check[T](f)` | a limit made of a function that returns an error for a value that is not allowed |
 | `config.Parse[T](f)` | replaces `json.Unmarshal` as the way the text of a value is read |
 | `config.Fixed` | the value is set by the first document and never changed: a later document with another value is refused |
-| `config.Public` | the value is told to the clients in `Welcome` (the range and the cooldown of the attack, the size of a cell) |
+| `config.Public` | the value is told to the clients in `Welcome` (the size of a cell) |
 
 `Fixed` and `Public` are generic functions given as they are: `config.NewVar[int32]("world.cell_unit", config.Fixed, config.Public)`. The first `Build` (or `Names`) ends the declarations: a variable declared later, or twice, panics.
 
@@ -20,7 +20,8 @@
 
 | Call | Result |
 |---|---|
-| `config.Build(document)` | the `Snapshot` of a document, the text of the JSON value of each variable by name; every declared variable must be there, and every value is parsed and checked; the error names each one that is wrong or left out; a name that is not declared is ignored |
+| `config.Build(document)` | the `Snapshot` of a document, the text of the JSON value of each variable by name; every declared variable must be there, and every value is parsed and checked; the error names each one that is wrong or left out; a name that is not declared is kept and read by `config.Lazy` |
+| `config.Lazy(snapshot, name, parse, default)` | the value of a name that no variable declares: the default, with one line in the log, when the document gives none or `parse` refuses it; a mechanism that knows its names only when it runs (a skill) reads its numbers this way |
 | `config.Names()` | the names of the declared variables, in the order they were declared |
 | `Var.Get(snapshot)` | the value; the zero value of the type for a nil snapshot |
 | `Snapshot.Apply(set)` | the snapshot with the variables of `set` changed; refused when a value is wrong or a fixed variable would change; the same snapshot when nothing changes |

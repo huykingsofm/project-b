@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
@@ -94,7 +95,7 @@ func TestAZonelayerWithStaticEntitiesComesBackFromItsBytesWithTheCellsTheyBlock(
 	if err := st.Encode(&w); err != nil {
 		t.Fatal(err)
 	}
-	got, err := zonelayer.DecodeState(binary.NewReader(w.B), 1)
+	got, err := zonelayer.DecodeState(binary.NewReader(w.B), 1, action.SkillDecoder{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +121,7 @@ func TestACloneOfAZonelayerHasItsOwnCellsBlocked(t *testing.T) {
 
 func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t *testing.T) {
 	// 200 units a second
-	c, err := zonelayer.NewCharacter(1, "a", state.Stats{MaxHealth: 100}, 200, 12)
+	c, err := zonelayer.NewCharacter(1, "a", state.CharacterStats{MaxHealth: 100}, 200, 12)
 	if err != nil {
 		t.Fatal(err)
 	}

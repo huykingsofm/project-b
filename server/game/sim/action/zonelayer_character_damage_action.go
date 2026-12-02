@@ -10,13 +10,14 @@ import (
 
 // ZoneLayerCharacterDamageAction is what a skill of a caster does to a target: it finds the two
 // characters when it runs, and takes health from the target by the attack of the caster, the
-// scale of the skill that the caster owns and the defense of the target (state.DamageOf). It is in
+// scale that the skill asked for, in basis points, and the defense of the target
+// (state.DamageOf). It is in
 // the plan after the action that caused it and after the effects that may change it, and an
 // effect that runs before it may change the stats or cancel it. It does nothing when the caster
-// or the target is not in the zonelayer, or when the caster does not own the skill.
+// or the target is not in the zonelayer.
 type ZoneLayerCharacterDamageAction struct {
 	CasterCharacterID, TargetCharacterID state.CharacterID
-	SkillID                              state.SkillID
+	DamageScaleBasisPoints               int32
 }
 
 // decodeZoneLayerCharacterDamageAction reads what Encode wrote.
@@ -24,9 +25,9 @@ func decodeZoneLayerCharacterDamageAction(
 	r *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterDamageAction, error) {
 	a := ZoneLayerCharacterDamageAction{
-		CasterCharacterID: r.Uint[state.CharacterID](),
-		TargetCharacterID: r.Uint[state.CharacterID](),
-		SkillID:           r.Uint[state.SkillID](),
+		CasterCharacterID:      r.Uint[state.CharacterID](),
+		TargetCharacterID:      r.Uint[state.CharacterID](),
+		DamageScaleBasisPoints: r.Int[int32](),
 	}
 	return a, r.Err()
 }
@@ -51,13 +52,12 @@ func (a ZoneLayerCharacterDamageAction) Apply(
 ) {
 	caster, found := s.CharacterByID(a.CasterCharacterID)
 	target, targetFound := s.CharacterByID(a.TargetCharacterID)
-	skill, owns := caster.SkillByID(a.SkillID)
 	targetBody, hasBody := s.CharacterEntityByCharacterID(a.TargetCharacterID)
-	if !found || !targetFound || !owns || !hasBody {
+	if !found || !targetFound || !hasBody {
 		return
 	}
 	damage := state.DamageOf(
-		caster.Stats().Attack, skill.DamageScaleBasisPoints, target.Stats().Defense,
+		caster.Stats().Attack, a.DamageScaleBasisPoints, target.Stats().Defense,
 	)
 	if !s.DamageEntity(targetBody.ID(), damage) {
 		return
@@ -73,5 +73,5 @@ func (a ZoneLayerCharacterDamageAction) Apply(
 func (a ZoneLayerCharacterDamageAction) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(a.CasterCharacterID))
 	w.Uvarint(uint64(a.TargetCharacterID))
-	w.Uvarint(uint64(a.SkillID))
+	w.Varint(int64(a.DamageScaleBasisPoints))
 }

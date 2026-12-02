@@ -1,7 +1,7 @@
 import { attack, type CommandSender } from '../game/commands.js';
 import { inAttackRange, nearestPointInAttackRange } from '../game/combat.js';
 import { facingOfMove } from '../game/facing.js';
-import { reachOfNormalAttack } from '../game/skills.js';
+import { cooldownOfNormalAttack, reachOfNormalAttack } from '../game/skills.js';
 import type { Settings } from '../game/settings.js';
 import type { Entity, WorldModel } from '../world/model.js';
 import type { Mover } from './mover.js';
@@ -59,7 +59,7 @@ export class Attacker {
   update(now: number): void {
     const layer = this.world.zoneLayerOfSelf();
     const self = this.world.selfEntity();
-    this.takeOwnAttack(layer?.ownAttack);
+    this.takeOwnAttack(layer?.ownAttack, self);
     const chase = this.chase;
     if (chase === undefined || layer === undefined || self === undefined) return;
     const target = layer.entities.get(chase.targetId);
@@ -90,11 +90,15 @@ export class Attacker {
 
   // takeOwnAttack puts the skill on its cooldown when the server says that the attack began it, and
   // leaves it as it is when it did not (a miss).
-  private takeOwnAttack(told: { count: number; at: number; cooldown: boolean } | undefined): void {
+  private takeOwnAttack(
+    told: { count: number; at: number; cooldown: boolean } | undefined,
+    self: Entity | undefined,
+  ): void {
     if (told === undefined || told.count === this.seenOwnAttack) return;
     this.seenOwnAttack = told.count;
-    if (told.cooldown) {
-      this.cooldownUntil = told.at + this.settings.attackCooldownMs;
+    const cooldown = cooldownOfNormalAttack(self?.character?.skills ?? []);
+    if (told.cooldown && cooldown !== undefined) {
+      this.cooldownUntil = told.at + cooldown;
     }
   }
 

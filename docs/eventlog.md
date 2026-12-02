@@ -132,14 +132,14 @@ An action is its ID, then its fields written by its `Encode`; its decoder is reg
 
 ## Numbers
 
-Each of these is part of the format of the log: it never changes, is never used for another thing, and a new thing takes the next number. An action ID, a cooldown key and a command ID are numbers themselves (the constants of their registers), written as they are; a command writes its own fields with its method `Encode`, and a function of its file reads them, found in a table by the ID.
+Each of these is part of the format of the log: it never changes, is never used for another thing, and a new thing takes the next number. An action ID and a command ID are numbers themselves (the constants of their registers), written as they are; a command writes its own fields with its method `Encode`, and a function of its file reads them, found in a table by the ID.
 
 | What | Table | Numbers |
 |---|---|---|
 | state type | `server/game/sim/state/id.go` (the value of the constant; the high 8 bits of a state ID) | 1 to 3 |
-| action ID | `server/game/sim/action/id.go` (the value of the constant) | 1 to 24 |
+| action ID | `server/game/sim/action/id.go` (the value of the constant) | 1 to 32 |
 | `OnFail` ID | `platform/sim/onfail/onfail.go` (the value of the constant) | 1 to 6 |
-| cooldown key | `server/game/sim/action/cooldown_key.go` (the value of the constant) | 1, 2 |
+| skill ID | `server/game/sim/action/skill_id.go` (the value of the constant) | 1 |
 | command ID | `server/game/sim/command/id.go` (the value of the constant) | 1 to 14 |
 
 ## Commands
@@ -150,7 +150,7 @@ Each of these is part of the format of the log: it never changes, is never used 
 | 2 | `ZoneCharacterEnterCommand` | a character (below) |
 | 3 | `ZoneChatSendCommand` | `FromID`, `Text` |
 | 4 | `ZoneLayerCharacterMoveToCommand` | `CharacterID`, `Points` (a count, then each point) |
-| 5 | `ZoneLayerCharacterNormalAttackTriggerCommand` | `CharacterID`, `TargetID` |
+| 5 | `ZoneLayerCharacterSkillCastCommand` | `CharacterID`, `TargetID`, `SkillID` |
 | 6 | `ZoneLayerChatSendCommand` | `FromID`, `Text` |
 | 7 | `ZoneLayerCharacterExitToCommand` | `CharacterID`, `ExitEntityID` |
 | 8 | `ZoneLayerCharacterItemPickupCommand` | `CharacterID`, `ItemEntityID` |
@@ -162,8 +162,8 @@ Each of these is part of the format of the log: it never changes, is never used 
 | 14 | `WorldPlayerJoinCommand` | `PlayerID`, `Name` |
 
 - A string is its length and then its bytes.
-- A character is `CharacterID`, `Name`, then `Health`, `MaxHealth`, `Radius` and `Speed` as signed integers, the count of cooldowns, and for each cooldown, in the order it was set, the number of its key and the tick it ends at.
-- A cooldown is written as it is carried: a tick of an engine. How cooldowns follow a character between engines is in the plan of phase 1.
+- A character is `CharacterID`, `Name`, then `Health`, `MaxHealth`, `Radius` and `Speed` as signed integers, its stats, the count of its skills, and for each skill, in the order it was given, the number of its kind and its fields.
+- A skill writes the tick at which it is ready again as it is carried: a tick of an engine.
 
 ## Failures
 

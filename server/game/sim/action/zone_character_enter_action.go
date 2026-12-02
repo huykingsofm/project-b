@@ -15,7 +15,7 @@ import (
 var zoneCharacterEnterActionArrival = state.Vec{X: -1, Y: -1}
 
 // ZoneCharacterEnterAction puts a character that entered the world in a zonelayer of the zone: it
-// sends the character it carries, with its health and cooldowns as they were, to the first
+// sends the character it carries, with its health and skills as they were, to the first
 // zonelayer that holds fewer characters than its capacity. It counts from what the zonelayers
 // published, which may be a few ticks old, and does not wait for the zonelayer to answer. When
 // there is no zonelayer with room it does nothing.
@@ -27,7 +27,7 @@ type ZoneCharacterEnterAction struct {
 func decodeZoneCharacterEnterAction(
 	r *binary.Reader, version codec.Version,
 ) (ZoneCharacterEnterAction, error) {
-	c, err := zonelayerstate.DecodeCharacter(r, version)
+	c, err := zonelayerstate.DecodeCharacter(r, version, SkillDecoder{})
 	if err != nil {
 		return ZoneCharacterEnterAction{}, err
 	}

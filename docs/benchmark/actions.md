@@ -13,30 +13,31 @@ Conventions and how to run: [index](index.md). Behavior: [actions](../action/ind
 
 - The copy is made for each run, because an action changes the state and the next run needs it as it was; so the number of an action holds the copy, and the table gives the copy and what is left when it is taken away.
 - `CharactersRemove` is measured with two characters in the zonelayer, so it takes both out and sends the world two messages.
-- `ExitTo`, `ItemPickup`, `Enter`, `NormalAttackTrigger` and `ShieldGrant` take the path in which they act (they send a message, add a character, add to the plan or set themselves again), not the one in which they find nothing to do.
+- `ExitTo`, `ItemPickup`, `Enter`, `SkillCast` and `ShieldGrant` take the path in which they act (they send a message, add a character, add to the plan or set themselves again), not the one in which they find nothing to do.
 - The states are small: what an action costs by itself is what it does with the tables, not with the size of the state.
 
 ## Results
 
-A zonelayer (the copy: 1,075 ns, 1,776 B, 24 allocations):
+A zonelayer (the copy: 1,969 ns, 3,184 B, 44 allocations):
 
 | Action | ns/op with the copy | ns/op without it | B/op | allocs/op |
 |---|---|---|---|---|
-| Damage | 1,268 | 193 | 1,968 | 28 |
-| Enter | 1,792 | 717 | 2,640 | 35 |
-| ExitTo | 2,038 | 963 | 2,560 | 38 |
-| CharactersRemove | 1,908 | 854 | 2,256 | 35 |
-| ItemPickup | 1,665 | 590 | 2,216 | 35 |
-| Move | 1,294 | 211 | 1,936 | 25 |
-| MoveReplace | 1,179 | 103 | 1,936 | 25 |
-| CommandResolve | 1,253 | 177 | 2,000 | 27 |
-| NormalAttackTrigger | 1,614 | 539 | 2,152 | 32 |
-| Regen | 1,226 | 151 | 1,912 | 26 |
-| ShieldGrant | 1,298 | 223 | 1,944 | 27 |
-| AnnounceToZone | 1,262 | 187 | 2,016 | 29 |
-| ChatSend | 1,256 | 181 | 1,968 | 28 |
-| ItemEntityAdd | 1,473 | 398 | 2,160 | 32 |
-| ItemEntityRemove | 1,374 | 299 | 1,920 | 27 |
+| Damage | 2,415 | 446 | 3,392 | 48 |
+| Enter | 4,059 | 2,090 | 5,400 | 71 |
+| ExitTo | 2,201 | 232 | 3,312 | 45 |
+| CharactersRemove | 3,754 | 1,785 | 3,760 | 57 |
+| ItemPickup | 2,876 | 907 | 3,744 | 57 |
+| Move | 2,459 | 490 | 3,344 | 46 |
+| MoveReplace | 2,167 | 198 | 3,312 | 45 |
+| CommandResolve | 2,311 | 342 | 3,376 | 47 |
+| SkillCast | 2,350 | 320 | 3,360 | 48 |
+| NormalAttackTrigger | 2,400 | 370 | 3,440 | 49 |
+| Regen | 2,158 | 189 | 3,336 | 46 |
+| ShieldGrant | 2,148 | 179 | 3,368 | 47 |
+| AnnounceToZone | 2,203 | 234 | 3,440 | 49 |
+| ChatSend | 2,167 | 198 | 3,392 | 48 |
+| ItemEntityAdd | 2,899 | 930 | 4,096 | 59 |
+| ItemEntityRemove | 2,497 | 528 | 3,448 | 49 |
 
 A zone (the copy: 248 ns, 456 B, 5 allocations):
 

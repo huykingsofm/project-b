@@ -9,6 +9,7 @@ import (
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
 	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/world"
 	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
@@ -392,7 +393,7 @@ func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
 func TestTheSkillsOfACharacterAreToldToTheClientWithTheirNumbers(t *testing.T) {
 	var e protobufencoder.Encoder
 	skills := state.Skills{
-		{ID: state.NormalAttackSkillID, RangeUnits: 48, DamageScaleBasisPoints: 8_000},
+		action.NewNormalAttackSkill(48, 8_000, 16_000),
 	}
 	entered := zonelayerevent.CharacterEntered{EntityID: 8, CharacterID: 5, Skills: skills}
 	fromEvent := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
@@ -402,9 +403,9 @@ func TestTheSkillsOfACharacterAreToldToTheClientWithTheirNumbers(t *testing.T) {
 	fromView := messageOf(t, e.EncodeEvent(0, 2, seen), 2).GetEntityAppeared().GetEntity()
 	for name, entity := range map[string]*gamev1.Entity{"event": fromEvent, "view": fromView} {
 		told := entity.GetCharacter().GetSkills()
-		if len(told) != 1 || told[0].GetSkillId() != uint32(state.NormalAttackSkillID) ||
-			told[0].GetRangeUnits() != 48 || told[0].GetDamageScaleBasisPoints() != 8_000 {
-			t.Errorf("%s: the skills that are told are %v, want the normal attack of 48 and 8000",
+		if len(told) != 1 || told[0].GetSkillId() != uint32(action.NormalAttackSkillID) ||
+			told[0].GetRangeUnits() != 48 || told[0].GetCooldownMilliseconds() != 16_000 {
+			t.Errorf("%s: the skills that are told are %v, want the normal attack of 48 and 16000",
 				name, told)
 		}
 	}

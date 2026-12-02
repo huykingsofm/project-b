@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -41,11 +42,9 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 		t.Fatalf("the zonelayer has %d monsters, want the 3 that the spawner has", len(monsters))
 	}
 	group := monsters[0].Group()
-	rabbitSkills := state.Skills{{
-		ID: state.NormalAttackSkillID, RangeUnits: 48, DamageScaleBasisPoints: 8_000,
-	}}
+	rabbitSkills := state.Skills{action.NewNormalAttackSkill(48, 8_000, 16_000)}
 	for _, m := range monsters {
-		if m.Stats() != (state.Stats{MaxHealth: 10, Attack: 6}) ||
+		if m.Stats() != (state.CharacterStats{MaxHealth: 10, Attack: 6}) ||
 			!reflect.DeepEqual(m.Skills(), rabbitSkills) {
 			t.Fatalf("a rabbit has the stats %+v and the skills %+v, want the configuration's",
 				m.Stats(), m.Skills())
@@ -76,10 +75,8 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 			person = p
 		}
 	}
-	personSkills := state.Skills{{
-		ID: state.NormalAttackSkillID, RangeUnits: 64, DamageScaleBasisPoints: 10_000,
-	}}
-	if person.Stats() != (state.Stats{MaxHealth: 100, Attack: 1}) ||
+	personSkills := state.Skills{action.NewNormalAttackSkill(64, 10_000, 16_000)}
+	if person.Stats() != (state.CharacterStats{MaxHealth: 100, Attack: 1}) ||
 		!reflect.DeepEqual(person.Skills(), personSkills) {
 		t.Fatalf("a person has the stats %+v and the skills %+v, want what the configuration says",
 			person.Stats(), person.Skills())

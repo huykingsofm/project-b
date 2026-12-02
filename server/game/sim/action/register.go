@@ -17,7 +17,7 @@ func Register(c *sim.Codecs) error {
 		c.RegisterAction(decodeZoneLayerChatSendAction),
 		c.RegisterAction(decodeZoneLayerCharacterEnterAction),
 		c.RegisterAction(decodeZoneLayerCharacterMoveToAction),
-		c.RegisterAction(decodeZoneLayerCharacterNormalAttackTriggerAction),
+		c.RegisterAction(decodeZoneLayerCharacterSkillCastAction),
 		c.RegisterAction(decodeZoneLayerCharacterDamageAction),
 		c.RegisterAction(decodeZoneLayerCharacterShieldGrantAction),
 		c.RegisterAction(decodeZoneLayerCharacterRegenAction),
@@ -42,5 +42,6 @@ func Register(c *sim.Codecs) error {
 		c.RegisterAction(decodeZoneLayerSpawnerAddAction),
 		c.RegisterAction(decodeZoneLayerSpawnerSpawnAction),
 		c.RegisterAction(decodeZoneLayerCorpseEntityRemoveAction),
+		c.RegisterAction(decodeZoneLayerCharacterNormalAttackTriggerAction),
 	)
 }

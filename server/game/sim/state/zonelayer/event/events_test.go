@@ -88,7 +88,9 @@ func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 // (R13).
 func TestEveryEventIsAValue(t *testing.T) {
 	for _, e := range allEvents {
-		rules := aliasing.Rules{Boundary: true}
+		rules := aliasing.Rules{
+			Boundary: true, Interfaces: []reflect.Type{reflect.TypeFor[state.Skill]()},
+		}
 		if err := aliasing.CheckCloneable(reflect.TypeOf(e), rules); err != nil {
 			t.Errorf("%T: %v", e, err)
 		}

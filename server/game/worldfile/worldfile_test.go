@@ -27,7 +27,7 @@ const (
 	theVillage = "../../../test/world-test-big.json"
 )
 
-func TestTheWorldFileOfTheRepositoryGivesEveryVariableAndNoOther(t *testing.T) {
+func TestTheWorldFileOfTheRepositoryGivesEveryVariable(t *testing.T) {
 	file, err := worldfile.Load(theFile)
 	if err != nil {
 		t.Fatal(err)
@@ -42,7 +42,7 @@ func TestTheWorldFileOfTheRepositoryGivesEveryVariableAndNoOther(t *testing.T) {
 	}
 }
 
-func TestTheClientsAreToldTheCellAndTheCooldownOfTheAttack(t *testing.T) {
+func TestTheClientsAreToldTheCellOfTheWorld(t *testing.T) {
 	file, err := worldfile.Load(theFile)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +55,7 @@ func TestTheClientsAreToldTheCellAndTheCooldownOfTheAttack(t *testing.T) {
 	told := snapshot.PublicTexts()
 
 	for name, want := range map[string]string{
-		"world.cell_unit": "16", "zonelayer.normal_attack.cooldown_ms": "800",
+		"world.cell_unit": "16",
 	} {
 		if told[name] != want {
 			t.Errorf("the clients are told %q for %s, want %q", told[name], name, want)
@@ -189,11 +189,6 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
 			"not a whole number of units",
 		},
-		"a cooldown that is not whole ticks": {
-			`{"config": {"zonelayer.normal_attack.cooldown_ms": 800}, "tickMs": 50,
-			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
-			"not a whole number of the ticks",
-		},
 		"not json": {`{`, "not well formed"},
 	} {
 		_, err := worldfile.Parse([]byte(c.text))
@@ -203,7 +198,7 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 	}
 }
 
-func TestAConfigThatLeavesAVariableOutOrNamesOneThatIsNoneIsRefused(t *testing.T) {
+func TestAConfigThatLeavesAVariableOutIsRefusedAndANameThatNoneDeclaresIsKept(t *testing.T) {
 	file, err := worldfile.Parse([]byte(
 		`{"config": {"no.such.variable": 1}, "tickMs": 50,
 		  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`,
@@ -212,9 +207,9 @@ func TestAConfigThatLeavesAVariableOutOrNamesOneThatIsNoneIsRefused(t *testing.T
 		t.Fatal(err)
 	}
 	err = file.CheckConfig()
-	if err == nil || !strings.Contains(err.Error(), "no.such.variable") ||
+	if err == nil || strings.Contains(err.Error(), "no.such.variable") ||
 		!strings.Contains(err.Error(), "world.join.speed_per_second has no value") {
-		t.Fatalf("error %v, want one that names a variable that is none and one left out", err)
+		t.Fatalf("error %v, want one that names a variable left out and none that is none", err)
 	}
 }
 

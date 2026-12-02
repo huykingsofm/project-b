@@ -11,6 +11,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
@@ -106,19 +107,17 @@ func WalkToTheEastExit(t *testing.T, c *Cluster, characterID state.CharacterID) 
 }
 
 // NewCharacter is a character of the values of a test, which are never invalid: an attack of 1, no
-// defense, and the normal attack with a reach of 64 units that deals the whole attack.
+// defense, and the normal attack with a reach of 64 units that deals the whole attack, and a
+// cooldown of 16 seconds.
 func NewCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
-	stats := state.Stats{MaxHealth: maxHealth, Attack: 1}
+	stats := state.CharacterStats{MaxHealth: maxHealth, Attack: 1}
 	c, err := zonelayerstate.NewCharacter(characterID, name, stats, speed, radius)
 	if err != nil {
 		panic(err)
 	}
-	c.SetSkills(state.Skills{{
-		ID: state.NormalAttackSkillID, RangeUnits: 64,
-		DamageScaleBasisPoints: state.BasisPointsPerWhole,
-	}})
+	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)})
 	return c
 }
 

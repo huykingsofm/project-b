@@ -1439,10 +1439,10 @@ type SkillDetail struct {
 	SkillId uint32 `protobuf:"varint,1,opt,name=skill_id,json=skillId,proto3" json:"skill_id,omitempty"`
 	// how far it reaches, in units, from the middle of the caster to the nearest unit of the target
 	RangeUnits int32 `protobuf:"varint,2,opt,name=range_units,json=rangeUnits,proto3" json:"range_units,omitempty"`
-	// how much of the attack of the caster it deals, in basis points: 10000 is 100 percent
-	DamageScaleBasisPoints int32 `protobuf:"varint,3,opt,name=damage_scale_basis_points,json=damageScaleBasisPoints,proto3" json:"damage_scale_basis_points,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// how long after a use it cannot be used again, in milliseconds
+	CooldownMilliseconds int32 `protobuf:"varint,3,opt,name=cooldown_milliseconds,json=cooldownMilliseconds,proto3" json:"cooldown_milliseconds,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *SkillDetail) Reset() {
@@ -1489,9 +1489,9 @@ func (x *SkillDetail) GetRangeUnits() int32 {
 	return 0
 }
 
-func (x *SkillDetail) GetDamageScaleBasisPoints() int32 {
+func (x *SkillDetail) GetCooldownMilliseconds() int32 {
 	if x != nil {
-		return x.DamageScaleBasisPoints
+		return x.CooldownMilliseconds
 	}
 	return 0
 }
@@ -2771,12 +2771,12 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"max_health\x18\x04 \x01(\x05R\tmaxHealth\x12\x14\n" +
 	"\x05speed\x18\x05 \x01(\x05R\x05speed\x12\x18\n" +
 	"\aspecies\x18\x06 \x01(\rR\aspecies\x12,\n" +
-	"\x06skills\x18\a \x03(\v2\x14.game.v1.SkillDetailR\x06skills\"\x84\x01\n" +
+	"\x06skills\x18\a \x03(\v2\x14.game.v1.SkillDetailR\x06skills\"~\n" +
 	"\vSkillDetail\x12\x19\n" +
 	"\bskill_id\x18\x01 \x01(\rR\askillId\x12\x1f\n" +
 	"\vrange_units\x18\x02 \x01(\x05R\n" +
-	"rangeUnits\x129\n" +
-	"\x19damage_scale_basis_points\x18\x03 \x01(\x05R\x16damageScaleBasisPoints\";\n" +
+	"rangeUnits\x123\n" +
+	"\x15cooldown_milliseconds\x18\x03 \x01(\x05R\x14cooldownMilliseconds\";\n" +
 	"\n" +
 	"ItemDetail\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\rR\x06itemId\x12\x14\n" +

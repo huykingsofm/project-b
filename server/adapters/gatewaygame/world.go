@@ -14,6 +14,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/delivery"
 	"github.com/huykingsofm/project-b/platform/sim"
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
@@ -106,8 +107,8 @@ func (w *World) Command(
 		return w.moveTo(characterID, tags, seq, body.MoveTo)
 	case *gamev1.ClientMessage_Attack:
 		target := state.CharacterID(body.Attack.GetTargetCharacterId())
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterNormalAttackTriggerCommand{
-			CharacterID: characterID, TargetID: target,
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterSkillCastCommand{
+			CharacterID: characterID, TargetID: target, SkillID: action.NormalAttackSkillID,
 		})
 	case *gamev1.ClientMessage_PickUp:
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemPickupCommand{

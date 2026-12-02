@@ -44,3 +44,9 @@ export function skillsOf(owned: readonly SkillDetail[]): ReadonlyMap<string, Ski
 export function reachOfNormalAttack(owned: readonly SkillDetail[]): number | undefined {
   return owned.find((skill) => skill.skillId === NORMAL_ATTACK_SKILL_ID)?.rangeUnits;
 }
+
+// cooldownOfNormalAttack is how long the normal attack of the character cannot be used again after
+// it hit, in milliseconds, and undefined when the character does not own it.
+export function cooldownOfNormalAttack(owned: readonly SkillDetail[]): number | undefined {
+  return owned.find((skill) => skill.skillId === NORMAL_ATTACK_SKILL_ID)?.cooldownMilliseconds;
+}

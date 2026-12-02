@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 )
@@ -50,14 +51,10 @@ func BenchmarkMethods(b *testing.B) {
 			st.CharacterEntityByCharacterID(75)
 		}
 	})
-	b.Run("CooldownUntil", func(b *testing.B) {
+	b.Run("SetCharacterSkill", func(b *testing.B) {
+		used := action.NewNormalAttackSkill(64, 10_000, 1_000)
 		for b.Loop() {
-			st.CooldownUntil(75, 1)
-		}
-	})
-	b.Run("SetCooldown", func(b *testing.B) {
-		for b.Loop() {
-			st.SetCooldown(75, 1, 40)
+			st.SetCharacterSkill(75, used)
 		}
 	})
 	b.Run("EntityIDsOfKind", func(b *testing.B) {

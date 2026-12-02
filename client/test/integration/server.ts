@@ -33,9 +33,10 @@ function shortenedWorld(worldFile: string, tickMs: number): string {
   world.cwd = path.join(ROOT, path.dirname(worldFile), world.cwd);
   world.tickMs = tickMs;
   world.config['world.join.speed_per_second'] = Math.round((world.config['world.join.speed_per_second'] ?? 0) / ratio);
-  world.config['zonelayer.normal_attack.cooldown_ms'] = Math.round(
-    (world.config['zonelayer.normal_attack.cooldown_ms'] ?? 0) * ratio,
-  );
+  for (const species of ['world.join', 'monster.rabbit']) {
+    const name = `${species}.skill.normal_attack.cooldown_milliseconds`;
+    world.config[name] = Math.round((world.config[name] ?? 0) * ratio);
+  }
   for (const zone of world.zones) {
     zone.tickMs = tickMs;
     zone.regenEveryMs = Math.round(zone.regenEveryMs * ratio);

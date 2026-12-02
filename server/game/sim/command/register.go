@@ -14,7 +14,7 @@ func Register(c *sim.Codecs) error {
 		c.RegisterCommand(decodeZoneCharacterEnterCommand),
 		c.RegisterCommand(decodeZoneChatSendCommand),
 		c.RegisterCommand(decodeZoneLayerCharacterMoveToCommand),
-		c.RegisterCommand(decodeZoneLayerCharacterNormalAttackTriggerCommand),
+		c.RegisterCommand(decodeZoneLayerCharacterSkillCastCommand),
 		c.RegisterCommand(decodeZoneLayerChatSendCommand),
 		c.RegisterCommand(decodeZoneLayerCharacterExitToCommand),
 		c.RegisterCommand(decodeZoneLayerCharacterItemPickupCommand),

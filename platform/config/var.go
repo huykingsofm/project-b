@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 
@@ -123,7 +125,9 @@ func (r *registry) add(d declaration) int {
 // must give every declared variable. Every value is parsed into the type of its variable and
 // checked against its options: if any of them is wrong, or a variable is missing, no snapshot is
 // made and the error names each one, so a bad document never replaces a good configuration. A name
-// that is not declared is ignored.
+// that is not declared keeps its text, after the declared ones and in the order of the names, and
+// is read by Lazy: what a mechanism reads by a name that it only knows when it runs (a skill by
+// its name) is not declared beforehand.
 func (r *registry) build(document map[string]string) (*Snapshot, error) {
 	r.mu.Lock()
 	r.frozen = true
@@ -156,6 +160,11 @@ func (r *registry) build(document map[string]string) (*Snapshot, error) {
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
 	}
+	for _, name := range slices.Sorted(maps.Keys(document)) {
+		if _, declared := r.byName[name]; !declared {
+			texts.Set(name, document[name])
+		}
+	}
 	return &Snapshot{vals: vals, texts: texts}, nil
 }
 
@@ -167,4 +176,12 @@ func (r *registry) names() []string {
 		names = append(names, d.name)
 	}
 	return names
+}
+
+// declares says whether the name is a declared variable.
+func (r *registry) declares(name string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, declared := r.byName[name]
+	return declared
 }

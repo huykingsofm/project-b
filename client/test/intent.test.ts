@@ -5,9 +5,12 @@ import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 
 const TICK = 50;
+// the cooldown of the normal attack that the character of the tests owns, in milliseconds
+const ATTACK_COOLDOWN_MS = 800;
+
 // what the server tells in Welcome
 const SETTINGS = {
-  attackCooldownMs: 800, cellUnit: 16, maxMovePoints: 512,
+  cellUnit: 16, maxMovePoints: 512,
   maxTextBytes: 200 as number | undefined,
 };
 
@@ -16,7 +19,7 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
     id, x, y, radius: 12, facing: 4, dead: false,
     character: {
       id: id + 100n, name, health: 100, maxHealth: 100, speed: 3, species: 0,
-      skills: [{ skillId: 1, rangeUnits: 64, damageScaleBasisPoints: 10000 }],
+      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 }],
     },
   };
 }
@@ -138,7 +141,7 @@ describe('Intent', () => {
 
   it('aims and reaches as far as the normal attack of the character, whatever it is', () => {
     const { intent, sent, self, other } = started();
-    self.character!.skills = [{ skillId: 1, rangeUnits: 48, damageScaleBasisPoints: 8000 }];
+    self.character!.skills = [{ skillId: 1, rangeUnits: 48, cooldownMilliseconds: 800 }];
     other.x = 150; // 38 units from the body of the target: within 48, and an attack is sent at once
 
     intent.key('a', 0);
@@ -192,9 +195,9 @@ describe('Intent', () => {
 
     layer.ownAttack = { count: 1, at: 100, hit: true, cooldown: true };
     intent.update(110);
-    intent.rightClick(1000, 0, 100 + SETTINGS.attackCooldownMs - 1);
+    intent.rightClick(1000, 0, 100 + ATTACK_COOLDOWN_MS - 1);
     expect(kinds(sent)).toEqual(['attack', 'attack']);
-    intent.rightClick(1000, 0, 100 + SETTINGS.attackCooldownMs);
+    intent.rightClick(1000, 0, 100 + ATTACK_COOLDOWN_MS);
     expect(kinds(sent)).toEqual(['attack', 'attack', 'attack']);
   });
 

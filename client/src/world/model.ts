@@ -39,8 +39,8 @@ export interface SkillDetail {
   // rangeUnits is how far it reaches, from the middle of the caster to the nearest unit of the
   // target, in units
   rangeUnits: number;
-  // damageScaleBasisPoints is how much of the attack of the caster it deals: 10000 is 100 percent
-  damageScaleBasisPoints: number;
+  // cooldownMilliseconds is how long after a use it cannot be used again, in milliseconds
+  cooldownMilliseconds: number;
 }
 
 export interface ItemDetail {

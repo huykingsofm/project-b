@@ -17,6 +17,9 @@ import (
 type ReadOnlySnapshot interface {
 	// lookup returns the value of the variable at the index, and false when there is none.
 	lookup(idx int) (any, bool)
+	// text returns the text of the value that was given for the name, declared or not, and false
+	// when none was.
+	text(name string) (string, bool)
 }
 
 var _ ReadOnlySnapshot = (*Snapshot)(nil)
@@ -51,7 +54,8 @@ func DecodeSnapshot(r *binary.Reader) (*Snapshot, error) {
 	return Build(texts)
 }
 
-// Build returns the snapshot of the document, which must give every declared variable.
+// Build returns the snapshot of the document, which must give every declared variable. It keeps
+// the text of a name that is not declared too, which Lazy reads.
 func Build(document map[string]string) (*Snapshot, error) {
 	return std.build(document)
 }
@@ -60,11 +64,13 @@ func Build(document map[string]string) (*Snapshot, error) {
 // call, like Build, ends the declaration of variables.
 func Names() []string { return std.names() }
 
-// Texts returns the name of each variable that was set, in the order of the names, with the text
-// of its JSON value: what Build makes the same snapshot from.
+// Texts returns the name of each variable that was set, the declared ones in the order of the names
+// and then the ones that are not declared, with the text of its JSON value: what Build makes the
+// same snapshot from.
 func (s *Snapshot) Texts() iter.Seq2[string, string] { return s.texts.All() }
 
-// Encode writes the texts of the variables that were set, which is all that Decode needs.
+// Encode writes the texts of the variables that were set, declared or not, which is all that
+// DecodeSnapshot needs.
 func (s *Snapshot) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(s.texts.Len()))
 	for name, text := range s.texts.All() {
@@ -87,11 +93,17 @@ func (s *Snapshot) PublicTexts() map[string]string {
 }
 
 // Apply returns the snapshot that has the variables of set at the text of their value, and every
-// other variable as s has it. It returns s itself when no variable ends with another value than it
+// other variable as s has it. A name that no variable declares is set the same way, and taken away
+// by an empty text. It returns s itself when no variable ends with another value than it
 // had, and an error, with no snapshot, when a value is wrong or when it changes a fixed variable.
 func (s *Snapshot) Apply(set map[string]string) (*Snapshot, error) {
 	texts := maps.Collect(s.texts.All())
 	maps.Copy(texts, set)
+	for name, text := range set {
+		if text == "" && !std.declares(name) {
+			delete(texts, name) // a name that no variable declares is taken away by an empty text
+		}
+	}
 	next, err := Build(texts)
 	if err != nil {
 		return nil, err
@@ -126,8 +138,8 @@ func (s *Snapshot) checkFixed(before *Snapshot) error {
 }
 
 // Diff returns the names of the variables whose value in s is not the value in other, in the order
-// they were declared. A nil other, or one that is not a snapshot of this package, has no value
-// for any variable.
+// they were declared, and then the names that are not declared and whose text is not the same. A
+// nil other, or one that is not a snapshot of this package, has no value for any variable.
 func (s *Snapshot) Diff(other ReadOnlySnapshot) []string {
 	var changed []string
 	for i, d := range std.declarations() {
@@ -140,7 +152,42 @@ func (s *Snapshot) Diff(other ReadOnlySnapshot) []string {
 			changed = append(changed, d.name)
 		}
 	}
+	return append(changed, s.undeclaredDiff(other)...)
+}
+
+// undeclaredDiff returns the names that the registry does not declare and whose text in s is not
+// the text in other, or that only one of them has.
+func (s *Snapshot) undeclaredDiff(other ReadOnlySnapshot) []string {
+	var changed []string
+	theirs, isSnapshot := other.(*Snapshot)
+	for name, text := range s.texts.All() {
+		if std.declares(name) {
+			continue
+		}
+		if theirText, has := theirs.text(name); !isSnapshot || !has || theirText != text {
+			changed = append(changed, name)
+		}
+	}
+	if !isSnapshot {
+		return changed
+	}
+	for name := range theirs.texts.All() {
+		if _, has := s.texts.Get(name); !has && !std.declares(name) {
+			changed = append(changed, name)
+		}
+	}
 	return changed
+}
+
+// Text returns the text of the JSON value that was given for the name, declared or not, and false
+// when none was.
+func (s *Snapshot) Text(name string) (string, bool) { return s.text(name) }
+
+func (s *Snapshot) text(name string) (string, bool) {
+	if s == nil {
+		return "", false
+	}
+	return s.texts.Get(name)
 }
 
 func (s *Snapshot) lookup(idx int) (any, bool) {
