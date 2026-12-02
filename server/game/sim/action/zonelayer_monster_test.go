@@ -29,8 +29,8 @@ func aSpawnerWorld(
 	}
 	template := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
 	spec := state.SpawnerSpec{
-		Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100, Max: 3,
-		EveryTicks: 5,
+		Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
+		MaxAlive: 3, RefillEveryTicks: 5,
 	}
 	st.AddSpawner(spec, state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "rabbit", MaxHealth: 10, SpeedPerSecond: 120,

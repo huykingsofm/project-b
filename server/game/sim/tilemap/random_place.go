@@ -15,16 +15,11 @@ type PlaceLimit struct {
 	MaxDistance int32
 }
 
-// RandomNearbyPlace is a place near a body, for a body that walks about by itself. It does not
-// choose a place: it spreads from the body over the places a cell apart where the body fits, one
-// ring of places after another (breadth first), within the limit, and stops after a ring by chance,
-// the more likely the nearer the ring is to the end that the limit allows, or at that end; the
-// place is one of the last ring. The way to it is the work of FindPath. It says no when the body
-// has no place to go to within the limit.
-func (m *TileMap) RandomNearbyPlace(
-	from state.Vec, radius int32, limit PlaceLimit, random Random,
+// randomNearbyPlace is RandomNearbyPlace.
+func randomNearbyPlace(
+	m *TileMap, from state.Vec, radius int32, limit PlaceLimit, random Random,
 ) (state.Vec, bool) {
-	w := m.newSearchWindow(from, from, radius, false)
+	w := newSearchWindow(m, from, from, radius, false)
 	allowed := func(place state.Vec) bool {
 		return distanceSquared(place, limit.Center) <= int64(limit.Range)*int64(limit.Range) &&
 			distanceSquared(place, from) <= int64(limit.MaxDistance)*int64(limit.MaxDistance)

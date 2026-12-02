@@ -1,5 +1,11 @@
 package worldfile
 
+import (
+	"fmt"
+
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+)
+
 // MapFile is the file of a map: where the walls are, where characters appear, where they may leave,
 // which entities stand on it when a zonelayer is made, and what the ground looks like.
 type MapFile struct {
@@ -53,13 +59,45 @@ type ArtLayer struct {
 	Cells   [][3]int `json:"cells"`
 }
 
-// MapSpawner is a place where monsters of a species appear: a circle of units round a center, how
-// many of them live at once, and how often, in milliseconds, one that is missing appears. What a
-// monster of the species is, is in the configuration.
+// MapSpawner is a place where monsters of a species appear: a circle of units round a center. How
+// many of them live at once, how often one that is missing appears and what a monster of the
+// species is are in the configuration, since a map holds places and nothing else.
 type MapSpawner struct {
 	Species string `json:"species"`
 	Center  Point  `json:"center"`
 	Radius  int32  `json:"radius"`
-	Max     int32  `json:"max"`
-	EveryMs uint64 `json:"everyMs"`
+}
+
+func (m *MapFile) exit(id string) *MapExit {
+	for i := range m.Exits {
+		if m.Exits[i].ID == id {
+			return &m.Exits[i]
+		}
+	}
+	return nil
+}
+
+// wallCells is the cells that WallRows say are walls. The rows are no more than the height of the
+// map, and each is as long as its width.
+func (m MapFile) wallCells() ([]tilemap.Cell, error) {
+	if int32(len(m.WallRows)) > m.HeightCells {
+		return nil, fmt.Errorf(
+			"%d rows of walls, the map is %d cells high", len(m.WallRows), m.HeightCells,
+		)
+	}
+	var cells []tilemap.Cell
+	for y, row := range m.WallRows {
+		if int32(len(row)) != m.WidthCells {
+			return nil, fmt.Errorf(
+				"the row %d of walls has %d cells, want %d (the width in cells)",
+				y, len(row), m.WidthCells,
+			)
+		}
+		for x := range len(row) {
+			if row[x] == WallRowCell {
+				cells = append(cells, tilemap.Cell{X: int32(x), Y: int32(y)})
+			}
+		}
+	}
+	return cells, nil
 }

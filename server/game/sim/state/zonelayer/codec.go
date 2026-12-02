@@ -75,11 +75,11 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 		return nil, err
 	}
 	for range n {
-		sp, err := decodeSpawner(r, version)
+		spawner, err := decodeSpawner(r, version)
 		if err != nil {
 			return nil, err
 		}
-		s.spawners.Set(sp.id, sp)
+		s.spawners.Set(spawner.id, spawner)
 	}
 	return s, r.Err()
 }

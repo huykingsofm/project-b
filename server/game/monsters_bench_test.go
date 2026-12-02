@@ -2,6 +2,7 @@ package game_test
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/command"
@@ -24,13 +25,16 @@ func BenchmarkTickWithMonsters(b *testing.B) {
 
 func benchMonsters(b *testing.B, monsters, people int) {
 	spawn := state.Vec{X: 3200, Y: 3200}
-	c := testkit.Make(b, testkit.Options(b, 7), nil, testkit.ZoneSpec{
+	options := testkit.Options(b, 7, map[string]string{
+		"monster.rabbit.spawner.max_alive":                 strconv.Itoa(monsters),
+		"monster.rabbit.spawner.refill_every_milliseconds": "50",
+	})
+	c := testkit.Make(b, options, nil, testkit.ZoneSpec{
 		Tiles:  tilemaptest.New(b, 400, 400, spawn, nil),
 		Layers: []testkit.LayerSpec{{Capacity: int32(monsters + people + 10)}},
 		TickMs: 50,
-		Spawners: state.SpawnerSpecs{{
-			Species: state.SpeciesRabbit, Center: spawn, Radius: 900, Max: int32(monsters),
-			EveryTicks: 1,
+		Spawners: state.SpawnerPlaces{{
+			Species: state.SpeciesRabbit, Center: spawn, Radius: 900,
 		}},
 	})
 	for i := range people {

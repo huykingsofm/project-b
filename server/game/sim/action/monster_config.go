@@ -36,42 +36,91 @@ var (
 	monsterRabbitReaction = config.NewVar[int](
 		"monster.rabbit.auto.reaction_ticks", config.Range(1, 100_000),
 	)
-	// monsterRabbitTargets is the sum of the targets that it goes after (state.AutoTargets): 1 the
-	// characters of another group, 2 the monsters, 4 the people
-	monsterRabbitTargets = config.NewVar[int]("monster.rabbit.auto.targets", config.Range(0, 7))
+	rabbitSpawnerMaxAlive = config.NewVar[int](
+		"monster.rabbit.spawner.max_alive", config.Range(1, 100_000),
+	)
+	rabbitSpawnerRefillEveryMilliseconds = config.NewVar[int](
+		"monster.rabbit.spawner.refill_every_milliseconds", config.Range(1, 3_600_000),
+	)
+	// monsterRabbitTargetKindsBitmask is the sum of the kinds of target that it goes after
+	// (state.AutoTargetKinds): 1 the characters of another group, 2 the monsters, 4 the people
+	monsterRabbitTargetKindsBitmask = config.NewVar[int](
+		"monster.rabbit.auto.target_kinds_bitmask", config.Range(0, 7),
+	)
 )
 
 // monsterRabbitName is what a rabbit is called.
 const monsterRabbitName = "Thỏ"
 
-// MonsterRabbitSpeedPerSecond is the speed of a rabbit in the configuration, in units a second, for
-// whoever checks that it comes to whole units in the tick of a zone.
-func MonsterRabbitSpeedPerSecond(cfg config.ReadOnlySnapshot) int {
-	return monsterRabbitSpeed.Get(cfg)
+// monsterDefinitionsBySpecies is what the configuration says of each species of monster: a new
+// species is a new entry, and nothing that reads the table changes (R0).
+var monsterDefinitionsBySpecies = map[state.Species]monsterDefinition{
+	state.SpeciesRabbit: {templateOf: rabbitTemplateOf, spawnerLimitsOf: rabbitSpawnerLimitsOf},
 }
 
 // monsterTemplateOf is what a monster of the species is made from, by the configuration, in a zone
-// whose tick is tickMs milliseconds long: it does what it does by itself from the start.
+// whose tick is tickMs milliseconds long: it does what it does by itself from the start. It says
+// false for a species that has no definition.
 func monsterTemplateOf(
-	species state.Species, cfg config.ReadOnlySnapshot, tickMs uint32,
+	species state.Species, configuration config.ReadOnlySnapshot, tickMs uint32,
 ) (state.CharacterTemplate, bool) {
-	if species != state.SpeciesRabbit {
+	definition, defined := monsterDefinitionsBySpecies[species]
+	if !defined {
 		return state.CharacterTemplate{}, false
 	}
+	return definition.templateOf(configuration, tickMs), true
+}
+
+// monsterSpawnerSpecOf is the spawner that a place becomes by the configuration, in a zone whose
+// tick is tickMs milliseconds long: how many monsters of the species it keeps alive, and how many
+// ticks pass between one that appears and the next. It says false for a species that has no
+// definition.
+func monsterSpawnerSpecOf(
+	place state.SpawnerPlace, configuration config.ReadOnlySnapshot, tickMs uint32,
+) (state.SpawnerSpec, bool) {
+	definition, defined := monsterDefinitionsBySpecies[place.Species]
+	if !defined {
+		return state.SpawnerSpec{}, false
+	}
+	maxAlive, refillEveryTicks := definition.spawnerLimitsOf(configuration, tickMs)
+	return state.SpawnerSpec{
+		SpawnerPlace: place, MaxAlive: maxAlive, RefillEveryTicks: refillEveryTicks,
+	}, true
+}
+
+func rabbitTemplateOf(
+	configuration config.ReadOnlySnapshot, tickMs uint32,
+) state.CharacterTemplate {
 	return state.CharacterTemplate{
-		Species: species, Name: monsterRabbitName,
-		MaxHealth:      int32(monsterRabbitMaxHealth.Get(cfg)),
-		SpeedPerSecond: int32(monsterRabbitSpeed.Get(cfg)),
-		Radius:         int32(monsterRabbitRadius.Get(cfg)),
-		CorpseTicks:    uint32(monsterRabbitCorpseMs.Get(cfg)) / max(tickMs, 1),
+		Species: state.SpeciesRabbit, Name: monsterRabbitName,
+		MaxHealth:      int32(monsterRabbitMaxHealth.Get(configuration)),
+		SpeedPerSecond: int32(monsterRabbitSpeed.Get(configuration)),
+		Radius:         int32(monsterRabbitRadius.Get(configuration)),
+		CorpseTicks:    uint32(monsterRabbitCorpseMs.Get(configuration)) / max(tickMs, 1),
 		Auto: state.AutoMode{
 			Enabled:       true,
-			PatrolRange:   int32(monsterRabbitPatrolRange.Get(cfg)),
-			ActivityRange: int32(monsterRabbitActivityRange.Get(cfg)),
-			EngageRange:   int32(monsterRabbitEngageRange.Get(cfg)),
-			ChaseRange:    int32(monsterRabbitChaseRange.Get(cfg)),
-			Targets:       state.AutoTargets(monsterRabbitTargets.Get(cfg)),
-			ReactionTicks: uint32(monsterRabbitReaction.Get(cfg)),
+			PatrolRange:   int32(monsterRabbitPatrolRange.Get(configuration)),
+			ActivityRange: int32(monsterRabbitActivityRange.Get(configuration)),
+			EngageRange:   int32(monsterRabbitEngageRange.Get(configuration)),
+			ChaseRange:    int32(monsterRabbitChaseRange.Get(configuration)),
+			TargetKinds: state.AutoTargetKinds(
+				monsterRabbitTargetKindsBitmask.Get(configuration),
+			),
+			ReactionTicks: uint32(monsterRabbitReaction.Get(configuration)),
 		},
-	}, true
+	}
+}
+
+func rabbitSpawnerLimitsOf(configuration config.ReadOnlySnapshot, tickMs uint32) (int32, uint64) {
+	refillEveryMilliseconds := uint64(rabbitSpawnerRefillEveryMilliseconds.Get(configuration))
+	refillEveryTicks := refillEveryMilliseconds / uint64(max(tickMs, 1))
+	return int32(rabbitSpawnerMaxAlive.Get(configuration)), refillEveryTicks
+}
+
+// monsterDefinition is how the configuration makes the monsters and the spawners of one species.
+type monsterDefinition struct {
+	templateOf func(
+		configuration config.ReadOnlySnapshot, tickMs uint32,
+	) state.CharacterTemplate
+	spawnerLimitsOf func(configuration config.ReadOnlySnapshot, tickMs uint32) (int32, uint64)
 }

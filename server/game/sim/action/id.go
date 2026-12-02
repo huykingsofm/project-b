@@ -37,7 +37,7 @@ const (
 	ZoneLayerCharacterCommandResolveActionID
 	ZoneLayerPopulateActionID
 	WorldCharacterCreateActionID
-	ZoneLayerCharacterAutoActionID
+	ZoneLayerCharacterAutoModeRunActionID
 	ZoneLayerSpawnerAddActionID
 	ZoneLayerSpawnerSpawnActionID
 	ZoneLayerCorpseEntityRemoveActionID

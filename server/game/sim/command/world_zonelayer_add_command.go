@@ -15,7 +15,7 @@ type WorldZoneLayerAddCommand struct {
 	Capacity   int32
 	RegenEvery uint64 // in ticks of the zone
 	TickMs     uint32 // how long a tick of the zone is, in milliseconds; the zonelayer ticks so too
-	Spawners   state.SpawnerSpecs
+	Spawners   state.SpawnerPlaces
 }
 
 // decodeWorldZoneLayerAddCommand reads what Encode wrote.
@@ -26,7 +26,7 @@ func decodeWorldZoneLayerAddCommand(
 		ZoneID: r.Uint[sim.StateID](), Capacity: r.Int[int32](), RegenEvery: r.Uvarint(),
 		TickMs: uint32(r.Uvarint()),
 	}
-	spawners, err := state.DecodeSpawnerSpecs(r, version)
+	spawners, err := state.DecodeSpawnerPlaces(r, version)
 	if err != nil {
 		return WorldZoneLayerAddCommand{}, err
 	}
@@ -51,6 +51,6 @@ func (c WorldZoneLayerAddCommand) Encode(w *binary.Writer) error {
 	w.Varint(int64(c.Capacity))
 	w.Uvarint(c.RegenEvery)
 	w.Uvarint(uint64(c.TickMs))
-	state.EncodeSpawnerSpecs(w, c.Spawners)
+	c.Spawners.Encode(w)
 	return nil
 }

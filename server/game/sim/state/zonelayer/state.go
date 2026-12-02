@@ -593,8 +593,8 @@ func (s *State) Encode(w *binary.Writer) error {
 	w.Varint(int64(cellRows))
 	w.Uvarint(uint64(s.lastSpawnerID))
 	w.Uvarint(uint64(s.spawners.Len()))
-	for _, sp := range s.spawners.All() {
-		sp.encode(w)
+	for _, spawner := range s.spawners.All() {
+		spawner.encode(w)
 	}
 	return nil
 }
@@ -635,15 +635,120 @@ func (s *State) Hash() uint64 {
 		}
 	}
 	h.U64(uint64(s.lastSpawnerID))
-	for _, sp := range s.spawners.All() {
-		h.U64(uint64(sp.id))
-		h.U64(uint64(sp.spec.Species))
-		h.U64(uint64(sp.alive))
-		h.U64(uint64(sp.pending))
-		h.U64(sp.pendingSince)
-		h.U64(uint64(sp.group.ID))
+	for _, spawner := range s.spawners.All() {
+		h.U64(uint64(spawner.id))
+		h.U64(uint64(spawner.spec.Species))
+		h.U64(uint64(spawner.alive))
+		h.U64(uint64(spawner.pending))
+		h.U64(spawner.pendingSince)
+		h.U64(uint64(spawner.group.ID))
 	}
 	return h.Sum()
+}
+
+// AddCorpseEntity lays the corpse of a kind on the ground at a position, to be removed at the tick
+// expiry, and returns its entity.
+func (s *State) AddCorpseEntity(kind state.KindID, at state.Vec, expiry uint64) state.EntityID {
+	s.lastEntityID++
+	id := state.EntityID(s.lastEntityID)
+	e := entity.NewCorpseEntity(id, at, kind, expiry)
+	s.entities.Set(id, e)
+	s.addToGrid(e)
+	s.events.Add(event.CorpseAppeared{
+		EntityID: id, Kind: kind, Pos: at, Visibility: state.VisibilityOf(e),
+	})
+	return id
+}
+
+// RemoveCorpseEntity takes a corpse off the ground. It reports whether the entity was one.
+func (s *State) RemoveCorpseEntity(entityID state.EntityID) bool {
+	e, ok := s.entities.Get(entityID)
+	if !ok {
+		return false
+	}
+	corpse, isCorpse := e.(entity.CorpseEntity)
+	if !isCorpse {
+		return false
+	}
+	s.entities.Delete(entityID)
+	s.dropFromGrid(corpse)
+	s.events.Add(event.CorpseDisappeared{
+		EntityID: entityID, At: corpse.Position(), Visibility: state.VisibilityOf(corpse),
+	})
+	return true
+}
+
+// AddSpawner makes a spawner of the spec, with the template of its monsters and their group, and
+// returns its number.
+func (s *State) AddSpawner(
+	spec state.SpawnerSpec, template state.CharacterTemplate, group state.Group,
+) state.SpawnerID {
+	s.lastSpawnerID++
+	s.spawners.Set(s.lastSpawnerID, Spawner{
+		id: s.lastSpawnerID, spec: spec, template: template, group: group,
+	})
+	return s.lastSpawnerID
+}
+
+// SpawnerByID returns the spawner with the number.
+func (s *State) SpawnerByID(id state.SpawnerID) (Spawner, bool) { return s.spawners.Get(id) }
+
+// AddPendingMonsters records that `count` monsters of the spawner were asked of the world at the
+// tick. A request that has not been answered by `timeout` ticks after the last one is let go of
+// first, since a message that was lost never answers.
+func (s *State) AddPendingMonsters(id state.SpawnerID, count int32, tick, timeout uint64) {
+	spawner := s.spawners.Ptr(id)
+	if spawner == nil {
+		return
+	}
+	if spawner.pending > 0 && tick-spawner.pendingSince > timeout {
+		spawner.pending = 0
+	}
+	spawner.pending += count
+	spawner.pendingSince = tick
+}
+
+// DropPendingMonster records that a monster that was asked of the world was not made (it had no
+// place to stand on).
+func (s *State) DropPendingMonster(id state.SpawnerID) {
+	if spawner := s.spawners.Ptr(id); spawner != nil {
+		spawner.pending = max(0, spawner.pending-1)
+	}
+}
+
+// DropStalePendingMonsters lets go of the monsters that were asked of the world more than `timeout`
+// ticks ago and have not come.
+func (s *State) DropStalePendingMonsters(id state.SpawnerID, tick, timeout uint64) {
+	spawner := s.spawners.Ptr(id)
+	if spawner != nil && spawner.pending > 0 && tick-spawner.pendingSince > timeout {
+		spawner.pending = 0
+	}
+}
+
+// ReplaceMonsterWithCorpse takes the monster whose body is the entity out of the zonelayer, which
+// tells the clients that it left, and lays its corpse where it died, when its species leaves one
+// for a while: the corpse is removed at the tick that it returns. It reports whether the entity is
+// the body of a monster.
+func (s *State) ReplaceMonsterWithCorpse(
+	bodyID state.EntityID, tick uint64,
+) (corpseID state.EntityID, removeAt uint64, laid bool, ok bool) {
+	characterID, isBody := s.bodies.GetByV2(bodyID)
+	if !isBody {
+		return 0, 0, false, false
+	}
+	c, found := s.CharacterByID(characterID)
+	body, hasBody := s.entities.Get(bodyID)
+	if !found || !hasBody || !c.species.IsMonster() {
+		return 0, 0, false, false
+	}
+	at := body.Position()
+	s.removeCharacterEntity(characterID, true)
+	kind, leaves := state.CorpseKindOf(c.species)
+	if !leaves || c.corpseTicks == 0 {
+		return 0, 0, false, true
+	}
+	removeAt = tick + uint64(c.corpseTicks)
+	return s.AddCorpseEntity(kind, at, removeAt), removeAt, true, true
 }
 
 // clone returns a copy of the data, with an empty event. The copy shares nothing with the state.
@@ -662,6 +767,21 @@ func (s *State) clone() *State {
 	}
 }
 
+// monsterArrived counts a monster of the spawner that is in the zonelayer.
+func (s *State) monsterArrived(id state.SpawnerID) {
+	if spawner := s.spawners.Ptr(id); spawner != nil {
+		spawner.alive++
+		spawner.pending = max(0, spawner.pending-1)
+	}
+}
+
+// monsterGone counts a monster of the spawner that is not in the zonelayer any more.
+func (s *State) monsterGone(id state.SpawnerID) {
+	if spawner := s.spawners.Ptr(id); spawner != nil {
+		spawner.alive = max(0, spawner.alive-1)
+	}
+}
+
 func (s *State) removeCharacterEntity(
 	characterID state.CharacterID, leftTheWorld bool,
 ) (Character, bool) {
@@ -674,6 +794,9 @@ func (s *State) removeCharacterEntity(
 	if c.group.IsSharing() {
 		s.tellSightMoved(characterID, circleAt(body.Position(), c.sight), sightCircle{})
 	}
+	// who sees the body is worked out while its character still sees: a group may see it by that
+	// character alone, and would not be told after it is gone
+	seenBy := s.ownersSeeing(body.Position())
 	s.entities.Delete(entityID)
 	s.dropFromGrid(body)
 	s.viewers.Remove(characterID)
@@ -684,10 +807,19 @@ func (s *State) removeCharacterEntity(
 		event.CharacterLeft{
 			EntityID: entityID, CharacterID: characterID,
 			At: body.Position(), LeftTheWorld: leftTheWorld,
-			Visibility: state.VisibilityOf(body),
+			Visibility: state.VisibilityOf(body), SeenBy: seenBy,
 		},
 	)
 	return c, true
+}
+
+// ownersSeeing returns the owners of a sight that reach the position, in order and each once.
+func (s *State) ownersSeeing(at state.Vec) state.SightOwners {
+	var owners state.SightOwners
+	for viewer := range s.viewers.Seeing(at) {
+		owners = append(owners, viewer.Owner())
+	}
+	return owners.Distinct()
 }
 
 // entityView is what a viewer is told of an entity.
@@ -1108,7 +1240,7 @@ func hashAutoMode(h *sim.Hasher, a state.AutoMode) {
 	h.U64(uint64(uint32(a.ActivityRange)))
 	h.U64(uint64(uint32(a.EngageRange)))
 	h.U64(uint64(uint32(a.ChaseRange)))
-	h.U64(uint64(a.Targets))
+	h.U64(uint64(a.TargetKinds))
 	h.U64(uint64(a.ReactionTicks))
 	h.U64(uint64(a.Focus))
 }

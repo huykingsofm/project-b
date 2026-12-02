@@ -14,6 +14,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
+	"github.com/huykingsofm/project-b/server/game/sim/command/commandtest"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
@@ -63,9 +64,8 @@ var examples = []sim.BaseCommand{
 	command.WorldZoneAddCommand{Tiles: aMap()},
 	command.WorldZoneLayerAddCommand{
 		ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50,
-		Spawners: state.SpawnerSpecs{{
-			Species: state.SpeciesRabbit, Center: state.Vec{X: 3, Y: 4}, Radius: 5, Max: 6,
-			EveryTicks: 7,
+		Spawners: state.SpawnerPlaces{{
+			Species: state.SpeciesRabbit, Center: state.Vec{X: 3, Y: 4}, Radius: 5,
 		}},
 	},
 	command.WorldZoneExitAddCommand{
@@ -147,29 +147,13 @@ func TestBytesThatAreCutOffAreAnErrorAndNeverAPanic(t *testing.T) {
 	}
 }
 
-// strangerCommand has an ID that is not in the register, so it has no decoder and cannot be read
-// back.
-type strangerCommand struct{}
-
-func (strangerCommand) ID() sim.CommandID           { return 60000 }
-func (strangerCommand) Encode(*binary.Writer) error { return nil }
-
-// failingCommand is in the register but cannot be written.
-type failingCommand struct{}
-
-func (failingCommand) ID() sim.CommandID { return command.ZoneChatSendCommandID }
-func (failingCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(1) // some bytes before it fails
-	return errors.New("cannot write")
-}
-
 func TestACommandThatCannotBeWrittenIsRefusedAndWritesNothingAndAnUnknownOneIsRefusedOnRead(
 	t *testing.T,
 ) {
 	codecs := codecs(t)
 	var w binary.Writer
 	w.Uint8(0xee)
-	if err := sim.EncodeCommand(&w, failingCommand{}); err == nil {
+	if err := sim.EncodeCommand(&w, commandtest.FailingCommand{}); err == nil {
 		t.Fatal("a command whose Encode failed was written")
 	}
 	if err := sim.EncodeCommand(&w, nil); !errors.Is(err, sim.ErrNoCodec) {
@@ -180,7 +164,7 @@ func TestACommandThatCannotBeWrittenIsRefusedAndWritesNothingAndAnUnknownOneIsRe
 	}
 	// a command whose ID is not in the register is written as it says, and refused when it is read
 	var stranger binary.Writer
-	if err := sim.EncodeCommand(&stranger, strangerCommand{}); err != nil {
+	if err := sim.EncodeCommand(&stranger, commandtest.StrangerCommand{}); err != nil {
 		t.Fatal(err)
 	}
 	_, err := codecs.DecodeCommand(binary.NewReader(stranger.B), 1)

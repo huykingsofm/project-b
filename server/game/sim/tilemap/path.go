@@ -55,30 +55,27 @@ type PathOptions struct {
 	WholeMap bool
 }
 
-// FindPath returns the points to go through from a position to a point, the last of which is where
-// the move ends: the point itself when it can be stood on and reached, else the place nearest to it
-// where the body fits. It returns no point when the body is already there or when there is no way
-// that the search finds.
-func (m *TileMap) FindPath(
-	from, target state.Vec, radius, speed int32, o PathOptions,
+// findPath is FindPath.
+func findPath(
+	m *TileMap, from, target state.Vec, radius, speed int32, o PathOptions,
 ) []state.Vec {
 	spacing := o.Spacing
 	if spacing == 0 {
 		spacing = waypointSpacing
 	}
-	to := m.nearestFit(target, radius)
+	to := nearestFit(m, target, radius)
 	if from == to {
 		return nil
 	}
 	first := stepsOf(speed)
 	direct := append(waypointsOn(from, to, spacing), to)
-	if _, ok := m.walksTo(from, direct, radius, speed, first); ok {
+	if _, ok := walksTo(m, from, direct, radius, speed, first); ok {
 		if len(direct) <= o.MaxPoints {
 			return direct
 		}
 		return []state.Vec{to}
 	}
-	places, ok := m.placesOfWay(from, to, radius, o.WholeMap)
+	places, ok := placesOfWay(m, from, to, radius, o.WholeMap)
 	if !ok {
 		return nil
 	}
@@ -93,7 +90,7 @@ func (m *TileMap) FindPath(
 	candidates = append(candidates, to)
 	every := spacing
 	for {
-		corners := m.stretchesOf(from, candidates, radius, speed, every)
+		corners := stretchesOf(m, from, candidates, radius, speed, every)
 		// the shortest of the ways turns where it must, at the corners of what is in the way; a way
 		// that turns once where it would turn twice is longer, and is taken when it is not by more
 		// than a fifth
@@ -102,7 +99,7 @@ func (m *TileMap) FindPath(
 			turned = mergeTurns(
 				from, corners, float64(detourShare*lengthOf(from, corners)),
 				func(merged []state.Vec) bool {
-					_, ok := m.walksTo(from, expand(from, merged, every), radius, speed, first)
+					_, ok := walksTo(m, from, expand(from, merged, every), radius, speed, first)
 					return ok
 				},
 			)
@@ -126,8 +123,8 @@ type walkEnd struct {
 
 // walkThrough is the end of a walk through the points from a position, whose first tick has `first`
 // units to go. It stops when the body is at the last point or a step is blocked.
-func (m *TileMap) walkThrough(
-	from state.Vec, points []state.Vec, radius, speed, first int32,
+func walkThrough(
+	m *TileMap, from state.Vec, points []state.Vec, radius, speed, first int32,
 ) walkEnd {
 	walk := NewWalk(points)
 	at, budget, last := from, first, from
@@ -136,7 +133,7 @@ func (m *TileMap) walkThrough(
 	}
 	full := stepsOf(speed)
 	for {
-		next, path, _, left := m.stepWalkWithBudget(walk, at, budget, radius)
+		next, path, _, left := stepWalkWithBudget(m, walk, at, budget, radius)
 		budget = full
 		walk = next
 		if len(path) > 0 {
@@ -155,10 +152,10 @@ func (m *TileMap) walkThrough(
 // walksTo is how much of its speed a body has left in the tick that it reaches the last of the
 // points at, walking them from a position with `first` units to go in the first tick, and false
 // when it does not reach it.
-func (m *TileMap) walksTo(
-	from state.Vec, points []state.Vec, radius, speed, first int32,
+func walksTo(
+	m *TileMap, from state.Vec, points []state.Vec, radius, speed, first int32,
 ) (int32, bool) {
-	end := m.walkThrough(from, points, radius, speed, first)
+	end := walkThrough(m, from, points, radius, speed, first)
 	return end.first, end.reached
 }
 
@@ -167,8 +164,8 @@ func (m *TileMap) walksTo(
 // the walk goes to its end (with the points between put on the stretch for that); it returns the
 // corners. The speed that is left of a tick at the end of a stretch is the speed that the next
 // stretch begins with, since the walk goes on along it in the same tick.
-func (m *TileMap) stretchesOf(
-	from state.Vec, candidates []state.Vec, radius, speed, spacing int32,
+func stretchesOf(
+	m *TileMap, from state.Vec, candidates []state.Vec, radius, speed, spacing int32,
 ) []state.Vec {
 	var corners []state.Vec
 	at, first, index := from, stepsOf(speed), 0
@@ -178,7 +175,7 @@ func (m *TileMap) stretchesOf(
 			left, ok := int32(0), false
 			if m.Sees(at, candidates[i], radius) {
 				stretch := append(waypointsOn(at, candidates[i], spacing), candidates[i])
-				left, ok = m.walksTo(at, stretch, radius, speed, first)
+				left, ok = walksTo(m, at, stretch, radius, speed, first)
 			}
 			if ok {
 				best, bestFirst, hasBest = i, left, true
@@ -193,7 +190,7 @@ func (m *TileMap) stretchesOf(
 		if hasBest {
 			first = bestFirst
 		} else {
-			first = m.walkThrough(at, stretch, radius, speed, first).first
+			first = walkThrough(m, at, stretch, radius, speed, first).first
 		}
 		at = next
 		index = best + 1
@@ -306,7 +303,8 @@ func crossing(a, b, c, d state.Vec) (state.Vec, bool) {
 // nearestFit is the place nearest to a point where the body fits: the point itself when it does,
 // else the nearest of the places around it (the edge of the map, a wall, a tree), found by rings of
 // growing size. A point with no place for the body within fitReach is left as it is.
-func (m *TileMap) nearestFit(point state.Vec, radius int32) state.Vec {
+func nearestFit(
+	m *TileMap, point state.Vec, radius int32) state.Vec {
 	if m.FreeForBody(point, radius) {
 		return point
 	}

@@ -21,13 +21,13 @@ const (
 )
 
 // aRabbitInAuto is a monster in auto mode with its home where it enters.
-func aRabbitInAuto(group state.Group, targets state.AutoTargets) zonelayerstate.Character {
+func aRabbitInAuto(group state.Group, targets state.AutoTargetKinds) zonelayerstate.Character {
 	template := state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "rabbit", MaxHealth: 10, SpeedPerSecond: 120,
 		Radius: 16, CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
-			Targets: targets, ReactionTicks: autoReaction,
+			TargetKinds: targets, ReactionTicks: autoReaction,
 		},
 	}
 	c, err := zonelayerstate.NewCharacterOfTemplate(autoMonster, template, group, 1)
@@ -41,7 +41,7 @@ func aRabbitInAuto(group state.Group, targets state.AutoTargets) zonelayerstate.
 // at (800, 800) and a person at the position, in its group, and the registry that an action of it
 // is run with.
 func anAutoWorld(
-	t *testing.T, rabbitGroup state.Group, targets state.AutoTargets, person state.Vec,
+	t *testing.T, rabbitGroup state.Group, targets state.AutoTargetKinds, person state.Vec,
 	personGroup state.Group,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
 	st := zonelayerstate.NewState(1, 9).WithTickMs(50)
@@ -66,7 +66,7 @@ func runAuto(
 ) (*sim.Plan[*zonelayerstate.State], []action.ZoneLayerCharacterMoveToAction) {
 	plan := sim.NewPlan[*zonelayerstate.State]()
 	random := rand.New(rand.NewPCG(tick, 7))
-	(action.ZoneLayerCharacterAutoAction{CharacterID: autoMonster}).Apply(
+	(action.ZoneLayerCharacterAutoModeRunAction{CharacterID: autoMonster}).Apply(
 		&sim.Context{Tick: tick, Self: 1, Rand: random}, st, reg, plan,
 	)
 	var moves []action.ZoneLayerCharacterMoveToAction
@@ -107,7 +107,7 @@ func TestAnAutoCharacterGoesAfterTheNearestTargetWithinItsEngageRange(t *testing
 func TestAnAutoCharacterDoesNotGoAfterWhatItDoesNotTarget(t *testing.T) {
 	someone := state.Vec{X: 960, Y: 800}
 	for name, c := range map[string]struct {
-		targets      state.AutoTargets
+		targets      state.AutoTargetKinds
 		person       state.Vec
 		personsGroup state.Group
 	}{

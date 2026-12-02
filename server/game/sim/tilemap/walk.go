@@ -68,15 +68,11 @@ func (w Walk) Encode(out *binary.Writer) {
 // blocked.
 func (w Walk) Done() bool { return int(w.next) >= len(w.points) }
 
-// StepWalk is one tick of a walk, for a body of the radius at a position that goes `speed` units a
-// tick (never as far as a cell, which is what the rule of the walls needs). It returns the walk
-// after the tick and the positions that the body went through in it, a position for each point
-// that it reached and the one it is at the end, with the facing of the stretch it ended on. It
-// returns no position when the body went nowhere.
-func (m *TileMap) StepWalk(
-	w Walk, at state.Vec, speed, radius int32,
+// stepWalk is StepWalk.
+func stepWalk(
+	m *TileMap, w Walk, at state.Vec, speed, radius int32,
 ) (Walk, []state.Vec, state.Facing) {
-	next, path, facing, _ := m.stepWalkWithBudget(w, at, min(speed, CellSize-1), radius)
+	next, path, facing, _ := stepWalkWithBudget(m, w, at, min(speed, CellSize-1), radius)
 	return next, path, facing
 }
 
@@ -84,8 +80,8 @@ func (m *TileMap) StepWalk(
 // the body unless the tick is the one that a walk began in the middle of, and it returns how much
 // of the budget was not used: what goes on along the next stretch when the walk ended on its last
 // point.
-func (m *TileMap) stepWalkWithBudget(
-	w Walk, at state.Vec, budget, radius int32,
+func stepWalkWithBudget(
+	m *TileMap, w Walk, at state.Vec, budget, radius int32,
 ) (Walk, []state.Vec, state.Facing, int32) {
 	var path []state.Vec
 	var facing state.Facing

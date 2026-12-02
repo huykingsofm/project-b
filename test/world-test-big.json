@@ -29,7 +29,9 @@
     "monster.rabbit.auto.engage_range": 256,
     "monster.rabbit.auto.chase_range": 384,
     "monster.rabbit.auto.reaction_ticks": 20,
-    "monster.rabbit.auto.targets": 5
+    "monster.rabbit.auto.target_kinds_bitmask": 5,
+    "monster.rabbit.spawner.max_alive": 15,
+    "monster.rabbit.spawner.refill_every_milliseconds": 5000
   },
   "tickMs": 50,
   "entities": "entities.json",

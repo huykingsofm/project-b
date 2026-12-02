@@ -131,3 +131,15 @@ func (t StaticType) staticSpec(origin state.Vec, scale int32) (state.StaticSpec,
 	}
 	return spec, nil
 }
+
+// footPoint is where the picture of the type stands on its rectangle, in units at its size: the
+// foot that the type says, or the middle of the rectangle.
+func (t StaticType) footPoint() (int32, int32) {
+	if t.Foot != nil {
+		return t.Foot.X, t.Foot.Y
+	}
+	if t.Collision.isShape() {
+		return t.Collision.Width / 2, t.Collision.Depth / 2
+	}
+	return int32(t.Collision.WidthCells) * 8, int32(t.Collision.HeightCells) * 8
+}

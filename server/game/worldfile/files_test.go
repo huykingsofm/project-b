@@ -246,6 +246,16 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 			theFiles(), `[{"a": {"zone": 1, "exit": "east"}, "b": {"zone": 2, "exit": "west"}}]`,
 			`the exit "west"`,
 		},
+		"a spawner of a species that is none": {
+			with("map.json", withSpawner(`{"species": "wolf", "center": {"x": 100, "y": 100},
+				"radius": 50}`)),
+			`[]`, `"wolf", which is no species`,
+		},
+		"a spawner whose center is outside the map": {
+			with("map.json", withSpawner(`{"species": "rabbit", "center": {"x": 9000, "y": 100},
+				"radius": 50}`)),
+			`[]`, "is outside the map",
+		},
 		"a gate that is scaled": {
 			with("map.json", strings.Replace(theMap,
 				`{"type": "gate", "origin": {"x": 200, "y": 240}}`,
@@ -261,6 +271,37 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: error %v, want one that says %q", name, err, c.want)
 		}
+	}
+}
+
+// withSpawner is the map of the tests with a spawner, which a map says by its place only.
+func withSpawner(spawner string) string {
+	return strings.Replace(theMap, `"placements"`, `"spawners": [`+spawner+`], "placements"`, 1)
+}
+
+func TestASpawnerWhoseRefillIsNotWholeTicksOfItsZoneIsRefused(t *testing.T) {
+	files := theFiles()
+	files["map.json"] = withSpawner(
+		`{"species": "rabbit", "center": {"x": 100, "y": 100}, "radius": 50}`,
+	)
+	path := aWorld(t, aZone, `[]`, files)
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const refill = `"monster.rabbit.spawner.refill_every_milliseconds":5000`
+	if !strings.Contains(string(text), refill) {
+		t.Fatalf("the world of the tests does not hold %s", refill)
+	}
+	changed := strings.Replace(
+		string(text), refill, `"monster.rabbit.spawner.refill_every_milliseconds":120`, 1,
+	)
+	if err := os.WriteFile(path, []byte(changed), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err = worldfile.Load(path)
+	if err == nil || !strings.Contains(err.Error(), "not a whole number of ticks of 50 ms") {
+		t.Fatalf("error %v, want one that says the refill is not whole ticks of 50 ms", err)
 	}
 }
 

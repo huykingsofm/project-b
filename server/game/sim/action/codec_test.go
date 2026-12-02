@@ -77,7 +77,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldZoneAddActionID: action.WorldZoneAddAction{Tiles: tiles},
 		action.WorldZoneLayerAddActionID: action.WorldZoneLayerAddAction{
 			ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50,
-			Spawners: state.SpawnerSpecs{aSpawnerSpec()},
+			Spawners: state.SpawnerPlaces{aSpawnerSpec().SpawnerPlace},
 		},
 		action.ZoneLayerAnnounceToZoneActionID: action.ZoneLayerAnnounceToZoneAction{Capacity: 40},
 		action.ZoneLayerPopulateActionID:       action.ZoneLayerPopulateAction{},
@@ -99,7 +99,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldCharacterCreateActionID: action.WorldCharacterCreateAction{
 			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,
 		},
-		action.ZoneLayerCharacterAutoActionID: action.ZoneLayerCharacterAutoAction{CharacterID: 8},
+		action.ZoneLayerCharacterAutoModeRunActionID: action.ZoneLayerCharacterAutoModeRunAction{
+			CharacterID: 8,
+		},
 		action.ZoneLayerSpawnerAddActionID: action.ZoneLayerSpawnerAddAction{
 			Spec: aSpawnerSpec(), Template: aTemplate(),
 			Group: state.Group{ID: 4, ShareSight: true},
@@ -307,7 +309,7 @@ func aTemplate() state.CharacterTemplate {
 		Auto: state.AutoMode{
 			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,
-			Targets:       state.TargetOtherGroups | state.TargetPlayers,
+			TargetKinds:   state.TargetOtherGroups | state.TargetPlayers,
 			ReactionTicks: 20, Focus: 3,
 		},
 	}
@@ -316,7 +318,7 @@ func aTemplate() state.CharacterTemplate {
 // aSpawnerSpec is a spawner with every field set to something that is not the zero value.
 func aSpawnerSpec() state.SpawnerSpec {
 	return state.SpawnerSpec{
-		Species: state.SpeciesRabbit, Center: state.Vec{X: 1568, Y: 3808}, Radius: 350, Max: 15,
-		EveryTicks: 100,
+		Species: state.SpeciesRabbit, Center: state.Vec{X: 1568, Y: 3808}, Radius: 350,
+		MaxAlive: 15, RefillEveryTicks: 100,
 	}
 }

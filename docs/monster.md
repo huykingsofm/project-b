@@ -1,19 +1,52 @@
 # Monsters
 
-A monster is a character that no person plays: it has a species (`state.Species`), and a spawner of the zonelayer makes it. What it does by itself is its auto mode. Code: `sim/state` (`Species`, `AutoMode`, `CharacterTemplate`, `SpawnerSpec`), `sim/state/zonelayer` (`Spawner`, the corpse), `sim/action` (the actions below), `sim/tilemap` (`FindPath`, `RandomNearbyPlace`), `worldfile` (the spawners of a map).
+A monster is a character that no person plays: it has a species, a spawner makes it, and what it does by itself is its auto mode. Each action has its own entry in [docs/action](action/index.md): [`WorldCharacterCreateAction`](action/world.md#worldcharactercreateaction), [`ZoneLayerCharacterAutoModeRunAction`](action/zonelayer.md#zonelayercharacterautomoderunaction), [`ZoneLayerSpawnerAddAction`](action/zonelayer.md#zonelayerspawneraddaction), [`ZoneLayerSpawnerSpawnAction`](action/zonelayer.md#zonelayerspawnerspawnaction), [`ZoneLayerCorpseEntityRemoveAction`](action/zonelayer.md#zonelayercorpseentityremoveaction).
 
-## Rules
+## Code
 
-| What | Rule |
+| Where | What |
 |---|---|
-| Species | `Character.Species()`: 0 is a person, 1 a rabbit. Only the monsters are targets of "monsters", and have a corpse |
-| The rabbit | its values are the configuration `monster.rabbit.*` (health, speed in units a second, radius, how long its corpse lies in ms, and the ranges, the reaction in ticks and the targets of its auto mode); the world file is refused when the speed is not a whole number of units in the tick of a zone that has a spawner of rabbits |
-| Spawner | a place of a map (`spawners` of the map file: species, center, radius, how many at most, how often in ms). The world makes it from the configuration when it has a zonelayer made (`WorldZoneLayerAddAction`), registers a group for its monsters (`State.RegisterGroup`: one above the largest it keeps, sharing its sight) and sends it to the zonelayer (`ZoneLayerSpawnerAddAction`) |
-| Spawning | `ZoneLayerSpawnerSpawnAction` every `EveryTicks` ticks: when it has fewer monsters than it may, counting the ones on their way, it chooses a place of its area where the body fits and asks the world (`WorldCharacterCreateAction`), which gives the ID of the character and sends it to the zonelayer at the place (`ZoneLayerCharacterEnterAction`). The first time it asks for all that it lacks. A request that is not answered in 200 ticks is let go of |
-| Auto mode | `state.AutoMode`: the ranges (patrol, activity, engage, chase, in units), the targets (the characters of other groups, the monsters, the people: a group of 0 is the group of no one) and the reaction in ticks. Its home is where the character enters. `ZoneLayerCharacterAutoAction` runs every reaction (see below); a monster is made with it on |
-| Auto action | keeps its focus while it is a living target within the chase range of the character and the activity range of its home; with no focus and out of its patrol range goes back (to the middle of it) before looking for a target; with none and in range takes the nearest target within the engage range and the activity range of its home; hits the focus with the normal attack when it is within reach and off its cooldown, else goes toward it (the point half the reach from its body) by `TileMap.FindPath`, letting it go when there is no way; with nothing to do and in range, half of the reactions walks to a place that `RandomNearbyPlace` finds, not farther than the character goes in one reaction |
-| Death | a monster that dies is taken out of the zonelayer (`CharacterLeft`) and its corpse, an entity of the kind of its species (`RabbitCorpseKindID`), lies for `CorpseTicks`, told as `CorpseAppeared` and `CorpseDisappeared`; the spawner counts the one that is gone and makes another when its turn comes. A person that dies stays where it is |
+| `sim/state` | `Species`, `AutoMode`, `AutoTargetKinds`, `CharacterTemplate`, `SpawnerPlace`, `SpawnerSpec` |
+| `sim/state/zonelayer` | `Spawner`, the corpse ([corpse](entity/corpse.md)), the species, spawner and auto mode of a [character](entity/character.md) |
+| `sim/action` | `monster_config.go`: the variables and the table of definitions by species |
+| `sim/tilemap` | `FindPath`, `RandomNearbyPlace` ([tilemap](tilemap.md)) |
+| `worldfile` | the spawners of a map ([world file](world_file.md#the-map-file)) |
+
+## Species
+
+- `Character.Species()`: 0 is a person, 1 a rabbit.
+- Only a monster is a target of the target `monsters`, and only a monster has a corpse.
+- A new species is an entry in `monsterDefinitionsBySpecies` and in `corpseKindsBySpecies`.
+
+## Configuration
+
+| Variable | Meaning |
+|---|---|
+| `monster.rabbit.max_health`, `monster.rabbit.radius` | health and radius of the body, in units |
+| `monster.rabbit.speed_per_second` | units a second; the world file is refused when it is not a whole number of units in the tick of a zone that has a spawner of rabbits |
+| `monster.rabbit.corpse_ms` | how long the corpse lies, in milliseconds |
+| `monster.rabbit.auto.patrol_range`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units |
+| `monster.rabbit.auto.reaction_ticks` | ticks between two reactions |
+| `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the characters of another group, 2 the monsters, 4 the people |
+| `monster.rabbit.spawner.max_alive` | how many rabbits a spawner keeps alive at most |
+| `monster.rabbit.spawner.refill_every_milliseconds` | how often a spawner that has fewer makes one; a whole number of ticks of the zone |
+
+## Auto mode
+
+- `state.AutoMode`: the ranges, the targets and the reaction in ticks.
+- Group 0 is the group of no one: a character in no group is a target of another that is in none.
+- Home is where the character enters; the patrol range and the activity range are round it, the chase range is round where the character is.
+
+## Death
+
+- A monster that dies is taken out of the zonelayer (`CharacterLeft`) and its corpse lies where it died for `CorpseTicks` (`CorpseAppeared`, `CorpseDisappeared`).
+- The spawner counts the one that is gone and makes another when its turn comes.
+- A person that dies stays where it is.
 
 ## Not built
 
-- The reaction of a character that is hit (it goes after whom hits it), skills other than the normal attack (`zoneLayerCharacterCanNormalAttack` is the one place that reads them), a way that goes round farther than the window of `FindPath`, auto mode for people (it is the same action and the same data; a command that turns it on is not made), and the loot.
+- The reaction of a character that is hit (it goes after whom hits it).
+- Skills other than the normal attack (`zoneLayerCharacterCanNormalAttack` is the one place that reads them).
+- A way that goes round farther than the window of `FindPath`.
+- Auto mode for people: it is the same action and the same data, and a command that turns it on is not made.
+- The loot.

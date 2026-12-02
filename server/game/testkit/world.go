@@ -42,8 +42,9 @@ const EastExit state.EntityID = 1
 
 // Options are what the cluster of the test world is made with, and what a replay of it needs: the
 // seed, the queues of 256, and the codecs and the registry of the game with the fixtures of the
-// tests. The event log, the emitter and the writer of checkpoints are the caller's to add.
-func Options(t testing.TB, seed uint64) engine.Options {
+// tests, with the configuration of a test world and the values of the overrides on top. The event
+// log, the emitter and the writer of checkpoints are the caller's to add.
+func Options(t testing.TB, seed uint64, overrides ...map[string]string) engine.Options {
 	t.Helper()
 	codecs, engines, err := game.NewCodecsAndEngines()
 	if err != nil {
@@ -54,7 +55,9 @@ func Options(t testing.TB, seed uint64) engine.Options {
 	}
 	return engine.Options{
 		Seed: seed, QueueSize: 256, Codecs: codecs, Engines: engines,
-		InitialConfig: configtest.Snapshot(t, gameValues),
+		InitialConfig: configtest.Snapshot(
+			t, append([]map[string]string{gameValues}, overrides...)...,
+		),
 	}
 }
 
@@ -292,7 +295,7 @@ type ZoneSpec struct {
 	// none, and they count a tick as a second.
 	TickMs uint32
 	// Spawners are the places where monsters appear in each zonelayer of the zone.
-	Spawners state.SpawnerSpecs
+	Spawners state.SpawnerPlaces
 }
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log

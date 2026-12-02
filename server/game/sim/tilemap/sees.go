@@ -5,10 +5,9 @@ import "github.com/huykingsofm/project-b/server/game/sim/state"
 // seeStep is how many units apart Sees looks at a line: less than a cell.
 const seeStep int32 = 8
 
-// Sees reports whether a body of the radius can go in a straight line from one position to another:
-// it looks at the line every 8 units, so no wall is jumped over. It uses integers only, and the
-// client holds the same rule (Collision.sees).
-func (m *TileMap) Sees(from, to state.Vec, radius int32) bool {
+// seesInLine is Sees.
+func seesInLine(
+	m *TileMap, from, to state.Vec, radius int32) bool {
 	if !m.FreeForBody(from, radius) {
 		return false
 	}

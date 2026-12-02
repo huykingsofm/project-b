@@ -74,7 +74,7 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 		CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
-			Targets: state.TargetOtherGroups | state.TargetPlayers, ReactionTicks: 20,
+			TargetKinds: state.TargetOtherGroups | state.TargetPlayers, ReactionTicks: 20,
 		},
 	}
 	c, err := zonelayer.NewCharacterOfTemplate(

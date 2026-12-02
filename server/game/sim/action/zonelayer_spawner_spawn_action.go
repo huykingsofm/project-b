@@ -51,7 +51,7 @@ func (a ZoneLayerSpawnerSpawnAction) Apply(
 	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	sp, ok := s.SpawnerByID(a.SpawnerID)
+	spawner, ok := s.SpawnerByID(a.SpawnerID)
 	if !ok {
 		return
 	}
@@ -61,23 +61,23 @@ func (a ZoneLayerSpawnerSpawnAction) Apply(
 		return
 	}
 	next := ZoneLayerSpawnerSpawnAction{SpawnerID: a.SpawnerID}
-	r.ToSelfAt(c.Tick+max(sp.Spec().EveryTicks, 1), next)
-	s.ForgetStaleRequests(a.SpawnerID, c.Tick, spawnerAskTimeout)
-	sp, _ = s.SpawnerByID(a.SpawnerID)
-	wanted := min(sp.Missing(), 1)
+	r.ToSelfAt(c.Tick+max(spawner.Spec().RefillEveryTicks, 1), next)
+	s.DropStalePendingMonsters(a.SpawnerID, c.Tick, spawnerAskTimeout)
+	spawner, _ = s.SpawnerByID(a.SpawnerID)
+	wanted := min(spawner.Missing(), 1)
 	if a.Fill {
-		wanted = sp.Missing()
+		wanted = spawner.Missing()
 	}
 	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
-	spec, template := sp.Spec(), sp.Template()
+	spec, template := spawner.Spec(), spawner.Template()
 	for range wanted {
 		at, found := a.place(c, tiles, spec, template.Radius)
 		if !found {
 			continue
 		}
-		s.NoteMonstersAsked(a.SpawnerID, 1, c.Tick, spawnerAskTimeout)
+		s.AddPendingMonsters(a.SpawnerID, 1, c.Tick, spawnerAskTimeout)
 		r.Send(s.WorldID(), onfail.Drop{}, WorldCharacterCreateAction{
-			Template: template, Group: sp.Group().ID, SpawnerID: a.SpawnerID,
+			Template: template, Group: spawner.Group().ID, SpawnerID: a.SpawnerID,
 			ZoneLayerID: c.Self, At: at,
 		})
 	}

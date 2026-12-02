@@ -65,7 +65,7 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 		if a.Character.Species().IsMonster() {
 			// a monster is made at a place that was chosen for it, and is not put at the spawn
 			// point
-			s.NoteMonsterNotMade(a.Character.SpawnerID())
+			s.DropPendingMonster(a.Character.SpawnerID())
 			return
 		}
 		at = tiles.SpawnPosition()
@@ -78,7 +78,9 @@ func (a ZoneLayerCharacterEnterAction) Apply(
 	if auto := character.Auto(); auto.Enabled && auto.ReactionTicks > 0 {
 		// the characters that were made together do not all react in the same tick
 		first := 1 + uint64(character.CharacterID())%uint64(auto.ReactionTicks)
-		r.ToSelfAt(c.Tick+first, ZoneLayerCharacterAutoAction{CharacterID: character.CharacterID()})
+		r.ToSelfAt(
+			c.Tick+first, ZoneLayerCharacterAutoModeRunAction{CharacterID: character.CharacterID()},
+		)
 	}
 }
 

@@ -42,7 +42,7 @@ func (s Spawner) Pending() int32 { return s.pending }
 
 // Missing is how many monsters the spawner lacks: the most it has, less the ones that live and the
 // ones that are on their way.
-func (s Spawner) Missing() int32 { return max(0, s.spec.Max-s.alive-s.pending) }
+func (s Spawner) Missing() int32 { return max(0, s.spec.MaxAlive-s.alive-s.pending) }
 
 func decodeSpawner(r *binary.Reader, version codec.Version) (Spawner, error) {
 	s := Spawner{id: r.Uint[state.SpawnerID]()}
@@ -68,91 +68,4 @@ func (s Spawner) encode(w *binary.Writer) {
 	w.Varint(int64(s.alive))
 	w.Varint(int64(s.pending))
 	w.Uvarint(s.pendingSince)
-}
-
-// AddSpawner makes a spawner of the spec, with the template of its monsters and their group, and
-// returns its number.
-func (s *State) AddSpawner(
-	spec state.SpawnerSpec, template state.CharacterTemplate, group state.Group,
-) state.SpawnerID {
-	s.lastSpawnerID++
-	s.spawners.Set(s.lastSpawnerID, Spawner{
-		id: s.lastSpawnerID, spec: spec, template: template, group: group,
-	})
-	return s.lastSpawnerID
-}
-
-// SpawnerByID returns the spawner with the number.
-func (s *State) SpawnerByID(id state.SpawnerID) (Spawner, bool) { return s.spawners.Get(id) }
-
-// NoteMonstersAsked records that `count` monsters of the spawner were asked of the world at the
-// tick. A request that has not been answered by `timeout` ticks after the last one is let go of
-// first, since a message that was lost never answers.
-func (s *State) NoteMonstersAsked(id state.SpawnerID, count int32, tick, timeout uint64) {
-	sp := s.spawners.Ptr(id)
-	if sp == nil {
-		return
-	}
-	if sp.pending > 0 && tick-sp.pendingSince > timeout {
-		sp.pending = 0
-	}
-	sp.pending += count
-	sp.pendingSince = tick
-}
-
-// NoteMonsterNotMade records that a monster that was asked of the world was not made (it had no
-// place to stand on).
-func (s *State) NoteMonsterNotMade(id state.SpawnerID) {
-	if sp := s.spawners.Ptr(id); sp != nil {
-		sp.pending = max(0, sp.pending-1)
-	}
-}
-
-// ForgetStaleRequests lets go of the monsters that were asked of the world more than `timeout`
-// ticks ago and have not come.
-func (s *State) ForgetStaleRequests(id state.SpawnerID, tick, timeout uint64) {
-	if sp := s.spawners.Ptr(id); sp != nil && sp.pending > 0 && tick-sp.pendingSince > timeout {
-		sp.pending = 0
-	}
-}
-
-// monsterArrived counts a monster of the spawner that is in the zonelayer.
-func (s *State) monsterArrived(id state.SpawnerID) {
-	if sp := s.spawners.Ptr(id); sp != nil {
-		sp.alive++
-		sp.pending = max(0, sp.pending-1)
-	}
-}
-
-// monsterGone counts a monster of the spawner that is not in the zonelayer any more.
-func (s *State) monsterGone(id state.SpawnerID) {
-	if sp := s.spawners.Ptr(id); sp != nil {
-		sp.alive = max(0, sp.alive-1)
-	}
-}
-
-// ReplaceMonsterWithCorpse takes the monster whose body is the entity out of the zonelayer, which
-// tells the clients that it left, and lays its corpse where it died, when its species leaves one
-// for a while: the corpse is removed at the tick that it returns. It reports whether the entity is
-// the body of a monster.
-func (s *State) ReplaceMonsterWithCorpse(
-	bodyID state.EntityID, tick uint64,
-) (corpseID state.EntityID, removeAt uint64, laid bool, ok bool) {
-	characterID, isBody := s.bodies.GetByV2(bodyID)
-	if !isBody {
-		return 0, 0, false, false
-	}
-	c, found := s.CharacterByID(characterID)
-	body, hasBody := s.entities.Get(bodyID)
-	if !found || !hasBody || !c.species.IsMonster() {
-		return 0, 0, false, false
-	}
-	at := body.Position()
-	s.removeCharacterEntity(characterID, true)
-	kind, leaves := state.CorpseKindOf(c.species)
-	if !leaves || c.corpseTicks == 0 {
-		return 0, 0, false, true
-	}
-	removeAt = tick + uint64(c.corpseTicks)
-	return s.AddCorpseEntity(kind, at, removeAt), removeAt, true, true
 }

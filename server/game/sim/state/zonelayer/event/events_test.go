@@ -51,7 +51,6 @@ func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 		}
 		for _, e := range []event.Event{
 			event.CharacterEntered{Pos: at, Radius: 500},
-			event.CharacterLeft{At: at},
 			event.EntityDied{At: at},
 			event.EntityHealthChanged{At: at},
 		} {
@@ -65,7 +64,8 @@ func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 		want  state.Audience
 	}{
 		{event.CharacterEntered{Pos: at}, state.AudienceInSightOf(at)},
-		{event.CharacterLeft{At: at}, state.AudienceInSightOf(at)},
+		{event.CharacterLeft{At: at}, state.AudienceSightOwners()},
+		{event.CharacterLeft{Visibility: state.VisibleToAll}, state.AudienceEveryone()},
 		{event.ChatMessageSent{}, state.AudienceEveryone()},
 		{event.EntityDied{At: at}, state.AudienceInSightOf(at)},
 		{event.EntityHealthChanged{At: at}, state.AudienceInSightOf(at)},

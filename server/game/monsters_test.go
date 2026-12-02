@@ -28,9 +28,8 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 		Tiles:  tilemaptest.New(t, 100, 100, spawn, nil),
 		Layers: []testkit.LayerSpec{{Capacity: 100}},
 		TickMs: 50,
-		Spawners: state.SpawnerSpecs{{
-			Species: state.SpeciesRabbit, Center: state.Vec{X: 900, Y: 800}, Radius: 100, Max: 3,
-			EveryTicks: 5,
+		Spawners: state.SpawnerPlaces{{
+			Species: state.SpeciesRabbit, Center: state.Vec{X: 900, Y: 800}, Radius: 100,
 		}},
 	})
 	testkit.Steps(t, c, 12)

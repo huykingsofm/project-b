@@ -1,7 +1,6 @@
 package deliverygame
 
 import (
-	"cmp"
 	"slices"
 	"sync"
 
@@ -247,7 +246,7 @@ func (d *CharacterDirectory) OwnersSeeing(
 	for _, at := range points {
 		seeing = d.appendOwnersSeeing(seeing, zoneLayer, at)
 	}
-	return distinctOwners(seeing)
+	return state.SightOwners(seeing).Distinct()
 }
 
 // appendOwnersSeeing adds to `into` the owners that see the point. The caller holds the lock.
@@ -260,14 +259,6 @@ func (d *CharacterDirectory) appendOwnersSeeing(
 		}
 	}
 	return into
-}
-
-// distinctOwners is the owners, in order and each once.
-func distinctOwners(owners []state.SightOwner) []state.SightOwner {
-	slices.SortFunc(owners, func(a, b state.SightOwner) int {
-		return cmp.Or(cmp.Compare(a.Group, b.Group), cmp.Compare(a.Character, b.Character))
-	})
-	return slices.Compact(owners)
 }
 
 // WatchersOfMove returns the owners that an EntityMoved is told to: the ones that saw the entity
@@ -293,12 +284,12 @@ func (d *CharacterDirectory) WatchersOfMove(
 			kept = append(kept, state.SightOwnerOfCharacter(own))
 		}
 	}
-	kept = distinctOwners(kept)
+	kept = state.SightOwners(kept).Distinct()
 	if d.watchers[from] == nil {
 		d.watchers[from] = map[state.EntityID][]state.SightOwner{}
 	}
 	d.watchers[from][moved.EntityID] = kept
-	return distinctOwners(d.appendOwnersSeeing(slices.Clone(kept), from, moved.From))
+	return state.SightOwners(d.appendOwnersSeeing(slices.Clone(kept), from, moved.From)).Distinct()
 }
 
 // followWatchers takes into the watchers what an event says of who sees whom. The caller holds the

@@ -19,7 +19,8 @@ type searchWindow struct {
 
 // newSearchWindow makes the window that holds the two positions and the cells round them, or the
 // whole grid.
-func (m *TileMap) newSearchWindow(from, to state.Vec, radius int32, wholeMap bool) *searchWindow {
+func newSearchWindow(
+	m *TileMap, from, to state.Vec, radius int32, wholeMap bool) *searchWindow {
 	lastI, lastJ := m.cols, m.rows // the places of the edge of the map are in the grid
 	minI, minJ, maxI, maxJ := int32(0), int32(0), lastI, lastJ
 	if !wholeMap {
@@ -86,10 +87,10 @@ func (w *searchWindow) near(point state.Vec, sees func(place state.Vec) bool) []
 // well). The way starts from a place near `from` that the body sees in a straight line and ends at
 // a place near `to` that sees it. It says no way when the search comes to no such place within the
 // window.
-func (m *TileMap) placesOfWay(
-	from, to state.Vec, radius int32, wholeMap bool,
+func placesOfWay(
+	m *TileMap, from, to state.Vec, radius int32, wholeMap bool,
 ) ([]state.Vec, bool) {
-	w := m.newSearchWindow(from, to, radius, wholeMap)
+	w := newSearchWindow(m, from, to, radius, wholeMap)
 	sources := w.near(from, func(place state.Vec) bool { return m.Sees(from, place, radius) })
 	reachable := w.near(to, func(place state.Vec) bool { return m.Sees(place, to, radius) })
 	if len(sources) == 0 || len(reachable) == 0 {

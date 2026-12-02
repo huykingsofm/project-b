@@ -20,8 +20,9 @@ type WorldZoneLayerAddAction struct {
 	RegenEvery uint64 // in ticks of the zone
 	TickMs     uint32 // how long a tick of the zone is, in milliseconds; the zonelayer ticks so too
 	// Spawners are the places where monsters appear in the zonelayer: the world makes each from its
-	// configuration, registers the group of its monsters, and sends it to the zonelayer
-	Spawners state.SpawnerSpecs
+	// place and its configuration, registers the group of its monsters, and sends it to the
+	// zonelayer
+	Spawners state.SpawnerPlaces
 }
 
 // decodeWorldZoneLayerAddAction reads what Encode wrote.
@@ -32,7 +33,7 @@ func decodeWorldZoneLayerAddAction(
 		ZoneID: r.Uint[sim.StateID](), Capacity: r.Int[int32](), RegenEvery: r.Uvarint(),
 		TickMs: uint32(r.Uvarint()),
 	}
-	spawners, err := state.DecodeSpawnerSpecs(r, version)
+	spawners, err := state.DecodeSpawnerPlaces(r, version)
 	if err != nil {
 		return WorldZoneLayerAddAction{}, err
 	}
@@ -65,8 +66,10 @@ func (a WorldZoneLayerAddAction) Apply(
 	if a.RegenEvery > 0 {
 		start = append(start, ZoneLayerCharacterRegenAction{Every: a.RegenEvery})
 	}
-	for _, spec := range a.Spawners {
-		if template, ok := monsterTemplateOf(spec.Species, r.Config(), a.TickMs); ok {
+	for _, place := range a.Spawners {
+		template, isMonster := monsterTemplateOf(place.Species, r.Config(), a.TickMs)
+		spec, hasLimits := monsterSpawnerSpecOf(place, r.Config(), a.TickMs)
+		if isMonster && hasLimits {
 			start = append(start, ZoneLayerSpawnerAddAction{
 				Spec: spec, Template: template, Group: s.RegisterGroup(),
 			})
@@ -84,5 +87,5 @@ func (a WorldZoneLayerAddAction) Encode(w *binary.Writer) {
 	w.Varint(int64(a.Capacity))
 	w.Uvarint(a.RegenEvery)
 	w.Uvarint(uint64(a.TickMs))
-	state.EncodeSpawnerSpecs(w, a.Spawners)
+	a.Spawners.Encode(w)
 }
