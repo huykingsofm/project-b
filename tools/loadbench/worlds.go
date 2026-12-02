@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // The world that the benchmark runs on: the config, the entities and the placements of world 1 on a
@@ -19,7 +21,7 @@ const (
 // makeWorld writes the world file of a version, and the files that it points to, in a directory,
 // and returns the path of the world file. The version that has no sight does not know the variable
 // of the sight, and refuses a file that gives it.
-func makeWorld(repo, dir string, withSight bool) (string, error) {
+func makeWorld(repo, dir string, withSight bool, spawners int) (string, error) {
 	var world map[string]any
 	if err := readJSON(filepath.Join(repo, "test", "world-test-big.json"), &world); err != nil {
 		return "", err
@@ -32,6 +34,14 @@ func makeWorld(repo, dir string, withSight bool) (string, error) {
 	if !withSight {
 		delete(config, sightVariableOfWorld)
 	}
+	if spawners < 0 {
+		// the version that has no monsters refuses the variables of the monsters
+		for name := range config {
+			if strings.HasPrefix(name, "monster.") {
+				delete(config, name)
+			}
+		}
+	}
 	world["cwd"] = "configs"
 	world["zones"] = []any{map[string]any{
 		"map": "maps/bench.json", "tickMs": 50, "layers": 1, "capacity": benchLayerCapacity,
@@ -43,6 +53,9 @@ func makeWorld(repo, dir string, withSight bool) (string, error) {
 		return "", err
 	}
 	delete(mapFile, "wallRows")
+	if spawners > 0 {
+		mapFile["spawners"] = spawnersRoundTheSpawnPoint(spawners)
+	}
 	if err := writeJSON(filepath.Join(dir, "configs", "maps", "bench.json"), mapFile); err != nil {
 		return "", err
 	}
@@ -75,4 +88,31 @@ func writeJSON(path string, value any) error {
 		return err
 	}
 	return os.WriteFile(path, data, 0o600)
+}
+
+// spawnerRadiusUnits is how far a spawner of the benchmark makes rabbits from its center, and
+// crowdReachUnits how far from the spawn point the centers are put: the crowd of a hotspot stands
+// within 250 units of the spawn point and walks 400 round its place.
+const (
+	spawnerRadiusUnits = 150
+	crowdReachUnits    = 650
+)
+
+// spawnersRoundTheSpawnPoint is the places of the spawners of rabbits of a benchmark, by chance in
+// the circle round the spawn point where the crowd of a hotspot is, the same for every run.
+func spawnersRoundTheSpawnPoint(count int) []any {
+	random := rand.New(rand.NewPCG(uint64(count), 9))
+	places := make([]any, 0, count)
+	for len(places) < count {
+		dx := random.Int32N(2*crowdReachUnits+1) - crowdReachUnits
+		dy := random.Int32N(2*crowdReachUnits+1) - crowdReachUnits
+		if dx*dx+dy*dy > crowdReachUnits*crowdReachUnits {
+			continue
+		}
+		places = append(places, map[string]any{
+			"species": "rabbit", "radius": spawnerRadiusUnits,
+			"center": map[string]any{"x": spawn.x + dx, "y": spawn.y + dy},
+		})
+	}
+	return places
 }

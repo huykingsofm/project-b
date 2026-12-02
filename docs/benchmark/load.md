@@ -31,6 +31,8 @@ The server has 1, 2 and 4 of the processors 0, 2, 4 and 6, and the players the p
 | `idle-500` | enter the world and stand still |
 | `churn-500` | spread, and each second 10 of them (not the 20 that are watched) leave and are replaced by others that enter the world |
 | `groups-500-5`, `groups-500-20`, `groups-500-100` | spread, with the players in groups of 5, 20 or 100 that share their sight (the bots send the number of their group in `EnterWorld`) |
+| `hotspot-50`, `hotspot-100`, `hotspot-150` | the crowd of `hotspot-500`, smaller |
+| `hotspot-<people>-spawners-<count>` | the same, with 10, 30 or 50 spawners of rabbits at places by chance round the crowd (the new version only: [monster](monster.md)) |
 
 ## Results
 

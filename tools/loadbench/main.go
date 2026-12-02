@@ -25,20 +25,40 @@ import (
 const churnPerSecond = 10
 
 // scenario is a crowd: how many players, how they stand and walk, and how many of them are in each
-// group that shares its sight (0 or 1: none is in a group).
+// group that shares its sight (0 or 1: none is in a group), and how many spawners of rabbits are
+// placed by chance round the crowd of a hotspot (0: none; only the new version has them).
 type scenario struct {
 	name      string
 	players   int
 	behaviour behaviour
 	groupSize int
+	spawners  int
 }
 
-var scenarios = []scenario{
-	{"spread-150", 150, spread, 0}, {"spread-500", 500, spread, 0},
-	{"spread-1000", 1000, spread, 0}, {"hotspot-500", 500, hotspot, 0},
-	{"idle-500", 500, idle, 0}, {"churn-500", 500, churn, 0},
-	{"groups-500-5", 500, spread, 5}, {"groups-500-20", 500, spread, 20},
-	{"groups-500-100", 500, spread, 100},
+var scenarios = append([]scenario{
+	{"spread-150", 150, spread, 0, 0}, {"spread-500", 500, spread, 0, 0},
+	{"spread-1000", 1000, spread, 0, 0}, {"hotspot-500", 500, hotspot, 0, 0},
+	{"idle-500", 500, idle, 0, 0}, {"churn-500", 500, churn, 0, 0},
+	{"groups-500-5", 500, spread, 5, 0}, {"groups-500-20", 500, spread, 20, 0},
+	{"groups-500-100", 500, spread, 100, 0},
+}, monsterScenarios()...)
+
+// monsterScenarios are the small crowds of a hotspot, each with no spawner (what the monsters are
+// compared with) and with 10, 30 and 50 spawners of rabbits round it.
+func monsterScenarios() []scenario {
+	var list []scenario
+	for _, players := range []int{50, 100, 150} {
+		list = append(list, scenario{
+			fmt.Sprintf("hotspot-%d", players), players, hotspot, 0, 0,
+		})
+		for _, spawners := range []int{10, 30, 50} {
+			list = append(list, scenario{
+				fmt.Sprintf("hotspot-%d-spawners-%d", players, spawners),
+				players, hotspot, 0, spawners,
+			})
+		}
+	}
+	return list
 }
 
 // version is a server to measure, with the world file it takes and the client that goes with it.
@@ -124,6 +144,9 @@ func run(o options) error {
 					continue
 				}
 				for _, v := range versions {
+					if s.spawners > 0 && v.name == "old" {
+						continue // the old version has no monsters
+					}
 					if err := runOne(o, v, s, n); err != nil {
 						fmt.Fprintf(os.Stderr, "FAILED %s %s cores=%d: %v\n",
 							v.name, s.name, n, err)
@@ -168,11 +191,11 @@ func prepareVersions(ctx context.Context, o options) ([]version, error) {
 	if output, err := build.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("go build: %w\n%s", err, output)
 	}
-	oldWorld, err := makeWorld(repo, filepath.Join(out, "old", "world"), o.oldHasSight)
+	oldWorld, err := makeWorld(repo, filepath.Join(out, "old", "world"), o.oldHasSight, -1)
 	if err != nil {
 		return nil, err
 	}
-	newWorld, err := makeWorld(repo, filepath.Join(out, "new", "world"), true)
+	newWorld, err := makeWorld(repo, filepath.Join(out, "new", "world"), true, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +237,15 @@ func runOne(o options, v version, s scenario, cores int) error {
 	name := fmt.Sprintf("%s-%s-c%d", v.name, s.name, cores)
 	fmt.Printf("%s: start %s\n", time.Now().Format("15:04:05"), name)
 	runDir := filepath.Join(o.out, "runs", name)
-	srv, err := startServer(v.binary, v.world, runDir, o.serverCPUs[:cores], 50*time.Millisecond)
+	world := v.world
+	if s.spawners > 0 {
+		var err error
+		worldDir := filepath.Join(o.out, "worlds", name)
+		if world, err = makeWorld(o.repo, worldDir, true, s.spawners); err != nil {
+			return err
+		}
+	}
+	srv, err := startServer(v.binary, world, runDir, o.serverCPUs[:cores], 50*time.Millisecond)
 	if err != nil {
 		return err
 	}
