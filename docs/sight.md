@@ -14,7 +14,7 @@ What a client is told of a zonelayer: only the entities whose position its chara
 | Grid | `zonelayer.GridCellUnits` (256) units a cell; the state keeps each entity in the one cell of its position (`spatialgrid.Points`) and each character in the cell of its body (`Viewers`), to find what a circle reaches without looking at all of it; they are made from the entities and never written |
 | Channels | the public channel of the zonelayer (what everyone is told), the channel of the character and of the person, and the channel of the group for a character whose group shares its sight; an event of what a group sees goes to its channel once, whoever of the group sees it, and a block is built once for all the connections of the group; there is no channel of a cell |
 | View | `View(tags)` holds the entities that everyone sees, the ones whose position is within the sight of the viewer or of a character of its group that shares its sight, and its own body, by ID |
-| Visibility | `state.Visibility` of an entity, from its kind (`state.Visible`): `VisibleInSight` (the default) or `VisibleToAll`; the type of a static entity gives it (`visibility` of the entities file, `all` unless it says `sight`) |
+| Visibility | `state.Visibility` of an entity, from its kind (`state.Visible`): `VisibleInSight` (the default) or `VisibleToAll`; the type of a static entity gives it (`visibility` of the entities file, `all` unless it says `sight`), and so does the template of a character for its body and its corpse (`monster.rabbit.visibility`). An entity that all see is in every view, its events go to everyone, and neither distance nor group matters; it costs a message to every connection each time it moves, so it is for a few (a boss), not for a crowd |
 
 ## The events
 

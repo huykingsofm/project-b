@@ -15,6 +15,8 @@ type CorpseEntity struct {
 	kind     state.KindID
 	// expiry is the tick at which it is removed
 	expiry uint64
+	// visibility is who is told of the corpse: the ones that see it, or everyone
+	visibility state.Visibility
 }
 
 // NewCorpseEntity makes the corpse of a kind (a monster of a species) that is removed at the tick
@@ -24,6 +26,15 @@ func NewCorpseEntity(
 ) CorpseEntity {
 	return CorpseEntity{entityID: id, pos: pos, kind: kind, expiry: expiry}
 }
+
+// SeenBy returns the corpse seen by those that visibility says.
+func (e CorpseEntity) SeenBy(visibility state.Visibility) CorpseEntity {
+	e.visibility = visibility
+	return e
+}
+
+// Visibility is who is told of the corpse.
+func (e CorpseEntity) Visibility() state.Visibility { return e.visibility }
 
 func (e CorpseEntity) ID() state.EntityID { return e.entityID }
 
@@ -46,12 +57,14 @@ func (e CorpseEntity) Expiry() uint64 { return e.expiry }
 func (e CorpseEntity) Hash(h *sim.Hasher) {
 	state.HashEntity(h, e)
 	h.U64(e.expiry)
+	h.U64(uint64(e.visibility))
 }
 
 func (e CorpseEntity) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(e.entityID))
 	e.pos.Encode(w)
 	w.Uvarint(e.expiry)
+	w.Uint8(uint8(e.visibility))
 }
 
 // decodeCorpseEntity reads a corpse of the kind.
@@ -61,7 +74,7 @@ func decodeCorpseEntity(
 	return func(r *binary.Reader, version codec.Version) (state.Entity, error) {
 		e := CorpseEntity{
 			entityID: state.EntityID(r.Uvarint()), pos: state.DecodeVec(r, version), kind: kind,
-			expiry: r.Uvarint(),
+			expiry: r.Uvarint(), visibility: state.Visibility(r.Uint8()),
 		}
 		return e, r.Err()
 	}

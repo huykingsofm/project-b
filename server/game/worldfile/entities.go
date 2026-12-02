@@ -36,23 +36,13 @@ type StaticType struct {
 	Visibility string `json:"visibility"`
 }
 
-// The values of the visibility of a type.
-const (
-	visibleToAll   = "all"
-	visibleInSight = "sight"
-)
-
-// visibility is how the entities of the type are seen, and an error for a word that is neither.
+// visibility is how the entities of the type are seen: everyone sees them when it is left out, and
+// an error for a word that is neither.
 func (t StaticType) visibility() (state.Visibility, error) {
-	switch t.Visibility {
-	case "", visibleToAll:
+	if t.Visibility == "" {
 		return state.VisibleToAll, nil
-	case visibleInSight:
-		return state.VisibleInSight, nil
 	}
-	return 0, fmt.Errorf(
-		"the visibility %q is neither %q nor %q", t.Visibility, visibleToAll, visibleInSight,
-	)
+	return state.ParseVisibility(t.Visibility)
 }
 
 // Collision is what a type blocks, in one of two ways. A shape, a rectangle or an ellipse of Width

@@ -24,6 +24,8 @@ type CharacterTemplate struct {
 	SpeedPerSecond int32
 	Radius         int32
 	Sight          int32
+	// Visibility is who is told of its body, wherever they are: everyone, or the ones that see it
+	Visibility Visibility
 	// CorpseTicks is how many ticks its corpse lies where it died, 0 for none
 	CorpseTicks uint32
 	// Auto is what it does by itself; its home is the place where it is made
@@ -45,6 +47,7 @@ func DecodeCharacterTemplate(
 	}
 	t.Stats, t.Skills = stats, skills
 	t.SpeedPerSecond, t.Radius, t.Sight = r.Int[int32](), r.Int[int32](), r.Int[int32]()
+	t.Visibility = Visibility(r.Uint8())
 	t.CorpseTicks = r.Uint[uint32]()
 	auto, err := DecodeAutoMode(r, version)
 	if err != nil {
@@ -69,6 +72,7 @@ func (t CharacterTemplate) Encode(w *binary.Writer) {
 	w.Varint(int64(t.SpeedPerSecond))
 	w.Varint(int64(t.Radius))
 	w.Varint(int64(t.Sight))
+	w.Uint8(uint8(t.Visibility))
 	w.Uvarint(uint64(t.CorpseTicks))
 	t.Auto.Encode(w)
 }

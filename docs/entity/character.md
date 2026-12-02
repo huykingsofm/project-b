@@ -18,9 +18,10 @@ The fields are private; the body is a value, and a method that changes it return
 | `Facing()` | `state.Facing` | where the body looks: one of 16 directions, 0 east and clockwise on the screen (4 south, 8 west, 12 north); south when the body is made |
 | `MovedTo(pos)` | `Entity` | the same body at another position |
 | `FacedTo(facing)` | `CharacterEntity` | the same body looking another way |
+| `SeenBy(visibility)`, `Visibility()` | `CharacterEntity`, `state.Visibility` | the same body seen by those that the visibility says (`VisibleToAll`: everyone who watches the zonelayer; the default is the ones in sight); the body is `state.Visible` ([sight](../sight.md)) |
 
-- Hash: common part, then the facing, the health, most health.
-- Written as the number the zonelayer counted, the position, the radius, the health, the most health and the facing.
+- Hash: common part, then the facing, the visibility, the health, most health.
+- Written as the number the zonelayer counted, the position, the radius, the health, the most health, the facing and the visibility.
 
 ## Character (the data beside the body)
 
@@ -34,6 +35,7 @@ Its fields are private too:
 | `Name()` | name |
 | `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
 | `Speed()` | units moved in one tick |
+| `Visibility()` | who is told of its body, from the template (`CharacterTemplate.Visibility`); a body is made with it and so is the corpse of a monster |
 | `SightUnits()`, `SetSightUnits(units)` | how far the character sees, in units ([sight](../sight.md)); inside a zonelayer `SetCharacterSight` sets it and tells the character |
 | `OrderNumber()` | the number of the last order the character was given (a move or an attack); an order that goes on over many ticks ends when the number is no longer its own |
 | `Radius()` | radius of the body, in units; not negative (`NewCharacter` returns an error otherwise) |

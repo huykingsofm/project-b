@@ -36,6 +36,9 @@ type Character struct {
 	// how far the character sees, in units: the area around it that it is told of
 	sight int32
 
+	// who is told of its body, wherever they are: the ones that see it, or everyone
+	visibility state.Visibility
+
 	// the group that the character is in, which the world gave it when it joined: none, or one
 	group state.Group
 
@@ -89,6 +92,7 @@ func DecodeCharacter(
 		radius:      r.Int[int32](),
 		speed:       r.Int[int32](),
 		sight:       r.Int[int32](),
+		visibility:  state.Visibility(r.Uint8()),
 		orderNumber: r.Uvarint(),
 	}
 	stats, err := state.DecodeCharacterStats(r)
@@ -132,6 +136,7 @@ func (c Character) Encode(w *binary.Writer) {
 	w.Varint(int64(c.radius))
 	w.Varint(int64(c.speed))
 	w.Varint(int64(c.sight))
+	w.Uint8(uint8(c.visibility))
 	w.Uvarint(c.orderNumber)
 	c.stats.Encode(w)
 	c.skills.Encode(w)
@@ -204,6 +209,7 @@ func NewCharacterOfTemplate(
 	}
 	c.SetSkills(t.Skills.Clone())
 	c.SetSightUnits(t.Sight)
+	c.visibility = t.Visibility
 	c.SetGroup(group)
 	c.species, c.spawnerID, c.corpseTicks, c.auto = t.Species, spawnerID, t.CorpseTicks, t.Auto
 	return c, nil
@@ -244,6 +250,9 @@ func (c Character) SightOwner() state.SightOwner {
 	}
 	return state.SightOwnerOfCharacter(c.characterID)
 }
+
+// Visibility is who is told of the body of the character: the ones that see it, or everyone.
+func (c Character) Visibility() state.Visibility { return c.visibility }
 
 // SightUnits is how far the character sees, in units.
 func (c Character) SightUnits() int32 { return c.sight }

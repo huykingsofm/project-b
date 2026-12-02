@@ -20,8 +20,10 @@ const (
 
 // makeWorld writes the world file of a version, and the files that it points to, in a directory,
 // and returns the path of the world file. The version that has no sight does not know the variable
-// of the sight, and refuses a file that gives it.
-func makeWorld(repo, dir string, withSight bool, spawners int) (string, error) {
+// of the sight, and refuses a file that gives it. Every rabbit is seen as rabbitVisibility says.
+func makeWorld(
+	repo, dir string, withSight bool, spawners int, rabbitVisibility string,
+) (string, error) {
 	var world map[string]any
 	if err := readJSON(filepath.Join(repo, "test", "world-test-big.json"), &world); err != nil {
 		return "", err
@@ -33,6 +35,9 @@ func makeWorld(repo, dir string, withSight bool, spawners int) (string, error) {
 	config["engine.log_tick_times_every_ticks"] = benchLogTicksEvery
 	if !withSight {
 		delete(config, sightVariableOfWorld)
+	}
+	if _, has := config["monster.rabbit.visibility"]; has {
+		config["monster.rabbit.visibility"] = rabbitVisibility
 	}
 	if spawners < 0 {
 		// the version that has no monsters refuses the variables of the monsters

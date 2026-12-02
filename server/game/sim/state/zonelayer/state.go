@@ -270,7 +270,8 @@ func (s *State) SetCharacterSkill(characterID state.CharacterID, usedSkill state
 func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	s.lastEntityID++
 	id := state.EntityID(s.lastEntityID)
-	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.stats.MaxHealth)
+	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.stats.MaxHealth).
+		SeenBy(c.visibility)
 	s.entities.Set(e.ID(), e)
 	s.addToGrid(e)
 	c.health, c.stats.MaxHealth, c.radius = 0, 0, 0 // from here on they are the body's
@@ -615,6 +616,7 @@ func (s *State) Hash() uint64 {
 		h.U64(uint64(c.playerID))
 		h.U64(uint64(uint32(c.speed)))
 		h.U64(uint64(uint32(c.sight)))
+		h.U64(uint64(c.visibility))
 		h.U64(uint64(c.group.ID))
 		h.Bool(c.group.ShareSight)
 		h.U64(uint64(c.species))
@@ -637,11 +639,13 @@ func (s *State) Hash() uint64 {
 }
 
 // AddCorpseEntity lays the corpse of a kind on the ground at a position, to be removed at the tick
-// expiry, and returns its entity.
-func (s *State) AddCorpseEntity(kind state.KindID, at state.Vec, expiry uint64) state.EntityID {
+// expiry, seen by those that visibility says, and returns its entity.
+func (s *State) AddCorpseEntity(
+	kind state.KindID, at state.Vec, expiry uint64, visibility state.Visibility,
+) state.EntityID {
 	s.lastEntityID++
 	id := state.EntityID(s.lastEntityID)
-	e := entity.NewCorpseEntity(id, at, kind, expiry)
+	e := entity.NewCorpseEntity(id, at, kind, expiry).SeenBy(visibility)
 	s.entities.Set(id, e)
 	s.addToGrid(e)
 	s.events.Add(event.CorpseAppeared{
@@ -738,7 +742,7 @@ func (s *State) ReplaceMonsterWithCorpse(
 		return 0, 0, false, true
 	}
 	removeAt = tick + uint64(c.corpseTicks)
-	return s.AddCorpseEntity(kind, at, removeAt), removeAt, true, true
+	return s.AddCorpseEntity(kind, at, removeAt, c.visibility), removeAt, true, true
 }
 
 // clone returns a copy of the data, with an empty event. The copy shares nothing with the state.

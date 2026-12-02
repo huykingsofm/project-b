@@ -26,6 +26,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | `monster.rabbit.attack`, `monster.rabbit.defense` | the other stats ([skill](skill.md)) |
 | `monster.rabbit.skills`, `monster.rabbit.skill.normal_attack.range_units`, `.damage_scale_basis_points`, `.cooldown_milliseconds` | the skills that it owns when it is made, and the numbers that they have for it (the normal attack: 48 units, 80 percent, 1,500 ms) |
 | `monster.rabbit.speed_per_second` | units a second; the world file is refused when it is not a whole number of units in the tick of a zone that has a spawner of rabbits |
+| `monster.rabbit.visibility` | who is told of a rabbit and of its corpse: `"sight"` for the ones whose sight reaches it, `"all"` for everyone who watches the zonelayer, wherever they are and whatever their group ([sight](sight.md)) |
 | `monster.rabbit.corpse_ms` | how long the corpse lies, in milliseconds |
 | `monster.rabbit.auto.patrol_range`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units |
 | `monster.rabbit.auto.reaction_ticks` | ticks between two reactions |
