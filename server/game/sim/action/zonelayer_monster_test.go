@@ -8,6 +8,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim/onfail"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -32,11 +33,11 @@ func aSpawnerWorld(
 		Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
 		MaxAlive: 3, RefillEveryTicks: 5,
 	}
-	st.AddSpawner(spec, state.CharacterTemplate{
+	st.AddSpawner(entity.NewSpawnerEntity(1, spec, state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "rabbit",
 		Stats:          state.CharacterStats{MaxHealth: 10, Attack: 6},
 		SpeedPerSecond: 120, Radius: 16, CorpseTicks: 100, Auto: template.Auto(),
-	}, state.Group{ID: 3, ShareSight: true})
+	}, state.Group{ID: 3, ShareSight: true}))
 	return st, reg
 }
 

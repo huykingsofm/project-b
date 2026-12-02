@@ -24,12 +24,13 @@ var ErrKindNotHeld = errors.New("entity: the state does not hold this kind of en
 // decoders is the table of the functions that read an entity of any state, by its kind, each
 // next to the Encode that it reads. A test fails when a kind of the register has none.
 var decoders = map[state.KindID]func(
-	r *binary.Reader, version codec.Version,
+	r *binary.Reader, version codec.Version, skills state.SkillDecoder,
 ) (state.Entity, error){
 	state.CharacterKindID: decodeCharacterEntity,
 	state.ItemKindID:      decodeItemEntity,
 	state.StaticKindID:    decodeStaticEntity,
 	state.ExitKindID:      decodeExitEntity,
+	state.SpawnerKindID:   decodeSpawnerEntity,
 	// the corpse of each species that leaves one
 	state.RabbitCorpseKindID: decodeCorpseEntity(state.RabbitCorpseKindID),
 }
@@ -48,11 +49,12 @@ func Encode(w *binary.Writer, e state.Entity) error {
 	return nil
 }
 
-// Decode reads what Encode wrote, of the data version given. Each state holds the kinds that it
+// Decode reads what Encode wrote, of the data version given, with the decoder for the skills that
+// an entity holds. Each state holds the kinds that it
 // chooses, and a kind outside held is refused with ErrKindNotHeld, so a state never reads an
 // entity that it could not have written.
 func Decode(
-	r *binary.Reader, version codec.Version, held []state.KindID,
+	r *binary.Reader, version codec.Version, held []state.KindID, skills state.SkillDecoder,
 ) (state.Entity, error) {
 	code := r.Uvarint()
 	if err := r.Err(); err != nil {
@@ -65,5 +67,5 @@ func Decode(
 	if !slices.Contains(held, state.KindID(code)) {
 		return nil, fmt.Errorf("%w: %d", ErrKindNotHeld, code)
 	}
-	return decode(r, version)
+	return decode(r, version, skills)
 }

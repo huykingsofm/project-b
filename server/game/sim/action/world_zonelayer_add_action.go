@@ -2,7 +2,6 @@ package action
 
 import (
 	"github.com/huykingsofm/project-b/platform/sim"
-	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec"
@@ -19,10 +18,6 @@ type WorldZoneLayerAddAction struct {
 	Capacity   int32
 	RegenEvery uint64 // in ticks of the zone
 	TickMs     uint32 // how long a tick of the zone is, in milliseconds; the zonelayer ticks so too
-	// Spawners are the places where monsters appear in the zonelayer: the world makes each from its
-	// place and its configuration, registers the group of its monsters, and sends it to the
-	// zonelayer
-	Spawners state.SpawnerPlaces
 }
 
 // decodeWorldZoneLayerAddAction reads what Encode wrote.
@@ -33,11 +28,6 @@ func decodeWorldZoneLayerAddAction(
 		ZoneID: r.Uint[sim.StateID](), Capacity: r.Int[int32](), RegenEvery: r.Uvarint(),
 		TickMs: uint32(r.Uvarint()),
 	}
-	spawners, err := state.DecodeSpawnerPlaces(r, version)
-	if err != nil {
-		return WorldZoneLayerAddAction{}, err
-	}
-	a.Spawners = spawners
 	return a, r.Err()
 }
 
@@ -47,16 +37,13 @@ func (a WorldZoneLayerAddAction) Priority() int16 { return PriorityResolve }
 
 func (a WorldZoneLayerAddAction) Actor() any { return nil }
 
-// Clone returns the action with a list of spawners of its own.
-func (a WorldZoneLayerAddAction) Clone() sim.Action[*worldstate.State] {
-	a.Spawners = a.Spawners.Clone()
-	return a
-}
+// Clone returns the action itself: it holds only values.
+func (a WorldZoneLayerAddAction) Clone() sim.Action[*worldstate.State] { return a }
 
 // Apply asks for the zonelayer, which starts by telling its zone, and heals at its first tick and
 // every RegenEvery ticks after (the action sets itself again).
 func (a WorldZoneLayerAddAction) Apply(
-	c *sim.Context, s *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
+	c *sim.Context, _ *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
 	start := []sim.Action[*zonelayerstate.State]{
@@ -65,15 +52,6 @@ func (a WorldZoneLayerAddAction) Apply(
 	}
 	if a.RegenEvery > 0 {
 		start = append(start, ZoneLayerCharacterRegenAction{Every: a.RegenEvery})
-	}
-	for _, place := range a.Spawners {
-		template, isMonster := characterTemplateOf(place.Species, r.Config(), a.TickMs)
-		spec, hasLimits := monsterSpawnerSpecOf(place, r.Config(), a.TickMs)
-		if isMonster && hasLimits {
-			start = append(start, ZoneLayerSpawnerAddAction{
-				Spec: spec, Template: template, Group: s.RegisterGroup(),
-			})
-		}
 	}
 	r.RequestCreateEngine(
 		[]byte{worldstate.TagZoneLayer},
@@ -87,5 +65,4 @@ func (a WorldZoneLayerAddAction) Encode(w *binary.Writer) {
 	w.Varint(int64(a.Capacity))
 	w.Uvarint(a.RegenEvery)
 	w.Uvarint(uint64(a.TickMs))
-	a.Spawners.Encode(w)
 }

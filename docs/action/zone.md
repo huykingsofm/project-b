@@ -35,6 +35,18 @@ Crossing to another zone is not a zone action: see [`ZoneLayerCharacterExitToAct
 - Sent by: [`ZoneLayerAnnounceToZoneAction`](zonelayer.md#zonelayerannouncetozoneaction); dropped if not delivered
 - Steps:
   1. `AddZoneLayer`: the zone knows the zonelayer, with room for `Capacity` characters.
+  2. For each spawner it has, sends [`ZoneLayerSpawnerAddAction`](zonelayer.md#zonelayerspawneraddaction) to the zonelayer; `onfail.Retry`.
+
+## ZoneSpawnerAddAction
+
+- Kind: message
+- Priority: `PriorityResolve`
+- Fields: `Spec`, `Template`, `Group`
+- Sent by: [`WorldZoneSpawnerAddAction`](world.md#worldzonespawneraddaction); `onfail.Retry`
+- Steps:
+  1. `AddSpawner`: the zone keeps the spawner as an entity ([spawner](../entity/spawner.md)) with the next number it counts.
+  2. For each zonelayer it has, sends [`ZoneLayerSpawnerAddAction`](zonelayer.md#zonelayerspawneraddaction) with the spawner; `onfail.Retry`.
+- Note: a zonelayer that the zone learns of later gets the spawners that the zone has, from [`ZoneZoneLayerAddAction`](#zonezonelayeraddaction); a zonelayer that is sent one twice counts it once.
 
 ## ZoneExitAddAction
 

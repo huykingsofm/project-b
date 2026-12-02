@@ -73,7 +73,9 @@ func (e ItemEntity) Count() uint32 { return e.count }
 // Expiry is the tick at which the item is removed, or 0 for never.
 func (e ItemEntity) Expiry() uint64 { return e.expiry }
 
-func decodeItemEntity(r *binary.Reader, version codec.Version) (state.Entity, error) {
+func decodeItemEntity(
+	r *binary.Reader, version codec.Version, _ state.SkillDecoder,
+) (state.Entity, error) {
 	e := ItemEntity{
 		entityID: state.EntityID(r.Uvarint()),
 		pos:      state.DecodeVec(r, version),

@@ -1,6 +1,6 @@
 # Entities
 
-What stands in a zone or a zonelayer. The interface `Entity` and the list of kinds are common and are in [`state`](../../server/game/sim/state/entity.go); every entity is in one package, [`state/entity`](../../server/game/sim/state/entity), with one table of decoders by kind; each state holds the kinds it chooses (`heldKinds` in its `codec.go`: a zonelayer the characters, items, statics and corpses, a zone the exits), and its decode refuses another kind with `ErrKindNotHeld`. A state may hold a kind that another state holds too, and manage it in its own way. The actions that change them are in [docs/action](../action/index.md).
+What stands in a zone or a zonelayer. The interface `Entity` and the list of kinds are common and are in [`state`](../../server/game/sim/state/entity.go); every entity is in one package, [`state/entity`](../../server/game/sim/state/entity), with one table of decoders by kind; each state holds the kinds it chooses (`heldKinds` in its `codec.go`: a zonelayer the characters, items, statics and corpses, a zone the exits and the spawners), and its decode refuses another kind with `ErrKindNotHeld`. A state may hold a kind that another state holds too, and manage it in its own way. The actions that change them are in [docs/action](../action/index.md).
 
 ## Kinds
 
@@ -11,6 +11,7 @@ What stands in a zone or a zonelayer. The interface `Entity` and the list of kin
 | Exit | 3 | [exit.md](exit.md) | zone (stands in every zonelayer of it) |
 | Static entity | 4 | [static.md](static.md) | zonelayer |
 | Rabbit corpse | 5 | [corpse.md](corpse.md) | zonelayer |
+| Spawner | 6 | [spawner.md](spawner.md) | zone (the zonelayer keeps a copy with its counts) |
 
 - A `KindID` is added at the end of the list in `state/entity.go`; a number is never changed or reused. 0 is no kind. The list is of the whole game, so a kind means one thing whichever state holds it.
 - Each package `entity` has the codec of its own kinds (`entity.Encode`, `entity.Decode`), with a table of decoders by `KindID` and a test that fails when a kind it holds has none.

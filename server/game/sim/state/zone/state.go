@@ -171,6 +171,30 @@ func (s *State) AddExit(
 	return id, true
 }
 
+// AddSpawner puts a spawner in the zone: a place where monsters appear, with how many live there
+// and how often one is made (the spec), what each is made from (the template) and the group that
+// they are in. It returns the entity of the spawner, whose ID the zonelayers use for it too. The
+// spawner is not in the view: no client is told of it.
+func (s *State) AddSpawner(
+	spec state.SpawnerSpec, template state.CharacterTemplate, group state.Group,
+) entity.SpawnerEntity {
+	s.lastEntityID++
+	spawner := entity.NewSpawnerEntity(state.EntityID(s.lastEntityID), spec, template, group)
+	s.entities.Set(spawner.ID(), spawner)
+	return spawner
+}
+
+// SpawnerEntities returns the spawners of the zone, in the order they were added.
+func (s *State) SpawnerEntities() iter.Seq[entity.SpawnerEntity] {
+	return func(yield func(entity.SpawnerEntity) bool) {
+		for _, e := range s.entities.All() {
+			if spawner, ok := e.(entity.SpawnerEntity); ok && !yield(spawner) {
+				return
+			}
+		}
+	}
+}
+
 // AddZoneLayer makes the zone know a zonelayer with room for capacity characters.
 func (s *State) AddZoneLayer(zoneLayerID sim.StateID, capacity int32) {
 	s.zoneLayers.Set(zoneLayerID, ZoneLayerSlot{id: zoneLayerID, capacity: capacity})
@@ -267,7 +291,11 @@ var _ ReadOnlyZoneState = (*State)(nil)
 // that another engine published, which it must never change (R5, R12).
 type ReadOnlyZoneState interface {
 	ExitEntityByID(entityID state.EntityID) (entity.ExitEntity, bool)
+	// SpawnerEntities are the places where monsters appear, in the order they were added.
+	SpawnerEntities() iter.Seq[entity.SpawnerEntity]
 	WorldID() sim.StateID
+	// TickMs is the length of a tick of the zone, in milliseconds (0: not told).
+	TickMs() uint32
 	TileMap() tilemap.ReadOnlyTileMap
 	// Statics are the static entities that a zonelayer of the zone starts with. They are not to be
 	// changed.

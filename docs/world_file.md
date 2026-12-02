@@ -18,6 +18,7 @@
 | `tickMs` | how long a tick of the world engine is, in milliseconds |
 | `entities`, `art` | the paths of the entities file and the art file (`art` may be left out) |
 | `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never) |
+| `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
 
 ### Time and speed
@@ -68,7 +69,6 @@ The server only checks that the IDs are not used twice and that the pictures are
 | `spawn` | where characters appear, `{x, y}` in units; not a wall |
 | `wallRows` | one string for each row of cells, from the top, one character for each cell: `#` is a wall and any other free; a row left out is free. Only the ground has walls: what stands on it blocks by its own collision |
 | `exits[]` | `id`, `min` and `max` (the area, in cells, both included), `arrival` (where a character comes out, in units, when it arrives by a tunnel that ends here) |
-| `spawners[]` | the places where monsters appear: `species` (`rabbit`), `center` (`{x, y}` in units, inside the map) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since a map holds places only |
 | `placements[]` | the entities that stand on the map when a zonelayer is made: `type` (a name of the entities file), `origin` (the top left corner of the rectangle of the entity, in units), `scale` (the size of the picture, 1 when left out) |
 | `art` | `layers[]` from the lowest: `name`, `tileset` (an art ID), `cells` as `[x, y, index]` (the cell, in tiles of the tileset, and the number of the tile in the picture); a cell that is not listed has none |
 

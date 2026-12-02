@@ -42,4 +42,6 @@ const (
 	ZoneLayerSpawnerSpawnActionID
 	ZoneLayerCorpseEntityRemoveActionID
 	ZoneLayerCharacterNormalAttackTriggerActionID
+	WorldZoneSpawnerAddActionID
+	ZoneSpawnerAddActionID
 )

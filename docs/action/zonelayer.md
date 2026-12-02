@@ -229,10 +229,10 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: message
 - Priority: `PriorityResolve`
-- Fields: `Spec` (place, `MaxAlive`, `RefillEveryTicks`), `Template`, `Group`
-- Sent by: [`WorldZoneLayerAddAction`](world.md#worldzonelayeraddaction), as an action that the zonelayer runs at its first tick
+- Fields: `Spawner` (the entity of the zone: [spawner](../entity/spawner.md))
+- Sent by: [`ZoneSpawnerAddAction`](zone.md#zonespawneraddaction) and [`ZoneZoneLayerAddAction`](zone.md#zonezonelayeraddaction)
 - Steps:
-  1. `AddSpawner`: the spawner gets the next number.
+  1. `AddSpawner`: the zonelayer keeps the spawner with the number the zone gave it (`EntityID`). A spawner that is already there is not added again, and nothing else happens.
   2. A [`ZoneLayerSpawnerSpawnAction`](#zonelayerspawnerspawnaction) with `Fill` is set for the next tick.
 
 ### ZoneLayerSpawnerSpawnAction
@@ -243,6 +243,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Reads: the zone from the published zone, the occupancy of the zonelayer; if either is missing, `ToSelf` for the next tick
 - Schedule: every `RefillEveryTicks` ticks of the spawner
 - Sent by: [`ZoneLayerSpawnerAddAction`](#zonelayerspawneraddaction), and itself
+- Note: `SpawnerID` is the `EntityID` of the spawner in the zone
 - Steps:
   1. Sets itself again.
   2. `DropStalePendingMonsters`: the monsters that were asked of the world more than 200 ticks ago and have not come are let go of.

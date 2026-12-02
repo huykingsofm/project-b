@@ -137,10 +137,10 @@ Each of these is part of the format of the log: it never changes, is never used 
 | What | Table | Numbers |
 |---|---|---|
 | state type | `server/game/sim/state/id.go` (the value of the constant; the high 8 bits of a state ID) | 1 to 3 |
-| action ID | `server/game/sim/action/id.go` (the value of the constant) | 1 to 32 |
+| action ID | `server/game/sim/action/id.go` (the value of the constant) | 1 to 34 |
 | `OnFail` ID | `platform/sim/onfail/onfail.go` (the value of the constant) | 1 to 6 |
 | skill ID | `server/game/sim/action/skill_id.go` (the value of the constant) | 1 |
-| command ID | `server/game/sim/command/id.go` (the value of the constant) | 1 to 14 |
+| command ID | `server/game/sim/command/id.go` (the value of the constant) | 1 to 15 |
 
 ## Commands
 
@@ -156,10 +156,11 @@ Each of these is part of the format of the log: it never changes, is never used 
 | 8 | `ZoneLayerCharacterItemPickupCommand` | `CharacterID`, `ItemEntityID` |
 | 9 | `ZoneLayerCharacterShieldGrantCommand` | `CharacterID`, `Duration` |
 | 10 | `WorldZoneAddCommand` | the map |
-| 11 | `WorldZoneLayerAddCommand` | `ZoneID`, `Capacity`, `RegenEvery` |
+| 11 | `WorldZoneLayerAddCommand` | `ZoneID`, `Capacity`, `RegenEvery`, `TickMs` |
 | 12 | `WorldZoneExitAddCommand` | `FromZoneID`, `Area`, `ToZoneID`, `Arrival` |
 | 13 | `ZoneLayerCharactersRemoveCommand` | the count of IDs, then each `CharacterID` |
 | 14 | `WorldPlayerJoinCommand` | `PlayerID`, `Name` |
+| 15 | `WorldZoneSpawnerAddCommand` | `ZoneID`, `Place` (species, center, radius) |
 
 - A string is its length and then its bytes.
 - A character is `CharacterID`, `Name`, then `Health`, `MaxHealth`, `Radius` and `Speed` as signed integers, its stats, the count of its skills, and for each skill, in the order it was given, the number of its kind and its fields.

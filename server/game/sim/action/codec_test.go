@@ -8,6 +8,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim/onfail"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -82,7 +83,13 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldZoneAddActionID: action.WorldZoneAddAction{Tiles: tiles},
 		action.WorldZoneLayerAddActionID: action.WorldZoneLayerAddAction{
 			ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50,
-			Spawners: state.SpawnerPlaces{aSpawnerSpec().SpawnerPlace},
+		},
+		action.WorldZoneSpawnerAddActionID: action.WorldZoneSpawnerAddAction{
+			ZoneID: 3, Place: aSpawnerSpec().SpawnerPlace,
+		},
+		action.ZoneSpawnerAddActionID: action.ZoneSpawnerAddAction{
+			Spec: aSpawnerSpec(), Template: aTemplate(),
+			Group: state.Group{ID: 4, ShareSight: true},
 		},
 		action.ZoneLayerAnnounceToZoneActionID: action.ZoneLayerAnnounceToZoneAction{Capacity: 40},
 		action.ZoneLayerPopulateActionID:       action.ZoneLayerPopulateAction{},
@@ -108,8 +115,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 8,
 		},
 		action.ZoneLayerSpawnerAddActionID: action.ZoneLayerSpawnerAddAction{
-			Spec: aSpawnerSpec(), Template: aTemplate(),
-			Group: state.Group{ID: 4, ShareSight: true},
+			Spawner: entity.NewSpawnerEntity(
+				7, aSpawnerSpec(), aTemplate(), state.Group{ID: 4, ShareSight: true},
+			),
 		},
 		action.ZoneLayerSpawnerSpawnActionID: action.ZoneLayerSpawnerSpawnAction{
 			SpawnerID: 3, Fill: true,

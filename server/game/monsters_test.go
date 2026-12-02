@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -30,7 +31,7 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 		Tiles:  tilemaptest.New(t, 100, 100, spawn, nil),
 		Layers: []testkit.LayerSpec{{Capacity: 100}},
 		TickMs: 50,
-		Spawners: state.SpawnerPlaces{{
+		Spawners: []state.SpawnerPlace{{
 			Species: state.SpeciesRabbit, Center: state.Vec{X: 900, Y: 800}, Radius: 100,
 		}},
 	})
@@ -83,5 +84,51 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 	}
 	if person.CharacterID() == 0 || person.Health() >= 100 {
 		t.Fatalf("the person has %d health after 100 ticks, want less", person.Health())
+	}
+}
+
+func TestASpawnerAddedToTheZoneAfterTheLayersExistReachesEveryLayerOnce(t *testing.T) {
+	spawn := state.Vec{X: 800, Y: 800}
+	c := testkit.Make(t, testkit.Options(t, 7), nil, testkit.ZoneSpec{
+		Tiles:  tilemaptest.New(t, 100, 100, spawn, nil),
+		Layers: []testkit.LayerSpec{{Capacity: 100}, {Capacity: 100}},
+		TickMs: 50,
+	})
+	testkit.Steps(t, c, 5)
+	if !c.World.SendCommand(command.WorldZoneSpawnerAddCommand{
+		ZoneID: testkit.Zone1,
+		Place: state.SpawnerPlace{
+			Species: state.SpeciesRabbit, Center: state.Vec{X: 900, Y: 800}, Radius: 100,
+		},
+	}) {
+		t.Fatal("the queue of the world is full")
+	}
+	testkit.Steps(t, c, 30)
+	for _, id := range []sim.StateID{testkit.Layer1, testkit.Layer2} {
+		layer := c.ZoneLayer(id).State()
+		if got := len(monstersOf(layer)); got != 3 {
+			t.Fatalf("the layer %v has %d monsters, want the 3 of one spawner", id, got)
+		}
+		if _, ok := layer.SpawnerByID(1); !ok {
+			t.Fatalf("the layer %v has no spawner of the zone", id)
+		}
+	}
+}
+
+func TestASpawnerOfTheZoneThatCameBeforeTheLayersGivesEachLayerItsOwnMonsters(t *testing.T) {
+	spawn := state.Vec{X: 800, Y: 800}
+	c := testkit.Make(t, testkit.Options(t, 7), nil, testkit.ZoneSpec{
+		Tiles:  tilemaptest.New(t, 100, 100, spawn, nil),
+		Layers: []testkit.LayerSpec{{Capacity: 100}, {Capacity: 100}},
+		TickMs: 50,
+		Spawners: []state.SpawnerPlace{{
+			Species: state.SpeciesRabbit, Center: state.Vec{X: 900, Y: 800}, Radius: 100,
+		}},
+	})
+	testkit.Steps(t, c, 30)
+	for _, id := range []sim.StateID{testkit.Layer1, testkit.Layer2} {
+		if got := len(monstersOf(c.ZoneLayer(id).State())); got != 3 {
+			t.Fatalf("the layer %v has %d monsters, want 3", id, got)
+		}
 	}
 }

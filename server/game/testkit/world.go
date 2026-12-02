@@ -182,7 +182,7 @@ func Make(
 			}
 			if len(z.Spawners) > 0 {
 				// a zonelayer has a tick of its own only for the monsters that have to know it
-				add.TickMs, add.Spawners = z.TickMs, z.Spawners
+				add.TickMs = z.TickMs
 			}
 			commands = append(commands, add)
 		}
@@ -195,8 +195,15 @@ func Make(
 	// the world asks, the cluster makes the engines, the world takes the answers, the zonelayers
 	// tell their zones
 	Steps(t, c, 4)
-	// the world joins the zones: it lists them now
+	// the world joins the zones, and puts the spawners in them: it lists them now
 	for i, z := range zones {
+		for _, place := range z.Spawners {
+			if !world.SendCommand(command.WorldZoneSpawnerAddCommand{
+				ZoneID: sim.NewStateID(state.ZoneType, uint64(i+1)), Place: place,
+			}) {
+				t.Fatal("the queue of the world is full")
+			}
+		}
 		for _, e := range z.Exits {
 			from := sim.NewStateID(state.ZoneType, uint64(i+1))
 			if !world.SendCommand(command.WorldZoneExitAddCommand{
@@ -299,8 +306,8 @@ type ZoneSpec struct {
 	// TickMs is how long a tick of the zone and of its zonelayers is, in milliseconds; 0 gives them
 	// none, and they count a tick as a second.
 	TickMs uint32
-	// Spawners are the places where monsters appear in each zonelayer of the zone.
-	Spawners state.SpawnerPlaces
+	// Spawners are the places where monsters appear in the zone, in each of its zonelayers.
+	Spawners []state.SpawnerPlace
 }
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log

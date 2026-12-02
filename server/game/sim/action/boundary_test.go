@@ -36,6 +36,7 @@ var allActions = []any{
 	action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
 	action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
 	action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerSpawnerAddAction{},
+	action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
 	action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
 }
 

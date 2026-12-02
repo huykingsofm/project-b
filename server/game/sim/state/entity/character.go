@@ -98,7 +98,9 @@ func (e CharacterEntity) Encode(w *binary.Writer) {
 	w.Uint8(uint8(e.visibility))
 }
 
-func decodeCharacterEntity(r *binary.Reader, version codec.Version) (state.Entity, error) {
+func decodeCharacterEntity(
+	r *binary.Reader, version codec.Version, _ state.SkillDecoder,
+) (state.Entity, error) {
 	e := CharacterEntity{
 		entityID:   state.EntityID(r.Uvarint()),
 		pos:        state.DecodeVec(r, version),

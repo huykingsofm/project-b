@@ -59,7 +59,7 @@ func makeWorld(
 	}
 	delete(mapFile, "wallRows")
 	if spawners > 0 {
-		mapFile["spawners"] = spawnersRoundTheSpawnPoint(spawners)
+		world["spawners"] = spawnersRoundTheSpawnPoint(spawners)
 	}
 	if err := writeJSON(filepath.Join(dir, "configs", "maps", "bench.json"), mapFile); err != nil {
 		return "", err
@@ -115,7 +115,7 @@ func spawnersRoundTheSpawnPoint(count int) []any {
 			continue
 		}
 		places = append(places, map[string]any{
-			"species": "rabbit", "radius": spawnerRadiusUnits,
+			"zone": 1, "species": "rabbit", "radius": spawnerRadiusUnits,
 			"center": map[string]any{"x": spawn.x + dx, "y": spawn.y + dy},
 		})
 	}

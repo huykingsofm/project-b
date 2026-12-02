@@ -24,7 +24,7 @@ func DecodeState(
 		return nil, err
 	}
 	for range n {
-		e, err := entity.Decode(r, version, heldKinds)
+		e, err := entity.Decode(r, version, heldKinds, skillDecoder)
 		if err != nil {
 			return nil, err
 		}
@@ -73,7 +73,6 @@ func DecodeState(
 	if cellCols > 0 && cellRows > 0 {
 		s.PrepareOccupancy(cellCols, cellRows)
 	}
-	s.lastSpawnerID = r.Uint[state.SpawnerID]()
 	if n, err = count(r); err != nil {
 		return nil, err
 	}
@@ -82,7 +81,7 @@ func DecodeState(
 		if err != nil {
 			return nil, err
 		}
-		s.spawners.Set(spawner.id, spawner)
+		s.spawners.Set(spawner.ID(), spawner)
 	}
 	return s, r.Err()
 }

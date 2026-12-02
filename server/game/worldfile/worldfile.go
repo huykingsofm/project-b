@@ -34,7 +34,7 @@ var WorldID = sim.NewStateID(state.WorldType, 1)
 
 const (
 	// stepsToMake is how many ticks of the engines it takes the world to ask for the zones and the
-	// zonelayers, and to take the answers; stepsToJoin is for the exits.
+	// zonelayers, and to take the answers; stepsToJoin is for the exits and the spawners.
 	stepsToMake = 4
 	stepsToJoin = 3
 )
@@ -58,6 +58,9 @@ type File struct {
 	// Tunnels join the exits of the maps of the zones, by the number of the zone and the ID of
 	// the exit.
 	Tunnels []Tunnel `json:"tunnels"`
+	// Spawners are the places where monsters appear, each in a zone: a map holds terrain, things
+	// that stand on it, exits and the spawn point, and the places of the monsters are the world's.
+	Spawners []Spawner `json:"spawners"`
 
 	// what the paths above lead to, loaded by Load
 	cwd      string
@@ -83,6 +86,17 @@ type Zone struct {
 	// RegenEveryMs is how long it takes to heal the characters of a zonelayer, in milliseconds (0:
 	// never); it must be a whole number of ticks of the zone.
 	RegenEveryMs uint64 `json:"regenEveryMs"`
+}
+
+// Spawner is a place where monsters of a species appear: a circle of units round a center, in a
+// zone. How many of them live at once, how often one that is missing appears and what a monster of
+// the species is are in the configuration, since a file of places holds nothing else.
+type Spawner struct {
+	// Zone is the number of the zone, counted from 1.
+	Zone    int    `json:"zone"`
+	Species string `json:"species"`
+	Center  Point  `json:"center"`
+	Radius  int32  `json:"radius"`
 }
 
 // Tunnel joins two exits, one in each direction.
@@ -225,6 +239,13 @@ func (f *File) Check() error {
 			}
 		}
 	}
+	for i, spawner := range f.Spawners {
+		if spawner.Zone < 1 || spawner.Zone > len(f.Zones) {
+			problems = append(
+				problems, fmt.Sprintf("the spawner %d is in a zone that is not there", i+1),
+			)
+		}
+	}
 	if len(problems) > 0 {
 		return errors.New("the world file does not hold together: " + strings.Join(problems, "; "))
 	}
@@ -279,6 +300,7 @@ func (f *File) number(name string) (uint64, bool) {
 func (f *File) CheckParts() error {
 	problems := f.checkEntities()
 	problems = append(problems, f.checkArt()...)
+	problems = append(problems, f.checkSpawners()...)
 	for i := range f.maps {
 		problems = append(problems, f.checkMap(i)...)
 	}
@@ -384,7 +406,6 @@ func (f *File) checkMap(i int) []string {
 	if _, err := f.makeTileMap(i); err != nil {
 		addf(&problems, "the map of the zone %d: %v", number, err)
 	}
-	problems = append(problems, f.checkSpawners(i)...)
 	for _, p := range m.Placements {
 		t := f.staticType(p.Type)
 		if t == nil {
@@ -462,7 +483,6 @@ func (f *File) Make(c *cluster.Cluster) error {
 			commands = append(commands, command.WorldZoneLayerAddCommand{
 				ZoneID: ZoneID(i), Capacity: zone.Capacity,
 				RegenEvery: zone.RegenEveryMs / uint64(zone.TickMs), TickMs: zone.TickMs,
-				Spawners: f.spawnerPlaces(i),
 			})
 		}
 	}
@@ -475,6 +495,16 @@ func (f *File) Make(c *cluster.Cluster) error {
 		return err
 	}
 	commands = commands[:0]
+	for _, spawner := range f.Spawners {
+		commands = append(commands, command.WorldZoneSpawnerAddCommand{
+			ZoneID: ZoneID(spawner.Zone - 1),
+			Place: state.SpawnerPlace{
+				Species: speciesByName[spawner.Species],
+				Center:  state.Vec{X: spawner.Center.X, Y: spawner.Center.Y},
+				Radius:  spawner.Radius,
+			},
+		})
+	}
 	for _, tunnel := range f.Tunnels {
 		a, b := f.exitOf(tunnel.A), f.exitOf(tunnel.B)
 		commands = append(commands,
@@ -563,7 +593,7 @@ func addf(problems *[]string, format string, args ...any) {
 	*problems = append(*problems, fmt.Sprintf(format, args...))
 }
 
-// speciesByName is the species that a map names in a spawner.
+// speciesByName is the species that the world file names in a spawner.
 var speciesByName = map[string]state.Species{"rabbit": state.SpeciesRabbit}
 
 // monsterConfigNamesBySpecies is, for a species, the variables of the configuration that the world
@@ -579,16 +609,18 @@ var monsterConfigNamesBySpecies = map[state.Species]struct {
 	},
 }
 
-// checkSpawners says what of the spawners of the map of the zone with the index is wrong: a species
-// that is none, a center outside the map, a radius below 0, a time of the configuration that is not
-// a whole number of the ticks of the zone, and a monster that goes a number of units a second that
-// is not a whole number of units in a tick of the zone.
-func (f *File) checkSpawners(i int) []string {
-	m, number := &f.maps[i], i+1
+// checkSpawners says what of the spawners of the file is wrong: a species that is none, a center
+// outside the map of its zone, a radius below 0, a time of the configuration that is not a whole
+// number of the ticks of the zone, and a monster that goes a number of units a second that is not a
+// whole number of units in a tick of the zone.
+func (f *File) checkSpawners() []string {
 	var problems []string
-	tick := uint64(f.Zones[i].TickMs)
-	for k, spawner := range m.Spawners {
-		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, number)
+	for k, spawner := range f.Spawners {
+		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, spawner.Zone)
+		if spawner.Zone < 1 || spawner.Zone > len(f.maps) {
+			continue // Check says that the zone is not there
+		}
+		m, tick := &f.maps[spawner.Zone-1], uint64(f.Zones[spawner.Zone-1].TickMs)
 		species, known := speciesByName[spawner.Species]
 		switch {
 		case !known:
@@ -614,19 +646,6 @@ func (f *File) checkSpawners(i int) []string {
 		}
 	}
 	return problems
-}
-
-// spawnerPlaces is the spawners of the map of the zone with the index, as the world is asked for
-// them.
-func (f *File) spawnerPlaces(i int) state.SpawnerPlaces {
-	var places state.SpawnerPlaces
-	for _, spawner := range f.maps[i].Spawners {
-		places = append(places, state.SpawnerPlace{
-			Species: speciesByName[spawner.Species],
-			Center:  state.Vec{X: spawner.Center.X, Y: spawner.Center.Y}, Radius: spawner.Radius,
-		})
-	}
-	return places
 }
 
 // ClientDocument is the document that the clients are given.

@@ -13,6 +13,8 @@ const (
 	StaticKindID
 	// RabbitCorpseKindID is what a rabbit leaves where it died, for a while.
 	RabbitCorpseKindID
+	// SpawnerKindID is a place where monsters appear, which a zone holds and tells its zonelayers.
+	SpawnerKindID
 )
 
 // StaticTypeID names a type of static entity (a tree, a rock, a gate) by a number, which the

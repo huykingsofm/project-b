@@ -45,7 +45,7 @@ type Character struct {
 	// what the character is, the spawner that made it (0: none), how many ticks its corpse lies
 	// when it dies (0: none), and what it does by itself
 	species     state.Species
-	spawnerID   state.SpawnerID
+	spawnerID   state.EntityID
 	corpseTicks uint32
 	auto        state.AutoMode
 
@@ -110,7 +110,7 @@ func DecodeCharacter(
 	}
 	c.group = group
 	c.species = state.Species(r.Uint[uint8]())
-	c.spawnerID = r.Uint[state.SpawnerID]()
+	c.spawnerID = r.Uint[state.EntityID]()
 	c.corpseTicks = r.Uint[uint32]()
 	auto, err := state.DecodeAutoMode(r, version)
 	if err != nil {
@@ -201,7 +201,7 @@ func (c *Character) SetSightUnits(units int32) { c.sight = min(max(units, 0), Ma
 // the zonelayer puts it there.
 func NewCharacterOfTemplate(
 	characterID state.CharacterID, t state.CharacterTemplate, group state.Group,
-	spawnerID state.SpawnerID,
+	spawnerID state.EntityID,
 ) (Character, error) {
 	c, err := NewCharacter(characterID, t.Name, t.Stats, t.SpeedPerSecond, t.Radius)
 	if err != nil {
@@ -219,7 +219,7 @@ func NewCharacterOfTemplate(
 func (c Character) Species() state.Species { return c.species }
 
 // SpawnerID is the spawner that made the character, 0 when none did.
-func (c Character) SpawnerID() state.SpawnerID { return c.spawnerID }
+func (c Character) SpawnerID() state.EntityID { return c.spawnerID }
 
 // CorpseTicks is how many ticks the corpse of the character lies when it dies, 0 for none.
 func (c Character) CorpseTicks() uint32 { return c.corpseTicks }

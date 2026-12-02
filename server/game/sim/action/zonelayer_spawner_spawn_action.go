@@ -25,7 +25,7 @@ const (
 // the body of the monster fits (WorldCharacterCreateAction). The first time, Fill, it asks for all
 // that it lacks.
 type ZoneLayerSpawnerSpawnAction struct {
-	SpawnerID state.SpawnerID
+	SpawnerID state.EntityID
 	Fill      bool
 }
 
@@ -33,7 +33,7 @@ type ZoneLayerSpawnerSpawnAction struct {
 func decodeZoneLayerSpawnerSpawnAction(
 	r *binary.Reader, _ codec.Version,
 ) (ZoneLayerSpawnerSpawnAction, error) {
-	a := ZoneLayerSpawnerSpawnAction{SpawnerID: r.Uint[state.SpawnerID](), Fill: r.Bool()}
+	a := ZoneLayerSpawnerSpawnAction{SpawnerID: r.Uint[state.EntityID](), Fill: r.Bool()}
 	return a, r.Err()
 }
 

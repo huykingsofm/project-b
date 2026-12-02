@@ -70,8 +70,10 @@ func (e CorpseEntity) Encode(w *binary.Writer) {
 // decodeCorpseEntity reads a corpse of the kind.
 func decodeCorpseEntity(
 	kind state.KindID,
-) func(*binary.Reader, codec.Version) (state.Entity, error) {
-	return func(r *binary.Reader, version codec.Version) (state.Entity, error) {
+) func(*binary.Reader, codec.Version, state.SkillDecoder) (state.Entity, error) {
+	return func(
+		r *binary.Reader, version codec.Version, _ state.SkillDecoder,
+	) (state.Entity, error) {
 		e := CorpseEntity{
 			entityID: state.EntityID(r.Uvarint()), pos: state.DecodeVec(r, version), kind: kind,
 			expiry: r.Uvarint(), visibility: state.Visibility(r.Uint8()),

@@ -124,10 +124,12 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | world | [WorldZoneAddAction](world.md#worldzoneaddaction) | intent |
 | world | [WorldZoneLayerAddAction](world.md#worldzonelayeraddaction) | intent |
 | world | [WorldZoneExitAddAction](world.md#worldzoneexitaddaction) | intent |
+| world | [WorldZoneSpawnerAddAction](world.md#worldzonespawneraddaction) | intent |
 | zone | [ZoneCharacterEnterAction](zone.md#zonecharacterenteraction) | intent |
 | zone | [ZoneChatSendAction](zone.md#zonechatsendaction) | intent |
 | zone | [ZoneZoneLayerAddAction](zone.md#zonezonelayeraddaction) | message |
 | zone | [ZoneExitAddAction](zone.md#zoneexitaddaction) | message |
+| zone | [ZoneSpawnerAddAction](zone.md#zonespawneraddaction) | message |
 | zonelayer | [ZoneLayerCharacterCommandResolveAction](zonelayer.md#zonelayercharactercommandresolveaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToReplaceAction](zonelayer.md#zonelayercharactermovetoreplaceaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToAction](zonelayer.md#zonelayercharactermovetoaction) | intent |

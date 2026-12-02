@@ -23,4 +23,5 @@ const (
 	WorldZoneExitAddCommandID
 	ZoneLayerCharactersRemoveCommandID
 	WorldPlayerJoinCommandID
+	WorldZoneSpawnerAddCommandID
 )

@@ -20,7 +20,7 @@ import (
 type WorldCharacterCreateAction struct {
 	Template    state.CharacterTemplate
 	Group       state.GroupID // 0 for none
-	SpawnerID   state.SpawnerID
+	SpawnerID   state.EntityID
 	ZoneLayerID sim.StateID
 	At          state.Vec
 }
@@ -34,7 +34,7 @@ func decodeWorldCharacterCreateAction(
 		return WorldCharacterCreateAction{}, err
 	}
 	a := WorldCharacterCreateAction{
-		Template: t, Group: r.Uint[state.GroupID](), SpawnerID: r.Uint[state.SpawnerID](),
+		Template: t, Group: r.Uint[state.GroupID](), SpawnerID: r.Uint[state.EntityID](),
 		ZoneLayerID: r.Uint[sim.StateID](), At: state.DecodeVec(r, version),
 	}
 	return a, r.Err()
