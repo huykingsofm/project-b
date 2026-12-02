@@ -24,7 +24,6 @@ export interface MoveMarks {
 export class Intent {
   private aimed: Skill | undefined;
   private readonly attacker: Attacker;
-  private readonly skills: ReadonlyMap<string, Skill>;
 
   constructor(
     private readonly world: WorldModel,
@@ -34,7 +33,6 @@ export class Intent {
     settings: Settings,
     private readonly marks?: MoveMarks,
   ) {
-    this.skills = skillsOf(settings);
     this.attacker = new Attacker(world, sender, mover, settings);
   }
 
@@ -49,7 +47,7 @@ export class Intent {
       this.aimed = undefined;
       return;
     }
-    const skill = this.skills.get(key);
+    const skill = skillsOf(this.world.selfEntity()?.character?.skills ?? []).get(key);
     if (skill !== undefined) this.aimed = skill;
   }
 

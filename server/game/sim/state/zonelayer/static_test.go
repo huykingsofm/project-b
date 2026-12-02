@@ -119,7 +119,8 @@ func TestACloneOfAZonelayerHasItsOwnCellsBlocked(t *testing.T) {
 }
 
 func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t *testing.T) {
-	c, err := zonelayer.NewCharacter(1, "a", 100, 200, 12) // 200 units a second
+	// 200 units a second
+	c, err := zonelayer.NewCharacter(1, "a", state.Stats{MaxHealth: 100}, 200, 12)
 	if err != nil {
 		t.Fatal(err)
 	}

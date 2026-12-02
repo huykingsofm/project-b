@@ -2,7 +2,8 @@ import type { Point } from '../world/geometry.js';
 
 // The rules of the normal attack that the client holds, so that it acts at once (R8): whether the
 // target is in range, and where to stand to be. The server checks the same rules and decides. The
-// range is the one the server tells in Welcome (`zonelayer.normal_attack.range`).
+// range is the one of the normal attack that the character owns, which the server tells with the
+// character (`CharacterDetail.skills`).
 
 export interface Body extends Point {
   // radius is how far the body reaches from its middle on every side: it is a square

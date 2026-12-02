@@ -9,21 +9,12 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// normalAttackDamage is 1 for now. Later it will come from the attack of the attacker and the
-// defence of the target.
-const normalAttackDamage = 1
-
 var (
 	// the cooldown of the normal attack, in milliseconds; a zone has ticks of its own, and the
 	// world file is refused when the cooldown is not a whole number of them. The clients are told
 	// it, to show the cooldown.
 	zoneLayerCharacterNormalAttackTriggerActionCooldown = config.NewVar[int](
 		"zonelayer.normal_attack.cooldown_ms", config.Range(1, 600_000), config.Public,
-	)
-	// the range of the normal attack, in units, from the middle of the attacker to the nearest unit
-	// of the body of the target; the clients are told it, to act at once
-	zoneLayerCharacterNormalAttackTriggerActionRange = config.NewVar[int](
-		"zonelayer.normal_attack.range", config.Range(1, 32000), config.Public,
 	)
 )
 
@@ -71,6 +62,10 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	if !ok || ch.Health() <= 0 {
 		return
 	}
+	skill, owns := ch.SkillByID(state.NormalAttackSkillID)
+	if !owns {
+		return
+	}
 	source, ok := s.CharacterEntityByCharacterID(a.CharacterID)
 	if !ok {
 		return
@@ -83,7 +78,7 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	if target, _ := s.CharacterByID(a.TargetID); target.Health() <= 0 {
 		return
 	}
-	reach := int64(zoneLayerCharacterNormalAttackTriggerActionRange.Get(r.Config()))
+	reach := int64(skill.RangeUnits)
 	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
 		// the attack is told all the same, as a miss that costs no cooldown
 		s.StartEntityAttack(source.ID(), victim.ID(), false, false)
@@ -104,7 +99,8 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	)
 	p.Append(
 		ZoneLayerCharacterDamageAction{
-			SourceID: source.ID(), VictimID: victim.ID(), Amount: normalAttackDamage,
+			CasterCharacterID: a.CharacterID, TargetCharacterID: a.TargetID,
+			SkillID: state.NormalAttackSkillID,
 		},
 	)
 }
@@ -115,26 +111,34 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(a.TargetID))
 }
 
-// zoneLayerCharacterNormalAttackReach is how far the normal attack reaches, in units, from the
-// middle of the attacker to the nearest unit of the body of the target.
-func zoneLayerCharacterNormalAttackReach(r *sim.ActionRegistry[*zonelayerstate.State]) int32 {
-	return int32(zoneLayerCharacterNormalAttackTriggerActionRange.Get(r.Config()))
+// zoneLayerCharacterNormalAttackReachOf is how far the normal attack of the character reaches, in
+// units, from the middle of the character to the nearest unit of the body of the target, and false
+// when the character does not own the normal attack.
+func zoneLayerCharacterNormalAttackReachOf(
+	s *zonelayerstate.State, characterID state.CharacterID,
+) (int32, bool) {
+	character, found := s.CharacterByID(characterID)
+	if !found {
+		return 0, false
+	}
+	skill, owns := character.SkillByID(state.NormalAttackSkillID)
+	return skill.RangeUnits, owns
 }
 
 // zoneLayerCharacterCanNormalAttack says whether the character can hit the target with the normal
-// attack now: the target is within reach and the attack is not on its cooldown. Every character has
-// the normal attack; the skills that a character has are to be a table, and this is the one
-// place that reads it for what a character does by itself.
+// attack now: it owns the skill, the target is within reach and the attack is not on its cooldown.
+// The skills that a character owns are a table, and this is the one place that reads it for what a
+// character does by itself.
 func zoneLayerCharacterCanNormalAttack(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
-	attackerID, targetID state.CharacterID,
+	c *sim.Context, s *zonelayerstate.State, attackerID, targetID state.CharacterID,
 ) bool {
 	source, ok := s.CharacterEntityByCharacterID(attackerID)
 	victim, found := s.CharacterEntityByCharacterID(targetID)
-	if !ok || !found {
+	reachUnits, owns := zoneLayerCharacterNormalAttackReachOf(s, attackerID)
+	if !ok || !found || !owns {
 		return false
 	}
-	reach := int64(zoneLayerCharacterNormalAttackReach(r))
+	reach := int64(reachUnits)
 	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
 		return false
 	}

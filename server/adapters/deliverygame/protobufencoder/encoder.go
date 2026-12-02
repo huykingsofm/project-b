@@ -104,7 +104,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
 				Health: e.Health, MaxHealth: e.MaxHealth, Speed: e.Speed,
-				Species: uint32(e.Species),
+				Species: uint32(e.Species), Skills: skillDetailsOf(e.Skills),
 			}},
 		})
 	case zonelayerevent.CorpseAppeared:
@@ -254,7 +254,7 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
 			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
-			Species: uint32(view.Species),
+			Species: uint32(view.Species), Skills: skillDetailsOf(view.Skills),
 		}}
 	case state.RabbitCorpseKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
@@ -302,3 +302,15 @@ func vecsOf(vs []state.Vec) []*gamev1.Vec {
 // text is what a client reads as text: a string of the protocol holds valid UTF-8 only, and what a
 // player wrote may not be.
 func text(s string) string { return strings.ToValidUTF8(s, "�") }
+
+// skillDetailsOf is the skills that a character owns, as the client is told them.
+func skillDetailsOf(skills state.Skills) []*gamev1.SkillDetail {
+	details := make([]*gamev1.SkillDetail, 0, len(skills))
+	for _, skill := range skills {
+		details = append(details, &gamev1.SkillDetail{
+			SkillId: uint32(skill.ID), RangeUnits: skill.RangeUnits,
+			DamageScaleBasisPoints: skill.DamageScaleBasisPoints,
+		})
+	}
+	return details
+}

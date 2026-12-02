@@ -11,7 +11,7 @@ import (
 )
 
 func playedCharacter() zonelayer.Character {
-	c, err := zonelayer.NewCharacter(7, "Binh Nguyên", 100, 250, 256)
+	c, err := zonelayer.NewCharacter(7, "Binh Nguyên", state.Stats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		panic(err)
 	}
@@ -48,10 +48,14 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 	big.Uvarint(1)
 	big.String("x")
 	big.Uvarint(0) // no player
-	for range 5 {  // health, most health, radius, speed and sight
+	for range 4 {  // health, radius, speed and sight
 		big.Varint(1)
 	}
 	big.Uvarint(0) // no order
+	for range 3 {  // the most health, the attack and the defense
+		big.Varint(1)
+	}
+	big.Uvarint(0) // no skill
 	big.Uvarint(0) // no group
 	big.Bool(false)
 	big.Uvarint(0) // a person
@@ -70,7 +74,11 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 
 func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItself(t *testing.T) {
 	template := state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "Thỏ", MaxHealth: 10, SpeedPerSecond: 120, Radius: 16,
+		Species: state.SpeciesRabbit, Name: "Thỏ", SpeedPerSecond: 120, Radius: 16,
+		Stats: state.Stats{MaxHealth: 10, Attack: 5, Defense: 1},
+		Skills: state.Skills{{
+			ID: state.NormalAttackSkillID, RangeUnits: 48, DamageScaleBasisPoints: 8000,
+		}},
 		CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,

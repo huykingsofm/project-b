@@ -58,13 +58,12 @@ func (a ZoneLayerCharacterShieldGrantAction) Apply(
 	if c.Tick >= a.until {
 		return
 	}
-	entity, ok := s.CharacterEntityByCharacterID(a.CharacterID)
-	if !ok {
+	if _, ok := s.CharacterEntityByCharacterID(a.CharacterID); !ok {
 		return
 	}
 	damages := p.FindByID[ZoneLayerCharacterDamageAction](ZoneLayerCharacterDamageActionID)
 	for e, damage := range damages {
-		if e.Status() == sim.EntryPending && damage.VictimID == entity.ID() {
+		if e.Status() == sim.EntryPending && damage.TargetCharacterID == a.CharacterID {
 			p.Cancel(e)
 			return
 		}

@@ -33,7 +33,10 @@ type Character struct {
 	name        string
 	playerID    state.PlayerID
 	health      int32
-	maxHealth   int32
+	stats       state.Stats
+
+	// the skills that the character owns: it can use a skill only when it owns it
+	skills state.Skills
 
 	// its body: how far it reaches from its position, in units (a square of any size: a boss may
 	// cover many tiles), and how many units it goes in a second when it moves
@@ -62,12 +65,13 @@ type Character struct {
 	cooldowns stablemap.Map[CooldownKey, uint64]
 }
 
-// NewCharacter makes a character that has just been made, with all its health, the speed, in units
-// a second, that it moves at, and the radius of its body, in units. It returns an error, and no
+// NewCharacter makes a character that has just been made, with its stats and all its health, the
+// speed, in units a second, that it moves at, and the radius of its body, in units. It owns no
+// skill: SetSkills gives them. It returns an error, and no
 // character, when a value cannot be (a negative radius): what is outside the gateway is not
 // trusted, and the caller logs the error and goes no further.
 func NewCharacter(
-	characterID state.CharacterID, name string, maxHealth int32, speed int32, radius int32,
+	characterID state.CharacterID, name string, stats state.Stats, speed int32, radius int32,
 ) (Character, error) {
 	if radius < 0 {
 		return Character{}, fmt.Errorf(
@@ -77,8 +81,8 @@ func NewCharacter(
 	return Character{
 		characterID: characterID,
 		name:        name,
-		health:      maxHealth,
-		maxHealth:   maxHealth,
+		health:      stats.MaxHealth,
+		stats:       stats,
 		speed:       speed,
 		radius:      radius,
 	}, nil
@@ -92,12 +96,20 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 		name:        r.String(),
 		playerID:    r.Uint[state.PlayerID](),
 		health:      r.Int[int32](),
-		maxHealth:   r.Int[int32](),
 		radius:      r.Int[int32](),
 		speed:       r.Int[int32](),
 		sight:       r.Int[int32](),
 		orderNumber: r.Uvarint(),
 	}
+	stats, err := state.DecodeStats(r)
+	if err != nil {
+		return Character{}, err
+	}
+	skills, err := state.DecodeSkills(r, version)
+	if err != nil {
+		return Character{}, err
+	}
+	c.stats, c.skills = stats, skills
 	group, err := state.DecodeGroup(r)
 	if err != nil {
 		return Character{}, err
@@ -125,10 +137,11 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 	return c, r.Err()
 }
 
-// Clone returns a copy of the character that shares nothing with it: its cooldowns are copied,
-// because they hold a map and slices that assignment does not copy.
+// Clone returns a copy of the character that shares nothing with it: its cooldowns and its skills
+// are copied, because they hold a map and slices that assignment does not copy.
 func (c Character) Clone() Character {
 	c.cooldowns = c.cooldowns.Clone()
+	c.skills = c.skills.Clone()
 	return c
 }
 
@@ -139,11 +152,12 @@ func (c Character) Encode(w *binary.Writer) {
 	w.String(c.name)
 	w.Uvarint(uint64(c.playerID))
 	w.Varint(int64(c.health))
-	w.Varint(int64(c.maxHealth))
 	w.Varint(int64(c.radius))
 	w.Varint(int64(c.speed))
 	w.Varint(int64(c.sight))
 	w.Uvarint(c.orderNumber)
+	c.stats.Encode(w)
+	c.skills.Encode(w)
 	c.group.Encode(w)
 	w.Uvarint(uint64(c.species))
 	w.Uvarint(uint64(c.spawnerID))
@@ -168,8 +182,22 @@ func (c Character) PlayerID() state.PlayerID { return c.playerID }
 // Health is the health of the character; once it is in a zonelayer it is on the body.
 func (c Character) Health() int32 { return c.health }
 
+// Stats are the numbers that the character fights by.
+func (c Character) Stats() state.Stats { return c.stats }
+
 // MaxHealth is the most health of the character.
-func (c Character) MaxHealth() int32 { return c.maxHealth }
+func (c Character) MaxHealth() int32 { return c.stats.MaxHealth }
+
+// Skills returns the skills that the character owns.
+func (c Character) Skills() state.Skills { return c.skills.Clone() }
+
+// SkillByID returns the skill of the kind that the character owns, and false when it owns none:
+// a character can use a skill only when it owns it.
+func (c Character) SkillByID(id state.SkillID) (state.Skill, bool) { return c.skills.ByID(id) }
+
+// SetSkills gives the character the skills that it owns, before it enters a zonelayer. The caller
+// does not change the list afterwards.
+func (c *Character) SetSkills(skills state.Skills) { c.skills = skills }
 
 // Radius is the radius of the body of the character, in units.
 func (c Character) Radius() int32 { return c.radius }
@@ -212,10 +240,11 @@ func NewCharacterOfTemplate(
 	characterID state.CharacterID, t state.CharacterTemplate, group state.Group,
 	spawnerID state.SpawnerID,
 ) (Character, error) {
-	c, err := NewCharacter(characterID, t.Name, t.MaxHealth, t.SpeedPerSecond, t.Radius)
+	c, err := NewCharacter(characterID, t.Name, t.Stats, t.SpeedPerSecond, t.Radius)
 	if err != nil {
 		return Character{}, err
 	}
+	c.SetSkills(t.Skills.Clone())
 	c.SetSightUnits(t.Sight)
 	c.SetGroup(group)
 	c.species, c.spawnerID, c.corpseTicks, c.auto = t.Species, spawnerID, t.CorpseTicks, t.Auto

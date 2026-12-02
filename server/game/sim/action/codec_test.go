@@ -21,7 +21,7 @@ import (
 // everyAction has one action of every ID of the register, with every field set to something that is
 // not the zero value, private fields included: an action that waits in a scheduler is partly run.
 func everyAction() map[sim.ActionID]sim.BaseAction {
-	ch, err := zonelayerstate.NewCharacter(7, "Binh", 100, 250, 256)
+	ch, err := zonelayerstate.NewCharacter(7, "Binh", state.Stats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		panic(err)
 	}
@@ -56,7 +56,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			ZoneLayerCharacterCommandResolveAction{CharacterID: 3, Seq: 12},
 		action.ZoneLayerCharacterNormalAttackTriggerActionID: normalAttack,
 		action.ZoneLayerCharacterDamageActionID: action.ZoneLayerCharacterDamageAction{
-			SourceID: anEntityID(1), VictimID: anEntityID(2), Amount: -5,
+			CasterCharacterID: 1, TargetCharacterID: 2, SkillID: state.NormalAttackSkillID,
 		},
 		action.ZoneLayerCharacterShieldGrantActionID: action.ZoneLayerCharacterShieldGrantAction{
 			CharacterID: 3, Duration: 20,
@@ -304,8 +304,13 @@ func TestTheActorOfEveryActionThatHasOneCanBeCompared(t *testing.T) {
 // value.
 func aTemplate() state.CharacterTemplate {
 	return state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "Thỏ", MaxHealth: 10, SpeedPerSecond: 120, Radius: 16,
-		Sight: 0, CorpseTicks: 100,
+		Species: state.SpeciesRabbit, Name: "Thỏ",
+		Stats: state.Stats{MaxHealth: 10, Attack: 6, Defense: 2},
+		Skills: state.Skills{
+			{ID: state.NormalAttackSkillID, RangeUnits: 48, DamageScaleBasisPoints: 8000},
+			{ID: 7, RangeUnits: 5, DamageScaleBasisPoints: 25_000},
+		},
+		SpeedPerSecond: 120, Radius: 16, Sight: 0, CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,

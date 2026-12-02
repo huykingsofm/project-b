@@ -41,8 +41,11 @@ func (a ZoneLayerSpawnerAddAction) Priority() int16 { return PriorityResolve }
 
 func (a ZoneLayerSpawnerAddAction) Actor() any { return nil }
 
-// Clone returns the action itself: it holds only values.
-func (a ZoneLayerSpawnerAddAction) Clone() sim.Action[*zonelayerstate.State] { return a }
+// Clone returns the action with a template of its own.
+func (a ZoneLayerSpawnerAddAction) Clone() sim.Action[*zonelayerstate.State] {
+	a.Template = a.Template.Clone()
+	return a
+}
 
 // Apply makes the spawner, which fills itself at the next tick.
 func (a ZoneLayerSpawnerAddAction) Apply(

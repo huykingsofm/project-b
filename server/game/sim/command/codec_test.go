@@ -24,7 +24,7 @@ import (
 
 // aCharacter is a character of full health, as NewCharacter makes it.
 func aCharacter(id state.CharacterID, name string) zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(id, name, 100, 250, 256)
+	c, err := zonelayerstate.NewCharacter(id, name, state.Stats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		panic(err)
 	}
@@ -34,7 +34,7 @@ func aCharacter(id state.CharacterID, name string) zonelayerstate.Character {
 // characterWithCooldowns is a character that has been playing: it has cooldowns, in an order that
 // is not the order of the numbers of their keys.
 func characterWithCooldowns() zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(7, "Binh Nguyên", 100, 250, 256)
+	c, err := zonelayerstate.NewCharacter(7, "Binh Nguyên", state.Stats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		panic(err)
 	}
@@ -186,12 +186,15 @@ func TestANumberThatIsNotACommandOrTooLargeForACooldownKeyIsAnError(t *testing.T
 	w2.Uvarint(1)
 	w2.String("x")
 	w2.Uvarint(0) // no player
-	w2.Varint(1)
-	w2.Varint(1)
-	w2.Varint(1)
-	w2.Varint(1)
-	w2.Varint(1)   // the sight
-	w2.Uvarint(0)  // no order
+	w2.Varint(1)  // the health
+	w2.Varint(1)  // the radius
+	w2.Varint(1)  // the speed
+	w2.Varint(1)  // the sight
+	w2.Uvarint(0) // no order
+	for range 3 { // the most health, the attack and the defense
+		w2.Varint(1)
+	}
+	w2.Uvarint(0)  // no skill
 	w2.Uvarint(0)  // no group
 	w2.Bool(false) // that does not share
 	w2.Uvarint(0)  // a person

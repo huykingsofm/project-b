@@ -48,7 +48,7 @@ var theLayer = testkit.Layer1
 func aWorldWithActionsThatWait(t testing.TB) *testkit.Cluster {
 	t.Helper()
 	c := aWorldToCheckpoint(t)
-	an, err := zonelayerstate.NewCharacter(1, "An", 100, 1000, 0)
+	an, err := zonelayerstate.NewCharacter(1, "An", state.Stats{MaxHealth: 100}, 1000, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,8 @@ func fillWithPlayers(
 ) *engine.Engine[*zonelayerstate.State] {
 	t.Helper()
 	for i := range 150 {
-		ch, err := zonelayerstate.NewCharacter(state.CharacterID(i+1), "Binh", 100, 250, 256)
+		stats := state.Stats{MaxHealth: 100}
+		ch, err := zonelayerstate.NewCharacter(state.CharacterID(i+1), "Binh", stats, 250, 256)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -267,7 +267,8 @@ func BenchmarkMoveEntityAlong(b *testing.B) {
 func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayer.Character {
-	c, err := zonelayer.NewCharacter(characterID, name, maxHealth, speed, radius)
+	stats := state.Stats{MaxHealth: maxHealth}
+	c, err := zonelayer.NewCharacter(characterID, name, stats, speed, radius)
 	if err != nil {
 		panic(err)
 	}
@@ -275,7 +276,7 @@ func newCharacter(
 }
 
 func TestACharacterWithANegativeRadiusIsAnErrorNotACharacter(t *testing.T) {
-	if _, err := zonelayer.NewCharacter(1, "a", 10, 1000, -1); err == nil {
+	if _, err := zonelayer.NewCharacter(1, "a", state.Stats{MaxHealth: 10}, 1000, -1); err == nil {
 		t.Fatal("a negative radius was accepted")
 	}
 }
@@ -338,7 +339,7 @@ func TestTheBodyOfACharacterThatLeavesGetsANewIDWhenItComesBack(t *testing.T) {
 
 func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *testing.T) {
 	st := newState() // the zone 1
-	character, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	character, err := zonelayer.NewCharacter(7, "Binh", state.Stats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,11 +362,11 @@ func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *test
 
 func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	st := newState() // the zone 1
-	binh, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	binh, err := zonelayer.NewCharacter(7, "Binh", state.Stats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		t.Fatal(err)
 	}
-	an, err := zonelayer.NewCharacter(8, "An", 90, 250, 256)
+	an, err := zonelayer.NewCharacter(8, "An", state.Stats{MaxHealth: 90}, 250, 256)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +399,7 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 
 func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
 	st := newState()
-	character, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	character, err := zonelayer.NewCharacter(7, "Binh", state.Stats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -428,7 +429,7 @@ func TestAViewSharesNothingWithTheState(t *testing.T) {
 func TestAnEventSaysWhetherACharacterLeftTheWorldOrIsOnItsWayToAnotherZonelayer(t *testing.T) {
 	st := newState()
 	for id := state.CharacterID(1); id <= 2; id++ {
-		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		character, err := zonelayer.NewCharacter(id, "c", state.Stats{MaxHealth: 100}, 250, 256)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -459,7 +460,7 @@ func TestAnEventSaysWhetherACharacterLeftTheWorldOrIsOnItsWayToAnotherZonelayer(
 func TestCharacterIDsWithPlayerAreThoseThatAPersonPlaysInTheOrderOfTheState(t *testing.T) {
 	st := newState()
 	for id, player := range map[state.CharacterID]state.PlayerID{4: 31, 2: 0, 7: 32, 5: 0} {
-		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		character, err := zonelayer.NewCharacter(id, "c", state.Stats{MaxHealth: 100}, 250, 256)
 		if err != nil {
 			t.Fatal(err)
 		}

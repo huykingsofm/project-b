@@ -105,14 +105,20 @@ func WalkToTheEastExit(t *testing.T, c *Cluster, characterID state.CharacterID) 
 	Steps(t, c, 40) // 512 units, 15 units a tick at most
 }
 
-// NewCharacter is a character of the values of a test, which are never invalid.
+// NewCharacter is a character of the values of a test, which are never invalid: an attack of 1, no
+// defense, and the normal attack with a reach of 64 units that deals the whole attack.
 func NewCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(characterID, name, maxHealth, speed, radius)
+	stats := state.Stats{MaxHealth: maxHealth, Attack: 1}
+	c, err := zonelayerstate.NewCharacter(characterID, name, stats, speed, radius)
 	if err != nil {
 		panic(err)
 	}
+	c.SetSkills(state.Skills{{
+		ID: state.NormalAttackSkillID, RangeUnits: 64,
+		DamageScaleBasisPoints: state.BasisPointsPerWhole,
+	}})
 	return c
 }
 

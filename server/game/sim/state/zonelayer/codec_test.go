@@ -13,7 +13,7 @@ import (
 func aStateWithEverything(t testing.TB) *zonelayer.State {
 	st := zonelayer.NewState(2, 1)
 	for _, id := range []state.CharacterID{1, 2} {
-		c, err := zonelayer.NewCharacter(id, "Binh", 100, 250, 256)
+		c, err := zonelayer.NewCharacter(id, "Binh", state.Stats{MaxHealth: 100}, 250, 256)
 		if err != nil {
 			t.Fatal(err)
 		}

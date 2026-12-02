@@ -42,7 +42,7 @@ func TestTheWorldFileOfTheRepositoryGivesEveryVariableAndNoOther(t *testing.T) {
 	}
 }
 
-func TestTheClientsAreToldTheRootOfTheGameAndTheNumbersOfTheAttack(t *testing.T) {
+func TestTheClientsAreToldTheCellAndTheCooldownOfTheAttack(t *testing.T) {
 	file, err := worldfile.Load(theFile)
 	if err != nil {
 		t.Fatal(err)
@@ -55,8 +55,7 @@ func TestTheClientsAreToldTheRootOfTheGameAndTheNumbersOfTheAttack(t *testing.T)
 	told := snapshot.PublicTexts()
 
 	for name, want := range map[string]string{
-		"world.cell_unit":               "16",
-		"zonelayer.normal_attack.range": "64", "zonelayer.normal_attack.cooldown_ms": "800",
+		"world.cell_unit": "16", "zonelayer.normal_attack.cooldown_ms": "800",
 	} {
 		if told[name] != want {
 			t.Errorf("the clients are told %q for %s, want %q", told[name], name, want)

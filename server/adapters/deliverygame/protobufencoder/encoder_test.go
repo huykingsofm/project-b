@@ -388,3 +388,24 @@ func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
 		t.Errorf("a corpse that is gone is told as %v", gone)
 	}
 }
+
+func TestTheSkillsOfACharacterAreToldToTheClientWithTheirNumbers(t *testing.T) {
+	var e protobufencoder.Encoder
+	skills := state.Skills{
+		{ID: state.NormalAttackSkillID, RangeUnits: 48, DamageScaleBasisPoints: 8_000},
+	}
+	entered := zonelayerevent.CharacterEntered{EntityID: 8, CharacterID: 5, Skills: skills}
+	fromEvent := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
+	seen := zonelayerevent.EntityEnteredSight{Entity: state.EntityView{
+		ID: 8, Kind: state.CharacterKindID, CharacterID: 5, Skills: skills,
+	}}
+	fromView := messageOf(t, e.EncodeEvent(0, 2, seen), 2).GetEntityAppeared().GetEntity()
+	for name, entity := range map[string]*gamev1.Entity{"event": fromEvent, "view": fromView} {
+		told := entity.GetCharacter().GetSkills()
+		if len(told) != 1 || told[0].GetSkillId() != uint32(state.NormalAttackSkillID) ||
+			told[0].GetRangeUnits() != 48 || told[0].GetDamageScaleBasisPoints() != 8_000 {
+			t.Errorf("%s: the skills that are told are %v, want the normal attack of 48 and 8000",
+				name, told)
+		}
+	}
+}

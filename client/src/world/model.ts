@@ -26,6 +26,21 @@ export interface CharacterDetail {
   speed: number;
   // what the character is: 0 a person, 1 a rabbit
   species: number;
+  // the skills that the character owns: it can use a skill only when it owns it
+  skills: readonly SkillDetail[];
+}
+
+// NORMAL_ATTACK_SKILL_ID is the kind of skill that is hitting one character within reach.
+export const NORMAL_ATTACK_SKILL_ID = 1;
+
+// SkillDetail is a skill that a character owns, with the numbers that it has for the character.
+export interface SkillDetail {
+  skillId: number;
+  // rangeUnits is how far it reaches, from the middle of the caster to the nearest unit of the
+  // target, in units
+  rangeUnits: number;
+  // damageScaleBasisPoints is how much of the attack of the caster it deals: 10000 is 100 percent
+  damageScaleBasisPoints: number;
 }
 
 export interface ItemDetail {

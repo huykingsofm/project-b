@@ -47,6 +47,7 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 				view.Name = c.name
 				view.Speed = s.SpeedPerTick(c)
 				view.Species = c.species
+				view.Skills = c.skills.Clone()
 			}
 		}
 	},
@@ -177,7 +178,7 @@ func (s *State) CharacterByID(characterID state.CharacterID) (Character, bool) {
 		return Character{}, false
 	}
 	if body, ok := s.CharacterEntityByCharacterID(characterID); ok {
-		c.health, c.maxHealth, c.radius = body.Health(), body.MaxHealth(), body.Radius()
+		c.health, c.stats.MaxHealth, c.radius = body.Health(), body.MaxHealth(), body.Radius()
 	}
 	return c, true
 }
@@ -278,10 +279,10 @@ func (s *State) SetCooldown(characterID state.CharacterID, key CooldownKey, unti
 func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	s.lastEntityID++
 	id := state.EntityID(s.lastEntityID)
-	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.maxHealth)
+	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.stats.MaxHealth)
 	s.entities.Set(e.ID(), e)
 	s.addToGrid(e)
-	c.health, c.maxHealth, c.radius = 0, 0, 0 // from here on they are the body's
+	c.health, c.stats.MaxHealth, c.radius = 0, 0, 0 // from here on they are the body's
 	s.characters.Set(c.characterID, c)
 	s.bodies.Link(c.characterID, e.ID())
 	s.fileViewer(c.characterID)
@@ -292,6 +293,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
 			Facing: e.Facing(), Speed: s.SpeedPerTick(c), Sight: c.sight, Group: c.group,
 			Species:    c.species,
+			Skills:     c.skills.Clone(),
 			Visibility: state.VisibilityOf(e),
 		},
 	)

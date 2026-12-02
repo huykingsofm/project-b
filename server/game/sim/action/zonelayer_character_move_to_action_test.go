@@ -316,9 +316,14 @@ func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(characterID, name, maxHealth, speed, radius)
+	stats := state.Stats{MaxHealth: maxHealth, Attack: 1}
+	c, err := zonelayerstate.NewCharacter(characterID, name, stats, speed, radius)
 	if err != nil {
 		panic(err)
 	}
+	c.SetSkills(state.Skills{{
+		ID: state.NormalAttackSkillID, RangeUnits: 64,
+		DamageScaleBasisPoints: state.BasisPointsPerWhole,
+	}})
 	return c
 }
