@@ -14,6 +14,12 @@ export interface Motion {
   startedAt: number;
 }
 
+// zoneNumberOf is the number of a zone in the world, counted from 1: the number that its map and
+// its art are told by, from the ID of the zone engine (the low 56 bits).
+export function zoneNumberOf(zoneId: bigint): number {
+  return Number(zoneId & ((1n << 56n) - 1n));
+}
+
 // SPECIES_RABBIT is the species of a rabbit, which the server tells; 0 is a person.
 export const SPECIES_RABBIT = 1;
 
@@ -28,6 +34,11 @@ export interface CharacterDetail {
   species: number;
   // the skills that the character owns: it can use a skill only when it owns it
   skills: readonly SkillDetail[];
+  // the numbers that it fights by
+  attack: number;
+  defense: number;
+  // the group that it is in, 0 when it is in none: characters of one group are allies
+  groupId: bigint;
 }
 
 // NORMAL_ATTACK_SKILL_ID is the kind of skill that is hitting one character within reach.

@@ -37,6 +37,7 @@ describe('Decoder', () => {
     expect(layer?.viewerEntityId).toBe(11n);
     expect(layer?.entities.get(12n)?.character).toEqual({
       id: 8n, name: 'Binh', health: 100, maxHealth: 100, speed: 3, species: 0,
+      attack: 17, defense: 4, groupId: 9n,
       skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 }],
     });
   });

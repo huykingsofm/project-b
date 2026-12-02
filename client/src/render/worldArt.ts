@@ -38,7 +38,7 @@ export interface ArtLayer {
 export interface WorldArtDocument {
   art: Record<string, ArtEntry>;
   types: Record<string, ArtType>;
-  zones: Record<string, { layers: ArtLayer[] | null }>;
+  zones: Record<string, { layers: ArtLayer[] | null; minimap?: string }>;
 }
 
 // SpriteArt is a picture of a thing, with the point of it that stands on the ground in pixels.
@@ -60,6 +60,9 @@ export interface WorldArt {
   type(typeId: number): ArtType | undefined;
   // layersOf is the layers of the ground of the zone with the number, counted from 1
   layersOf(zoneNumber: number): readonly ArtLayer[];
+  // minimapOf is the URL of the picture of the whole map of the zone with the number, counted from
+  // 1, or nothing when the map has none
+  minimapOf(zoneNumber: number): string | undefined;
 }
 
 // loadWorldArt reads the document at the URL and the pictures that it names.
@@ -106,5 +109,6 @@ export async function loadWorldArt(url: string): Promise<WorldArt> {
     },
     type: (typeId) => document.types[String(typeId)],
     layersOf: (zoneNumber) => document.zones[String(zoneNumber)]?.layers ?? [],
+    minimapOf: (zoneNumber) => document.zones[String(zoneNumber)]?.minimap,
   };
 }

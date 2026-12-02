@@ -170,6 +170,11 @@ message CharacterDetail {
   uint32 species = 6;
   // the skills that the character owns: it can use a skill only when it owns it
   repeated SkillDetail skills = 7;
+  // the numbers that it fights by
+  int32 attack = 8;
+  int32 defense = 9;
+  // the group that it is in, 0 when it is in none: characters of one group are allies
+  uint64 group_id = 10;
 }
 
 message SkillDetail {

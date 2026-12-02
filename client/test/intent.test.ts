@@ -19,6 +19,7 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
     id, x, y, radius: 12, facing: 4, dead: false,
     character: {
       id: id + 100n, name, health: 100, maxHealth: 100, speed: 3, species: 0,
+      attack: 0, defense: 0, groupId: 0n,
       skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 }],
     },
   };

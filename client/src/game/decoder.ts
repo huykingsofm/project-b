@@ -297,6 +297,9 @@ function entityOf(message: EntityMessage): Entity | undefined {
       maxHealth: detail.maxHealth,
       speed: detail.speed,
       species: detail.species,
+      attack: detail.attack,
+      defense: detail.defense,
+      groupId: detail.groupId,
       skills: detail.skills.map((skill) => ({
         skillId: skill.skillId,
         rangeUnits: skill.rangeUnits,

@@ -44,9 +44,14 @@ type Placement struct {
 	Scale  float64 `json:"scale"`
 }
 
-// MapArt is the ground of a map: layers of tiles, from the lowest to the top one.
+// MapArt is the ground of a map: layers of tiles, from the lowest to the top one, and the picture
+// of the whole map.
 type MapArt struct {
 	Layers []ArtLayer `json:"layers"`
+	// Minimap is the path of the picture of the whole map, counted from the cwd of the world, that
+	// a client draws as the map of the zone (left out for a map with none): the north is up and
+	// the picture is square when the map is.
+	Minimap string `json:"minimap"`
 }
 
 // ArtLayer is a layer of the ground: the tiles of a tileset, each as the cell it is put in and its

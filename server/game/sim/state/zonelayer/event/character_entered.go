@@ -16,6 +16,8 @@ type CharacterEntered struct {
 	Radius      int32 // of the body
 	Health      int32 // of the body
 	MaxHealth   int32 // of the body
+	Attack      int32
+	Defense     int32
 	Facing      state.Facing
 	Speed       int32            // how far the character goes in a tick, in units
 	Sight       int32            // how far the character sees, in units
