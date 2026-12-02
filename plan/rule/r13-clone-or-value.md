@@ -17,8 +17,8 @@ An interface held in a state (such as `Entity`) is implemented only by value typ
 
 **The one that changes data copies it first; whoever only reads it, or keeps it as it is, copies nothing.** A function never copies what it is given for its own sake.
 
-- **In:** a function that takes a slice, a map or a pointer keeps it as it is, and says in its doc that the caller does not change it afterwards. A caller that will change the data after the call, or whose callee will change it (a state that changes the cooldowns of a character it was given), copies it before the call: `AddCharacterEntity(a.Character.Clone(), at)` in the action that makes the character enter.
-- **Out:** a function that gives out data that the receiver could change and that the owner still holds gives out a copy (`Words`, `CooldownKeys`, a `View`, a published `Clone`); what the owner gave up (R12: removed first, then sent) is given as it is. A getter never gives a view of what it still holds and changes.
+- **In:** a function that takes a slice, a map or a pointer keeps it as it is, and says in its doc that the caller does not change it afterwards. A caller that will change the data after the call, or whose callee will change it (a state that changes the skills of a character it was given), copies it before the call: `AddCharacterEntity(a.Character.Clone(), at)` in the action that makes the character enter.
+- **Out:** a function that gives out data that the receiver could change and that the owner still holds gives out a copy (`Words`, `Skills`, a `View`, a published `Clone`); what the owner gave up (R12: removed first, then sent) is given as it is. A getter never gives a view of what it still holds and changes.
 - **A buffer that is lent for the length of a call** (the message that the socket reads, the payload that a log reader decodes from its frame, the bytes of a command that a gateway read) is the exception: whoever keeps a part of it beyond the call copies that part.
 
 ## Crossing between goroutines

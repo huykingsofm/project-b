@@ -21,19 +21,22 @@ import (
 // everyAction has one action of every ID of the register, with every field set to something that is
 // not the zero value, private fields included: an action that waits in a scheduler is partly run.
 func everyAction() map[sim.ActionID]sim.BaseAction {
-	ch, err := zonelayerstate.NewCharacter(7, "Binh", 100, 250, 256)
+	stats := state.CharacterStats{MaxHealth: 100}
+	ch, err := zonelayerstate.NewCharacter(7, "Binh", stats, 250, 256)
 	if err != nil {
 		panic(err)
 	}
 	ch.SetHealth(80)
-	ch.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 44)
+	ch.SetSkills(state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)})
 	at := state.Vec{X: -300, Y: 9000}
 	area := tilemap.AreaOf(tilemap.Cell{X: 12, Y: 0}, tilemap.Cell{X: 15, Y: 11})
 	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, tilemaptest.Block(8, 0, 4, 4))
 	if err != nil {
 		panic(err)
 	}
-	normalAttack := action.ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 3, TargetID: 4}
+	normalAttack := action.ZoneLayerCharacterSkillCastAction{
+		CharacterID: 3, TargetID: 4, SkillID: action.NormalAttackSkillID,
+	}
 	return map[sim.ActionID]sim.BaseAction{
 		action.WorldChatPrivateSendActionID: action.WorldChatPrivateSendAction{FromID: 1, ToID: 2,
 			Text: "psst"},
@@ -54,9 +57,11 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			ZoneLayerCharacterMoveToReplaceAction{CharacterID: 3},
 		action.ZoneLayerCharacterCommandResolveActionID: action.
 			ZoneLayerCharacterCommandResolveAction{CharacterID: 3, Seq: 12},
-		action.ZoneLayerCharacterNormalAttackTriggerActionID: normalAttack,
+		action.ZoneLayerCharacterSkillCastActionID: normalAttack,
+		action.ZoneLayerCharacterNormalAttackTriggerActionID: action.
+			ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 3, TargetID: 4},
 		action.ZoneLayerCharacterDamageActionID: action.ZoneLayerCharacterDamageAction{
-			SourceID: anEntityID(1), VictimID: anEntityID(2), Amount: -5,
+			CasterCharacterID: 1, TargetCharacterID: 2, DamageScaleBasisPoints: 8_000,
 		},
 		action.ZoneLayerCharacterShieldGrantActionID: action.ZoneLayerCharacterShieldGrantAction{
 			CharacterID: 3, Duration: 20,
@@ -273,7 +278,7 @@ func registerStates(t testing.TB, c *sim.Codecs) {
 	for _, register := range []error{
 		c.RegisterState(worldstate.DecodeState),
 		c.RegisterState(decodeZoneWithNoMap),
-		c.RegisterState(zonelayerstate.DecodeState),
+		c.RegisterState(action.DecodeZoneLayerState),
 	} {
 		if register != nil {
 			t.Fatal(register)
@@ -304,8 +309,12 @@ func TestTheActorOfEveryActionThatHasOneCanBeCompared(t *testing.T) {
 // value.
 func aTemplate() state.CharacterTemplate {
 	return state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "Thỏ", MaxHealth: 10, SpeedPerSecond: 120, Radius: 16,
-		Sight: 0, CorpseTicks: 100,
+		Species: state.SpeciesRabbit, Name: "Thỏ",
+		Stats: state.CharacterStats{MaxHealth: 10, Attack: 6, Defense: 2},
+		Skills: state.Skills{
+			action.NewNormalAttackSkill(48, 8000, 16_000),
+		},
+		SpeedPerSecond: 120, Radius: 16, Sight: 0, CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,

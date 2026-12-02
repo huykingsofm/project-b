@@ -7,11 +7,6 @@ export class SettingsError extends Error {}
 // public variables of its configuration and its limits), so that the client acts at once on the same
 // numbers. The client keeps the algorithm of the rules and none of these numbers.
 export interface Settings {
-  // attackRange is how far the nearest unit of the body of a target may be from the middle of the
-  // attacker, in units
-  attackRange: number;
-  // attackCooldownMs is how long the cooldown of the normal attack is, in milliseconds
-  attackCooldownMs: number;
   // cellUnit is how many units a cell is wide and high: the grain that the walls are told in
   cellUnit: number;
   // maxMovePoints is how many points a move may go through at most
@@ -42,8 +37,6 @@ export function settingsOf(welcome: Pick<Welcome, 'config' | 'limits'>): Setting
   if (maxMovePoints <= 0) throw new SettingsError('the server did not tell the points of a move');
   const maxText = welcome.limits?.maxTextBytes ?? 0;
   return {
-    attackRange: number('zonelayer.normal_attack.range'),
-    attackCooldownMs: number('zonelayer.normal_attack.cooldown_ms'),
     cellUnit: positive('world.cell_unit'),
     maxMovePoints,
     maxTextBytes: maxText > 0 ? maxText : undefined,

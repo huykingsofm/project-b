@@ -33,8 +33,9 @@ func aSpawnerWorld(
 		MaxAlive: 3, RefillEveryTicks: 5,
 	}
 	st.AddSpawner(spec, state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "rabbit", MaxHealth: 10, SpeedPerSecond: 120,
-		Radius: 16, CorpseTicks: 100, Auto: template.Auto(),
+		Species: state.SpeciesRabbit, Name: "rabbit",
+		Stats:          state.CharacterStats{MaxHealth: 10, Attack: 6},
+		SpeedPerSecond: 120, Radius: 16, CorpseTicks: 100, Auto: template.Auto(),
 	}, state.Group{ID: 3, ShareSight: true})
 	return st, reg
 }
@@ -95,10 +96,11 @@ func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCount
 			spawner.Alive(), spawner.Pending())
 	}
 
-	body, _ := st.CharacterEntityByCharacterID(autoMonster)
-	(action.ZoneLayerCharacterDamageAction{SourceID: 99, VictimID: body.ID(), Amount: 100}).Apply(
-		&sim.Context{Tick: 50}, st, reg, sim.NewPlan[*zonelayerstate.State](),
-	)
+	st.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
+	(action.ZoneLayerCharacterDamageAction{
+		CasterCharacterID: killerID, TargetCharacterID: autoMonster,
+		DamageScaleBasisPoints: 10_000,
+	}).Apply(&sim.Context{Tick: 50}, st, reg, sim.NewPlan[*zonelayerstate.State]())
 	if _, held := st.CharacterByID(autoMonster); held {
 		t.Fatal("a monster that died is still a character of the zonelayer")
 	}
@@ -126,8 +128,11 @@ func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 	st, reg := anAutoWorld(
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
-	person, _ := st.CharacterEntityByCharacterID(autoPlayer)
-	kill := action.ZoneLayerCharacterDamageAction{SourceID: 99, VictimID: person.ID(), Amount: 1000}
+	st.AddCharacterEntity(aKiller(), state.Vec{X: 940, Y: 800})
+	kill := action.ZoneLayerCharacterDamageAction{
+		CasterCharacterID: killerID, TargetCharacterID: autoPlayer,
+		DamageScaleBasisPoints: 10_000,
+	}
 	kill.Apply(&sim.Context{Tick: 50}, st, reg, sim.NewPlan[*zonelayerstate.State]())
 	if _, held := st.CharacterByID(autoPlayer); !held {
 		t.Fatal("a person that died left the zonelayer")
@@ -138,3 +143,18 @@ func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 }
 
 func newRandom(tick uint64) *rand.Rand { return rand.New(rand.NewPCG(tick, 11)) }
+
+// killerID is the character of aKiller.
+const killerID = state.CharacterID(99)
+
+// aKiller is a character whose normal attack kills what it hits: an attack of 1,000 that the skill
+// deals whole.
+func aKiller() zonelayerstate.Character {
+	stats := state.CharacterStats{MaxHealth: 100, Attack: 1000}
+	c, err := zonelayerstate.NewCharacter(killerID, "killer", stats, 200, 24)
+	if err != nil {
+		panic(err)
+	}
+	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)})
+	return c
+}

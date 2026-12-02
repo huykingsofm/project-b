@@ -71,17 +71,16 @@ func benchTiles(b *testing.B) *tilemap.TileMap {
 
 // benchLayer is a zonelayer of the zone 1 with the characters 1 and 2 on the map and an item on
 // the ground near the first.
-func benchLayer(b *testing.B) (*zonelayerstate.State, state.EntityID, state.EntityID) {
+func benchLayer(b *testing.B) (*zonelayerstate.State, state.EntityID) {
 	st := zonelayerstate.NewState(benchZoneID, benchWorldID)
 	st.AddCharacterEntity(newCharacter(1, "a", 100, 1000, 256), state.Vec{X: 1500, Y: 2500})
 	st.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 256), state.Vec{X: 2000, Y: 2500})
 	item := st.AddItemEntity(7, 1, state.Vec{X: 1600, Y: 2500}, 0)
-	body, _ := st.CharacterEntityByCharacterID(2)
-	return st, item, body.ID()
+	return st, item
 }
 
 func BenchmarkApplyZoneLayerActions(b *testing.B) {
-	layer, item, victim := benchLayer(b)
+	layer, item := benchLayer(b)
 	zone := zonestate.NewState(benchWorldID, benchTiles(b))
 	exitArea := state.Rect{Min: state.Vec{X: 1000, Y: 2000}, Max: state.Vec{X: 2000, Y: 3000}}
 	zone.AddExit(exitArea, benchOtherZoneID, state.Vec{X: 5500, Y: 2500})
@@ -93,7 +92,9 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchClone(b, "the copy of the state", layer)
 	benchApply(b, "Damage", layer, stable,
 		sim.Action[*zonelayerstate.State](
-			action.ZoneLayerCharacterDamageAction{VictimID: victim, Amount: 1},
+			action.ZoneLayerCharacterDamageAction{
+				CasterCharacterID: 1, TargetCharacterID: 2, DamageScaleBasisPoints: 10_000,
+			},
 		), 10)
 	benchApply(b, "Enter", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterEnterAction{
@@ -124,6 +125,12 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "MoveReplace", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1},
+		), 10)
+	benchApply(b, "SkillCast", layer, stable,
+		sim.Action[*zonelayerstate.State](
+			action.ZoneLayerCharacterSkillCastAction{
+				CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+			},
 		), 10)
 	benchApply(b, "NormalAttackTrigger", layer, stable,
 		sim.Action[*zonelayerstate.State](

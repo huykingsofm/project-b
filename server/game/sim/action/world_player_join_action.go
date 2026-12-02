@@ -1,7 +1,6 @@
 package action
 
 import (
-	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/platform/sim/onfail"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -10,30 +9,6 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 	"github.com/huykingsofm/project-b/shared/logging"
-)
-
-// The character that a player gets when it joins is sample content (R2): the values of the
-// character of a test world, which the game of cultivation replaces with its own.
-var (
-	worldPlayerJoinActionMaxHealth = config.NewVar[int](
-		"world.join.max_health", config.Range(1, 1_000_000),
-	)
-	// worldPlayerJoinActionSpeed is in units a second: 200 is about three tiles (64 units) a
-	// second. It is the speed that a character begins with. Each zone works out how far that is in
-	// a tick of its own, and the world file is refused when that is not a whole number of units
-	// for a zone; the clients are told the speed of each character in units a tick.
-	worldPlayerJoinActionSpeed = config.NewVar[int](
-		"world.join.speed_per_second", config.Range(1, 32000),
-	)
-	// worldPlayerJoinActionRadius is how far the body reaches from its middle, in units: the
-	// radius of the art.
-	worldPlayerJoinActionRadius = config.NewVar[int]("world.join.radius", config.Range(0, 32000))
-	// worldPlayerJoinActionSight is how far the character sees, in units, when it is made: a screen
-	// of the client before it is zoomed, about 1,000 units from its middle to the edge. What lies
-	// farther is not told to the client, which limits how far it zooms out by it.
-	worldPlayerJoinActionSight = config.NewVar[int](
-		"world.join.sight_units", config.Range(0, int(zonelayerstate.MaxSightUnits)),
-	)
 )
 
 // WorldPlayerJoinAction gives a player a character in the world, and puts it in the first zone that
@@ -81,19 +56,17 @@ func (a WorldPlayerJoinAction) Apply(
 	if !isNew {
 		return
 	}
-	character, err := zonelayerstate.NewCharacter(
-		characterID, a.Name, int32(worldPlayerJoinActionMaxHealth.Get(r.Config())),
-		int32(worldPlayerJoinActionSpeed.Get(r.Config())),
-		int32(worldPlayerJoinActionRadius.Get(r.Config())),
+	template, defined := characterTemplateOf(state.SpeciesPerson, r.Config(), 0)
+	template.Name = a.Name
+	character, err := zonelayerstate.NewCharacterOfTemplate(
+		characterID, template, s.AddGroupIfMissing(a.GroupID), 0,
 	)
-	if err != nil {
+	if !defined || err != nil {
 		logging.Error("the character of a player was not made", "player", a.PlayerID, "err", err)
 		s.ForgetCharacter(characterID)
 		return
 	}
 	character.SetPlayerID(a.PlayerID)
-	character.SetSightUnits(int32(worldPlayerJoinActionSight.Get(r.Config())))
-	character.SetGroup(s.AddGroupIfMissing(a.GroupID))
 	undo := sim.NewActionMessage(
 		c.Self, onfail.Drop{}, WorldCharacterForgetAction{CharacterID: characterID},
 	)

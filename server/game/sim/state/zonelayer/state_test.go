@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
@@ -14,8 +15,6 @@ import (
 // tile is the width of a tile in units; the map keeps it private, so a test that wants to name a
 // place by its tile says it here.
 const tile = 64
-
-const cooldownKey zonelayer.CooldownKey = 1
 
 func newState() *zonelayer.State { return zonelayer.NewState(1, 9) }
 
@@ -201,8 +200,9 @@ func TestOnlyADamageableEntityLosesHealth(t *testing.T) {
 // R13: nothing in a state is shared with its clone.
 func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) {
 	st := newState()
-	st.AddCharacterEntity(newCharacter(1, "a", 10, 1000, 0), state.Vec{X: 1500, Y: 1500})
-	st.SetCooldown(1, cooldownKey, 5)
+	armed := newCharacter(1, "a", 10, 1000, 0)
+	armed.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 5)})
+	st.AddCharacterEntity(armed, state.Vec{X: 1500, Y: 1500})
 	st.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, 0)
 	st.SendMessage(zonelayer.NewChatMessage(1, "hi", 0))
 
@@ -210,7 +210,7 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 	chatBefore := st.ChatMessageCount()
 	copied := st.Clone().(*zonelayer.State)
 
-	st.SetCooldown(1, cooldownKey, 99)
+	st.SetCharacterSkill(1, action.NewNormalAttackSkill(64, 10_000, 99))
 	st.DamageEntity(state.EntityID(1), 3)
 	st.AddItemEntity(8, 1, state.Vec{X: 4500, Y: 4500}, 0)
 	st.SendMessage(zonelayer.NewChatMessage(1, "again", 0))
@@ -219,13 +219,15 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 	}
 
 	copiedHash := copied.Hash()
-	copied.SetCooldown(1, cooldownKey, 7)
+	copied.SetCharacterSkill(1, action.NewNormalAttackSkill(64, 10_000, 7))
 	copied.RemoveItemEntity(state.EntityID(2))
 	if st.Hash() == copiedHash {
 		t.Fatal("the test did not change the state apart from the copy")
 	}
-	if until := st.CooldownUntil(1, cooldownKey); until != 99 {
-		t.Fatalf("a change of the copy changed the state: cooldown = %d", until)
+	character, _ := st.CharacterByID(1)
+	owned, _ := character.SkillByID(action.NormalAttackSkillID)
+	if owned.(action.NormalAttackSkill).CooldownMilliseconds() != 99 {
+		t.Fatal("a change of the copy changed the skill of the state")
 	}
 	if _, ok := st.ItemEntityByID(state.EntityID(2)); !ok {
 		t.Fatal("removing an item from the copy removed it from the state")
@@ -267,7 +269,8 @@ func BenchmarkMoveEntityAlong(b *testing.B) {
 func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayer.Character {
-	c, err := zonelayer.NewCharacter(characterID, name, maxHealth, speed, radius)
+	stats := state.CharacterStats{MaxHealth: maxHealth}
+	c, err := zonelayer.NewCharacter(characterID, name, stats, speed, radius)
 	if err != nil {
 		panic(err)
 	}
@@ -275,7 +278,9 @@ func newCharacter(
 }
 
 func TestACharacterWithANegativeRadiusIsAnErrorNotACharacter(t *testing.T) {
-	if _, err := zonelayer.NewCharacter(1, "a", 10, 1000, -1); err == nil {
+	if _, err := zonelayer.NewCharacter(
+		1, "a", state.CharacterStats{MaxHealth: 10}, 1000, -1,
+	); err == nil {
 		t.Fatal("a negative radius was accepted")
 	}
 }
@@ -285,7 +290,7 @@ func TestACharacterWithANegativeRadiusIsAnErrorNotACharacter(t *testing.T) {
 func TestAClonedStateSharesNoMemoryWithTheState(t *testing.T) {
 	st := newState()
 	c := newCharacter(1, "a", 10, 1000, 0)
-	c.SetCooldown(cooldownKey, 5)
+	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 5)})
 	st.AddCharacterEntity(c, state.Vec{X: 1500, Y: 1500})
 	st.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, 0)
 	st.SendMessage(zonelayer.NewChatMessage(1, "hi", 0))
@@ -295,9 +300,9 @@ func TestAClonedStateSharesNoMemoryWithTheState(t *testing.T) {
 }
 
 func TestTheTypesOfTheZoneLayerStateObeyTheRuleOfData(t *testing.T) {
-	// an Entity is implemented only by value types
+	// an Entity and a Skill are implemented only by value types
 	rules := aliasing.Rules{
-		Interfaces: []reflect.Type{reflect.TypeFor[state.Entity]()},
+		Interfaces: []reflect.Type{reflect.TypeFor[state.Entity](), reflect.TypeFor[state.Skill]()},
 		// the columns of a table are copied by its Clone, and Disjoint checks that on a real value
 		Skip: []string{
 			"zonelayer.State.events",
@@ -338,7 +343,9 @@ func TestTheBodyOfACharacterThatLeavesGetsANewIDWhenItComesBack(t *testing.T) {
 
 func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *testing.T) {
 	st := newState() // the zone 1
-	character, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	character, err := zonelayer.NewCharacter(
+		7, "Binh", state.CharacterStats{MaxHealth: 100}, 250, 256,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,11 +368,11 @@ func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *test
 
 func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	st := newState() // the zone 1
-	binh, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	binh, err := zonelayer.NewCharacter(7, "Binh", state.CharacterStats{MaxHealth: 100}, 250, 256)
 	if err != nil {
 		t.Fatal(err)
 	}
-	an, err := zonelayer.NewCharacter(8, "An", 90, 250, 256)
+	an, err := zonelayer.NewCharacter(8, "An", state.CharacterStats{MaxHealth: 90}, 250, 256)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +405,9 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 
 func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
 	st := newState()
-	character, err := zonelayer.NewCharacter(7, "Binh", 100, 250, 256)
+	character, err := zonelayer.NewCharacter(
+		7, "Binh", state.CharacterStats{MaxHealth: 100}, 250, 256,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -428,7 +437,9 @@ func TestAViewSharesNothingWithTheState(t *testing.T) {
 func TestAnEventSaysWhetherACharacterLeftTheWorldOrIsOnItsWayToAnotherZonelayer(t *testing.T) {
 	st := newState()
 	for id := state.CharacterID(1); id <= 2; id++ {
-		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		character, err := zonelayer.NewCharacter(
+			id, "c", state.CharacterStats{MaxHealth: 100}, 250, 256,
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -459,7 +470,9 @@ func TestAnEventSaysWhetherACharacterLeftTheWorldOrIsOnItsWayToAnotherZonelayer(
 func TestCharacterIDsWithPlayerAreThoseThatAPersonPlaysInTheOrderOfTheState(t *testing.T) {
 	st := newState()
 	for id, player := range map[state.CharacterID]state.PlayerID{4: 31, 2: 0, 7: 32, 5: 0} {
-		character, err := zonelayer.NewCharacter(id, "c", 100, 250, 256)
+		character, err := zonelayer.NewCharacter(
+			id, "c", state.CharacterStats{MaxHealth: 100}, 250, 256,
+		)
 		if err != nil {
 			t.Fatal(err)
 		}

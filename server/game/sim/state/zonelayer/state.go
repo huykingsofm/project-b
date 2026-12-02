@@ -47,6 +47,7 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 				view.Name = c.name
 				view.Speed = s.SpeedPerTick(c)
 				view.Species = c.species
+				view.Skills = c.skills.Clone()
 			}
 		}
 	},
@@ -177,7 +178,7 @@ func (s *State) CharacterByID(characterID state.CharacterID) (Character, bool) {
 		return Character{}, false
 	}
 	if body, ok := s.CharacterEntityByCharacterID(characterID); ok {
-		c.health, c.maxHealth, c.radius = body.Health(), body.MaxHealth(), body.Radius()
+		c.health, c.stats.MaxHealth, c.radius = body.Health(), body.MaxHealth(), body.Radius()
 	}
 	return c, true
 }
@@ -256,21 +257,12 @@ func (s *State) SetAutoFocus(characterID, focus state.CharacterID) bool {
 	return true
 }
 
-// CooldownUntil returns the first tick at which the character is free of what the key stands for,
-// or 0 when the key has no cooldown.
-func (s *State) CooldownUntil(characterID state.CharacterID, key CooldownKey) uint64 {
-	c, ok := s.characters.Get(characterID)
-	if !ok {
-		return 0
-	}
-	until, _ := c.cooldowns.Get(key)
-	return until
-}
-
-// SetCooldown sets the first tick at which the character is free of what the key stands for.
-func (s *State) SetCooldown(characterID state.CharacterID, key CooldownKey, until uint64) {
+// SetCharacterSkill puts usedSkill in the place of the skill of the same kind that the character
+// owns, as it is after a use. It does nothing when the character is not in the zonelayer or does
+// not own a skill of the kind.
+func (s *State) SetCharacterSkill(characterID state.CharacterID, usedSkill state.Skill) {
 	if c := s.characters.Ptr(characterID); c != nil {
-		c.cooldowns.Set(key, until)
+		c.skills = c.skills.Replaced(usedSkill)
 	}
 }
 
@@ -278,10 +270,10 @@ func (s *State) SetCooldown(characterID state.CharacterID, key CooldownKey, unti
 func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 	s.lastEntityID++
 	id := state.EntityID(s.lastEntityID)
-	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.maxHealth)
+	e := entity.NewCharacterEntity(id, at, c.radius, c.health, c.stats.MaxHealth)
 	s.entities.Set(e.ID(), e)
 	s.addToGrid(e)
-	c.health, c.maxHealth, c.radius = 0, 0, 0 // from here on they are the body's
+	c.health, c.stats.MaxHealth, c.radius = 0, 0, 0 // from here on they are the body's
 	s.characters.Set(c.characterID, c)
 	s.bodies.Link(c.characterID, e.ID())
 	s.fileViewer(c.characterID)
@@ -292,6 +284,7 @@ func (s *State) AddCharacterEntity(c Character, at state.Vec) state.EntityID {
 			Pos: at, Radius: e.Radius(), Health: e.Health(), MaxHealth: e.MaxHealth(),
 			Facing: e.Facing(), Speed: s.SpeedPerTick(c), Sight: c.sight, Group: c.group,
 			Species:    c.species,
+			Skills:     c.skills.Clone(),
 			Visibility: state.VisibilityOf(e),
 		},
 	)
@@ -629,10 +622,7 @@ func (s *State) Hash() uint64 {
 		h.U64(uint64(c.corpseTicks))
 		hashAutoMode(&h, c.auto)
 		h.U64(c.orderNumber)
-		for key, until := range c.cooldowns.All() {
-			h.U64(uint64(key))
-			h.U64(until)
-		}
+		c.skills.Hash(&h)
 	}
 	h.U64(uint64(s.lastSpawnerID))
 	for _, spawner := range s.spawners.All() {

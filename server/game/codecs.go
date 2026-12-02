@@ -8,7 +8,6 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
-	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/errs"
 )
 
@@ -21,7 +20,7 @@ func NewCodecsAndEngines() (*sim.Codecs, *engine.EngineRegistry, error) {
 	err := errs.Join(
 		engines.Register(c, worldstate.DecodeState),
 		engines.Register(c, zonestate.DecodeState),
-		engines.Register(c, zonelayerstate.DecodeState),
+		engines.Register(c, action.DecodeZoneLayerState),
 		onfail.Register(c),
 		action.Register(c),
 		command.Register(c),

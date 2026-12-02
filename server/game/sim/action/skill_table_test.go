@@ -1,0 +1,103 @@
+package action_test
+
+import (
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/testkit"
+	"github.com/huykingsofm/project-b/shared/codec/binary"
+)
+
+func TestTheNormalAttackIsMadeFromTheConfigurationWithTheDefaultsForWhatIsNotSaid(t *testing.T) {
+	configuration := testkit.ConfigSnapshotWith(t, map[string]string{
+		"monster.mouse.skill.normal_attack.range_units":           "48",
+		"monster.mouse.skill.normal_attack.cooldown_milliseconds": "1500",
+	})
+	made, known := action.NewSkill("normal_attack", "monster.mouse", configuration)
+	if !known {
+		t.Fatal("the normal attack is not a known skill")
+	}
+	want := action.NewNormalAttackSkill(48, state.BasisPointsPerWhole, 1_500)
+	if !reflect.DeepEqual(made, want) {
+		t.Fatalf("made %+v, want %+v: the damage scale is not said, so it is the whole", made, want)
+	}
+}
+
+func TestANameThatIsNoSkillIsSaidSo(t *testing.T) {
+	configuration := testkit.ConfigSnapshot(t)
+	if made, known := action.NewSkill("fireball", "monster.rabbit", configuration); known {
+		t.Fatalf("made %+v for a name that is no skill", made)
+	}
+	if got := action.SkillNames(); !slices.Equal(got, []string{"normal_attack"}) {
+		t.Fatalf("the names are %v, want [normal_attack]", got)
+	}
+}
+
+func TestSkillsReadBackAsTheyWereWrittenWithTheirCooldown(t *testing.T) {
+	skills := state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}
+	var w binary.Writer
+	skills.Encode(&w)
+	r := binary.NewReader(w.B)
+	got, err := state.DecodeSkills(r, action.SkillDecoder{})
+	if err != nil || r.Left() != 0 {
+		t.Fatalf("error %v, %d bytes left", err, r.Left())
+	}
+	if !reflect.DeepEqual(got, skills) {
+		t.Fatalf("read %+v, want %+v", got, skills)
+	}
+}
+
+func TestBytesThatAreCutOrNameNoSkillAreRefused(t *testing.T) {
+	var w binary.Writer
+	state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}.Encode(&w)
+	for cut := range len(w.B) {
+		if _, err := state.DecodeSkills(
+			binary.NewReader(w.B[:cut]), action.SkillDecoder{},
+		); err == nil {
+			t.Fatalf("the bytes cut to %d of %d were read", cut, len(w.B))
+		}
+	}
+	unknown := binary.Writer{}
+	unknown.Uvarint(1)
+	unknown.Uvarint(99)
+	if _, err := state.DecodeSkills(
+		binary.NewReader(unknown.B), action.SkillDecoder{},
+	); err == nil {
+		t.Fatal("the number 99 was read as a skill")
+	}
+}
+
+func TestReplacedSwapsTheSkillOfTheSameKindAndLeavesTheOriginalAlone(t *testing.T) {
+	original := state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}
+	replacement := action.NewNormalAttackSkill(64, 10_000, 1_000)
+	replaced := original.Replaced(replacement)
+	if got, _ := replaced.ByID(action.NormalAttackSkillID); !reflect.DeepEqual(got, replacement) {
+		t.Fatalf("the skill is %+v, want %+v", got, replacement)
+	}
+	if got, _ := original.ByID(action.NormalAttackSkillID); reflect.DeepEqual(got, replacement) {
+		t.Fatal("the original list was changed")
+	}
+	if got := (state.Skills(nil)).Replaced(replacement); len(got) != 0 {
+		t.Fatalf("a list with no such skill gained %+v", got)
+	}
+}
+
+func TestTheHashOfSkillsFollowsTheCooldownThatIsLeft(t *testing.T) {
+	hashOf := func(skills state.Skills) uint64 {
+		h := sim.NewHasher()
+		skills.Hash(&h)
+		return h.Sum()
+	}
+	ready := action.NewNormalAttackSkill(64, 10_000, 1_000)
+	if hashOf(state.Skills{ready}) != hashOf(state.Skills{ready.Clone()}) {
+		t.Fatal("a clone hashes differently from its original")
+	}
+	fasterOne := action.NewNormalAttackSkill(64, 10_000, 900)
+	if hashOf(state.Skills{ready}) == hashOf(state.Skills{fasterOne}) {
+		t.Fatal("a skill with another cooldown hashes the same")
+	}
+}

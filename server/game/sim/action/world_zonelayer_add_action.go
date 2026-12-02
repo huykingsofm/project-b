@@ -67,7 +67,7 @@ func (a WorldZoneLayerAddAction) Apply(
 		start = append(start, ZoneLayerCharacterRegenAction{Every: a.RegenEvery})
 	}
 	for _, place := range a.Spawners {
-		template, isMonster := monsterTemplateOf(place.Species, r.Config(), a.TickMs)
+		template, isMonster := characterTemplateOf(place.Species, r.Config(), a.TickMs)
 		spec, hasLimits := monsterSpawnerSpecOf(place, r.Config(), a.TickMs)
 		if isMonster && hasLimits {
 			start = append(start, ZoneLayerSpawnerAddAction{

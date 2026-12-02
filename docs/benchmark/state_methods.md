@@ -23,10 +23,9 @@ A zonelayer:
 |---|---|---|---|
 | EntityByID | 7.3 | 0 | 0 |
 | DamageEntity | 9.1 | 0 | 0 |
-| CooldownUntil | 13.7 | 0 | 0 |
 | ItemEntityByID | 13.8 | 0 | 0 |
 | CharacterEntityByCharacterID | 23.6 | 0 | 0 |
-| SetCooldown | 25.6 | 0 | 0 |
+| SetCharacterSkill | 28.4 | 24 | 1 |
 | SendMessage | 42.8 | 48 | 2 |
 | CharacterByID | 53.5 | 0 | 0 |
 | AddItemEntity and RemoveItemEntity | 688 | 296 | 8 |

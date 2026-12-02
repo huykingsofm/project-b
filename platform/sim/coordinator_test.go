@@ -40,13 +40,29 @@ func TestAChangeThatLeavesEveryVariableAsItWasMakesNoNewSnapshot(t *testing.T) {
 	s := sim.NewCoordinatorState(configtest.Snapshot(t))
 	_ = s.ApplyConfigChange(setMaxDepth("7"))
 	before := s.Snapshot()
-	for name, set := range map[string][]sim.ConfigOverride{
-		"the same value":      setMaxDepth("7"),
-		"a name that is none": {{Name: "no.such.variable", Text: "1"}},
-	} {
-		if err := s.ApplyConfigChange(set); err != nil || s.Snapshot() != before {
-			t.Errorf("%s: a new snapshot was made (%v)", name, err)
-		}
+	if err := s.ApplyConfigChange(setMaxDepth("7")); err != nil || s.Snapshot() != before {
+		t.Errorf("the same value: a new snapshot was made (%v)", err)
+	}
+}
+
+func TestANameThatNoVariableDeclaresIsKeptAndTakenAwayByAnEmptyText(t *testing.T) {
+	s := sim.NewCoordinatorState(configtest.Snapshot(t))
+	before := s.Snapshot()
+	if err := s.ApplyConfigChange(
+		[]sim.ConfigOverride{{Name: "no.such.variable", Text: "1"}},
+	); err != nil || s.Snapshot() == before {
+		t.Fatalf("a name that is none was not kept (%v)", err)
+	}
+	if text, _ := s.Snapshot().(*config.Snapshot).Text("no.such.variable"); text != "1" {
+		t.Fatalf("the text of the name is %q, want 1", text)
+	}
+	if err := s.ApplyConfigChange(
+		[]sim.ConfigOverride{{Name: "no.such.variable", Text: ""}},
+	); err != nil {
+		t.Fatal(err)
+	}
+	if _, kept := s.Snapshot().(*config.Snapshot).Text("no.such.variable"); kept {
+		t.Fatal("an empty text did not take the name away")
 	}
 }
 
@@ -113,7 +129,7 @@ func wantedConfig(t *testing.T, overrides map[string]string) *config.Snapshot {
 
 func TestACommandMakesTheChangeToTheWantedSnapshotAndSaysNothingWhenNothingChanges(t *testing.T) {
 	s := sim.NewCoordinatorState(configtest.Snapshot(t))
-	wanted := wantedConfig(t, map[string]string{sim.MaxDepth.Name(): "7", "no.such.variable": "1"})
+	wanted := wantedConfig(t, map[string]string{sim.MaxDepth.Name(): "7"})
 	cmd, changed := sim.NewUpdateConfigCommand(s.Snapshot(), wanted)
 	if !changed || !reflect.DeepEqual(cmd.Set, setMaxDepth("7")) {
 		t.Fatalf("command %+v, changed %v", cmd, changed)

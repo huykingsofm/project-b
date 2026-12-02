@@ -286,17 +286,6 @@ func TestAMoveToWaitsForTheZoneThatHasNotPublishedItsState(t *testing.T) {
 	}
 }
 
-// otherCooldownKey stands for the key of some other action.
-const otherCooldownKey zonelayerstate.CooldownKey = 60000
-
-func TestACooldownKeyOfOneActionIsNotTheKeyOfAnother(t *testing.T) {
-	st, _ := newMoveTestWorld(t, true)
-	st.SetCooldown(1, action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 99)
-	if got := st.CooldownUntil(1, otherCooldownKey); got != 0 {
-		t.Fatalf("the other cooldown is %d, want none", got)
-	}
-}
-
 func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 	st, reg := newMoveTestWorld(t, true)
 	ch, _ := st.RemoveCharacterEntityToMove(1)
@@ -316,9 +305,11 @@ func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(characterID, name, maxHealth, speed, radius)
+	stats := state.CharacterStats{MaxHealth: maxHealth, Attack: 1}
+	c, err := zonelayerstate.NewCharacter(characterID, name, stats, speed, radius)
 	if err != nil {
 		panic(err)
 	}
+	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)})
 	return c
 }

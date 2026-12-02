@@ -44,13 +44,21 @@ func (s Spawner) Pending() int32 { return s.pending }
 // ones that are on their way.
 func (s Spawner) Missing() int32 { return max(0, s.spec.MaxAlive-s.alive-s.pending) }
 
-func decodeSpawner(r *binary.Reader, version codec.Version) (Spawner, error) {
+// Clone returns a spawner that shares nothing with this one: its template holds a list of skills.
+func (s Spawner) Clone() Spawner {
+	s.template = s.template.Clone()
+	return s
+}
+
+func decodeSpawner(
+	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+) (Spawner, error) {
 	s := Spawner{id: r.Uint[state.SpawnerID]()}
 	var err error
 	if s.spec, err = state.DecodeSpawnerSpec(r, version); err != nil {
 		return Spawner{}, err
 	}
-	if s.template, err = state.DecodeCharacterTemplate(r, version); err != nil {
+	if s.template, err = state.DecodeCharacterTemplate(r, version, skillDecoder); err != nil {
 		return Spawner{}, err
 	}
 	if s.group, err = state.DecodeGroup(r); err != nil {

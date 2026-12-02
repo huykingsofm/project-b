@@ -101,17 +101,18 @@ func (a ZoneLayerCharacterAutoModeRunAction) Apply(
 	}
 	switch {
 	case focus != 0:
-		if zoneLayerCharacterCanNormalAttack(c, s, r, a.CharacterID, focus) {
-			p.Append(ZoneLayerCharacterNormalAttackTriggerAction{
-				CharacterID: a.CharacterID, TargetID: focus,
+		if zoneLayerCharacterCanCast(c, s, a.CharacterID, focus, NormalAttackSkillID) {
+			p.Append(ZoneLayerCharacterSkillCastAction{
+				CharacterID: a.CharacterID, TargetID: focus, SkillID: NormalAttackSkillID,
 			})
 			return
 		}
 		victim, _ := s.CharacterEntityByCharacterID(focus)
+		reach, _ := zoneLayerCharacterSkillReachOf(s, a.CharacterID, NormalAttackSkillID)
 		// the place where the body stops to hit: along the line from the target to the attacker,
 		// half the reach of the attack away from the body of the target
 		goal := tilemap.PointAlong(
-			victim.Position(), here, victim.Radius()+zoneLayerCharacterNormalAttackReach(r)/2,
+			victim.Position(), here, victim.Radius()+reach/2,
 		)
 		// a target that there is no way to is let go: the character goes back or walks about
 		if !goTo(goal) && here != goal {

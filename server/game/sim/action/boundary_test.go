@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
 
@@ -21,7 +22,10 @@ var allActions = []any{
 	action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
 	action.ZoneLayerCharacterMoveToAction{}, action.ZoneLayerCharacterMoveToReplaceAction{},
 	action.ZoneLayerCharacterCommandResolveAction{},
-	action.ZoneLayerCharacterNormalAttackTriggerAction{}, action.ZoneLayerCharacterDamageAction{},
+	action.ZoneLayerCharacterSkillCastAction{
+		SkillID: action.NormalAttackSkillID,
+	}, action.ZoneLayerCharacterNormalAttackTriggerAction{},
+	action.ZoneLayerCharacterDamageAction{},
 	action.ZoneLayerCharacterShieldGrantAction{},
 	action.ZoneLayerCharacterRegenAction{}, action.ZoneLayerCharacterExitToAction{},
 	action.ZoneLayerCharacterItemPickupAction{},
@@ -80,7 +84,9 @@ func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {
 // An action is made by one engine and may be put in a message for another, so what it holds is a
 // value or a type with Clone, and whoever stores it in a state copies it (R13).
 func TestEveryActionHoldsOnlyValuesOrTypesWithClone(t *testing.T) {
-	rules := aliasing.Rules{Boundary: true}
+	rules := aliasing.Rules{
+		Boundary: true, Interfaces: []reflect.Type{reflect.TypeFor[state.Skill]()},
+	}
 	for _, a := range allActions {
 		if err := aliasing.CheckCloneable(reflect.TypeOf(a), rules); err != nil {
 			t.Errorf("%T: %v", a, err)

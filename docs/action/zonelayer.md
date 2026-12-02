@@ -48,37 +48,47 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - The server finds no way: the client works out the points, and a wall in the way of a step ends the move.
 - Example: speed 10, `Points` = (164, 100) then (164, 200), the character at (100, 100): it is at (110, 100) .. (160, 100) in the first six ticks; the seventh tick goes through (164, 100) and ends at (164, 106), one `EntityMoved` with those two positions; then (164, 116), and so on to (164, 200). A new `MoveTo` at the second tick gives order 2: the run of order 1 is cancelled in the tick it arrives.
 
-### ZoneLayerCharacterNormalAttackTriggerAction
+### ZoneLayerCharacterSkillCastAction
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID, TargetID}`
-- Fields: `CharacterID`, `TargetID` (a character of the zonelayer)
-- Config (both public: the clients are told them in `Welcome`): `zonelayer.normal_attack.cooldown_ticks`, `zonelayer.normal_attack.range` (units); the world file gives the values
-- Cooldown: `ZoneLayerCharacterNormalAttackTriggerActionCooldownKey`, set to this tick + the config
-- When busy: does nothing
+- Command: `ZoneLayerCharacterSkillCastCommand{CharacterID, TargetID, SkillID}`
+- Fields: `CharacterID`, `TargetID` (a character of the zonelayer), `SkillID`
+- Config: none; the numbers are those of the skill that the character owns ([skill](../skill.md))
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.
-  2. `GiveOrder`: the attack is an order, so a move that the character is on ends at its next tick, whatever comes of the attack.
-  3. Nothing more if the target is not in the zonelayer or has no health.
-  4. If the body of the target is farther than the range from the middle of the attacker (the square of the distance from a point to the bounding box, compared with the square of the range): `StartEntityAttack` with `hit` and `cooldown` both false (a miss that costs no cooldown), and nothing more.
-  5. Nothing more if the cooldown is ahead: the attack is not told.
-  6. `StartEntityAttack` with `hit` and `cooldown` both true: turns the attacker toward the target and tells `AttackStarted`, before the damage lands.
-  7. Sets the cooldown.
-  8. Adds a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) against the target's entity (amount 1, depth 1) behind itself.
-- Example: tick 10 hits a target 38 units away: cooldown 26, `AttackStarted`, damage 1 lands in the same tick. Tick 12: nothing. Tick 26: hits again. A target 100 units away: `AttackStarted` with `hit` and `cooldown` false, no damage and no cooldown, and the move of the attacker is over.
+  2. Nothing if the character does not own the skill, if the skill has no action for the zonelayer (it does not have `ZoneLayerAction`), or if the character has no body: no order is given and nothing is told.
+  3. `GiveOrder`: the cast is an order, so a move that the character is on ends at its next tick, whatever comes of the skill.
+  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetID})`); for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction).
+- Example: a character that owns the normal attack casts it on the character 9: order 2 is given, and one trigger action of the character on 9 is in the plan. A character that owns no skill: no order and nothing in the plan.
+
+### ZoneLayerCharacterNormalAttackTriggerAction
+
+- Kind: made
+- Priority: `PriorityResolve`
+- Fields: `CharacterID`, `TargetID`
+- Created by: `NormalAttackSkill.ZoneLayerAction`, from [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterNormalAttackTriggerActionID`)
+- When busy: the skill does nothing while it is not ready
+- Steps:
+  1. Reads the normal attack that the character owns now (not a copy from the cast); nothing if it has none.
+  2. Nothing when the target is not in the zonelayer or has no health.
+  3. A miss (`StartEntityAttack` with `hit` and `cooldown` false) when the body of the target is farther than the range from the middle of the attacker; no cooldown.
+  4. Nothing when the skill is not ready yet (its tick is after this one).
+  5. Else `StartEntityAttack` with both true, `SetCharacterSkill` with the skill that is ready again after its cooldown (in ticks, rounded up), and a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) added to the plan.
+- Example: a normal attack with a cooldown of 800 ms in a zonelayer of 50 ms ticks: tick 10 hits a target 38 units away and the skill is ready at tick 26, `AttackStarted`, the damage lands in the same tick. Tick 12: nothing. Tick 26: hits again. A target 100 units away: `AttackStarted` with `hit` and `cooldown` false, no damage and no cooldown, and the move of the attacker is over.
 
 ### ZoneLayerCharacterDamageAction
 
 - Kind: made
 - Priority: `PriorityResolve`
-- Fields: `SourceID`, `VictimID` (entities), `Amount`
-- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
+- Fields: `CasterCharacterID`, `TargetCharacterID`, `DamageScaleBasisPoints` (how much of the attack of the caster the skill asked for)
+- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), when the attack hits; found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
 - Steps:
-  1. Nothing if `Amount` <= 0.
-  2. `DamageEntity` on the victim (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)).
-  3. A monster that died is taken out of the zonelayer (`ReplaceMonsterWithCorpse`) and its corpse lies where it died, and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at; a person that died stays where it is.
-- Example: damage 1 on 100 health leaves 99; if a shield cancelled it earlier in the tick, it never runs.
+  1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer.
+  2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`: [skill](../skill.md); nothing if it is 0.
+  3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)).
+  4. A monster that died is taken out of the zonelayer (`ReplaceMonsterWithCorpse`) and its corpse lies where it died, and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at; a person that died stays where it is.
+- Example: attack 10, scale 8000, defense 3: 10 * 8000 / 10000 = 8, less 3: 5 health taken; if a shield cancelled it earlier in the tick, it never runs.
 
 ### ZoneLayerCharacterShieldGrantAction
 
@@ -111,7 +121,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: message
 - Priority: `PriorityResolve`
-- Fields: `Character` (health and cooldowns included), `At` (position asked for)
+- Fields: `Character` (health and skills included), `At` (position asked for)
 - Reads: map, from the published zone; if missing, `ToSelf` and stop
 - Sent by: [`ZoneCharacterEnterAction`](zone.md#zonecharacterenteraction); [`ZoneLayerCharacterExitToAction`](#zonelayercharacterexittoaction), and the same action sent back to its own zonelayer as the compensation
 - Steps:
@@ -121,7 +131,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   4. `AddCharacterEntity` with a copy of the character whose home is the place (`SetAutoHome`).
   5. A character in auto mode gets a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) for the tick `1 + ID % ReactionTicks` after this one, so the monsters that were made together do not all react at once.
 - Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Go` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
-- Example: a character comes through the east exit of zone 1 asking for tile (1,1) in zone 2; the place is free, so it stands there with its health and cooldowns.
+- Example: a character comes through the east exit of zone 1 asking for tile (1,1) in zone 2; the place is free, so it stands there with its health and skills.
 
 ### ZoneLayerCharacterExitToAction
 
@@ -204,16 +214,16 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Fields: `CharacterID`
 - Reads: the map from the published zone, the occupancy of the zonelayer; if the zone is not published, `ToSelf` for the next tick
-- Config: `zonelayer.normal_attack.range` (through [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction))
+- Config: none; the range and the cooldown are those of the normal attack that the character owns
 - Steps:
   1. Nothing (and it is not set again) when the character is not in the zonelayer, has no health or is not in auto mode.
   2. Sets itself again `ReactionTicks` ticks later.
   3. The focus is dropped when it is not a target, is out of the chase range of where the character is, or out of the activity range of its home.
   4. With no focus and within its patrol range, the nearest target within the engage range and the activity range becomes the focus.
-  5. With a focus: when the target is within reach and the attack is not on its cooldown, a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction) is added to the plan; else the character goes toward the target by the way that `TileMap.FindPath` works out, and lets the target go when there is no way.
+  5. With a focus: when the target is within reach and the attack is not on its cooldown, a [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) of the normal attack is added to the plan; else the character goes toward the target by the way that `TileMap.FindPath` works out, and lets the target go when there is no way.
   6. With no focus and out of the patrol range, goes back toward the middle of it.
   7. With no focus and within it, half of the times walks to a place that `TileMap.RandomNearbyPlace` finds, and else stays.
-- Example: a rabbit with a patrol range of 192 and a reaction of 20 ticks sees a person 200 units away: it goes after it, one reaction after another, and hits it when it is within 64 units and the cooldown has passed.
+- Example: a rabbit with a patrol range of 192 and a reaction of 20 ticks sees a person 200 units away: it goes after it, one reaction after another, and hits it when it is within the 48 units of its normal attack and the cooldown has passed.
 
 ### ZoneLayerSpawnerAddAction
 

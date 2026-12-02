@@ -9,7 +9,6 @@ An action is one step of the plan of an engine. Each belongs to exactly one scop
 | Type | `<Scope><Words>Action`, words from general to specific |
 | File | `<scope>_<words>_action.go` |
 | ID | `<Type>ID`, a constant of type `sim.ActionID` in the register `id.go` |
-| Cooldown key | `<Type>CooldownKey`, a constant of type `CooldownKey` in the register `cooldown_key.go` |
 
 ## Keys of an entry
 
@@ -23,8 +22,7 @@ Each action lists these keys, in this order, and leaves out the ones that do not
 | Fields | what it carries |
 | Reads | what it needs from elsewhere |
 | Config | the config variables it uses |
-| Cooldown | the key it sets |
-| When busy | what it does while the cooldown is ahead |
+| When busy | what it does while a skill is not ready |
 | Schedule | when a system action runs |
 | Standing | how it stays in the plan |
 | Sent by | the actions that send it, and what a failed delivery means |
@@ -115,8 +113,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 
 ## Cooldowns
 
-- A character has a cooldown per key: the tick at which it is free of what the key stands for.
-- A key is defined in the file of its action, so any action can read another's.
+- A cooldown is part of the skill that has it: the tick at which the skill is ready again ([skill](../skill.md)).
 
 ## Index
 
@@ -134,7 +131,8 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterCommandResolveAction](zonelayer.md#zonelayercharactercommandresolveaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToReplaceAction](zonelayer.md#zonelayercharactermovetoreplaceaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToAction](zonelayer.md#zonelayercharactermovetoaction) | intent |
-| zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | intent |
+| zonelayer | [ZoneLayerCharacterSkillCastAction](zonelayer.md#zonelayercharacterskillcastaction) | intent |
+| zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |
 | zonelayer | [ZoneLayerCharacterShieldGrantAction](zonelayer.md#zonelayercharactershieldgrantaction) | intent, standing |
 | zonelayer | [ZoneLayerCharacterRegenAction](zonelayer.md#zonelayercharacterregenaction) | system |

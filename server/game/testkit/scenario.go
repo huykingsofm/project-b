@@ -20,7 +20,7 @@ func ScenarioConfigDocument(kept map[string]string) map[string]string {
 	if document == nil {
 		document = map[string]string{}
 	}
-	document["zonelayer.normal_attack.cooldown_ms"] = "5000"
+	document["world.join.skill.normal_attack.cooldown_milliseconds"] = "5000"
 	return document
 }
 
@@ -36,7 +36,7 @@ func SetConfig(t testing.TB, c *Cluster, document map[string]string) {
 }
 
 // RunScenario runs a cluster through chat in each scope, a shield, an attack, a pickup, a run of
-// movement, a new document of the config, a character that enters with cooldowns and one that
+// movement, a new document of the config, a character that enters with its skills and one that
 // crosses to another zone, long enough for every engine to record a hash.
 func RunScenario(t testing.TB, c *Cluster, s Sender) {
 	t.Helper()
@@ -51,7 +51,6 @@ func RunScenarioKeeping(
 ) {
 	t.Helper()
 	an := NewCharacter(1, "An", 100, 1000, 0)
-	an.SetCooldown(action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey, 9)
 	c.Zone(Zone1).SendCommand(s.Via(command.ZoneCharacterEnterCommand{Character: an}))
 	Steps(t, c, 4)
 	c.Zone(Zone1).SendCommand(
@@ -80,7 +79,9 @@ func RunScenarioKeeping(
 		s.Via(command.ZoneLayerCharacterShieldGrantCommand{CharacterID: 2, Duration: 100}),
 	)
 	l.SendCommand(
-		s.Via(command.ZoneLayerCharacterNormalAttackTriggerCommand{CharacterID: 1, TargetID: 2}),
+		s.Via(command.ZoneLayerCharacterSkillCastCommand{
+			CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		}),
 	)
 	l.SendCommand(
 		s.Via(command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID}),

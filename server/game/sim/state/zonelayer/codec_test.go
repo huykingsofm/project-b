@@ -4,20 +4,21 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// aStateWithEverything has characters with cooldowns, items, a body that moved and what was said.
+// aStateWithEverything has characters with skills, items, a body that moved and what was said.
 func aStateWithEverything(t testing.TB) *zonelayer.State {
 	st := zonelayer.NewState(2, 1)
 	for _, id := range []state.CharacterID{1, 2} {
-		c, err := zonelayer.NewCharacter(id, "Binh", 100, 250, 256)
+		c, err := zonelayer.NewCharacter(id, "Binh", state.CharacterStats{MaxHealth: 100}, 250, 256)
 		if err != nil {
 			t.Fatal(err)
 		}
-		c.SetCooldown(cooldownKey, 40+uint64(id))
+		c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1000+int32(id))})
 		st.AddCharacterEntity(c, state.Vec{X: 2 * tile, Y: 2 * tile})
 	}
 	st.AddItemEntity(7, 5, state.Vec{X: 3 * tile, Y: 3 * tile}, 90)
@@ -39,7 +40,7 @@ func TestAZoneLayerStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.
 		t.Fatal(err)
 	}
 	r := binary.NewReader(w.B)
-	got, err := zonelayer.DecodeState(r, 1)
+	got, err := zonelayer.DecodeState(r, 1, action.SkillDecoder{})
 	if err != nil || r.Left() != 0 {
 		t.Fatalf("error %v, %d bytes left", err, r.Left())
 	}
@@ -62,7 +63,8 @@ func TestAZoneLayerStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.
 		t.Fatalf("the next entity gets the ID %d, and %d in the original", b, a)
 	}
 	for n := range w.B { // every proper prefix
-		if _, err := zonelayer.DecodeState(binary.NewReader(w.B[:n]), 1); err == nil {
+		cutReader := binary.NewReader(w.B[:n])
+		if _, err := zonelayer.DecodeState(cutReader, 1, action.SkillDecoder{}); err == nil {
 			t.Fatalf("%d of %d bytes were read", n, len(w.B))
 		}
 	}

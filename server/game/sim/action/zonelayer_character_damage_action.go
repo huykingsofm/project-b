@@ -8,28 +8,26 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// ZoneLayerCharacterDamageAction takes health from an entity. It is in the plan after the action
-// that caused it and after the effects that may change it, and an effect that runs before it may
-// lower it or cancel it.
+// ZoneLayerCharacterDamageAction is what a skill of a caster does to a target: it finds the two
+// characters when it runs, and takes health from the target by the attack of the caster, the
+// scale that the skill asked for, in basis points, and the defense of the target
+// (state.DamageOf). It is in
+// the plan after the action that caused it and after the effects that may change it, and an
+// effect that runs before it may change the stats or cancel it. It does nothing when the caster
+// or the target is not in the zonelayer.
 type ZoneLayerCharacterDamageAction struct {
-	SourceID, VictimID state.EntityID
-	Amount             int32
+	CasterCharacterID, TargetCharacterID state.CharacterID
+	DamageScaleBasisPoints               int32
 }
 
 // decodeZoneLayerCharacterDamageAction reads what Encode wrote.
 func decodeZoneLayerCharacterDamageAction(
-	r *binary.Reader, version codec.Version,
+	r *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterDamageAction, error) {
-	sourceID, err := state.DecodeEntityID(r)
-	if err != nil {
-		return ZoneLayerCharacterDamageAction{}, err
-	}
-	victimID, err := state.DecodeEntityID(r)
-	if err != nil {
-		return ZoneLayerCharacterDamageAction{}, err
-	}
 	a := ZoneLayerCharacterDamageAction{
-		SourceID: sourceID, VictimID: victimID, Amount: r.Int[int32](),
+		CasterCharacterID:      r.Uint[state.CharacterID](),
+		TargetCharacterID:      r.Uint[state.CharacterID](),
+		DamageScaleBasisPoints: r.Int[int32](),
 	}
 	return a, r.Err()
 }
@@ -47,27 +45,33 @@ func (a ZoneLayerCharacterDamageAction) Clone() sim.Action[*zonelayerstate.State
 	return a
 }
 
-// Apply hurts the victim.
+// Apply hurts the target.
 func (a ZoneLayerCharacterDamageAction) Apply(
 	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	if a.Amount <= 0 {
+	caster, found := s.CharacterByID(a.CasterCharacterID)
+	target, targetFound := s.CharacterByID(a.TargetCharacterID)
+	targetBody, hasBody := s.CharacterEntityByCharacterID(a.TargetCharacterID)
+	if !found || !targetFound || !hasBody {
 		return
 	}
-	if !s.DamageEntity(a.VictimID, a.Amount) {
+	damage := state.DamageOf(
+		caster.Stats().Attack, a.DamageScaleBasisPoints, target.Stats().Defense,
+	)
+	if !s.DamageEntity(targetBody.ID(), damage) {
 		return
 	}
 	// a monster that died leaves the zonelayer, and its corpse lies there for a while; a person
 	// that died stays where it is
-	if corpseID, removeAt, laid, _ := s.ReplaceMonsterWithCorpse(a.VictimID, c.Tick); laid {
+	if corpseID, removeAt, laid, _ := s.ReplaceMonsterWithCorpse(targetBody.ID(), c.Tick); laid {
 		r.ToSelfAt(removeAt, ZoneLayerCorpseEntityRemoveAction{EntityID: corpseID})
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
 func (a ZoneLayerCharacterDamageAction) Encode(w *binary.Writer) {
-	a.SourceID.Encode(w)
-	a.VictimID.Encode(w)
-	w.Varint(int64(a.Amount))
+	w.Uvarint(uint64(a.CasterCharacterID))
+	w.Uvarint(uint64(a.TargetCharacterID))
+	w.Varint(int64(a.DamageScaleBasisPoints))
 }

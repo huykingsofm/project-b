@@ -19,6 +19,7 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
 		action.ZoneLayerCharacterMoveToAction{}, action.ZoneLayerCharacterMoveToReplaceAction{},
 		action.ZoneLayerCharacterCommandResolveAction{},
+		action.ZoneLayerCharacterSkillCastAction{SkillID: action.NormalAttackSkillID},
 		action.ZoneLayerCharacterNormalAttackTriggerAction{},
 		action.ZoneLayerCharacterDamageAction{},
 		action.ZoneLayerCharacterShieldGrantAction{},
@@ -76,18 +77,12 @@ func TestEveryActionReturnsItsOwnIDFromTheRegisterAndEveryNumberOfItIsUsed(t *te
 	}
 }
 
-func TestTheNumbersOfTheIDsAndTheCooldownKeysAreFixedForTheFormatOfTheLog(t *testing.T) {
+func TestTheNumbersOfTheIDsAreFixedForTheFormatOfTheLog(t *testing.T) {
 	// A number that changes breaks every log that was written: add at the end, never renumber.
 	if action.WorldChatPrivateSendActionID != 1 || action.ZoneLayerCharacterMoveToActionID != 7 ||
 		action.ZoneLayerItemEntityRemoveActionID != 15 || action.WorldZoneAddActionID != 16 ||
 		action.ZoneZoneLayerAddActionID != 19 || action.WorldZoneExitAddActionID != 21 ||
 		action.WorldPlayerJoinActionID != 24 {
 		t.Fatal("the number of an action ID changed")
-	}
-	if action.ZoneLayerCharacterNormalAttackTriggerActionCooldownKey != 1 {
-		t.Fatal("the number of a cooldown key changed")
-	}
-	if registerSize(t, "cooldown_key.go") != 1 {
-		t.Fatal("a cooldown key was added: add its number to this test")
 	}
 }

@@ -1,6 +1,7 @@
 import { attack, type CommandSender } from '../game/commands.js';
 import { inAttackRange, nearestPointInAttackRange } from '../game/combat.js';
 import { facingOfMove } from '../game/facing.js';
+import { cooldownOfNormalAttack, reachOfNormalAttack } from '../game/skills.js';
 import type { Settings } from '../game/settings.js';
 import type { Entity, WorldModel } from '../world/model.js';
 import type { Mover } from './mover.js';
@@ -38,12 +39,14 @@ export class Attacker {
   attackOrChase(target: Entity, now: number): void {
     const self = this.world.selfEntity();
     if (self === undefined || target.character === undefined) return;
-    if (inAttackRange(self, target, this.settings.attackRange)) {
+    const reach = reachOfNormalAttack(self.character?.skills ?? []);
+    if (reach === undefined) return;
+    if (inAttackRange(self, target, reach)) {
       this.chase = undefined;
       if (now >= this.cooldownUntil) this.swing(self, target, now);
       return;
     }
-    this.goToAttack(self, target, now);
+    this.goToAttack(self, target, reach, now);
   }
 
   // giveUp ends the chase, since another order replaces it.
@@ -56,15 +59,16 @@ export class Attacker {
   update(now: number): void {
     const layer = this.world.zoneLayerOfSelf();
     const self = this.world.selfEntity();
-    this.takeOwnAttack(layer?.ownAttack);
+    this.takeOwnAttack(layer?.ownAttack, self);
     const chase = this.chase;
     if (chase === undefined || layer === undefined || self === undefined) return;
     const target = layer.entities.get(chase.targetId);
-    if (target === undefined || target.dead) {
+    const reach = reachOfNormalAttack(self.character?.skills ?? []);
+    if (target === undefined || target.dead || reach === undefined) {
       this.chase = undefined;
       return;
     }
-    if (inAttackRange(self, target, this.settings.attackRange)) {
+    if (inAttackRange(self, target, reach)) {
       if (now >= this.cooldownUntil) {
         this.chase = undefined;
         this.swing(self, target, now);
@@ -73,24 +77,28 @@ export class Attacker {
     }
     const moved = Math.hypot(target.x - chase.sentAtX, target.y - chase.sentAtY);
     if (moved >= CHASE_RESEND_DISTANCE && now - chase.sentAt >= CHASE_RESEND_MS) {
-      this.goToAttack(self, target, now);
+      this.goToAttack(self, target, reach, now);
     }
   }
 
   // goToAttack sends the character to the nearest point from which its attack reaches the target,
   // and keeps the chase, to attack when it is there.
-  private goToAttack(self: Entity, target: Entity, now: number): void {
-    this.mover.goTo(self, nearestPointInAttackRange(self, target, this.settings.attackRange), now);
+  private goToAttack(self: Entity, target: Entity, reach: number, now: number): void {
+    this.mover.goTo(self, nearestPointInAttackRange(self, target, reach), now);
     this.chase = { targetId: target.id, sentAtX: target.x, sentAtY: target.y, sentAt: now };
   }
 
   // takeOwnAttack puts the skill on its cooldown when the server says that the attack began it, and
   // leaves it as it is when it did not (a miss).
-  private takeOwnAttack(told: { count: number; at: number; cooldown: boolean } | undefined): void {
+  private takeOwnAttack(
+    told: { count: number; at: number; cooldown: boolean } | undefined,
+    self: Entity | undefined,
+  ): void {
     if (told === undefined || told.count === this.seenOwnAttack) return;
     this.seenOwnAttack = told.count;
-    if (told.cooldown) {
-      this.cooldownUntil = told.at + this.settings.attackCooldownMs;
+    const cooldown = cooldownOfNormalAttack(self?.character?.skills ?? []);
+    if (told.cooldown && cooldown !== undefined) {
+      this.cooldownUntil = told.at + cooldown;
     }
   }
 

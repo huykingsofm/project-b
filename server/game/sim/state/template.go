@@ -9,15 +9,18 @@ import (
 // itself. 0 is none.
 type SpawnerID uint32
 
-// CharacterTemplate is what a character that the world makes, and not a person that joins, is made
-// from: the monster of a spawner. It is a value (R13) that goes in the message that asks the world
-// for the character.
+// CharacterTemplate is what a character that the world makes is made from: a person that joins,
+// or the monster of a spawner. It goes in the message that asks the world for the character, and
+// has a Clone because it holds a list of skills (R13).
 type CharacterTemplate struct {
 	Species Species
 	Name    string
-	// MaxHealth is the health that the character has when it is made, SpeedPerSecond how far it
-	// goes in a second, Radius how far its body reaches, and Sight how far it sees, in units
-	MaxHealth      int32
+	// Stats are the numbers that it fights by, and it has all its health when it is made; Skills
+	// are the skills that it owns when it is made
+	Stats  CharacterStats
+	Skills Skills
+	// SpeedPerSecond is how far it goes in a second, Radius how far its body reaches, and Sight
+	// how far it sees, in units
 	SpeedPerSecond int32
 	Radius         int32
 	Sight          int32
@@ -27,17 +30,22 @@ type CharacterTemplate struct {
 	Auto AutoMode
 }
 
-// DecodeCharacterTemplate reads what Encode wrote.
-func DecodeCharacterTemplate(r *binary.Reader, version codec.Version) (CharacterTemplate, error) {
-	t := CharacterTemplate{
-		Species:        Species(r.Uint[uint8]()),
-		Name:           r.String(),
-		MaxHealth:      r.Int[int32](),
-		SpeedPerSecond: r.Int[int32](),
-		Radius:         r.Int[int32](),
-		Sight:          r.Int[int32](),
-		CorpseTicks:    r.Uint[uint32](),
+// DecodeCharacterTemplate reads what Encode wrote, with the decoder for the skills in it.
+func DecodeCharacterTemplate(
+	r *binary.Reader, version codec.Version, skillDecoder SkillDecoder,
+) (CharacterTemplate, error) {
+	t := CharacterTemplate{Species: Species(r.Uint[uint8]()), Name: r.String()}
+	stats, err := DecodeCharacterStats(r)
+	if err != nil {
+		return CharacterTemplate{}, err
 	}
+	skills, err := DecodeSkills(r, skillDecoder)
+	if err != nil {
+		return CharacterTemplate{}, err
+	}
+	t.Stats, t.Skills = stats, skills
+	t.SpeedPerSecond, t.Radius, t.Sight = r.Int[int32](), r.Int[int32](), r.Int[int32]()
+	t.CorpseTicks = r.Uint[uint32]()
 	auto, err := DecodeAutoMode(r, version)
 	if err != nil {
 		return CharacterTemplate{}, err
@@ -46,11 +54,18 @@ func DecodeCharacterTemplate(r *binary.Reader, version codec.Version) (Character
 	return t, r.Err()
 }
 
+// Clone returns a template that shares nothing with this one.
+func (t CharacterTemplate) Clone() CharacterTemplate {
+	t.Skills = t.Skills.Clone()
+	return t
+}
+
 // Encode writes the template.
 func (t CharacterTemplate) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(t.Species))
 	w.String(t.Name)
-	w.Varint(int64(t.MaxHealth))
+	t.Stats.Encode(w)
+	t.Skills.Encode(w)
 	w.Varint(int64(t.SpeedPerSecond))
 	w.Varint(int64(t.Radius))
 	w.Varint(int64(t.Sight))

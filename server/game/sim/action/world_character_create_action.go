@@ -29,7 +29,7 @@ type WorldCharacterCreateAction struct {
 func decodeWorldCharacterCreateAction(
 	r *binary.Reader, version codec.Version,
 ) (WorldCharacterCreateAction, error) {
-	t, err := state.DecodeCharacterTemplate(r, version)
+	t, err := state.DecodeCharacterTemplate(r, version, SkillDecoder{})
 	if err != nil {
 		return WorldCharacterCreateAction{}, err
 	}
@@ -46,8 +46,11 @@ func (a WorldCharacterCreateAction) Priority() int16 { return PriorityIntent }
 
 func (a WorldCharacterCreateAction) Actor() any { return nil }
 
-// Clone returns the action itself: it holds only values.
-func (a WorldCharacterCreateAction) Clone() sim.Action[*worldstate.State] { return a }
+// Clone returns the action with a template of its own.
+func (a WorldCharacterCreateAction) Clone() sim.Action[*worldstate.State] {
+	a.Template = a.Template.Clone()
+	return a
+}
 
 // Apply gives the character an ID and sends it to the zonelayer.
 func (a WorldCharacterCreateAction) Apply(

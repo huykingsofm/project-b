@@ -6,6 +6,7 @@ import {
   EntityKind,
   EntitySchema,
   CharacterDetailSchema,
+  SkillDetailSchema,
   StaticDetailSchema,
   ServerMessageSchema,
   VecSchema,
@@ -65,13 +66,14 @@ export function stateRefusal(engine: bigint, generation: bigint, reason: number)
   return create(StateRefusalSchema, { engineId: engine, generation, reason });
 }
 
+// character is a person that owns the normal attack, which reaches 64 units and deals the whole attack.
 export function character(entityId: bigint, characterId: bigint, name: string, x: number, y: number): EntityMessage {
   return create(EntitySchema, {
     entityId,
     kind: EntityKind.CHARACTER,
     pos: create(VecSchema, { x, y }),
     radius: 12,
-    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100, speed: 3 }) },
+    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, maxHealth: 100, speed: 3, skills: [create(SkillDetailSchema, { skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 })] }) },
   });
 }
 

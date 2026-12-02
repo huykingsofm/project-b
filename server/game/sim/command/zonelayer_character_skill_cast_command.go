@@ -9,40 +9,43 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// ZoneLayerCharacterNormalAttackTriggerCommand asks to hit a target character with the normal
-// attack.
-type ZoneLayerCharacterNormalAttackTriggerCommand struct {
+// ZoneLayerCharacterSkillCastCommand asks to use a skill that the character owns on a target
+// character.
+type ZoneLayerCharacterSkillCastCommand struct {
 	CharacterID state.CharacterID
 	TargetID    state.CharacterID
+	SkillID     state.SkillID
 }
 
-// decodeZoneLayerCharacterNormalAttackTriggerCommand reads what Encode wrote.
-func decodeZoneLayerCharacterNormalAttackTriggerCommand(
+// decodeZoneLayerCharacterSkillCastCommand reads what Encode wrote.
+func decodeZoneLayerCharacterSkillCastCommand(
 	r *binary.Reader, version codec.Version,
-) (ZoneLayerCharacterNormalAttackTriggerCommand, error) {
-	c := ZoneLayerCharacterNormalAttackTriggerCommand{
+) (ZoneLayerCharacterSkillCastCommand, error) {
+	c := ZoneLayerCharacterSkillCastCommand{
 		CharacterID: r.Uint[state.CharacterID](), TargetID: r.Uint[state.CharacterID](),
+		SkillID: r.Uint[state.SkillID](),
 	}
 	return c, r.Err()
 }
 
-func (ZoneLayerCharacterNormalAttackTriggerCommand) ID() sim.CommandID {
-	return ZoneLayerCharacterNormalAttackTriggerCommandID
+func (ZoneLayerCharacterSkillCastCommand) ID() sim.CommandID {
+	return ZoneLayerCharacterSkillCastCommandID
 }
 
 func (
-	c ZoneLayerCharacterNormalAttackTriggerCommand,
+	c ZoneLayerCharacterSkillCastCommand,
 ) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
-		action.ZoneLayerCharacterNormalAttackTriggerAction{
-			CharacterID: c.CharacterID, TargetID: c.TargetID,
+		action.ZoneLayerCharacterSkillCastAction{
+			CharacterID: c.CharacterID, TargetID: c.TargetID, SkillID: c.SkillID,
 		},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneLayerCharacterNormalAttackTriggerCommand) Encode(w *binary.Writer) error {
+func (c ZoneLayerCharacterSkillCastCommand) Encode(w *binary.Writer) error {
 	w.Uvarint(uint64(c.CharacterID))
 	w.Uvarint(uint64(c.TargetID))
+	w.Uvarint(uint64(c.SkillID))
 	return nil
 }

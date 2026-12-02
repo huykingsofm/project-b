@@ -14,7 +14,7 @@ Conventions and how to run: [index](index.md). Behavior: [eventlog](../eventlog.
 | Message | Encode ns/op | B/op | allocs/op | Decode ns/op | B/op | allocs/op |
 |---|---|---|---|---|---|---|
 | 2 actions (a move and a chat line) | 51 | 0 | 0 | 269 | 237 | 7 |
-| enter, a character with a cooldown | 68 | 0 | 0 | 465 | 496 | 10 |
+| enter, a character | 106 | 0 | 0 | 510 | 404 | 8 |
 | a world message with an `onfail.Compensate` that holds a message | 97 | 0 | 0 | 439 | 376 | 10 |
 
 - Encoding allocates nothing; decoding allocates the message, its actions and their strings.

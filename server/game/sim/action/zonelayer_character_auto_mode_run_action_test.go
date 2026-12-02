@@ -23,7 +23,9 @@ const (
 // aRabbitInAuto is a monster in auto mode with its home where it enters.
 func aRabbitInAuto(group state.Group, targets state.AutoTargetKinds) zonelayerstate.Character {
 	template := state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "rabbit", MaxHealth: 10, SpeedPerSecond: 120,
+		Species: state.SpeciesRabbit, Name: "rabbit", SpeedPerSecond: 120,
+		Stats:  state.CharacterStats{MaxHealth: 10, Attack: 6},
+		Skills: state.Skills{action.NewNormalAttackSkill(48, 8000, 16_000)},
 		Radius: 16, CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
@@ -146,8 +148,8 @@ func TestAnAutoCharacterHitsATargetInReachInsteadOfMoving(t *testing.T) {
 		t.Fatalf("a rabbit that is within reach moves: %v", moves)
 	}
 	hits := 0
-	for range plan.FindByID[action.ZoneLayerCharacterNormalAttackTriggerAction](
-		action.ZoneLayerCharacterNormalAttackTriggerActionID,
+	for range plan.FindByID[action.ZoneLayerCharacterSkillCastAction](
+		action.ZoneLayerCharacterSkillCastActionID,
 	) {
 		hits++
 	}

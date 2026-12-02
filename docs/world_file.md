@@ -27,12 +27,11 @@ Every engine has a tick of its own: the world, each zone, and the zonelayers of 
 | Value | Unit | Worked out as |
 |---|---|---|
 | `world.join.speed_per_second` | units a second | units a tick: `speed * tickMs / 1000` |
-| `zonelayer.normal_attack.cooldown_ms` | milliseconds | ticks: `cooldown / tickMs` |
 | `regenEveryMs` of a zone | milliseconds | ticks: `regenEveryMs / tickMs` |
 | `monster.rabbit.spawner.refill_every_milliseconds` | milliseconds | ticks: `refill / tickMs`, for a zone that has a spawner of rabbits |
 | `monster.rabbit.speed_per_second` | units a second | units a tick, for a zone that has a spawner of rabbits |
 
-The file is **refused** when a speed does not come to a whole number of units, or a cooldown or a heal to a whole number of ticks, in the tick of any zone: nothing is rounded. The variables that count the ticks of an engine for its own housekeeping (`checkpoint.every_ticks`, `eventlog.hash_every_ticks`, `replay.line_cache_every_ticks`, `unsettled_messages.*`) stay in ticks of the engine that reads them.
+The file is **refused** when a speed does not come to a whole number of units, or a heal to a whole number of ticks, in the tick of any zone: nothing is rounded. The cooldown of a skill (`<species>.skill.<name>.cooldown_milliseconds`) is worked out in ticks of the zonelayer at each use, rounded up. The variables that count the ticks of an engine for its own housekeeping (`checkpoint.every_ticks`, `eventlog.hash_every_ticks`, `replay.line_cache_every_ticks`, `unsettled_messages.*`) stay in ticks of the engine that reads them.
 
 ## The entities file
 

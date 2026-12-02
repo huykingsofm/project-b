@@ -9,6 +9,7 @@ import (
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
 	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/world"
 	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
@@ -386,5 +387,26 @@ func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
 	gone := messageOf(t, e.EncodeEvent(0, 3, zonelayerevent.CorpseDisappeared{EntityID: 9}), 3)
 	if gone.GetEntityDisappeared().GetEntityId() != 9 {
 		t.Errorf("a corpse that is gone is told as %v", gone)
+	}
+}
+
+func TestTheSkillsOfACharacterAreToldToTheClientWithTheirNumbers(t *testing.T) {
+	var e protobufencoder.Encoder
+	skills := state.Skills{
+		action.NewNormalAttackSkill(48, 8_000, 16_000),
+	}
+	entered := zonelayerevent.CharacterEntered{EntityID: 8, CharacterID: 5, Skills: skills}
+	fromEvent := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
+	seen := zonelayerevent.EntityEnteredSight{Entity: state.EntityView{
+		ID: 8, Kind: state.CharacterKindID, CharacterID: 5, Skills: skills,
+	}}
+	fromView := messageOf(t, e.EncodeEvent(0, 2, seen), 2).GetEntityAppeared().GetEntity()
+	for name, entity := range map[string]*gamev1.Entity{"event": fromEvent, "view": fromView} {
+		told := entity.GetCharacter().GetSkills()
+		if len(told) != 1 || told[0].GetSkillId() != uint32(action.NormalAttackSkillID) ||
+			told[0].GetRangeUnits() != 48 || told[0].GetCooldownMilliseconds() != 16_000 {
+			t.Errorf("%s: the skills that are told are %v, want the normal attack of 48 and 16000",
+				name, told)
+		}
 	}
 }

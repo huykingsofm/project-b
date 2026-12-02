@@ -1,28 +1,18 @@
 package zonelayer
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
-	"github.com/huykingsofm/project-b/shared/stablemap"
 )
-
-// ErrUnknownCooldownKey is returned when bytes name a cooldown key that is too large to be the
-// number of a key.
-var ErrUnknownCooldownKey = errors.New("zonelayer: the number is not one of a cooldown key")
-
-// CooldownKey names what a cooldown is for. The register of the keys, with their numbers, is in
-// package action.
-type CooldownKey uint16
 
 // Character is a character that has a body in a zonelayer, and everything the zonelayer knows of
 // it, its health included. It travels whole from one zonelayer to another:
 // RemoveCharacterEntityToMove returns it and AddCharacterEntity takes it, and the body it had (an
 // entity) is made again when it is added, so the character does not know which entity is its body:
-// the state does. Its cooldowns travel with it.
+// the state does. Its skills, with their cooldowns, travel with it.
 //
 // Health, MaxHealth and Radius are those of the character while it is outside a zonelayer. In a
 // zonelayer they are on the body (the health on a damageable entity, entity.DamageableEntity), and
@@ -33,7 +23,10 @@ type Character struct {
 	name        string
 	playerID    state.PlayerID
 	health      int32
-	maxHealth   int32
+	stats       state.CharacterStats
+
+	// the skills that the character owns: it can use a skill only when it owns it
+	skills state.Skills
 
 	// its body: how far it reaches from its position, in units (a square of any size: a boss may
 	// cover many tiles), and how many units it goes in a second when it moves
@@ -56,18 +49,16 @@ type Character struct {
 	// the number of the last order that the character was given (a move or an attack): an order
 	// that goes on over many ticks stops when the number is no longer its own
 	orderNumber uint64
-
-	// for each key, the first tick at which the character is free of what the key stands for (a
-	// key is a number of the register of the cooldown keys, see package action)
-	cooldowns stablemap.Map[CooldownKey, uint64]
 }
 
-// NewCharacter makes a character that has just been made, with all its health, the speed, in units
-// a second, that it moves at, and the radius of its body, in units. It returns an error, and no
-// character, when a value cannot be (a negative radius): what is outside the gateway is not
+// NewCharacter makes a character that has just been made, with its stats and all its health, the
+// speed, in units a second, that it moves at, and the radius of its body, in units. It owns no
+// skill: SetSkills gives them. It returns an error, and no character, when a value cannot be (a
+// negative radius): what is outside the gateway is not
 // trusted, and the caller logs the error and goes no further.
 func NewCharacter(
-	characterID state.CharacterID, name string, maxHealth int32, speed int32, radius int32,
+	characterID state.CharacterID, name string, stats state.CharacterStats, speed int32,
+	radius int32,
 ) (Character, error) {
 	if radius < 0 {
 		return Character{}, fmt.Errorf(
@@ -77,27 +68,38 @@ func NewCharacter(
 	return Character{
 		characterID: characterID,
 		name:        name,
-		health:      maxHealth,
-		maxHealth:   maxHealth,
+		health:      stats.MaxHealth,
+		stats:       stats,
 		speed:       speed,
 		radius:      radius,
 	}, nil
 }
 
-// DecodeCharacter reads what Character.Encode wrote, of the data version given. It returns an error
-// of the bytes (binary.ErrShort), or one that wraps ErrUnknownCooldownKey.
-func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error) {
+// DecodeCharacter reads what Character.Encode wrote, of the data version given, with the decoder
+// for its skills. It returns an error
+// of the bytes (binary.ErrShort), or of a skill that is none.
+func DecodeCharacter(
+	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+) (Character, error) {
 	c := Character{
 		characterID: r.Uint[state.CharacterID](),
 		name:        r.String(),
 		playerID:    r.Uint[state.PlayerID](),
 		health:      r.Int[int32](),
-		maxHealth:   r.Int[int32](),
 		radius:      r.Int[int32](),
 		speed:       r.Int[int32](),
 		sight:       r.Int[int32](),
 		orderNumber: r.Uvarint(),
 	}
+	stats, err := state.DecodeCharacterStats(r)
+	if err != nil {
+		return Character{}, err
+	}
+	skills, err := state.DecodeSkills(r, skillDecoder)
+	if err != nil {
+		return Character{}, err
+	}
+	c.stats, c.skills = stats, skills
 	group, err := state.DecodeGroup(r)
 	if err != nil {
 		return Character{}, err
@@ -111,49 +113,33 @@ func DecodeCharacter(r *binary.Reader, version codec.Version) (Character, error)
 		return Character{}, err
 	}
 	c.auto = auto
-	n := r.Uvarint()
-	for i := uint64(0); i < n && r.Err() == nil; i++ {
-		code, until := r.Uvarint(), r.Uvarint()
-		if r.Err() != nil {
-			break
-		}
-		if code > 0xffff {
-			return Character{}, fmt.Errorf("%w: %d", ErrUnknownCooldownKey, code)
-		}
-		c.cooldowns.Set(CooldownKey(code), until)
-	}
 	return c, r.Err()
 }
 
-// Clone returns a copy of the character that shares nothing with it: its cooldowns are copied,
-// because they hold a map and slices that assignment does not copy.
+// Clone returns a copy of the character that shares nothing with it: its skills are copied,
+// because they are a list that assignment does not copy.
 func (c Character) Clone() Character {
-	c.cooldowns = c.cooldowns.Clone()
+	c.skills = c.skills.Clone()
 	return c
 }
 
-// Encode writes a character: its fields and its cooldowns, each as the number of its key and the
-// tick it ends at, in the order they were set.
+// Encode writes a character.
 func (c Character) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(c.characterID))
 	w.String(c.name)
 	w.Uvarint(uint64(c.playerID))
 	w.Varint(int64(c.health))
-	w.Varint(int64(c.maxHealth))
 	w.Varint(int64(c.radius))
 	w.Varint(int64(c.speed))
 	w.Varint(int64(c.sight))
 	w.Uvarint(c.orderNumber)
+	c.stats.Encode(w)
+	c.skills.Encode(w)
 	c.group.Encode(w)
 	w.Uvarint(uint64(c.species))
 	w.Uvarint(uint64(c.spawnerID))
 	w.Uvarint(uint64(c.corpseTicks))
 	c.auto.Encode(w)
-	w.Uvarint(uint64(c.cooldowns.Len()))
-	for key, until := range c.cooldowns.All() {
-		w.Uvarint(uint64(key))
-		w.Uvarint(until)
-	}
 }
 
 // CharacterID is the ID of the character.
@@ -168,8 +154,22 @@ func (c Character) PlayerID() state.PlayerID { return c.playerID }
 // Health is the health of the character; once it is in a zonelayer it is on the body.
 func (c Character) Health() int32 { return c.health }
 
+// Stats are the numbers that the character fights by.
+func (c Character) Stats() state.CharacterStats { return c.stats }
+
 // MaxHealth is the most health of the character.
-func (c Character) MaxHealth() int32 { return c.maxHealth }
+func (c Character) MaxHealth() int32 { return c.stats.MaxHealth }
+
+// Skills returns the skills that the character owns.
+func (c Character) Skills() state.Skills { return c.skills.Clone() }
+
+// SkillByID returns the skill of the kind that the character owns, and false when it owns none:
+// a character can use a skill only when it owns it.
+func (c Character) SkillByID(id state.SkillID) (state.Skill, bool) { return c.skills.ByID(id) }
+
+// SetSkills gives the character the skills that it owns, before it enters a zonelayer. The caller
+// does not change the list afterwards.
+func (c *Character) SetSkills(skills state.Skills) { c.skills = skills }
 
 // Radius is the radius of the body of the character, in units.
 func (c Character) Radius() int32 { return c.radius }
@@ -180,20 +180,6 @@ func (c Character) SpeedPerSecond() int32 { return c.speed }
 
 // OrderNumber is the number of the last order that the character was given.
 func (c Character) OrderNumber() uint64 { return c.orderNumber }
-
-// CooldownUntil is the tick at which the character is free of what the key stands for, and false
-// when the character has no cooldown for it.
-func (c Character) CooldownUntil(key CooldownKey) (uint64, bool) {
-	return c.cooldowns.Get(key)
-}
-
-// CooldownKeys returns the keys of the cooldowns of the character, in the order they were set.
-func (c Character) CooldownKeys() []CooldownKey { return c.cooldowns.Keys() }
-
-// SetCooldown sets the tick at which the character is free of what the key stands for.
-func (c *Character) SetCooldown(key CooldownKey, until uint64) {
-	c.cooldowns.Set(key, until)
-}
 
 // SetPlayerID sets the person who plays the character.
 func (c *Character) SetPlayerID(playerID state.PlayerID) { c.playerID = playerID }
@@ -212,10 +198,11 @@ func NewCharacterOfTemplate(
 	characterID state.CharacterID, t state.CharacterTemplate, group state.Group,
 	spawnerID state.SpawnerID,
 ) (Character, error) {
-	c, err := NewCharacter(characterID, t.Name, t.MaxHealth, t.SpeedPerSecond, t.Radius)
+	c, err := NewCharacter(characterID, t.Name, t.Stats, t.SpeedPerSecond, t.Radius)
 	if err != nil {
 		return Character{}, err
 	}
+	c.SetSkills(t.Skills.Clone())
 	c.SetSightUnits(t.Sight)
 	c.SetGroup(group)
 	c.species, c.spawnerID, c.corpseTicks, c.auto = t.Species, spawnerID, t.CorpseTicks, t.Auto
