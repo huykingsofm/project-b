@@ -119,8 +119,8 @@ Goal: a client that works from end to end (client to server and back to client) 
 
 Only the mechanisms are built here; the numbers and rules of the game (formulas, death, level and experience, the regen) are in phase 10.
 
-- Character stats and derived stats come from a data file; table-driven tests. The set of stats is decided by the data. (pending approval)
-- Skills (normal attack is a skill) with the cooldown as a config parameter. (pending approval)
+- Character stats and derived stats come from a data file; table-driven tests. The set of stats is decided by the data. (pending approval; built so far: each character has its own health, attack and defense, from the configuration of its species)
+- Skills (normal attack is a skill) with the cooldown as a config parameter. (pending approval; built so far: a character owns skills with a range and a scale, from the configuration of its species, and the damage is the attack times the scale less the defense)
 - A design for hit resolution under network lag: how far the server trusts the client. (pending approval)
 
 **Acceptance:** the stats come from a data file and the tests by table pass; a skill with a cooldown that is a config parameter works; the choice of how far the server trusts the client is made; the replay of a fight keeps the hash.

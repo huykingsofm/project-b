@@ -38,6 +38,8 @@ Its fields are private too:
 | `OrderNumber()` | the number of the last order the character was given (a move or an attack); an order that goes on over many ticks ends when the number is no longer its own |
 | `Radius()` | radius of the body, in units; not negative (`NewCharacter` returns an error otherwise) |
 | `Health()`, `MaxHealth()` | health and most health |
+| `Stats()`, `MaxHealth()` | the stats ([skill](../skill.md)); once the character has a body, the most health is the one of the body |
+| `Skills()`, `SkillByID(id)`, `SetSkills(skills)` | the skills that it owns: a character uses only those |
 | `Species()` | what the character is: a person or a monster ([monster](../monster.md)) |
 | `SpawnerID()` | the spawner that made the monster, 0 for a person |
 | `CorpseTicks()` | how many ticks the corpse of a monster lies |

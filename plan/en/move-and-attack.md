@@ -11,7 +11,7 @@ Status: the server is built (2026-11-29): the unit, `MoveTo` through the points 
 
 ## The commands
 
-The server does not know skills. A skill, the normal attack included, is a command to it, and the rule of the command is its action.
+A skill, the normal attack included, is a command to the server, and the rule of the command is its action. A character can use a skill only when it owns it: the skills that a character owns, with the numbers that they have for it, are part of the character ([docs/skill.md](../../docs/skill.md)); the server has no list of skills that every character has.
 
 | Command | What it does |
 |---|---|
@@ -30,8 +30,9 @@ A server that moves characters on its own (monsters, NPCs) will need a way finde
 
 ### The normal attack
 
-- **Range:** from the middle of the attacker to the edge of the target, 64 units (`zonelayer.normal_attack.range`). The edge of a body is its square, so the distance is the one from a point to a square, compared as squares of integers. A target out of range is ignored by the server without an answer; it takes no damage and the client is told nothing.
+- **Range:** from the middle of the attacker to the edge of the target, the range of the normal attack that the attacker owns (64 units for a person, 48 for a rabbit: `<species>.skill.normal_attack.range_units`). The edge of a body is its square, so the distance is the one from a point to a square, compared as squares of integers. A target out of range is ignored by the server without an answer; it takes no damage and the client is told nothing.
 - **Cooldown:** 16 ticks, 0.8 s (`zonelayer.normal_attack.cooldown_ticks`). The attack itself takes one tick.
+- **Damage:** the attack of the attacker times the scale of the skill, less the defense of the target, never less than 0 ([docs/skill.md](../../docs/skill.md)); a damage of 0 changes nothing.
 - **Events:** an accepted attack emits `AttackStarted` (attacker, target, facing) and then the hit as a `HealthChanged`. A rejected attack emits nothing.
 
 ## Facing
@@ -57,7 +58,7 @@ The server holds the facing of each character body, in 16 directions (the sixtee
 
 - **The cell:** the walls are told in cells of 16 units (4 by 4 to a tile of 64), set by `world.cell_unit`; a body is stopped within 16 units of a wall, and a step is shorter than a cell. The tiles stay the unit of the layout and of the art ([docs/tilemap.md](../../docs/tilemap.md)). The client finds its way on the cells and checks every step on them.
 - **The event of the attack:** `AttackStarted` is told for every attack that reaches the action with a target in the zonelayer: a hit in range (`hit`, and `cooldown` because it began the cooldown), and a miss out of range (neither); an attack in the cooldown is not told. The client of the attacker goes on cooldown only when `cooldown` is true, and every client shows the effect of the hit on the target when `hit` is true.
-- **The numbers the client is told:** the variables of the configuration that are `Public` (the range and the cooldown of the attack, the size of a tile and of a cell) are in `Welcome`; the world file gives every value ([docs/config.md](../../docs/config.md), [docs/world_file.md](../../docs/world_file.md)). The client keeps none of these numbers: it keeps the algorithm of the rules, and reads the numbers (and the limits of `Welcome`: the points of a move, the length of a chat line) when it logs in.
+- **The numbers the client is told:** the variables of the configuration that are `Public` (the cooldown of the attack, the size of a tile and of a cell) are in `Welcome`, and the range of the attack is told with the character (`CharacterDetail.skills`); the world file gives every value ([docs/config.md](../../docs/config.md), [docs/world_file.md](../../docs/world_file.md)). The client keeps none of these numbers: it keeps the algorithm of the rules, and reads the numbers (and the limits of `Welcome`: the points of a move, the length of a chat line) when it logs in.
 
 ## What changed after (2026-11-30)
 
