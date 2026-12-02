@@ -1,5 +1,7 @@
 package state
 
+import "fmt"
+
 // Visibility says who is told of an entity: the ones whose sight reaches it, or everyone who
 // watches the scope. A kind of entity declares it (Visible), a static entity by the type of its
 // spec; the events of an entity say it in their audience, so the way that an event is sent never
@@ -27,6 +29,26 @@ func VisibilityOf(e Entity) Visibility {
 		return v.Visibility()
 	}
 	return VisibleInSight
+}
+
+// VisibilityNames are the words that say a visibility in a configuration or a file: `sight` and
+// `all`.
+const (
+	VisibilityNameInSight = "sight"
+	VisibilityNameToAll   = "all"
+)
+
+// ParseVisibility reads the word of a visibility, and gives an error for a word that is neither.
+func ParseVisibility(word string) (Visibility, error) {
+	switch word {
+	case VisibilityNameInSight:
+		return VisibleInSight, nil
+	case VisibilityNameToAll:
+		return VisibleToAll, nil
+	}
+	return 0, fmt.Errorf(
+		"the visibility %q is neither %q nor %q", word, VisibilityNameInSight, VisibilityNameToAll,
+	)
 }
 
 // MoreVisible is the one of the two that more of the others see: an event that is about two

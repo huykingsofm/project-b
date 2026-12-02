@@ -5,7 +5,7 @@ Conventions and how to run the others: [index](index.md). What it measures: [sig
 `tools/loadbench` starts a server of each of two versions on the same world, pinned to the processors it is given, with the players on other processors, and measures what the server uses and what the players see. The old version is a commit of git, built by the tool, or a binary that was built before (`-out/old/game`; `-old-sight` when it has sight too). The new version is the working tree.
 
 ```
-go run ./tools/loadbench -out .tmp/loadbench -cores 1,2,4 [-old-sight] [-only churn-500] [-skip-client]
+go run ./tools/loadbench -out .tmp/loadbench -cores 1,2,4 [-old-sight] [-only churn-500] [-skip-client] [-rabbit-visibility all]
 ```
 
 ## What is measured

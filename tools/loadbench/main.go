@@ -77,6 +77,8 @@ type options struct {
 	clients, clientBot                  int
 	skipClient, reportOnly, skipServers bool
 	oldHasSight                         bool
+	// rabbitVisibility is who is told of a rabbit: `sight` or `all`
+	rabbitVisibility string
 }
 
 func main() {
@@ -105,6 +107,8 @@ func parse() options {
 	flag.BoolVar(&o.skipServers, "skip-servers", false, "run only the real clients")
 	flag.BoolVar(&o.oldHasSight, "old-sight", false,
 		"the old version has sight too: it gets the sight variable and the repository client")
+	flag.StringVar(&o.rabbitVisibility, "rabbit-visibility", "sight",
+		"who is told of a rabbit: sight (the ones that see it) or all (everyone)")
 	flag.BoolVar(&o.reportOnly, "report", false, "only write the report of the results in -out")
 	flag.Parse()
 	o.cores = splitList(cores)
@@ -191,11 +195,15 @@ func prepareVersions(ctx context.Context, o options) ([]version, error) {
 	if output, err := build.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("go build: %w\n%s", err, output)
 	}
-	oldWorld, err := makeWorld(repo, filepath.Join(out, "old", "world"), o.oldHasSight, -1)
+	oldWorld, err := makeWorld(
+		repo, filepath.Join(out, "old", "world"), o.oldHasSight, -1, o.rabbitVisibility,
+	)
 	if err != nil {
 		return nil, err
 	}
-	newWorld, err := makeWorld(repo, filepath.Join(out, "new", "world"), true, 0)
+	newWorld, err := makeWorld(
+		repo, filepath.Join(out, "new", "world"), true, 0, o.rabbitVisibility,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +249,8 @@ func runOne(o options, v version, s scenario, cores int) error {
 	if s.spawners > 0 {
 		var err error
 		worldDir := filepath.Join(o.out, "worlds", name)
-		if world, err = makeWorld(o.repo, worldDir, true, s.spawners); err != nil {
+		world, err = makeWorld(o.repo, worldDir, true, s.spawners, o.rabbitVisibility)
+		if err != nil {
 			return err
 		}
 	}

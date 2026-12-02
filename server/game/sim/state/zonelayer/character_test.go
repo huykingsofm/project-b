@@ -73,7 +73,7 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 		Species: state.SpeciesRabbit, Name: "Thỏ", SpeedPerSecond: 120, Radius: 16,
 		Stats:       state.CharacterStats{MaxHealth: 10, Attack: 5, Defense: 1},
 		Skills:      state.Skills{action.NewNormalAttackSkill(48, 8000, 16_000)},
-		CorpseTicks: 100,
+		CorpseTicks: 100, Visibility: state.VisibleToAll,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
 			TargetKinds: state.TargetOtherGroups | state.TargetPlayers, ReactionTicks: 20,

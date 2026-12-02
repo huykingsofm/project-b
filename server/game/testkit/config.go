@@ -32,6 +32,7 @@ var gameValues = map[string]string{
 	"monster.rabbit.max_health":                                    "10",
 	"monster.rabbit.speed_per_second":                              "120",
 	"monster.rabbit.radius":                                        "16",
+	"monster.rabbit.visibility":                                    `"sight"`,
 	"monster.rabbit.corpse_ms":                                     "5000",
 	"monster.rabbit.auto.patrol_range":                             "192",
 	"monster.rabbit.auto.activity_range":                           "512",

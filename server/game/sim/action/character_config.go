@@ -1,6 +1,9 @@
 package action
 
 import (
+	"encoding/json"
+	"fmt"
+
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -70,6 +73,11 @@ var (
 	)
 	monsterRabbitReaction = config.NewVar[int](
 		"monster.rabbit.auto.reaction_ticks", config.Range(1, 100_000),
+	)
+	// monsterRabbitVisibility is who is told of a rabbit: `sight` for the ones whose sight reaches
+	// it, `all` for everyone who watches the zonelayer, wherever they are
+	monsterRabbitVisibility = config.NewVar[state.Visibility](
+		"monster.rabbit.visibility", config.Parse(parseVisibility),
 	)
 	rabbitSpawnerMaxAlive = config.NewVar[int](
 		"monster.rabbit.spawner.max_alive", config.Range(1, 100_000),
@@ -159,6 +167,7 @@ func rabbitTemplateOf(
 		},
 		SpeedPerSecond: int32(monsterRabbitSpeed.Get(configuration)),
 		Radius:         int32(monsterRabbitRadius.Get(configuration)),
+		Visibility:     monsterRabbitVisibility.Get(configuration),
 		CorpseTicks:    uint32(monsterRabbitCorpseMs.Get(configuration)) / max(tickMs, 1),
 		Auto: state.AutoMode{
 			Enabled:       true,
@@ -210,4 +219,13 @@ func (d characterDefinition) startingSkillsOf(configuration config.ReadOnlySnaps
 		}
 	}
 	return skills
+}
+
+// parseVisibility reads the text of a visibility in the configuration, a word between quotes.
+func parseVisibility(text string) (state.Visibility, error) {
+	var word string
+	if err := json.Unmarshal([]byte(text), &word); err != nil {
+		return 0, fmt.Errorf("%q is not a word between quotes: %w", text, err)
+	}
+	return state.ParseVisibility(word)
 }

@@ -50,7 +50,7 @@ Implemented by: character body, item, exit, static entity.
 
 ## Visibility
 
-- `state.Visible` is implemented by an entity that is seen by more than the ones in sight (`Visibility()`); one that does not is `VisibleInSight`. A static entity gives the one of its spec, which its type in the entities file sets (`visibility`: `all` or `sight`, `all` when left out).
+- `state.Visible` is implemented by an entity that is seen by more than the ones in sight (`Visibility()`); one that does not is `VisibleInSight`. A static entity gives the one of its spec, which its type in the entities file sets (`visibility`: `all` or `sight`, `all` when left out). The body of a character and a corpse give the one that the template of the character says (`monster.rabbit.visibility`), `sight` by default for a person.
 - The events of an entity say it in their audience (`state.AudienceSeenBy`): everyone for `VisibleToAll`, whoever sees the position of the entity for the rest. The zonelayer has a column of visibilities, so the entities that everyone sees are found without walking the others. See [sight](../sight.md).
 
 ## The grid of the entities
