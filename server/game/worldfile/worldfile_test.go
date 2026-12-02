@@ -94,15 +94,15 @@ func TestTheWorldOfTheFileHasTwoZonesThreeZonelayersAndAnExitEachWay(t *testing.
 	}
 
 	world, ok := c.FindOfType[*worldstate.State](worldfile.WorldID)
-	if !ok || len(world.State().ZoneIDs()) != 2 || len(world.State().ZoneLayerIDs()) != 3 {
-		t.Fatalf("the world is %v, %v; want 2 zones and 3 zonelayers", world, ok)
+	if !ok || len(world.State().ZoneIDs()) != 2 {
+		t.Fatalf("the world is %v, %v; want 2 zones", world, ok)
 	}
 	for number, wantLayers := range map[int]int{0: 2, 1: 1} {
 		zone, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(number))
 		if got := zone.State().ZoneLayerCount(); got != wantLayers {
 			t.Fatalf("the zone %d has %d zonelayers, want %d", number, got, wantLayers)
 		}
-		if got := zone.State().ExitEntityCount(); got != 1 {
+		if got := len(zone.State().View(state.Tags{}).Exits); got != 1 {
 			t.Fatalf("the zone %d has %d exits, want 1", number, got)
 		}
 	}

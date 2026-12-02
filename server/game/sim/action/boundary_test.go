@@ -30,12 +30,13 @@ var allActions = []any{
 	action.ZoneLayerCharacterRegenAction{}, action.ZoneLayerCharacterExitToAction{},
 	action.ZoneLayerCharacterItemPickupAction{},
 	action.ZoneLayerItemEntityAddAction{}, action.ZoneLayerItemEntityRemoveAction{},
-	action.WorldZoneAddAction{}, action.WorldZoneLayerAddAction{},
-	action.ZoneLayerAnnounceToZoneAction{}, action.ZoneLayerPopulateAction{},
-	action.ZoneZoneLayerAddAction{}, action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
+	action.WorldZoneAddAction{}, action.ZoneZoneLayerCreateAction{},
+	action.ZoneLayerPopulateAction{}, action.ZoneLayerSpawnersRequestAction{},
+	action.ZoneSpawnersSendAction{}, action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 	action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
 	action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
 	action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerSpawnerAddAction{},
+	action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
 	action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
 }
 

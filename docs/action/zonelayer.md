@@ -109,7 +109,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Kind: system
 - Priority: `PrioritySystem`
 - Fields: `Every`, the ticks between two heals; 0 heals once
-- Schedule: it sets itself again at `tick + Every` after each run (`ToSelfAt`); the first is an action that the zonelayer starts with, given by `WorldZoneLayerAddAction` when `RegenEvery` is above 0 (0: never)
+- Schedule: it sets itself again at `tick + Every` after each run (`ToSelfAt`); the first is an action that the zonelayer starts with, given by [`ZoneZoneLayerCreateAction`](zone.md#zonezonelayercreateaction) when `RegenEvery` is above 0 (0: never)
 - Steps:
   1. `HealAllEntities(1)`: every damageable entity above 0 health gets 1, up to its most; one health-changed event per change.
   2. When `Every` is more than 0, `ToSelfAt(tick + Every, itself)`.
@@ -229,10 +229,10 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: message
 - Priority: `PriorityResolve`
-- Fields: `Spec` (place, `MaxAlive`, `RefillEveryTicks`), `Template`, `Group`
-- Sent by: [`WorldZoneLayerAddAction`](world.md#worldzonelayeraddaction), as an action that the zonelayer runs at its first tick
+- Fields: `Spawner` (the entity of the zone: [spawner](../entity/spawner.md))
+- Sent by: [`ZoneSpawnerAddAction`](zone.md#zonespawneraddaction) and [`ZoneSpawnersSendAction`](zone.md#zonespawnerssendaction)
 - Steps:
-  1. `AddSpawner`: the spawner gets the next number.
+  1. `AddSpawner`: the zonelayer keeps the spawner with the number the zone gave it (`EntityID`). A spawner that is already there is not added again, and nothing else happens.
   2. A [`ZoneLayerSpawnerSpawnAction`](#zonelayerspawnerspawnaction) with `Fill` is set for the next tick.
 
 ### ZoneLayerSpawnerSpawnAction
@@ -243,6 +243,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Reads: the zone from the published zone, the occupancy of the zonelayer; if either is missing, `ToSelf` for the next tick
 - Schedule: every `RefillEveryTicks` ticks of the spawner
 - Sent by: [`ZoneLayerSpawnerAddAction`](#zonelayerspawneraddaction), and itself
+- Note: `SpawnerID` is the `EntityID` of the spawner in the zone
 - Steps:
   1. Sets itself again.
   2. `DropStalePendingMonsters`: the monsters that were asked of the world more than 200 ticks ago and have not come are let go of.
@@ -278,19 +279,18 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Kind: system
 - Priority: `PriorityResolve`
 - Fields: none
-- Set by: [`WorldZoneLayerAddAction`](world.md#worldzonelayeraddaction), as an action that the zonelayer starts with, for its first tick
+- Set by: [`ZoneZoneLayerCreateAction`](zone.md#zonezonelayercreateaction), as an action that the zonelayer starts with, for its first tick
 - Steps:
   1. Nothing when the zonelayer is populated already.
   2. Reads the zone of the zonelayer from the stable view (on the next tick again when it is not there yet), tells the zonelayer the size of its map (`PrepareOccupancy`) and puts on it each of the static entities of the zone (`AddStaticEntity`), each with an ID of its own.
 - Example: a zone with 230 static entities and two zonelayers: each zonelayer puts its 230 on its map at its first tick or the next, and blocks the cells of their collision.
 
-### ZoneLayerAnnounceToZoneAction
+### ZoneLayerSpawnersRequestAction
 
 - Kind: system
 - Priority: `PriorityResolve`
-- Fields: `Capacity`
-- Set by: [`WorldZoneLayerAddAction`](world.md#worldzonelayeraddaction), as an action that the zonelayer starts with, for its first tick
+- Fields: none
+- Set by: [`ZoneZoneLayerCreateAction`](zone.md#zonezonelayercreateaction), as an action that the zonelayer starts with, for its first tick
 - Steps:
-  1. Sends [`ZoneZoneLayerAddAction`](zone.md#zonezonelayeraddaction) to the zone of the zonelayer with its own ID (`Context.Self`) and `Capacity`; dropped if not delivered.
+  1. Sends [`ZoneSpawnersSendAction`](zone.md#zonespawnerssendaction) to the zone of the zonelayer with its own ID (`Context.Self`); `onfail.Retry`.
 - Note: only the zonelayer knows its own ID, which the cluster gave it after the request.
-

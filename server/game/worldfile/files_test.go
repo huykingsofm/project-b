@@ -19,7 +19,9 @@ import (
 )
 
 // aWorld writes the files of a world to a directory: the world file with the config of the world
-// of the repository, and the files that it points to, given by name and content.
+// of the repository, and the files that it points to, given by name and content. The entry named
+// "spawners" is not a file: it is the list of spawners of the world file (none when it is left
+// out).
 func aWorld(t *testing.T, zones string, tunnels string, files map[string]string) string {
 	t.Helper()
 	small, err := worldfile.Load(theFile)
@@ -28,9 +30,14 @@ func aWorld(t *testing.T, zones string, tunnels string, files map[string]string)
 	}
 	config, _ := json.Marshal(small.Config)
 	dir := t.TempDir()
+	spawners, hasSpawners := files["spawners"]
+	if !hasSpawners {
+		spawners = `[]`
+	}
+	delete(files, "spawners")
 	files["world.json"] = `{"cwd": "files", "config": ` + string(config) + `, "tickMs": 50,
 		"entities": "entities.json", "art": "art.json", "zones": ` + zones + `,
-		"tunnels": ` + tunnels + `}`
+		"tunnels": ` + tunnels + `, "spawners": ` + spawners + `}`
 	for name, content := range files {
 		path := filepath.Join(dir, "files", name)
 		if name == "world.json" {
@@ -247,13 +254,13 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 			`the exit "west"`,
 		},
 		"a spawner of a species that is none": {
-			with("map.json", withSpawner(`{"species": "wolf", "center": {"x": 100, "y": 100},
-				"radius": 50}`)),
+			with("spawners", `[{"zone": 1, "species": "wolf", "center": {"x": 100, "y": 100},
+				"radius": 50}]`),
 			`[]`, `"wolf", which is no species`,
 		},
 		"a spawner whose center is outside the map": {
-			with("map.json", withSpawner(`{"species": "rabbit", "center": {"x": 9000, "y": 100},
-				"radius": 50}`)),
+			with("spawners", `[{"zone": 1, "species": "rabbit", "center": {"x": 9000, "y": 100},
+				"radius": 50}]`),
 			`[]`, "is outside the map",
 		},
 		"a gate that is scaled": {
@@ -274,16 +281,10 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 	}
 }
 
-// withSpawner is the map of the tests with a spawner, which a map says by its place only.
-func withSpawner(spawner string) string {
-	return strings.Replace(theMap, `"placements"`, `"spawners": [`+spawner+`], "placements"`, 1)
-}
-
 func TestASpawnerWhoseRefillIsNotWholeTicksOfItsZoneIsRefused(t *testing.T) {
 	files := theFiles()
-	files["map.json"] = withSpawner(
-		`{"species": "rabbit", "center": {"x": 100, "y": 100}, "radius": 50}`,
-	)
+	files["spawners"] = `[{"zone": 1, "species": "rabbit", "center": {"x": 100, "y": 100},
+		"radius": 50}]`
 	path := aWorld(t, aZone, `[]`, files)
 	text, err := os.ReadFile(path)
 	if err != nil {
@@ -314,7 +315,7 @@ func TestATunnelJoinsTheExitsOfTwoZonesAndComesOutAtTheArrivalOfTheOtherEnd(t *t
 	zone1, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(0))
 	zone2, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(1))
 	one, two := zone1.State(), zone2.State()
-	if one.ExitEntityCount() != 1 || two.ExitEntityCount() != 1 {
+	if len(one.View(state.Tags{}).Exits) != 1 || len(two.View(state.Tags{}).Exits) != 1 {
 		t.Fatal("a tunnel is not an exit at each end")
 	}
 }

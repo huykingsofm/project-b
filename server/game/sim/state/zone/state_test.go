@@ -88,7 +88,8 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 
 	st.AddZoneLayer(2, 4)
 	st.AddZoneLayer(1, 9)
-	if copied.Hash() != before || copied.ZoneLayerCount() != 1 || copied.ExitEntityCount() != 1 {
+	exits := len(copied.View(state.Tags{}).Exits)
+	if copied.Hash() != before || copied.ZoneLayerCount() != 1 || exits != 1 {
 		t.Fatal("a change of the state changed its copy")
 	}
 	copied.RemoveZoneLayer(1)
@@ -142,5 +143,36 @@ func TestTheWallsOfAViewAreOneBitForEachCellRowByRow(t *testing.T) {
 				t.Fatalf("the cell (%d,%d) is a wall: %v, want %v", x, y, bitOf(x, y), want)
 			}
 		}
+	}
+}
+
+func TestTheZoneListsTheZoneLayerThatTheClusterAnswersWithAndNoOther(t *testing.T) {
+	st := newState(t)
+	layer := sim.NewStateID(state.ZoneLayerType, 8)
+	answer := func(kind sim.DirectiveKind, tag []byte, engine sim.StateID, failure string) {
+		st.HandleDirective(nil, nil, sim.DirectiveResponse{
+			ID: 1, Kind: kind, Tag: tag, Engine: engine, Failure: failure,
+		})
+	}
+	answer(sim.DirectiveCreateEngine, zone.ZoneLayerTag(20), layer, "")
+	var capacity int32
+	for id, slot := range st.ZoneLayerSlots() {
+		if id == layer {
+			capacity = slot.Capacity()
+		}
+	}
+	if capacity != 20 {
+		t.Fatalf("the zone lists the zonelayer with room for %d, want 20", capacity)
+	}
+	// an engine that was not made is not listed, nor is the answer to something else, nor an engine
+	// that is not a zonelayer
+	other := func(local uint64) sim.StateID { return sim.NewStateID(state.ZoneLayerType, local) }
+	answer(sim.DirectiveCreateEngine, zone.ZoneLayerTag(5), other(9), "full")
+	answer(sim.DirectiveRetireEngine, zone.ZoneLayerTag(5), other(10), "")
+	answer(sim.DirectiveCreateEngine, zone.ZoneLayerTag(5), sim.NewStateID(state.ZoneType, 11), "")
+	answer(sim.DirectiveCreateEngine, []byte{9}, other(12), "")
+	answer(sim.DirectiveCreateEngine, nil, other(13), "")
+	if st.ZoneLayerCount() != 1 {
+		t.Fatalf("the zone lists %d zonelayers, want 1", st.ZoneLayerCount())
 	}
 }

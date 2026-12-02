@@ -10,7 +10,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | `sim/state/zonelayer` | `Spawner`, the corpse ([corpse](entity/corpse.md)), the species, spawner and auto mode of a [character](entity/character.md) |
 | `sim/action` | `monster_config.go`: the variables and the table of definitions by species |
 | `sim/tilemap` | `FindPath`, `RandomNearbyPlace` ([tilemap](tilemap.md)) |
-| `worldfile` | the spawners of a map ([world file](world_file.md#the-map-file)) |
+| `worldfile` | the spawners of the world file ([world file](world_file.md)) |
 
 ## Species
 

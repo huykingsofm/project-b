@@ -8,7 +8,7 @@ Settled terms: the world, a zone and a zonelayer are the three **scopes** of thi
 
 ## A map holds places and nothing else
 
-A file of data holds one kind of thing. A map file says where: the cells, the walls, the spawn point, the statics, the exits and the places of the spawners (species, center, radius). It holds no configuration: how many monsters, how often, how fast, how long, how much health are variables of the configuration, written in the world file, named by what they are for (`monster.rabbit.spawner.max_alive`). A thing that needs a value of its own, a spawner of its own for example, gets a name in the configuration (`rabbit-1.spawner.max_alive`), never a number in the map.
+A file of data holds one kind of thing. A map file says where: the cells, the walls, the spawn point, the statics and the exits; the world file says where the spawners are (zone, species, center, radius). Neither holds configuration: how many monsters, how often, how fast, how long, how much health are variables of the configuration, written in the world file, named by what they are for (`monster.rabbit.spawner.max_alive`). A thing that needs a value of its own, a spawner of its own for example, gets a name in the configuration (`rabbit-1.spawner.max_alive`), never a number in the map.
 
 ## No aliases
 

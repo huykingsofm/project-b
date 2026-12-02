@@ -27,14 +27,37 @@ Crossing to another zone is not a zone action: see [`ZoneLayerCharacterExitToAct
   2. For each zonelayer, sends [`ZoneLayerChatSendAction`](zonelayer.md#zonelayerchatsendaction) with the same character and text; dropped if not delivered.
 - Example: tick 5 "hello zone"; recorded at tick 5; zonelayers 1 and 2 have it at tick 6.
 
-## ZoneZoneLayerAddAction
+## ZoneZoneLayerCreateAction
+
+- Kind: intent
+- Priority: `PriorityResolve`
+- Command: `ZoneZoneLayerCreateCommand{Capacity, RegenEvery}`
+- Fields: `Capacity` (the characters the zonelayer holds), `RegenEvery` (in ticks of the zone; 0: never heals)
+- Steps:
+  1. `RequestCreateEngine` with the tag `zone.ZoneLayerTag(Capacity)`, an empty zonelayer state of this zone and its world that ticks as the zone does, and the actions it runs once at its first tick: [`ZoneLayerPopulateAction`](zonelayer.md#zonelayerpopulateaction), [`ZoneLayerSpawnersRequestAction`](zonelayer.md#zonelayerspawnersrequestaction) and, when `RegenEvery` is more than 0, [`ZoneLayerCharacterRegenAction`](zonelayer.md#zonelayercharacterregenaction), which heals at once and sets itself again every `RegenEvery` ticks.
+- Note: the zone lists the zonelayer when the cluster answers (`HandleDirective`: the ID of the engine and the room that the tag says); an answer that says the engine was not made lists nothing.
+
+## ZoneSpawnersSendAction
 
 - Kind: message
 - Priority: `PriorityResolve`
-- Fields: `ZoneLayerID`, `Capacity`
-- Sent by: [`ZoneLayerAnnounceToZoneAction`](zonelayer.md#zonelayerannouncetozoneaction); dropped if not delivered
+- Fields: `ZoneLayerID`
+- Sent by: [`ZoneLayerSpawnersRequestAction`](zonelayer.md#zonelayerspawnersrequestaction); `onfail.Retry`
 - Steps:
-  1. `AddZoneLayer`: the zone knows the zonelayer, with room for `Capacity` characters.
+  1. When the zone does not list the zonelayer yet, `ToSelf` for the next tick.
+  2. Else sends [`ZoneLayerSpawnerAddAction`](zonelayer.md#zonelayerspawneraddaction) with each spawner of the zone to the zonelayer; `onfail.Retry`.
+- Note: a spawner that the zone gets after it lists the zonelayer is sent by [`ZoneSpawnerAddAction`](#zonespawneraddaction); one that is sent twice is counted once by the zonelayer.
+
+## ZoneSpawnerAddAction
+
+- Kind: message
+- Priority: `PriorityResolve`
+- Fields: `Spec`, `Template`, `Group`
+- Sent by: [`WorldZoneSpawnerAddAction`](world.md#worldzonespawneraddaction); `onfail.Retry`
+- Steps:
+  1. `AddSpawner`: the zone keeps the spawner as an entity ([spawner](../entity/spawner.md)) with the next number it counts.
+  2. For each zonelayer it has, sends [`ZoneLayerSpawnerAddAction`](zonelayer.md#zonelayerspawneraddaction) with the spawner; `onfail.Retry`.
+- Note: a zonelayer that the zone lists later asks for the spawners that the zone has ([`ZoneSpawnersSendAction`](#zonespawnerssendaction)); a zonelayer that is sent one twice counts it once.
 
 ## ZoneExitAddAction
 

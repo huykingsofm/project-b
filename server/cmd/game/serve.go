@@ -17,6 +17,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/delivery"
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
+	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
@@ -25,6 +26,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/service/auth"
@@ -274,7 +276,17 @@ func removeWhoWasPlayed(
 	if !ok {
 		return errors.New("the world published no copy of its state")
 	}
-	played := directory.LoadFromCopies(store, worldfile.WorldID, world.ZoneLayerIDs())
+	var zoneLayerIDs []sim.StateID
+	for _, zoneID := range world.ZoneIDs() {
+		zone, ok := store.LatestCopy(zoneID).(*zonestate.State)
+		if !ok {
+			return fmt.Errorf("the zone %v published no copy of its state", zoneID)
+		}
+		for zoneLayerID := range zone.ZoneLayerSlots() {
+			zoneLayerIDs = append(zoneLayerIDs, zoneLayerID)
+		}
+	}
+	played := directory.LoadFromCopies(store, worldfile.WorldID, zoneLayerIDs)
 	remover.RemovePlayedCharacters(played)
 	return nil
 }

@@ -8,7 +8,7 @@ Conventions and how to run: [index](index.md). Behavior: [actions](../action/ind
 |---|---|---|
 | `BenchmarkMethods/<method>` | `server/game/sim/state/zonelayer` | each method of a zonelayer that an action calls, on a zonelayer of 150 characters with an item on the ground by each |
 | `BenchmarkMethods/<method>` | `server/game/sim/state/zone` | the same on a zone of 200 by 200 tiles with 10 exits and 4 zonelayers |
-| `BenchmarkMethods/<method>` | `server/game/sim/state/world` | the same on a world of 2,000 characters with an inventory of 20 slots each, 3 zones and 6 zonelayers |
+| `BenchmarkMethods/<method>` | `server/game/sim/state/world` | the same on a world of 2,000 characters with an inventory of 20 slots each, 3 zones |
 | `BenchmarkView` | `server/game/sim/state/zonelayer`, `zone`, `world` | `View(tags)` of each, on the same states: the entities of a zonelayer of 150 characters, the map of 200 by 200 tiles with its 10 exits, and the 20 slots of one character of the world |
 
 - A method that makes something is measured with the one that takes it away, in the same run (`AddCharacterEntity and RemoveCharacterEntityToMove`), so that the state is the same at each run; the number is of both.
@@ -53,7 +53,6 @@ A world:
 | Method | ns/op | B/op | allocs/op |
 |---|---|---|---|
 | CharacterOfPlayer | 7.7 | 0 | 0 |
-| AddZoneLayer and RemoveZoneLayer | 22.8 | 0 | 0 |
 | ItemsHeld | 24.1 | 0 | 0 |
 | SendPrivateMessage | 58.3 | 64 | 2 |
 | InventorySlots | 62.1 | 160 | 1 |

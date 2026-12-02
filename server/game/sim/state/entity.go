@@ -13,6 +13,8 @@ const (
 	StaticKindID
 	// RabbitCorpseKindID is what a rabbit leaves where it died, for a while.
 	RabbitCorpseKindID
+	// SpawnerKindID is a place where monsters appear, which a zone holds and tells its zonelayers.
+	SpawnerKindID
 )
 
 // StaticTypeID names a type of static entity (a tree, a rock, a gate) by a number, which the
@@ -42,7 +44,8 @@ func HashEntity(h *sim.Hasher, e Entity) {
 // KindID names a kind of entity, by a number. A number is never changed or reused, because
 // checkpoints and the event log write it; 0 is no kind. Every kind of the game is in this one
 // list, so a kind means one thing whichever state holds it, and each state holds the kinds that it
-// chooses (the entities of a kind are in the package entity below the state).
+// chooses (the entities of every kind are in the package entity, and a state names the kinds it
+// holds when it decodes).
 type KindID uint16
 
 // Entity is what stands in a state: a body, an item on the ground, an exit. Every entity is a

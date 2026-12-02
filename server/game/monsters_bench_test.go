@@ -33,7 +33,7 @@ func benchMonsters(b *testing.B, monsters, people int) {
 		Tiles:  tilemaptest.New(b, 400, 400, spawn, nil),
 		Layers: []testkit.LayerSpec{{Capacity: int32(monsters + people + 10)}},
 		TickMs: 50,
-		Spawners: state.SpawnerPlaces{{
+		Spawners: []state.SpawnerPlace{{
 			Species: state.SpeciesRabbit, Center: spawn, Radius: 900,
 		}},
 	})

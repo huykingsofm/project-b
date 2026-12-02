@@ -5,7 +5,7 @@ import (
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	"github.com/huykingsofm/project-b/server/game/sim/state/zone/entity"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -13,7 +13,9 @@ import (
 )
 
 // DecodeState reads what State.Encode wrote, of the data version given.
-func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
+func DecodeState(
+	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+) (*State, error) {
 	s := &State{
 		worldID: r.Uint[sim.StateID](), tick: r.Uvarint(),
 		chat: ring.New[ChatMessage](chatKeep),
@@ -34,7 +36,7 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 		return nil, err
 	}
 	for range n {
-		e, err := entity.Decode(r, version)
+		e, err := entity.Decode(r, version, heldKinds, skillDecoder)
 		if err != nil {
 			return nil, err
 		}
@@ -65,6 +67,10 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 
 // count reads how many items follow, and refuses a number that claims more than the bytes left can
 // hold: an item takes at least one byte.
+// heldKinds are the kinds of entity that a zone holds: the ones that its decode accepts, the
+// exits of its map and the spawners that the world gave it.
+var heldKinds = []state.KindID{state.ExitKindID, state.SpawnerKindID}
+
 func count(r *binary.Reader) (uint64, error) {
 	n := r.Uvarint()
 	if err := r.Err(); err != nil {

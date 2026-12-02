@@ -25,8 +25,8 @@ func TestAClonedZoneStateSharesNoMemoryWithTheStateExceptTheMapThatNeverChanges(
 	// the rest is the copy's own: what is added to the copy is not in the state
 	copied.AddZoneLayer(2, 4)
 	copied.AddExit(east, twoZone, state.Vec{})
-	if st.ZoneLayerCount() != 1 || st.ExitEntityCount() != 1 {
+	if st.ZoneLayerCount() != 1 || len(st.View(state.Tags{}).Exits) != 1 {
 		t.Fatalf("the state has %d zonelayers and %d exits after the copy got more, want 1+1",
-			st.ZoneLayerCount(), st.ExitEntityCount())
+			st.ZoneLayerCount(), len(st.View(state.Tags{}).Exits))
 	}
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 )
 
@@ -33,10 +34,12 @@ import (
 var WorldID = sim.NewStateID(state.WorldType, 1)
 
 const (
-	// stepsToMake is how many ticks of the engines it takes the world to ask for the zones and the
-	// zonelayers, and to take the answers; stepsToJoin is for the exits.
-	stepsToMake = 4
-	stepsToJoin = 3
+	// stepsToMakeZones is how many ticks of the engines it takes the world to ask for the zones and
+	// to take the answers; stepsToMakeLayers is the same for the zones and their zonelayers;
+	// stepsToJoin is for the exits and the spawners.
+	stepsToMakeZones  = 3
+	stepsToMakeLayers = 4
+	stepsToJoin       = 3
 )
 
 // File is what the world file says, with the files that it points to once they are loaded.
@@ -58,6 +61,9 @@ type File struct {
 	// Tunnels join the exits of the maps of the zones, by the number of the zone and the ID of
 	// the exit.
 	Tunnels []Tunnel `json:"tunnels"`
+	// Spawners are the places where monsters appear, each in a zone: a map holds terrain, things
+	// that stand on it, exits and the spawn point, and the places of the monsters are the world's.
+	Spawners []Spawner `json:"spawners"`
 
 	// what the paths above lead to, loaded by Load
 	cwd      string
@@ -83,6 +89,17 @@ type Zone struct {
 	// RegenEveryMs is how long it takes to heal the characters of a zonelayer, in milliseconds (0:
 	// never); it must be a whole number of ticks of the zone.
 	RegenEveryMs uint64 `json:"regenEveryMs"`
+}
+
+// Spawner is a place where monsters of a species appear: a circle of units round a center, in a
+// zone. How many of them live at once, how often one that is missing appears and what a monster of
+// the species is are in the configuration, since a file of places holds nothing else.
+type Spawner struct {
+	// Zone is the number of the zone, counted from 1.
+	Zone    int    `json:"zone"`
+	Species string `json:"species"`
+	Center  Point  `json:"center"`
+	Radius  int32  `json:"radius"`
 }
 
 // Tunnel joins two exits, one in each direction.
@@ -225,6 +242,13 @@ func (f *File) Check() error {
 			}
 		}
 	}
+	for i, spawner := range f.Spawners {
+		if spawner.Zone < 1 || spawner.Zone > len(f.Zones) {
+			problems = append(
+				problems, fmt.Sprintf("the spawner %d is in a zone that is not there", i+1),
+			)
+		}
+	}
 	if len(problems) > 0 {
 		return errors.New("the world file does not hold together: " + strings.Join(problems, "; "))
 	}
@@ -279,6 +303,7 @@ func (f *File) number(name string) (uint64, bool) {
 func (f *File) CheckParts() error {
 	problems := f.checkEntities()
 	problems = append(problems, f.checkArt()...)
+	problems = append(problems, f.checkSpawners()...)
 	for i := range f.maps {
 		problems = append(problems, f.checkMap(i)...)
 	}
@@ -384,7 +409,6 @@ func (f *File) checkMap(i int) []string {
 	if _, err := f.makeTileMap(i); err != nil {
 		addf(&problems, "the map of the zone %d: %v", number, err)
 	}
-	problems = append(problems, f.checkSpawners(i)...)
 	for _, p := range m.Placements {
 		t := f.staticType(p.Type)
 		if t == nil {
@@ -436,8 +460,8 @@ func (f *File) CheckConfig() error {
 func ZoneID(number int) sim.StateID { return sim.NewStateID(state.ZoneType, uint64(number)+1) }
 
 // Make makes the world of the files in the cluster: the world engine, the zones with their maps and
-// the static entities that stand on them, the zonelayers, and the tunnels, by the commands of the
-// game, and steps the cluster until they are made.
+// the static entities that stand on them, the zonelayers of each zone, and the spawners and the
+// tunnels, by the commands of the game, and steps the cluster until they are made.
 func (f *File) Make(c *cluster.Cluster) error {
 	world, err := makeWorld(c, f.TickMs)
 	if err != nil {
@@ -457,24 +481,27 @@ func (f *File) Make(c *cluster.Cluster) error {
 			Tiles: tiles, Statics: statics, TickMs: zone.TickMs,
 		})
 	}
-	for i, zone := range f.Zones {
-		for range zone.Layers {
-			commands = append(commands, command.WorldZoneLayerAddCommand{
-				ZoneID: ZoneID(i), Capacity: zone.Capacity,
-				RegenEvery: zone.RegenEveryMs / uint64(zone.TickMs), TickMs: zone.TickMs,
-				Spawners: f.spawnerPlaces(i),
-			})
-		}
-	}
 	if err := send(world, commands); err != nil {
 		return err
 	}
-	// the world asks, the cluster makes the engines, the world takes the answers, the zonelayers
-	// tell their zones
-	if err := stepping.Steps(c, stepsToMake); err != nil {
+	// the world asks, the cluster makes the zones, the world takes the answers
+	if err := stepping.Steps(c, stepsToMakeZones); err != nil {
+		return err
+	}
+	if err := f.makeZoneLayers(c); err != nil {
 		return err
 	}
 	commands = commands[:0]
+	for _, spawner := range f.Spawners {
+		commands = append(commands, command.WorldZoneSpawnerAddCommand{
+			ZoneID: ZoneID(spawner.Zone - 1),
+			Place: state.SpawnerPlace{
+				Species: speciesByName[spawner.Species],
+				Center:  state.Vec{X: spawner.Center.X, Y: spawner.Center.Y},
+				Radius:  spawner.Radius,
+			},
+		})
+	}
 	for _, tunnel := range f.Tunnels {
 		a, b := f.exitOf(tunnel.A), f.exitOf(tunnel.B)
 		commands = append(commands,
@@ -494,6 +521,28 @@ func (f *File) Make(c *cluster.Cluster) error {
 		return err
 	}
 	return stepping.Steps(c, stepsToJoin)
+}
+
+// makeZoneLayers asks each zone for its zonelayers, by the commands of the game, and steps the
+// cluster until they are made: the zone asks, the cluster makes the engines, the zone takes the
+// answers.
+func (f *File) makeZoneLayers(c *cluster.Cluster) error {
+	for i, zoneFile := range f.Zones {
+		zone, ok := c.FindOfType[*zonestate.State](ZoneID(i))
+		if !ok {
+			return fmt.Errorf("worldfile: the zone %d was not made", i+1)
+		}
+		for range zoneFile.Layers {
+			regenEvery := zoneFile.RegenEveryMs / uint64(zoneFile.TickMs)
+			made := command.ZoneZoneLayerCreateCommand{
+				Capacity: zoneFile.Capacity, RegenEvery: regenEvery,
+			}
+			if !zone.SendCommand(made) {
+				return fmt.Errorf("worldfile: the queue of the zone %d is full", i+1)
+			}
+		}
+	}
+	return stepping.Steps(c, stepsToMakeLayers)
 }
 
 // exitOf is the exit that the end of a tunnel is at: CheckParts has seen that it is there.
@@ -563,7 +612,7 @@ func addf(problems *[]string, format string, args ...any) {
 	*problems = append(*problems, fmt.Sprintf(format, args...))
 }
 
-// speciesByName is the species that a map names in a spawner.
+// speciesByName is the species that the world file names in a spawner.
 var speciesByName = map[string]state.Species{"rabbit": state.SpeciesRabbit}
 
 // monsterConfigNamesBySpecies is, for a species, the variables of the configuration that the world
@@ -579,16 +628,18 @@ var monsterConfigNamesBySpecies = map[state.Species]struct {
 	},
 }
 
-// checkSpawners says what of the spawners of the map of the zone with the index is wrong: a species
-// that is none, a center outside the map, a radius below 0, a time of the configuration that is not
-// a whole number of the ticks of the zone, and a monster that goes a number of units a second that
-// is not a whole number of units in a tick of the zone.
-func (f *File) checkSpawners(i int) []string {
-	m, number := &f.maps[i], i+1
+// checkSpawners says what of the spawners of the file is wrong: a species that is none, a center
+// outside the map of its zone, a radius below 0, a time of the configuration that is not a whole
+// number of the ticks of the zone, and a monster that goes a number of units a second that is not a
+// whole number of units in a tick of the zone.
+func (f *File) checkSpawners() []string {
 	var problems []string
-	tick := uint64(f.Zones[i].TickMs)
-	for k, spawner := range m.Spawners {
-		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, number)
+	for k, spawner := range f.Spawners {
+		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, spawner.Zone)
+		if spawner.Zone < 1 || spawner.Zone > len(f.maps) {
+			continue // Check says that the zone is not there
+		}
+		m, tick := &f.maps[spawner.Zone-1], uint64(f.Zones[spawner.Zone-1].TickMs)
 		species, known := speciesByName[spawner.Species]
 		switch {
 		case !known:
@@ -614,19 +665,6 @@ func (f *File) checkSpawners(i int) []string {
 		}
 	}
 	return problems
-}
-
-// spawnerPlaces is the spawners of the map of the zone with the index, as the world is asked for
-// them.
-func (f *File) spawnerPlaces(i int) state.SpawnerPlaces {
-	var places state.SpawnerPlaces
-	for _, spawner := range f.maps[i].Spawners {
-		places = append(places, state.SpawnerPlace{
-			Species: speciesByName[spawner.Species],
-			Center:  state.Vec{X: spawner.Center.X, Y: spawner.Center.Y}, Radius: spawner.Radius,
-		})
-	}
-	return places
 }
 
 // ClientDocument is the document that the clients are given.

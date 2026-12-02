@@ -18,6 +18,7 @@
 | `tickMs` | how long a tick of the world engine is, in milliseconds |
 | `entities`, `art` | the paths of the entities file and the art file (`art` may be left out) |
 | `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never) |
+| `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
 
 ### Time and speed
@@ -68,7 +69,6 @@ The server only checks that the IDs are not used twice and that the pictures are
 | `spawn` | where characters appear, `{x, y}` in units; not a wall |
 | `wallRows` | one string for each row of cells, from the top, one character for each cell: `#` is a wall and any other free; a row left out is free. Only the ground has walls: what stands on it blocks by its own collision |
 | `exits[]` | `id`, `min` and `max` (the area, in cells, both included), `arrival` (where a character comes out, in units, when it arrives by a tunnel that ends here) |
-| `spawners[]` | the places where monsters appear: `species` (`rabbit`), `center` (`{x, y}` in units, inside the map) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since a map holds places only |
 | `placements[]` | the entities that stand on the map when a zonelayer is made: `type` (a name of the entities file), `origin` (the top left corner of the rectangle of the entity, in units), `scale` (the size of the picture, 1 when left out) |
 | `art` | `layers[]` from the lowest: `name`, `tileset` (an art ID), `cells` as `[x, y, index]` (the cell, in tiles of the tileset, and the number of the tile in the picture); a cell that is not listed has none |
 
@@ -84,7 +84,7 @@ A shape collision is made at the `scale` of a placement; the rectangle starts at
 | `File.CheckParts()` | an ID or name of a type used twice, a placement of a type that is not there, art that is none, a picture that is not a file, a tunnel to an exit that is not in the map, a map or a placement that cannot be made |
 | `File.CheckConfig()` | every variable of `config` that no package declares and every declared variable that it leaves out; asked once every package is linked |
 | `File.ConfigDocument()` | `config` as the document of a `config.Store` |
-| `File.Make(cluster)` | sends the world the commands that make the zones (with their static entities), the zonelayers and the tunnels, and steps the cluster until they are made |
+| `File.Make(cluster)` | sends the world the commands that make the zones (with their static entities), then each zone the commands that make its zonelayers, then the world the commands for the spawners and the tunnels, and steps the cluster until they are made |
 | `File.ClientDocument()`, `File.Asset(path)` | what the clients are given, and the file of a picture of the art |
 | `worldfile.WorldID`, `ZoneID(n)` | the IDs of the world and of the zone number n (from 0) |
 

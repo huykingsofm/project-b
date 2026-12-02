@@ -1,6 +1,6 @@
 # Static entity
 
-`server/game/sim/state/zonelayer/entity/static.go`. A thing that stands on the ground of a zonelayer and has a shape: a tree, a rock, a house, a gate. It does nothing by itself yet (no health, no skill), but it is an entity like any other: it has an ID of its zonelayer, the clients are told of it, and it blocks the walk.
+`server/game/sim/state/entity/static.go`. A thing that stands on the ground of a zonelayer and has a shape: a tree, a rock, a house, a gate. It does nothing by itself yet (no health, no skill), but it is an entity like any other: it has an ID of its zonelayer, the clients are told of it, and it blocks the walk.
 
 | Field | Meaning |
 |---|---|

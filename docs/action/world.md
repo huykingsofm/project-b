@@ -69,15 +69,17 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
   1. `RequestCreateEngine` with the tag `TagZone` and a zone state of this world (`Context.Self`) on the map. The world lists the zone when the cluster answers, not here (R12): `State.HandleDirective` takes the answer.
 - Example: tick 1 the command; the cluster makes the zone and answers; at tick 2 the world lists it.
 
-## WorldZoneLayerAddAction
+## WorldZoneSpawnerAddAction
 
 - Kind: intent
 - Priority: `PriorityResolve`
-- Command: `WorldZoneLayerAddCommand{ZoneID, Capacity, RegenEvery, TickMs, Spawners}`
-- Fields: `ZoneID`, `Capacity`, `RegenEvery` (0: never heals), `TickMs` (the tick of the zonelayer), `Spawners` (the places of the map: species, center, radius)
+- Command: `WorldZoneSpawnerAddCommand{ZoneID, Place}`
+- Fields: `ZoneID`, `Place` (species, center, radius)
 - Config: `monster.rabbit.spawner.max_alive`, `monster.rabbit.spawner.refill_every_milliseconds`, and the `monster.rabbit.*` variables of the monsters ([monster](../monster.md))
+- Reads: the published zone (for its tick); when it is not there yet, `ToSelf` for the next tick
 - Steps:
-  1. `RequestCreateEngine` with the tag `TagZoneLayer`, an empty zonelayer state of the zone and this world, and the actions it runs once at its first tick: [`ZoneLayerAnnounceToZoneAction`](zonelayer.md#zonelayerannouncetozoneaction), when `RegenEvery` is more than 0, [`ZoneLayerCharacterRegenAction`](zonelayer.md#zonelayercharacterregenaction), which heals at once and sets itself again every `RegenEvery` ticks, and, for each place of a species that has a definition, a [`ZoneLayerSpawnerAddAction`](zonelayer.md#zonelayerspawneraddaction) with the template, the limits that the configuration gives and a group that the world registers (`RegisterGroup`). The world lists the zonelayer when the cluster answers.
+  1. Does nothing, with a warning, when the world does not list the zone or the species has no definition.
+  2. Makes the template of the monster, the limits that the configuration gives (in ticks of the zone) and a group that the world registers (`RegisterGroup`), and sends them to the zone as [`ZoneSpawnerAddAction`](zone.md#zonespawneraddaction), with `onfail.Retry`.
 
 ## WorldZoneExitAddAction
 

@@ -13,7 +13,7 @@ import (
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -73,9 +73,8 @@ type State struct {
 	characters stablemap.Map[state.CharacterID, Character]
 	chat       ring.Ring[ChatMessage]
 
-	// spawners are where monsters appear, and lastSpawnerID the number that the last was given
-	spawners      stablemap.Map[state.SpawnerID, Spawner]
-	lastSpawnerID state.SpawnerID
+	// spawners are where monsters appear, by the ID that its zone gave each
+	spawners stablemap.Map[state.EntityID, Spawner]
 
 	// bodies links each character to the entity that is its body, and back.
 	bodies stablebimap.BiMap[state.CharacterID, state.EntityID]
@@ -585,7 +584,6 @@ func (s *State) Encode(w *binary.Writer) error {
 	}
 	w.Varint(int64(cellCols))
 	w.Varint(int64(cellRows))
-	w.Uvarint(uint64(s.lastSpawnerID))
 	w.Uvarint(uint64(s.spawners.Len()))
 	for _, spawner := range s.spawners.All() {
 		spawner.encode(w)
@@ -626,14 +624,11 @@ func (s *State) Hash() uint64 {
 		h.U64(c.orderNumber)
 		c.skills.Hash(&h)
 	}
-	h.U64(uint64(s.lastSpawnerID))
 	for _, spawner := range s.spawners.All() {
-		h.U64(uint64(spawner.id))
-		h.U64(uint64(spawner.spec.Species))
+		spawner.entity.Hash(&h)
 		h.U64(uint64(spawner.alive))
 		h.U64(uint64(spawner.pending))
 		h.U64(spawner.pendingSince)
-		h.U64(uint64(spawner.group.ID))
 	}
 	return h.Sum()
 }
@@ -672,25 +667,24 @@ func (s *State) RemoveCorpseEntity(entityID state.EntityID) bool {
 	return true
 }
 
-// AddSpawner makes a spawner of the spec, with the template of its monsters and their group, and
-// returns its number.
-func (s *State) AddSpawner(
-	spec state.SpawnerSpec, template state.CharacterTemplate, group state.Group,
-) state.SpawnerID {
-	s.lastSpawnerID++
-	s.spawners.Set(s.lastSpawnerID, Spawner{
-		id: s.lastSpawnerID, spec: spec, template: template, group: group,
-	})
-	return s.lastSpawnerID
+// AddSpawner makes a spawner of the one that the zone sent, with no monster yet. It reports false,
+// and changes nothing, when the zonelayer has the spawner already: the zone sends each once, and a
+// message that is sent again must not make a second one.
+func (s *State) AddSpawner(made entity.SpawnerEntity) bool {
+	if s.spawners.Has(made.ID()) {
+		return false
+	}
+	s.spawners.Set(made.ID(), Spawner{entity: made})
+	return true
 }
 
 // SpawnerByID returns the spawner with the number.
-func (s *State) SpawnerByID(id state.SpawnerID) (Spawner, bool) { return s.spawners.Get(id) }
+func (s *State) SpawnerByID(id state.EntityID) (Spawner, bool) { return s.spawners.Get(id) }
 
 // AddPendingMonsters records that `count` monsters of the spawner were asked of the world at the
 // tick. A request that has not been answered by `timeout` ticks after the last one is let go of
 // first, since a message that was lost never answers.
-func (s *State) AddPendingMonsters(id state.SpawnerID, count int32, tick, timeout uint64) {
+func (s *State) AddPendingMonsters(id state.EntityID, count int32, tick, timeout uint64) {
 	spawner := s.spawners.Ptr(id)
 	if spawner == nil {
 		return
@@ -704,7 +698,7 @@ func (s *State) AddPendingMonsters(id state.SpawnerID, count int32, tick, timeou
 
 // DropPendingMonster records that a monster that was asked of the world was not made (it had no
 // place to stand on).
-func (s *State) DropPendingMonster(id state.SpawnerID) {
+func (s *State) DropPendingMonster(id state.EntityID) {
 	if spawner := s.spawners.Ptr(id); spawner != nil {
 		spawner.pending = max(0, spawner.pending-1)
 	}
@@ -712,7 +706,7 @@ func (s *State) DropPendingMonster(id state.SpawnerID) {
 
 // DropStalePendingMonsters lets go of the monsters that were asked of the world more than `timeout`
 // ticks ago and have not come.
-func (s *State) DropStalePendingMonsters(id state.SpawnerID, tick, timeout uint64) {
+func (s *State) DropStalePendingMonsters(id state.EntityID, tick, timeout uint64) {
 	spawner := s.spawners.Ptr(id)
 	if spawner != nil && spawner.pending > 0 && tick-spawner.pendingSince > timeout {
 		spawner.pending = 0
@@ -754,15 +748,15 @@ func (s *State) clone() *State {
 		chat:         s.chat.Clone(),
 		bodies:       s.bodies.Clone(),
 		lastEntityID: s.lastEntityID,
-		spawners:     s.spawners.Clone(), lastSpawnerID: s.lastSpawnerID,
-		grid:      s.grid.Clone(),
-		viewers:   s.viewers.Clone(),
-		occupancy: s.occupancy.Clone(),
+		spawners:     s.spawners.Clone(),
+		grid:         s.grid.Clone(),
+		viewers:      s.viewers.Clone(),
+		occupancy:    s.occupancy.Clone(),
 	}
 }
 
 // monsterArrived counts a monster of the spawner that is in the zonelayer.
-func (s *State) monsterArrived(id state.SpawnerID) {
+func (s *State) monsterArrived(id state.EntityID) {
 	if spawner := s.spawners.Ptr(id); spawner != nil {
 		spawner.alive++
 		spawner.pending = max(0, spawner.pending-1)
@@ -770,7 +764,7 @@ func (s *State) monsterArrived(id state.SpawnerID) {
 }
 
 // monsterGone counts a monster of the spawner that is not in the zonelayer any more.
-func (s *State) monsterGone(id state.SpawnerID) {
+func (s *State) monsterGone(id state.EntityID) {
 	if spawner := s.spawners.Ptr(id); spawner != nil {
 		spawner.alive = max(0, spawner.alive-1)
 	}

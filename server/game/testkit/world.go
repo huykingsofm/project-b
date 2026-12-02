@@ -170,33 +170,45 @@ func Make(
 	c := &Cluster{Cluster: cluster, World: world}
 	var commands []sim.Command[*worldstate.State]
 	for _, z := range zones {
-		commands = append(commands, command.WorldZoneAddCommand{
-			Tiles: z.Tiles, Statics: z.Statics, TickMs: z.TickMs,
-		})
-	}
-	for i, z := range zones {
-		zoneID := sim.NewStateID(state.ZoneType, uint64(i+1))
-		for _, l := range z.Layers {
-			add := command.WorldZoneLayerAddCommand{
-				ZoneID: zoneID, Capacity: l.Capacity, RegenEvery: l.RegenEvery,
-			}
-			if len(z.Spawners) > 0 {
-				// a zonelayer has a tick of its own only for the monsters that have to know it
-				add.TickMs, add.Spawners = z.TickMs, z.Spawners
-			}
-			commands = append(commands, add)
+		add := command.WorldZoneAddCommand{Tiles: z.Tiles, Statics: z.Statics}
+		if len(z.Spawners) > 0 {
+			// a zone has a tick of its own, and its zonelayers tick so too, only for the monsters
+			// that have to know it
+			add.TickMs = z.TickMs
 		}
+		commands = append(commands, add)
 	}
 	for _, c := range commands {
 		if !world.SendCommand(c) {
 			t.Fatal("the queue of the world is full")
 		}
 	}
-	// the world asks, the cluster makes the engines, the world takes the answers, the zonelayers
-	// tell their zones
-	Steps(t, c, 4)
-	// the world joins the zones: it lists them now
+	// the world asks, the cluster makes the zones, and the world takes the answers
+	Steps(t, c, 3)
+	// each zone asks for its zonelayers, the cluster makes them, and the zone takes the answers
 	for i, z := range zones {
+		zone := c.Zone(sim.NewStateID(state.ZoneType, uint64(i+1)))
+		if zone == nil {
+			t.Fatalf("the zone %d was not made", i+1)
+		}
+		for _, l := range z.Layers {
+			if !zone.SendCommand(command.ZoneZoneLayerCreateCommand{
+				Capacity: l.Capacity, RegenEvery: l.RegenEvery,
+			}) {
+				t.Fatal("the queue of the zone is full")
+			}
+		}
+	}
+	Steps(t, c, 4)
+	// the world joins the zones, and puts the spawners in them: it lists them now
+	for i, z := range zones {
+		for _, place := range z.Spawners {
+			if !world.SendCommand(command.WorldZoneSpawnerAddCommand{
+				ZoneID: sim.NewStateID(state.ZoneType, uint64(i+1)), Place: place,
+			}) {
+				t.Fatal("the queue of the world is full")
+			}
+		}
 		for _, e := range z.Exits {
 			from := sim.NewStateID(state.ZoneType, uint64(i+1))
 			if !world.SendCommand(command.WorldZoneExitAddCommand{
@@ -299,8 +311,8 @@ type ZoneSpec struct {
 	// TickMs is how long a tick of the zone and of its zonelayers is, in milliseconds; 0 gives them
 	// none, and they count a tick as a second.
 	TickMs uint32
-	// Spawners are the places where monsters appear in each zonelayer of the zone.
-	Spawners state.SpawnerPlaces
+	// Spawners are the places where monsters appear in the zone, in each of its zonelayers.
+	Spawners []state.SpawnerPlace
 }
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log

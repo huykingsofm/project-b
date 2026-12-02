@@ -7,7 +7,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 | Layer | Holds | Code |
 |---|---|---|
 | platform | the interfaces `State`, `Action[S]`, `Command[S]`, `Message`; the plan, the scheduler, the registry an action is given, the codecs; the engine `Engine[S]` that runs any state; the router, the cluster, the store of published states, the event log and the replay runner | `platform/sim`, `platform/runtime/engine`, `platform/runtime/router`, `platform/runtime/cluster`, `platform/journal/eventlog` |
-| game | the three states below, their events, the actions and commands that change them, the tile map, and the commands and actions that make the zones and zonelayers (`WorldZoneAdd`, `WorldZoneLayerAdd`) | `server/game` |
+| game | the three states below, their events, the actions and commands that change them, the tile map, and the commands and actions that make the zones and zonelayers (`WorldZoneAdd`, `ZoneZoneLayerCreate`) | `server/game` |
 | shared | libraries that import nothing of the project | `shared` |
 
 - The platform imports nothing of the game (R1, R2). The game imports the platform, and `server/cmd` wires them.

@@ -1,6 +1,6 @@
 # Exit
 
-`zone/entity.ExitEntity`. Implements `state.Entity`. Held in the state of a zone, put there while the game runs (`zone.State.AddExit`, by the world: [engines](../engine_lifecycle.md)); every zonelayer of the zone reads them from the published zone.
+`entity.ExitEntity`. Implements `state.Entity`. Held in the state of a zone, put there while the game runs (`zone.State.AddExit`, by the world: [engines](../engine_lifecycle.md)); every zonelayer of the zone reads them from the published zone.
 
 ## Data and methods
 

@@ -80,7 +80,9 @@ func (e ExitEntity) ToZoneID() sim.StateID { return e.toZoneID }
 func (e ExitEntity) Arrival() state.Vec { return e.arrival }
 
 // decodeExitEntity reads what Encode wrote, of the data version given.
-func decodeExitEntity(r *binary.Reader, version codec.Version) (state.Entity, error) {
+func decodeExitEntity(
+	r *binary.Reader, version codec.Version, _ state.SkillDecoder,
+) (state.Entity, error) {
 	e := ExitEntity{entityID: state.EntityID(r.Uvarint())}
 	e.area.Min = state.DecodeVec(r, version)
 	e.area.Max = state.DecodeVec(r, version)

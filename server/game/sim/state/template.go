@@ -5,10 +5,6 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// SpawnerID names a spawner of a zonelayer, from 1: the number that the zonelayer counts for
-// itself. 0 is none.
-type SpawnerID uint32
-
 // CharacterTemplate is what a character that the world makes is made from: a person that joins,
 // or the monster of a spawner. It goes in the message that asks the world for the character, and
 // has a Clone because it holds a list of skills (R13).

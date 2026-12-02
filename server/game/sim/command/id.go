@@ -19,8 +19,9 @@ const (
 	ZoneLayerCharacterItemPickupCommandID
 	ZoneLayerCharacterShieldGrantCommandID
 	WorldZoneAddCommandID
-	WorldZoneLayerAddCommandID
 	WorldZoneExitAddCommandID
 	ZoneLayerCharactersRemoveCommandID
 	WorldPlayerJoinCommandID
+	WorldZoneSpawnerAddCommandID
+	ZoneZoneLayerCreateCommandID
 )

@@ -34,7 +34,6 @@ A zonelayer (the copy: 1,969 ns, 3,184 B, 44 allocations):
 | NormalAttackTrigger | 2,400 | 370 | 3,440 | 49 |
 | Regen | 2,158 | 189 | 3,336 | 46 |
 | ShieldGrant | 2,148 | 179 | 3,368 | 47 |
-| AnnounceToZone | 2,203 | 234 | 3,440 | 49 |
 | ChatSend | 2,167 | 198 | 3,392 | 48 |
 | ItemEntityAdd | 2,899 | 930 | 4,096 | 59 |
 | ItemEntityRemove | 2,497 | 528 | 3,448 | 49 |
@@ -46,7 +45,6 @@ A zone (the copy: 248 ns, 456 B, 5 allocations):
 | CharacterEnter | 475 | 227 | 792 | 10 |
 | ChatSend | 522 | 274 | 784 | 13 |
 | ExitAdd | 584 | 336 | 896 | 13 |
-| ZoneLayerAdd | 406 | 158 | 616 | 8 |
 
 The world (the copy: 156 ns, 336 B, 2 allocations):
 
@@ -58,7 +56,6 @@ The world (the copy: 156 ns, 336 B, 2 allocations):
 | PlayerJoin | 803 | 647 | 1,264 | 20 |
 | ZoneAdd | 386 | 230 | 785 | 6 |
 | ZoneExitAdd | 316 | 160 | 592 | 7 |
-| ZoneLayerAdd | 520 | 364 | 1,072 | 12 |
 
 ## Reading
 

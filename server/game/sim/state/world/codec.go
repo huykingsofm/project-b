@@ -21,27 +21,8 @@ func DecodeState(r *binary.Reader, _ codec.Version) (*State, error) {
 	for range n {
 		s.zones = append(s.zones, r.Uint[sim.StateID]())
 	}
-	if n, err = count(r); err != nil {
-		return nil, err
-	}
-	for range n {
-		s.zoneLayers = append(s.zoneLayers, r.Uint[sim.StateID]())
-	}
 	if err = r.Err(); err != nil {
 		return nil, err
-	}
-	seen := make(map[sim.StateID]bool, len(s.zoneLayers))
-	for _, zoneLayerID := range s.zoneLayers {
-		if zoneLayerID.Type() != state.ZoneLayerType {
-			return nil, fmt.Errorf("the zonelayer %d is a state of another type", zoneLayerID)
-		}
-		if zoneLayerID.Local() == 0 {
-			return nil, fmt.Errorf("the zonelayer %d has the number 0, never given", zoneLayerID)
-		}
-		if seen[zoneLayerID] {
-			return nil, fmt.Errorf("the zonelayer %d is there twice", zoneLayerID)
-		}
-		seen[zoneLayerID] = true
 	}
 	if n, err = count(r); err != nil {
 		return nil, err

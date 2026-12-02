@@ -122,12 +122,14 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | world | [WorldChatPrivateSendAction](world.md#worldchatprivatesendaction) | intent |
 | world | [WorldCharacterItemAddAction](world.md#worldcharacteritemaddaction) | message |
 | world | [WorldZoneAddAction](world.md#worldzoneaddaction) | intent |
-| world | [WorldZoneLayerAddAction](world.md#worldzonelayeraddaction) | intent |
 | world | [WorldZoneExitAddAction](world.md#worldzoneexitaddaction) | intent |
+| world | [WorldZoneSpawnerAddAction](world.md#worldzonespawneraddaction) | intent |
 | zone | [ZoneCharacterEnterAction](zone.md#zonecharacterenteraction) | intent |
 | zone | [ZoneChatSendAction](zone.md#zonechatsendaction) | intent |
-| zone | [ZoneZoneLayerAddAction](zone.md#zonezonelayeraddaction) | message |
+| zone | [ZoneZoneLayerCreateAction](zone.md#zonezonelayercreateaction) | intent |
+| zone | [ZoneSpawnersSendAction](zone.md#zonespawnerssendaction) | message |
 | zone | [ZoneExitAddAction](zone.md#zoneexitaddaction) | message |
+| zone | [ZoneSpawnerAddAction](zone.md#zonespawneraddaction) | message |
 | zonelayer | [ZoneLayerCharacterCommandResolveAction](zonelayer.md#zonelayercharactercommandresolveaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToReplaceAction](zonelayer.md#zonelayercharactermovetoreplaceaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToAction](zonelayer.md#zonelayercharactermovetoaction) | intent |
@@ -142,4 +144,4 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerItemEntityAddAction](zonelayer.md#zonelayeritementityaddaction) | message |
 | zonelayer | [ZoneLayerItemEntityRemoveAction](zonelayer.md#zonelayeritementityremoveaction) | made |
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
-| zonelayer | [ZoneLayerAnnounceToZoneAction](zonelayer.md#zonelayerannouncetozoneaction) | system |
+| zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |
