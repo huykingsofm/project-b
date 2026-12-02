@@ -36,7 +36,7 @@ Refactor at once, in the same change or right after, as far as the better design
 
 ### [R7. Names and organization of files (hard)](r07-organization.md)
 
-A file holds one responsibility. A name says the whole of what it is, told apart from its neighbours; one thing has one word and one word one thing; alike names follow one pattern. No aliases. State methods have explicit names. Settled terms: scope, zonelayer, channel.
+A file holds one responsibility. **IMPORTANT: a name is written in full, never shortened and never left for the reader to guess.** A name says the whole of what it is, told apart from its neighbours; one thing has one word and one word one thing; alike names follow one pattern. No aliases. State methods have explicit names. A map holds places and no configuration. Settled terms: scope, zonelayer, channel.
 
 ### [R8. Player first, client first (hard)](r08-player-first.md)
 

@@ -38,6 +38,11 @@ Its fields are private too:
 | `OrderNumber()` | the number of the last order the character was given (a move or an attack); an order that goes on over many ticks ends when the number is no longer its own |
 | `Radius()` | radius of the body, in units; not negative (`NewCharacter` returns an error otherwise) |
 | `Health()`, `MaxHealth()` | health and most health |
+| `Species()` | what the character is: a person or a monster ([monster](../monster.md)) |
+| `SpawnerID()` | the spawner that made the monster, 0 for a person |
+| `CorpseTicks()` | how many ticks the corpse of a monster lies |
+| `Auto()`, `SetAutoHome(at)` | what the character does by itself; the home is set when the body enters, and only for a character in auto mode |
+| `Group()`, `SetGroup(group)` | the group of the character |
 | `CooldownUntil(key)`, `CooldownKeys()` | tick at which the character is free, per key (see [action index](../action/index.md#cooldowns)) |
 
 `Health`, `MaxHealth` and `Radius` of a `Character` read from the state are those of the body.

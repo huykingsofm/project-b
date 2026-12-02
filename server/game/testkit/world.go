@@ -42,8 +42,9 @@ const EastExit state.EntityID = 1
 
 // Options are what the cluster of the test world is made with, and what a replay of it needs: the
 // seed, the queues of 256, and the codecs and the registry of the game with the fixtures of the
-// tests. The event log, the emitter and the writer of checkpoints are the caller's to add.
-func Options(t testing.TB, seed uint64) engine.Options {
+// tests, with the configuration of a test world and the values of the overrides on top. The event
+// log, the emitter and the writer of checkpoints are the caller's to add.
+func Options(t testing.TB, seed uint64, overrides ...map[string]string) engine.Options {
 	t.Helper()
 	codecs, engines, err := game.NewCodecsAndEngines()
 	if err != nil {
@@ -54,7 +55,9 @@ func Options(t testing.TB, seed uint64) engine.Options {
 	}
 	return engine.Options{
 		Seed: seed, QueueSize: 256, Codecs: codecs, Engines: engines,
-		InitialConfig: configtest.Snapshot(t, gameValues),
+		InitialConfig: configtest.Snapshot(
+			t, append([]map[string]string{gameValues}, overrides...)...,
+		),
 	}
 }
 
@@ -169,9 +172,14 @@ func Make(
 	for i, z := range zones {
 		zoneID := sim.NewStateID(state.ZoneType, uint64(i+1))
 		for _, l := range z.Layers {
-			commands = append(commands, command.WorldZoneLayerAddCommand{
+			add := command.WorldZoneLayerAddCommand{
 				ZoneID: zoneID, Capacity: l.Capacity, RegenEvery: l.RegenEvery,
-			})
+			}
+			if len(z.Spawners) > 0 {
+				// a zonelayer has a tick of its own only for the monsters that have to know it
+				add.TickMs, add.Spawners = z.TickMs, z.Spawners
+			}
+			commands = append(commands, add)
 		}
 	}
 	for _, c := range commands {
@@ -286,6 +294,8 @@ type ZoneSpec struct {
 	// TickMs is how long a tick of the zone and of its zonelayers is, in milliseconds; 0 gives them
 	// none, and they count a tick as a second.
 	TickMs uint32
+	// Spawners are the places where monsters appear in each zonelayer of the zone.
+	Spawners state.SpawnerPlaces
 }
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log

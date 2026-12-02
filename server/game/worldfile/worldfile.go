@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/huykingsofm/project-b/platform/config"
@@ -312,15 +313,6 @@ func (f *File) CheckParts() error {
 	return nil
 }
 
-func (m *MapFile) exit(id string) *MapExit {
-	for i := range m.Exits {
-		if m.Exits[i].ID == id {
-			return &m.Exits[i]
-		}
-	}
-	return nil
-}
-
 func (f *File) staticType(name string) *StaticType {
 	for i := range f.entities.Static {
 		if f.entities.Static[i].Name == name {
@@ -402,6 +394,7 @@ func (f *File) checkMap(i int) []string {
 	if _, err := f.makeTileMap(i); err != nil {
 		addf(&problems, "the map of the zone %d: %v", number, err)
 	}
+	problems = append(problems, f.checkSpawners(i)...)
 	for _, p := range m.Placements {
 		t := f.staticType(p.Type)
 		if t == nil {
@@ -486,6 +479,7 @@ func (f *File) Make(c *cluster.Cluster) error {
 			commands = append(commands, command.WorldZoneLayerAddCommand{
 				ZoneID: ZoneID(i), Capacity: zone.Capacity,
 				RegenEvery: zone.RegenEveryMs / uint64(zone.TickMs), TickMs: zone.TickMs,
+				Spawners: f.spawnerPlaces(i),
 			})
 		}
 	}
@@ -552,31 +546,6 @@ func (f *File) makeTileMap(zone int) (*tilemap.TileMap, error) {
 	return tilemap.New(m.WidthCells, m.HeightCells, state.Vec{X: m.Spawn.X, Y: m.Spawn.Y}, cells)
 }
 
-// wallCells is the cells that WallRows say are walls. The rows are no more than the height of the
-// map, and each is as long as its width.
-func (m MapFile) wallCells() ([]tilemap.Cell, error) {
-	if int32(len(m.WallRows)) > m.HeightCells {
-		return nil, fmt.Errorf(
-			"%d rows of walls, the map is %d cells high", len(m.WallRows), m.HeightCells,
-		)
-	}
-	var cells []tilemap.Cell
-	for y, row := range m.WallRows {
-		if int32(len(row)) != m.WidthCells {
-			return nil, fmt.Errorf(
-				"the row %d of walls has %d cells, want %d (the width in cells)",
-				y, len(row), m.WidthCells,
-			)
-		}
-		for x := range len(row) {
-			if row[x] == WallRowCell {
-				cells = append(cells, tilemap.Cell{X: int32(x), Y: int32(y)})
-			}
-		}
-	}
-	return cells, nil
-}
-
 func send(
 	world *engine.Engine[*worldstate.State], commands []sim.Command[*worldstate.State],
 ) error {
@@ -609,4 +578,118 @@ func makeWorld(
 // addf adds a problem to the list.
 func addf(problems *[]string, format string, args ...any) {
 	*problems = append(*problems, fmt.Sprintf(format, args...))
+}
+
+// speciesByName is the species that a map names in a spawner.
+var speciesByName = map[string]state.Species{"rabbit": state.SpeciesRabbit}
+
+// monsterConfigNamesBySpecies is, for a species, the variables of the configuration that the world
+// file is checked by: how many units a second a monster goes, and how many milliseconds pass
+// between one monster that a spawner makes and the next.
+var monsterConfigNamesBySpecies = map[state.Species]struct {
+	speedPerSecond          string
+	refillEveryMilliseconds string
+}{
+	state.SpeciesRabbit: {
+		speedPerSecond:          "monster.rabbit.speed_per_second",
+		refillEveryMilliseconds: "monster.rabbit.spawner.refill_every_milliseconds",
+	},
+}
+
+// checkSpawners says what of the spawners of the map of the zone with the index is wrong: a species
+// that is none, a center outside the map, a radius below 0, a time of the configuration that is not
+// a whole number of the ticks of the zone, and a monster that goes a number of units a second that
+// is not a whole number of units in a tick of the zone.
+func (f *File) checkSpawners(i int) []string {
+	m, number := &f.maps[i], i+1
+	var problems []string
+	tick := uint64(f.Zones[i].TickMs)
+	for k, spawner := range m.Spawners {
+		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, number)
+		species, known := speciesByName[spawner.Species]
+		switch {
+		case !known:
+			addf(&problems, "%s is of %q, which is no species", which, spawner.Species)
+			continue
+		case spawner.Radius < 0:
+			addf(&problems, "%s has a radius below 0", which)
+		}
+		width, height := m.WidthCells*tilemap.CellSize, m.HeightCells*tilemap.CellSize
+		if c := spawner.Center; c.X < 0 || c.Y < 0 || c.X >= width || c.Y >= height {
+			addf(&problems, "%s is outside the map", which)
+		}
+		names := monsterConfigNamesBySpecies[species]
+		speed, ok := f.number(names.speedPerSecond)
+		if ok && tick != 0 && (speed*tick)%1000 != 0 {
+			addf(&problems, "a monster of %s goes %d units a second, which is not a whole number "+
+				"of units in a tick of %d ms", which, speed, tick)
+		}
+		refill, ok := f.number(names.refillEveryMilliseconds)
+		if ok && tick != 0 && refill%tick != 0 {
+			addf(&problems, "%s makes a monster every %d ms (%s), which is not a whole number of "+
+				"ticks of %d ms", which, refill, names.refillEveryMilliseconds, tick)
+		}
+	}
+	return problems
+}
+
+// spawnerPlaces is the spawners of the map of the zone with the index, as the world is asked for
+// them.
+func (f *File) spawnerPlaces(i int) state.SpawnerPlaces {
+	var places state.SpawnerPlaces
+	for _, spawner := range f.maps[i].Spawners {
+		places = append(places, state.SpawnerPlace{
+			Species: speciesByName[spawner.Species],
+			Center:  state.Vec{X: spawner.Center.X, Y: spawner.Center.Y}, Radius: spawner.Radius,
+		})
+	}
+	return places
+}
+
+// ClientDocument is the document that the clients are given.
+func (f *File) ClientDocument() ([]byte, error) {
+	doc := ClientDocument{
+		Art: map[string]clientArt{}, Types: map[string]clientType{}, Zones: map[string]clientZone{},
+	}
+	for _, t := range f.art.Tilesets {
+		doc.Art[t.ID] = clientArt{
+			Kind: "tileset", Image: assetURL(t.Image), TileSize: t.TileSize, Columns: t.Columns,
+			Padding: t.Padding,
+		}
+	}
+	for _, s := range f.art.Sprites {
+		doc.Art[s.ID] = clientArt{
+			Kind: "sprite", Image: assetURL(s.Image), AnchorX: s.AnchorX, AnchorY: s.AnchorY,
+		}
+	}
+	for _, t := range f.entities.Static {
+		footX, footY := t.footPoint()
+		doc.Types[strconv.Itoa(int(t.ID))] = clientType{
+			Name: t.Name, Sprite: t.Art, Ground: t.Ground, FootX: footX, FootY: footY,
+		}
+	}
+	for i, m := range f.maps {
+		zone := clientZone{}
+		if m.Art != nil {
+			zone.Layers = m.Art.Layers
+		}
+		doc.Zones[strconv.Itoa(i+1)] = zone
+	}
+	return json.Marshal(doc)
+}
+
+// Asset is the file of the picture that a URL path (under AssetsURL) asks for, and whether the
+// art has such a picture: nothing else of the cwd is given.
+func (f *File) Asset(urlPath string) (string, bool) {
+	for _, t := range f.art.Tilesets {
+		if assetURL(t.Image) == urlPath {
+			return filepath.Join(f.cwd, t.Image), true
+		}
+	}
+	for _, s := range f.art.Sprites {
+		if assetURL(s.Image) == urlPath {
+			return filepath.Join(f.cwd, s.Image), true
+		}
+	}
+	return "", false
 }

@@ -37,5 +37,10 @@ func Register(c *sim.Codecs) error {
 		c.RegisterAction(decodeWorldPlayerJoinAction),
 		c.RegisterAction(decodeZoneLayerCharacterMoveToReplaceAction),
 		c.RegisterAction(decodeZoneLayerCharacterCommandResolveAction),
+		c.RegisterAction(decodeWorldCharacterCreateAction),
+		c.RegisterAction(decodeZoneLayerCharacterAutoModeRunAction),
+		c.RegisterAction(decodeZoneLayerSpawnerAddAction),
+		c.RegisterAction(decodeZoneLayerSpawnerSpawnAction),
+		c.RegisterAction(decodeZoneLayerCorpseEntityRemoveAction),
 	)
 }

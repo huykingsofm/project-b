@@ -12,6 +12,18 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
   1. `SendPrivateMessage`: kept in the table of private messages (last 1000, found by sender and receiver); the events get the message with its tick.
 - Example: tick 5, player 10 sends "psst" to player 20; the world records it at tick 5; no zone or zonelayer sees it.
 
+## WorldCharacterCreateAction
+
+- Kind: message
+- Priority: `PriorityIntent`
+- Fields: `Template` ([monster](../monster.md)), `Group` (0: none), `SpawnerID`, `ZoneLayerID`, `At`
+- Sent by: [`ZoneLayerSpawnerSpawnAction`](zonelayer.md#zonelayerspawnerspawnaction); dropped if not delivered
+- Steps:
+  1. `NewCharacterID`: the character gets the next ID of the world.
+  2. `NewCharacterOfTemplate`: the character of the template, in the group that the world keeps (made when it is not there yet); a template that makes none is logged and nothing is sent.
+  3. A [`ZoneLayerCharacterEnterAction`](zonelayer.md#zonelayercharacterenteraction) with the character and `At` goes to the zonelayer.
+- Example: a spawner asks for a rabbit at (900, 800): the world gives it the character 41 in the group of the spawner; the zonelayer puts it there.
+
 ## WorldCharacterItemAddAction
 
 - Kind: message
@@ -61,10 +73,11 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 
 - Kind: intent
 - Priority: `PriorityResolve`
-- Command: `WorldZoneLayerAddCommand{ZoneID, Capacity, RegenEvery}`
-- Fields: `ZoneID`, `Capacity`, `RegenEvery` (0: never heals)
+- Command: `WorldZoneLayerAddCommand{ZoneID, Capacity, RegenEvery, TickMs, Spawners}`
+- Fields: `ZoneID`, `Capacity`, `RegenEvery` (0: never heals), `TickMs` (the tick of the zonelayer), `Spawners` (the places of the map: species, center, radius)
+- Config: `monster.rabbit.spawner.max_alive`, `monster.rabbit.spawner.refill_every_milliseconds`, and the `monster.rabbit.*` variables of the monsters ([monster](../monster.md))
 - Steps:
-  1. `RequestCreateEngine` with the tag `TagZoneLayer`, an empty zonelayer state of the zone and this world, and the actions it runs once at its first tick: [`ZoneLayerAnnounceToZoneAction`](zonelayer.md#zonelayerannouncetozoneaction) and, when `RegenEvery` is more than 0, [`ZoneLayerCharacterRegenAction`](zonelayer.md#zonelayercharacterregenaction), which heals at once and sets itself again every `RegenEvery` ticks. The world lists the zonelayer when the cluster answers.
+  1. `RequestCreateEngine` with the tag `TagZoneLayer`, an empty zonelayer state of the zone and this world, and the actions it runs once at its first tick: [`ZoneLayerAnnounceToZoneAction`](zonelayer.md#zonelayerannouncetozoneaction), when `RegenEvery` is more than 0, [`ZoneLayerCharacterRegenAction`](zonelayer.md#zonelayercharacterregenaction), which heals at once and sets itself again every `RegenEvery` ticks, and, for each place of a species that has a definition, a [`ZoneLayerSpawnerAddAction`](zonelayer.md#zonelayerspawneraddaction) with the template, the limits that the configuration gives and a group that the world registers (`RegisterGroup`). The world lists the zonelayer when the cluster answers.
 
 ## WorldZoneExitAddAction
 

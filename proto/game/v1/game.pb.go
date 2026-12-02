@@ -32,6 +32,8 @@ const (
 	EntityKind_ENTITY_KIND_CHARACTER   EntityKind = 1
 	EntityKind_ENTITY_KIND_ITEM        EntityKind = 2
 	EntityKind_ENTITY_KIND_STATIC      EntityKind = 3
+	// what a rabbit leaves where it died, for a while
+	EntityKind_ENTITY_KIND_RABBIT_CORPSE EntityKind = 4
 )
 
 // Enum value maps for EntityKind.
@@ -41,12 +43,14 @@ var (
 		1: "ENTITY_KIND_CHARACTER",
 		2: "ENTITY_KIND_ITEM",
 		3: "ENTITY_KIND_STATIC",
+		4: "ENTITY_KIND_RABBIT_CORPSE",
 	}
 	EntityKind_value = map[string]int32{
-		"ENTITY_KIND_UNSPECIFIED": 0,
-		"ENTITY_KIND_CHARACTER":   1,
-		"ENTITY_KIND_ITEM":        2,
-		"ENTITY_KIND_STATIC":      3,
+		"ENTITY_KIND_UNSPECIFIED":   0,
+		"ENTITY_KIND_CHARACTER":     1,
+		"ENTITY_KIND_ITEM":          2,
+		"ENTITY_KIND_STATIC":        3,
+		"ENTITY_KIND_RABBIT_CORPSE": 4,
 	}
 )
 
@@ -1341,7 +1345,9 @@ type CharacterDetail struct {
 	Health      int32                  `protobuf:"varint,3,opt,name=health,proto3" json:"health,omitempty"`
 	MaxHealth   int32                  `protobuf:"varint,4,opt,name=max_health,json=maxHealth,proto3" json:"max_health,omitempty"`
 	// how far the character goes in a tick, in units
-	Speed         int32 `protobuf:"varint,5,opt,name=speed,proto3" json:"speed,omitempty"`
+	Speed int32 `protobuf:"varint,5,opt,name=speed,proto3" json:"speed,omitempty"`
+	// what the character is: 0 a person, 1 a rabbit
+	Species       uint32 `protobuf:"varint,6,opt,name=species,proto3" json:"species,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1407,6 +1413,13 @@ func (x *CharacterDetail) GetMaxHealth() int32 {
 func (x *CharacterDetail) GetSpeed() int32 {
 	if x != nil {
 		return x.Speed
+	}
+	return 0
+}
+
+func (x *CharacterDetail) GetSpecies() uint32 {
+	if x != nil {
+		return x.Species
 	}
 	return 0
 }
@@ -2677,14 +2690,15 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x06static\x18\x02 \x01(\v2\x15.game.v1.StaticDetailR\x06static\"/\n" +
 	"\fSightChanged\x12\x1f\n" +
 	"\vsight_units\x18\x01 \x01(\x05R\n" +
-	"sightUnits\"\x95\x01\n" +
+	"sightUnits\"\xaf\x01\n" +
 	"\x0fCharacterDetail\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
 	"\x06health\x18\x03 \x01(\x05R\x06health\x12\x1d\n" +
 	"\n" +
 	"max_health\x18\x04 \x01(\x05R\tmaxHealth\x12\x14\n" +
-	"\x05speed\x18\x05 \x01(\x05R\x05speed\";\n" +
+	"\x05speed\x18\x05 \x01(\x05R\x05speed\x12\x18\n" +
+	"\aspecies\x18\x06 \x01(\rR\aspecies\";\n" +
 	"\n" +
 	"ItemDetail\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\rR\x06itemId\x12\x14\n" +
@@ -2766,13 +2780,14 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2\x12.game.v1.ItemStackR\x05items\":\n" +
 	"\tItemStack\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\rR\x06itemId\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\rR\x05count*r\n" +
+	"\x05count\x18\x02 \x01(\rR\x05count*\x91\x01\n" +
 	"\n" +
 	"EntityKind\x12\x1b\n" +
 	"\x17ENTITY_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15ENTITY_KIND_CHARACTER\x10\x01\x12\x14\n" +
 	"\x10ENTITY_KIND_ITEM\x10\x02\x12\x16\n" +
-	"\x12ENTITY_KIND_STATIC\x10\x03*V\n" +
+	"\x12ENTITY_KIND_STATIC\x10\x03\x12\x1d\n" +
+	"\x19ENTITY_KIND_RABBIT_CORPSE\x10\x04*V\n" +
 	"\tChatScope\x12\x1a\n" +
 	"\x16CHAT_SCOPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14CHAT_SCOPE_ZONELAYER\x10\x01\x12\x13\n" +

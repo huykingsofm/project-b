@@ -70,7 +70,18 @@ func DecodeState(r *binary.Reader, version codec.Version) (*State, error) {
 	if cellCols > 0 && cellRows > 0 {
 		s.PrepareOccupancy(cellCols, cellRows)
 	}
-	return s, nil
+	s.lastSpawnerID = r.Uint[state.SpawnerID]()
+	if n, err = count(r); err != nil {
+		return nil, err
+	}
+	for range n {
+		spawner, err := decodeSpawner(r, version)
+		if err != nil {
+			return nil, err
+		}
+		s.spawners.Set(spawner.id, spawner)
+	}
+	return s, r.Err()
 }
 
 // count reads how many items follow, and refuses a number that claims more than the bytes left can

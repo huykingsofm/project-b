@@ -14,7 +14,7 @@ const SETTINGS = {
 function body(id: bigint, name: string, x: number, y: number): Entity {
   return {
     id, x, y, radius: 12, facing: 4, dead: false,
-    character: { id: id + 100n, name, health: 100, maxHealth: 100, speed: 3 },
+    character: { id: id + 100n, name, health: 100, maxHealth: 100, speed: 3, species: 0 },
   };
 }
 

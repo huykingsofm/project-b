@@ -36,4 +36,9 @@ const (
 	ZoneLayerCharacterMoveToReplaceActionID
 	ZoneLayerCharacterCommandResolveActionID
 	ZoneLayerPopulateActionID
+	WorldCharacterCreateActionID
+	ZoneLayerCharacterAutoModeRunActionID
+	ZoneLayerSpawnerAddActionID
+	ZoneLayerSpawnerSpawnActionID
+	ZoneLayerCorpseEntityRemoveActionID
 )

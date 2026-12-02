@@ -12,6 +12,10 @@ type CharacterLeft struct {
 	CharacterID state.CharacterID
 	At          state.Vec        // where the body was
 	Visibility  state.Visibility // who was told of the body
+	// SeenBy is the owners of a sight that reached the body, worked out before its character was
+	// gone: a group that saw the body only by that character is in it, though it no longer sees
+	// the place
+	SeenBy state.SightOwners
 	// LeftTheWorld is true when the character is out of the world, and false when it is on its way
 	// to another zonelayer, where it will enter.
 	LeftTheWorld bool
@@ -19,7 +23,10 @@ type CharacterLeft struct {
 
 func (CharacterLeft) ID() ID { return CharacterLeftID }
 
-// Audience is whoever could see the body where it was.
+// Audience is everyone for a body that all see, and the owners that saw it for the rest.
 func (e CharacterLeft) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.At)
+	if e.Visibility == state.VisibleToAll {
+		return state.AudienceEveryone()
+	}
+	return state.AudienceSightOwners(e.SeenBy...)
 }

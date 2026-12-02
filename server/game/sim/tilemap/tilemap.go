@@ -206,6 +206,46 @@ func (m *TileMap) Clone() *TileMap {
 	}
 }
 
+// FindPath returns the points to go through from a position to a point, the last of which is where
+// the move ends: the point itself when it can be stood on and reached, else the place nearest to it
+// where the body fits. It returns no point when the body is already there or when there is no way
+// that the search finds.
+func (m *TileMap) FindPath(
+	from, target state.Vec, radius, speed int32, o PathOptions,
+) []state.Vec {
+	return findPath(m, from, target, radius, speed, o)
+}
+
+// Sees reports whether a body of the radius can go in a straight line from one position to another:
+// it looks at the line every 8 units, so no wall is jumped over. It uses integers only, and the
+// client holds the same rule (Collision.sees).
+func (m *TileMap) Sees(from, to state.Vec, radius int32) bool {
+	return seesInLine(m, from, to, radius)
+}
+
+// RandomNearbyPlace is a place near a body, for a body that walks about by itself. It does not
+// choose a place: it spreads from the body over the places a cell apart where the body fits, one
+// ring of places after another (breadth first), within the limit, and stops after a ring by chance,
+// the more likely the nearer the ring is to the end that the limit allows, or at that end; the
+// place is one of the last ring. The way to it is the work of FindPath. It says no when the body
+// has no place to go to within the limit.
+func (m *TileMap) RandomNearbyPlace(
+	from state.Vec, radius int32, limit PlaceLimit, random Random,
+) (state.Vec, bool) {
+	return randomNearbyPlace(m, from, radius, limit, random)
+}
+
+// StepWalk is one tick of a walk, for a body of the radius at a position that goes `speed` units a
+// tick (never as far as a cell, which is what the rule of the walls needs). It returns the walk
+// after the tick and the positions that the body went through in it, a position for each point
+// that it reached and the one it is at the end, with the facing of the stretch it ended on. It
+// returns no position when the body went nowhere.
+func (m *TileMap) StepWalk(
+	w Walk, at state.Vec, speed, radius int32,
+) (Walk, []state.Vec, state.Facing) {
+	return stepWalk(m, w, at, speed, radius)
+}
+
 func (m *TileMap) inside(c Cell) bool {
 	return c.X >= 0 && c.Y >= 0 && c.X < m.cols && c.Y < m.rows
 }
@@ -306,6 +346,11 @@ type ReadOnlyTileMap interface {
 	Go(from, to state.Vec, radius int32) (state.Vec, bool)
 	WithOccupancy(occupancy *Occupancy) ReadOnlyTileMap
 	StepWalk(w Walk, at state.Vec, speed, radius int32) (Walk, []state.Vec, state.Facing)
+	Sees(from, to state.Vec, radius int32) bool
+	FindPath(from, target state.Vec, radius, speed int32, options PathOptions) []state.Vec
+	RandomNearbyPlace(
+		from state.Vec, radius int32, limit PlaceLimit, random Random,
+	) (state.Vec, bool)
 }
 
 // mustBe is the limit that allows one value alone: the one that the constant has.

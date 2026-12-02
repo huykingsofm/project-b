@@ -104,8 +104,13 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
 				Health: e.Health, MaxHealth: e.MaxHealth, Speed: e.Speed,
+				Species: uint32(e.Species),
 			}},
 		})
+	case zonelayerevent.CorpseAppeared:
+		return appeared(entityOf(state.EntityView{ID: e.EntityID, Kind: e.Kind, Pos: e.Pos}))
+	case zonelayerevent.CorpseDisappeared:
+		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemAppeared:
 		return appeared(&gamev1.Entity{
 			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_ITEM,
@@ -249,7 +254,10 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
 			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
+			Species: uint32(view.Species),
 		}}
+	case state.RabbitCorpseKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
 	case state.StaticKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_STATIC
 		entity.Detail = &gamev1.Entity_Static{

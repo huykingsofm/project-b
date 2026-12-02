@@ -24,6 +24,8 @@ var decoders = map[state.KindID]func(
 	state.CharacterKindID: decodeCharacterEntity,
 	state.ItemKindID:      decodeItemEntity,
 	state.StaticKindID:    decodeStaticEntity,
+	// the corpse of each species that leaves one
+	state.RabbitCorpseKindID: decodeCorpseEntity(state.RabbitCorpseKindID),
 }
 
 // Encode writes an entity: its kind and then what it is made of. It writes nothing, and

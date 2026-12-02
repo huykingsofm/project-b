@@ -10,6 +10,7 @@ What stands in a zone or a zonelayer. The interface `Entity` and the list of kin
 | Item on the ground | 2 | [item.md](item.md) | zonelayer |
 | Exit | 3 | [exit.md](exit.md) | zone (stands in every zonelayer of it) |
 | Static entity | 4 | [static.md](static.md) | zonelayer |
+| Rabbit corpse | 5 | [corpse.md](corpse.md) | zonelayer |
 
 - A `KindID` is added at the end of the list in `state/entity.go`; a number is never changed or reused. 0 is no kind. The list is of the whole game, so a kind means one thing whichever state holds it.
 - Each package `entity` has the codec of its own kinds (`entity.Encode`, `entity.Decode`), with a table of decoders by `KindID` and a test that fails when a kind it holds has none.

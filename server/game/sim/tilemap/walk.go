@@ -46,6 +46,9 @@ func DecodeWalk(r *binary.Reader, version codec.Version) (Walk, error) {
 	return w, r.Err()
 }
 
+// Points are the points that the walk goes through, as a list that is the caller's.
+func (w Walk) Points() []state.Vec { return append([]state.Vec(nil), w.points...) }
+
 // Clone returns a walk that shares its points with nothing.
 func (w Walk) Clone() Walk {
 	w.points = append([]state.Vec(nil), w.points...)
@@ -65,17 +68,24 @@ func (w Walk) Encode(out *binary.Writer) {
 // blocked.
 func (w Walk) Done() bool { return int(w.next) >= len(w.points) }
 
-// StepWalk is one tick of a walk, for a body of the radius at a position that goes `speed` units a
-// tick (never as far as a cell, which is what the rule of the walls needs). It returns the walk
-// after the tick and the positions that the body went through in it, a position for each point
-// that it reached and the one it is at the end, with the facing of the stretch it ended on. It
-// returns no position when the body went nowhere.
-func (m *TileMap) StepWalk(
-	w Walk, at state.Vec, speed, radius int32,
+// stepWalk is StepWalk.
+func stepWalk(
+	m *TileMap, w Walk, at state.Vec, speed, radius int32,
 ) (Walk, []state.Vec, state.Facing) {
+	next, path, facing, _ := stepWalkWithBudget(m, w, at, min(speed, CellSize-1), radius)
+	return next, path, facing
+}
+
+// stepWalkWithBudget is StepWalk for a tick that has `budget` units to go, which is the speed of
+// the body unless the tick is the one that a walk began in the middle of, and it returns how much
+// of the budget was not used: what goes on along the next stretch when the walk ended on its last
+// point.
+func stepWalkWithBudget(
+	m *TileMap, w Walk, at state.Vec, budget, radius int32,
+) (Walk, []state.Vec, state.Facing, int32) {
 	var path []state.Vec
 	var facing state.Facing
-	left := min(speed, CellSize-1)
+	left := budget
 	for left > 0 {
 		for !w.Done() && at == w.points[w.next] {
 			w.next++
@@ -116,5 +126,5 @@ func (m *TileMap) StepWalk(
 		w.begun = false
 		left -= used
 	}
-	return w, path, facing
+	return w, path, facing, left
 }

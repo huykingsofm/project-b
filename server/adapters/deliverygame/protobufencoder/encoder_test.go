@@ -365,3 +365,26 @@ func TestTheStateOfAZonelayerTellsHowFarTheViewerSees(t *testing.T) {
 		t.Errorf("the viewer sees %d units, want 777", got)
 	}
 }
+
+func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
+	var e protobufencoder.Encoder
+	entered := zonelayerevent.CharacterEntered{
+		EntityID: 8, CharacterID: 5, Name: "Thỏ", Species: state.SpeciesRabbit,
+	}
+	got := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
+	if got.GetCharacter().GetSpecies() != uint32(state.SpeciesRabbit) {
+		t.Errorf("a rabbit that enters is told as the species %d", got.GetCharacter().GetSpecies())
+	}
+	laid := zonelayerevent.CorpseAppeared{
+		EntityID: 9, Kind: state.RabbitCorpseKindID, Pos: state.Vec{X: 5, Y: 6},
+	}
+	corpse := messageOf(t, e.EncodeEvent(0, 2, laid), 2).GetEntityAppeared().GetEntity()
+	isRabbitCorpse := corpse.GetKind() == gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
+	if !isRabbitCorpse || corpse.GetEntityId() != 9 || corpse.GetPos().GetX() != 5 {
+		t.Errorf("a corpse that is laid is told as %v", corpse)
+	}
+	gone := messageOf(t, e.EncodeEvent(0, 3, zonelayerevent.CorpseDisappeared{EntityID: 9}), 3)
+	if gone.GetEntityDisappeared().GetEntityId() != 9 {
+		t.Errorf("a corpse that is gone is told as %v", gone)
+	}
+}

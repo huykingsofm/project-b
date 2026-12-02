@@ -162,3 +162,62 @@ func TestTheViewOfACharacterOfAGroupHoldsWhatTheOthersOfItSee(t *testing.T) {
 		t.Fatalf("the first of the group sees %v, want its body, the second and %d", got, far)
 	}
 }
+
+func TestTheNearestCharacterIsTheNearestBodyThatIsAcceptedAndTheLowerIDOfTwoAtTheSameDistance(
+	t *testing.T,
+) {
+	st := newState()
+	st.AddCharacterEntity(newCharacter(5, "far", 10, 1000, 0), state.Vec{X: 1500, Y: 1000})
+	st.AddCharacterEntity(newCharacter(7, "near", 10, 1000, 0), state.Vec{X: 1100, Y: 1000})
+	st.AddCharacterEntity(newCharacter(6, "nearer", 10, 1000, 0), state.Vec{X: 900, Y: 1000})
+	st.AddCharacterEntity(newCharacter(3, "outside", 10, 1000, 0), state.Vec{X: 1000, Y: 3000})
+	at := state.Vec{X: 1000, Y: 1000}
+	all := func(zonelayer.Character, state.Vec) bool { return true }
+
+	if id, ok := st.NearestCharacter(at, 600, all); !ok || id != 6 {
+		t.Fatalf("the nearest is %d (%v), want 6: as near as 7 and with the lower ID", id, ok)
+	}
+	notSix := func(c zonelayer.Character, _ state.Vec) bool { return c.CharacterID() != 6 }
+	if id, ok := st.NearestCharacter(at, 600, notSix); !ok || id != 7 {
+		t.Fatalf("the nearest that is accepted is %d (%v), want 7", id, ok)
+	}
+	if _, ok := st.NearestCharacter(at, 50, all); ok {
+		t.Fatal("a character was found within 50 units of an empty place")
+	}
+	if id, ok := st.NearestCharacter(at, 3000, all); !ok || id != 6 {
+		t.Fatalf("within 3000 the nearest is %d (%v), want 6", id, ok)
+	}
+}
+
+func TestACharacterThatLeavesIsToldToTheGroupThatSawItByItAloneAndToTheOnesThatSawItNear(
+	t *testing.T,
+) {
+	st := newState()
+	st.AddCharacterEntity(memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
+	st.AddCharacterEntity(memberOf(2, testGroup, true, 500), state.Vec{X: 5000, Y: 1000})
+	st.AddCharacterEntity(newCharacter(3, "near", 10, 1000, 0), state.Vec{X: 1200, Y: 1000})
+	st.AddCharacterEntity(newCharacter(4, "far", 10, 1000, 0), state.Vec{X: 9000, Y: 1000})
+	st.SetCharacterSight(3, 500)
+	st.SetCharacterSight(4, 500)
+	st.TakeEvents()
+
+	if _, ok := st.RemoveCharacterEntityFromWorld(1); !ok {
+		t.Fatal("the first character is not there")
+	}
+	var left []event.CharacterLeft
+	for _, e := range st.TakeEvents() {
+		if got, ok := e.(event.CharacterLeft); ok {
+			left = append(left, got)
+		}
+	}
+	want := []state.SightOwner{
+		state.SightOwnerOfCharacter(3), state.SightOwnerOfGroup(testGroup),
+	}
+	if len(left) != 1 || !slices.Equal(left[0].SeenBy, want) {
+		t.Fatalf("the events of the leaving: %+v, want it seen by %v (the group saw it by the "+
+			"leaving character alone, which does not see any more)", left, want)
+	}
+	if got := left[0].Audience(); !slices.Equal(got.Owners, want) {
+		t.Fatalf("the audience is %+v, want %v", got, want)
+	}
+}

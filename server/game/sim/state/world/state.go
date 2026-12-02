@@ -220,6 +220,25 @@ func (s *State) AddGroupIfMissing(id state.GroupID) state.Group {
 	return group
 }
 
+// NewCharacterID gives the ID of a character that no player plays, a monster, which the world
+// makes: one above the last that was given, never given twice.
+func (s *State) NewCharacterID() state.CharacterID {
+	s.lastCharacterID++
+	return s.lastCharacterID
+}
+
+// RegisterGroup makes a group that the world keeps, with the ID one above the largest that it keeps
+// (1 when it keeps none), and returns it: a group shares its sight at first.
+func (s *State) RegisterGroup() state.Group {
+	var largest state.GroupID
+	for _, group := range s.groups.All() {
+		largest = max(largest, group.ID)
+	}
+	group := state.Group{ID: largest + 1, ShareSight: true}
+	s.groups.Set(group.ID, group)
+	return group
+}
+
 // ForgetCharacter forgets a character that left the world for good: the inventory with the items
 // in it, and the player that played it, which is told. It does nothing for a character that the
 // world does not know.

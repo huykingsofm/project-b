@@ -29,6 +29,8 @@ Every engine has a tick of its own: the world, each zone, and the zonelayers of 
 | `world.join.speed_per_second` | units a second | units a tick: `speed * tickMs / 1000` |
 | `zonelayer.normal_attack.cooldown_ms` | milliseconds | ticks: `cooldown / tickMs` |
 | `regenEveryMs` of a zone | milliseconds | ticks: `regenEveryMs / tickMs` |
+| `monster.rabbit.spawner.refill_every_milliseconds` | milliseconds | ticks: `refill / tickMs`, for a zone that has a spawner of rabbits |
+| `monster.rabbit.speed_per_second` | units a second | units a tick, for a zone that has a spawner of rabbits |
 
 The file is **refused** when a speed does not come to a whole number of units, or a cooldown or a heal to a whole number of ticks, in the tick of any zone: nothing is rounded. The variables that count the ticks of an engine for its own housekeeping (`checkpoint.every_ticks`, `eventlog.hash_every_ticks`, `replay.line_cache_every_ticks`, `unsettled_messages.*`) stay in ticks of the engine that reads them.
 
@@ -67,6 +69,7 @@ The server only checks that the IDs are not used twice and that the pictures are
 | `spawn` | where characters appear, `{x, y}` in units; not a wall |
 | `wallRows` | one string for each row of cells, from the top, one character for each cell: `#` is a wall and any other free; a row left out is free. Only the ground has walls: what stands on it blocks by its own collision |
 | `exits[]` | `id`, `min` and `max` (the area, in cells, both included), `arrival` (where a character comes out, in units, when it arrives by a tunnel that ends here) |
+| `spawners[]` | the places where monsters appear: `species` (`rabbit`), `center` (`{x, y}` in units, inside the map) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since a map holds places only |
 | `placements[]` | the entities that stand on the map when a zonelayer is made: `type` (a name of the entities file), `origin` (the top left corner of the rectangle of the entity, in units), `scale` (the size of the picture, 1 when left out) |
 | `art` | `layers[]` from the lowest: `name`, `tileset` (an art ID), `cells` as `[x, y, index]` (the cell, in tiles of the tileset, and the number of the tile in the picture); a cell that is not listed has none |
 

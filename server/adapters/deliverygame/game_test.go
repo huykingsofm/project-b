@@ -334,3 +334,33 @@ func TestAnEventOfWhatAGroupSeesGoesToTheChannelOfTheGroupOnceAndAConnectionOfIt
 		t.Fatal("the connection of a character in no group must subscribe to its own channel only")
 	}
 }
+
+func TestAGroupIsToldThatItsCharacterLeftThoughNoOtherOfItSawTheBodyAndTheDirectoryForgotIt(
+	t *testing.T,
+) {
+	directory := deliverygame.NewCharacterDirectory()
+	game := deliverygame.NewGame(
+		testkit.World, directory, deliverygametest.TextEncoder{},
+		deliverygame.NewGuestCharacterRemover(
+			directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
+		),
+	)
+	together := state.Group{ID: 9, ShareSight: true}
+	for _, c := range []struct {
+		id state.CharacterID
+		x  int32
+	}{{1, 0}, {2, 3000}} {
+		game.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
+			CharacterID: c.id, EntityID: state.EntityID(c.id), ZoneID: testkit.Zone1,
+			Pos: state.Vec{X: c.x}, Radius: 24, Sight: 500, Group: together,
+		})
+	}
+	left := zonelayerevent.CharacterLeft{
+		EntityID: 1, CharacterID: 1, At: state.Vec{X: 0}, LeftTheWorld: true,
+		SeenBy: []state.SightOwner{state.SightOwnerOfGroup(together.ID)},
+	}
+	game.ApplyEvent(testkit.Layer1, left) // the hub takes the event in before it says where it goes
+	if got := game.Resolve(testkit.Layer1, left); len(got) != 1 {
+		t.Fatalf("the leaving of a body goes to %v, want the channel of the group", got)
+	}
+}

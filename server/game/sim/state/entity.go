@@ -11,6 +11,8 @@ const (
 	ItemKindID
 	ExitKindID
 	StaticKindID
+	// RabbitCorpseKindID is what a rabbit leaves where it died, for a while.
+	RabbitCorpseKindID
 )
 
 // StaticTypeID names a type of static entity (a tree, a rock, a gate) by a number, which the

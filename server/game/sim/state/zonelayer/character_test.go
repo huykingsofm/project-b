@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
@@ -53,6 +54,10 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 	big.Uvarint(0) // no order
 	big.Uvarint(0) // no group
 	big.Bool(false)
+	big.Uvarint(0) // a person
+	big.Uvarint(0) // no spawner
+	big.Uvarint(0) // no corpse
+	new(state.AutoMode).Encode(&big)
 	big.Uvarint(1)
 	big.Uvarint(70000)
 	big.Uvarint(5)
@@ -60,5 +65,44 @@ func TestACharacterCutOffOrWithAKeyTooLargeIsAnErrorAndNeverAPanic(t *testing.T)
 		err, zonelayer.ErrUnknownCooldownKey,
 	) {
 		t.Fatalf("a key that is too large: %v", err)
+	}
+}
+
+func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItself(t *testing.T) {
+	template := state.CharacterTemplate{
+		Species: state.SpeciesRabbit, Name: "Thỏ", MaxHealth: 10, SpeedPerSecond: 120, Radius: 16,
+		CorpseTicks: 100,
+		Auto: state.AutoMode{
+			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
+			TargetKinds: state.TargetOtherGroups | state.TargetPlayers, ReactionTicks: 20,
+		},
+	}
+	c, err := zonelayer.NewCharacterOfTemplate(
+		9, template, state.Group{ID: 3, ShareSight: true}, 2,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetAutoHome(state.Vec{X: 700, Y: -40})
+	var w binary.Writer
+	c.Encode(&w)
+	got, err := zonelayer.DecodeCharacter(binary.NewReader(w.B), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, c) {
+		t.Fatalf("the monster comes back as %+v, want %+v", got, c)
+	}
+	if got.Species() != state.SpeciesRabbit || got.SpawnerID() != 2 ||
+		got.Auto().Home != (state.Vec{X: 700, Y: -40}) {
+		t.Fatalf("the monster is %+v", got)
+	}
+}
+
+func TestACharacterThatDoesNothingByItselfHasNoHomeToSet(t *testing.T) {
+	c := playedCharacter()
+	c.SetAutoHome(state.Vec{X: 5, Y: 5})
+	if c.Auto().Home != (state.Vec{}) {
+		t.Fatalf("a person got the home %v", c.Auto().Home)
 	}
 }

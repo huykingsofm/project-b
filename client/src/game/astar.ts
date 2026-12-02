@@ -1,5 +1,5 @@
 import type { Collision } from '../world/collision.js';
-import type { Point } from '../world/geometry.js';
+import { distance, type Point } from '../world/geometry.js';
 import type { ZoneModel } from '../world/model.js';
 import { ZoneGrid } from '../world/zoneGrid.js';
 
@@ -67,7 +67,7 @@ export function placesOfWay(
   const goals = new Set(reachesGoal ? reachable : partial ? grid.nearest(pieces, radius, to) : []);
   if (sources.length === 0 || goals.size === 0) return { places: [], reachesGoal: false };
   const startCost = (source: number): number =>
-    Math.hypot((source % columns) * cell - from.x, Math.floor(source / columns) * cell - from.y);
+    distance((source % columns) * cell - from.x, Math.floor(source / columns) * cell - from.y);
   const estimate = (at: number): number => {
     const dx = Math.abs((at % columns) * cell - to.x);
     const dy = Math.abs(Math.floor(at / columns) * cell - to.y);
@@ -133,13 +133,13 @@ export function placesOfWay(
   if (places === undefined) return { places: [], reachesGoal: false };
   // a way that turns less may be longer, but not by more than `maxDetour` of the shortest: when it is
   // longer than that of a straight line, the shortest way is looked for too, to tell
-  if (turnCost > 0 && lengthOf(from, places) > maxDetour * Math.hypot(to.x - from.x, to.y - from.y)) {
+  if (turnCost > 0 && lengthOf(from, places) > maxDetour * distance(to.x - from.x, to.y - from.y)) {
     const shortest = search(0);
     if (shortest !== undefined && lengthOf(from, places) > maxDetour * lengthOf(from, shortest)) places = shortest;
   }
   // the way that goes nowhere nearer than where the character is, is no way
   const lastPlace = places[places.length - 1] as Point;
-  if (!reachesGoal && Math.hypot(lastPlace.x - to.x, lastPlace.y - to.y) >= Math.hypot(from.x - to.x, from.y - to.y) - 1) {
+  if (!reachesGoal && distance(lastPlace.x - to.x, lastPlace.y - to.y) >= distance(from.x - to.x, from.y - to.y) - 1) {
     return { places: [], reachesGoal: false };
   }
   return { places, reachesGoal };
@@ -160,7 +160,7 @@ function lengthOf(from: Point, places: readonly Point[]): number {
   let length = 0;
   let at = from;
   for (const place of places) {
-    length += Math.hypot(place.x - at.x, place.y - at.y);
+    length += distance(place.x - at.x, place.y - at.y);
     at = place;
   }
   return length;

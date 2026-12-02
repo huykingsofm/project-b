@@ -62,6 +62,25 @@ All of it is integers only, so the client that runs the same rules gets the same
 
 The client replays the walks of the server: `server/game/worldfile/testdata/walk_vectors.json` holds 2,000 random walks on the village (the first ticks one by one and a hash of all of them), made by `go test ./server/game/worldfile -run WalkVectors -update`, and `client/test/walkVectors.test.ts` checks that `world/walk.ts` gives the same.
 
+## Way
+
+`TileMap.FindPath(from, target, radius, speed, options)` is the way that the server works out for a character that moves by itself: the points to go through, the last of which is where the move ends. It is the way that the client works out for the player's own character (`client/src/game/pathfinding.ts`), made to be the same, and the two are held to each other by the vectors in `server/game/worldfile/testdata/path_vectors.json` (`TestThePathVectors...` and `client/test/pathVectors.test.ts`).
+
+| Step | What it does |
+|---|---|
+| `nearestFit` | the point itself when the body fits there, else the nearest place around it where it does (rings, up to 192 units) |
+| Straight | the point is the way, with a point every 64 units, when the walk goes to its end along it |
+| A* | on the places a cell apart where the body fits (`searchWindow.fits`), with 2 cells added for each 45 degrees that the way turns, and the shortest way taken too when the way that turns less is more than a fifth longer |
+| Stretches | from each point the next is the farthest place that the body sees in a line (`Sees`) and that the walk (`StepWalk`) goes to its end with the points between; 12 places beyond the farthest are looked at |
+| `mergeTurns` | two turns are made one where the two lines cross a little farther out, when the walk goes to its end and the way is not a fifth longer in all |
+| Points | one every 64 units on the stretches, farther apart (doubled) when the way would have more than `MaxPoints` points |
+
+What differs from the client: the search looks at a window round the two positions (24 cells beyond them) and not at the whole map, and finds no piece of the map to tell that a place cannot be reached, so a way that must go round farther than the window is not found, and a point that cannot be reached gets no way where the client goes to the nearest place that it can reach. `PathOptions.WholeMap` makes it look at the whole map, which is how the vectors are made. A decision is worked out with floating-point numbers, so it uses only the operations that are exact on every machine ([R9](../plan/rule/r09-state-and-events.md)).
+
+## A place near a body
+
+`TileMap.RandomNearbyPlace(from, radius, limit, random)` is the place that a body that walks about by itself goes to. It does not choose it: it spreads over the places a cell apart where the body fits, ring after ring (breadth first), within `limit` (not farther than `MaxDistance` from the body and not farther than `Range` from `Center`), and stops after a ring by chance, the more likely the nearer the ring is to the end that the limit allows, or at that end; the place is one of the last ring, taken by the generator it is given (the seeded one of the action, so a replay takes the same place).
+
 ## Written and copied
 
 | Call | What it does |

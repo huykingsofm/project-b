@@ -1,0 +1,140 @@
+package action_test
+
+import (
+	"math/rand/v2"
+	"testing"
+
+	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/platform/sim/onfail"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
+	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
+	"github.com/huykingsofm/project-b/server/game/testkit"
+)
+
+// aSpawnerWorld is a zonelayer of 50 ticks a second on an open map, with a spawner of rabbits (3 at
+// most, every 5 ticks, within 100 units of (800, 800)) and the registry that its actions run with.
+func aSpawnerWorld(
+	t *testing.T,
+) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
+	st := zonelayerstate.NewState(1, 9).WithTickMs(50)
+	tiles := tilemaptest.New(t, 100, 100, state.Vec{X: 96, Y: 96}, nil)
+	st.PrepareOccupancy(100, 100)
+	reg := &sim.ActionRegistry[*zonelayerstate.State]{
+		StartConfig: testkit.ConfigSnapshot(t),
+		Stable:      testStable{zone: zonestate.NewState(9, tiles)},
+	}
+	template := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	spec := state.SpawnerSpec{
+		Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
+		MaxAlive: 3, RefillEveryTicks: 5,
+	}
+	st.AddSpawner(spec, state.CharacterTemplate{
+		Species: state.SpeciesRabbit, Name: "rabbit", MaxHealth: 10, SpeedPerSecond: 120,
+		Radius: 16, CorpseTicks: 100, Auto: template.Auto(),
+	}, state.Group{ID: 3, ShareSight: true})
+	return st, reg
+}
+
+func runSpawn(
+	st *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State], tick uint64,
+	fill bool,
+) []action.WorldCharacterCreateAction {
+	random := newRandom(tick)
+	(action.ZoneLayerSpawnerSpawnAction{SpawnerID: 1, Fill: fill}).Apply(
+		&sim.Context{Tick: tick, Self: 1, Rand: random}, st, reg,
+		sim.NewPlan[*zonelayerstate.State](),
+	)
+	var asked []action.WorldCharacterCreateAction
+	for _, message := range reg.Take() {
+		sent := message.(*sim.ActionMessage[*worldstate.State])
+		if _, ok := sent.OnFail().(onfail.Drop); !ok {
+			panic("a request for a monster has no Drop")
+		}
+		asked = append(asked, sent.Actions[0].(action.WorldCharacterCreateAction))
+	}
+	return asked
+}
+
+func TestASpawnerAsksForAllThatItLacksThenForOneAtATimeNeverBeyondItsMost(t *testing.T) {
+	st, reg := aSpawnerWorld(t)
+	first := runSpawn(st, reg, 10, true)
+	if len(first) != 3 {
+		t.Fatalf("the spawner asked for %d monsters at first, want 3", len(first))
+	}
+	for _, ask := range first {
+		d := distance(ask.At, state.Vec{X: 800, Y: 800})
+		if ask.Group != 3 || ask.SpawnerID != 1 || ask.ZoneLayerID != 1 || d > 100 ||
+			ask.Template.Species != state.SpeciesRabbit {
+			t.Fatalf("a request is %+v", ask)
+		}
+	}
+	if again := runSpawn(st, reg, 15, false); len(again) != 0 {
+		t.Fatalf("the spawner asked for %d more while 3 are on their way", len(again))
+	}
+	// none came, and what was asked is let go of after a while: it asks again, one at a time
+	if later := runSpawn(st, reg, 400, false); len(later) != 1 {
+		t.Fatalf("the spawner asked for %d after what it asked was lost, want one", len(later))
+	}
+}
+
+func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCountsIt(
+	t *testing.T,
+) {
+	st, reg := aSpawnerWorld(t)
+	runSpawn(st, reg, 10, true)
+	reg.TakeSelf() // the next turn of the spawner
+	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	st.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
+	spawner, _ := st.SpawnerByID(1)
+	if spawner.Alive() != 1 || spawner.Pending() != 2 {
+		t.Fatalf("the spawner counts %d alive and %d on the way, want 1 and 2",
+			spawner.Alive(), spawner.Pending())
+	}
+
+	body, _ := st.CharacterEntityByCharacterID(autoMonster)
+	(action.ZoneLayerCharacterDamageAction{SourceID: 99, VictimID: body.ID(), Amount: 100}).Apply(
+		&sim.Context{Tick: 50}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+	)
+	if _, held := st.CharacterByID(autoMonster); held {
+		t.Fatal("a monster that died is still a character of the zonelayer")
+	}
+	corpses := st.EntityIDsOfKind(state.RabbitCorpseKindID)
+	if len(corpses) != 1 {
+		t.Fatalf("the zonelayer has %d corpses of a rabbit, want one", len(corpses))
+	}
+	spawner, _ = st.SpawnerByID(1)
+	if spawner.Alive() != 0 {
+		t.Fatalf("the spawner counts %d alive after the rabbit died, want none", spawner.Alive())
+	}
+	scheduled := reg.TakeSelf()
+	if len(scheduled) != 1 || scheduled[0].At != 150 {
+		t.Fatalf("what was set for later is %+v, want the corpse removed at 150", scheduled)
+	}
+	scheduled[0].Action.Apply(
+		&sim.Context{Tick: 150}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+	)
+	if len(st.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 {
+		t.Fatal("the corpse is still on the ground after its time")
+	}
+}
+
+func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
+	st, reg := anAutoWorld(
+		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+	)
+	person, _ := st.CharacterEntityByCharacterID(autoPlayer)
+	kill := action.ZoneLayerCharacterDamageAction{SourceID: 99, VictimID: person.ID(), Amount: 1000}
+	kill.Apply(&sim.Context{Tick: 50}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	if _, held := st.CharacterByID(autoPlayer); !held {
+		t.Fatal("a person that died left the zonelayer")
+	}
+	if len(st.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 || len(reg.TakeSelf()) != 0 {
+		t.Fatal("a person that died left a corpse or something to remove")
+	}
+}
+
+func newRandom(tick uint64) *rand.Rand { return rand.New(rand.NewPCG(tick, 11)) }

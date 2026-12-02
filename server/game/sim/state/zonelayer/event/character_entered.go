@@ -20,6 +20,7 @@ type CharacterEntered struct {
 	Speed       int32            // how far the character goes in a tick, in units
 	Sight       int32            // how far the character sees, in units
 	Group       state.Group      // the group that the character is in, with ID 0 when it is in none
+	Species     state.Species    // what the character is
 	Visibility  state.Visibility // who is told of the body
 }
 

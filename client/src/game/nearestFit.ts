@@ -1,5 +1,5 @@
 import { Collision } from '../world/collision.js';
-import type { Point } from '../world/geometry.js';
+import { distance as lengthOfLine, type Point } from '../world/geometry.js';
 
 // FIT_REACH is how far from a clicked point, in units, the nearest place where the body fits is
 // looked for.
@@ -17,7 +17,7 @@ export function nearestFit(collision: Collision, point: Point, radius: number): 
     for (let step = -ring; step <= ring; step++) {
       for (const [dx, dy] of [[step, -ring], [step, ring], [-ring, step], [ring, step]] as const) {
         const candidate = { x: point.x + dx, y: point.y + dy };
-        const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
+        const distance = lengthOfLine(candidate.x - point.x, candidate.y - point.y);
         if (distance >= bestDistance || !collision.freeForBody(candidate, radius)) continue;
         best = candidate;
         bestDistance = distance;

@@ -82,6 +82,7 @@ export class Scene {
     }
     this.views.keepOnly(layer.entities);
     for (const entity of layer.entities.values()) {
+      if (entity.corpse !== undefined) this.views.showCorpse(entity, now);
       if (entity.character === undefined) continue;
       this.views.show(entity, entity.id === layer.viewerEntityId, now);
     }

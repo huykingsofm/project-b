@@ -76,7 +76,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.WorldZoneAddActionID: action.WorldZoneAddAction{Tiles: tiles},
 		action.WorldZoneLayerAddActionID: action.WorldZoneLayerAddAction{
-			ZoneID: 3, Capacity: 40, RegenEvery: 10,
+			ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50,
+			Spawners: state.SpawnerPlaces{aSpawnerSpec().SpawnerPlace},
 		},
 		action.ZoneLayerAnnounceToZoneActionID: action.ZoneLayerAnnounceToZoneAction{Capacity: 40},
 		action.ZoneLayerPopulateActionID:       action.ZoneLayerPopulateAction{},
@@ -95,6 +96,22 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 3,
 		},
 		action.WorldPlayerJoinActionID: action.WorldPlayerJoinAction{PlayerID: 1 << 40, Name: "An"},
+		action.WorldCharacterCreateActionID: action.WorldCharacterCreateAction{
+			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,
+		},
+		action.ZoneLayerCharacterAutoModeRunActionID: action.ZoneLayerCharacterAutoModeRunAction{
+			CharacterID: 8,
+		},
+		action.ZoneLayerSpawnerAddActionID: action.ZoneLayerSpawnerAddAction{
+			Spec: aSpawnerSpec(), Template: aTemplate(),
+			Group: state.Group{ID: 4, ShareSight: true},
+		},
+		action.ZoneLayerSpawnerSpawnActionID: action.ZoneLayerSpawnerSpawnAction{
+			SpawnerID: 3, Fill: true,
+		},
+		action.ZoneLayerCorpseEntityRemoveActionID: action.ZoneLayerCorpseEntityRemoveAction{
+			EntityID: 12,
+		},
 	}
 }
 
@@ -114,7 +131,8 @@ func codecs(t testing.TB) *sim.Codecs {
 
 func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
 	actions, c := everyAction(), codecs(t)
-	for id := sim.ActionID(1); id <= action.WorldPlayerJoinActionID; id++ { // the last ID
+	last := action.ZoneLayerCorpseEntityRemoveActionID
+	for id := sim.ActionID(1); id <= last; id++ {
 		a, ok := actions[id]
 		if !ok {
 			t.Fatalf("the action with the ID %d has no sample in this test", id)
@@ -279,5 +297,28 @@ func TestTheActorOfEveryActionThatHasOneCanBeCompared(t *testing.T) {
 	}
 	if n == 0 {
 		t.Fatal("no action of the game has an actor: the test checks nothing")
+	}
+}
+
+// aTemplate is a template of a monster with every field set to something that is not the zero
+// value.
+func aTemplate() state.CharacterTemplate {
+	return state.CharacterTemplate{
+		Species: state.SpeciesRabbit, Name: "Thỏ", MaxHealth: 10, SpeedPerSecond: 120, Radius: 16,
+		Sight: 0, CorpseTicks: 100,
+		Auto: state.AutoMode{
+			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
+			EngageRange: 256, ChaseRange: 384,
+			TargetKinds:   state.TargetOtherGroups | state.TargetPlayers,
+			ReactionTicks: 20, Focus: 3,
+		},
+	}
+}
+
+// aSpawnerSpec is a spawner with every field set to something that is not the zero value.
+func aSpawnerSpec() state.SpawnerSpec {
+	return state.SpawnerSpec{
+		Species: state.SpeciesRabbit, Center: state.Vec{X: 1568, Y: 3808}, Radius: 350,
+		MaxAlive: 15, RefillEveryTicks: 100,
 	}
 }

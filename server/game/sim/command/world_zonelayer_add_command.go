@@ -3,6 +3,7 @@ package command
 import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -14,6 +15,7 @@ type WorldZoneLayerAddCommand struct {
 	Capacity   int32
 	RegenEvery uint64 // in ticks of the zone
 	TickMs     uint32 // how long a tick of the zone is, in milliseconds; the zonelayer ticks so too
+	Spawners   state.SpawnerPlaces
 }
 
 // decodeWorldZoneLayerAddCommand reads what Encode wrote.
@@ -24,6 +26,11 @@ func decodeWorldZoneLayerAddCommand(
 		ZoneID: r.Uint[sim.StateID](), Capacity: r.Int[int32](), RegenEvery: r.Uvarint(),
 		TickMs: uint32(r.Uvarint()),
 	}
+	spawners, err := state.DecodeSpawnerPlaces(r, version)
+	if err != nil {
+		return WorldZoneLayerAddCommand{}, err
+	}
+	c.Spawners = spawners
 	return c, r.Err()
 }
 
@@ -33,6 +40,7 @@ func (c WorldZoneLayerAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldZoneLayerAddAction{
 			ZoneID: c.ZoneID, Capacity: c.Capacity, RegenEvery: c.RegenEvery, TickMs: c.TickMs,
+			Spawners: c.Spawners,
 		},
 	}
 }
@@ -43,5 +51,6 @@ func (c WorldZoneLayerAddCommand) Encode(w *binary.Writer) error {
 	w.Varint(int64(c.Capacity))
 	w.Uvarint(c.RegenEvery)
 	w.Uvarint(uint64(c.TickMs))
+	c.Spawners.Encode(w)
 	return nil
 }

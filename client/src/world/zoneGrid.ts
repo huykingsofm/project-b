@@ -1,5 +1,5 @@
 import type { ZoneModel } from './model.js';
-import type { Point } from './geometry.js';
+import { distance, type Point } from './geometry.js';
 
 // The grid of a zone, made once from its walls: the places that are a cell apart (the multiples of
 // 16 units), and for each the largest body that fits there. A body fits at a position by the
@@ -79,11 +79,11 @@ export class ZoneGrid {
     let bestDistance = Infinity;
     for (let at = 0; at < labels.length; at++) {
       if (!pieces.has(labels[at] ?? -1)) continue;
-      const distance = Math.hypot((at % this.columns) * this.cell - to.x, Math.floor(at / this.columns) * this.cell - to.y);
-      if (distance < bestDistance) {
+      const apart = distance((at % this.columns) * this.cell - to.x, Math.floor(at / this.columns) * this.cell - to.y);
+      if (apart < bestDistance) {
         best = [at];
-        bestDistance = distance;
-      } else if (distance === bestDistance) {
+        bestDistance = apart;
+      } else if (apart === bestDistance) {
         best.push(at);
       }
     }

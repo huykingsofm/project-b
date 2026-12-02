@@ -1,6 +1,9 @@
 package state
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
@@ -48,3 +51,18 @@ func SightOwnerOfCharacter(id CharacterID) SightOwner { return SightOwner{Charac
 
 // IsGroup says whether the owner is a group.
 func (o SightOwner) IsGroup() bool { return o.Group != 0 }
+
+// SightOwners is a list of owners of a sight.
+type SightOwners []SightOwner
+
+// Clone returns a list that shares nothing with this one.
+func (o SightOwners) Clone() SightOwners { return slices.Clone(o) }
+
+// Distinct puts the owners in order, the groups before the characters, each once. It changes the
+// list that it is called on.
+func (o SightOwners) Distinct() SightOwners {
+	slices.SortFunc(o, func(a, b SightOwner) int {
+		return cmp.Or(cmp.Compare(a.Group, b.Group), cmp.Compare(a.Character, b.Character))
+	})
+	return slices.Compact(o)
+}

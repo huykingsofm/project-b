@@ -38,3 +38,16 @@ function roundDiv(a: number, b: number): number {
   const half = Math.floor(b / 2);
   return a < 0 ? -Math.trunc((-a + half) / b) : Math.trunc((a + half) / b);
 }
+
+// distance is the length of the line (dx, dy), by the square root of the sum of the squares, which
+// is exact to the last bit on every machine; Math.hypot is not, so the way that the client works out
+// is the way that the server works out (server/game/sim/tilemap, path.go).
+export function distance(dx: number, dy: number): number {
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+// roundHalfUp is the nearest whole number, halves up, which is what both the client and the server
+// round the points of a way by (Math.round and math.Round differ for the halves below zero).
+export function roundHalfUp(value: number): number {
+  return Math.floor(value + 0.5);
+}

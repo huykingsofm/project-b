@@ -1,0 +1,73 @@
+package game_test
+
+import (
+	"math"
+	"testing"
+
+	"github.com/huykingsofm/project-b/server/game/sim/command"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
+	"github.com/huykingsofm/project-b/server/game/testkit"
+)
+
+// monstersOf is the characters of the zonelayer that are monsters, by ID.
+func monstersOf(layer *zonelayerstate.State) []zonelayerstate.Character {
+	var monsters []zonelayerstate.Character
+	for _, id := range layer.CharacterIDs() {
+		if c, _ := layer.CharacterByID(id); c.Species().IsMonster() {
+			monsters = append(monsters, c)
+		}
+	}
+	return monsters
+}
+
+func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *testing.T) {
+	spawn := state.Vec{X: 800, Y: 800}
+	c := testkit.Make(t, testkit.Options(t, 7), nil, testkit.ZoneSpec{
+		Tiles:  tilemaptest.New(t, 100, 100, spawn, nil),
+		Layers: []testkit.LayerSpec{{Capacity: 100}},
+		TickMs: 50,
+		Spawners: state.SpawnerPlaces{{
+			Species: state.SpeciesRabbit, Center: state.Vec{X: 900, Y: 800}, Radius: 100,
+		}},
+	})
+	testkit.Steps(t, c, 12)
+	layer := c.ZoneLayer(testkit.Layer1).State()
+
+	monsters := monstersOf(layer)
+	if len(monsters) != 3 {
+		t.Fatalf("the zonelayer has %d monsters, want the 3 that the spawner has", len(monsters))
+	}
+	group := monsters[0].Group()
+	for _, m := range monsters {
+		body, _ := layer.CharacterEntityByCharacterID(m.CharacterID())
+		at, home := body.Position(), m.Auto().Home
+		// it was made in the area of the spawner, which is its home, and walks about its home
+		if m.Species() != state.SpeciesRabbit || m.Group() != group || group.ID == 0 ||
+			!m.Auto().Enabled || m.PlayerID() != 0 ||
+			home.X < 800 || home.X > 1000 || home.Y < 700 || home.Y > 900 ||
+			math.Hypot(float64(at.X-home.X), float64(at.Y-home.Y)) > 192+16 {
+			t.Fatalf("a monster is %+v at %v", m, at)
+		}
+	}
+	spawner, _ := layer.SpawnerByID(1)
+	if spawner.Alive() != 3 || spawner.Pending() != 0 || spawner.Missing() != 0 {
+		t.Fatalf("the spawner counts %d alive, %d on the way", spawner.Alive(), spawner.Pending())
+	}
+
+	// a person comes in at the spawn point, in no group, and the rabbits go after it
+	if !c.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 1, Name: "person"}) {
+		t.Fatal("the queue of the world is full")
+	}
+	testkit.Steps(t, c, 100)
+	var person zonelayerstate.Character
+	for _, id := range layer.CharacterIDs() {
+		if p, _ := layer.CharacterByID(id); p.PlayerID() == 1 {
+			person = p
+		}
+	}
+	if person.CharacterID() == 0 || person.Health() >= 100 {
+		t.Fatalf("the person has %d health after 100 ticks, want less", person.Health())
+	}
+}

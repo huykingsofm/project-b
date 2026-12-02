@@ -49,13 +49,20 @@ func (a ZoneLayerCharacterDamageAction) Clone() sim.Action[*zonelayerstate.State
 
 // Apply hurts the victim.
 func (a ZoneLayerCharacterDamageAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, _ *sim.ActionRegistry[*zonelayerstate.State],
+	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
 	if a.Amount <= 0 {
 		return
 	}
-	s.DamageEntity(a.VictimID, a.Amount)
+	if !s.DamageEntity(a.VictimID, a.Amount) {
+		return
+	}
+	// a monster that died leaves the zonelayer, and its corpse lies there for a while; a person
+	// that died stays where it is
+	if corpseID, removeAt, laid, _ := s.ReplaceMonsterWithCorpse(a.VictimID, c.Tick); laid {
+		r.ToSelfAt(removeAt, ZoneLayerCorpseEntityRemoveAction{EntityID: corpseID})
+	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.

@@ -14,6 +14,9 @@ export interface Motion {
   startedAt: number;
 }
 
+// SPECIES_RABBIT is the species of a rabbit, which the server tells; 0 is a person.
+export const SPECIES_RABBIT = 1;
+
 export interface CharacterDetail {
   id: bigint;
   name: string;
@@ -21,6 +24,8 @@ export interface CharacterDetail {
   maxHealth: number;
   // how far the character goes in a tick, in units
   speed: number;
+  // what the character is: 0 a person, 1 a rabbit
+  species: number;
 }
 
 export interface ItemDetail {
@@ -51,6 +56,8 @@ export interface Entity {
   character?: CharacterDetail;
   item?: ItemDetail;
   static?: StaticDetail;
+  // corpse is what a monster left where it died, for a while: what the monster was
+  corpse?: { species: number };
   motion?: Motion;
   // swungAt is when it last started an attack, in milliseconds of the clock of the client
   swungAt?: number;

@@ -114,3 +114,30 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Encode(w *binary.Writer) {
 	w.Uvarint(uint64(a.CharacterID))
 	w.Uvarint(uint64(a.TargetID))
 }
+
+// zoneLayerCharacterNormalAttackReach is how far the normal attack reaches, in units, from the
+// middle of the attacker to the nearest unit of the body of the target.
+func zoneLayerCharacterNormalAttackReach(r *sim.ActionRegistry[*zonelayerstate.State]) int32 {
+	return int32(zoneLayerCharacterNormalAttackTriggerActionRange.Get(r.Config()))
+}
+
+// zoneLayerCharacterCanNormalAttack says whether the character can hit the target with the normal
+// attack now: the target is within reach and the attack is not on its cooldown. Every character has
+// the normal attack; the skills that a character has are to be a table, and this is the one
+// place that reads it for what a character does by itself.
+func zoneLayerCharacterCanNormalAttack(
+	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+	attackerID, targetID state.CharacterID,
+) bool {
+	source, ok := s.CharacterEntityByCharacterID(attackerID)
+	victim, found := s.CharacterEntityByCharacterID(targetID)
+	if !ok || !found {
+		return false
+	}
+	reach := int64(zoneLayerCharacterNormalAttackReach(r))
+	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
+		return false
+	}
+	key := ZoneLayerCharacterNormalAttackTriggerActionCooldownKey
+	return s.CooldownUntil(attackerID, key) <= c.Tick
+}

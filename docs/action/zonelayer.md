@@ -77,6 +77,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. Nothing if `Amount` <= 0.
   2. `DamageEntity` on the victim (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)).
+  3. A monster that died is taken out of the zonelayer (`ReplaceMonsterWithCorpse`) and its corpse lies where it died, and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at; a person that died stays where it is.
 - Example: damage 1 on 100 health leaves 99; if a shield cancelled it earlier in the tick, it never runs.
 
 ### ZoneLayerCharacterShieldGrantAction
@@ -116,8 +117,9 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. Nothing if the character is already in the zonelayer.
   2. Reads the map.
-  3. If the body does not fit at `At` (`TileMap.FreeForBody`), uses the map's spawn.
-  4. `AddCharacterEntity`.
+  3. If the body does not fit at `At` (`TileMap.FreeForBody`), a monster is not made (its spawner counts it as not made: `DropPendingMonster`) and anything else uses the map's spawn.
+  4. `AddCharacterEntity` with a copy of the character whose home is the place (`SetAutoHome`).
+  5. A character in auto mode gets a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) for the tick `1 + ID % ReactionTicks` after this one, so the monsters that were made together do not all react at once.
 - Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Go` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
 - Example: a character comes through the east exit of zone 1 asking for tile (1,1) in zone 2; the place is free, so it stands there with its health and cooldowns.
 
@@ -193,6 +195,59 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. `RemoveItemEntity`; nothing if the item is no longer in the state (picked up; an entity ID is never used twice in a zonelayer).
 - Example: an item picked up at tick 20 has no removal effect at tick 40; the stack that came back has a new entity and its own removal.
+
+## Monster
+
+### ZoneLayerCharacterAutoModeRunAction
+
+- Kind: intent, sets itself again
+- Priority: `PriorityIntent`
+- Fields: `CharacterID`
+- Reads: the map from the published zone, the occupancy of the zonelayer; if the zone is not published, `ToSelf` for the next tick
+- Config: `zonelayer.normal_attack.range` (through [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction))
+- Steps:
+  1. Nothing (and it is not set again) when the character is not in the zonelayer, has no health or is not in auto mode.
+  2. Sets itself again `ReactionTicks` ticks later.
+  3. The focus is dropped when it is not a target, is out of the chase range of where the character is, or out of the activity range of its home.
+  4. With no focus and within its patrol range, the nearest target within the engage range and the activity range becomes the focus.
+  5. With a focus: when the target is within reach and the attack is not on its cooldown, a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction) is added to the plan; else the character goes toward the target by the way that `TileMap.FindPath` works out, and lets the target go when there is no way.
+  6. With no focus and out of the patrol range, goes back toward the middle of it.
+  7. With no focus and within it, half of the times walks to a place that `TileMap.RandomNearbyPlace` finds, and else stays.
+- Example: a rabbit with a patrol range of 192 and a reaction of 20 ticks sees a person 200 units away: it goes after it, one reaction after another, and hits it when it is within 64 units and the cooldown has passed.
+
+### ZoneLayerSpawnerAddAction
+
+- Kind: message
+- Priority: `PriorityResolve`
+- Fields: `Spec` (place, `MaxAlive`, `RefillEveryTicks`), `Template`, `Group`
+- Sent by: [`WorldZoneLayerAddAction`](world.md#worldzonelayeraddaction), as an action that the zonelayer runs at its first tick
+- Steps:
+  1. `AddSpawner`: the spawner gets the next number.
+  2. A [`ZoneLayerSpawnerSpawnAction`](#zonelayerspawnerspawnaction) with `Fill` is set for the next tick.
+
+### ZoneLayerSpawnerSpawnAction
+
+- Kind: system, sets itself again
+- Priority: `PriorityIntent`
+- Fields: `SpawnerID`, `Fill`
+- Reads: the zone from the published zone, the occupancy of the zonelayer; if either is missing, `ToSelf` for the next tick
+- Schedule: every `RefillEveryTicks` ticks of the spawner
+- Sent by: [`ZoneLayerSpawnerAddAction`](#zonelayerspawneraddaction), and itself
+- Steps:
+  1. Sets itself again.
+  2. `DropStalePendingMonsters`: the monsters that were asked of the world more than 200 ticks ago and have not come are let go of.
+  3. Asks for one monster when the spawner keeps fewer than `MaxAlive` alive and on their way, and for all that it lacks the first time (`Fill`).
+  4. Each monster is asked of the world ([`WorldCharacterCreateAction`](world.md#worldcharactercreateaction)) at a place of the circle of the spawner where its body fits, found in 8 tries by the seeded random numbers; `AddPendingMonsters` counts it.
+- Example: `MaxAlive` 15 and 4 alive: it asks for one every `RefillEveryTicks` ticks, until 15.
+
+### ZoneLayerCorpseEntityRemoveAction
+
+- Kind: made
+- Priority: `PriorityResolve`
+- Fields: `EntityID`
+- Created by: [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction), for the tick that the corpse expires at
+- Steps:
+  1. `RemoveCorpseEntity`; nothing when the entity is not a corpse.
 
 ## Chat
 
