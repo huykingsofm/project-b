@@ -24,8 +24,7 @@ const chatKeep = 1000
 // The tags that the world gives its requests for engines, which the cluster gives back with the
 // answer: what the engine that was made is.
 const (
-	TagZone      byte = iota + 1 // the engine is a zone of the world
-	TagZoneLayer                 // the engine is a zonelayer of a zone of the world
+	TagZone byte = iota + 1 // the engine is a zone of the world
 )
 
 // PrivateChatMessage is something a player sent privately to another player. A private message is
@@ -56,7 +55,6 @@ type State struct {
 	// zones and ZoneLayers are every zone and every zonelayer of the world, in the order they were
 	// added: the world is where an engine learns which other engines there are.
 	zones       []sim.StateID
-	zoneLayers  []sim.StateID
 	privateChat ring.Ring[PrivateChatMessage]
 
 	// inventories holds the slots of every character: the items of a character belong to the world
@@ -117,38 +115,11 @@ func (s *State) TakeEvents() []sim.Event { return s.events.Take() }
 // not change it.
 func (s *State) ZoneIDs() []sim.StateID { return s.zones }
 
-// ZoneLayerIDs returns every zonelayer of the world, in the order they were added. The slice is a
-// view: do not change it.
-func (s *State) ZoneLayerIDs() []sim.StateID { return s.zoneLayers }
-
 // AddZone makes the world know a zone. A zone it knows already is not added again.
 func (s *State) AddZone(zoneID sim.StateID) {
 	if !slices.Contains(s.zones, zoneID) {
 		s.zones = append(s.zones, zoneID)
 	}
-}
-
-// AddZoneLayer makes the world know a zonelayer, which the cluster gave an ID. It reports false for
-// an ID that is not one of a zonelayer, and for one that the world knows already.
-func (s *State) AddZoneLayer(zoneLayerID sim.StateID) bool {
-	if zoneLayerID.Type() != state.ZoneLayerType || zoneLayerID.Local() == 0 ||
-		slices.Contains(s.zoneLayers, zoneLayerID) {
-		return false
-	}
-	s.zoneLayers = append(s.zoneLayers, zoneLayerID)
-	return true
-}
-
-// RemoveZoneLayer makes the world forget a zonelayer. The ID is not given again. It reports false
-// for an ID that is not one of a zonelayer of the world.
-func (s *State) RemoveZoneLayer(zoneLayerID sim.StateID) bool {
-	if zoneLayerID.Type() != state.ZoneLayerType || !slices.Contains(s.zoneLayers, zoneLayerID) {
-		return false
-	}
-	s.zoneLayers = slices.DeleteFunc(
-		s.zoneLayers, func(id sim.StateID) bool { return id == zoneLayerID },
-	)
-	return true
 }
 
 // SendPrivateMessage records a private message between two players and tells the clients.
@@ -323,10 +294,6 @@ func (s *State) Encode(w *binary.Writer) error {
 	for _, id := range s.zones {
 		w.Uvarint(uint64(id))
 	}
-	w.Uvarint(uint64(len(s.zoneLayers)))
-	for _, id := range s.zoneLayers {
-		w.Uvarint(uint64(id))
-	}
 	rows := s.privateChat.Rows()
 	w.Uvarint(uint64(len(rows)))
 	for _, m := range rows {
@@ -367,9 +334,6 @@ func (s *State) Hash() uint64 {
 	for _, id := range s.zones {
 		h.U64(uint64(id))
 	}
-	for _, id := range s.zoneLayers {
-		h.U64(uint64(id))
-	}
 	h.U64(uint64(s.privateChat.Len()))
 	for characterID, inventory := range s.inventories.All() {
 		h.U64(uint64(characterID))
@@ -403,11 +367,8 @@ func (s *State) HandleDirective(
 		logging.Warn("the world asked for an engine that was not made", "failure", d.Failure)
 		return
 	}
-	switch d.Tag[0] {
-	case TagZone:
+	if d.Tag[0] == TagZone {
 		s.AddZone(d.Engine)
-	case TagZoneLayer:
-		s.AddZoneLayer(d.Engine)
 	}
 }
 
@@ -417,7 +378,6 @@ func (s *State) clone() *State {
 		tick:        s.tick,
 		tickMs:      s.tickMs,
 		zones:       slices.Clone(s.zones),
-		zoneLayers:  slices.Clone(s.zoneLayers),
 		privateChat: s.privateChat.Clone(),
 		inventories: s.inventories.CloneFunc(Inventory.Clone),
 
@@ -460,7 +420,6 @@ func (i InventorySlot) Count() uint32 { return i.count }
 type ReadOnlyWorldState interface {
 	Hash() uint64
 	ZoneIDs() []sim.StateID
-	ZoneLayerIDs() []sim.StateID
 }
 
 // topUpInventorySlotsOfKind puts items in the slots that already hold the kind, in order, up to

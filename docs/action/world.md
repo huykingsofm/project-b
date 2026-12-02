@@ -69,15 +69,6 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
   1. `RequestCreateEngine` with the tag `TagZone` and a zone state of this world (`Context.Self`) on the map. The world lists the zone when the cluster answers, not here (R12): `State.HandleDirective` takes the answer.
 - Example: tick 1 the command; the cluster makes the zone and answers; at tick 2 the world lists it.
 
-## WorldZoneLayerAddAction
-
-- Kind: intent
-- Priority: `PriorityResolve`
-- Command: `WorldZoneLayerAddCommand{ZoneID, Capacity, RegenEvery, TickMs}`
-- Fields: `ZoneID`, `Capacity`, `RegenEvery` (0: never heals), `TickMs` (the tick of the zonelayer)
-- Steps:
-  1. `RequestCreateEngine` with the tag `TagZoneLayer`, an empty zonelayer state of the zone and this world, and the actions it runs once at its first tick: [`ZoneLayerAnnounceToZoneAction`](zonelayer.md#zonelayerannouncetozoneaction), when `RegenEvery` is more than 0, [`ZoneLayerCharacterRegenAction`](zonelayer.md#zonelayercharacterregenaction), which heals at once and sets itself again every `RegenEvery` ticks. The spawners of the zone come to the zonelayer from the zone ([`ZoneZoneLayerAddAction`](zone.md#zonezonelayeraddaction)). The world lists the zonelayer when the cluster answers.
-
 ## WorldZoneSpawnerAddAction
 
 - Kind: intent

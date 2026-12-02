@@ -10,8 +10,9 @@ import (
 )
 
 // ZoneSpawnerAddAction puts a spawner in the zone, which gives it its ID, and tells each zonelayer
-// that the zone knows (ZoneLayerSpawnerAddAction). A zonelayer that the zone learns of later is
-// told by ZoneZoneLayerAddAction, so every pair of a zonelayer and a spawner is told once. It is
+// that the zone knows (ZoneLayerSpawnerAddAction). A zonelayer that the zone lists later asks for
+// the spawners that it has (ZoneSpawnersSendAction), so every pair of a zonelayer and a spawner is
+// told, and a zonelayer takes one once. It is
 // the message that the world sends the zone (WorldZoneSpawnerAddAction), with what the world made
 // from the configuration: the spec, the template of the monsters and the group that they are in.
 type ZoneSpawnerAddAction struct {

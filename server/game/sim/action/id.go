@@ -25,9 +25,6 @@ const (
 	ZoneLayerItemEntityAddActionID
 	ZoneLayerItemEntityRemoveActionID
 	WorldZoneAddActionID
-	WorldZoneLayerAddActionID
-	ZoneLayerAnnounceToZoneActionID
-	ZoneZoneLayerAddActionID
 	ZoneExitAddActionID
 	WorldZoneExitAddActionID
 	ZoneLayerCharactersRemoveActionID
@@ -44,4 +41,7 @@ const (
 	ZoneLayerCharacterNormalAttackTriggerActionID
 	WorldZoneSpawnerAddActionID
 	ZoneSpawnerAddActionID
+	ZoneZoneLayerCreateActionID
+	ZoneLayerSpawnersRequestActionID
+	ZoneSpawnersSendActionID
 )

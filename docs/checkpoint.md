@@ -19,7 +19,7 @@
 | `checkpoint.Read(dir, id, tick)` | the bytes of the checkpoint of an engine at a tick |
 
 - `Restore` registers the engine in the router of `env`, as `engine.New` does; a checkpoint whose state is not at its tick is an error, and registers nothing.
-- What an engine does again and again (a zonelayer healing its characters) is an action that sets itself again, so it waits in the scheduler and is in the checkpoint like any other. An engine that a request made is given its first one as an action it starts with (`WorldZoneLayerAddAction` gives the regen of a zonelayer when `RegenEvery` is above 0).
+- What an engine does again and again (a zonelayer healing its characters) is an action that sets itself again, so it waits in the scheduler and is in the checkpoint like any other. An engine that a request made is given its first one as an action it starts with (`ZoneZoneLayerCreateAction` gives the regen of a zonelayer when `RegenEvery` is above 0).
 - A checkpoint that is cut, has a byte too many, is of another data version or of another type of state is an error, never a panic.
 
 ## What it holds
@@ -62,7 +62,7 @@ In this order:
 
 | State | Data written |
 |---|---|
-| world | ID, tick, every zone and zonelayer, the IDs it gives its zonelayers (see [ids](ids.md)), the private messages, the inventory of each character |
+| world | ID, tick, every zone, the private messages, the inventory of each character |
 | zone | ID, world ID, tick, its entities (the exits, each with the zone it leads to), the zonelayers it knows with their capacity, what was said, the IDs it gives its entities (see [ids](ids.md)) |
 | zonelayer | IDs (zonelayer, zone, world), tick, its entities, its characters with their skills, what was said, which character has which body, the IDs it gives its entities (see [ids](ids.md)) |
 

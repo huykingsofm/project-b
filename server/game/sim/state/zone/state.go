@@ -21,6 +21,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
+	"github.com/huykingsofm/project-b/shared/logging"
 	"github.com/huykingsofm/project-b/shared/ring"
 	"github.com/huykingsofm/project-b/shared/stablemap"
 	"github.com/huykingsofm/project-b/shared/table"
@@ -28,6 +29,19 @@ import (
 
 // chatKeep is how many messages a zone keeps of what was said in it.
 const chatKeep = 100
+
+// TagZoneLayer is the first byte of the tag that the zone gives its request for a zonelayer, which
+// the cluster gives back with the answer; ZoneLayerTag writes the rest.
+const TagZoneLayer byte = 1
+
+// ZoneLayerTag is the tag of a request for a zonelayer with room for capacity characters: the
+// answer of the cluster names the engine and the tag says what room it has.
+func ZoneLayerTag(capacity int32) []byte {
+	var w binary.Writer
+	w.Uvarint(uint64(TagZoneLayer))
+	w.Varint(int64(capacity))
+	return w.B
+}
 
 // ChatMessage is something a character said in the zone.
 type ChatMessage struct {
@@ -212,8 +226,40 @@ func (s *State) ChatMessageCount() int { return s.chat.Len() }
 // ZoneLayerCount is how many zonelayers the zone knows.
 func (s *State) ZoneLayerCount() int { return s.zoneLayers.Len() }
 
+// HasZoneLayer reports whether the zone knows the zonelayer.
+func (s *State) HasZoneLayer(zoneLayerID sim.StateID) bool {
+	_, ok := s.zoneLayers.Get(zoneLayerID)
+	return ok
+}
+
 // RemoveZoneLayer makes the zone forget a zonelayer.
 func (s *State) RemoveZoneLayer(zoneLayerID sim.StateID) { s.zoneLayers.Delete(zoneLayerID) }
+
+// HandleDirective takes the answer of the cluster to a request of the zone for a zonelayer: the
+// zonelayer that was made is listed by the zone, which is the one that knows which zonelayers it
+// has (R12), with the room that the tag of the request says. A zonelayer that could not be made is
+// not listed.
+func (s *State) HandleDirective(
+	_ *sim.Context, _ *sim.ActionRegistry[*State], d sim.DirectiveResponse,
+) {
+	if d.Kind != sim.DirectiveCreateEngine || len(d.Tag) == 0 {
+		return
+	}
+	if d.Failure != "" {
+		logging.Warn("the zone asked for an engine that was not made", "failure", d.Failure)
+		return
+	}
+	r := binary.NewReader(d.Tag)
+	if r.Uvarint() != uint64(TagZoneLayer) {
+		return
+	}
+	capacity := r.Int[int32]()
+	if err := r.Err(); err != nil || d.Engine.Type() != state.ZoneLayerType {
+		logging.Error("the zone got an answer that is not one of a zonelayer", "err", err)
+		return
+	}
+	s.AddZoneLayer(d.Engine, capacity)
+}
 
 // Encode writes the data of the state: its tick, its map, its entities, the zonelayers it knows,
 // what was said, and the number the next entity gets. The events are not data (R9) and are not
@@ -286,6 +332,8 @@ func (s *State) clone() *State {
 }
 
 var _ ReadOnlyZoneState = (*State)(nil)
+
+var _ sim.DirectiveHandler[*State] = (*State)(nil)
 
 // ReadOnlyZoneState is the read methods of the state of a zone: what an action may use of a copy
 // that another engine published, which it must never change (R5, R12).

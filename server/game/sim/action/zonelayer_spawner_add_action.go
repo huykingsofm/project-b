@@ -9,8 +9,8 @@ import (
 )
 
 // ZoneLayerSpawnerAddAction puts a spawner in the zonelayer and begins its work. It is the message
-// that the zone sends each of its zonelayers for each spawner, once (ZoneSpawnerAddAction and
-// ZoneZoneLayerAddAction); one that the zonelayer has already is not made again.
+// that the zone sends each of its zonelayers for each spawner (ZoneSpawnerAddAction and
+// ZoneSpawnersSendAction); one that the zonelayer has already is not made again.
 type ZoneLayerSpawnerAddAction struct {
 	Spawner entity.SpawnerEntity
 }

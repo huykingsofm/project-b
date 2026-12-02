@@ -10,12 +10,11 @@ import (
 	"github.com/huykingsofm/project-b/platform/journal/checkpoint"
 	"github.com/huykingsofm/project-b/platform/journal/eventlog"
 	"github.com/huykingsofm/project-b/platform/journal/replay"
-	"github.com/huykingsofm/project-b/platform/runtime/cluster/stepping"
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
@@ -49,29 +48,29 @@ func aWorldThatRan(
 // aLayerWasMade makes a zonelayer by a command to the world after 10 ticks, and runs 20 more.
 func aLayerWasMade(c *testkit.Cluster, t *testing.T) {
 	testkit.Steps(t, c, 10)
-	c.World.SendCommand(command.WorldZoneLayerAddCommand{
-		ZoneID: testkit.Zone1, Capacity: 2, RegenEvery: 10,
+	c.Zone(testkit.Zone1).SendCommand(command.ZoneZoneLayerCreateCommand{
+		Capacity: 2, RegenEvery: 10,
 	})
 	testkit.Steps(t, c, 20)
 }
 
-func TestAZonelayerThatTheWorldAsksForGetsTheNextIDAndTheWorldLearnsItFromTheAnswer(t *testing.T) {
+func TestAZonelayerThatTheZoneAsksForGetsTheNextIDAndTheZoneLearnsItFromTheAnswer(t *testing.T) {
 	c, _, mem := testkit.NewWorld(t, 7, 10)
 	testkit.Steps(t, c, 10)
-	c.World.SendCommand(command.WorldZoneLayerAddCommand{
-		ZoneID: testkit.Zone1, Capacity: 2, RegenEvery: 10,
+	c.Zone(testkit.Zone1).SendCommand(command.ZoneZoneLayerCreateCommand{
+		Capacity: 2, RegenEvery: 10,
 	})
 	testkit.Steps(t, c, 1) // the world asks
 	if _, ok := c.Cluster.Find(layer4); ok {
 		t.Fatal("the engine is in the cluster before the cluster served the request")
 	}
-	// the cluster makes the engine and answers, and the world takes the answer
+	// the cluster makes the engine and answers, and the zone takes the answer
 	testkit.Steps(t, c, 1)
 	if _, ok := c.Cluster.Find(layer4); ok {
 		t.Fatalf("the engine of %v is in the cluster before the world acknowledged", layer4)
 	}
-	if !slices.Contains(c.World.State().ZoneLayerIDs(), layer4) {
-		t.Fatal("the world does not list the zonelayer after it took the answer")
+	if !c.Zone(testkit.Zone1).State().HasZoneLayer(layer4) {
+		t.Fatal("the zone does not list the zonelayer after it took the answer")
 	}
 	testkit.Steps(t, c, 1) // the cluster takes the engine in, and it runs its tick 2
 	found, ok := c.Cluster.Find(layer4)
@@ -88,7 +87,7 @@ func TestAZonelayerThatTheWorldAsksForGetsTheNextIDAndTheWorldLearnsItFromTheAns
 	}
 	first := mem.ByEngine()[layer4][0]
 	started, isStarted := first.Body.(eventlog.Init)
-	if !isStarted || first.Tick != 1 || started.Creator != testkit.World ||
+	if !isStarted || first.Tick != 1 || started.Creator != testkit.Zone1 ||
 		started.CreatorTick == 0 || started.DirectiveID == 0 || len(started.Snapshot) == 0 {
 		t.Fatalf("the first record of its log is %+v, want its start by the world", first)
 	}
@@ -158,8 +157,8 @@ func TestAClusterThatRunsOnItsOwnAndMakesAZonelayerWritesLogsThatRecover(t *test
 			close(finished)
 		}()
 		time.Sleep(50 * time.Millisecond)
-		c.World.SendCommand(command.WorldZoneLayerAddCommand{
-			ZoneID: testkit.Zone1, Capacity: 2, RegenEvery: 10,
+		c.Zone(testkit.Zone1).SendCommand(command.ZoneZoneLayerCreateCommand{
+			Capacity: 2, RegenEvery: 10,
 		})
 		for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(time.Millisecond) {
 			if _, ok := c.Cluster.Find(layer4); ok {
@@ -186,7 +185,7 @@ func TestAZonelayerThatWasMadeAndThenRetiredIsOnlyRefusedMessagesAfterAHandover(
 	dir := t.TempDir()
 	aWorldThatRan(t, dir, everySeventhTick, func(c *testkit.Cluster) {
 		aLayerWasMade(c, t)
-		c.World.SendCommand(testkit.RetireLayerCommand{Layer: layer4})
+		c.Zone(testkit.Zone1).SendCommand(testkit.RetireLayerCommand{Layer: layer4})
 		testkit.Steps(t, c, 10)
 	})
 	first, live, closeLog := handedOver(t, dir)
@@ -214,19 +213,19 @@ func TestAZonelayerWhoseCreatorLostTheTickThatMadeItIsCutToNothingAndTheWorldFor
 	dir := t.TempDir()
 	aWorldThatRan(t, dir, everySeventhTick, func(c *testkit.Cluster) { aLayerWasMade(c, t) })
 	started := recordsOnDisk(t, dir, layer4)[0].Body.(eventlog.Init)
-	// the world lost the tick at which it asked for the zonelayer and everything after it
-	crash(t, dir, testkit.World, started.CreatorTick-1)
+	// the zone lost the tick at which it asked for the zonelayer and everything after it
+	crash(t, dir, testkit.Zone1, started.CreatorTick-1)
 	first, live, closeLog := handedOver(t, dir)
 	if first.Plan.Limits()[layer4] != 0 {
 		t.Fatalf("the zonelayer has the limit %d, want it cut to nothing",
 			first.Plan.Limits()[layer4])
 	}
 	if _, ok := live.Find(layer4); ok {
-		t.Fatal("the cluster that went live has a zonelayer that the world never asked for")
+		t.Fatal("the cluster that went live has a zonelayer that the zone never asked for")
 	}
-	world, _ := live.FindOfType[*worldstate.State](testkit.World)
-	if slices.Contains(world.State().ZoneLayerIDs(), layer4) {
-		t.Fatal("the world lists a zonelayer that it asked for in a tick that it lost")
+	zone, _ := live.FindOfType[*zonestate.State](testkit.Zone1)
+	if zone.State().HasZoneLayer(layer4) {
+		t.Fatal("the zone lists a zonelayer that it asked for in a tick that it lost")
 	}
 	// its ID is not given again, though the log of the engine was cut to nothing
 	got, err := live.Orchestrator().NextStateID(state.ZoneLayerType)
@@ -242,7 +241,7 @@ func TestAZonelayerWhoseRetirementWasLostToACrashIsMadeAgainAndTheWorldThatForgo
 	dir := t.TempDir()
 	aWorldThatRan(t, dir, everySeventhTick, func(c *testkit.Cluster) {
 		aLayerWasMade(c, t)
-		c.World.SendCommand(testkit.RetireLayerCommand{Layer: layer4})
+		c.Zone(testkit.Zone1).SendCommand(testkit.RetireLayerCommand{Layer: layer4})
 		testkit.Steps(t, c, 10)
 	})
 	// the log of the zonelayer lost its last frame, the one of its retirement
@@ -255,9 +254,9 @@ func TestAZonelayerWhoseRetirementWasLostToACrashIsMadeAgainAndTheWorldThatForgo
 	if _, ok := live.Find(layer4); !ok {
 		t.Fatal("the zonelayer was not made again from what its log keeps")
 	}
-	world, _ := live.FindOfType[*worldstate.State](testkit.World)
-	if slices.Contains(world.State().ZoneLayerIDs(), layer4) {
-		t.Fatal("the world lists the zonelayer that it forgot")
+	zone, _ := live.FindOfType[*zonestate.State](testkit.Zone1)
+	if zone.State().HasZoneLayer(layer4) {
+		t.Fatal("the zone lists the zonelayer that it forgot")
 	}
 	step(t, live, 5)
 	closeLog()
@@ -306,6 +305,9 @@ func TestTheWorldBeginsItsLogWithAnInitAskedForByTheCoordinatorEngineAndTheOther
 ) {
 	c, _, mem := testkit.NewWorld(t, 7, 10)
 	testkit.Steps(t, c, 2)
+	zoneOf := map[sim.StateID]sim.StateID{
+		testkit.Layer1: testkit.Zone1, testkit.Layer2: testkit.Zone1, testkit.Layer3: testkit.Zone2,
+	}
 	for _, id := range testkit.ClusterEngines {
 		first := mem.ByEngine()[id][0]
 		started, ok := first.Body.(eventlog.Init)
@@ -317,8 +319,11 @@ func TestTheWorldBeginsItsLogWithAnInitAskedForByTheCoordinatorEngineAndTheOther
 			t.Fatalf("the start of the world is %+v, want it asked for by the coordinator engine",
 				started)
 		}
-		if id != testkit.World && (started.Creator != testkit.World || !depends) {
+		if id.Type() == state.ZoneType && (started.Creator != testkit.World || !depends) {
 			t.Fatalf("the start of %v is %+v, want it asked for by the world", id, started)
+		}
+		if id.Type() == state.ZoneLayerType && (started.Creator != zoneOf[id] || !depends) {
+			t.Fatalf("the start of %v is %+v, want it asked for by its zone", id, started)
 		}
 	}
 }
@@ -327,13 +332,13 @@ func TestAnEngineThatCannotBeMadeLeavesTheWorldWithoutItAndItsIDIsNotGivenAgain(
 	c, _, _ := testkit.NewWorld(t, 7, 10)
 	c.Env.EngineRegistry = engine.NewEngineRegistry() // knows no state of the game
 	testkit.Steps(t, c, 10)
-	c.World.SendCommand(command.WorldZoneLayerAddCommand{ZoneID: testkit.Zone1, Capacity: 2})
+	c.Zone(testkit.Zone1).SendCommand(command.ZoneZoneLayerCreateCommand{Capacity: 2})
 	testkit.Steps(t, c, 3)
 	if _, ok := c.Cluster.Find(layer4); ok {
 		t.Fatal("an engine was made that the registry cannot make")
 	}
-	if slices.Contains(c.World.State().ZoneLayerIDs(), layer4) {
-		t.Fatal("the world lists a zonelayer that was not made")
+	if c.Zone(testkit.Zone1).State().HasZoneLayer(layer4) {
+		t.Fatal("the zone lists a zonelayer that was not made")
 	}
 	// the number 4 went to an engine that could not be made, and is not given again
 	next, err := c.Cluster.Orchestrator().NextStateID(state.ZoneLayerType)
@@ -348,21 +353,21 @@ func TestAZonelayerWhoseResponseTheWorldLostToACrashIsMadeAgainWithAnotherIDAfte
 	dir := t.TempDir()
 	aWorldThatRan(t, dir, everySeventhTick, func(c *testkit.Cluster) { aLayerWasMade(c, t) })
 	init := recordsOnDisk(t, dir, layer4)[0].Body.(eventlog.Init)
-	// the world kept the tick at which it asked, and lost the tick that took the response
-	crash(t, dir, testkit.World, init.CreatorTick)
+	// the zone kept the tick at which it asked, and lost the tick that took the response
+	crash(t, dir, testkit.Zone1, init.CreatorTick)
 	_, live, closeLog := handedOver(t, dir)
 	defer closeLog()
-	world, _ := live.FindOfType[*worldstate.State](testkit.World)
+	zone, _ := live.FindOfType[*zonestate.State](testkit.Zone1)
 	if _, ok := live.Find(layer4); ok {
-		t.Fatal("the zonelayer that the world never took the response for is in the cluster")
+		t.Fatal("the zonelayer that the zone never took the response for is in the cluster")
 	}
 	layer5 := sim.NewStateID(state.ZoneLayerType, 5)
 	step(t, live, 8)
-	if slices.Contains(world.State().ZoneLayerIDs(), layer4) {
-		t.Fatal("the world lists the zonelayer that was dropped")
+	if zone.State().HasZoneLayer(layer4) {
+		t.Fatal("the zone lists the zonelayer that was dropped")
 	}
-	if !slices.Contains(world.State().ZoneLayerIDs(), layer5) {
-		t.Fatal("the request was not made again: the world lists no new zonelayer")
+	if !zone.State().HasZoneLayer(layer5) {
+		t.Fatal("the request was not made again: the zone lists no new zonelayer")
 	}
 	if _, ok := live.Find(layer5); !ok {
 		t.Fatal("the engine of the request that was made again is not in the cluster")
@@ -378,16 +383,16 @@ func TestAZonelayerWhoseResponseTheWorldLostToACrashIsMadeAgainWithAnotherIDAfte
 	}
 }
 
-// responseTickFor is the tick at which the world took the response that made the engine, as its
+// responseTickFor is the tick at which the zone took the response that made the engine, as its
 // log under dir holds it.
 func responseTickFor(t *testing.T, dir string, made sim.StateID) uint64 {
 	t.Helper()
-	for _, r := range recordsOnDisk(t, dir, testkit.World) {
+	for _, r := range recordsOnDisk(t, dir, testkit.Zone1) {
 		if d, ok := r.Body.(eventlog.Directive); ok && d.Response.Engine == made {
 			return r.Tick
 		}
 	}
-	t.Fatalf("the log of the world holds no response that made %v", made)
+	t.Fatalf("the log of the zone holds no response that made %v", made)
 	return 0
 }
 
@@ -404,10 +409,10 @@ func startedOf(t *testing.T, dir string, id sim.StateID) (eventlog.Record, event
 }
 
 // aZonelayerThatLostAllButItsInitIsKeptAndStartedAgain checks a handover after the zonelayer lost
-// its log after its tick 1, while the world kept the tick at which it took the response: the
+// its log after its tick 1, while the zone kept the tick at which it took the response: the
 // zonelayer is kept, writes Started again for that tick, goes on and recovers.
 func aZonelayerThatLostAllButItsInitIsKeptAndStartedAgain(
-	t *testing.T, dir string, wantWorld bool,
+	t *testing.T, dir string,
 ) {
 	t.Helper()
 	took := responseTickFor(t, dir, layer4)
@@ -416,17 +421,17 @@ func aZonelayerThatLostAllButItsInitIsKeptAndStartedAgain(
 	if first.Ticks[layer4] != 1 {
 		t.Fatalf("the zonelayer was replayed to %d, want 1", first.Ticks[layer4])
 	}
-	if _, ok := live.Find(testkit.World); ok != wantWorld {
-		t.Fatalf("the world is in the cluster that went live: %v, want %v", ok, wantWorld)
+	if _, ok := live.Find(testkit.Zone1); !ok {
+		t.Fatal("the zone is not in the cluster that went live")
 	}
 	if _, ok := live.Find(layer4); !ok {
-		t.Fatal("the zonelayer whose response the world took was dropped")
+		t.Fatal("the zonelayer whose response the zone took was dropped")
 	}
 	step(t, live, 5)
 	closeLog()
 	record, started := startedOf(t, dir, layer4)
-	if record.Tick != 2 || started.Creator != testkit.World || started.ResponseTick != took {
-		t.Fatalf("Started is %+v, want it at the tick 2 for the response that the world took at "+
+	if record.Tick != 2 || started.Creator != testkit.Zone1 || started.ResponseTick != took {
+		t.Fatalf("Started is %+v, want it at the tick 2 for the response that the zone took at "+
 			"its tick %d", record, took)
 	}
 	second := recoverTheWorld(t, dir, everySeventhTick)
@@ -435,24 +440,10 @@ func aZonelayerThatLostAllButItsInitIsKeptAndStartedAgain(
 	}
 }
 
-func TestAZonelayerThatLostAllButItsInitWhileTheWorldTookItsResponseIsKeptAndRunsOn(
+func TestAZonelayerThatLostAllButItsInitWhileTheZoneTookItsResponseIsKeptAndRunsOn(
 	t *testing.T,
 ) {
 	dir := t.TempDir()
 	aWorldThatRan(t, dir, everySeventhTick, func(c *testkit.Cluster) { aLayerWasMade(c, t) })
-	aZonelayerThatLostAllButItsInitIsKeptAndStartedAgain(t, dir, true)
-}
-
-func TestAZonelayerThatLostAllButItsInitIsKeptWhenTheWorldTookItsResponseAndThenRetired(
-	t *testing.T,
-) {
-	dir := t.TempDir()
-	aWorldThatRan(t, dir, everySeventhTick, func(c *testkit.Cluster) {
-		aLayerWasMade(c, t)
-		if !stepping.RetireEngine(c.Cluster, testkit.World) {
-			t.Fatal("the world is not in the cluster")
-		}
-		testkit.Steps(t, c, 5)
-	})
-	aZonelayerThatLostAllButItsInitIsKeptAndStartedAgain(t, dir, false)
+	aZonelayerThatLostAllButItsInitIsKeptAndStartedAgain(t, dir)
 }

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
-	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/world"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
@@ -26,10 +25,6 @@ func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 	st.AddZone(2)
 	st.AddZone(3)
 	st.AddZone(2) // a zone it knows is not added again
-	first := sim.NewStateID(state.ZoneLayerType, 1)
-	st.AddZoneLayer(first)
-	st.AddZoneLayer(sim.NewStateID(state.ZoneLayerType, 2))
-	st.RemoveZoneLayer(first)
 
 	var w binary.Writer
 	st.Encode(&w)
@@ -39,9 +34,8 @@ func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 		t.Fatalf("error %v, %d bytes left", err, r.Left())
 	}
 	zones := []sim.StateID{2, 3}
-	zoneLayers := []sim.StateID{sim.NewStateID(state.ZoneLayerType, 2)}
-	if !slices.Equal(got.ZoneIDs(), zones) || !slices.Equal(got.ZoneLayerIDs(), zoneLayers) {
-		t.Fatalf("the world knows zones %v and zonelayers %v", got.ZoneIDs(), got.ZoneLayerIDs())
+	if !slices.Equal(got.ZoneIDs(), zones) {
+		t.Fatalf("the world knows zones %v", got.ZoneIDs())
 	}
 	if got.Hash() != st.Hash() {
 		t.Fatal("the state that came back has another hash")
@@ -67,49 +61,12 @@ func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 	}
 }
 
-// worldBytes writes a world that knows the zonelayers (no zone).
-func worldBytes(zoneLayers []sim.StateID) []byte {
-	var w binary.Writer
-	w.Uvarint(0) // its tick
-	w.Uvarint(0) // the length of its tick: not told
-	w.Uvarint(0) // no zone
-	w.Uvarint(uint64(len(zoneLayers)))
-	for _, id := range zoneLayers {
-		w.Uvarint(uint64(id))
-	}
-	w.Uvarint(0) // no private message
-	w.Uvarint(0) // no inventory
-	w.Uvarint(0) // no character given
-	w.Uvarint(0) // no player has a character
-	w.Uvarint(0) // no group
-	return w.B
-}
-
-func TestAWorldThatListsAZoneLayerThatCannotBeOneIsAnError(t *testing.T) {
-	layer := func(n uint64) sim.StateID { return sim.NewStateID(state.ZoneLayerType, n) }
-	aZone := sim.NewStateID(state.ZoneType, 1)
-	good := worldBytes([]sim.StateID{layer(1), layer(3)})
-	if _, err := world.DecodeState(binary.NewReader(good), 1); err != nil {
-		t.Fatalf("zonelayers that are fine: %v", err)
-	}
-	for name, b := range map[string][]byte{
-		"the number 0":            worldBytes([]sim.StateID{layer(0)}),
-		"a zonelayer twice":       worldBytes([]sim.StateID{layer(2), layer(2)}),
-		"a state of another type": worldBytes([]sim.StateID{aZone}),
-	} {
-		if _, err := world.DecodeState(binary.NewReader(b), 1); err == nil {
-			t.Errorf("a world with %s was read", name)
-		}
-	}
-}
-
 func TestAWorldThatHasAPlayerTwiceOrACharacterBeyondTheLastIsAnError(t *testing.T) {
 	bytesWith := func(last uint64, rows ...[2]uint64) []byte {
 		var w binary.Writer
 		w.Uvarint(0) // its tick
 		w.Uvarint(0) // the length of its tick: not told
 		w.Uvarint(0) // no zone
-		w.Uvarint(0) // no zonelayer
 		w.Uvarint(0) // no private message
 		w.Uvarint(0) // no inventory
 		w.Uvarint(last)

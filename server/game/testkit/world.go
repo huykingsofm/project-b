@@ -170,30 +170,35 @@ func Make(
 	c := &Cluster{Cluster: cluster, World: world}
 	var commands []sim.Command[*worldstate.State]
 	for _, z := range zones {
-		commands = append(commands, command.WorldZoneAddCommand{
-			Tiles: z.Tiles, Statics: z.Statics, TickMs: z.TickMs,
-		})
-	}
-	for i, z := range zones {
-		zoneID := sim.NewStateID(state.ZoneType, uint64(i+1))
-		for _, l := range z.Layers {
-			add := command.WorldZoneLayerAddCommand{
-				ZoneID: zoneID, Capacity: l.Capacity, RegenEvery: l.RegenEvery,
-			}
-			if len(z.Spawners) > 0 {
-				// a zonelayer has a tick of its own only for the monsters that have to know it
-				add.TickMs = z.TickMs
-			}
-			commands = append(commands, add)
+		add := command.WorldZoneAddCommand{Tiles: z.Tiles, Statics: z.Statics}
+		if len(z.Spawners) > 0 {
+			// a zone has a tick of its own, and its zonelayers tick so too, only for the monsters
+			// that have to know it
+			add.TickMs = z.TickMs
 		}
+		commands = append(commands, add)
 	}
 	for _, c := range commands {
 		if !world.SendCommand(c) {
 			t.Fatal("the queue of the world is full")
 		}
 	}
-	// the world asks, the cluster makes the engines, the world takes the answers, the zonelayers
-	// tell their zones
+	// the world asks, the cluster makes the zones, and the world takes the answers
+	Steps(t, c, 3)
+	// each zone asks for its zonelayers, the cluster makes them, and the zone takes the answers
+	for i, z := range zones {
+		zone := c.Zone(sim.NewStateID(state.ZoneType, uint64(i+1)))
+		if zone == nil {
+			t.Fatalf("the zone %d was not made", i+1)
+		}
+		for _, l := range z.Layers {
+			if !zone.SendCommand(command.ZoneZoneLayerCreateCommand{
+				Capacity: l.Capacity, RegenEvery: l.RegenEvery,
+			}) {
+				t.Fatal("the queue of the zone is full")
+			}
+		}
+	}
 	Steps(t, c, 4)
 	// the world joins the zones, and puts the spawners in them: it lists them now
 	for i, z := range zones {

@@ -64,7 +64,7 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{3, 1 << 40, 9}},
 	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},
-	command.WorldZoneLayerAddCommand{ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50},
+	command.ZoneZoneLayerCreateCommand{Capacity: 40, RegenEvery: 10},
 	command.WorldZoneSpawnerAddCommand{
 		ZoneID: 3,
 		Place: state.SpawnerPlace{
@@ -328,7 +328,7 @@ func TestTheIDsOfTheCommandsAreFixedForTheFormatOfTheLog(t *testing.T) {
 	if command.WorldChatPrivateSendCommandID != 1 || command.ZoneCharacterEnterCommandID != 2 ||
 		command.ZoneLayerCharacterMoveToCommandID != 4 ||
 		command.ZoneLayerCharacterShieldGrantCommandID != 9 ||
-		command.WorldPlayerJoinCommandID != 14 {
+		command.WorldPlayerJoinCommandID != 13 {
 		t.Fatal("the ID of a command changed")
 	}
 }

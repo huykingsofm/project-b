@@ -142,8 +142,8 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterShieldGrantAction{CharacterID: 1, Duration: 5},
 		), 10)
-	benchApply(b, "AnnounceToZone", layer, stable,
-		sim.Action[*zonelayerstate.State](action.ZoneLayerAnnounceToZoneAction{Capacity: 10}), 10)
+	benchApply(b, "SpawnersRequest", layer, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerSpawnersRequestAction{}), 10)
 	benchApply(b, "ChatSend", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerChatSendAction{FromID: 1, Text: "hello"}),
 		10)
@@ -173,9 +173,9 @@ func BenchmarkApplyZoneActions(b *testing.B) {
 		sim.Action[*zonestate.State](action.ZoneExitAddAction{
 			Area: exitArea, ToZoneID: benchOtherZoneID, Arrival: state.Vec{X: 5500, Y: 2500},
 		}), 10)
-	benchApply(b, "ZoneLayerAdd", zone, stable,
+	benchApply(b, "ZoneLayerCreate", zone, stable,
 		sim.Action[*zonestate.State](
-			action.ZoneZoneLayerAddAction{ZoneLayerID: benchOtherLayer, Capacity: 10},
+			action.ZoneZoneLayerCreateAction{Capacity: 10, RegenEvery: 10},
 		), 10)
 }
 
@@ -206,8 +206,4 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 			FromZoneID: benchZoneID, Area: exitArea, ToZoneID: benchOtherZoneID,
 			Arrival: state.Vec{X: 5500, Y: 2500},
 		}), 10)
-	benchApply(b, "ZoneLayerAdd", world, nil,
-		sim.Action[*worldstate.State](
-			action.WorldZoneLayerAddAction{ZoneID: benchZoneID, Capacity: 10, RegenEvery: 10},
-		), 10)
 }

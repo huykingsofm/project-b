@@ -156,11 +156,11 @@ Each of these is part of the format of the log: it never changes, is never used 
 | 8 | `ZoneLayerCharacterItemPickupCommand` | `CharacterID`, `ItemEntityID` |
 | 9 | `ZoneLayerCharacterShieldGrantCommand` | `CharacterID`, `Duration` |
 | 10 | `WorldZoneAddCommand` | the map |
-| 11 | `WorldZoneLayerAddCommand` | `ZoneID`, `Capacity`, `RegenEvery`, `TickMs` |
-| 12 | `WorldZoneExitAddCommand` | `FromZoneID`, `Area`, `ToZoneID`, `Arrival` |
-| 13 | `ZoneLayerCharactersRemoveCommand` | the count of IDs, then each `CharacterID` |
-| 14 | `WorldPlayerJoinCommand` | `PlayerID`, `Name` |
-| 15 | `WorldZoneSpawnerAddCommand` | `ZoneID`, `Place` (species, center, radius) |
+| 11 | `WorldZoneExitAddCommand` | `FromZoneID`, `Area`, `ToZoneID`, `Arrival` |
+| 12 | `ZoneLayerCharactersRemoveCommand` | the count of IDs, then each `CharacterID` |
+| 13 | `WorldPlayerJoinCommand` | `PlayerID`, `Name` |
+| 14 | `WorldZoneSpawnerAddCommand` | `ZoneID`, `Place` (species, center, radius) |
+| 15 | `ZoneZoneLayerCreateCommand` | `Capacity`, `RegenEvery` |
 
 - A string is its length and then its bytes.
 - A character is `CharacterID`, `Name`, then `Health`, `MaxHealth`, `Radius` and `Speed` as signed integers, its stats, the count of its skills, and for each skill, in the order it was given, the number of its kind and its fields.

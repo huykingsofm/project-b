@@ -1,6 +1,6 @@
 # Making and ending engines
 
-`platform/runtime/engine` (`engine.go`, `peer.go`, `engine_registry.go`, `environment.go`), `platform/runtime/router` (`directive_router.go`), `platform/runtime/cluster` (`cluster.go`, `orchestrator.go`, `stepping`), `platform/sim` (`directive.go`, `registry.go`, `coordinator.go`), `platform/journal/eventlog` (`Init`, `Started`, `Directive`, `Retired`), `platform/journal/replay` (`plan.go`, `replay.go`, `run.go`), `server/game` (`sim/action` and `sim/command`: `WorldZoneAdd`, `WorldZoneLayerAdd`, `ZoneLayerAnnounceToZone`, `ZoneZoneLayerAdd`). The design is in [proposed-designs](../plan/en/proposed-designs.md#making-and-ending-engines).
+`platform/runtime/engine` (`engine.go`, `peer.go`, `engine_registry.go`, `environment.go`), `platform/runtime/router` (`directive_router.go`), `platform/runtime/cluster` (`cluster.go`, `orchestrator.go`, `stepping`), `platform/sim` (`directive.go`, `registry.go`, `coordinator.go`), `platform/journal/eventlog` (`Init`, `Started`, `Directive`, `Retired`), `platform/journal/replay` (`plan.go`, `replay.go`, `run.go`), `server/game` (`sim/action` and `sim/command`: `WorldZoneAdd`, `ZoneZoneLayerCreate`, `ZoneLayerSpawnersRequest`, `ZoneSpawnersSend`). The design is in [proposed-designs](../plan/en/proposed-designs.md#making-and-ending-engines).
 
 ## Who is responsible
 
@@ -54,7 +54,7 @@ A@100 asks, B is made, A takes the response at its tick 103.
 
 - A failure (a type that the registry does not know, an action that is not one of the state, a state that cannot be written) makes no engine and answers with the failure.
 - If the creator is gone before it acknowledges, the cluster retires B: its log holds `Init` and `Retired`.
-- A zonelayer announces itself to its zone by an action it starts with (`ZoneLayerAnnounceToZone`): only the zonelayer knows its ID by then.
+- A zone makes its own zonelayers (`ZoneZoneLayerCreateAction`) and lists each when the cluster answers (`zone.State.HandleDirective`, with the room in the tag of the request). A zonelayer asks its zone for the spawners that it has by an action it starts with (`ZoneLayerSpawnersRequestAction`): only the zonelayer knows its ID by then.
 
 ## Ending an engine
 

@@ -84,7 +84,7 @@ A shape collision is made at the `scale` of a placement; the rectangle starts at
 | `File.CheckParts()` | an ID or name of a type used twice, a placement of a type that is not there, art that is none, a picture that is not a file, a tunnel to an exit that is not in the map, a map or a placement that cannot be made |
 | `File.CheckConfig()` | every variable of `config` that no package declares and every declared variable that it leaves out; asked once every package is linked |
 | `File.ConfigDocument()` | `config` as the document of a `config.Store` |
-| `File.Make(cluster)` | sends the world the commands that make the zones (with their static entities), the zonelayers and the tunnels, and steps the cluster until they are made |
+| `File.Make(cluster)` | sends the world the commands that make the zones (with their static entities), then each zone the commands that make its zonelayers, then the world the commands for the spawners and the tunnels, and steps the cluster until they are made |
 | `File.ClientDocument()`, `File.Asset(path)` | what the clients are given, and the file of a picture of the art |
 | `worldfile.WorldID`, `ZoneID(n)` | the IDs of the world and of the zone number n (from 0) |
 

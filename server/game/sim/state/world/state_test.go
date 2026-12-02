@@ -106,54 +106,6 @@ func TestTheTypesOfTheWorldStateObeyTheRuleOfData(t *testing.T) {
 	}
 }
 
-func TestAZoneLayerThatTheClusterGaveAnIDIsKnownByTheWorldOnceAndOnlyIfOfItsType(t *testing.T) {
-	st := world.NewState()
-	first, second := sim.NewStateID(state.ZoneLayerType, 1), sim.NewStateID(state.ZoneLayerType, 2)
-	if !st.AddZoneLayer(first) || !st.AddZoneLayer(second) {
-		t.Fatal("a zonelayer was refused")
-	}
-	if got := st.ZoneLayerIDs(); len(got) != 2 || got[0] != first || got[1] != second {
-		t.Fatalf("the world knows %v", got)
-	}
-	for name, id := range map[string]sim.StateID{
-		"a zonelayer it knows": first,
-		"a zone":               sim.NewStateID(state.ZoneType, 1),
-		"the number 0":         sim.NewStateID(state.ZoneLayerType, 0),
-	} {
-		if st.AddZoneLayer(id) {
-			t.Errorf("%s was added", name)
-		}
-	}
-	if got := st.ZoneLayerIDs(); len(got) != 2 {
-		t.Fatalf("the world knows %v", got)
-	}
-}
-
-func TestAZoneLayerThatWasRemovedIsForgotten(t *testing.T) {
-	st := world.NewState()
-	first := sim.NewStateID(state.ZoneLayerType, 1)
-	st.AddZoneLayer(first)
-	if !st.RemoveZoneLayer(first) {
-		t.Fatal("a zonelayer of the world was not removed")
-	}
-	if got := st.ZoneLayerIDs(); len(got) != 0 {
-		t.Fatalf("the world still knows %v", got)
-	}
-}
-
-func TestOnlyAZoneLayerOfTheWorldCanBeRemoved(t *testing.T) {
-	st := world.NewState()
-	st.AddZoneLayer(sim.NewStateID(state.ZoneLayerType, 1))
-	for name, id := range map[string]sim.StateID{
-		"a zonelayer it never gave": sim.NewStateID(state.ZoneLayerType, 9),
-		"a zone":                    sim.NewStateID(state.ZoneType, 1),
-	} {
-		if st.RemoveZoneLayer(id) {
-			t.Errorf("%s was removed", name)
-		}
-	}
-}
-
 func TestAViewHoldsTheItemsOfTheViewersCharacterAndNothingOfAnother(t *testing.T) {
 	st := world.NewState()
 	st.AddItemToCharacter(7, 4, 3, 10, 99)

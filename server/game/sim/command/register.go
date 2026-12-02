@@ -20,9 +20,9 @@ func Register(c *sim.Codecs) error {
 		c.RegisterCommand(decodeZoneLayerCharacterItemPickupCommand),
 		c.RegisterCommand(decodeZoneLayerCharacterShieldGrantCommand),
 		c.RegisterCommand(decodeWorldZoneAddCommand),
-		c.RegisterCommand(decodeWorldZoneLayerAddCommand),
 		c.RegisterCommand(decodeWorldZoneExitAddCommand),
 		c.RegisterCommand(decodeWorldZoneSpawnerAddCommand),
+		c.RegisterCommand(decodeZoneZoneLayerCreateCommand),
 		c.RegisterCommand(decodeZoneLayerCharactersRemoveCommand),
 		c.RegisterCommand(decodeWorldPlayerJoinCommand),
 	)

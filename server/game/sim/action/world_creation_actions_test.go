@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/platform/sim/onfail"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
@@ -14,9 +15,18 @@ import (
 
 const worldEngineID = sim.StateID(1<<56 | 1) // the first world: its type is 1
 
-func TestTheWorldAsksForAZoneOfItsOwnOnTheMapAndForAZoneLayerThatStartsByTellingItsZone(
-	t *testing.T,
-) {
+var zoneEngineID = sim.NewStateID(state.ZoneType, 7)
+
+func aZone(t *testing.T, tickMs uint32) *zonestate.State {
+	t.Helper()
+	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return zonestate.NewState(worldEngineID, tiles).WithTickMs(tickMs)
+}
+
+func TestTheWorldAsksForAZoneOfItsOwnOnTheMap(t *testing.T) {
 	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -24,58 +34,90 @@ func TestTheWorldAsksForAZoneOfItsOwnOnTheMapAndForAZoneLayerThatStartsByTelling
 	var reg sim.ActionRegistry[*worldstate.State]
 	ctx := &sim.Context{Self: worldEngineID, Tick: 3}
 	action.WorldZoneAddAction{Tiles: tiles}.Apply(ctx, worldstate.NewState(), &reg, nil)
-	action.WorldZoneLayerAddAction{ZoneID: 7, Capacity: 20, RegenEvery: 15}.Apply(
-		ctx, worldstate.NewState(), &reg, nil,
-	)
-	action.WorldZoneLayerAddAction{ZoneID: 7, Capacity: 20}.Apply(ctx, worldstate.NewState(), &reg,
-		nil)
 	requests := reg.TakeDirectiveRequests()
-	if len(requests) != 3 {
-		t.Fatalf("%d requests, want 3", len(requests))
+	if len(requests) != 1 {
+		t.Fatalf("%d requests, want 1", len(requests))
 	}
 	zone, ok := requests[0].State.(*zonestate.State)
 	if requests[0].Kind != sim.DirectiveCreateEngine || !ok || zone.WorldID() != worldEngineID ||
 		requests[0].Tag[0] != worldstate.TagZone {
 		t.Fatalf("the request for the zone is %+v", requests[0])
 	}
-	layer, ok := requests[1].State.(*zonelayerstate.State)
-	if !ok || layer.ZoneID() != 7 || layer.WorldID() != worldEngineID ||
-		requests[1].Tag[0] != worldstate.TagZoneLayer {
-		t.Fatalf("the request for the zonelayer is %+v", requests[1])
+}
+
+func TestTheZoneAsksForAZoneLayerThatTicksAsItDoesAndStartsByPopulatingAndAskingForSpawners(
+	t *testing.T,
+) {
+	zone := aZone(t, 50)
+	var reg sim.ActionRegistry[*zonestate.State]
+	ctx := &sim.Context{Self: zoneEngineID, Tick: 3}
+	action.ZoneZoneLayerCreateAction{Capacity: 20, RegenEvery: 15}.Apply(ctx, zone, &reg, nil)
+	action.ZoneZoneLayerCreateAction{Capacity: 5}.Apply(ctx, zone, &reg, nil)
+	requests := reg.TakeDirectiveRequests()
+	if len(requests) != 2 {
+		t.Fatalf("%d requests, want 2", len(requests))
 	}
-	start := requests[1].StartActions
-	if len(start) != 3 || start[0] != (action.ZoneLayerAnnounceToZoneAction{Capacity: 20}) ||
-		start[1] != (action.ZoneLayerPopulateAction{}) ||
+	layer, ok := requests[0].State.(*zonelayerstate.State)
+	if !ok || layer.ZoneID() != zoneEngineID || layer.WorldID() != worldEngineID ||
+		layer.TickMs() != 50 || requests[0].Kind != sim.DirectiveCreateEngine {
+		t.Fatalf("the request for the zonelayer is %+v", requests[0])
+	}
+	if string(requests[0].Tag) != string(zonestate.ZoneLayerTag(20)) ||
+		string(requests[1].Tag) != string(zonestate.ZoneLayerTag(5)) {
+		t.Fatalf("the tags are %v and %v", requests[0].Tag, requests[1].Tag)
+	}
+	start := requests[0].StartActions
+	if len(start) != 3 || start[0] != (action.ZoneLayerPopulateAction{}) ||
+		start[1] != (action.ZoneLayerSpawnersRequestAction{}) ||
 		start[2] != (action.ZoneLayerCharacterRegenAction{Every: 15}) {
-		t.Fatalf("the zonelayer starts with %+v, want to announce, populate and heal", start)
+		t.Fatalf("the zonelayer starts with %+v, want populate, ask and heal", start)
 	}
-	if got := requests[2].StartActions; len(got) != 2 {
-		t.Fatalf("a zonelayer that never heals starts with %+v, want announce and populate", got)
+	if got := requests[1].StartActions; len(got) != 2 {
+		t.Fatalf("a zonelayer that never heals starts with %+v, want populate and ask", got)
 	}
 }
 
-func TestAZoneLayerThatStartsTellsItsZoneWhoItIsAndTheZoneKnowsItFromThen(t *testing.T) {
+func TestAZoneLayerThatStartsAsksItsZoneForItsSpawnersUntilTheyAreDelivered(t *testing.T) {
 	layerID := sim.NewStateID(state.ZoneLayerType, 5)
-	layer := zonelayerstate.NewState(9, worldEngineID)
+	layer := zonelayerstate.NewState(zoneEngineID, worldEngineID)
 	var reg sim.ActionRegistry[*zonelayerstate.State]
-	action.ZoneLayerAnnounceToZoneAction{Capacity: 6}.Apply(
-		&sim.Context{Self: layerID}, layer, &reg, nil,
-	)
+	action.ZoneLayerSpawnersRequestAction{}.Apply(&sim.Context{Self: layerID}, layer, &reg, nil)
 	messages := reg.Take()
-	if len(messages) != 1 || messages[0].Dest() != 9 {
-		t.Fatalf("the messages are %v, want one to the zone 9", messages)
+	if len(messages) != 1 || messages[0].Dest() != zoneEngineID {
+		t.Fatalf("the messages are %v, want one to the zone", messages)
 	}
-	add := messages[0].(*sim.ActionMessage[*zonestate.State]).Actions[0]
-	if add != (action.ZoneZoneLayerAddAction{ZoneLayerID: layerID, Capacity: 6}) {
-		t.Fatalf("the zone is told %+v", add)
+	sent := messages[0].(*sim.ActionMessage[*zonestate.State])
+	if _, ok := sent.OnFail().(onfail.Retry); !ok ||
+		sent.Actions[0] != (action.ZoneSpawnersSendAction{ZoneLayerID: layerID}) {
+		t.Fatalf("the zone is told %+v with %T", sent.Actions[0], sent.OnFail())
 	}
-	tiles, err := tilemap.New(8, 8, state.Vec{X: 32, Y: 32}, nil)
-	if err != nil {
-		t.Fatal(err)
+}
+
+func TestTheZoneSendsItsSpawnersToAZoneLayerOnlyOnceItListsIt(t *testing.T) {
+	layerID := sim.NewStateID(state.ZoneLayerType, 5)
+	zone := aZone(t, 50)
+	zone.AddSpawner(aSpawnerSpec(), aTemplate(), state.Group{ID: 4})
+	zone.AddSpawner(aSpawnerSpec(), aTemplate(), state.Group{ID: 5})
+	ask := action.ZoneSpawnersSendAction{ZoneLayerID: layerID}
+	var reg sim.ActionRegistry[*zonestate.State]
+
+	ask.Apply(&sim.Context{Self: zoneEngineID}, zone, &reg, nil)
+	if len(reg.Take()) != 0 || len(reg.TakeSelf()) != 1 {
+		t.Fatal("a zone that does not list the zonelayer yet sent spawners or did not wait")
 	}
-	zone := zonestate.NewState(worldEngineID, tiles)
-	add.Apply(&sim.Context{}, zone, nil, nil)
-	if slots := zone.ZoneLayerCount(); slots != 1 {
-		t.Fatalf("the zone knows %d zonelayers, want 1", slots)
+
+	zone.AddZoneLayer(layerID, 10)
+	ask.Apply(&sim.Context{Self: zoneEngineID}, zone, &reg, nil)
+	messages := reg.Take()
+	if len(messages) != 2 || len(reg.TakeSelf()) != 0 {
+		t.Fatalf("the zone sent %d messages, want one for each of its two spawners", len(messages))
+	}
+	for i, message := range messages {
+		sent := message.(*sim.ActionMessage[*zonelayerstate.State])
+		add, ok := sent.Actions[0].(action.ZoneLayerSpawnerAddAction)
+		if _, retry := sent.OnFail().(onfail.Retry); !ok || !retry || message.Dest() != layerID ||
+			add.Spawner.ID() != state.EntityID(i+1) {
+			t.Fatalf("message %d is %+v to %v", i, sent.Actions[0], message.Dest())
+		}
 	}
 }

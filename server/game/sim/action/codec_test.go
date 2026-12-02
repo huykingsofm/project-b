@@ -81,9 +81,6 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			EntityID: anEntityID(12),
 		},
 		action.WorldZoneAddActionID: action.WorldZoneAddAction{Tiles: tiles},
-		action.WorldZoneLayerAddActionID: action.WorldZoneLayerAddAction{
-			ZoneID: 3, Capacity: 40, RegenEvery: 10, TickMs: 50,
-		},
 		action.WorldZoneSpawnerAddActionID: action.WorldZoneSpawnerAddAction{
 			ZoneID: 3, Place: aSpawnerSpec().SpawnerPlace,
 		},
@@ -91,10 +88,12 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			Spec: aSpawnerSpec(), Template: aTemplate(),
 			Group: state.Group{ID: 4, ShareSight: true},
 		},
-		action.ZoneLayerAnnounceToZoneActionID: action.ZoneLayerAnnounceToZoneAction{Capacity: 40},
-		action.ZoneLayerPopulateActionID:       action.ZoneLayerPopulateAction{},
-		action.ZoneZoneLayerAddActionID: action.ZoneZoneLayerAddAction{ZoneLayerID: 8,
-			Capacity: 40},
+		action.ZoneZoneLayerCreateActionID: action.ZoneZoneLayerCreateAction{
+			Capacity: 40, RegenEvery: 10,
+		},
+		action.ZoneLayerPopulateActionID:        action.ZoneLayerPopulateAction{},
+		action.ZoneLayerSpawnersRequestActionID: action.ZoneLayerSpawnersRequestAction{},
+		action.ZoneSpawnersSendActionID:         action.ZoneSpawnersSendAction{ZoneLayerID: 8},
 		action.ZoneExitAddActionID: action.ZoneExitAddAction{
 			Area: area, ToZoneID: 5, Arrival: state.Vec{X: 3, Y: -4},
 		},

@@ -26,6 +26,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 )
 
@@ -33,10 +34,12 @@ import (
 var WorldID = sim.NewStateID(state.WorldType, 1)
 
 const (
-	// stepsToMake is how many ticks of the engines it takes the world to ask for the zones and the
-	// zonelayers, and to take the answers; stepsToJoin is for the exits and the spawners.
-	stepsToMake = 4
-	stepsToJoin = 3
+	// stepsToMakeZones is how many ticks of the engines it takes the world to ask for the zones and
+	// to take the answers; stepsToMakeLayers is the same for the zones and their zonelayers;
+	// stepsToJoin is for the exits and the spawners.
+	stepsToMakeZones  = 3
+	stepsToMakeLayers = 4
+	stepsToJoin       = 3
 )
 
 // File is what the world file says, with the files that it points to once they are loaded.
@@ -457,8 +460,8 @@ func (f *File) CheckConfig() error {
 func ZoneID(number int) sim.StateID { return sim.NewStateID(state.ZoneType, uint64(number)+1) }
 
 // Make makes the world of the files in the cluster: the world engine, the zones with their maps and
-// the static entities that stand on them, the zonelayers, and the tunnels, by the commands of the
-// game, and steps the cluster until they are made.
+// the static entities that stand on them, the zonelayers of each zone, and the spawners and the
+// tunnels, by the commands of the game, and steps the cluster until they are made.
 func (f *File) Make(c *cluster.Cluster) error {
 	world, err := makeWorld(c, f.TickMs)
 	if err != nil {
@@ -478,20 +481,14 @@ func (f *File) Make(c *cluster.Cluster) error {
 			Tiles: tiles, Statics: statics, TickMs: zone.TickMs,
 		})
 	}
-	for i, zone := range f.Zones {
-		for range zone.Layers {
-			commands = append(commands, command.WorldZoneLayerAddCommand{
-				ZoneID: ZoneID(i), Capacity: zone.Capacity,
-				RegenEvery: zone.RegenEveryMs / uint64(zone.TickMs), TickMs: zone.TickMs,
-			})
-		}
-	}
 	if err := send(world, commands); err != nil {
 		return err
 	}
-	// the world asks, the cluster makes the engines, the world takes the answers, the zonelayers
-	// tell their zones
-	if err := stepping.Steps(c, stepsToMake); err != nil {
+	// the world asks, the cluster makes the zones, the world takes the answers
+	if err := stepping.Steps(c, stepsToMakeZones); err != nil {
+		return err
+	}
+	if err := f.makeZoneLayers(c); err != nil {
 		return err
 	}
 	commands = commands[:0]
@@ -524,6 +521,28 @@ func (f *File) Make(c *cluster.Cluster) error {
 		return err
 	}
 	return stepping.Steps(c, stepsToJoin)
+}
+
+// makeZoneLayers asks each zone for its zonelayers, by the commands of the game, and steps the
+// cluster until they are made: the zone asks, the cluster makes the engines, the zone takes the
+// answers.
+func (f *File) makeZoneLayers(c *cluster.Cluster) error {
+	for i, zoneFile := range f.Zones {
+		zone, ok := c.FindOfType[*zonestate.State](ZoneID(i))
+		if !ok {
+			return fmt.Errorf("worldfile: the zone %d was not made", i+1)
+		}
+		for range zoneFile.Layers {
+			regenEvery := zoneFile.RegenEveryMs / uint64(zoneFile.TickMs)
+			made := command.ZoneZoneLayerCreateCommand{
+				Capacity: zoneFile.Capacity, RegenEvery: regenEvery,
+			}
+			if !zone.SendCommand(made) {
+				return fmt.Errorf("worldfile: the queue of the zone %d is full", i+1)
+			}
+		}
+	}
+	return stepping.Steps(c, stepsToMakeLayers)
 }
 
 // exitOf is the exit that the end of a tunnel is at: CheckParts has seen that it is there.

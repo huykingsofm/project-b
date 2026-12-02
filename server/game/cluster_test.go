@@ -409,8 +409,7 @@ func TestAMessageThatCameBackIsRecordedWithItsHeaderAndReasonAtTheTickItWasSettl
 ) {
 	c, _, j := testkit.NewWorld(t, 1, 0)
 	testkit.WalkToTheEastExit(t, c, 1)
-	// the zonelayer is removed: the world forgets it, and the router has no engine for it
-	c.World.State().RemoveZoneLayer(testkit.Layer3)
+	// the zonelayer is gone: the router has no engine for it
 	c.Env.Router.MarkRetired(testkit.Layer3)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(

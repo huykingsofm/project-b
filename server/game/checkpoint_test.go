@@ -124,7 +124,7 @@ func TestARestoredWorldAndZoneHaveTheHashOfTheOnesTheyCameFrom(t *testing.T) {
 	if err != nil || hashOf(w) != hashOf(c.World) || w.Tick() != c.World.Tick() {
 		t.Fatalf("the world: %v", err)
 	}
-	if len(w.State().ZoneIDs()) != 1 || len(w.State().ZoneLayerIDs()) != 1 {
+	if len(w.State().ZoneIDs()) != 1 {
 		t.Fatalf("the restored world knows %+v", w.State())
 	}
 	if again, err := w.Checkpoint().Encode(); err != nil || !bytes.Equal(again, world) {
