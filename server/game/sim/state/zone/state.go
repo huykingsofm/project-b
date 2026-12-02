@@ -17,7 +17,7 @@ import (
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	"github.com/huykingsofm/project-b/server/game/sim/state/zone/entity"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -181,9 +181,6 @@ func (s *State) SendMessage(m ChatMessage) {
 	s.chat.Add(m)
 	s.events.Add(event.ChatMessageSent{FromID: m.fromID, Text: m.text, Tick: m.tick})
 }
-
-// ExitEntityCount is how many exits the zone holds.
-func (s *State) ExitEntityCount() int { return s.entities.Len() }
 
 // ChatMessageCount is how many chat messages the zone keeps.
 func (s *State) ChatMessageCount() int { return s.chat.Len() }

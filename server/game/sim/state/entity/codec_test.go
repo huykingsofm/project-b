@@ -6,12 +6,18 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
 // aLayerEntityID is the ID of the entity that the zonelayer gave the number local.
 func aLayerEntityID(local uint64) state.EntityID { return state.EntityID(local) }
+
+// everyKind is the kinds that a state could hold, all of them.
+var everyKind = []state.KindID{
+	state.CharacterKindID, state.ItemKindID, state.StaticKindID, state.ExitKindID,
+	state.RabbitCorpseKindID,
+}
 
 func everyEntity() []state.Entity {
 	at := state.Vec{X: -300, Y: 9000}
@@ -34,12 +40,12 @@ func TestEveryKindOfEntityHasADecoderAndComesBackAsItWas(t *testing.T) {
 			t.Fatalf("%T: %v", e, err)
 		}
 		r := binary.NewReader(w.B)
-		got, err := entity.Decode(r, 1)
+		got, err := entity.Decode(r, 1, everyKind)
 		if err != nil || r.Left() != 0 || !reflect.DeepEqual(got, e) {
 			t.Fatalf("%T came back as %+v, error %v, %d bytes left", e, got, err, r.Left())
 		}
 		for n := range w.B { // every proper prefix
-			if _, err := entity.Decode(binary.NewReader(w.B[:n]), 1); err == nil {
+			if _, err := entity.Decode(binary.NewReader(w.B[:n]), 1, everyKind); err == nil {
 				t.Fatalf("%T: %d of %d bytes were read", e, n, len(w.B))
 			}
 		}
@@ -52,8 +58,21 @@ func TestANilEntityAndANumberThatIsNoKindAreRefused(t *testing.T) {
 		t.Fatalf("a nil entity: %v, %d bytes written", err, len(w.B))
 	}
 	w.Uvarint(99)
-	_, err := entity.Decode(binary.NewReader(w.B), 1)
+	_, err := entity.Decode(binary.NewReader(w.B), 1, everyKind)
 	if !errors.Is(err, entity.ErrUnknownKind) {
 		t.Fatalf("the number 99: %v, want ErrUnknownKind", err)
+	}
+}
+
+func TestAKindThatTheStateDoesNotHoldIsRefused(t *testing.T) {
+	var w binary.Writer
+	item := entity.NewItemEntity(aLayerEntityID(4), state.Vec{}, 7, 5, 90)
+	if err := entity.Encode(&w, item); err != nil {
+		t.Fatal(err)
+	}
+	only := []state.KindID{state.ExitKindID}
+	_, err := entity.Decode(binary.NewReader(w.B), 1, only)
+	if !errors.Is(err, entity.ErrKindNotHeld) {
+		t.Fatalf("an item read by a state that holds exits: %v, want ErrKindNotHeld", err)
 	}
 }

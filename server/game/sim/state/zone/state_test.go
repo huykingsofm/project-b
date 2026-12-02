@@ -88,7 +88,8 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 
 	st.AddZoneLayer(2, 4)
 	st.AddZoneLayer(1, 9)
-	if copied.Hash() != before || copied.ZoneLayerCount() != 1 || copied.ExitEntityCount() != 1 {
+	exits := len(copied.View(state.Tags{}).Exits)
+	if copied.Hash() != before || copied.ZoneLayerCount() != 1 || exits != 1 {
 		t.Fatal("a change of the state changed its copy")
 	}
 	copied.RemoveZoneLayer(1)

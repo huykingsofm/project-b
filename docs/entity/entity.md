@@ -1,6 +1,6 @@
 # Entities
 
-What stands in a zone or a zonelayer. The interface `Entity` and the list of kinds are common and are in [`state`](../../server/game/sim/state/entity.go); each state holds the entities of the kinds it chooses, and they are in a package `entity` below the state, like its `event` package: [`zonelayer/entity`](../../server/game/sim/state/zonelayer/entity) (`CharacterEntity`, `ItemEntity`) and [`zone/entity`](../../server/game/sim/state/zone/entity) (`ExitEntity`). A state may hold a kind that another state holds too, and manage it in its own way. The actions that change them are in [docs/action](../action/index.md).
+What stands in a zone or a zonelayer. The interface `Entity` and the list of kinds are common and are in [`state`](../../server/game/sim/state/entity.go); every entity is in one package, [`state/entity`](../../server/game/sim/state/entity), with one table of decoders by kind; each state holds the kinds it chooses (`heldKinds` in its `codec.go`: a zonelayer the characters, items, statics and corpses, a zone the exits), and its decode refuses another kind with `ErrKindNotHeld`. A state may hold a kind that another state holds too, and manage it in its own way. The actions that change them are in [docs/action](../action/index.md).
 
 ## Kinds
 
@@ -46,7 +46,7 @@ Implemented by: character body, item, exit, static entity.
 - **Value type** (R13): a change builds a new value and replaces the old one in its container.
 - **Units**: positions, radii and distances are in units; an entity may stand anywhere on the map. Only the walls and the cells that a static entity blocks are cut into cells (16 units each).
 - **Hash**: the ID, the kind and the bounding box, then the fields of the kind.
-- **Add a kind**: a type that implements `state.Entity` in the package `entity` of the state that holds it, with a constructor (its fields are private), a `KindID` at the end of the list, a decoder in the table of that package, a document here.
+- **Add a kind**: a type that implements `state.Entity` in the package `entity`, with a constructor (its fields are private), a `KindID` at the end of the list, a decoder in the table of that package, the kind added to `heldKinds` of each state that holds it, a document here.
 
 ## Visibility
 

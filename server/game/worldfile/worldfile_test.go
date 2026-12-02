@@ -102,7 +102,7 @@ func TestTheWorldOfTheFileHasTwoZonesThreeZonelayersAndAnExitEachWay(t *testing.
 		if got := zone.State().ZoneLayerCount(); got != wantLayers {
 			t.Fatalf("the zone %d has %d zonelayers, want %d", number, got, wantLayers)
 		}
-		if got := zone.State().ExitEntityCount(); got != 1 {
+		if got := len(zone.State().View(state.Tags{}).Exits); got != 1 {
 			t.Fatalf("the zone %d has %d exits, want 1", number, got)
 		}
 	}

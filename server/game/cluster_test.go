@@ -14,10 +14,10 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
 	zoneevent "github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
-	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
 	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )

@@ -1,6 +1,6 @@
 # Checkpoint of an engine
 
-`platform/runtime/engine/checkpoint.go` (with `CheckpointWriter`), the period in `platform/runtime/engine/engine.go`, the files in `platform/journal/checkpoint`, with the codecs of the states (`Encode` in `server/game/sim/state/*/state.go`, the decoder in `server/game/sim/state/*/codec.go`), of the entities (`server/game/sim/state/zonelayer/entity/codec.go` and `server/game/sim/state/zone/entity/codec.go`) and of the scheduler (`platform/sim/scheduler.go`). What an engine needs to go on from the tick it was taken at: `engine.Checkpoint[S]`, which holds it as data that shares nothing with the engine, and its bytes. The design: `plan/en/proposed-designs.md`.
+`platform/runtime/engine/checkpoint.go` (with `CheckpointWriter`), the period in `platform/runtime/engine/engine.go`, the files in `platform/journal/checkpoint`, with the codecs of the states (`Encode` in `server/game/sim/state/*/state.go`, the decoder in `server/game/sim/state/*/codec.go`), of the entities (`server/game/sim/state/entity/codec.go`, which reads only the kinds that the state asks for) and of the scheduler (`platform/sim/scheduler.go`). What an engine needs to go on from the tick it was taken at: `engine.Checkpoint[S]`, which holds it as data that shares nothing with the engine, and its bytes. The design: `plan/en/proposed-designs.md`.
 
 ## Entry points
 

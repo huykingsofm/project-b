@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/entity"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 )
 

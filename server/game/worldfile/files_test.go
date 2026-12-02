@@ -314,7 +314,7 @@ func TestATunnelJoinsTheExitsOfTwoZonesAndComesOutAtTheArrivalOfTheOtherEnd(t *t
 	zone1, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(0))
 	zone2, _ := c.FindOfType[*zonestate.State](worldfile.ZoneID(1))
 	one, two := zone1.State(), zone2.State()
-	if one.ExitEntityCount() != 1 || two.ExitEntityCount() != 1 {
+	if len(one.View(state.Tags{}).Exits) != 1 || len(two.View(state.Tags{}).Exits) != 1 {
 		t.Fatal("a tunnel is not an exit at each end")
 	}
 }
