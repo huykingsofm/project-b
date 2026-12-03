@@ -23,39 +23,42 @@ type ZoneLayerCharacterNormalAttackTriggerAction struct {
 
 // decodeZoneLayerCharacterNormalAttackTriggerAction reads what Encode wrote.
 func decodeZoneLayerCharacterNormalAttackTriggerAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterNormalAttackTriggerAction, error) {
-	a := ZoneLayerCharacterNormalAttackTriggerAction{
-		CharacterID: r.Uint[state.CharacterID](),
-		TargetID:    r.Uint[state.CharacterID](),
+	action := ZoneLayerCharacterNormalAttackTriggerAction{
+		CharacterID: reader.Uint[state.CharacterID](),
+		TargetID:    reader.Uint[state.CharacterID](),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterNormalAttackTriggerAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterNormalAttackTriggerAction) ID() sim.ActionID {
 	return ZoneLayerCharacterNormalAttackTriggerActionID
 }
 
-func (a ZoneLayerCharacterNormalAttackTriggerAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerCharacterNormalAttackTriggerAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneLayerCharacterNormalAttackTriggerAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterNormalAttackTriggerAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterNormalAttackTriggerAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (
+	action ZoneLayerCharacterNormalAttackTriggerAction,
+) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply hits the target and keeps the skill, or does nothing.
-func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, _ *sim.ActionRegistry[*zonelayerstate.State],
-	p *sim.Plan[*zonelayerstate.State],
+func (action ZoneLayerCharacterNormalAttackTriggerAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	_ *sim.ActionRegistry[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
-	caster, found := s.CharacterByID(a.CharacterID)
+	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
 	owned, owns := caster.SkillByID(NormalAttackSkillID)
 	attack, isNormalAttack := owned.(NormalAttackSkill)
-	source, hasSource := s.CharacterEntityByCharacterID(a.CharacterID)
-	victim, hasVictim := s.CharacterEntityByCharacterID(a.TargetID)
-	target, isCharacter := s.CharacterByID(a.TargetID)
+	source, hasSource := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
+	victim, hasVictim := zoneLayerState.CharacterEntityByCharacterID(action.TargetID)
+	target, isCharacter := zoneLayerState.CharacterByID(action.TargetID)
 	if !found || !owns || !isNormalAttack || !hasSource || !hasVictim || !isCharacter ||
 		target.Health() <= 0 {
 		return
@@ -63,24 +66,26 @@ func (a ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	reach := int64(attack.rangeUnits)
 	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
 		// the attack is told all the same, as a miss that costs no cooldown
-		s.StartEntityAttack(source.ID(), victim.ID(), false, false)
+		zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), false, false)
 		return
 	}
-	if attack.readyAtTick > c.Tick {
+	if attack.readyAtTick > context.Tick {
 		return
 	}
-	s.StartEntityAttack(source.ID(), victim.ID(), true, true)
-	s.SetCharacterSkill(a.CharacterID, attack.readyAfter(c.Tick, s.TickLengthMs()))
-	p.Append(ZoneLayerCharacterDamageAction{
-		CasterCharacterID: a.CharacterID, TargetCharacterID: a.TargetID,
+	zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), true, true)
+	zoneLayerState.SetCharacterSkill(
+		action.CharacterID, attack.readyAfter(context.Tick, zoneLayerState.TickLengthMs()),
+	)
+	plan.Append(ZoneLayerCharacterDamageAction{
+		CasterCharacterID: action.CharacterID, TargetCharacterID: action.TargetID,
 		DamageScaleBasisPoints: attack.damageScaleBasisPoints,
 	})
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterNormalAttackTriggerAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	w.Uvarint(uint64(a.TargetID))
+func (action ZoneLayerCharacterNormalAttackTriggerAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(uint64(action.TargetID))
 }
 
 // zoneLayerSkillReach and zoneLayerSkillReadiness are what the auto mode reads of a skill that it
@@ -95,9 +100,9 @@ type (
 // middle of the character to the nearest unit of the body of the target, and false when the
 // character does not own the skill or the skill has no reach.
 func zoneLayerCharacterSkillReachOf(
-	s *zonelayerstate.State, characterID state.CharacterID, skillID state.SkillID,
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID, skillID state.SkillID,
 ) (int32, bool) {
-	character, found := s.CharacterByID(characterID)
+	character, found := zoneLayerState.CharacterByID(characterID)
 	if !found {
 		return 0, false
 	}
@@ -114,14 +119,15 @@ func zoneLayerCharacterSkillReachOf(
 
 // zoneLayerCharacterCanCast says whether the character can use the skill on the target now: it owns
 // the skill, the target is within reach of it, and the skill is ready. It is the one place that
-// reads the skills for what a character does by itself.
+// reads a skill for what a character does by itself.
 func zoneLayerCharacterCanCast(
-	c *sim.Context, s *zonelayerstate.State, attackerID, targetID state.CharacterID,
+	context *sim.Context, zoneLayerState *zonelayerstate.State, attackerID,
+	targetID state.CharacterID,
 	skillID state.SkillID,
 ) bool {
-	source, ok := s.CharacterEntityByCharacterID(attackerID)
-	victim, found := s.CharacterEntityByCharacterID(targetID)
-	reachUnits, owns := zoneLayerCharacterSkillReachOf(s, attackerID, skillID)
+	source, ok := zoneLayerState.CharacterEntityByCharacterID(attackerID)
+	victim, found := zoneLayerState.CharacterEntityByCharacterID(targetID)
+	reachUnits, owns := zoneLayerCharacterSkillReachOf(zoneLayerState, attackerID, skillID)
 	if !ok || !found || !owns {
 		return false
 	}
@@ -129,8 +135,8 @@ func zoneLayerCharacterCanCast(
 	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
 		return false
 	}
-	character, _ := s.CharacterByID(attackerID)
+	character, _ := zoneLayerState.CharacterByID(attackerID)
 	owned, _ := character.SkillByID(skillID)
 	ready, hasReadiness := owned.(zoneLayerSkillReadiness)
-	return !hasReadiness || ready.ReadyAtTick() <= c.Tick
+	return !hasReadiness || ready.ReadyAtTick() <= context.Tick
 }

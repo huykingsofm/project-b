@@ -21,57 +21,68 @@ const zoneLayerCharacterAutoModeRunActionPathPoints = 512
 //   - A target that it goes after stays its focus while it is a target, is within the chase range
 //     of where the character is and within the activity range of its home; else the focus is
 //     dropped.
-//   - With no focus and out of its patrol range, the character goes back to it, before it looks
-//     for a target.
-//   - With no focus and within its patrol range, it takes the nearest target within its engage
-//     range and within the activity range of its home.
-//   - With a focus, it hits it with the normal attack when that is within reach and not on its
-//     cooldown, and else goes toward it by the way that the server works out for it.
+//   - With no focus, it takes the nearest target within its engage range and within the activity
+//     range of its home, wherever it is.
+//   - With no focus and no target, and out of its patrol range, the character goes back to it.
+//   - With a focus, it uses on it each skill that it owns that is within reach and ready (in the
+//     order that it owns them), and when it uses none goes toward it, to within half the widest
+//     reach of its skills, by the way that the server works out for it.
 //   - With no focus and in its patrol range, it walks to a place near it by chance, half of the
-//     times, not farther than it goes in one reaction, or stays.
+//     times, not farther than it goes in one reaction, or stays; with a patrol range of 0 it
+//     stays at home.
+//
+// A target must also be within the sight of the character: it is not engaged beyond it and is
+// let go when it goes out of it. The action ends when the mode is not the round it was made for.
 type ZoneLayerCharacterAutoModeRunAction struct {
 	CharacterID state.CharacterID
+	Round       uint32
 }
 
 // decodeZoneLayerCharacterAutoModeRunAction reads what Encode wrote.
 func decodeZoneLayerCharacterAutoModeRunAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterAutoModeRunAction, error) {
-	a := ZoneLayerCharacterAutoModeRunAction{CharacterID: r.Uint[state.CharacterID]()}
-	return a, r.Err()
+	action := ZoneLayerCharacterAutoModeRunAction{
+		CharacterID: reader.Uint[state.CharacterID](), Round: reader.Uint[uint32](),
+	}
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterAutoModeRunAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterAutoModeRunAction) ID() sim.ActionID {
 	return ZoneLayerCharacterAutoModeRunActionID
 }
 
-func (a ZoneLayerCharacterAutoModeRunAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerCharacterAutoModeRunAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneLayerCharacterAutoModeRunAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterAutoModeRunAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterAutoModeRunAction) Clone() sim.Action[*zonelayerstate.State] { return a }
+func (action ZoneLayerCharacterAutoModeRunAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
+}
 
 // Apply works out what the character does and sets the action again.
-func (a ZoneLayerCharacterAutoModeRunAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
-	p *sim.Plan[*zonelayerstate.State],
+func (action ZoneLayerCharacterAutoModeRunAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
-	ch, ok := s.CharacterByID(a.CharacterID)
-	body, found := s.CharacterEntityByCharacterID(a.CharacterID)
-	auto := ch.Auto()
-	if !ok || !found || ch.Health() <= 0 || !auto.Enabled || auto.ReactionTicks == 0 {
+	character, ok := zoneLayerState.CharacterByID(action.CharacterID)
+	body, found := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
+	auto := character.Auto()
+	if !ok || !found || character.Health() <= 0 || !auto.Enabled ||
+		auto.Round != action.Round || auto.ReactionTicks == 0 {
 		return
 	}
-	zone, err := r.Get[zonestate.ReadOnlyZoneState](s.ZoneID())
+	zone, err := registry.Get[zonestate.ReadOnlyZoneState](zoneLayerState.ZoneID())
 	if err != nil {
-		r.ToSelfAt(c.Tick+1, a)
+		registry.ToSelfAt(context.Tick+1, action)
 		return
 	}
-	r.ToSelfAt(c.Tick+uint64(auto.ReactionTicks), a)
-	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
+	registry.ToSelfAt(context.Tick+uint64(auto.ReactionTicks), action)
+	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
 	here := body.Position()
-	speed := s.SpeedPerTick(ch)
+	speed := zoneLayerState.SpeedPerTick(character)
 	goTo := func(goal state.Vec) bool {
 		points := tiles.FindPath(
 			here, goal, body.Radius(), speed,
@@ -80,52 +91,67 @@ func (a ZoneLayerCharacterAutoModeRunAction) Apply(
 		if len(points) == 0 {
 			return false
 		}
-		r.ToSelf(ZoneLayerCharacterMoveToReplaceAction{CharacterID: a.CharacterID})
-		r.ToSelf(ZoneLayerCharacterMoveToAction{
-			CharacterID: a.CharacterID, Walk: tilemap.NewWalk(points),
+		registry.ToSelf(ZoneLayerCharacterMoveToReplaceAction{CharacterID: action.CharacterID})
+		registry.ToSelf(ZoneLayerCharacterMoveToAction{
+			CharacterID: action.CharacterID, Walk: tilemap.NewWalk(points),
 		})
 		return true
 	}
 
 	focus := auto.Focus
-	if focus != 0 && !a.keeps(s, ch, here, focus) {
+	if focus != 0 && !action.keeps(zoneLayerState, character, here, focus) {
 		focus = 0
-		s.SetAutoFocus(a.CharacterID, 0)
+		zoneLayerState.SetAutoFocus(action.CharacterID, 0)
 	}
 	outOfPatrol := distanceSquared(here, auto.Home) > rangeSquared(auto.PatrolRange)
-	if focus == 0 && !outOfPatrol {
-		if target, ok := a.nearestTarget(s, ch, here); ok {
+	if focus == 0 {
+		if target, ok := action.nearestTarget(zoneLayerState, character, here); ok {
 			focus = target
-			s.SetAutoFocus(a.CharacterID, focus)
+			zoneLayerState.SetAutoFocus(action.CharacterID, focus)
 		}
 	}
 	switch {
 	case focus != 0:
-		if zoneLayerCharacterCanCast(c, s, a.CharacterID, focus, NormalAttackSkillID) {
-			p.Append(ZoneLayerCharacterSkillCastAction{
-				CharacterID: a.CharacterID, TargetID: focus, SkillID: NormalAttackSkillID,
-			})
+		skills := character.Skills()
+		cast := false
+		for _, skill := range skills {
+			if zoneLayerCharacterCanCast(
+				context, zoneLayerState, action.CharacterID, focus, skill.ID(),
+			) {
+				plan.Append(ZoneLayerCharacterSkillCastAction{
+					CharacterID: action.CharacterID, TargetID: focus, SkillID: skill.ID(),
+				})
+				cast = true
+			}
+		}
+		if cast {
 			return
 		}
-		victim, _ := s.CharacterEntityByCharacterID(focus)
-		reach, _ := zoneLayerCharacterSkillReachOf(s, a.CharacterID, NormalAttackSkillID)
+		victim, _ := zoneLayerState.CharacterEntityByCharacterID(focus)
+		var reach int32
+		for _, skill := range skills {
+			skillReach, _ := zoneLayerCharacterSkillReachOf(
+				zoneLayerState, action.CharacterID, skill.ID(),
+			)
+			reach = max(reach, skillReach)
+		}
 		// the place where the body stops to hit: along the line from the target to the attacker,
-		// half the reach of the attack away from the body of the target
+		// half the widest reach of its skills away from the body of the target
 		goal := tilemap.PointAlong(
 			victim.Position(), here, victim.Radius()+reach/2,
 		)
 		// a target that there is no way to is let go: the character goes back or walks about
 		if !goTo(goal) && here != goal {
-			s.SetAutoFocus(a.CharacterID, 0)
+			zoneLayerState.SetAutoFocus(action.CharacterID, 0)
 		}
 	case outOfPatrol:
 		goTo(tilemap.PointAlong(auto.Home, here, auto.PatrolRange/2))
-	case c.Rand.IntN(2) == 0:
+	case auto.PatrolRange > 0 && context.Rand.IntN(2) == 0:
 		limit := tilemap.PlaceLimit{
 			Center: auto.Home, Range: auto.PatrolRange,
 			MaxDistance: speed * int32(auto.ReactionTicks),
 		}
-		if place, ok := tiles.RandomNearbyPlace(here, body.Radius(), limit, c.Rand); ok {
+		if place, ok := tiles.RandomNearbyPlace(here, body.Radius(), limit, context.Rand); ok {
 			goTo(place)
 		}
 	}
@@ -133,46 +159,55 @@ func (a ZoneLayerCharacterAutoModeRunAction) Apply(
 
 // keeps says whether the character goes on after the focus: it is a living target within the chase
 // range of the character and within the activity range of its home.
-func (a ZoneLayerCharacterAutoModeRunAction) keeps(
-	s *zonelayerstate.State, ch zonelayerstate.Character, here state.Vec, focus state.CharacterID,
+func (action ZoneLayerCharacterAutoModeRunAction) keeps(
+	zoneLayerState *zonelayerstate.State, character zonelayerstate.Character, here state.Vec,
+	focus state.CharacterID,
 ) bool {
-	target, ok := s.CharacterByID(focus)
-	victim, found := s.CharacterEntityByCharacterID(focus)
-	auto := ch.Auto()
-	return ok && found && a.isTarget(ch, target) &&
+	target, ok := zoneLayerState.CharacterByID(focus)
+	victim, found := zoneLayerState.CharacterEntityByCharacterID(focus)
+	auto := character.Auto()
+	return ok && found && action.isTarget(character, target) &&
+		zonelayerstate.Sees(here, character.SightUnits(), victim.Position()) &&
 		distanceSquared(here, victim.Position()) <= rangeSquared(auto.ChaseRange) &&
 		distanceSquared(auto.Home, victim.Position()) <= rangeSquared(auto.ActivityRange)
 }
 
-// nearestTarget is the nearest target within the engage range of the character and within the
-// activity range of its home.
-func (a ZoneLayerCharacterAutoModeRunAction) nearestTarget(
-	s *zonelayerstate.State, ch zonelayerstate.Character, here state.Vec,
+// nearestTarget is the nearest target within the engage range and the sight of the character and
+// within the activity range of its home.
+func (action ZoneLayerCharacterAutoModeRunAction) nearestTarget(
+	zoneLayerState *zonelayerstate.State, character zonelayerstate.Character, here state.Vec,
 ) (state.CharacterID, bool) {
-	auto := ch.Auto()
+	auto := character.Auto()
 	accept := func(other zonelayerstate.Character, at state.Vec) bool {
-		return a.isTarget(ch, other) &&
+		return action.isTarget(character, other) &&
 			distanceSquared(auto.Home, at) <= rangeSquared(auto.ActivityRange)
 	}
-	return s.NearestCharacter(here, auto.EngageRange, accept)
+	return zoneLayerState.NearestCharacter(
+		here, min(auto.EngageRange, character.SightUnits()), accept,
+	)
 }
 
 // isTarget says whether the other character is a living target of the character.
-func (a ZoneLayerCharacterAutoModeRunAction) isTarget(ch, other zonelayerstate.Character) bool {
-	return other.CharacterID() != a.CharacterID && other.Health() > 0 &&
-		ch.Auto().TargetKinds.IsTarget(other.Species(), other.Group().ID, ch.Group().ID)
+func (action ZoneLayerCharacterAutoModeRunAction) isTarget(
+	character, other zonelayerstate.Character,
+) bool {
+	return other.CharacterID() != action.CharacterID && other.Health() > 0 &&
+		character.Auto().TargetKinds.IsTarget(
+			other.Species(), other.Group().ID, character.Group().ID,
+		)
 }
 
 // rangeSquared is the square of a range, in units.
 func rangeSquared(units int32) int64 { return int64(units) * int64(units) }
 
 // distanceSquared is the square of the distance between two positions, in units.
-func distanceSquared(a, b state.Vec) int64 {
-	dx, dy := int64(a.X)-int64(b.X), int64(a.Y)-int64(b.Y)
-	return dx*dx + dy*dy
+func distanceSquared(from, to state.Vec) int64 {
+	deltaX, deltaY := int64(from.X)-int64(to.X), int64(from.Y)-int64(to.Y)
+	return deltaX*deltaX + deltaY*deltaY
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterAutoModeRunAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
+func (action ZoneLayerCharacterAutoModeRunAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(uint64(action.Round))
 }

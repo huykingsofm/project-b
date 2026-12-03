@@ -24,46 +24,51 @@ type ZoneLayerItemEntityAddAction struct {
 
 // decodeZoneLayerItemEntityAddAction reads what Encode wrote.
 func decodeZoneLayerItemEntityAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerItemEntityAddAction, error) {
-	a := ZoneLayerItemEntityAddAction{
-		ItemID: r.Uint[state.ItemID](),
-		Count:  r.Uint[uint32](),
-		At:     state.DecodeVec(r, version),
-		Expiry: r.Uvarint(),
+	action := ZoneLayerItemEntityAddAction{
+		ItemID: reader.Uint[state.ItemID](),
+		Count:  reader.Uint[uint32](),
+		At:     state.DecodeVec(reader, version),
+		Expiry: reader.Uvarint(),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneLayerItemEntityAddAction) ID() sim.ActionID { return ZoneLayerItemEntityAddActionID }
+func (
+	action ZoneLayerItemEntityAddAction,
+) ID() sim.ActionID {
+	return ZoneLayerItemEntityAddActionID
+}
 
-func (a ZoneLayerItemEntityAddAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerItemEntityAddAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerItemEntityAddAction) Actor() any { return nil }
+func (action ZoneLayerItemEntityAddAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerItemEntityAddAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerItemEntityAddAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply puts the items on the ground and sets their removal.
-func (a ZoneLayerItemEntityAddAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerItemEntityAddAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	if a.Count == 0 {
+	if action.Count == 0 {
 		return
 	}
-	id := s.AddItemEntity(a.ItemID, a.Count, a.At, a.Expiry)
-	if a.Expiry > 0 {
-		r.ToSelfAt(c.Tick+a.Expiry, ZoneLayerItemEntityRemoveAction{EntityID: id})
+	id := zoneLayerState.AddItemEntity(action.ItemID, action.Count, action.At, action.Expiry)
+	if action.Expiry > 0 {
+		registry.ToSelfAt(context.Tick+action.Expiry, ZoneLayerItemEntityRemoveAction{EntityID: id})
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerItemEntityAddAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.ItemID))
-	w.Uvarint(uint64(a.Count))
-	a.At.Encode(w)
-	w.Uvarint(a.Expiry)
+func (action ZoneLayerItemEntityAddAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.ItemID))
+	writer.Uvarint(uint64(action.Count))
+	action.At.Encode(writer)
+	writer.Uvarint(action.Expiry)
 }

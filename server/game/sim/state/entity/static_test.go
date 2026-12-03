@@ -26,8 +26,8 @@ func TestAStaticEntityIsARectangleFromItsOriginAndBlocksTheCellsOfItsCollision(t
 		t.Fatalf("BoundingBox = %+v, want %+v", got, want)
 	}
 	var cells []tilemap.Cell
-	for c := range gate.Cells() {
-		cells = append(cells, c)
+	for cell := range gate.Cells() {
+		cells = append(cells, cell)
 	}
 	wantCells := []tilemap.Cell{{X: 10, Y: 6}, {X: 10, Y: 7}, {X: 15, Y: 6}, {X: 15, Y: 7}}
 	if !slices.Equal(cells, wantCells) {
@@ -37,9 +37,9 @@ func TestAStaticEntityIsARectangleFromItsOriginAndBlocksTheCellsOfItsCollision(t
 
 func TestAnOriginThatIsNotOnTheGridPutsTheCollisionOnTheCellItIsIn(t *testing.T) {
 	gate := aGate(state.Vec{X: 175, Y: 111}) // still the cell (10, 6)
-	for c := range gate.Cells() {
-		if c.X < 10 || c.Y < 6 {
-			t.Fatalf("a cell %+v is before the cell of the origin", c)
+	for cell := range gate.Cells() {
+		if cell.X < 10 || cell.Y < 6 {
+			t.Fatalf("a cell %+v is before the cell of the origin", cell)
 		}
 		break
 	}

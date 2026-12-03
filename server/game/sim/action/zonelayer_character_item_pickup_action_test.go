@@ -20,28 +20,29 @@ const pickupLayerID sim.StateID = 77
 func newPickupTestLayer(
 	t *testing.T,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State], state.EntityID) {
-	st, reg := newMoveTestWorld(t, true)
-	st.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 0), state.Vec{X: 600, Y: 160})
-	return st, reg, st.AddItemEntity(7, 1, state.Vec{X: 160, Y: 160}, 0)
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	moveTestWorld.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 0), state.Vec{X: 600, Y: 160})
+	return moveTestWorld, reg, moveTestWorld.AddItemEntity(7, 1, state.Vec{X: 160, Y: 160}, 0)
 }
 
 func pickup(
 	characterID state.CharacterID,
 	item state.EntityID,
 	tick uint64,
-	st *zonelayerstate.State,
+	zoneLayerState *zonelayerstate.State,
 	reg *sim.ActionRegistry[*zonelayerstate.State],
 ) {
-	a := action.ZoneLayerCharacterItemPickupAction{CharacterID: characterID, ItemEntityID: item}
+	action := action.ZoneLayerCharacterItemPickupAction{CharacterID: characterID,
+		ItemEntityID: item}
 	ctx := &sim.Context{Self: pickupLayerID, Tick: tick}
-	a.Apply(ctx, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	action.Apply(ctx, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
 }
 
 func TestAnItemWithinTheRadiusIsTakenOffTheGroundAndSentToTheWorld(t *testing.T) {
-	st, reg, item := newPickupTestLayer(t)
-	pickup(1, item, 10, st, reg)
+	pickupTestLayer, reg, item := newPickupTestLayer(t)
+	pickup(1, item, 10, pickupTestLayer, reg)
 
-	if _, ok := st.EntityByID(item); ok {
+	if _, ok := pickupTestLayer.EntityByID(item); ok {
 		t.Fatal("the item is still on the ground")
 	}
 	if got := len(reg.Take()); got != 1 {
@@ -50,10 +51,10 @@ func TestAnItemWithinTheRadiusIsTakenOffTheGroundAndSentToTheWorld(t *testing.T)
 }
 
 func TestAnItemOutsideTheRadiusStaysOnTheGround(t *testing.T) {
-	st, reg, item := newPickupTestLayer(t)
-	pickup(2, item, 10, st, reg) // seven tiles away; the radius is 2 tiles
+	pickupTestLayer, reg, item := newPickupTestLayer(t)
+	pickup(2, item, 10, pickupTestLayer, reg) // seven tiles away; the radius is 2 tiles
 
-	if _, ok := st.ItemEntityByID(item); !ok {
+	if _, ok := pickupTestLayer.ItemEntityByID(item); !ok {
 		t.Fatal("an item out of reach was taken")
 	}
 	if got := len(reg.Take()); got != 0 {
@@ -62,49 +63,49 @@ func TestAnItemOutsideTheRadiusStaysOnTheGround(t *testing.T) {
 }
 
 func TestTheReachIsASquareOfUnitsAroundTheItem(t *testing.T) {
-	st, reg, _ := newPickupTestLayer(t)
+	pickupTestLayer, reg, _ := newPickupTestLayer(t)
 	// The character is at (96, 160) with a radius of 12. The reach is 128 units from the edge of
 	// its body, on every side of the item's point.
-	inside := st.AddItemEntity(7, 1, state.Vec{X: 236, Y: 300}, 0)
-	pickup(1, inside, 10, st, reg)
-	if _, ok := st.ItemEntityByID(inside); ok {
+	inside := pickupTestLayer.AddItemEntity(7, 1, state.Vec{X: 236, Y: 300}, 0)
+	pickup(1, inside, 10, pickupTestLayer, reg)
+	if _, ok := pickupTestLayer.ItemEntityByID(inside); ok {
 		t.Fatal("an item exactly at the edge of the reach, on the diagonal, was out of reach")
 	}
-	outside := st.AddItemEntity(7, 1, state.Vec{X: 237, Y: 160}, 0)
-	pickup(1, outside, 10, st, reg)
-	if _, ok := st.ItemEntityByID(outside); !ok {
+	outside := pickupTestLayer.AddItemEntity(7, 1, state.Vec{X: 237, Y: 160}, 0)
+	pickup(1, outside, 10, pickupTestLayer, reg)
+	if _, ok := pickupTestLayer.ItemEntityByID(outside); !ok {
 		t.Fatal("an item one unit past the reach was taken")
 	}
 }
 
 func TestABigBodyReachesAnItemWithItsEdgeNotItsCentre(t *testing.T) {
-	st, reg, _ := newPickupTestLayer(t)
+	pickupTestLayer, reg, _ := newPickupTestLayer(t)
 	big := newCharacter(5, "boss", 1000, 3, 94)
-	st.AddCharacterEntity(big, state.Vec{X: 344, Y: 282})
+	pickupTestLayer.AddCharacterEntity(big, state.Vec{X: 344, Y: 282})
 	// The edge of the body is at 250 on x, and the reach, 128 units, is from there; the centre is
 	// 222 from the item.
-	near := st.AddItemEntity(7, 1, state.Vec{X: 122, Y: 282}, 0)
-	pickup(5, near, 10, st, reg)
-	if _, ok := st.ItemEntityByID(near); ok {
+	near := pickupTestLayer.AddItemEntity(7, 1, state.Vec{X: 122, Y: 282}, 0)
+	pickup(5, near, 10, pickupTestLayer, reg)
+	if _, ok := pickupTestLayer.ItemEntityByID(near); ok {
 		t.Fatal("an item within the reach of the edge of the body was out of reach")
 	}
-	far := st.AddItemEntity(7, 1, state.Vec{X: 121, Y: 282}, 0)
-	pickup(5, far, 10, st, reg)
-	if _, ok := st.ItemEntityByID(far); !ok {
+	far := pickupTestLayer.AddItemEntity(7, 1, state.Vec{X: 121, Y: 282}, 0)
+	pickup(5, far, 10, pickupTestLayer, reg)
+	if _, ok := pickupTestLayer.ItemEntityByID(far); !ok {
 		t.Fatal("an item one unit past the reach of the edge of the body was taken")
 	}
 }
 
 func TestAStackIsPickedUpWholeAndTheWorldGetsItsCountAndWhereItCameFrom(t *testing.T) {
-	st, reg, _ := newPickupTestLayer(t)
+	pickupTestLayer, reg, _ := newPickupTestLayer(t)
 	at := state.Vec{X: 160, Y: 160}
-	stack := st.AddItemEntity(8, 5, at, 40)
-	pickup(1, stack, 10, st, reg)
+	stack := pickupTestLayer.AddItemEntity(8, 5, at, 40)
+	pickup(1, stack, 10, pickupTestLayer, reg)
 	messages := reg.Take()
 	if len(messages) != 1 {
 		t.Fatalf("%d messages were sent, want 1", len(messages))
 	}
-	if _, ok := st.ItemEntityByID(stack); ok {
+	if _, ok := pickupTestLayer.ItemEntityByID(stack); ok {
 		t.Fatal("the stack is still on the ground")
 	}
 	toWorld := messages[0].(*sim.ActionMessage[*worldstate.State])
@@ -121,10 +122,10 @@ func TestAStackIsPickedUpWholeAndTheWorldGetsItsCountAndWhereItCameFrom(t *testi
 }
 
 func TestWhenTheMessageToTheWorldIsNotDeliveredTheItemComesBackAsItWas(t *testing.T) {
-	st, reg, _ := newPickupTestLayer(t)
+	pickupTestLayer, reg, _ := newPickupTestLayer(t)
 	at := state.Vec{X: 160, Y: 160}
-	stack := st.AddItemEntity(8, 5, at, 40)
-	pickup(1, stack, 10, st, reg)
+	stack := pickupTestLayer.AddItemEntity(8, 5, at, 40)
+	pickup(1, stack, 10, pickupTestLayer, reg)
 	sent := reg.Take()[0]
 
 	back, ok := sent.OnFail().(onfail.Compensate)
@@ -140,10 +141,10 @@ func TestWhenTheMessageToTheWorldIsNotDeliveredTheItemComesBackAsItWas(t *testin
 	if put != want {
 		t.Fatalf("the compensation is %+v, want %+v", put, want)
 	}
-	put.Apply(&sim.Context{Tick: 12}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	put.Apply(&sim.Context{Tick: 12}, pickupTestLayer, reg, sim.NewPlan[*zonelayerstate.State]())
 	var found entityItem
-	for _, id := range st.EntityIDs() {
-		if item, ok := st.ItemEntityByID(id); ok {
+	for _, id := range pickupTestLayer.EntityIDs() {
+		if item, ok := pickupTestLayer.ItemEntityByID(id); ok {
 			found = entityItem{item.ItemID(), item.Count(), item.Position()}
 		}
 	}
@@ -159,10 +160,10 @@ type entityItem struct {
 }
 
 func TestTwoCharactersPickingUpTheSameItemInOneTickOnlyOneGetsIt(t *testing.T) {
-	st, reg, item := newPickupTestLayer(t)
-	st.AddCharacterEntity(newCharacter(3, "c", 100, 1000, 0), state.Vec{X: 96, Y: 96})
-	pickup(1, item, 10, st, reg)
-	pickup(3, item, 10, st, reg)
+	pickupTestLayer, reg, item := newPickupTestLayer(t)
+	pickupTestLayer.AddCharacterEntity(newCharacter(3, "c", 100, 1000, 0), state.Vec{X: 96, Y: 96})
+	pickup(1, item, 10, pickupTestLayer, reg)
+	pickup(3, item, 10, pickupTestLayer, reg)
 
 	if got := len(reg.Take()); got != 1 {
 		t.Fatalf("%d messages were sent, want 1: the item was given twice", got)
@@ -170,23 +171,23 @@ func TestTwoCharactersPickingUpTheSameItemInOneTickOnlyOneGetsIt(t *testing.T) {
 }
 
 func TestAnItemAlreadyTakenOrNotAnItemIsNotPickedUp(t *testing.T) {
-	st, reg, item := newPickupTestLayer(t)
-	pickup(1, item, 10, st, reg)
+	pickupTestLayer, reg, item := newPickupTestLayer(t)
+	pickup(1, item, 10, pickupTestLayer, reg)
 	reg.Take()
-	pickup(1, item, 11, st, reg)
-	pickup(1, state.EntityID(1), 11, st, reg) // the entity of the character itself
-	pickup(1, state.EntityID(999), 11, st, reg)
+	pickup(1, item, 11, pickupTestLayer, reg)
+	pickup(1, state.EntityID(1), 11, pickupTestLayer, reg) // the entity of the character itself
+	pickup(1, state.EntityID(999), 11, pickupTestLayer, reg)
 	if got := len(reg.Take()); got != 0 {
 		t.Fatalf("%d messages were sent for things that cannot be picked up", got)
 	}
 }
 
 func TestACharacterWithNoHealthOrNotInTheZonelayerPicksNothingUp(t *testing.T) {
-	st, reg, item := newPickupTestLayer(t)
-	st.DamageEntity(state.EntityID(1), 1000)
-	pickup(1, item, 10, st, reg)
-	pickup(42, item, 10, st, reg)
-	if _, ok := st.ItemEntityByID(item); !ok {
+	pickupTestLayer, reg, item := newPickupTestLayer(t)
+	pickupTestLayer.DamageEntity(state.EntityID(1), 1000)
+	pickup(1, item, 10, pickupTestLayer, reg)
+	pickup(42, item, 10, pickupTestLayer, reg)
+	if _, ok := pickupTestLayer.ItemEntityByID(item); !ok {
 		t.Fatal("an item was taken by a character that could not")
 	}
 }

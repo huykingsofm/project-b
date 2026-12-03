@@ -28,53 +28,60 @@ type zoneLayerCasting interface {
 
 // decodeZoneLayerCharacterSkillCastAction reads what Encode wrote.
 func decodeZoneLayerCharacterSkillCastAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterSkillCastAction, error) {
-	a := ZoneLayerCharacterSkillCastAction{
-		CharacterID: r.Uint[state.CharacterID](),
-		TargetID:    r.Uint[state.CharacterID](),
-		SkillID:     r.Uint[state.SkillID](),
+	action := ZoneLayerCharacterSkillCastAction{
+		CharacterID: reader.Uint[state.CharacterID](),
+		TargetID:    reader.Uint[state.CharacterID](),
+		SkillID:     reader.Uint[state.SkillID](),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterSkillCastAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterSkillCastAction) ID() sim.ActionID {
 	return ZoneLayerCharacterSkillCastActionID
 }
 
-func (a ZoneLayerCharacterSkillCastAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerCharacterSkillCastAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneLayerCharacterSkillCastAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterSkillCastAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterSkillCastAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterSkillCastAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply gives the character an order and adds the action of the skill to the plan, or does nothing.
-func (a ZoneLayerCharacterSkillCastAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, _ *sim.ActionRegistry[*zonelayerstate.State],
-	p *sim.Plan[*zonelayerstate.State],
+func (action ZoneLayerCharacterSkillCastAction) Apply(
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	_ *sim.ActionRegistry[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
-	caster, found := s.CharacterByID(a.CharacterID)
+	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
 	if !found || caster.Health() <= 0 {
 		return
 	}
-	owned, owns := caster.SkillByID(a.SkillID)
+	owned, owns := caster.SkillByID(action.SkillID)
 	if !owns {
 		return
 	}
 	casting, works := owned.(zoneLayerCasting)
-	if _, hasBody := s.CharacterEntityByCharacterID(a.CharacterID); !hasBody || !works {
+	if _, hasBody := zoneLayerState.CharacterEntityByCharacterID(
+		action.CharacterID,
+	); !hasBody || !works {
 		return
 	}
-	s.GiveOrder(a.CharacterID)
-	p.Append(casting.ZoneLayerAction(CastContext{CasterID: a.CharacterID, TargetID: a.TargetID}))
+	zoneLayerState.GiveOrder(action.CharacterID)
+	plan.Append(
+		casting.ZoneLayerAction(
+			CastContext{CasterID: action.CharacterID, TargetID: action.TargetID},
+		),
+	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterSkillCastAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	w.Uvarint(uint64(a.TargetID))
-	w.Uvarint(uint64(a.SkillID))
+func (action ZoneLayerCharacterSkillCastAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(uint64(action.TargetID))
+	writer.Uvarint(uint64(action.SkillID))
 }

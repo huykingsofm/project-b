@@ -62,7 +62,7 @@ func (t Tags) WithTag(tag Tag) Tags {
 		}
 	}
 	list = append(list, tag)
-	slices.SortFunc(list, func(a, b Tag) int { return int(a.Kind) - int(b.Kind) })
+	slices.SortFunc(list, func(tag, b Tag) int { return int(tag.Kind) - int(b.Kind) })
 	return Tags{list: list}
 }
 

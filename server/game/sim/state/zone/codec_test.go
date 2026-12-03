@@ -12,10 +12,10 @@ import (
 )
 
 func TestAZoneStateComesBackAsItWasWrittenWithItsMap(t *testing.T) {
-	st := newState(t)
-	st.AddZoneLayer(4, 50)
-	st.AddZoneLayer(5, 20)
-	st.AddSpawner(
+	zoneState := newState(t)
+	zoneState.AddZoneLayer(4, 50)
+	zoneState.AddZoneLayer(5, 20)
+	zoneState.AddSpawner(
 		state.SpawnerSpec{
 			Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
 			MaxAlive: 3, RefillEveryTicks: 5,
@@ -23,24 +23,24 @@ func TestAZoneStateComesBackAsItWasWrittenWithItsMap(t *testing.T) {
 		state.CharacterTemplate{Species: state.SpeciesRabbit, Name: "rabbit", Radius: 16},
 		state.Group{ID: 3, ShareSight: true},
 	)
-	st.SendMessage(zone.NewChatMessage(1, "hello zone", 3))
+	zoneState.SendMessage(zone.NewChatMessage(1, "hello zone", 3))
 	for range 7 {
-		st.AdvanceTick()
+		zoneState.AdvanceTick()
 	}
 
-	var w binary.Writer
-	if err := st.Encode(&w); err != nil {
+	var writer binary.Writer
+	if err := zoneState.Encode(&writer); err != nil {
 		t.Fatal(err)
 	}
-	r := binary.NewReader(w.B)
-	got, err := zone.DecodeState(r, 1, action.SkillDecoder{})
-	if err != nil || r.Left() != 0 {
-		t.Fatalf("error %v, %d bytes left", err, r.Left())
+	reader := binary.NewReader(writer.B)
+	got, err := zone.DecodeState(reader, 1, action.SkillDecoder{})
+	if err != nil || reader.Left() != 0 {
+		t.Fatalf("error %v, %d bytes left", err, reader.Left())
 	}
-	if got.Hash() != st.Hash() {
+	if got.Hash() != zoneState.Hash() {
 		t.Fatal("the state that came back has another hash")
 	}
-	if got.WorldID() != st.WorldID() || got.WorldID() == 0 {
+	if got.WorldID() != zoneState.WorldID() || got.WorldID() == 0 {
 		t.Fatalf("the zone knows world %d", got.WorldID())
 	}
 	if exit, ok := got.ExitEntityByID(1); !ok || exit.Area() != eastEdge {
@@ -53,19 +53,19 @@ func TestAZoneStateComesBackAsItWasWrittenWithItsMap(t *testing.T) {
 		t.Fatal("the map came back wrong")
 	}
 	var again binary.Writer
-	if err := got.Encode(&again); err != nil || !bytes.Equal(again.B, w.B) {
+	if err := got.Encode(&again); err != nil || !bytes.Equal(again.B, writer.B) {
 		t.Fatalf("the state that came back is written differently: %v", err)
 	}
-	for n := range w.B { // every proper prefix
-		cut := binary.NewReader(w.B[:n])
+	for prefixLength := range writer.B { // every proper prefix
+		cut := binary.NewReader(writer.B[:prefixLength])
 		if _, err := zone.DecodeState(cut, 1, action.SkillDecoder{}); err == nil {
-			t.Fatalf("%d of %d bytes were read", n, len(w.B))
+			t.Fatalf("%d of %d bytes were read", prefixLength, len(writer.B))
 		}
 	}
 }
 
-func firstSpawner(st zone.ReadOnlyZoneState) (entity.SpawnerEntity, bool) {
-	for spawner := range st.SpawnerEntities() {
+func firstSpawner(readOnlyZoneState zone.ReadOnlyZoneState) (entity.SpawnerEntity, bool) {
+	for spawner := range readOnlyZoneState.SpawnerEntities() {
 		return spawner, true
 	}
 	return entity.SpawnerEntity{}, false

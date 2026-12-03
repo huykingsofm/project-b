@@ -15,6 +15,6 @@ type PlayerJoined struct {
 func (PlayerJoined) ID() ID { return PlayerJoinedID }
 
 // Audience is the player, and nobody else.
-func (e PlayerJoined) Audience() state.Audience {
-	return state.AudiencePlayers(e.PlayerID)
+func (event PlayerJoined) Audience() state.Audience {
+	return state.AudiencePlayers(event.PlayerID)
 }

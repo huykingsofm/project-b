@@ -31,76 +31,82 @@ func NewSpawnerEntity(
 }
 
 // Clone returns a spawner that shares nothing with this one: its template holds a list of skills.
-func (e SpawnerEntity) Clone() SpawnerEntity {
-	e.template = e.template.Clone()
-	return e
+func (spawnerEntity SpawnerEntity) Clone() SpawnerEntity {
+	spawnerEntity.template = spawnerEntity.template.Clone()
+	return spawnerEntity
 }
 
 // ID is the ID of the spawner in its zone.
-func (e SpawnerEntity) ID() state.EntityID { return e.entityID }
+func (spawnerEntity SpawnerEntity) ID() state.EntityID { return spawnerEntity.entityID }
 
 // KindID is the kind of a spawner.
 func (SpawnerEntity) KindID() state.KindID { return state.SpawnerKindID }
 
 // Position is the center of the place.
-func (e SpawnerEntity) Position() state.Vec { return e.spec.Center }
+func (spawnerEntity SpawnerEntity) Position() state.Vec { return spawnerEntity.spec.Center }
 
 // BoundingBox is the smallest rectangle that holds the place.
-func (e SpawnerEntity) BoundingBox() state.Rect {
-	return state.BoundingBoxAround(e.spec.Center, e.spec.Radius)
+func (spawnerEntity SpawnerEntity) BoundingBox() state.Rect {
+	return state.BoundingBoxAround(spawnerEntity.spec.Center, spawnerEntity.spec.Radius)
 }
 
 // MovedTo returns the spawner with its center at pos.
-func (e SpawnerEntity) MovedTo(pos state.Vec) state.Entity {
-	e.spec.Center = pos
-	return e
+func (spawnerEntity SpawnerEntity) MovedTo(pos state.Vec) state.Entity {
+	spawnerEntity.spec.Center = pos
+	return spawnerEntity
 }
 
 // Spec is where, how many and how often.
-func (e SpawnerEntity) Spec() state.SpawnerSpec { return e.spec }
+func (spawnerEntity SpawnerEntity) Spec() state.SpawnerSpec { return spawnerEntity.spec }
 
 // Template is what each monster of the spawner is made from.
-func (e SpawnerEntity) Template() state.CharacterTemplate { return e.template }
+func (
+	spawnerEntity SpawnerEntity,
+) Template() state.CharacterTemplate {
+	return spawnerEntity.template
+}
 
 // Group is the group that the monsters of the spawner are in.
-func (e SpawnerEntity) Group() state.Group { return e.group }
+func (spawnerEntity SpawnerEntity) Group() state.Group { return spawnerEntity.group }
 
 // Hash adds what the spawner is made of to the hash: what Encode writes.
-func (e SpawnerEntity) Hash(h *sim.Hasher) {
-	state.HashEntity(h, e)
-	var w binary.Writer
-	e.Encode(&w)
-	h.Bytes(w.B)
+func (spawnerEntity SpawnerEntity) Hash(hasher *sim.Hasher) {
+	state.HashEntity(hasher, spawnerEntity)
+	var writer binary.Writer
+	spawnerEntity.Encode(&writer)
+	hasher.Bytes(writer.B)
 }
 
 // Encode writes the spawner.
-func (e SpawnerEntity) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(e.entityID))
-	e.spec.Encode(w)
-	e.template.Encode(w)
-	e.group.Encode(w)
+func (spawnerEntity SpawnerEntity) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(spawnerEntity.entityID))
+	spawnerEntity.spec.Encode(writer)
+	spawnerEntity.template.Encode(writer)
+	spawnerEntity.group.Encode(writer)
 }
 
 // DecodeSpawnerEntity reads what Encode wrote, with the decoder for the skills of the template.
 func DecodeSpawnerEntity(
-	r *binary.Reader, version codec.Version, skills state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, skills state.SkillDecoder,
 ) (SpawnerEntity, error) {
-	e := SpawnerEntity{entityID: state.EntityID(r.Uvarint())}
+	spawnerEntity := SpawnerEntity{entityID: state.EntityID(reader.Uvarint())}
 	var err error
-	if e.spec, err = state.DecodeSpawnerSpec(r, version); err != nil {
+	if spawnerEntity.spec, err = state.DecodeSpawnerSpec(reader, version); err != nil {
 		return SpawnerEntity{}, err
 	}
-	if e.template, err = state.DecodeCharacterTemplate(r, version, skills); err != nil {
+	if spawnerEntity.template, err = state.DecodeCharacterTemplate(
+		reader, version, skills,
+	); err != nil {
 		return SpawnerEntity{}, err
 	}
-	if e.group, err = state.DecodeGroup(r); err != nil {
+	if spawnerEntity.group, err = state.DecodeGroup(reader); err != nil {
 		return SpawnerEntity{}, err
 	}
-	return e, r.Err()
+	return spawnerEntity, reader.Err()
 }
 
 func decodeSpawnerEntity(
-	r *binary.Reader, version codec.Version, skills state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, skills state.SkillDecoder,
 ) (state.Entity, error) {
-	return DecodeSpawnerEntity(r, version, skills)
+	return DecodeSpawnerEntity(reader, version, skills)
 }

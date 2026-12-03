@@ -14,33 +14,36 @@ import (
 func aCastWorld(
 	t *testing.T, skills state.Skills,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
-	st := zonelayerstate.NewState(1, 9).WithTickMs(50)
-	st.AddCharacterEntity(
+	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
+	zoneLayerState.AddCharacterEntity(
 		aFighter(9, state.CharacterStats{MaxHealth: 100}, nil), state.Vec{X: 900, Y: 800},
 	)
-	st.AddCharacterEntity(
+	zoneLayerState.AddCharacterEntity(
 		aFighter(1, state.CharacterStats{MaxHealth: 100, Attack: 5}, skills),
 		state.Vec{X: 820, Y: 800},
 	)
-	return st, &sim.ActionRegistry[*zonelayerstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
+	return zoneLayerState, &sim.ActionRegistry[*zonelayerstate.State]{
+		StartConfig: testkit.ConfigSnapshot(t),
+	}
 }
 
 // castBy casts the skill of the kind, by the character 1 on the target 9, and returns the plan.
 func castBy(
-	st *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State], skillID state.SkillID,
+	zoneLayerState *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State],
+	skillID state.SkillID,
 ) *sim.Plan[*zonelayerstate.State] {
 	plan := sim.NewPlan[*zonelayerstate.State]()
 	action.ZoneLayerCharacterSkillCastAction{CharacterID: 1, TargetID: 9, SkillID: skillID}.Apply(
-		&sim.Context{Tick: 5}, st, reg, plan,
+		&sim.Context{Tick: 5}, zoneLayerState, reg, plan,
 	)
 	return plan
 }
 
 func TestACastGivesAnOrderAndAddsTheActionThatTheSkillAsksFor(t *testing.T) {
-	st, reg := aCastWorld(t, state.Skills{
+	zoneLayerState, reg := aCastWorld(t, state.Skills{
 		action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 1_000),
 	})
-	plan := castBy(st, reg, action.NormalAttackSkillID)
+	plan := castBy(zoneLayerState, reg, action.NormalAttackSkillID)
 	added := 0
 	for _, trigger := range plan.FindByID[action.ZoneLayerCharacterNormalAttackTriggerAction](
 		action.ZoneLayerCharacterNormalAttackTriggerActionID,
@@ -53,20 +56,20 @@ func TestACastGivesAnOrderAndAddsTheActionThatTheSkillAsksFor(t *testing.T) {
 	if added != 1 {
 		t.Fatalf("%d actions of the skill were added, want 1", added)
 	}
-	if order := st.GiveOrder(1); order != 2 {
+	if order := zoneLayerState.GiveOrder(1); order != 2 {
 		t.Fatalf("the next order is %d, want 2: the cast was the first", order)
 	}
 }
 
 func TestACastOfASkillThatTheCharacterDoesNotOwnDoesNothingAndGivesNoOrder(t *testing.T) {
-	st, reg := aCastWorld(t, nil)
-	plan := castBy(st, reg, action.NormalAttackSkillID)
+	zoneLayerState, reg := aCastWorld(t, nil)
+	plan := castBy(zoneLayerState, reg, action.NormalAttackSkillID)
 	for range plan.FindByID[action.ZoneLayerCharacterNormalAttackTriggerAction](
 		action.ZoneLayerCharacterNormalAttackTriggerActionID,
 	) {
 		t.Fatal("an action was added for a skill that the character does not own")
 	}
-	if order := st.GiveOrder(1); order != 1 {
+	if order := zoneLayerState.GiveOrder(1); order != 1 {
 		t.Fatalf("the next order is %d, want 1: no order was given", order)
 	}
 }

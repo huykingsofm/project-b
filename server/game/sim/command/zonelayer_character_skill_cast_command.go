@@ -19,13 +19,13 @@ type ZoneLayerCharacterSkillCastCommand struct {
 
 // decodeZoneLayerCharacterSkillCastCommand reads what Encode wrote.
 func decodeZoneLayerCharacterSkillCastCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterSkillCastCommand, error) {
-	c := ZoneLayerCharacterSkillCastCommand{
-		CharacterID: r.Uint[state.CharacterID](), TargetID: r.Uint[state.CharacterID](),
-		SkillID: r.Uint[state.SkillID](),
+	command := ZoneLayerCharacterSkillCastCommand{
+		CharacterID: reader.Uint[state.CharacterID](), TargetID: reader.Uint[state.CharacterID](),
+		SkillID: reader.Uint[state.SkillID](),
 	}
-	return c, r.Err()
+	return command, reader.Err()
 }
 
 func (ZoneLayerCharacterSkillCastCommand) ID() sim.CommandID {
@@ -33,19 +33,20 @@ func (ZoneLayerCharacterSkillCastCommand) ID() sim.CommandID {
 }
 
 func (
-	c ZoneLayerCharacterSkillCastCommand,
+	command ZoneLayerCharacterSkillCastCommand,
 ) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
+		action.ZoneLayerCharacterAutoModeSetAction{CharacterID: command.CharacterID},
 		action.ZoneLayerCharacterSkillCastAction{
-			CharacterID: c.CharacterID, TargetID: c.TargetID, SkillID: c.SkillID,
+			CharacterID: command.CharacterID, TargetID: command.TargetID, SkillID: command.SkillID,
 		},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneLayerCharacterSkillCastCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.CharacterID))
-	w.Uvarint(uint64(c.TargetID))
-	w.Uvarint(uint64(c.SkillID))
+func (command ZoneLayerCharacterSkillCastCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.CharacterID))
+	writer.Uvarint(uint64(command.TargetID))
+	writer.Uvarint(uint64(command.SkillID))
 	return nil
 }

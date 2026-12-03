@@ -30,6 +30,6 @@ type CharacterEntered struct {
 func (CharacterEntered) ID() ID { return CharacterEnteredID }
 
 // Audience is whoever can see the body where it appeared.
-func (e CharacterEntered) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.Pos)
+func (event CharacterEntered) Audience() state.Audience {
+	return state.AudienceSeenBy(event.Visibility, event.Pos)
 }

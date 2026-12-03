@@ -58,7 +58,28 @@ message ClientMessage {
     PickUp pick_up = 4;
     TakeExit take_exit = 5;
     Chat chat = 6;
+    SetAuto set_auto = 7;
   }
+}
+
+// AutoKind is what the character does by itself, and whom it goes after: it never walks about,
+// goes after a target that it sees and uses the skills that it owns, and goes back where it began
+// when it has none. Any other order of the player (a move, an attack, a pick up, an exit) turns it
+// off.
+enum AutoKind {
+  AUTO_KIND_UNSPECIFIED = 0;
+  AUTO_KIND_OFF = 1;
+  // monsters only
+  AUTO_KIND_NORMAL = 2;
+  // every enemy: monsters, and people of another group or of none
+  AUTO_KIND_COMBAT = 3;
+  // anyone, people of its own group too
+  AUTO_KIND_AGGRESSIVE = 4;
+}
+
+// SetAuto turns the auto mode of the character on for the kind, or off.
+message SetAuto {
+  AutoKind kind = 1;
 }
 
 message EnterWorld {

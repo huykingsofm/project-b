@@ -24,54 +24,58 @@ type ZoneLayerCharactersRemoveAction struct {
 
 // decodeZoneLayerCharactersRemoveAction reads what Encode wrote.
 func decodeZoneLayerCharactersRemoveAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharactersRemoveAction, error) {
-	count := r.Uvarint()
-	if r.Err() != nil {
-		return ZoneLayerCharactersRemoveAction{}, r.Err()
+	count := reader.Uvarint()
+	if reader.Err() != nil {
+		return ZoneLayerCharactersRemoveAction{}, reader.Err()
 	}
 	// an ID takes at least one byte, so a count above what is left is not a count
-	if count > uint64(r.Left()) {
+	if count > uint64(reader.Left()) {
 		return ZoneLayerCharactersRemoveAction{}, errors.New("action: more characters than bytes")
 	}
 	var ids []state.CharacterID
 	for range count {
-		ids = append(ids, r.Uint[state.CharacterID]())
+		ids = append(ids, reader.Uint[state.CharacterID]())
 	}
-	return ZoneLayerCharactersRemoveAction{CharacterIDs: ids}, r.Err()
+	return ZoneLayerCharactersRemoveAction{CharacterIDs: ids}, reader.Err()
 }
 
-func (a ZoneLayerCharactersRemoveAction) ID() sim.ActionID {
+func (action ZoneLayerCharactersRemoveAction) ID() sim.ActionID {
 	return ZoneLayerCharactersRemoveActionID
 }
 
-func (a ZoneLayerCharactersRemoveAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerCharactersRemoveAction) Priority() int16 { return PriorityIntent }
 
 // Actor is nil: the game does it, and no character does.
-func (a ZoneLayerCharactersRemoveAction) Actor() any { return nil }
+func (action ZoneLayerCharactersRemoveAction) Actor() any { return nil }
 
 // Clone returns the action with a copy of the list of IDs.
-func (a ZoneLayerCharactersRemoveAction) Clone() sim.Action[*zonelayerstate.State] {
-	a.CharacterIDs = slices.Clone(a.CharacterIDs)
-	return a
+func (action ZoneLayerCharactersRemoveAction) Clone() sim.Action[*zonelayerstate.State] {
+	action.CharacterIDs = slices.Clone(action.CharacterIDs)
+	return action
 }
 
 // Apply takes the characters out and tells the world to forget their items.
-func (a ZoneLayerCharactersRemoveAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharactersRemoveAction) Apply(
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	for _, id := range a.CharacterIDs {
-		if _, removed := s.RemoveCharacterEntityFromWorld(id); removed {
-			r.Send(s.WorldID(), onfail.Drop{}, WorldCharacterForgetAction{CharacterID: id})
+	for _, id := range action.CharacterIDs {
+		if _, removed := zoneLayerState.RemoveCharacterEntityFromWorld(id); removed {
+			registry.Send(
+				zoneLayerState.WorldID(), onfail.Drop{},
+				WorldCharacterForgetAction{CharacterID: id},
+			)
 		}
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharactersRemoveAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(len(a.CharacterIDs)))
-	for _, id := range a.CharacterIDs {
-		w.Uvarint(uint64(id))
+func (action ZoneLayerCharactersRemoveAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(len(action.CharacterIDs)))
+	for _, id := range action.CharacterIDs {
+		writer.Uvarint(uint64(id))
 	}
 }

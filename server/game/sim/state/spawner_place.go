@@ -15,16 +15,18 @@ type SpawnerPlace struct {
 }
 
 // DecodeSpawnerPlace reads what Encode wrote.
-func DecodeSpawnerPlace(r *binary.Reader, version codec.Version) (SpawnerPlace, error) {
+func DecodeSpawnerPlace(reader *binary.Reader, version codec.Version) (SpawnerPlace, error) {
 	place := SpawnerPlace{
-		Species: Species(r.Uint[uint8]()), Center: DecodeVec(r, version), Radius: r.Int[int32](),
+		Species: Species(
+			reader.Uint[uint8](),
+		), Center: DecodeVec(reader, version), Radius: reader.Int[int32](),
 	}
-	return place, r.Err()
+	return place, reader.Err()
 }
 
 // Encode writes the place.
-func (p SpawnerPlace) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(p.Species))
-	p.Center.Encode(w)
-	w.Varint(int64(p.Radius))
+func (spawnerPlace SpawnerPlace) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(spawnerPlace.Species))
+	spawnerPlace.Center.Encode(writer)
+	writer.Varint(int64(spawnerPlace.Radius))
 }

@@ -18,9 +18,9 @@ type EntityMoved struct {
 func (EntityMoved) ID() ID { return EntityMovedID }
 
 // Audience is whoever sees the entity where it was or where it is.
-func (e EntityMoved) Audience() state.Audience {
-	if len(e.Path) == 0 {
-		return state.AudienceSeenBy(e.Visibility, e.From)
+func (event EntityMoved) Audience() state.Audience {
+	if len(event.Path) == 0 {
+		return state.AudienceSeenBy(event.Visibility, event.From)
 	}
-	return state.AudienceSeenBy(e.Visibility, e.From, e.Path[len(e.Path)-1])
+	return state.AudienceSeenBy(event.Visibility, event.From, event.Path[len(event.Path)-1])
 }

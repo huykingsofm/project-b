@@ -32,7 +32,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 		action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
 		action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
-		action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerSpawnerAddAction{},
+		action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerCharacterAutoModeSetAction{},
+		action.ZoneLayerSpawnerAddAction{},
 		action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
 		action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
 	}
@@ -41,39 +42,39 @@ func anActionOfEachKind() []sim.BaseAction {
 // registerSize is how many names the constant block of a file declares.
 func registerSize(t *testing.T, file string) int {
 	t.Helper()
-	f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+	parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := 0
-	for _, d := range f.Decls {
-		if gd, ok := d.(*ast.GenDecl); ok && gd.Tok == token.CONST {
-			for _, spec := range gd.Specs {
-				n += len(spec.(*ast.ValueSpec).Names)
+	matched := 0
+	for _, declaration := range parsed.Decls {
+		if genDecl, ok := declaration.(*ast.GenDecl); ok && genDecl.Tok == token.CONST {
+			for _, spec := range genDecl.Specs {
+				matched += len(spec.(*ast.ValueSpec).Names)
 			}
 		}
 	}
-	return n
+	return matched
 }
 
 func TestEveryActionReturnsItsOwnIDFromTheRegisterAndEveryNumberOfItIsUsed(t *testing.T) {
 	var got []sim.ActionID
-	for _, a := range anActionOfEachKind() {
-		got = append(got, a.ID())
+	for _, action := range anActionOfEachKind() {
+		got = append(got, action.ID())
 	}
 	slices.Sort(got)
-	n := registerSize(t, "id.go")
-	if len(got) != n {
+	registered := registerSize(t, "id.go")
+	if len(got) != registered {
 		t.Fatalf(
 			"%d actions and %d IDs in the register: each action has an ID of its own and each ID "+
 				"an action",
 			len(got),
-			n,
+			registered,
 		)
 	}
-	for i, id := range got {
-		if id != sim.ActionID(i+1) {
-			t.Fatalf("the IDs of the actions are %v, want 1 to %d, each once", got, n)
+	for index, id := range got {
+		if id != sim.ActionID(index+1) {
+			t.Fatalf("the IDs of the actions are %v, want 1 to %d, each once", got, registered)
 		}
 	}
 }

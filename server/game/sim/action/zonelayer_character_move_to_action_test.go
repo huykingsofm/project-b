@@ -29,8 +29,8 @@ func (t testStable) Read(id sim.StateID) (sim.State, error) {
 func newMoveTestWorld(
 	t *testing.T, zonePublished bool,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
-	st := zonelayerstate.NewState(1, 9)
-	st.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 96, Y: 160})
+	zoneLayerState := zonelayerstate.NewState(1, 9)
+	zoneLayerState.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 96, Y: 160})
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
 	if zonePublished {
 		tiles := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
@@ -38,27 +38,28 @@ func newMoveTestWorld(
 	} else {
 		reg.Stable = testStable{}
 	}
-	return st, reg
+	return zoneLayerState, reg
 }
 
 func TestAMoveToGoesStraightToThePointByTheSpeedOfTheCharacterEachTick(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	start, _ := st.CharacterEntityByCharacterID(1)
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	start, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: 300, Y: start.Position().Y}
 
 	(action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{to}),
 	}).Apply(
-		&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+		&sim.Context{Tick: 10}, moveTestWorld, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
 	// what runs at the next tick is the copy that the run set for it
 	self := reg.TakeSelf()
 	if len(self) != 1 {
 		t.Fatalf("the action set itself %d times for the next tick, want once", len(self))
 	}
-	self[0].Action.Apply(&sim.Context{Tick: 11}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	self[0].Action.Apply(&sim.Context{Tick: 11}, moveTestWorld, reg,
+		sim.NewPlan[*zonelayerstate.State]())
 
-	end, _ := st.CharacterEntityByCharacterID(1)
+	end, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	if got := end.Position().X - start.Position().X; got != 6 {
 		t.Fatalf("the character went %d units in 2 ticks at a speed of 3, want 6", got)
 	}
@@ -68,21 +69,22 @@ func TestAMoveToGoesStraightToThePointByTheSpeedOfTheCharacterEachTick(t *testin
 }
 
 func TestAMoveToEndsWhenTheCharacterIsAtThePoint(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	start, _ := st.CharacterEntityByCharacterID(1)
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	start, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: start.Position().X + 4, Y: start.Position().Y}
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{to}),
 	}
 	for tick := uint64(10); tick < 20; tick++ {
-		run.Apply(&sim.Context{Tick: tick}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+		run.Apply(&sim.Context{Tick: tick}, moveTestWorld, reg,
+			sim.NewPlan[*zonelayerstate.State]())
 		self := reg.TakeSelf()
 		if len(self) == 0 {
 			break
 		}
 		run = self[0].Action
 	}
-	end, _ := st.CharacterEntityByCharacterID(1)
+	end, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	if end.Position() != to {
 		t.Fatalf("the character is at %+v, want %+v", end.Position(), to)
 	}
@@ -92,8 +94,8 @@ func TestAMoveToEndsWhenTheCharacterIsAtThePoint(t *testing.T) {
 }
 
 func TestAMoveToGoesThroughEachPointInOrderAndStopsAtTheLastOne(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	start, _ := st.CharacterEntityByCharacterID(1)
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	start, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	corner := state.Vec{X: start.Position().X + 6, Y: start.Position().Y}
 	last := state.Vec{X: corner.X, Y: corner.Y + 6}
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
@@ -101,8 +103,9 @@ func TestAMoveToGoesThroughEachPointInOrderAndStopsAtTheLastOne(t *testing.T) {
 	}
 	var seen []state.Vec
 	for tick := uint64(10); tick < 30; tick++ {
-		run.Apply(&sim.Context{Tick: tick}, st, reg, sim.NewPlan[*zonelayerstate.State]())
-		body, _ := st.CharacterEntityByCharacterID(1)
+		run.Apply(&sim.Context{Tick: tick}, moveTestWorld, reg,
+			sim.NewPlan[*zonelayerstate.State]())
+		body, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 		seen = append(seen, body.Position())
 		self := reg.TakeSelf()
 		if len(self) == 0 {
@@ -120,8 +123,8 @@ func TestAMoveToGoesThroughEachPointInOrderAndStopsAtTheLastOne(t *testing.T) {
 }
 
 func TestAMoveToEndsWhereAWallStopsTheStep(t *testing.T) {
-	st := zonelayerstate.NewState(1, 9)
-	st.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 240, Y: 160})
+	zoneLayerState := zonelayerstate.NewState(1, 9)
+	zoneLayerState.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 240, Y: 160})
 	tiles := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, tilemaptest.Block(16, 8, 4, 4))
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{
 		Stable: testStable{zone: zonestate.NewState(9, tiles)},
@@ -131,11 +134,12 @@ func TestAMoveToEndsWhereAWallStopsTheStep(t *testing.T) {
 	}
 
 	// the wall starts at 256, so a body of radius 12 stops at 243
-	run.Apply(&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	run.Apply(&sim.Context{Tick: 10}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
 	self := reg.TakeSelf()
-	self[0].Action.Apply(&sim.Context{Tick: 11}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	self[0].Action.Apply(&sim.Context{Tick: 11}, zoneLayerState, reg,
+		sim.NewPlan[*zonelayerstate.State]())
 
-	body, _ := st.CharacterEntityByCharacterID(1)
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
 	if body.Position().X != 243 || len(reg.TakeSelf()) != 0 {
 		t.Fatalf("the character is at %+v, want it stopped at 243 with the move over",
 			body.Position())
@@ -143,15 +147,15 @@ func TestAMoveToEndsWhereAWallStopsTheStep(t *testing.T) {
 }
 
 func TestAMoveToEndsWhereAStaticEntityStopsTheStepAndGoesOnWhenItIsGone(t *testing.T) {
-	st := zonelayerstate.NewState(1, 9)
+	zoneLayerState := zonelayerstate.NewState(1, 9)
 	tiles := tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil)
-	st.PrepareOccupancy(tiles.WidthCells(), tiles.HeightCells())
+	zoneLayerState.PrepareOccupancy(tiles.WidthCells(), tiles.HeightCells())
 	// a gate of 4 by 4 cells whose west side is at 256, like the wall of the test above
-	rock := st.AddStaticEntity(state.StaticSpec{
+	rock := zoneLayerState.AddStaticEntity(state.StaticSpec{
 		TypeID: 5, Origin: state.Vec{X: 256, Y: 128}, Width: 4, Height: 4, Scale: 1000,
 		Collision: tilemaptest.Offsets(4, 4),
 	})
-	st.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 240, Y: 160})
+	zoneLayerState.AddCharacterEntity(newCharacter(1, "a", 100, 3, 12), state.Vec{X: 240, Y: 160})
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{
 		Stable: testStable{zone: zonestate.NewState(9, tiles)},
 	}
@@ -161,47 +165,50 @@ func TestAMoveToEndsWhereAStaticEntityStopsTheStepAndGoesOnWhenItIsGone(t *testi
 		}
 	}
 
-	walkEast(240).Apply(&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+	walkEast(240).Apply(&sim.Context{Tick: 10}, zoneLayerState, reg,
+		sim.NewPlan[*zonelayerstate.State]())
 	reg.TakeSelf()[0].Action.Apply(
-		&sim.Context{Tick: 11}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+		&sim.Context{Tick: 11}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
-	body, _ := st.CharacterEntityByCharacterID(1)
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
 	if body.Position().X != 243 {
 		t.Fatalf("the character is at %+v, want it stopped by the rock at 243", body.Position())
 	}
 
-	st.RemoveStaticEntity(rock)
-	walkEast(243).Apply(&sim.Context{Tick: 12}, st, reg, sim.NewPlan[*zonelayerstate.State]())
-	body, _ = st.CharacterEntityByCharacterID(1)
+	zoneLayerState.RemoveStaticEntity(rock)
+	walkEast(243).Apply(&sim.Context{Tick: 12}, zoneLayerState, reg,
+		sim.NewPlan[*zonelayerstate.State]())
+	body, _ = zoneLayerState.CharacterEntityByCharacterID(1)
 	if body.Position().X <= 243 {
 		t.Fatalf("the character is at %+v, want it to go on once the rock is gone", body.Position())
 	}
 }
 
 func TestTheCloneOfAMoveToSharesItsPointsWithNothing(t *testing.T) {
-	a := action.ZoneLayerCharacterMoveToAction{
+	action := action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 1, Y: 2}, {X: 3, Y: 4}}),
 	}
-	if err := aliasing.Disjoint(a, a.Clone()); err != nil {
+	if err := aliasing.Disjoint(action, action.Clone()); err != nil {
 		t.Fatalf("the clone shares memory with the action: %v", err)
 	}
 }
 
 func TestAMoveToKeepsToTheLineFromWhereItBeganAndDoesNotBendWithTheRounding(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	start, _ := st.CharacterEntityByCharacterID(1)
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	start, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: 500, Y: 270} // about 22 degrees
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{to}),
 	}
-	dx, dy := float64(to.X-start.Position().X), float64(to.Y-start.Position().Y)
-	length := math.Hypot(dx, dy)
+	deltaX, deltaY := float64(to.X-start.Position().X), float64(to.Y-start.Position().Y)
+	length := math.Hypot(deltaX, deltaY)
 	for tick := uint64(10); tick < 400; tick++ {
-		run.Apply(&sim.Context{Tick: tick}, st, reg, sim.NewPlan[*zonelayerstate.State]())
-		body, _ := st.CharacterEntityByCharacterID(1)
+		run.Apply(&sim.Context{Tick: tick}, moveTestWorld, reg,
+			sim.NewPlan[*zonelayerstate.State]())
+		body, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 		at := body.Position()
 		offX, offY := float64(at.X-start.Position().X), float64(at.Y-start.Position().Y)
-		off := math.Abs(dy*offX-dx*offY) / length
+		off := math.Abs(deltaY*offX-deltaX*offY) / length
 		if off > 0.75 {
 			t.Fatalf("at tick %d the character is %+v, %.2f units off the line", tick, at, off)
 		}
@@ -211,14 +218,14 @@ func TestAMoveToKeepsToTheLineFromWhereItBeganAndDoesNotBendWithTheRounding(t *t
 		}
 		run = self[0].Action
 	}
-	if body, _ := st.CharacterEntityByCharacterID(1); body.Position() != to {
+	if body, _ := moveTestWorld.CharacterEntityByCharacterID(1); body.Position() != to {
 		t.Fatalf("the character is at %+v, want %+v", body.Position(), to)
 	}
 }
 
 func TestAMoveToLooksTheWayOfItsStretchTheWholeWayAndDoesNotFlickerAtItsEnd(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	start, _ := st.CharacterEntityByCharacterID(1)
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	start, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	// the stretch goes at about 10 degrees, and a step of 3 units rounds to (3, 0) and (3, 1)
 	var run sim.Action[*zonelayerstate.State] = action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1,
@@ -228,8 +235,9 @@ func TestAMoveToLooksTheWayOfItsStretchTheWholeWayAndDoesNotFlickerAtItsEnd(t *t
 	}
 	var facings []state.Facing
 	for tick := uint64(10); tick < 400; tick++ {
-		run.Apply(&sim.Context{Tick: tick}, st, reg, sim.NewPlan[*zonelayerstate.State]())
-		body, _ := st.CharacterEntityByCharacterID(1)
+		run.Apply(&sim.Context{Tick: tick}, moveTestWorld, reg,
+			sim.NewPlan[*zonelayerstate.State]())
+		body, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 		facings = append(facings, body.Facing())
 		self := reg.TakeSelf()
 		if len(self) == 0 {
@@ -246,28 +254,31 @@ func TestAMoveToLooksTheWayOfItsStretchTheWholeWayAndDoesNotFlickerAtItsEnd(t *t
 
 func TestAMoveToThatIsReplacedByAnOrderStopsAtTheNextTick(t *testing.T) {
 	for name, replace := range map[string]func(st *zonelayerstate.State){
-		"a later move": func(st *zonelayerstate.State) {
+		"a later move": func(zoneLayerState *zonelayerstate.State) {
 			(action.ZoneLayerCharacterMoveToAction{
 				CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 90, Y: 160}}),
 			}).
-				Apply(&sim.Context{Tick: 11}, st, &sim.ActionRegistry[*zonelayerstate.State]{
-					Stable: testStable{zone: nil},
-				}, sim.NewPlan[*zonelayerstate.State]())
+				Apply(&sim.Context{Tick: 11}, zoneLayerState,
+					&sim.ActionRegistry[*zonelayerstate.State]{
+						Stable: testStable{zone: nil},
+					}, sim.NewPlan[*zonelayerstate.State]())
 		},
-		"an attack": func(st *zonelayerstate.State) { st.GiveOrder(1) },
+		"an attack": func(zoneLayerState *zonelayerstate.State) { zoneLayerState.GiveOrder(1) },
 	} {
-		st, reg := newMoveTestWorld(t, true)
+		moveTestWorld, reg := newMoveTestWorld(t, true)
 		(action.ZoneLayerCharacterMoveToAction{
 			CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 160}}),
 		}).
-			Apply(&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+			Apply(&sim.Context{Tick: 10}, moveTestWorld, reg, sim.NewPlan[*zonelayerstate.State]())
 		self := reg.TakeSelf()
-		replace(st)
-		before, _ := st.CharacterEntityByCharacterID(1)
+		replace(moveTestWorld)
+		before, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 
-		self[0].Action.Apply(&sim.Context{Tick: 11}, st, reg, sim.NewPlan[*zonelayerstate.State]())
+		self[0].Action.Apply(
+			&sim.Context{Tick: 11}, moveTestWorld, reg, sim.NewPlan[*zonelayerstate.State](),
+		)
 
-		after, _ := st.CharacterEntityByCharacterID(1)
+		after, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 		if after.Position() != before.Position() || len(reg.TakeSelf()) != 0 {
 			t.Errorf("%s: the replaced move went on to %+v", name, after.Position())
 		}
@@ -275,11 +286,11 @@ func TestAMoveToThatIsReplacedByAnOrderStopsAtTheNextTick(t *testing.T) {
 }
 
 func TestAMoveToWaitsForTheZoneThatHasNotPublishedItsState(t *testing.T) {
-	st, reg := newMoveTestWorld(t, false)
+	moveTestWorld, reg := newMoveTestWorld(t, false)
 	(action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 160}}),
 	}).Apply(
-		&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+		&sim.Context{Tick: 10}, moveTestWorld, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
 	if len(reg.TakeSelf()) != 1 {
 		t.Fatal("the action did not try again at the next tick")
@@ -287,17 +298,18 @@ func TestAMoveToWaitsForTheZoneThatHasNotPublishedItsState(t *testing.T) {
 }
 
 func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	ch, _ := st.RemoveCharacterEntityToMove(1)
-	ch.SetSpeedPerSecond(0)
-	st.AddCharacterEntity(ch, state.Vec{X: 96, Y: 160})
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	character, _ := moveTestWorld.RemoveCharacterEntityToMove(1)
+	character.SetSpeedPerSecond(0)
+	moveTestWorld.AddCharacterEntity(character, state.Vec{X: 96, Y: 160})
 	(action.ZoneLayerCharacterMoveToAction{
 		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 300, Y: 160}}),
 	}).Apply(
-		&sim.Context{Tick: 10}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+		&sim.Context{Tick: 10}, moveTestWorld, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
-	if e, _ := st.CharacterEntityByCharacterID(1); e.Position() != (state.Vec{X: 96, Y: 160}) {
-		t.Fatalf("a character with no speed moved to %+v", e.Position())
+	entity, _ := moveTestWorld.CharacterEntityByCharacterID(1)
+	if entity.Position() != (state.Vec{X: 96, Y: 160}) {
+		t.Fatalf("a character with no speed moved to %+v", entity.Position())
 	}
 }
 
@@ -306,10 +318,11 @@ func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
 	stats := state.CharacterStats{MaxHealth: maxHealth, Attack: 1}
-	c, err := zonelayerstate.NewCharacter(characterID, name, stats, speed, radius)
+	character, err := zonelayerstate.NewCharacter(characterID, name, stats, speed, radius)
 	if err != nil {
 		panic(err)
 	}
-	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)})
-	return c
+	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole,
+		16_000)})
+	return character
 }

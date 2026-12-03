@@ -19,17 +19,17 @@ func SightSquare(at state.Vec, sight int32) state.Rect {
 // of what is seen counts, however large it is.
 func Sees(at state.Vec, sight int32, target state.Vec) bool {
 	reach := int64(sight)
-	dx, dy := int64(target.X)-int64(at.X), int64(target.Y)-int64(at.Y)
-	return dx*dx+dy*dy <= reach*reach
+	deltaX, deltaY := int64(target.X)-int64(at.X), int64(target.Y)-int64(at.Y)
+	return deltaX*deltaX+deltaY*deltaY <= reach*reach
 }
 
 // SeesWhole reports whether a viewer at a position that sees `sight` units sees every position of
 // the box: the farthest corner of the box is within its sight.
 func SeesWhole(at state.Vec, sight int32, box state.Rect) bool {
 	reach := int64(sight)
-	dx := max(int64(at.X)-int64(box.Min.X), int64(box.Max.X)-int64(at.X))
-	dy := max(int64(at.Y)-int64(box.Min.Y), int64(box.Max.Y)-int64(at.Y))
-	return dx*dx+dy*dy <= reach*reach
+	deltaX := max(int64(at.X)-int64(box.Min.X), int64(box.Max.X)-int64(at.X))
+	deltaY := max(int64(at.Y)-int64(box.Min.Y), int64(box.Max.Y)-int64(at.Y))
+	return deltaX*deltaX+deltaY*deltaY <= reach*reach
 }
 
 // SeesSome reports whether a viewer at a position that sees `sight` units sees some position of

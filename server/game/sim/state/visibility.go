@@ -24,9 +24,9 @@ type Visible interface {
 }
 
 // VisibilityOf is how the entity is seen.
-func VisibilityOf(e Entity) Visibility {
-	if v, ok := e.(Visible); ok {
-		return v.Visibility()
+func VisibilityOf(entity Entity) Visibility {
+	if visible, ok := entity.(Visible); ok {
+		return visible.Visibility()
 	}
 	return VisibleInSight
 }
@@ -53,12 +53,12 @@ func ParseVisibility(word string) (Visibility, error) {
 
 // MoreVisible is the one of the two that more of the others see: an event that is about two
 // entities is told to everyone as soon as one of them is seen by all.
-func MoreVisible(a, b Visibility) Visibility { return max(a, b) }
+func MoreVisible(visibility, b Visibility) Visibility { return max(visibility, b) }
 
 // AudienceSeenBy is the audience of an event about something with the visibility, that is at the
 // points: everyone for what all see, and whoever sees one of the points for the rest.
-func AudienceSeenBy(v Visibility, points ...Vec) Audience {
-	if v == VisibleToAll {
+func AudienceSeenBy(visibility Visibility, points ...Vec) Audience {
+	if visibility == VisibleToAll {
 		return AudienceEveryone()
 	}
 	return AudienceInSightOf(points...)

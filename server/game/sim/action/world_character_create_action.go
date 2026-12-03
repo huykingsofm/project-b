@@ -27,57 +27,59 @@ type WorldCharacterCreateAction struct {
 
 // decodeWorldCharacterCreateAction reads what Encode wrote.
 func decodeWorldCharacterCreateAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldCharacterCreateAction, error) {
-	t, err := state.DecodeCharacterTemplate(r, version, SkillDecoder{})
+	template, err := state.DecodeCharacterTemplate(reader, version, SkillDecoder{})
 	if err != nil {
 		return WorldCharacterCreateAction{}, err
 	}
-	a := WorldCharacterCreateAction{
-		Template: t, Group: r.Uint[state.GroupID](), SpawnerID: r.Uint[state.EntityID](),
-		ZoneLayerID: r.Uint[sim.StateID](), At: state.DecodeVec(r, version),
+	action := WorldCharacterCreateAction{
+		Template: template, Group: reader.Uint[state.GroupID](),
+		SpawnerID:   reader.Uint[state.EntityID](),
+		ZoneLayerID: reader.Uint[sim.StateID](), At: state.DecodeVec(reader, version),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a WorldCharacterCreateAction) ID() sim.ActionID { return WorldCharacterCreateActionID }
+func (action WorldCharacterCreateAction) ID() sim.ActionID { return WorldCharacterCreateActionID }
 
-func (a WorldCharacterCreateAction) Priority() int16 { return PriorityIntent }
+func (action WorldCharacterCreateAction) Priority() int16 { return PriorityIntent }
 
-func (a WorldCharacterCreateAction) Actor() any { return nil }
+func (action WorldCharacterCreateAction) Actor() any { return nil }
 
 // Clone returns the action with a template of its own.
-func (a WorldCharacterCreateAction) Clone() sim.Action[*worldstate.State] {
-	a.Template = a.Template.Clone()
-	return a
+func (action WorldCharacterCreateAction) Clone() sim.Action[*worldstate.State] {
+	action.Template = action.Template.Clone()
+	return action
 }
 
 // Apply gives the character an ID and sends it to the zonelayer.
-func (a WorldCharacterCreateAction) Apply(
-	_ *sim.Context, s *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
+func (action WorldCharacterCreateAction) Apply(
+	_ *sim.Context, worldState *worldstate.State, registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	id := s.NewCharacterID()
+	id := worldState.NewCharacterID()
 	character, err := zonelayerstate.NewCharacterOfTemplate(
-		id, a.Template, s.AddGroupIfMissing(a.Group), a.SpawnerID,
+		id, action.Template, worldState.AddGroupIfMissing(action.Group), action.SpawnerID,
 	)
 	if err != nil {
 		logging.Error(
-			"the character of a template was not made", "template", a.Template.Name, "err", err,
+			"the character of a template was not made", "template", action.Template.Name, "err",
+			err,
 		)
 		return
 	}
-	r.Send(
-		a.ZoneLayerID, onfail.Drop{},
-		ZoneLayerCharacterEnterAction{Character: character, At: a.At},
+	registry.Send(
+		action.ZoneLayerID, onfail.Drop{},
+		ZoneLayerCharacterEnterAction{Character: character, At: action.At},
 	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldCharacterCreateAction) Encode(w *binary.Writer) {
-	a.Template.Encode(w)
-	w.Uvarint(uint64(a.Group))
-	w.Uvarint(uint64(a.SpawnerID))
-	w.Uvarint(uint64(a.ZoneLayerID))
-	a.At.Encode(w)
+func (action WorldCharacterCreateAction) Encode(writer *binary.Writer) {
+	action.Template.Encode(writer)
+	writer.Uvarint(uint64(action.Group))
+	writer.Uvarint(uint64(action.SpawnerID))
+	writer.Uvarint(uint64(action.ZoneLayerID))
+	action.At.Encode(writer)
 }

@@ -27,78 +27,80 @@ type StaticSpec struct {
 }
 
 // Clone returns a copy of the spec that shares no collision with it.
-func (s StaticSpec) Clone() StaticSpec {
-	s.Collision = append([]CellOffset(nil), s.Collision...)
-	return s
+func (staticSpec StaticSpec) Clone() StaticSpec {
+	staticSpec.Collision = append([]CellOffset(nil), staticSpec.Collision...)
+	return staticSpec
 }
 
 // Encode writes the spec.
-func (s StaticSpec) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(s.TypeID))
-	s.Origin.Encode(w)
-	w.Uvarint(uint64(s.Width))
-	w.Uvarint(uint64(s.Height))
-	w.Uvarint(uint64(s.Scale))
-	w.Uvarint(uint64(s.Visibility))
-	w.Uvarint(uint64(len(s.Collision)))
-	for _, o := range s.Collision {
-		w.Uvarint(uint64(o.DX))
-		w.Uvarint(uint64(o.DY))
+func (staticSpec StaticSpec) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(staticSpec.TypeID))
+	staticSpec.Origin.Encode(writer)
+	writer.Uvarint(uint64(staticSpec.Width))
+	writer.Uvarint(uint64(staticSpec.Height))
+	writer.Uvarint(uint64(staticSpec.Scale))
+	writer.Uvarint(uint64(staticSpec.Visibility))
+	writer.Uvarint(uint64(len(staticSpec.Collision)))
+	for _, offset := range staticSpec.Collision {
+		writer.Uvarint(uint64(offset.DX))
+		writer.Uvarint(uint64(offset.DY))
 	}
 }
 
 // DecodeStaticSpec reads what StaticSpec.Encode wrote.
-func DecodeStaticSpec(r *binary.Reader, version codec.Version) (StaticSpec, error) {
-	s := StaticSpec{
-		TypeID: StaticTypeID(r.Uvarint()), Origin: DecodeVec(r, version),
-		Width: uint16(r.Uvarint()), Height: uint16(r.Uvarint()), Scale: uint16(r.Uvarint()),
-		Visibility: Visibility(r.Uvarint()),
+func DecodeStaticSpec(reader *binary.Reader, version codec.Version) (StaticSpec, error) {
+	staticSpec := StaticSpec{
+		TypeID: StaticTypeID(reader.Uvarint()), Origin: DecodeVec(reader, version),
+		Width: uint16(
+			reader.Uvarint(),
+		), Height: uint16(reader.Uvarint()), Scale: uint16(reader.Uvarint()),
+		Visibility: Visibility(reader.Uvarint()),
 	}
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+	count := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return StaticSpec{}, err
 	}
-	if n > uint64(r.Left()) {
+	if count > uint64(reader.Left()) {
 		return StaticSpec{}, binary.ErrShort
 	}
-	if n > 0 {
-		s.Collision = make([]CellOffset, 0, n)
+	if count > 0 {
+		staticSpec.Collision = make([]CellOffset, 0, count)
 	}
-	for range n {
-		s.Collision = append(s.Collision, CellOffset{
-			DX: uint16(r.Uvarint()), DY: uint16(r.Uvarint()),
+	for range count {
+		staticSpec.Collision = append(staticSpec.Collision, CellOffset{
+			DX: uint16(reader.Uvarint()), DY: uint16(reader.Uvarint()),
 		})
 	}
-	return s, r.Err()
+	return staticSpec, reader.Err()
 }
 
 // EncodeStaticSpecs writes how many specs there are and then each.
-func EncodeStaticSpecs(w *binary.Writer, specs []StaticSpec) {
-	w.Uvarint(uint64(len(specs)))
-	for _, s := range specs {
-		s.Encode(w)
+func EncodeStaticSpecs(writer *binary.Writer, specs []StaticSpec) {
+	writer.Uvarint(uint64(len(specs)))
+	for _, spec := range specs {
+		spec.Encode(writer)
 	}
 }
 
 // DecodeStaticSpecs reads what EncodeStaticSpecs wrote.
-func DecodeStaticSpecs(r *binary.Reader, version codec.Version) ([]StaticSpec, error) {
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+func DecodeStaticSpecs(reader *binary.Reader, version codec.Version) ([]StaticSpec, error) {
+	count := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	if n > uint64(r.Left()) {
+	if count > uint64(reader.Left()) {
 		return nil, binary.ErrShort
 	}
-	if n == 0 {
+	if count == 0 {
 		return nil, nil
 	}
-	specs := make([]StaticSpec, 0, n)
-	for range n {
-		s, err := DecodeStaticSpec(r, version)
+	specs := make([]StaticSpec, 0, count)
+	for range count {
+		staticSpec, err := DecodeStaticSpec(reader, version)
 		if err != nil {
 			return nil, err
 		}
-		specs = append(specs, s)
+		specs = append(specs, staticSpec)
 	}
 	return specs, nil
 }

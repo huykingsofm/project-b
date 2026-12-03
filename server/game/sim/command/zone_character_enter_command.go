@@ -16,20 +16,22 @@ type ZoneCharacterEnterCommand struct {
 
 // decodeZoneCharacterEnterCommand reads what Encode wrote.
 func decodeZoneCharacterEnterCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneCharacterEnterCommand, error) {
-	ch, err := zonelayerstate.DecodeCharacter(r, version, action.SkillDecoder{})
-	return ZoneCharacterEnterCommand{Character: ch}, err
+	character, err := zonelayerstate.DecodeCharacter(reader, version, action.SkillDecoder{})
+	return ZoneCharacterEnterCommand{Character: character}, err
 }
 
 func (ZoneCharacterEnterCommand) ID() sim.CommandID { return ZoneCharacterEnterCommandID }
 
-func (c ZoneCharacterEnterCommand) Translate() []sim.Action[*zonestate.State] {
-	return []sim.Action[*zonestate.State]{action.ZoneCharacterEnterAction{Character: c.Character}}
+func (command ZoneCharacterEnterCommand) Translate() []sim.Action[*zonestate.State] {
+	return []sim.Action[*zonestate.State]{
+		action.ZoneCharacterEnterAction{Character: command.Character},
+	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneCharacterEnterCommand) Encode(w *binary.Writer) error {
-	c.Character.Encode(w)
+func (command ZoneCharacterEnterCommand) Encode(writer *binary.Writer) error {
+	command.Character.Encode(writer)
 	return nil
 }

@@ -25,9 +25,9 @@ var (
 // benchStable is a reader of the states that the actions of these benchmarks read.
 type benchStable map[sim.StateID]sim.State
 
-func (s benchStable) Read(id sim.StateID) (sim.State, error) {
-	if st, found := s[id]; found {
-		return st, nil
+func (benchStable benchStable) Read(id sim.StateID) (sim.State, error) {
+	if known, found := benchStable[id]; found {
+		return known, nil
 	}
 	return nil, sim.ErrStateNotFound
 }
@@ -36,16 +36,16 @@ func (s benchStable) Read(id sim.StateID) (sim.State, error) {
 // would run it: the registry is new for each run and is emptied after it. The copy is part of what
 // is measured, so the table of the results gives the cost of the copy beside it.
 func benchApply[S sim.State](
-	b *testing.B, name string, base S, stable benchStable, a sim.Action[S], tick uint64,
+	b *testing.B, name string, base S, stable benchStable, action sim.Action[S], tick uint64,
 ) {
 	b.Run(name, func(b *testing.B) {
 		plan := sim.NewPlan[S]()
 		ctx := &sim.Context{Self: benchLayerID, Tick: tick}
 		b.ReportAllocs()
 		for b.Loop() {
-			st := base.Clone().(S)
+			cloned := base.Clone().(S)
 			reg := &sim.ActionRegistry[S]{Me: ctx.Self, Tick: tick, Stable: stable}
-			a.Apply(ctx, st, reg, plan)
+			action.Apply(ctx, cloned, reg, plan)
 			reg.Take()
 			reg.TakeSelf()
 			reg.TakeDirectiveRequests()
@@ -72,11 +72,11 @@ func benchTiles(b *testing.B) *tilemap.TileMap {
 // benchLayer is a zonelayer of the zone 1 with the characters 1 and 2 on the map and an item on
 // the ground near the first.
 func benchLayer(b *testing.B) (*zonelayerstate.State, state.EntityID) {
-	st := zonelayerstate.NewState(benchZoneID, benchWorldID)
-	st.AddCharacterEntity(newCharacter(1, "a", 100, 1000, 256), state.Vec{X: 1500, Y: 2500})
-	st.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 256), state.Vec{X: 2000, Y: 2500})
-	item := st.AddItemEntity(7, 1, state.Vec{X: 1600, Y: 2500}, 0)
-	return st, item
+	cloned := zonelayerstate.NewState(benchZoneID, benchWorldID)
+	cloned.AddCharacterEntity(newCharacter(1, "a", 100, 1000, 256), state.Vec{X: 1500, Y: 2500})
+	cloned.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 256), state.Vec{X: 2000, Y: 2500})
+	item := cloned.AddItemEntity(7, 1, state.Vec{X: 1600, Y: 2500}, 0)
+	return cloned, item
 }
 
 func BenchmarkApplyZoneLayerActions(b *testing.B) {

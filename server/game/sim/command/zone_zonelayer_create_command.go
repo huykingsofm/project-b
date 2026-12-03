@@ -16,21 +16,23 @@ type ZoneZoneLayerCreateCommand struct {
 
 // decodeZoneZoneLayerCreateCommand reads what Encode wrote.
 func decodeZoneZoneLayerCreateCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneZoneLayerCreateCommand, error) {
-	c := ZoneZoneLayerCreateCommand{Capacity: r.Int[int32](), RegenEvery: r.Uvarint()}
-	return c, r.Err()
+	command := ZoneZoneLayerCreateCommand{
+		Capacity: reader.Int[int32](), RegenEvery: reader.Uvarint(),
+	}
+	return command, reader.Err()
 }
 
 func (ZoneZoneLayerCreateCommand) ID() sim.CommandID { return ZoneZoneLayerCreateCommandID }
 
-func (c ZoneZoneLayerCreateCommand) Translate() []sim.Action[*zonestate.State] {
-	return []sim.Action[*zonestate.State]{action.ZoneZoneLayerCreateAction(c)}
+func (command ZoneZoneLayerCreateCommand) Translate() []sim.Action[*zonestate.State] {
+	return []sim.Action[*zonestate.State]{action.ZoneZoneLayerCreateAction(command)}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneZoneLayerCreateCommand) Encode(w *binary.Writer) error {
-	w.Varint(int64(c.Capacity))
-	w.Uvarint(c.RegenEvery)
+func (command ZoneZoneLayerCreateCommand) Encode(writer *binary.Writer) error {
+	writer.Varint(int64(command.Capacity))
+	writer.Uvarint(command.RegenEvery)
 	return nil
 }

@@ -28,43 +28,45 @@ func NewCorpseEntity(
 }
 
 // SeenBy returns the corpse seen by those that visibility says.
-func (e CorpseEntity) SeenBy(visibility state.Visibility) CorpseEntity {
-	e.visibility = visibility
-	return e
+func (corpseEntity CorpseEntity) SeenBy(visibility state.Visibility) CorpseEntity {
+	corpseEntity.visibility = visibility
+	return corpseEntity
 }
 
 // Visibility is who is told of the corpse.
-func (e CorpseEntity) Visibility() state.Visibility { return e.visibility }
+func (corpseEntity CorpseEntity) Visibility() state.Visibility { return corpseEntity.visibility }
 
-func (e CorpseEntity) ID() state.EntityID { return e.entityID }
+func (corpseEntity CorpseEntity) ID() state.EntityID { return corpseEntity.entityID }
 
-func (e CorpseEntity) KindID() state.KindID { return e.kind }
+func (corpseEntity CorpseEntity) KindID() state.KindID { return corpseEntity.kind }
 
-func (e CorpseEntity) Position() state.Vec { return e.pos }
+func (corpseEntity CorpseEntity) Position() state.Vec { return corpseEntity.pos }
 
-func (e CorpseEntity) Radius() int32 { return 0 }
+func (corpseEntity CorpseEntity) Radius() int32 { return 0 }
 
-func (e CorpseEntity) BoundingBox() state.Rect { return state.BoundingBoxAround(e.pos, 0) }
+func (corpseEntity CorpseEntity) BoundingBox() state.Rect {
+	return state.BoundingBoxAround(corpseEntity.pos, 0)
+}
 
-func (e CorpseEntity) MovedTo(pos state.Vec) state.Entity {
-	e.pos = pos
-	return e
+func (corpseEntity CorpseEntity) MovedTo(pos state.Vec) state.Entity {
+	corpseEntity.pos = pos
+	return corpseEntity
 }
 
 // Expiry is the tick at which the corpse is removed.
-func (e CorpseEntity) Expiry() uint64 { return e.expiry }
+func (corpseEntity CorpseEntity) Expiry() uint64 { return corpseEntity.expiry }
 
-func (e CorpseEntity) Hash(h *sim.Hasher) {
-	state.HashEntity(h, e)
-	h.U64(e.expiry)
-	h.U64(uint64(e.visibility))
+func (corpseEntity CorpseEntity) Hash(hasher *sim.Hasher) {
+	state.HashEntity(hasher, corpseEntity)
+	hasher.U64(corpseEntity.expiry)
+	hasher.U64(uint64(corpseEntity.visibility))
 }
 
-func (e CorpseEntity) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(e.entityID))
-	e.pos.Encode(w)
-	w.Uvarint(e.expiry)
-	w.Uint8(uint8(e.visibility))
+func (corpseEntity CorpseEntity) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(corpseEntity.entityID))
+	corpseEntity.pos.Encode(writer)
+	writer.Uvarint(corpseEntity.expiry)
+	writer.Uint8(uint8(corpseEntity.visibility))
 }
 
 // decodeCorpseEntity reads a corpse of the kind.
@@ -72,12 +74,14 @@ func decodeCorpseEntity(
 	kind state.KindID,
 ) func(*binary.Reader, codec.Version, state.SkillDecoder) (state.Entity, error) {
 	return func(
-		r *binary.Reader, version codec.Version, _ state.SkillDecoder,
+		reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
 	) (state.Entity, error) {
-		e := CorpseEntity{
-			entityID: state.EntityID(r.Uvarint()), pos: state.DecodeVec(r, version), kind: kind,
-			expiry: r.Uvarint(), visibility: state.Visibility(r.Uint8()),
+		corpseEntity := CorpseEntity{
+			entityID: state.EntityID(
+				reader.Uvarint(),
+			), pos: state.DecodeVec(reader, version), kind: kind,
+			expiry: reader.Uvarint(), visibility: state.Visibility(reader.Uint8()),
 		}
-		return e, r.Err()
+		return corpseEntity, reader.Err()
 	}
 }

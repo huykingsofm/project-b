@@ -19,26 +19,29 @@ type WorldPlayerJoinCommand struct {
 
 // decodeWorldPlayerJoinCommand reads what Encode wrote.
 func decodeWorldPlayerJoinCommand(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (WorldPlayerJoinCommand, error) {
-	c := WorldPlayerJoinCommand{
-		PlayerID: r.Uint[state.PlayerID](), Name: r.String(), GroupID: r.Uint[state.GroupID](),
+	command := WorldPlayerJoinCommand{
+		PlayerID: reader.Uint[state.PlayerID](), Name: reader.String(),
+		GroupID: reader.Uint[state.GroupID](),
 	}
-	return c, r.Err()
+	return command, reader.Err()
 }
 
 func (WorldPlayerJoinCommand) ID() sim.CommandID { return WorldPlayerJoinCommandID }
 
-func (c WorldPlayerJoinCommand) Translate() []sim.Action[*worldstate.State] {
+func (command WorldPlayerJoinCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
-		action.WorldPlayerJoinAction{PlayerID: c.PlayerID, Name: c.Name, GroupID: c.GroupID},
+		action.WorldPlayerJoinAction{
+			PlayerID: command.PlayerID, Name: command.Name, GroupID: command.GroupID,
+		},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c WorldPlayerJoinCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.PlayerID))
-	w.String(c.Name)
-	w.Uvarint(uint64(c.GroupID))
+func (command WorldPlayerJoinCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.PlayerID))
+	writer.String(command.Name)
+	writer.Uvarint(uint64(command.GroupID))
 	return nil
 }

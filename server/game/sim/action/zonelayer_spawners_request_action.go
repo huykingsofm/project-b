@@ -20,24 +20,31 @@ func decodeZoneLayerSpawnersRequestAction(
 	return ZoneLayerSpawnersRequestAction{}, nil
 }
 
-func (a ZoneLayerSpawnersRequestAction) ID() sim.ActionID {
+func (action ZoneLayerSpawnersRequestAction) ID() sim.ActionID {
 	return ZoneLayerSpawnersRequestActionID
 }
 
-func (a ZoneLayerSpawnersRequestAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerSpawnersRequestAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerSpawnersRequestAction) Actor() any { return nil }
+func (action ZoneLayerSpawnersRequestAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds nothing.
-func (a ZoneLayerSpawnersRequestAction) Clone() sim.Action[*zonelayerstate.State] { return a }
+func (
+	action ZoneLayerSpawnersRequestAction,
+) Clone() sim.Action[*zonelayerstate.State] {
+	return action
+}
 
 // Apply sends the request to the zone, until it is delivered.
-func (a ZoneLayerSpawnersRequestAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerSpawnersRequestAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	r.Send(s.ZoneID(), onfail.Retry{}, ZoneSpawnersSendAction{ZoneLayerID: c.Self})
+	registry.Send(
+		zoneLayerState.ZoneID(), onfail.Retry{}, ZoneSpawnersSendAction{ZoneLayerID: context.Self},
+	)
 }
 
 // Encode writes nothing: the action has no fields.
-func (a ZoneLayerSpawnersRequestAction) Encode(_ *binary.Writer) {}
+func (action ZoneLayerSpawnersRequestAction) Encode(_ *binary.Writer) {}

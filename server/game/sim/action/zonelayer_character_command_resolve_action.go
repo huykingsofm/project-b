@@ -20,40 +20,41 @@ type ZoneLayerCharacterCommandResolveAction struct {
 
 // decodeZoneLayerCharacterCommandResolveAction reads what Encode wrote.
 func decodeZoneLayerCharacterCommandResolveAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterCommandResolveAction, error) {
-	a := ZoneLayerCharacterCommandResolveAction{
-		CharacterID: r.Uint[state.CharacterID](), Seq: r.Uint[uint32](),
+	action := ZoneLayerCharacterCommandResolveAction{
+		CharacterID: reader.Uint[state.CharacterID](), Seq: reader.Uint[uint32](),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterCommandResolveAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterCommandResolveAction) ID() sim.ActionID {
 	return ZoneLayerCharacterCommandResolveActionID
 }
 
-func (a ZoneLayerCharacterCommandResolveAction) Priority() int16 { return PriorityOrder }
+func (action ZoneLayerCharacterCommandResolveAction) Priority() int16 { return PriorityOrder }
 
-func (a ZoneLayerCharacterCommandResolveAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterCommandResolveAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterCommandResolveAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterCommandResolveAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply tells the character, when it is in the zonelayer.
-func (a ZoneLayerCharacterCommandResolveAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, _ *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharacterCommandResolveAction) Apply(
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	_ *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	if _, ok := s.CharacterByID(a.CharacterID); !ok {
+	if _, ok := zoneLayerState.CharacterByID(action.CharacterID); !ok {
 		return
 	}
-	s.ResolveCharacterCommand(a.CharacterID, a.Seq, nil)
+	zoneLayerState.ResolveCharacterCommand(action.CharacterID, action.Seq, nil)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterCommandResolveAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	w.Uvarint(uint64(a.Seq))
+func (action ZoneLayerCharacterCommandResolveAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(uint64(action.Seq))
 }

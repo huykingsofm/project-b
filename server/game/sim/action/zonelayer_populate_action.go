@@ -21,33 +21,34 @@ func decodeZoneLayerPopulateAction(
 	return ZoneLayerPopulateAction{}, nil
 }
 
-func (a ZoneLayerPopulateAction) ID() sim.ActionID { return ZoneLayerPopulateActionID }
+func (action ZoneLayerPopulateAction) ID() sim.ActionID { return ZoneLayerPopulateActionID }
 
-func (a ZoneLayerPopulateAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerPopulateAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerPopulateAction) Actor() any { return nil }
+func (action ZoneLayerPopulateAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds nothing.
-func (a ZoneLayerPopulateAction) Clone() sim.Action[*zonelayerstate.State] { return a }
+func (action ZoneLayerPopulateAction) Clone() sim.Action[*zonelayerstate.State] { return action }
 
 // Apply adds the static entities of the zone.
-func (a ZoneLayerPopulateAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerPopulateAction) Apply(
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	if s.OccupancyReady() {
+	if zoneLayerState.OccupancyReady() {
 		return
 	}
-	zone, err := r.Get[zonestate.ReadOnlyZoneState](s.ZoneID())
+	zone, err := registry.Get[zonestate.ReadOnlyZoneState](zoneLayerState.ZoneID())
 	if err != nil {
-		r.ToSelf(a)
+		registry.ToSelf(action)
 		return
 	}
-	s.PrepareOccupancy(zone.TileMap().WidthCells(), zone.TileMap().HeightCells())
+	zoneLayerState.PrepareOccupancy(zone.TileMap().WidthCells(), zone.TileMap().HeightCells())
 	for _, spec := range zone.Statics() {
-		s.AddStaticEntity(spec)
+		zoneLayerState.AddStaticEntity(spec)
 	}
 }
 
 // Encode writes nothing: the action has no fields.
-func (a ZoneLayerPopulateAction) Encode(_ *binary.Writer) {}
+func (action ZoneLayerPopulateAction) Encode(_ *binary.Writer) {}

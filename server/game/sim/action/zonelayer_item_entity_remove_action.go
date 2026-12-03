@@ -17,37 +17,38 @@ type ZoneLayerItemEntityRemoveAction struct {
 
 // decodeZoneLayerItemEntityRemoveAction reads what Encode wrote.
 func decodeZoneLayerItemEntityRemoveAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerItemEntityRemoveAction, error) {
-	entityID, err := state.DecodeEntityID(r)
+	entityID, err := state.DecodeEntityID(reader)
 	if err != nil {
 		return ZoneLayerItemEntityRemoveAction{}, err
 	}
 	return ZoneLayerItemEntityRemoveAction{EntityID: entityID}, nil
 }
 
-func (a ZoneLayerItemEntityRemoveAction) ID() sim.ActionID {
+func (action ZoneLayerItemEntityRemoveAction) ID() sim.ActionID {
 	return ZoneLayerItemEntityRemoveActionID
 }
 
-func (a ZoneLayerItemEntityRemoveAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerItemEntityRemoveAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerItemEntityRemoveAction) Actor() any { return nil }
+func (action ZoneLayerItemEntityRemoveAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerItemEntityRemoveAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerItemEntityRemoveAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply removes the item if it is still on the ground.
-func (a ZoneLayerItemEntityRemoveAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, _ *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerItemEntityRemoveAction) Apply(
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	_ *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	s.RemoveItemEntity(a.EntityID)
+	zoneLayerState.RemoveItemEntity(action.EntityID)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerItemEntityRemoveAction) Encode(w *binary.Writer) {
-	a.EntityID.Encode(w)
+func (action ZoneLayerItemEntityRemoveAction) Encode(writer *binary.Writer) {
+	action.EntityID.Encode(writer)
 }

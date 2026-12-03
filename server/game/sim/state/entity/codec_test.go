@@ -35,45 +35,49 @@ func everyEntity() []state.Entity {
 }
 
 func TestEveryKindOfEntityHasADecoderAndComesBackAsItWas(t *testing.T) {
-	for _, e := range everyEntity() {
-		var w binary.Writer
-		if err := entity.Encode(&w, e); err != nil {
-			t.Fatalf("%T: %v", e, err)
+	for _, heldEntity := range everyEntity() {
+		var writer binary.Writer
+		if err := entity.Encode(&writer, heldEntity); err != nil {
+			t.Fatalf("%T: %v", heldEntity, err)
 		}
-		r := binary.NewReader(w.B)
-		got, err := entity.Decode(r, 1, everyKind, action.SkillDecoder{})
-		if err != nil || r.Left() != 0 || !reflect.DeepEqual(got, e) {
-			t.Fatalf("%T came back as %+v, error %v, %d bytes left", e, got, err, r.Left())
+		reader := binary.NewReader(writer.B)
+		got, err := entity.Decode(reader, 1, everyKind, action.SkillDecoder{})
+		if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, heldEntity) {
+			t.Fatalf(
+				"%T came back as %+v, error %v, %d bytes left", heldEntity, got, err, reader.Left(),
+			)
 		}
-		for n := range w.B { // every proper prefix
-			cut := binary.NewReader(w.B[:n])
+		for prefixLength := range writer.B { // every proper prefix
+			cut := binary.NewReader(writer.B[:prefixLength])
 			if _, err := entity.Decode(cut, 1, everyKind, action.SkillDecoder{}); err == nil {
-				t.Fatalf("%T: %d of %d bytes were read", e, n, len(w.B))
+				t.Fatalf("%T: %d of %d bytes were read", heldEntity, prefixLength, len(writer.B))
 			}
 		}
 	}
 }
 
 func TestANilEntityAndANumberThatIsNoKindAreRefused(t *testing.T) {
-	var w binary.Writer
-	if err := entity.Encode(&w, nil); !errors.Is(err, entity.ErrNoCodec) || len(w.B) != 0 {
-		t.Fatalf("a nil entity: %v, %d bytes written", err, len(w.B))
+	var writer binary.Writer
+	if err := entity.Encode(&writer, nil); !errors.Is(
+		err, entity.ErrNoCodec,
+	) || len(writer.B) != 0 {
+		t.Fatalf("a nil entity: %v, %d bytes written", err, len(writer.B))
 	}
-	w.Uvarint(99)
-	_, err := entity.Decode(binary.NewReader(w.B), 1, everyKind, action.SkillDecoder{})
+	writer.Uvarint(99)
+	_, err := entity.Decode(binary.NewReader(writer.B), 1, everyKind, action.SkillDecoder{})
 	if !errors.Is(err, entity.ErrUnknownKind) {
 		t.Fatalf("the number 99: %v, want ErrUnknownKind", err)
 	}
 }
 
 func TestAKindThatTheStateDoesNotHoldIsRefused(t *testing.T) {
-	var w binary.Writer
+	var writer binary.Writer
 	item := entity.NewItemEntity(aLayerEntityID(4), state.Vec{}, 7, 5, 90)
-	if err := entity.Encode(&w, item); err != nil {
+	if err := entity.Encode(&writer, item); err != nil {
 		t.Fatal(err)
 	}
 	only := []state.KindID{state.ExitKindID}
-	_, err := entity.Decode(binary.NewReader(w.B), 1, only, action.SkillDecoder{})
+	_, err := entity.Decode(binary.NewReader(writer.B), 1, only, action.SkillDecoder{})
 	if !errors.Is(err, entity.ErrKindNotHeld) {
 		t.Fatalf("an item read by a state that holds exits: %v, want ErrKindNotHeld", err)
 	}

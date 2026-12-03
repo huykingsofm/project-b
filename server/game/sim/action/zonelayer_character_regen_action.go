@@ -19,35 +19,40 @@ type ZoneLayerCharacterRegenAction struct {
 
 // decodeZoneLayerCharacterRegenAction reads what Encode wrote.
 func decodeZoneLayerCharacterRegenAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterRegenAction, error) {
-	a := ZoneLayerCharacterRegenAction{Every: r.Uvarint()}
-	return a, r.Err()
+	action := ZoneLayerCharacterRegenAction{Every: reader.Uvarint()}
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterRegenAction) ID() sim.ActionID { return ZoneLayerCharacterRegenActionID }
+func (
+	action ZoneLayerCharacterRegenAction,
+) ID() sim.ActionID {
+	return ZoneLayerCharacterRegenActionID
+}
 
-func (a ZoneLayerCharacterRegenAction) Priority() int16 { return PrioritySystem }
+func (action ZoneLayerCharacterRegenAction) Priority() int16 { return PrioritySystem }
 
-func (a ZoneLayerCharacterRegenAction) Actor() any { return nil }
+func (action ZoneLayerCharacterRegenAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterRegenAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterRegenAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply heals everyone and sets the action again.
-func (a ZoneLayerCharacterRegenAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharacterRegenAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	s.HealAllEntities(regenAmount)
-	if a.Every > 0 {
-		r.ToSelfAt(c.Tick+a.Every, a)
+	zoneLayerState.HealAllEntities(regenAmount)
+	if action.Every > 0 {
+		registry.ToSelfAt(context.Tick+action.Every, action)
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterRegenAction) Encode(w *binary.Writer) {
-	w.Uvarint(a.Every)
+func (action ZoneLayerCharacterRegenAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(action.Every)
 }

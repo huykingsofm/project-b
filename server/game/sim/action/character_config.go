@@ -46,6 +46,22 @@ var (
 		"world.join.sight_units", config.Range(0, int(zonelayerstate.MaxSightUnits)),
 	)
 
+	// the auto mode of a person: the ranges are in units, from the place where the mode is turned
+	// on (the activity range) or from where the character is (the chase range), and the reaction
+	// is in ticks of the zonelayer; a person never walks about, so it has no patrol range
+	worldPlayerJoinAutoActivityRange = config.NewVar[int](
+		"world.join.auto.activity_range", config.Range(0, 32000),
+	)
+	worldPlayerJoinAutoEngageRange = config.NewVar[int](
+		"world.join.auto.engage_range", config.Range(0, 32000),
+	)
+	worldPlayerJoinAutoChaseRange = config.NewVar[int](
+		"world.join.auto.chase_range", config.Range(0, 32000),
+	)
+	worldPlayerJoinAutoReactionTicks = config.NewVar[int](
+		"world.join.auto.reaction_ticks", config.Range(1, 100_000),
+	)
+
 	monsterRabbitMaxHealth = config.NewVar[int](
 		"monster.rabbit.max_health", config.Range(1, 1_000_000),
 	)
@@ -55,7 +71,11 @@ var (
 	monsterRabbitSpeed   = config.NewVar[int](
 		"monster.rabbit.speed_per_second", config.Range(1, 32000),
 	)
-	monsterRabbitRadius   = config.NewVar[int]("monster.rabbit.radius", config.Range(0, 32000))
+	monsterRabbitRadius = config.NewVar[int]("monster.rabbit.radius", config.Range(0, 32000))
+	// monsterRabbitSight is how far a rabbit sees, in units: it goes after nothing beyond it
+	monsterRabbitSight = config.NewVar[int](
+		"monster.rabbit.sight_units", config.Range(0, int(zonelayerstate.MaxSightUnits)),
+	)
 	monsterRabbitCorpseMs = config.NewVar[int](
 		"monster.rabbit.corpse_ms", config.Range(0, 600_000),
 	)
@@ -152,6 +172,12 @@ func personTemplateOf(configuration config.ReadOnlySnapshot, _ uint32) state.Cha
 		SpeedPerSecond: int32(worldPlayerJoinSpeed.Get(configuration)),
 		Radius:         int32(worldPlayerJoinRadius.Get(configuration)),
 		Sight:          int32(worldPlayerJoinSight.Get(configuration)),
+		Auto: state.AutoMode{
+			ActivityRange: int32(worldPlayerJoinAutoActivityRange.Get(configuration)),
+			EngageRange:   int32(worldPlayerJoinAutoEngageRange.Get(configuration)),
+			ChaseRange:    int32(worldPlayerJoinAutoChaseRange.Get(configuration)),
+			ReactionTicks: uint32(worldPlayerJoinAutoReactionTicks.Get(configuration)),
+		},
 	}
 }
 
@@ -167,6 +193,7 @@ func rabbitTemplateOf(
 		},
 		SpeedPerSecond: int32(monsterRabbitSpeed.Get(configuration)),
 		Radius:         int32(monsterRabbitRadius.Get(configuration)),
+		Sight:          int32(monsterRabbitSight.Get(configuration)),
 		Visibility:     monsterRabbitVisibility.Get(configuration),
 		CorpseTicks:    uint32(monsterRabbitCorpseMs.Get(configuration)) / max(tickMs, 1),
 		Auto: state.AutoMode{
@@ -205,13 +232,15 @@ type characterDefinition struct {
 // startingSkillsOf is the skills that a character of the species owns when it is made, in the
 // order that the configuration names them, with the numbers that the configuration gives them. A
 // name that is no skill is left out and logged, and so is a second skill of a kind.
-func (d characterDefinition) startingSkillsOf(configuration config.ReadOnlySnapshot) state.Skills {
+func (definition characterDefinition) startingSkillsOf(
+	configuration config.ReadOnlySnapshot,
+) state.Skills {
 	var skills state.Skills
-	for _, name := range d.skillNames.Get(configuration) {
-		made, known := NewSkill(name, d.skillsPrefix, configuration)
+	for _, name := range definition.skillNames.Get(configuration) {
+		made, known := NewSkill(name, definition.skillsPrefix, configuration)
 		if !known {
 			logging.Warn("action: the configuration names a skill that is none, it is left out",
-				"species", d.skillsPrefix, "skill", name)
+				"species", definition.skillsPrefix, "skill", name)
 			continue
 		}
 		if _, owned := skills.ByID(made.ID()); !owned {

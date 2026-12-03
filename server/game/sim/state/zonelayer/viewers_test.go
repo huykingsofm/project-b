@@ -9,9 +9,9 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 )
 
-func seeingAt(v *zonelayer.Viewers, at state.Vec) []state.CharacterID {
+func seeingAt(viewers *zonelayer.Viewers, at state.Vec) []state.CharacterID {
 	var ids []state.CharacterID
-	for viewer := range v.Seeing(at) {
+	for viewer := range viewers.Seeing(at) {
 		ids = append(ids, viewer.ID)
 	}
 	slices.Sort(ids)
@@ -19,28 +19,28 @@ func seeingAt(v *zonelayer.Viewers, at state.Vec) []state.CharacterID {
 }
 
 func TestViewersFindTheCharactersWhoseSightReachesAPositionAndFollowEveryChange(t *testing.T) {
-	v, err := zonelayer.NewViewers()
+	viewers, err := zonelayer.NewViewers()
 	if err != nil {
 		t.Fatal(err)
 	}
-	v.Set(1, state.Vec{X: 0, Y: 0}, 500, 0)
-	v.Set(2, state.Vec{X: 900, Y: 0}, 300, 0)
-	v.Set(3, state.Vec{X: 5000, Y: 5000}, 8000, 0)
+	viewers.Set(1, state.Vec{X: 0, Y: 0}, 500, 0)
+	viewers.Set(2, state.Vec{X: 900, Y: 0}, 300, 0)
+	viewers.Set(3, state.Vec{X: 5000, Y: 5000}, 8000, 0)
 	at := state.Vec{X: 450, Y: 0}
-	if got := seeingAt(&v, at); !slices.Equal(got, []state.CharacterID{1, 3}) {
+	if got := seeingAt(&viewers, at); !slices.Equal(got, []state.CharacterID{1, 3}) {
 		t.Fatalf("the characters that see %+v: %v, want 1 and 3 (2 is too far)", at, got)
 	}
-	v.Set(3, state.Vec{X: 5000, Y: 5000}, 100, 0) // the farthest sight shrinks: 8000 goes
-	if got := seeingAt(&v, at); !slices.Equal(got, []state.CharacterID{1}) {
+	viewers.Set(3, state.Vec{X: 5000, Y: 5000}, 100, 0) // the farthest sight shrinks: 8000 goes
+	if got := seeingAt(&viewers, at); !slices.Equal(got, []state.CharacterID{1}) {
 		t.Fatalf("after the third saw less: %v, want 1", got)
 	}
-	v.Set(2, state.Vec{X: 600, Y: 0}, 300, 0) // moved near
-	if got := seeingAt(&v, at); !slices.Equal(got, []state.CharacterID{1, 2}) {
+	viewers.Set(2, state.Vec{X: 600, Y: 0}, 300, 0) // moved near
+	if got := seeingAt(&viewers, at); !slices.Equal(got, []state.CharacterID{1, 2}) {
 		t.Fatalf("after the second moved near: %v, want 1 and 2", got)
 	}
-	clone := v.Clone()
-	v.Remove(1)
-	if got := seeingAt(&v, at); !slices.Equal(got, []state.CharacterID{2}) {
+	clone := viewers.Clone()
+	viewers.Remove(1)
+	if got := seeingAt(&viewers, at); !slices.Equal(got, []state.CharacterID{2}) {
 		t.Fatalf("after the first was removed: %v, want 2", got)
 	}
 	if got := seeingAt(&clone, at); !slices.Equal(got, []state.CharacterID{1, 2}) {
@@ -54,8 +54,8 @@ func TestViewersFindTheCharactersWhoseSightReachesAPositionAndFollowEveryChange(
 // Seeing and Crossing leave out a whole cell without a look at each character, and give a whole
 // cell as it is: what they give must be what looking at every character gives.
 func TestViewersThatSkipOrTakeAWholeCellGiveWhatLookingAtEveryCharacterGives(t *testing.T) {
-	r := rand.New(rand.NewPCG(11, 12))
-	v, err := zonelayer.NewViewers()
+	random := rand.New(rand.NewPCG(11, 12))
+	viewers, err := zonelayer.NewViewers()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,40 +65,42 @@ func TestViewersThatSkipOrTakeAWholeCellGiveWhatLookingAtEveryCharacterGives(t *
 	}
 	all := map[state.CharacterID]viewer{}
 	for round := range 300 {
-		id := state.CharacterID(r.IntN(60) + 1)
-		if r.IntN(5) == 0 {
-			v.Remove(id)
+		id := state.CharacterID(random.IntN(60) + 1)
+		if random.IntN(5) == 0 {
+			viewers.Remove(id)
 			delete(all, id)
 		} else {
-			w := viewer{
-				at:    state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)},
-				sight: []int32{100, 400, 1024, 1500}[r.IntN(4)],
+			viewer := viewer{
+				at:    state.Vec{X: random.Int32N(3000), Y: random.Int32N(3000)},
+				sight: []int32{100, 400, 1024, 1500}[random.IntN(4)],
 			}
-			v.Set(id, w.at, w.sight, 0)
-			all[id] = w
+			viewers.Set(id, viewer.at, viewer.sight, 0)
+			all[id] = viewer
 		}
-		from := state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)}
-		to := state.Vec{X: from.X + r.Int32N(30) - 15, Y: from.Y + r.Int32N(30) - 15}
-		if r.IntN(3) == 0 {
-			to = state.Vec{X: r.Int32N(3000), Y: r.Int32N(3000)}
+		from := state.Vec{X: random.Int32N(3000), Y: random.Int32N(3000)}
+		to := state.Vec{X: from.X + random.Int32N(30) - 15, Y: from.Y + random.Int32N(30) - 15}
+		if random.IntN(3) == 0 {
+			to = state.Vec{X: random.Int32N(3000), Y: random.Int32N(3000)}
 		}
 		var want []state.CharacterID
 		var changed []state.CharacterID
-		for id, w := range all {
-			if zonelayer.Sees(w.at, w.sight, from) {
+		for id, viewer := range all {
+			if zonelayer.Sees(viewer.at, viewer.sight, from) {
 				want = append(want, id)
 			}
-			if zonelayer.Sees(w.at, w.sight, from) != zonelayer.Sees(w.at, w.sight, to) {
+			if zonelayer.Sees(
+				viewer.at, viewer.sight, from,
+			) != zonelayer.Sees(viewer.at, viewer.sight, to) {
 				changed = append(changed, id)
 			}
 		}
 		slices.Sort(want)
-		if got := seeingAt(&v, from); !slices.Equal(got, want) {
+		if got := seeingAt(&viewers, from); !slices.Equal(got, want) {
 			t.Fatalf("round %d: Seeing(%+v) = %v, want %v", round, from, got, want)
 		}
 		var crossing []state.CharacterID
-		for w := range v.Crossing(from, to) {
-			crossing = append(crossing, w.ID)
+		for viewer := range viewers.Crossing(from, to) {
+			crossing = append(crossing, viewer.ID)
 		}
 		for _, id := range changed {
 			if !slices.Contains(crossing, id) {

@@ -8,7 +8,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 |---|---|
 | `sim/state` | `Species`, `AutoMode`, `AutoTargetKinds`, `CharacterTemplate`, `SpawnerPlace`, `SpawnerSpec` |
 | `sim/state/zonelayer` | `Spawner`, the corpse ([corpse](entity/corpse.md)), the species, spawner and auto mode of a [character](entity/character.md) |
-| `sim/action` | `monster_config.go`: the variables and the table of definitions by species |
+| `sim/action` | `character_config.go`: the variables and the table of definitions by species (`characterDefinitionsBySpecies`) |
 | `sim/tilemap` | `FindPath`, `RandomNearbyPlace` ([tilemap](tilemap.md)) |
 | `worldfile` | the spawners of the world file ([world file](world_file.md)) |
 
@@ -16,7 +16,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 - `Character.Species()`: 0 is a person, 1 a rabbit.
 - Only a monster is a target of the target `monsters`, and only a monster has a corpse.
-- A new species is an entry in `monsterDefinitionsBySpecies` and in `corpseKindsBySpecies`.
+- A new species is an entry in `characterDefinitionsBySpecies` and in `corpseKindsBySpecies`.
 
 ## Configuration
 
@@ -28,6 +28,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | `monster.rabbit.speed_per_second` | units a second; the world file is refused when it is not a whole number of units in the tick of a zone that has a spawner of rabbits |
 | `monster.rabbit.visibility` | who is told of a rabbit and of its corpse: `"sight"` for the ones whose sight reaches it, `"all"` for everyone who watches the zonelayer, wherever they are and whatever their group ([sight](sight.md)) |
 | `monster.rabbit.corpse_ms` | how long the corpse lies, in milliseconds |
+| `monster.rabbit.sight_units` | how far a rabbit sees, in units: it goes after nothing beyond it ([sight](sight.md)) |
 | `monster.rabbit.auto.patrol_range`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units |
 | `monster.rabbit.auto.reaction_ticks` | ticks between two reactions |
 | `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the characters of another group, 2 the monsters, 4 the people |
@@ -36,9 +37,26 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 ## Auto mode
 
-- `state.AutoMode`: the ranges, the targets and the reaction in ticks.
+- `state.AutoMode`: the ranges, the targets, the reaction in ticks and the round.
+- A target must be within the sight of the character as well as its engage range, and is let go when it is out of it.
 - Group 0 is the group of no one: a character in no group is a target of another that is in none.
 - Home is where the character enters; the patrol range and the activity range are round it, the chase range is round where the character is.
+
+## Auto mode of a person
+
+- The same action and data as a monster's, turned on and off by [`ZoneLayerCharacterAutoModeSetAction`](action/zonelayer.md#zonelayercharacterautomodesetaction), from the client message `SetAuto` of an `AutoKind`:
+
+| Kind | `state.AutoTargetKinds` | Goes after |
+|---|---|---|
+| `AUTO_KIND_NORMAL` | `AutoTargetsNormal` | monsters |
+| `AUTO_KIND_COMBAT` | `AutoTargetsCombat` | every enemy: monsters, and people of another group or of none |
+| `AUTO_KIND_AGGRESSIVE` | `AutoTargetsAggressive` | anyone, people of its own group too |
+| `AUTO_KIND_OFF` | none | the mode is off |
+
+- It has no patrol range, so it stays where it was turned on (its home) and goes back there when it has no target.
+- Its ranges and its reaction are `world.join.auto.activity_range`, `.engage_range`, `.chase_range` (units) and `.reaction_ticks`.
+- It uses each skill that it owns that is ready and in reach.
+- Any command that steers the character turns the mode off.
 
 ## Death
 
@@ -51,5 +69,4 @@ A monster is a character that no person plays: it has a species, a spawner makes
 - The reaction of a character that is hit (it goes after whom hits it).
 - Skills other than the normal attack (`zoneLayerCharacterCanNormalAttack` is the one place that reads them).
 - A way that goes round farther than the window of `FindPath`.
-- Auto mode for people: it is the same action and the same data, and a command that turns it on is not made.
 - The loot.

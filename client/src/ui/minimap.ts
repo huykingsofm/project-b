@@ -60,35 +60,35 @@ export class Minimap {
       return;
     }
     this.root.hidden = false;
-    const ctx = this.context;
-    ctx.clearRect(0, 0, FRAME_SIZE, FRAME_SIZE);
+    const context = this.context;
+    context.clearRect(0, 0, FRAME_SIZE, FRAME_SIZE);
     const terrain = this.terrain(url);
     if (terrain.complete && terrain.naturalWidth > 0) {
-      ctx.drawImage(terrain, MAP_RECT.x, MAP_RECT.y, MAP_RECT.width, MAP_RECT.height);
+      context.drawImage(terrain, MAP_RECT.x, MAP_RECT.y, MAP_RECT.width, MAP_RECT.height);
     }
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(MAP_RECT.x, MAP_RECT.y, MAP_RECT.width, MAP_RECT.height);
-    ctx.clip();
+    context.save();
+    context.beginPath();
+    context.rect(MAP_RECT.x, MAP_RECT.y, MAP_RECT.width, MAP_RECT.height);
+    context.clip();
     const to = (place: Point) => minimapPoint(size, place);
     const from = to(viewport.from);
     const end = to(viewport.to);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#e9e8ddbb';
-    ctx.strokeRect(from.x, from.y, end.x - from.x, end.y - from.y);
+    context.lineWidth = 3;
+    context.strokeStyle = '#e9e8ddbb';
+    context.strokeRect(from.x, from.y, end.x - from.x, end.y - from.y);
     for (const exit of zone?.exits ?? []) {
       this.diamond(to({ x: (exit.minX + exit.maxX) / 2, y: (exit.minY + exit.maxY) / 2 }));
     }
-    ctx.globalAlpha = LOST_ALPHA;
+    context.globalAlpha = LOST_ALPHA;
     for (const place of memory.places()) this.mark('enemy', to(place), 0);
-    ctx.globalAlpha = 1;
+    context.globalAlpha = 1;
     for (const entity of layer.entities.values()) {
       const relation = relationOf(self, entity);
       if (relation === undefined || relation === 'self') continue;
       this.mark(relation, to(entity), 0);
     }
     this.mark('self', to(at ?? self), arrowAngle(self.facing));
-    ctx.restore();
+    context.restore();
   }
 
   private terrain(url: string): HTMLImageElement {
@@ -104,26 +104,26 @@ export class Minimap {
   private mark(relation: Relation, at: Point, angle: number): void {
     const image = this.markers.get(MARKERS[relation]);
     if (image === undefined || !image.complete || image.naturalWidth === 0) return;
-    const ctx = this.context;
-    ctx.save();
-    ctx.translate(at.x, at.y);
-    ctx.rotate(angle);
-    ctx.drawImage(image, -MARKER_SIZE / 2, -MARKER_SIZE / 2, MARKER_SIZE, MARKER_SIZE);
-    ctx.restore();
+    const context = this.context;
+    context.save();
+    context.translate(at.x, at.y);
+    context.rotate(angle);
+    context.drawImage(image, -MARKER_SIZE / 2, -MARKER_SIZE / 2, MARKER_SIZE, MARKER_SIZE);
+    context.restore();
   }
 
   private diamond(at: Point): void {
-    const ctx = this.context;
-    ctx.beginPath();
-    ctx.moveTo(at.x, at.y - 9);
-    ctx.lineTo(at.x + 9, at.y);
-    ctx.lineTo(at.x, at.y + 9);
-    ctx.lineTo(at.x - 9, at.y);
-    ctx.closePath();
-    ctx.fillStyle = '#ddc493';
-    ctx.strokeStyle = '#291f25';
-    ctx.lineWidth = 3;
-    ctx.fill();
-    ctx.stroke();
+    const context = this.context;
+    context.beginPath();
+    context.moveTo(at.x, at.y - 9);
+    context.lineTo(at.x + 9, at.y);
+    context.lineTo(at.x, at.y + 9);
+    context.lineTo(at.x - 9, at.y);
+    context.closePath();
+    context.fillStyle = '#ddc493';
+    context.strokeStyle = '#291f25';
+    context.lineWidth = 3;
+    context.fill();
+    context.stroke();
   }
 }

@@ -16,30 +16,35 @@ type ZoneLayerCorpseEntityRemoveAction struct {
 
 // decodeZoneLayerCorpseEntityRemoveAction reads what Encode wrote.
 func decodeZoneLayerCorpseEntityRemoveAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCorpseEntityRemoveAction, error) {
-	id, err := state.DecodeEntityID(r)
+	id, err := state.DecodeEntityID(reader)
 	return ZoneLayerCorpseEntityRemoveAction{EntityID: id}, err
 }
 
-func (a ZoneLayerCorpseEntityRemoveAction) ID() sim.ActionID {
+func (action ZoneLayerCorpseEntityRemoveAction) ID() sim.ActionID {
 	return ZoneLayerCorpseEntityRemoveActionID
 }
 
-func (a ZoneLayerCorpseEntityRemoveAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerCorpseEntityRemoveAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerCorpseEntityRemoveAction) Actor() any { return nil }
+func (action ZoneLayerCorpseEntityRemoveAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCorpseEntityRemoveAction) Clone() sim.Action[*zonelayerstate.State] { return a }
+func (action ZoneLayerCorpseEntityRemoveAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
+}
 
 // Apply removes the corpse.
-func (a ZoneLayerCorpseEntityRemoveAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, _ *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCorpseEntityRemoveAction) Apply(
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	_ *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	s.RemoveCorpseEntity(a.EntityID)
+	zoneLayerState.RemoveCorpseEntity(action.EntityID)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCorpseEntityRemoveAction) Encode(w *binary.Writer) { a.EntityID.Encode(w) }
+func (action ZoneLayerCorpseEntityRemoveAction) Encode(writer *binary.Writer) {
+	action.EntityID.Encode(writer)
+}

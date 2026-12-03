@@ -8,7 +8,7 @@ import (
 
 func TestTheFacingOfAMoveIsOneOfSixteenAndWorkedOutWithIntegersOnly(t *testing.T) {
 	origin := state.Vec{X: 1000, Y: 1000}
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		to   state.Vec
 		want state.Facing
 	}{
@@ -33,9 +33,11 @@ func TestTheFacingOfAMoveIsOneOfSixteenAndWorkedOutWithIntegersOnly(t *testing.T
 		{state.Vec{X: 1003, Y: 1000}, 0}, // a step of 3 units
 		{state.Vec{X: 1003, Y: 1003}, 2},
 	} {
-		got, ok := state.FacingOf(origin, c.to)
-		if !ok || got != c.want {
-			t.Errorf("FacingOf(%+v, %+v) = %d, %v, want %d", origin, c.to, got, ok, c.want)
+		got, ok := state.FacingOf(origin, testCase.to)
+		if !ok || got != testCase.want {
+			t.Errorf(
+				"FacingOf(%+v, %+v) = %d, %v, want %d", origin, testCase.to, got, ok, testCase.want,
+			)
 		}
 	}
 	if _, ok := state.FacingOf(origin, origin); ok {
@@ -44,8 +46,8 @@ func TestTheFacingOfAMoveIsOneOfSixteenAndWorkedOutWithIntegersOnly(t *testing.T
 }
 
 func TestTheDistanceFromAPointToARectangleIsZeroInsideAndSquaredOutside(t *testing.T) {
-	r := state.Rect{Min: state.Vec{X: 10, Y: 10}, Max: state.Vec{X: 20, Y: 20}}
-	for _, c := range []struct {
+	rect := state.Rect{Min: state.Vec{X: 10, Y: 10}, Max: state.Vec{X: 20, Y: 20}}
+	for _, testCase := range []struct {
 		from state.Vec
 		want int64
 	}{
@@ -56,8 +58,8 @@ func TestTheDistanceFromAPointToARectangleIsZeroInsideAndSquaredOutside(t *testi
 		{state.Vec{X: 23, Y: 24}, 25},
 		{state.Vec{X: 7, Y: 6}, 25},
 	} {
-		if got := r.DistanceSquaredFrom(c.from); got != c.want {
-			t.Errorf("DistanceSquaredFrom(%+v) = %d, want %d", c.from, got, c.want)
+		if got := rect.DistanceSquaredFrom(testCase.from); got != testCase.want {
+			t.Errorf("DistanceSquaredFrom(%+v) = %d, want %d", testCase.from, got, testCase.want)
 		}
 	}
 }

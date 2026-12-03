@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file game/v1/game.proto.
  */
 export const file_game_v1_game: GenFile = /*@__PURE__*/
-  fileDesc("ChJnYW1lL3YxL2dhbWUucHJvdG8SB2dhbWUudjEiGwoDVmVjEgkKAXgYASABKBESCQoBeRgCIAEoESI8CgRSZWN0EhkKA21pbhgBIAEoCzIMLmdhbWUudjEuVmVjEhkKA21heBgCIAEoCzIMLmdhbWUudjEuVmVjIvUBCg1DbGllbnRNZXNzYWdlEioKC2VudGVyX3dvcmxkGAEgASgLMhMuZ2FtZS52MS5FbnRlcldvcmxkSAASIgoHbW92ZV90bxgCIAEoCzIPLmdhbWUudjEuTW92ZVRvSAASIQoGYXR0YWNrGAMgASgLMg8uZ2FtZS52MS5BdHRhY2tIABIiCgdwaWNrX3VwGAQgASgLMg8uZ2FtZS52MS5QaWNrVXBIABImCgl0YWtlX2V4aXQYBSABKAsyES5nYW1lLnYxLlRha2VFeGl0SAASHQoEY2hhdBgGIAEoCzINLmdhbWUudjEuQ2hhdEgAQgYKBGJvZHkiLAoKRW50ZXJXb3JsZBIMCgRuYW1lGAEgASgJEhAKCGdyb3VwX2lkGAIgASgEIiYKBk1vdmVUbxIcCgZwb2ludHMYASADKAsyDC5nYW1lLnYxLlZlYyIlCgZBdHRhY2sSGwoTdGFyZ2V0X2NoYXJhY3Rlcl9pZBgBIAEoBCIgCgZQaWNrVXASFgoOaXRlbV9lbnRpdHlfaWQYASABKAQiIgoIVGFrZUV4aXQSFgoOZXhpdF9lbnRpdHlfaWQYASABKAQiNwoEQ2hhdBIhCgVzY29wZRgBIAEoDjISLmdhbWUudjEuQ2hhdFNjb3BlEgwKBHRleHQYAiABKAki3QUKDVNlcnZlck1lc3NhZ2USMgoPZW50aXR5X2FwcGVhcmVkGAEgASgLMhcuZ2FtZS52MS5FbnRpdHlBcHBlYXJlZEgAEjgKEmVudGl0eV9kaXNhcHBlYXJlZBgCIAEoCzIaLmdhbWUudjEuRW50aXR5RGlzYXBwZWFyZWRIABIsCgxlbnRpdHlfbW92ZWQYAyABKAsyFC5nYW1lLnYxLkVudGl0eU1vdmVkSAASMAoOaGVhbHRoX2NoYW5nZWQYBCABKAsyFi5nYW1lLnYxLkhlYWx0aENoYW5nZWRIABIqCgtlbnRpdHlfZGllZBgFIAEoCzITLmdhbWUudjEuRW50aXR5RGllZEgAEiwKDGNoYXRfbWVzc2FnZRgGIAEoCzIULmdhbWUudjEuQ2hhdE1lc3NhZ2VIABI7ChRwcml2YXRlX2NoYXRfbWVzc2FnZRgHIAEoCzIbLmdhbWUudjEuUHJpdmF0ZUNoYXRNZXNzYWdlSAASOwoUY2hhcmFjdGVyX2l0ZW1fYWRkZWQYCCABKAsyGy5nYW1lLnYxLkNoYXJhY3Rlckl0ZW1BZGRlZEgAEigKCmV4aXRfYWRkZWQYCSABKAsyEi5nYW1lLnYxLkV4aXRBZGRlZEgAEi4KDXBsYXllcl9qb2luZWQYCiABKAsyFS5nYW1lLnYxLlBsYXllckpvaW5lZEgAEjAKDmF0dGFja19zdGFydGVkGAsgASgLMhYuZ2FtZS52MS5BdHRhY2tTdGFydGVkSAASNAoQY29tbWFuZF9yZXNvbHZlZBgMIAEoCzIYLmdhbWUudjEuQ29tbWFuZFJlc29sdmVkSAASMAoOc3RhdGljX2NoYW5nZWQYDSABKAsyFi5nYW1lLnYxLlN0YXRpY0NoYW5nZWRIABIuCg1zaWdodF9jaGFuZ2VkGA4gASgLMhUuZ2FtZS52MS5TaWdodENoYW5nZWRIAEIGCgRib2R5IoACCgZFbnRpdHkSEQoJZW50aXR5X2lkGAEgASgEEiEKBGtpbmQYAiABKA4yEy5nYW1lLnYxLkVudGl0eUtpbmQSGQoDcG9zGAMgASgLMgwuZ2FtZS52MS5WZWMSDgoGcmFkaXVzGAQgASgREg4KBmZhY2luZxgHIAEoDRItCgljaGFyYWN0ZXIYBSABKAsyGC5nYW1lLnYxLkNoYXJhY3RlckRldGFpbEgAEiMKBGl0ZW0YBiABKAsyEy5nYW1lLnYxLkl0ZW1EZXRhaWxIABInCgZzdGF0aWMYCCABKAsyFS5nYW1lLnYxLlN0YXRpY0RldGFpbEgAQggKBmRldGFpbCJ1CgxTdGF0aWNEZXRhaWwSDwoHdHlwZV9pZBgBIAEoDRITCgt3aWR0aF9jZWxscxgCIAEoDRIUCgxoZWlnaHRfY2VsbHMYAyABKA0SEQoJY29sbGlzaW9uGAQgAygNEhYKDnNjYWxlX3Blcm1pbGxlGAUgASgNIkkKDVN0YXRpY0NoYW5nZWQSEQoJZW50aXR5X2lkGAEgASgEEiUKBnN0YXRpYxgCIAEoCzIVLmdhbWUudjEuU3RhdGljRGV0YWlsIiMKDFNpZ2h0Q2hhbmdlZBITCgtzaWdodF91bml0cxgBIAEoBSLSAQoPQ2hhcmFjdGVyRGV0YWlsEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBIMCgRuYW1lGAIgASgJEg4KBmhlYWx0aBgDIAEoBRISCgptYXhfaGVhbHRoGAQgASgFEg0KBXNwZWVkGAUgASgFEg8KB3NwZWNpZXMYBiABKA0SJAoGc2tpbGxzGAcgAygLMhQuZ2FtZS52MS5Ta2lsbERldGFpbBIOCgZhdHRhY2sYCCABKAUSDwoHZGVmZW5zZRgJIAEoBRIQCghncm91cF9pZBgKIAEoBCJTCgtTa2lsbERldGFpbBIQCghza2lsbF9pZBgBIAEoDRITCgtyYW5nZV91bml0cxgCIAEoBRIdChVjb29sZG93bl9taWxsaXNlY29uZHMYAyABKAUiLAoKSXRlbURldGFpbBIPCgdpdGVtX2lkGAEgASgNEg0KBWNvdW50GAIgASgNImkKBEV4aXQSEQoJZW50aXR5X2lkGAEgASgEEhsKBGFyZWEYAiABKAsyDS5nYW1lLnYxLlJlY3QSEgoKdG9fem9uZV9pZBgDIAEoBBIdCgdhcnJpdmFsGAQgASgLMgwuZ2FtZS52MS5WZWMiMQoORW50aXR5QXBwZWFyZWQSHwoGZW50aXR5GAEgASgLMg8uZ2FtZS52MS5FbnRpdHkiQAoRRW50aXR5RGlzYXBwZWFyZWQSEQoJZW50aXR5X2lkGAEgASgEEhgKAmF0GAIgASgLMgwuZ2FtZS52MS5WZWMiMgoPQ29tbWFuZFJlc29sdmVkEgsKA3NlcRgBIAEoDRISCgplbnRpdHlfaWRzGAIgAygEImgKC0VudGl0eU1vdmVkEhEKCWVudGl0eV9pZBgBIAEoBBIaCgRmcm9tGAIgASgLMgwuZ2FtZS52MS5WZWMSGgoEcGF0aBgDIAMoCzIMLmdhbWUudjEuVmVjEg4KBmZhY2luZxgEIAEoDSJ0Cg1BdHRhY2tTdGFydGVkEhoKEmF0dGFja2VyX2VudGl0eV9pZBgBIAEoBBIYChB0YXJnZXRfZW50aXR5X2lkGAIgASgEEg4KBmZhY2luZxgDIAEoDRILCgNoaXQYBCABKAgSEAoIY29vbGRvd24YBSABKAgiQgoNSGVhbHRoQ2hhbmdlZBIRCgllbnRpdHlfaWQYASABKAQSDgoGY2hhbmdlGAIgASgFEg4KBmhlYWx0aBgDIAEoBSI5CgpFbnRpdHlEaWVkEhEKCWVudGl0eV9pZBgBIAEoBBIYCgJhdBgCIAEoCzIMLmdhbWUudjEuVmVjImcKC0NoYXRNZXNzYWdlEiEKBXNjb3BlGAEgASgOMhIuZ2FtZS52MS5DaGF0U2NvcGUSGQoRZnJvbV9jaGFyYWN0ZXJfaWQYAiABKAQSDAoEdGV4dBgDIAEoCRIMCgR0aWNrGAQgASgEIl4KElByaXZhdGVDaGF0TWVzc2FnZRIWCg5mcm9tX3BsYXllcl9pZBgBIAEoBBIUCgx0b19wbGF5ZXJfaWQYAiABKAQSDAoEdGV4dBgDIAEoCRIMCgR0aWNrGAQgASgEIkoKEkNoYXJhY3Rlckl0ZW1BZGRlZBIUCgxjaGFyYWN0ZXJfaWQYASABKAQSDwoHaXRlbV9pZBgCIAEoDRINCgVjb3VudBgDIAEoDSIyCgxQbGF5ZXJKb2luZWQSFAoMY2hhcmFjdGVyX2lkGAEgASgEEgwKBG5hbWUYAiABKAkiKAoJRXhpdEFkZGVkEhsKBGV4aXQYASABKAsyDS5nYW1lLnYxLkV4aXQiiQEKCkVuZ2luZVZpZXcSKwoJem9uZWxheWVyGAEgASgLMhYuZ2FtZS52MS5ab25lTGF5ZXJWaWV3SAASIQoEem9uZRgCIAEoCzIRLmdhbWUudjEuWm9uZVZpZXdIABIjCgV3b3JsZBgDIAEoCzISLmdhbWUudjEuV29ybGRWaWV3SABCBgoEYm9keSKWAQoNWm9uZUxheWVyVmlldxIPCgd6b25lX2lkGAEgASgEEhsKE3ZpZXdlcl9jaGFyYWN0ZXJfaWQYAiABKAQSGAoQdmlld2VyX2VudGl0eV9pZBgDIAEoBBIhCghlbnRpdGllcxgEIAMoCzIPLmdhbWUudjEuRW50aXR5EhoKEnZpZXdlcl9zaWdodF91bml0cxgFIAEoBSJ6Cghab25lVmlldxITCgt3aWR0aF9jZWxscxgFIAEoDRIUCgxoZWlnaHRfY2VsbHMYBiABKA0SFgoOdGlja19wZXJpb2RfbXMYByABKA0SDQoFd2FsbHMYAyABKAwSHAoFZXhpdHMYBCADKAsyDS5nYW1lLnYxLkV4aXQiLgoJV29ybGRWaWV3EiEKBWl0ZW1zGAEgAygLMhIuZ2FtZS52MS5JdGVtU3RhY2siKwoJSXRlbVN0YWNrEg8KB2l0ZW1faWQYASABKA0SDQoFY291bnQYAiABKA0qkQEKCkVudGl0eUtpbmQSGwoXRU5USVRZX0tJTkRfVU5TUEVDSUZJRUQQABIZChVFTlRJVFlfS0lORF9DSEFSQUNURVIQARIUChBFTlRJVFlfS0lORF9JVEVNEAISFgoSRU5USVRZX0tJTkRfU1RBVElDEAMSHQoZRU5USVRZX0tJTkRfUkFCQklUX0NPUlBTRRAEKlYKCUNoYXRTY29wZRIaChZDSEFUX1NDT1BFX1VOU1BFQ0lGSUVEEAASGAoUQ0hBVF9TQ09QRV9aT05FTEFZRVIQARITCg9DSEFUX1NDT1BFX1pPTkUQAirgAQoNUmVmdXNhbFJlYXNvbhIeChpSRUZVU0FMX1JFQVNPTl9VTlNQRUNJRklFRBAAEh4KGlJFRlVTQUxfUkVBU09OX0JBRF9NRVNTQUdFEGQSGwoXUkVGVVNBTF9SRUFTT05fQkFEX05BTUUQZRIbChdSRUZVU0FMX1JFQVNPTl9CQURfTU9WRRBmEhsKF1JFRlVTQUxfUkVBU09OX0JBRF9URVhUEGcSHwobUkVGVVNBTF9SRUFTT05fTk9UX0lOX1dPUkxEEGgSFwoTUkVGVVNBTF9SRUFTT05fQlVTWRBpYgZwcm90bzM");
+  fileDesc("ChJnYW1lL3YxL2dhbWUucHJvdG8SB2dhbWUudjEiGwoDVmVjEgkKAXgYASABKBESCQoBeRgCIAEoESI8CgRSZWN0EhkKA21pbhgBIAEoCzIMLmdhbWUudjEuVmVjEhkKA21heBgCIAEoCzIMLmdhbWUudjEuVmVjIpsCCg1DbGllbnRNZXNzYWdlEioKC2VudGVyX3dvcmxkGAEgASgLMhMuZ2FtZS52MS5FbnRlcldvcmxkSAASIgoHbW92ZV90bxgCIAEoCzIPLmdhbWUudjEuTW92ZVRvSAASIQoGYXR0YWNrGAMgASgLMg8uZ2FtZS52MS5BdHRhY2tIABIiCgdwaWNrX3VwGAQgASgLMg8uZ2FtZS52MS5QaWNrVXBIABImCgl0YWtlX2V4aXQYBSABKAsyES5nYW1lLnYxLlRha2VFeGl0SAASHQoEY2hhdBgGIAEoCzINLmdhbWUudjEuQ2hhdEgAEiQKCHNldF9hdXRvGAcgASgLMhAuZ2FtZS52MS5TZXRBdXRvSABCBgoEYm9keSIqCgdTZXRBdXRvEh8KBGtpbmQYASABKA4yES5nYW1lLnYxLkF1dG9LaW5kIiwKCkVudGVyV29ybGQSDAoEbmFtZRgBIAEoCRIQCghncm91cF9pZBgCIAEoBCImCgZNb3ZlVG8SHAoGcG9pbnRzGAEgAygLMgwuZ2FtZS52MS5WZWMiJQoGQXR0YWNrEhsKE3RhcmdldF9jaGFyYWN0ZXJfaWQYASABKAQiIAoGUGlja1VwEhYKDml0ZW1fZW50aXR5X2lkGAEgASgEIiIKCFRha2VFeGl0EhYKDmV4aXRfZW50aXR5X2lkGAEgASgEIjcKBENoYXQSIQoFc2NvcGUYASABKA4yEi5nYW1lLnYxLkNoYXRTY29wZRIMCgR0ZXh0GAIgASgJIt0FCg1TZXJ2ZXJNZXNzYWdlEjIKD2VudGl0eV9hcHBlYXJlZBgBIAEoCzIXLmdhbWUudjEuRW50aXR5QXBwZWFyZWRIABI4ChJlbnRpdHlfZGlzYXBwZWFyZWQYAiABKAsyGi5nYW1lLnYxLkVudGl0eURpc2FwcGVhcmVkSAASLAoMZW50aXR5X21vdmVkGAMgASgLMhQuZ2FtZS52MS5FbnRpdHlNb3ZlZEgAEjAKDmhlYWx0aF9jaGFuZ2VkGAQgASgLMhYuZ2FtZS52MS5IZWFsdGhDaGFuZ2VkSAASKgoLZW50aXR5X2RpZWQYBSABKAsyEy5nYW1lLnYxLkVudGl0eURpZWRIABIsCgxjaGF0X21lc3NhZ2UYBiABKAsyFC5nYW1lLnYxLkNoYXRNZXNzYWdlSAASOwoUcHJpdmF0ZV9jaGF0X21lc3NhZ2UYByABKAsyGy5nYW1lLnYxLlByaXZhdGVDaGF0TWVzc2FnZUgAEjsKFGNoYXJhY3Rlcl9pdGVtX2FkZGVkGAggASgLMhsuZ2FtZS52MS5DaGFyYWN0ZXJJdGVtQWRkZWRIABIoCgpleGl0X2FkZGVkGAkgASgLMhIuZ2FtZS52MS5FeGl0QWRkZWRIABIuCg1wbGF5ZXJfam9pbmVkGAogASgLMhUuZ2FtZS52MS5QbGF5ZXJKb2luZWRIABIwCg5hdHRhY2tfc3RhcnRlZBgLIAEoCzIWLmdhbWUudjEuQXR0YWNrU3RhcnRlZEgAEjQKEGNvbW1hbmRfcmVzb2x2ZWQYDCABKAsyGC5nYW1lLnYxLkNvbW1hbmRSZXNvbHZlZEgAEjAKDnN0YXRpY19jaGFuZ2VkGA0gASgLMhYuZ2FtZS52MS5TdGF0aWNDaGFuZ2VkSAASLgoNc2lnaHRfY2hhbmdlZBgOIAEoCzIVLmdhbWUudjEuU2lnaHRDaGFuZ2VkSABCBgoEYm9keSKAAgoGRW50aXR5EhEKCWVudGl0eV9pZBgBIAEoBBIhCgRraW5kGAIgASgOMhMuZ2FtZS52MS5FbnRpdHlLaW5kEhkKA3BvcxgDIAEoCzIMLmdhbWUudjEuVmVjEg4KBnJhZGl1cxgEIAEoERIOCgZmYWNpbmcYByABKA0SLQoJY2hhcmFjdGVyGAUgASgLMhguZ2FtZS52MS5DaGFyYWN0ZXJEZXRhaWxIABIjCgRpdGVtGAYgASgLMhMuZ2FtZS52MS5JdGVtRGV0YWlsSAASJwoGc3RhdGljGAggASgLMhUuZ2FtZS52MS5TdGF0aWNEZXRhaWxIAEIICgZkZXRhaWwidQoMU3RhdGljRGV0YWlsEg8KB3R5cGVfaWQYASABKA0SEwoLd2lkdGhfY2VsbHMYAiABKA0SFAoMaGVpZ2h0X2NlbGxzGAMgASgNEhEKCWNvbGxpc2lvbhgEIAMoDRIWCg5zY2FsZV9wZXJtaWxsZRgFIAEoDSJJCg1TdGF0aWNDaGFuZ2VkEhEKCWVudGl0eV9pZBgBIAEoBBIlCgZzdGF0aWMYAiABKAsyFS5nYW1lLnYxLlN0YXRpY0RldGFpbCIjCgxTaWdodENoYW5nZWQSEwoLc2lnaHRfdW5pdHMYASABKAUi0gEKD0NoYXJhY3RlckRldGFpbBIUCgxjaGFyYWN0ZXJfaWQYASABKAQSDAoEbmFtZRgCIAEoCRIOCgZoZWFsdGgYAyABKAUSEgoKbWF4X2hlYWx0aBgEIAEoBRINCgVzcGVlZBgFIAEoBRIPCgdzcGVjaWVzGAYgASgNEiQKBnNraWxscxgHIAMoCzIULmdhbWUudjEuU2tpbGxEZXRhaWwSDgoGYXR0YWNrGAggASgFEg8KB2RlZmVuc2UYCSABKAUSEAoIZ3JvdXBfaWQYCiABKAQiUwoLU2tpbGxEZXRhaWwSEAoIc2tpbGxfaWQYASABKA0SEwoLcmFuZ2VfdW5pdHMYAiABKAUSHQoVY29vbGRvd25fbWlsbGlzZWNvbmRzGAMgASgFIiwKCkl0ZW1EZXRhaWwSDwoHaXRlbV9pZBgBIAEoDRINCgVjb3VudBgCIAEoDSJpCgRFeGl0EhEKCWVudGl0eV9pZBgBIAEoBBIbCgRhcmVhGAIgASgLMg0uZ2FtZS52MS5SZWN0EhIKCnRvX3pvbmVfaWQYAyABKAQSHQoHYXJyaXZhbBgEIAEoCzIMLmdhbWUudjEuVmVjIjEKDkVudGl0eUFwcGVhcmVkEh8KBmVudGl0eRgBIAEoCzIPLmdhbWUudjEuRW50aXR5IkAKEUVudGl0eURpc2FwcGVhcmVkEhEKCWVudGl0eV9pZBgBIAEoBBIYCgJhdBgCIAEoCzIMLmdhbWUudjEuVmVjIjIKD0NvbW1hbmRSZXNvbHZlZBILCgNzZXEYASABKA0SEgoKZW50aXR5X2lkcxgCIAMoBCJoCgtFbnRpdHlNb3ZlZBIRCgllbnRpdHlfaWQYASABKAQSGgoEZnJvbRgCIAEoCzIMLmdhbWUudjEuVmVjEhoKBHBhdGgYAyADKAsyDC5nYW1lLnYxLlZlYxIOCgZmYWNpbmcYBCABKA0idAoNQXR0YWNrU3RhcnRlZBIaChJhdHRhY2tlcl9lbnRpdHlfaWQYASABKAQSGAoQdGFyZ2V0X2VudGl0eV9pZBgCIAEoBBIOCgZmYWNpbmcYAyABKA0SCwoDaGl0GAQgASgIEhAKCGNvb2xkb3duGAUgASgIIkIKDUhlYWx0aENoYW5nZWQSEQoJZW50aXR5X2lkGAEgASgEEg4KBmNoYW5nZRgCIAEoBRIOCgZoZWFsdGgYAyABKAUiOQoKRW50aXR5RGllZBIRCgllbnRpdHlfaWQYASABKAQSGAoCYXQYAiABKAsyDC5nYW1lLnYxLlZlYyJnCgtDaGF0TWVzc2FnZRIhCgVzY29wZRgBIAEoDjISLmdhbWUudjEuQ2hhdFNjb3BlEhkKEWZyb21fY2hhcmFjdGVyX2lkGAIgASgEEgwKBHRleHQYAyABKAkSDAoEdGljaxgEIAEoBCJeChJQcml2YXRlQ2hhdE1lc3NhZ2USFgoOZnJvbV9wbGF5ZXJfaWQYASABKAQSFAoMdG9fcGxheWVyX2lkGAIgASgEEgwKBHRleHQYAyABKAkSDAoEdGljaxgEIAEoBCJKChJDaGFyYWN0ZXJJdGVtQWRkZWQSFAoMY2hhcmFjdGVyX2lkGAEgASgEEg8KB2l0ZW1faWQYAiABKA0SDQoFY291bnQYAyABKA0iMgoMUGxheWVySm9pbmVkEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBIMCgRuYW1lGAIgASgJIigKCUV4aXRBZGRlZBIbCgRleGl0GAEgASgLMg0uZ2FtZS52MS5FeGl0IokBCgpFbmdpbmVWaWV3EisKCXpvbmVsYXllchgBIAEoCzIWLmdhbWUudjEuWm9uZUxheWVyVmlld0gAEiEKBHpvbmUYAiABKAsyES5nYW1lLnYxLlpvbmVWaWV3SAASIwoFd29ybGQYAyABKAsyEi5nYW1lLnYxLldvcmxkVmlld0gAQgYKBGJvZHkilgEKDVpvbmVMYXllclZpZXcSDwoHem9uZV9pZBgBIAEoBBIbChN2aWV3ZXJfY2hhcmFjdGVyX2lkGAIgASgEEhgKEHZpZXdlcl9lbnRpdHlfaWQYAyABKAQSIQoIZW50aXRpZXMYBCADKAsyDy5nYW1lLnYxLkVudGl0eRIaChJ2aWV3ZXJfc2lnaHRfdW5pdHMYBSABKAUiegoIWm9uZVZpZXcSEwoLd2lkdGhfY2VsbHMYBSABKA0SFAoMaGVpZ2h0X2NlbGxzGAYgASgNEhYKDnRpY2tfcGVyaW9kX21zGAcgASgNEg0KBXdhbGxzGAMgASgMEhwKBWV4aXRzGAQgAygLMg0uZ2FtZS52MS5FeGl0Ii4KCVdvcmxkVmlldxIhCgVpdGVtcxgBIAMoCzISLmdhbWUudjEuSXRlbVN0YWNrIisKCUl0ZW1TdGFjaxIPCgdpdGVtX2lkGAEgASgNEg0KBWNvdW50GAIgASgNKpEBCgpFbnRpdHlLaW5kEhsKF0VOVElUWV9LSU5EX1VOU1BFQ0lGSUVEEAASGQoVRU5USVRZX0tJTkRfQ0hBUkFDVEVSEAESFAoQRU5USVRZX0tJTkRfSVRFTRACEhYKEkVOVElUWV9LSU5EX1NUQVRJQxADEh0KGUVOVElUWV9LSU5EX1JBQkJJVF9DT1JQU0UQBCpWCglDaGF0U2NvcGUSGgoWQ0hBVF9TQ09QRV9VTlNQRUNJRklFRBAAEhgKFENIQVRfU0NPUEVfWk9ORUxBWUVSEAESEwoPQ0hBVF9TQ09QRV9aT05FEAIq4AEKDVJlZnVzYWxSZWFzb24SHgoaUkVGVVNBTF9SRUFTT05fVU5TUEVDSUZJRUQQABIeChpSRUZVU0FMX1JFQVNPTl9CQURfTUVTU0FHRRBkEhsKF1JFRlVTQUxfUkVBU09OX0JBRF9OQU1FEGUSGwoXUkVGVVNBTF9SRUFTT05fQkFEX01PVkUQZhIbChdSRUZVU0FMX1JFQVNPTl9CQURfVEVYVBBnEh8KG1JFRlVTQUxfUkVBU09OX05PVF9JTl9XT1JMRBBoEhcKE1JFRlVTQUxfUkVBU09OX0JVU1kQaSp+CghBdXRvS2luZBIZChVBVVRPX0tJTkRfVU5TUEVDSUZJRUQQABIRCg1BVVRPX0tJTkRfT0ZGEAESFAoQQVVUT19LSU5EX05PUk1BTBACEhQKEEFVVE9fS0lORF9DT01CQVQQAxIYChRBVVRPX0tJTkRfQUdHUkVTU0lWRRAEYgZwcm90bzM");
 
 /**
  * @generated from message game.v1.Vec
@@ -106,6 +106,12 @@ export type ClientMessage = Message<"game.v1.ClientMessage"> & {
      */
     value: Chat;
     case: "chat";
+  } | {
+    /**
+     * @generated from field: game.v1.SetAuto set_auto = 7;
+     */
+    value: SetAuto;
+    case: "setAuto";
   } | { case: undefined; value?: undefined };
 };
 
@@ -115,6 +121,25 @@ export type ClientMessage = Message<"game.v1.ClientMessage"> & {
  */
 export const ClientMessageSchema: GenMessage<ClientMessage> = /*@__PURE__*/
   messageDesc(file_game_v1_game, 2);
+
+/**
+ * SetAuto turns the auto mode of the character on for the kind, or off.
+ *
+ * @generated from message game.v1.SetAuto
+ */
+export type SetAuto = Message<"game.v1.SetAuto"> & {
+  /**
+   * @generated from field: game.v1.AutoKind kind = 1;
+   */
+  kind: AutoKind;
+};
+
+/**
+ * Describes the message game.v1.SetAuto.
+ * Use `create(SetAutoSchema)` to create a new message.
+ */
+export const SetAutoSchema: GenMessage<SetAuto> = /*@__PURE__*/
+  messageDesc(file_game_v1_game, 3);
 
 /**
  * @generated from message game.v1.EnterWorld
@@ -139,7 +164,7 @@ export type EnterWorld = Message<"game.v1.EnterWorld"> & {
  * Use `create(EnterWorldSchema)` to create a new message.
  */
 export const EnterWorldSchema: GenMessage<EnterWorld> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 3);
+  messageDesc(file_game_v1_game, 4);
 
 /**
  * MoveTo sends the character through the points, at its speed, in order: the client works out the
@@ -161,7 +186,7 @@ export type MoveTo = Message<"game.v1.MoveTo"> & {
  * Use `create(MoveToSchema)` to create a new message.
  */
 export const MoveToSchema: GenMessage<MoveTo> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 4);
+  messageDesc(file_game_v1_game, 5);
 
 /**
  * Attack is the normal attack on a character. It replaces any order the character has, and the
@@ -181,7 +206,7 @@ export type Attack = Message<"game.v1.Attack"> & {
  * Use `create(AttackSchema)` to create a new message.
  */
 export const AttackSchema: GenMessage<Attack> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 5);
+  messageDesc(file_game_v1_game, 6);
 
 /**
  * @generated from message game.v1.PickUp
@@ -198,7 +223,7 @@ export type PickUp = Message<"game.v1.PickUp"> & {
  * Use `create(PickUpSchema)` to create a new message.
  */
 export const PickUpSchema: GenMessage<PickUp> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 6);
+  messageDesc(file_game_v1_game, 7);
 
 /**
  * @generated from message game.v1.TakeExit
@@ -215,7 +240,7 @@ export type TakeExit = Message<"game.v1.TakeExit"> & {
  * Use `create(TakeExitSchema)` to create a new message.
  */
 export const TakeExitSchema: GenMessage<TakeExit> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 7);
+  messageDesc(file_game_v1_game, 8);
 
 /**
  * @generated from message game.v1.Chat
@@ -237,7 +262,7 @@ export type Chat = Message<"game.v1.Chat"> & {
  * Use `create(ChatSchema)` to create a new message.
  */
 export const ChatSchema: GenMessage<Chat> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 8);
+  messageDesc(file_game_v1_game, 9);
 
 /**
  * ServerMessage is one event that a player is told. Each is what the game's event of the same
@@ -341,7 +366,7 @@ export type ServerMessage = Message<"game.v1.ServerMessage"> & {
  * Use `create(ServerMessageSchema)` to create a new message.
  */
 export const ServerMessageSchema: GenMessage<ServerMessage> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 9);
+  messageDesc(file_game_v1_game, 10);
 
 /**
  * Entity is an entity that stands in a zonelayer, with all that a viewer is told of it.
@@ -406,7 +431,7 @@ export type Entity = Message<"game.v1.Entity"> & {
  * Use `create(EntitySchema)` to create a new message.
  */
 export const EntitySchema: GenMessage<Entity> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 10);
+  messageDesc(file_game_v1_game, 11);
 
 /**
  * StaticDetail is what a viewer is told of a static entity (a tree, a rock, a gate). Its position
@@ -454,7 +479,7 @@ export type StaticDetail = Message<"game.v1.StaticDetail"> & {
  * Use `create(StaticDetailSchema)` to create a new message.
  */
 export const StaticDetailSchema: GenMessage<StaticDetail> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 11);
+  messageDesc(file_game_v1_game, 12);
 
 /**
  * StaticChanged says the cells that a static entity blocks are now these.
@@ -478,7 +503,7 @@ export type StaticChanged = Message<"game.v1.StaticChanged"> & {
  * Use `create(StaticChangedSchema)` to create a new message.
  */
 export const StaticChangedSchema: GenMessage<StaticChanged> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 12);
+  messageDesc(file_game_v1_game, 13);
 
 /**
  * SightChanged says how far the character of the player sees is now this many units: only the
@@ -499,7 +524,7 @@ export type SightChanged = Message<"game.v1.SightChanged"> & {
  * Use `create(SightChangedSchema)` to create a new message.
  */
 export const SightChangedSchema: GenMessage<SightChanged> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 13);
+  messageDesc(file_game_v1_game, 14);
 
 /**
  * @generated from message game.v1.CharacterDetail
@@ -571,7 +596,7 @@ export type CharacterDetail = Message<"game.v1.CharacterDetail"> & {
  * Use `create(CharacterDetailSchema)` to create a new message.
  */
 export const CharacterDetailSchema: GenMessage<CharacterDetail> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 14);
+  messageDesc(file_game_v1_game, 15);
 
 /**
  * @generated from message game.v1.SkillDetail
@@ -604,7 +629,7 @@ export type SkillDetail = Message<"game.v1.SkillDetail"> & {
  * Use `create(SkillDetailSchema)` to create a new message.
  */
 export const SkillDetailSchema: GenMessage<SkillDetail> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 15);
+  messageDesc(file_game_v1_game, 16);
 
 /**
  * @generated from message game.v1.ItemDetail
@@ -626,7 +651,7 @@ export type ItemDetail = Message<"game.v1.ItemDetail"> & {
  * Use `create(ItemDetailSchema)` to create a new message.
  */
 export const ItemDetailSchema: GenMessage<ItemDetail> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 16);
+  messageDesc(file_game_v1_game, 17);
 
 /**
  * @generated from message game.v1.Exit
@@ -658,7 +683,7 @@ export type Exit = Message<"game.v1.Exit"> & {
  * Use `create(ExitSchema)` to create a new message.
  */
 export const ExitSchema: GenMessage<Exit> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 17);
+  messageDesc(file_game_v1_game, 18);
 
 /**
  * @generated from message game.v1.EntityAppeared
@@ -675,7 +700,7 @@ export type EntityAppeared = Message<"game.v1.EntityAppeared"> & {
  * Use `create(EntityAppearedSchema)` to create a new message.
  */
 export const EntityAppearedSchema: GenMessage<EntityAppeared> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 18);
+  messageDesc(file_game_v1_game, 19);
 
 /**
  * @generated from message game.v1.EntityDisappeared
@@ -699,7 +724,7 @@ export type EntityDisappeared = Message<"game.v1.EntityDisappeared"> & {
  * Use `create(EntityDisappearedSchema)` to create a new message.
  */
 export const EntityDisappearedSchema: GenMessage<EntityDisappeared> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 19);
+  messageDesc(file_game_v1_game, 20);
 
 /**
  * CommandResolved tells the player that its command with the number seq took effect, in the tick of
@@ -728,7 +753,7 @@ export type CommandResolved = Message<"game.v1.CommandResolved"> & {
  * Use `create(CommandResolvedSchema)` to create a new message.
  */
 export const CommandResolvedSchema: GenMessage<CommandResolved> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 20);
+  messageDesc(file_game_v1_game, 21);
 
 /**
  * @generated from message game.v1.EntityMoved
@@ -765,7 +790,7 @@ export type EntityMoved = Message<"game.v1.EntityMoved"> & {
  * Use `create(EntityMovedSchema)` to create a new message.
  */
 export const EntityMovedSchema: GenMessage<EntityMoved> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 21);
+  messageDesc(file_game_v1_game, 22);
 
 /**
  * AttackStarted says an entity started its normal attack on another, before the hit lands.
@@ -810,7 +835,7 @@ export type AttackStarted = Message<"game.v1.AttackStarted"> & {
  * Use `create(AttackStartedSchema)` to create a new message.
  */
 export const AttackStartedSchema: GenMessage<AttackStarted> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 22);
+  messageDesc(file_game_v1_game, 23);
 
 /**
  * @generated from message game.v1.HealthChanged
@@ -841,7 +866,7 @@ export type HealthChanged = Message<"game.v1.HealthChanged"> & {
  * Use `create(HealthChangedSchema)` to create a new message.
  */
 export const HealthChangedSchema: GenMessage<HealthChanged> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 23);
+  messageDesc(file_game_v1_game, 24);
 
 /**
  * @generated from message game.v1.EntityDied
@@ -863,7 +888,7 @@ export type EntityDied = Message<"game.v1.EntityDied"> & {
  * Use `create(EntityDiedSchema)` to create a new message.
  */
 export const EntityDiedSchema: GenMessage<EntityDied> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 24);
+  messageDesc(file_game_v1_game, 25);
 
 /**
  * @generated from message game.v1.ChatMessage
@@ -895,7 +920,7 @@ export type ChatMessage = Message<"game.v1.ChatMessage"> & {
  * Use `create(ChatMessageSchema)` to create a new message.
  */
 export const ChatMessageSchema: GenMessage<ChatMessage> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 25);
+  messageDesc(file_game_v1_game, 26);
 
 /**
  * @generated from message game.v1.PrivateChatMessage
@@ -927,7 +952,7 @@ export type PrivateChatMessage = Message<"game.v1.PrivateChatMessage"> & {
  * Use `create(PrivateChatMessageSchema)` to create a new message.
  */
 export const PrivateChatMessageSchema: GenMessage<PrivateChatMessage> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 26);
+  messageDesc(file_game_v1_game, 27);
 
 /**
  * CharacterItemAdded is private to the character that got the items.
@@ -956,7 +981,7 @@ export type CharacterItemAdded = Message<"game.v1.CharacterItemAdded"> & {
  * Use `create(CharacterItemAddedSchema)` to create a new message.
  */
 export const CharacterItemAddedSchema: GenMessage<CharacterItemAdded> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 27);
+  messageDesc(file_game_v1_game, 28);
 
 /**
  * PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
@@ -981,7 +1006,7 @@ export type PlayerJoined = Message<"game.v1.PlayerJoined"> & {
  * Use `create(PlayerJoinedSchema)` to create a new message.
  */
 export const PlayerJoinedSchema: GenMessage<PlayerJoined> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 28);
+  messageDesc(file_game_v1_game, 29);
 
 /**
  * @generated from message game.v1.ExitAdded
@@ -998,7 +1023,7 @@ export type ExitAdded = Message<"game.v1.ExitAdded"> & {
  * Use `create(ExitAddedSchema)` to create a new message.
  */
 export const ExitAddedSchema: GenMessage<ExitAdded> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 29);
+  messageDesc(file_game_v1_game, 30);
 
 /**
  * EngineView is the state of one engine that a viewer asks for: what the game makes of the
@@ -1036,7 +1061,7 @@ export type EngineView = Message<"game.v1.EngineView"> & {
  * Use `create(EngineViewSchema)` to create a new message.
  */
 export const EngineViewSchema: GenMessage<EngineView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 30);
+  messageDesc(file_game_v1_game, 31);
 
 /**
  * @generated from message game.v1.ZoneLayerView
@@ -1079,7 +1104,7 @@ export type ZoneLayerView = Message<"game.v1.ZoneLayerView"> & {
  * Use `create(ZoneLayerViewSchema)` to create a new message.
  */
 export const ZoneLayerViewSchema: GenMessage<ZoneLayerView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 31);
+  messageDesc(file_game_v1_game, 32);
 
 /**
  * @generated from message game.v1.ZoneView
@@ -1122,7 +1147,7 @@ export type ZoneView = Message<"game.v1.ZoneView"> & {
  * Use `create(ZoneViewSchema)` to create a new message.
  */
 export const ZoneViewSchema: GenMessage<ZoneView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 32);
+  messageDesc(file_game_v1_game, 33);
 
 /**
  * WorldView is what the viewer is told of the world: the items of its own character.
@@ -1141,7 +1166,7 @@ export type WorldView = Message<"game.v1.WorldView"> & {
  * Use `create(WorldViewSchema)` to create a new message.
  */
 export const WorldViewSchema: GenMessage<WorldView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 33);
+  messageDesc(file_game_v1_game, 34);
 
 /**
  * @generated from message game.v1.ItemStack
@@ -1163,7 +1188,7 @@ export type ItemStack = Message<"game.v1.ItemStack"> & {
  * Use `create(ItemStackSchema)` to create a new message.
  */
 export const ItemStackSchema: GenMessage<ItemStack> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 34);
+  messageDesc(file_game_v1_game, 35);
 
 /**
  * @generated from enum game.v1.EntityKind
@@ -1289,4 +1314,51 @@ export enum RefusalReason {
  */
 export const RefusalReasonSchema: GenEnum<RefusalReason> = /*@__PURE__*/
   enumDesc(file_game_v1_game, 2);
+
+/**
+ * AutoKind is what the character does by itself, and whom it goes after: it never walks about,
+ * goes after a target that it sees and uses the skills that it owns, and goes back where it began
+ * when it has none. Any other order of the player (a move, an attack, a pick up, an exit) turns it
+ * off.
+ *
+ * @generated from enum game.v1.AutoKind
+ */
+export enum AutoKind {
+  /**
+   * @generated from enum value: AUTO_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: AUTO_KIND_OFF = 1;
+   */
+  OFF = 1,
+
+  /**
+   * monsters only
+   *
+   * @generated from enum value: AUTO_KIND_NORMAL = 2;
+   */
+  NORMAL = 2,
+
+  /**
+   * every enemy: monsters, and people of another group or of none
+   *
+   * @generated from enum value: AUTO_KIND_COMBAT = 3;
+   */
+  COMBAT = 3,
+
+  /**
+   * anyone, people of its own group too
+   *
+   * @generated from enum value: AUTO_KIND_AGGRESSIVE = 4;
+   */
+  AGGRESSIVE = 4,
+}
+
+/**
+ * Describes the enum game.v1.AutoKind.
+ */
+export const AutoKindSchema: GenEnum<AutoKind> = /*@__PURE__*/
+  enumDesc(file_game_v1_game, 3);
 

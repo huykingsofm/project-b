@@ -111,7 +111,9 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     if (attacker === undefined) return;
     attacker.facing = value.facing;
     if (attacker.id === layer.viewerEntityId) {
-      // the client of the attacker played the swing when it sent the attack
+      // the client of the attacker played the swing when it sent the attack, unless the server is
+      // the one that attacks for it
+      if (layer.swingsOfOwnFromServer) attacker.swungAt = now;
       layer.ownAttack = {
         count: (layer.ownAttack?.count ?? 0) + 1,
         at: now,

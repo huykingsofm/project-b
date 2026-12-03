@@ -24,45 +24,45 @@ type WorldZoneExitAddAction struct {
 
 // decodeWorldZoneExitAddAction reads what Encode wrote.
 func decodeWorldZoneExitAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldZoneExitAddAction, error) {
-	a := WorldZoneExitAddAction{FromZoneID: r.Uint[sim.StateID]()}
-	a.Area.Min = state.DecodeVec(r, version)
-	a.Area.Max = state.DecodeVec(r, version)
-	a.ToZoneID = r.Uint[sim.StateID]()
-	a.Arrival = state.DecodeVec(r, version)
-	return a, r.Err()
+	action := WorldZoneExitAddAction{FromZoneID: reader.Uint[sim.StateID]()}
+	action.Area.Min = state.DecodeVec(reader, version)
+	action.Area.Max = state.DecodeVec(reader, version)
+	action.ToZoneID = reader.Uint[sim.StateID]()
+	action.Arrival = state.DecodeVec(reader, version)
+	return action, reader.Err()
 }
 
-func (a WorldZoneExitAddAction) ID() sim.ActionID { return WorldZoneExitAddActionID }
+func (action WorldZoneExitAddAction) ID() sim.ActionID { return WorldZoneExitAddActionID }
 
-func (a WorldZoneExitAddAction) Priority() int16 { return PriorityResolve }
+func (action WorldZoneExitAddAction) Priority() int16 { return PriorityResolve }
 
-func (a WorldZoneExitAddAction) Actor() any { return nil }
+func (action WorldZoneExitAddAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a WorldZoneExitAddAction) Clone() sim.Action[*worldstate.State] { return a }
+func (action WorldZoneExitAddAction) Clone() sim.Action[*worldstate.State] { return action }
 
 // Apply sends the exit to the zone it stands in.
-func (a WorldZoneExitAddAction) Apply(
-	_ *sim.Context, s *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
+func (action WorldZoneExitAddAction) Apply(
+	_ *sim.Context, worldState *worldstate.State, registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	zones := s.ZoneIDs()
-	if !slices.Contains(zones, a.FromZoneID) || !slices.Contains(zones, a.ToZoneID) {
+	zones := worldState.ZoneIDs()
+	if !slices.Contains(zones, action.FromZoneID) || !slices.Contains(zones, action.ToZoneID) {
 		return
 	}
-	r.Send(
-		a.FromZoneID, onfail.Drop{},
-		ZoneExitAddAction{Area: a.Area, ToZoneID: a.ToZoneID, Arrival: a.Arrival},
+	registry.Send(
+		action.FromZoneID, onfail.Drop{},
+		ZoneExitAddAction{Area: action.Area, ToZoneID: action.ToZoneID, Arrival: action.Arrival},
 	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldZoneExitAddAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.FromZoneID))
-	a.Area.Min.Encode(w)
-	a.Area.Max.Encode(w)
-	w.Uvarint(uint64(a.ToZoneID))
-	a.Arrival.Encode(w)
+func (action WorldZoneExitAddAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.FromZoneID))
+	action.Area.Min.Encode(writer)
+	action.Area.Max.Encode(writer)
+	writer.Uvarint(uint64(action.ToZoneID))
+	action.Arrival.Encode(writer)
 }

@@ -9,17 +9,17 @@ import (
 )
 
 func TestACommandWithANumberTellsItsCharacterThatItTookEffectBeforeTheMoveSteps(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	start, _ := st.CharacterEntityByCharacterID(1)
-	st.TakeEvents()
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	start, _ := moveTestWorld.CharacterEntityByCharacterID(1)
+	moveTestWorld.TakeEvents()
 	to := state.Vec{X: 300, Y: start.Position().Y}
 
-	runTick(st, reg, 10,
+	runTick(moveTestWorld, reg, 10,
 		action.ZoneLayerCharacterCommandResolveAction{CharacterID: 1, Seq: 7},
 		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1},
 		moveTo(0, to))
 
-	events := st.TakeEvents()
+	events := moveTestWorld.TakeEvents()
 	if len(events) != 2 {
 		t.Fatalf("%d events, want the resolution and the move", len(events))
 	}
@@ -36,12 +36,13 @@ func TestACommandWithANumberTellsItsCharacterThatItTookEffectBeforeTheMoveSteps(
 }
 
 func TestACharacterThatIsNotInTheZonelayerIsToldNothing(t *testing.T) {
-	st, reg := newMoveTestWorld(t, true)
-	st.TakeEvents()
+	moveTestWorld, reg := newMoveTestWorld(t, true)
+	moveTestWorld.TakeEvents()
 
-	runTick(st, reg, 10, action.ZoneLayerCharacterCommandResolveAction{CharacterID: 99, Seq: 1})
+	runTick(moveTestWorld, reg, 10,
+		action.ZoneLayerCharacterCommandResolveAction{CharacterID: 99, Seq: 1})
 
-	if events := st.TakeEvents(); len(events) != 0 {
+	if events := moveTestWorld.TakeEvents(); len(events) != 0 {
 		t.Fatalf("%d events for a character that is not there, want none", len(events))
 	}
 }

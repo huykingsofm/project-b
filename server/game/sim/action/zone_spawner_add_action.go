@@ -23,49 +23,51 @@ type ZoneSpawnerAddAction struct {
 
 // decodeZoneSpawnerAddAction reads what Encode wrote.
 func decodeZoneSpawnerAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneSpawnerAddAction, error) {
-	var a ZoneSpawnerAddAction
+	var action ZoneSpawnerAddAction
 	var err error
-	if a.Spec, err = state.DecodeSpawnerSpec(r, version); err != nil {
-		return a, err
+	if action.Spec, err = state.DecodeSpawnerSpec(reader, version); err != nil {
+		return action, err
 	}
-	if a.Template, err = state.DecodeCharacterTemplate(r, version, SkillDecoder{}); err != nil {
-		return a, err
+	if action.Template, err = state.DecodeCharacterTemplate(
+		reader, version, SkillDecoder{},
+	); err != nil {
+		return action, err
 	}
-	if a.Group, err = state.DecodeGroup(r); err != nil {
-		return a, err
+	if action.Group, err = state.DecodeGroup(reader); err != nil {
+		return action, err
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneSpawnerAddAction) ID() sim.ActionID { return ZoneSpawnerAddActionID }
+func (action ZoneSpawnerAddAction) ID() sim.ActionID { return ZoneSpawnerAddActionID }
 
-func (a ZoneSpawnerAddAction) Priority() int16 { return PriorityResolve }
+func (action ZoneSpawnerAddAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneSpawnerAddAction) Actor() any { return nil }
+func (action ZoneSpawnerAddAction) Actor() any { return nil }
 
 // Clone returns the action with a template of its own.
-func (a ZoneSpawnerAddAction) Clone() sim.Action[*zonestate.State] {
-	a.Template = a.Template.Clone()
-	return a
+func (action ZoneSpawnerAddAction) Clone() sim.Action[*zonestate.State] {
+	action.Template = action.Template.Clone()
+	return action
 }
 
 // Apply adds the spawner and sends it to the zonelayers; a message that fails is sent again, since
 // a zonelayer that never gets it never has the monsters.
-func (a ZoneSpawnerAddAction) Apply(
-	_ *sim.Context, s *zonestate.State, r *sim.ActionRegistry[*zonestate.State],
+func (action ZoneSpawnerAddAction) Apply(
+	_ *sim.Context, zoneState *zonestate.State, registry *sim.ActionRegistry[*zonestate.State],
 	_ *sim.Plan[*zonestate.State],
 ) {
-	spawner := s.AddSpawner(a.Spec, a.Template, a.Group)
-	for zoneLayerID := range s.ZoneLayerSlots() {
-		r.Send(zoneLayerID, onfail.Retry{}, ZoneLayerSpawnerAddAction{Spawner: spawner})
+	spawner := zoneState.AddSpawner(action.Spec, action.Template, action.Group)
+	for zoneLayerID := range zoneState.ZoneLayerSlots() {
+		registry.Send(zoneLayerID, onfail.Retry{}, ZoneLayerSpawnerAddAction{Spawner: spawner})
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneSpawnerAddAction) Encode(w *binary.Writer) {
-	a.Spec.Encode(w)
-	a.Template.Encode(w)
-	a.Group.Encode(w)
+func (action ZoneSpawnerAddAction) Encode(writer *binary.Writer) {
+	action.Spec.Encode(writer)
+	action.Template.Encode(writer)
+	action.Group.Encode(writer)
 }

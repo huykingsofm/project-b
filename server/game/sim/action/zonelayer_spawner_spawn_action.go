@@ -31,72 +31,79 @@ type ZoneLayerSpawnerSpawnAction struct {
 
 // decodeZoneLayerSpawnerSpawnAction reads what Encode wrote.
 func decodeZoneLayerSpawnerSpawnAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerSpawnerSpawnAction, error) {
-	a := ZoneLayerSpawnerSpawnAction{SpawnerID: r.Uint[state.EntityID](), Fill: r.Bool()}
-	return a, r.Err()
+	action := ZoneLayerSpawnerSpawnAction{
+		SpawnerID: reader.Uint[state.EntityID](), Fill: reader.Bool(),
+	}
+	return action, reader.Err()
 }
 
-func (a ZoneLayerSpawnerSpawnAction) ID() sim.ActionID { return ZoneLayerSpawnerSpawnActionID }
+func (action ZoneLayerSpawnerSpawnAction) ID() sim.ActionID { return ZoneLayerSpawnerSpawnActionID }
 
-func (a ZoneLayerSpawnerSpawnAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerSpawnerSpawnAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneLayerSpawnerSpawnAction) Actor() any { return nil }
+func (action ZoneLayerSpawnerSpawnAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerSpawnerSpawnAction) Clone() sim.Action[*zonelayerstate.State] { return a }
+func (
+	action ZoneLayerSpawnerSpawnAction,
+) Clone() sim.Action[*zonelayerstate.State] {
+	return action
+}
 
 // Apply asks the world for the monsters that the spawner lacks and sets the action again.
-func (a ZoneLayerSpawnerSpawnAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerSpawnerSpawnAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	spawner, ok := s.SpawnerByID(a.SpawnerID)
+	spawner, ok := zoneLayerState.SpawnerByID(action.SpawnerID)
 	if !ok {
 		return
 	}
-	zone, err := r.Get[zonestate.ReadOnlyZoneState](s.ZoneID())
-	if err != nil || !s.OccupancyReady() {
-		r.ToSelfAt(c.Tick+1, a)
+	zone, err := registry.Get[zonestate.ReadOnlyZoneState](zoneLayerState.ZoneID())
+	if err != nil || !zoneLayerState.OccupancyReady() {
+		registry.ToSelfAt(context.Tick+1, action)
 		return
 	}
-	next := ZoneLayerSpawnerSpawnAction{SpawnerID: a.SpawnerID}
-	r.ToSelfAt(c.Tick+max(spawner.Spec().RefillEveryTicks, 1), next)
-	s.DropStalePendingMonsters(a.SpawnerID, c.Tick, spawnerAskTimeout)
-	spawner, _ = s.SpawnerByID(a.SpawnerID)
+	next := ZoneLayerSpawnerSpawnAction{SpawnerID: action.SpawnerID}
+	registry.ToSelfAt(context.Tick+max(spawner.Spec().RefillEveryTicks, 1), next)
+	zoneLayerState.DropStalePendingMonsters(action.SpawnerID, context.Tick, spawnerAskTimeout)
+	spawner, _ = zoneLayerState.SpawnerByID(action.SpawnerID)
 	wanted := min(spawner.Missing(), 1)
-	if a.Fill {
+	if action.Fill {
 		wanted = spawner.Missing()
 	}
-	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
+	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
 	spec, template := spawner.Spec(), spawner.Template()
 	for range wanted {
-		at, found := a.place(c, tiles, spec, template.Radius)
+		at, found := action.place(context, tiles, spec, template.Radius)
 		if !found {
 			continue
 		}
-		s.AddPendingMonsters(a.SpawnerID, 1, c.Tick, spawnerAskTimeout)
-		r.Send(s.WorldID(), onfail.Drop{}, WorldCharacterCreateAction{
-			Template: template, Group: spawner.Group().ID, SpawnerID: a.SpawnerID,
-			ZoneLayerID: c.Self, At: at,
+		zoneLayerState.AddPendingMonsters(action.SpawnerID, 1, context.Tick, spawnerAskTimeout)
+		registry.Send(zoneLayerState.WorldID(), onfail.Drop{}, WorldCharacterCreateAction{
+			Template: template, Group: spawner.Group().ID, SpawnerID: action.SpawnerID,
+			ZoneLayerID: context.Self, At: at,
 		})
 	}
 }
 
 // place is a place of the area of the spawner where a body of the radius fits, by chance, and false
 // when the tries find none.
-func (a ZoneLayerSpawnerSpawnAction) place(
-	c *sim.Context, tiles interface {
+func (action ZoneLayerSpawnerSpawnAction) place(
+	context *sim.Context, tiles interface {
 		FreeForBody(position state.Vec, radius int32) bool
 	}, spec state.SpawnerSpec, radius int32,
 ) (state.Vec, bool) {
 	reach := int(spec.Radius)
 	for range spawnerPlaceTries {
-		dx, dy := c.Rand.IntN(2*reach+1)-reach, c.Rand.IntN(2*reach+1)-reach
-		if dx*dx+dy*dy > reach*reach {
+		deltaX, deltaY := context.Rand.IntN(2*reach+1)-reach, context.Rand.IntN(2*reach+1)-reach
+		if deltaX*deltaX+deltaY*deltaY > reach*reach {
 			continue
 		}
-		at := state.Vec{X: spec.Center.X + int32(dx), Y: spec.Center.Y + int32(dy)}
+		at := state.Vec{X: spec.Center.X + int32(deltaX), Y: spec.Center.Y + int32(deltaY)}
 		if tiles.FreeForBody(at, radius) {
 			return at, true
 		}
@@ -105,7 +112,7 @@ func (a ZoneLayerSpawnerSpawnAction) place(
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerSpawnerSpawnAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.SpawnerID))
-	w.Bool(a.Fill)
+func (action ZoneLayerSpawnerSpawnAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.SpawnerID))
+	writer.Bool(action.Fill)
 }

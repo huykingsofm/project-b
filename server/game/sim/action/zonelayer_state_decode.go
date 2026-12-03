@@ -9,7 +9,7 @@ import (
 // DecodeZoneLayerState reads a zonelayer state with the skills of this game: it is what the
 // registry of the engines is given for the state of a zonelayer.
 func DecodeZoneLayerState(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (*zonelayerstate.State, error) {
-	return zonelayerstate.DecodeState(r, version, SkillDecoder{})
+	return zonelayerstate.DecodeState(reader, version, SkillDecoder{})
 }

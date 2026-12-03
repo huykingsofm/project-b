@@ -212,18 +212,31 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: intent, sets itself again
 - Priority: `PriorityIntent`
-- Fields: `CharacterID`
+- Fields: `CharacterID`, `Round` (the round of the auto mode that it was made for)
 - Reads: the map from the published zone, the occupancy of the zonelayer; if the zone is not published, `ToSelf` for the next tick
 - Config: none; the range and the cooldown are those of the normal attack that the character owns
 - Steps:
-  1. Nothing (and it is not set again) when the character is not in the zonelayer, has no health or is not in auto mode.
+  1. Nothing (and it is not set again) when the character is not in the zonelayer, has no health, is not in auto mode, or its auto mode is in another round than `Round`.
   2. Sets itself again `ReactionTicks` ticks later.
-  3. The focus is dropped when it is not a target, is out of the chase range of where the character is, or out of the activity range of its home.
-  4. With no focus and within its patrol range, the nearest target within the engage range and the activity range becomes the focus.
-  5. With a focus: when the target is within reach and the attack is not on its cooldown, a [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) of the normal attack is added to the plan; else the character goes toward the target by the way that `TileMap.FindPath` works out, and lets the target go when there is no way.
-  6. With no focus and out of the patrol range, goes back toward the middle of it.
-  7. With no focus and within it, half of the times walks to a place that `TileMap.RandomNearbyPlace` finds, and else stays.
+  3. The focus is dropped when it is not a target, is out of the chase range of where the character is, out of its sight, or out of the activity range of its home.
+  4. With no focus, the nearest target within the engage range, the sight and the activity range of its home becomes the focus, wherever the character is.
+  5. With a focus: a [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) is added to the plan for each skill the character owns that has the target within reach and is ready, in the order that it owns them; when there is none, the character goes toward the target, to half the widest reach of its skills from it, by the way that `TileMap.FindPath` works out, and lets the target go when there is no way.
+  6. With no focus and no target, and out of the patrol range, goes back toward the middle of it.
+  7. With no focus and within it, half of the times walks to a place that `TileMap.RandomNearbyPlace` finds, and else stays; with a patrol range of 0 it always stays.
 - Example: a rabbit with a patrol range of 192 and a reaction of 20 ticks sees a person 200 units away: it goes after it, one reaction after another, and hits it when it is within the 48 units of its normal attack and the cooldown has passed.
+
+### ZoneLayerCharacterAutoModeSetAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Fields: `CharacterID`, `TargetKinds` (no kind turns the mode off)
+- Command: `ZoneLayerCharacterAutoModeSetCommand{CharacterID, TargetKinds}`; the commands that steer the character (a move, a skill, a pick up, an exit) begin with this action turned off, a line of chat does not
+- Steps:
+  1. Nothing when the character is not in the zonelayer.
+  2. Off: nothing when the mode is off; else the mode is off and the focus is dropped.
+  3. On, from off: the character has to have a reaction; its home is where it is, it has no focus, the mode goes into the next round, and a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) of the round is set for the next tick.
+  4. On, when it is on: only the kinds of target change.
+- Example: a person with the combat mode on at tick 5 gets its first run at tick 6; a move at tick 9 turns the mode off, and the run set for tick 16 ends because the mode is off; the mode turned on at tick 20 is in round 2, and a run of round 1 that is still waiting ends.
 
 ### ZoneLayerSpawnerAddAction
 

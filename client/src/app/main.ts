@@ -8,6 +8,7 @@ import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
+import { AutoButton } from '../ui/autoButton.js';
 import { Minimap } from '../ui/minimap.js';
 import { Vitals } from '../ui/vitals.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
@@ -17,6 +18,7 @@ import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
 import type { WorldModel } from '../world/model.js';
+import { Auto } from './auto.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
 import { refusalText } from './refusals.js';
@@ -106,7 +108,13 @@ async function main(): Promise<void> {
     tickMs,
     presentedSelf: () => predictor.presented(),
   });
-  const sender = { send: (message: ClientMessage) => session.connection.sendCommand(message) };
+  let auto: Auto | undefined;
+  const sender = {
+    send: (message: ClientMessage) => {
+      auto?.noticeOrder(message);
+      return session.connection.sendCommand(message);
+    },
+  };
   const pather = {
     path: (from: Point, to: Point, radius: number) => {
       const zone = session.world.zoneOfSelf();
@@ -128,6 +136,10 @@ async function main(): Promise<void> {
     settings,
     { markMove: (ground, at) => scene.markMove(ground, at) },
   );
+  const autoButton = new AutoButton(document.body.appendChild(document.createElement('button')));
+  auto = new Auto(sender, intent);
+  autoButton.onClick(() => auto?.toggle());
+  auto.onChange((on) => autoButton.show(on));
   let mouse: Point | undefined;
   watchPointer(app.canvas, window, {
     hover: (x, y) => {
@@ -160,7 +172,9 @@ async function main(): Promise<void> {
     intent.update(now);
     scene.draw(session.world, now, intent.aiming?.range);
     scene.highlight(session.world, mouse);
-    enemies.update(session.world.zoneLayerOfSelf());
+    const layerOfSelf = session.world.zoneLayerOfSelf();
+    if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = auto?.isOn ?? false;
+    enemies.update(layerOfSelf);
     vitals.show(session.world.selfEntity()?.character);
     minimap.draw(
       session.world, enemies, predictor.presented() ?? undefined, scene.groundViewport(),

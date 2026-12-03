@@ -23,6 +23,6 @@ type AttackStarted struct {
 func (AttackStarted) ID() ID { return AttackStartedID }
 
 // Audience is whoever sees the attacker or the target.
-func (e AttackStarted) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.AttackerPos, e.TargetPos)
+func (event AttackStarted) Audience() state.Audience {
+	return state.AudienceSeenBy(event.Visibility, event.AttackerPos, event.TargetPos)
 }

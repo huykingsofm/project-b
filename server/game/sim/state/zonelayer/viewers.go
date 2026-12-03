@@ -18,11 +18,11 @@ type Viewer struct {
 }
 
 // Owner is whose sight the viewer sees by: its group, or itself.
-func (v Viewer) Owner() state.SightOwner {
-	if v.Group != 0 {
-		return state.SightOwnerOfGroup(v.Group)
+func (viewer Viewer) Owner() state.SightOwner {
+	if viewer.Group != 0 {
+		return state.SightOwnerOfGroup(viewer.Group)
 	}
-	return state.SightOwnerOfCharacter(v.ID)
+	return state.SightOwnerOfCharacter(viewer.ID)
 }
 
 // viewerValue is what the grid keeps with a character: how far it sees and its group.
@@ -55,33 +55,33 @@ func NewViewers() (Viewers, error) {
 
 // Set puts a character at a position, seeing `sight` units, and sharing the sight of the group (0:
 // none): one that is in the index is moved.
-func (v *Viewers) Set(id state.CharacterID, at state.Vec, sight int32, group state.GroupID) {
-	previous, known := v.at.Get(id)
+func (viewers *Viewers) Set(id state.CharacterID, at state.Vec, sight int32, group state.GroupID) {
+	previous, known := viewers.at.Get(id)
 	if known && previous.Value.sight != sight {
-		v.uncount(previous.Value.sight)
+		viewers.uncount(previous.Value.sight)
 	}
 	if !known || previous.Value.sight != sight {
-		v.counts[sight]++
-		if len(v.counts) == 1 {
-			v.least, v.most = sight, sight
+		viewers.counts[sight]++
+		if len(viewers.counts) == 1 {
+			viewers.least, viewers.most = sight, sight
 		} else {
-			v.least, v.most = min(v.least, sight), max(v.most, sight)
+			viewers.least, viewers.most = min(viewers.least, sight), max(viewers.most, sight)
 		}
 	}
-	v.at.Set(id, at.X, at.Y, viewerValue{sight: sight, group: group})
+	viewers.at.Set(id, at.X, at.Y, viewerValue{sight: sight, group: group})
 }
 
 // Remove takes a character out of the index.
-func (v *Viewers) Remove(id state.CharacterID) {
-	if previous, known := v.at.Get(id); known {
-		v.uncount(previous.Value.sight)
-		v.at.Remove(id)
+func (viewers *Viewers) Remove(id state.CharacterID) {
+	if previous, known := viewers.at.Get(id); known {
+		viewers.uncount(previous.Value.sight)
+		viewers.at.Remove(id)
 	}
 }
 
 // Get is the character with where it is and how far it sees, when it is in the index.
-func (v *Viewers) Get(id state.CharacterID) (Viewer, bool) {
-	point, ok := v.at.Get(id)
+func (viewers *Viewers) Get(id state.CharacterID) (Viewer, bool) {
+	point, ok := viewers.at.Get(id)
 	if !ok {
 		return Viewer{}, false
 	}
@@ -91,15 +91,15 @@ func (v *Viewers) Get(id state.CharacterID) (Viewer, bool) {
 // Seeing gives the characters whose own sight reaches the position. A cell of the grid that holds
 // characters that all see it, whatever their sight, is given as it is, and one that none sees is
 // left out, without a look at each character.
-func (v *Viewers) Seeing(at state.Vec) iter.Seq[Viewer] {
+func (viewers *Viewers) Seeing(at state.Vec) iter.Seq[Viewer] {
 	return func(yield func(Viewer) bool) {
-		area := gridBox(state.Rect{Min: at, Max: at}.Grown(v.most))
-		for cell, list := range v.at.Cells(area) {
+		area := gridBox(state.Rect{Min: at, Max: at}.Grown(viewers.most))
+		for cell, list := range viewers.at.Cells(area) {
 			rect := rectOf(cell)
-			if !SeesSome(at, v.most, rect) {
+			if !SeesSome(at, viewers.most, rect) {
 				continue
 			}
-			whole := SeesWhole(at, v.least, rect)
+			whole := SeesWhole(at, viewers.least, rect)
 			for _, point := range list {
 				viewer := viewerOf(point)
 				if (whole || Sees(viewer.At, viewer.Sight, at)) && !yield(viewer) {
@@ -113,12 +113,12 @@ func (v *Viewers) Seeing(at state.Vec) iter.Seq[Viewer] {
 // Crossing gives the characters for whom seeing the position `to` may not be what seeing the
 // position `from` was: the ones in the cells that are not wholly in sight of both, nor wholly out
 // of sight of both. The sight of each chooses among them (Sees).
-func (v *Viewers) Crossing(from, to state.Vec) iter.Seq[Viewer] {
+func (viewers *Viewers) Crossing(from, to state.Vec) iter.Seq[Viewer] {
 	return func(yield func(Viewer) bool) {
-		area := gridBox(state.RectCovering(from, to).Grown(v.most))
-		for cell, list := range v.at.Cells(area) {
+		area := gridBox(state.RectCovering(from, to).Grown(viewers.most))
+		for cell, list := range viewers.at.Cells(area) {
 			rect := rectOf(cell)
-			if sameSight(rect, from, v.least, v.most, to, v.least, v.most) {
+			if sameSight(rect, from, viewers.least, viewers.most, to, viewers.least, viewers.most) {
 				continue
 			}
 			for _, point := range list {
@@ -142,29 +142,31 @@ func rectOf(b spatialgrid.Box) state.Rect {
 }
 
 // Clone returns an index that shares nothing with this one.
-func (v *Viewers) Clone() Viewers {
+func (viewers *Viewers) Clone() Viewers {
 	return Viewers{
-		at: v.at.Clone(), counts: maps.Clone(v.counts), least: v.least, most: v.most,
+		at: viewers.at.Clone(), counts: maps.Clone(
+			viewers.counts,
+		), least: viewers.least, most: viewers.most,
 	}
 }
 
 // uncount takes a character of that sight out of the count, and finds the nearest and the farthest
 // again when it was the last of either.
-func (v *Viewers) uncount(sight int32) {
-	if v.counts[sight]--; v.counts[sight] > 0 {
+func (viewers *Viewers) uncount(sight int32) {
+	if viewers.counts[sight]--; viewers.counts[sight] > 0 {
 		return
 	}
-	delete(v.counts, sight)
-	if sight > v.least && sight < v.most {
+	delete(viewers.counts, sight)
+	if sight > viewers.least && sight < viewers.most {
 		return
 	}
-	v.least, v.most = 0, 0
+	viewers.least, viewers.most = 0, 0
 	first := true
-	for other := range v.counts {
+	for other := range viewers.counts {
 		if first {
-			v.least, v.most, first = other, other, false
+			viewers.least, viewers.most, first = other, other, false
 			continue
 		}
-		v.least, v.most = min(v.least, other), max(v.most, other)
+		viewers.least, viewers.most = min(viewers.least, other), max(viewers.most, other)
 	}
 }

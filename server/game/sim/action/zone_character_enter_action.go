@@ -25,46 +25,48 @@ type ZoneCharacterEnterAction struct {
 
 // decodeZoneCharacterEnterAction reads what Encode wrote.
 func decodeZoneCharacterEnterAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneCharacterEnterAction, error) {
-	c, err := zonelayerstate.DecodeCharacter(r, version, SkillDecoder{})
+	character, err := zonelayerstate.DecodeCharacter(reader, version, SkillDecoder{})
 	if err != nil {
 		return ZoneCharacterEnterAction{}, err
 	}
-	a := ZoneCharacterEnterAction{Character: c}
-	return a, r.Err()
+	action := ZoneCharacterEnterAction{Character: character}
+	return action, reader.Err()
 }
 
-func (a ZoneCharacterEnterAction) ID() sim.ActionID { return ZoneCharacterEnterActionID }
+func (action ZoneCharacterEnterAction) ID() sim.ActionID { return ZoneCharacterEnterActionID }
 
-func (a ZoneCharacterEnterAction) Priority() int16 { return PriorityIntent }
+func (action ZoneCharacterEnterAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneCharacterEnterAction) Actor() any { return a.Character.CharacterID() }
+func (action ZoneCharacterEnterAction) Actor() any { return action.Character.CharacterID() }
 
 // Clone returns the action with a clone of the character it holds.
-func (a ZoneCharacterEnterAction) Clone() sim.Action[*zonestate.State] {
-	a.Character = a.Character.Clone()
-	return a
+func (action ZoneCharacterEnterAction) Clone() sim.Action[*zonestate.State] {
+	action.Character = action.Character.Clone()
+	return action
 }
 
 // Apply picks a zonelayer and sends it the character.
-func (a ZoneCharacterEnterAction) Apply(
-	_ *sim.Context, s *zonestate.State, r *sim.ActionRegistry[*zonestate.State],
+func (action ZoneCharacterEnterAction) Apply(
+	_ *sim.Context, zoneState *zonestate.State, registry *sim.ActionRegistry[*zonestate.State],
 	_ *sim.Plan[*zonestate.State],
 ) {
-	for zoneLayerID, zoneLayerSlot := range s.ZoneLayerSlots() {
+	for zoneLayerID, zoneLayerSlot := range zoneState.ZoneLayerSlots() {
 		held := 0
-		if layer, err := r.Get[zonelayerstate.ReadOnlyZoneLayerState](zoneLayerID); err == nil {
+		if layer, err := registry.Get[zonelayerstate.ReadOnlyZoneLayerState](
+			zoneLayerID,
+		); err == nil {
 			held = layer.CharacterCount()
 		}
 		if held >= int(zoneLayerSlot.Capacity()) {
 			continue
 		}
-		r.Send(
+		registry.Send(
 			zoneLayerID,
 			onfail.Drop{},
 			ZoneLayerCharacterEnterAction{
-				Character: a.Character, At: zoneCharacterEnterActionArrival,
+				Character: action.Character, At: zoneCharacterEnterActionArrival,
 			},
 		)
 		return
@@ -72,6 +74,6 @@ func (a ZoneCharacterEnterAction) Apply(
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneCharacterEnterAction) Encode(w *binary.Writer) {
-	a.Character.Encode(w)
+func (action ZoneCharacterEnterAction) Encode(writer *binary.Writer) {
+	action.Character.Encode(writer)
 }

@@ -18,26 +18,29 @@ type WorldChatPrivateSendCommand struct {
 
 // decodeWorldChatPrivateSendCommand reads what Encode wrote.
 func decodeWorldChatPrivateSendCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldChatPrivateSendCommand, error) {
-	c := WorldChatPrivateSendCommand{
-		FromID: r.Uint[state.PlayerID](), ToID: r.Uint[state.PlayerID](), Text: r.String(),
+	command := WorldChatPrivateSendCommand{
+		FromID: reader.Uint[state.PlayerID](), ToID: reader.Uint[state.PlayerID](),
+		Text: reader.String(),
 	}
-	return c, r.Err()
+	return command, reader.Err()
 }
 
 func (WorldChatPrivateSendCommand) ID() sim.CommandID { return WorldChatPrivateSendCommandID }
 
-func (c WorldChatPrivateSendCommand) Translate() []sim.Action[*worldstate.State] {
+func (command WorldChatPrivateSendCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
-		action.WorldChatPrivateSendAction{FromID: c.FromID, ToID: c.ToID, Text: c.Text},
+		action.WorldChatPrivateSendAction{
+			FromID: command.FromID, ToID: command.ToID, Text: command.Text,
+		},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c WorldChatPrivateSendCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.FromID))
-	w.Uvarint(uint64(c.ToID))
-	w.String(c.Text)
+func (command WorldChatPrivateSendCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.FromID))
+	writer.Uvarint(uint64(command.ToID))
+	writer.String(command.Text)
 	return nil
 }

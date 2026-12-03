@@ -37,15 +37,15 @@ var decoders = map[state.KindID]func(
 
 // Encode writes an entity: its kind and then what it is made of. It writes nothing, and
 // returns ErrNoCodec, for a nil entity or one whose kind has no decoder.
-func Encode(w *binary.Writer, e state.Entity) error {
-	if e == nil {
+func Encode(writer *binary.Writer, entity state.Entity) error {
+	if entity == nil {
 		return fmt.Errorf("%w: nil", ErrNoCodec)
 	}
-	if _, ok := decoders[e.KindID()]; !ok {
-		return fmt.Errorf("%w: %T has the kind %d", ErrNoCodec, e, e.KindID())
+	if _, ok := decoders[entity.KindID()]; !ok {
+		return fmt.Errorf("%w: %T has the kind %d", ErrNoCodec, entity, entity.KindID())
 	}
-	w.Uvarint(uint64(e.KindID()))
-	e.Encode(w)
+	writer.Uvarint(uint64(entity.KindID()))
+	entity.Encode(writer)
 	return nil
 }
 
@@ -54,10 +54,10 @@ func Encode(w *binary.Writer, e state.Entity) error {
 // chooses, and a kind outside held is refused with ErrKindNotHeld, so a state never reads an
 // entity that it could not have written.
 func Decode(
-	r *binary.Reader, version codec.Version, held []state.KindID, skills state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, held []state.KindID, skills state.SkillDecoder,
 ) (state.Entity, error) {
-	code := r.Uvarint()
-	if err := r.Err(); err != nil {
+	code := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
 	decode, ok := decoders[state.KindID(code)]
@@ -67,5 +67,5 @@ func Decode(
 	if !slices.Contains(held, state.KindID(code)) {
 		return nil, fmt.Errorf("%w: %d", ErrKindNotHeld, code)
 	}
-	return decode(r, version, skills)
+	return decode(reader, version, skills)
 }

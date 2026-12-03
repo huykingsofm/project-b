@@ -24,4 +24,4 @@ func CorpseKindOf(species Species) (KindID, bool) {
 type Species uint8
 
 // IsMonster says whether the character is a monster and not a person.
-func (s Species) IsMonster() bool { return s != SpeciesPerson }
+func (species Species) IsMonster() bool { return species != SpeciesPerson }

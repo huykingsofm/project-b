@@ -35,12 +35,12 @@ type SkillDecoder struct{}
 
 // DecodeSkill reads the fields of the skill that the number names. It returns an error for a number
 // that is none, and for bytes that are cut.
-func (SkillDecoder) DecodeSkill(id state.SkillID, r *binary.Reader) (state.Skill, error) {
+func (SkillDecoder) DecodeSkill(id state.SkillID, reader *binary.Reader) (state.Skill, error) {
 	decode, known := skillDecodersByID[id]
 	if !known {
 		return nil, fmt.Errorf("action: %d is not the number of a skill", id)
 	}
-	return decode(r)
+	return decode(reader)
 }
 
 // skillConstructorsByName is how each kind of skill is made from the configuration, by its name,

@@ -39,12 +39,12 @@ func TestANameThatIsNoSkillIsSaidSo(t *testing.T) {
 
 func TestSkillsReadBackAsTheyWereWrittenWithTheirCooldown(t *testing.T) {
 	skills := state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}
-	var w binary.Writer
-	skills.Encode(&w)
-	r := binary.NewReader(w.B)
-	got, err := state.DecodeSkills(r, action.SkillDecoder{})
-	if err != nil || r.Left() != 0 {
-		t.Fatalf("error %v, %d bytes left", err, r.Left())
+	var writer binary.Writer
+	skills.Encode(&writer)
+	reader := binary.NewReader(writer.B)
+	got, err := state.DecodeSkills(reader, action.SkillDecoder{})
+	if err != nil || reader.Left() != 0 {
+		t.Fatalf("error %v, %d bytes left", err, reader.Left())
 	}
 	if !reflect.DeepEqual(got, skills) {
 		t.Fatalf("read %+v, want %+v", got, skills)
@@ -52,13 +52,13 @@ func TestSkillsReadBackAsTheyWereWrittenWithTheirCooldown(t *testing.T) {
 }
 
 func TestBytesThatAreCutOrNameNoSkillAreRefused(t *testing.T) {
-	var w binary.Writer
-	state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}.Encode(&w)
-	for cut := range len(w.B) {
+	var writer binary.Writer
+	state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}.Encode(&writer)
+	for cut := range len(writer.B) {
 		if _, err := state.DecodeSkills(
-			binary.NewReader(w.B[:cut]), action.SkillDecoder{},
+			binary.NewReader(writer.B[:cut]), action.SkillDecoder{},
 		); err == nil {
-			t.Fatalf("the bytes cut to %d of %d were read", cut, len(w.B))
+			t.Fatalf("the bytes cut to %d of %d were read", cut, len(writer.B))
 		}
 	}
 	unknown := binary.Writer{}
@@ -88,9 +88,9 @@ func TestReplacedSwapsTheSkillOfTheSameKindAndLeavesTheOriginalAlone(t *testing.
 
 func TestTheHashOfSkillsFollowsTheCooldownThatIsLeft(t *testing.T) {
 	hashOf := func(skills state.Skills) uint64 {
-		h := sim.NewHasher()
-		skills.Hash(&h)
-		return h.Sum()
+		hasher := sim.NewHasher()
+		skills.Hash(&hasher)
+		return hasher.Sum()
 	}
 	ready := action.NewNormalAttackSkill(64, 10_000, 1_000)
 	if hashOf(state.Skills{ready}) != hashOf(state.Skills{ready.Clone()}) {

@@ -16,6 +16,6 @@ type ItemAppeared struct {
 func (ItemAppeared) ID() ID { return ItemAppearedID }
 
 // Audience is whoever can see the place where the item lies.
-func (e ItemAppeared) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.Pos)
+func (event ItemAppeared) Audience() state.Audience {
+	return state.AudienceSeenBy(event.Visibility, event.Pos)
 }

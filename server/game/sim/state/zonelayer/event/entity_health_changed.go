@@ -16,6 +16,6 @@ type EntityHealthChanged struct {
 func (EntityHealthChanged) ID() ID { return EntityHealthChangedID }
 
 // Audience is whoever can see the entity.
-func (e EntityHealthChanged) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.At)
+func (event EntityHealthChanged) Audience() state.Audience {
+	return state.AudienceSeenBy(event.Visibility, event.At)
 }

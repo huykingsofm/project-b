@@ -9,26 +9,26 @@ import (
 )
 
 func TestTheWorldListsTheZoneThatTheClusterAnswersWithAndNoOther(t *testing.T) {
-	st := world.NewState()
+	worldState := world.NewState()
 	zone := sim.NewStateID(state.ZoneType, 3)
 	layer := sim.NewStateID(state.ZoneLayerType, 8)
 	answer := func(tag byte, engine sim.StateID, failure string) {
-		st.HandleDirective(nil, nil, sim.DirectiveResponse{
+		worldState.HandleDirective(nil, nil, sim.DirectiveResponse{
 			ID: 1, Kind: sim.DirectiveCreateEngine, Tag: []byte{tag}, Engine: engine,
 			Failure: failure,
 		})
 	}
 	answer(world.TagZone, zone, "")
-	if got := st.ZoneIDs(); len(got) != 1 || got[0] != zone {
+	if got := worldState.ZoneIDs(); len(got) != 1 || got[0] != zone {
 		t.Fatalf("the world lists the zones %v, want %v", got, zone)
 	}
 	// an engine that was not made is not listed, and nor is the answer to something else
 	answer(world.TagZone, sim.NewStateID(state.ZoneType, 4), "full")
-	st.HandleDirective(nil, nil, sim.DirectiveResponse{
+	worldState.HandleDirective(nil, nil, sim.DirectiveResponse{
 		Kind: sim.DirectiveRetireEngine, Tag: []byte{world.TagZone}, Engine: layer,
 	})
-	st.HandleDirective(nil, nil, sim.DirectiveResponse{Kind: sim.DirectiveCreateEngine})
-	if len(st.ZoneIDs()) != 1 {
-		t.Fatalf("the world lists %v", st.ZoneIDs())
+	worldState.HandleDirective(nil, nil, sim.DirectiveResponse{Kind: sim.DirectiveCreateEngine})
+	if len(worldState.ZoneIDs()) != 1 {
+		t.Fatalf("the world lists %v", worldState.ZoneIDs())
 	}
 }

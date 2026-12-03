@@ -18,33 +18,34 @@ type ZoneLayerCharacterExitToCommand struct {
 
 // decodeZoneLayerCharacterExitToCommand reads what Encode wrote.
 func decodeZoneLayerCharacterExitToCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterExitToCommand, error) {
-	characterID := r.Uint[state.CharacterID]()
-	exitEntityID, err := state.DecodeEntityID(r)
+	characterID := reader.Uint[state.CharacterID]()
+	exitEntityID, err := state.DecodeEntityID(reader)
 	if err != nil {
 		return ZoneLayerCharacterExitToCommand{}, err
 	}
 	return ZoneLayerCharacterExitToCommand{
 		CharacterID: characterID, ExitEntityID: exitEntityID,
-	}, r.Err()
+	}, reader.Err()
 }
 
 func (ZoneLayerCharacterExitToCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterExitToCommandID
 }
 
-func (c ZoneLayerCharacterExitToCommand) Translate() []sim.Action[*zonelayerstate.State] {
+func (command ZoneLayerCharacterExitToCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
+		action.ZoneLayerCharacterAutoModeSetAction{CharacterID: command.CharacterID},
 		action.ZoneLayerCharacterExitToAction{
-			CharacterID: c.CharacterID, ExitEntityID: c.ExitEntityID,
+			CharacterID: command.CharacterID, ExitEntityID: command.ExitEntityID,
 		},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneLayerCharacterExitToCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.CharacterID))
-	c.ExitEntityID.Encode(w)
+func (command ZoneLayerCharacterExitToCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.CharacterID))
+	command.ExitEntityID.Encode(writer)
 	return nil
 }

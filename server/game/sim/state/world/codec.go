@@ -11,38 +11,40 @@ import (
 )
 
 // DecodeState reads what State.Encode wrote, of the data version given.
-func DecodeState(r *binary.Reader, _ codec.Version) (*State, error) {
-	s := &State{tick: r.Uvarint(), privateChat: ring.New[PrivateChatMessage](chatKeep)}
-	s.tickMs = uint32(r.Uvarint())
-	n, err := count(r)
+func DecodeState(reader *binary.Reader, _ codec.Version) (*State, error) {
+	worldState := &State{
+		tick: reader.Uvarint(), privateChat: ring.New[PrivateChatMessage](chatKeep),
+	}
+	worldState.tickMs = uint32(reader.Uvarint())
+	length, err := count(reader)
 	if err != nil {
 		return nil, err
 	}
-	for range n {
-		s.zones = append(s.zones, r.Uint[sim.StateID]())
+	for range length {
+		worldState.zones = append(worldState.zones, reader.Uint[sim.StateID]())
 	}
-	if err = r.Err(); err != nil {
+	if err = reader.Err(); err != nil {
 		return nil, err
 	}
-	if n, err = count(r); err != nil {
+	if length, err = count(reader); err != nil {
 		return nil, err
 	}
-	rows := make([]PrivateChatMessage, 0, n)
-	for range n {
+	rows := make([]PrivateChatMessage, 0, length)
+	for range length {
 		rows = append(rows, PrivateChatMessage{
-			fromID: r.Uint[state.PlayerID](), toID: r.Uint[state.PlayerID](),
-			text: r.String(), tick: r.Uvarint(),
+			fromID: reader.Uint[state.PlayerID](), toID: reader.Uint[state.PlayerID](),
+			text: reader.String(), tick: reader.Uvarint(),
 		})
 	}
 	for _, row := range rows {
-		s.privateChat.Add(row)
+		worldState.privateChat.Add(row)
 	}
-	if n, err = count(r); err != nil {
+	if length, err = count(reader); err != nil {
 		return nil, err
 	}
-	for range n {
-		characterID := r.Uint[state.CharacterID]()
-		slots, err := count(r)
+	for range length {
+		characterID := reader.Uint[state.CharacterID]()
+		slots, err := count(reader)
 		if err != nil {
 			return nil, err
 		}
@@ -50,49 +52,50 @@ func DecodeState(r *binary.Reader, _ codec.Version) (*State, error) {
 		for range slots {
 			inventory.slots = append(
 				inventory.slots,
-				InventorySlot{itemID: r.Uint[state.ItemID](), count: r.Uint[uint32]()},
+				InventorySlot{itemID: reader.Uint[state.ItemID](), count: reader.Uint[uint32]()},
 			)
 		}
-		s.inventories.Set(characterID, inventory)
+		worldState.inventories.Set(characterID, inventory)
 	}
-	s.lastCharacterID = r.Uint[state.CharacterID]()
-	if n, err = count(r); err != nil {
+	worldState.lastCharacterID = reader.Uint[state.CharacterID]()
+	if length, err = count(reader); err != nil {
 		return nil, err
 	}
-	for range n {
-		playerID, characterID := r.Uint[state.PlayerID](), r.Uint[state.CharacterID]()
-		_, characterTwice := s.characters.GetByV2(characterID)
-		_, playerTwice := s.characters.GetByV1(playerID)
-		if characterTwice || playerTwice || characterID == 0 || characterID > s.lastCharacterID {
+	for range length {
+		playerID, characterID := reader.Uint[state.PlayerID](), reader.Uint[state.CharacterID]()
+		_, characterTwice := worldState.characters.GetByV2(characterID)
+		_, playerTwice := worldState.characters.GetByV1(playerID)
+		if characterTwice || playerTwice || characterID == 0 ||
+			characterID > worldState.lastCharacterID {
 			return nil, fmt.Errorf(
 				"the player %d has the character %d twice or wrongly", playerID, characterID,
 			)
 		}
-		s.characters.Link(playerID, characterID)
-		s.characterNames.Set(characterID, r.String())
+		worldState.characters.Link(playerID, characterID)
+		worldState.characterNames.Set(characterID, reader.String())
 	}
-	if n, err = count(r); err != nil {
+	if length, err = count(reader); err != nil {
 		return nil, err
 	}
-	for range n {
-		group, err := state.DecodeGroup(r)
+	for range length {
+		group, err := state.DecodeGroup(reader)
 		if err != nil {
 			return nil, err
 		}
-		s.groups.Set(group.ID, group)
+		worldState.groups.Set(group.ID, group)
 	}
-	return s, r.Err()
+	return worldState, reader.Err()
 }
 
 // count reads how many items follow, and refuses a number that claims more than the bytes left can
 // hold: an item takes at least one byte.
-func count(r *binary.Reader) (uint64, error) {
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+func count(reader *binary.Reader) (uint64, error) {
+	count := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return 0, err
 	}
-	if n > uint64(r.Left()) {
-		return 0, fmt.Errorf("%w: %d items", binary.ErrShort, n)
+	if count > uint64(reader.Left()) {
+		return 0, fmt.Errorf("%w: %d items", binary.ErrShort, count)
 	}
-	return n, nil
+	return count, nil
 }

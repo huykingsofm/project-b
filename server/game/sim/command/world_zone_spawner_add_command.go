@@ -18,23 +18,23 @@ type WorldZoneSpawnerAddCommand struct {
 
 // decodeWorldZoneSpawnerAddCommand reads what Encode wrote.
 func decodeWorldZoneSpawnerAddCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldZoneSpawnerAddCommand, error) {
-	c := WorldZoneSpawnerAddCommand{ZoneID: r.Uint[sim.StateID]()}
-	place, err := state.DecodeSpawnerPlace(r, version)
-	c.Place = place
-	return c, err
+	command := WorldZoneSpawnerAddCommand{ZoneID: reader.Uint[sim.StateID]()}
+	place, err := state.DecodeSpawnerPlace(reader, version)
+	command.Place = place
+	return command, err
 }
 
 func (WorldZoneSpawnerAddCommand) ID() sim.CommandID { return WorldZoneSpawnerAddCommandID }
 
-func (c WorldZoneSpawnerAddCommand) Translate() []sim.Action[*worldstate.State] {
-	return []sim.Action[*worldstate.State]{action.WorldZoneSpawnerAddAction(c)}
+func (command WorldZoneSpawnerAddCommand) Translate() []sim.Action[*worldstate.State] {
+	return []sim.Action[*worldstate.State]{action.WorldZoneSpawnerAddAction(command)}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c WorldZoneSpawnerAddCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.ZoneID))
-	c.Place.Encode(w)
+func (command WorldZoneSpawnerAddCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.ZoneID))
+	command.Place.Encode(writer)
 	return nil
 }

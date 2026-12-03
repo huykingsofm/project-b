@@ -14,6 +14,6 @@ type EntityDied struct {
 func (EntityDied) ID() ID { return EntityDiedID }
 
 // Audience is whoever can see the entity where it died.
-func (e EntityDied) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.At)
+func (event EntityDied) Audience() state.Audience {
+	return state.AudienceSeenBy(event.Visibility, event.At)
 }

@@ -19,14 +19,14 @@ var allEvents = []event.Event{
 func TestEveryEventHasItsOwnIDAndNoneIsZero(t *testing.T) {
 	all := allEvents
 	seen := map[event.ID]event.Event{}
-	for _, e := range all {
-		if e.ID() == 0 {
-			t.Fatalf("%T has the ID 0", e)
+	for _, event := range all {
+		if event.ID() == 0 {
+			t.Fatalf("%T has the ID 0", event)
 		}
-		if other, ok := seen[e.ID()]; ok {
-			t.Fatalf("%T and %T have the same ID %d", e, other, e.ID())
+		if other, ok := seen[event.ID()]; ok {
+			t.Fatalf("%T and %T have the same ID %d", event, other, event.ID())
 		}
-		seen[e.ID()] = e
+		seen[event.ID()] = event
 	}
 }
 
@@ -40,10 +40,10 @@ func TestPrivateEventsGoOnlyToTheOnesTheyAreAbout(t *testing.T) {
 		t.Fatalf("an item added has the audience %+v, want character 5", item)
 	}
 	about := []event.Event{event.PlayerJoined{PlayerID: 9}, event.PlayerLeft{PlayerID: 9}}
-	for _, e := range about {
-		if got := e.Audience(); got.Kind != state.PlayersKind ||
+	for _, event := range about {
+		if got := event.Audience(); got.Kind != state.PlayersKind ||
 			!slices.Equal(got.Players, []state.PlayerID{9}) {
-			t.Fatalf("%T has the audience %+v, want player 9", e, got)
+			t.Fatalf("%T has the audience %+v, want player 9", event, got)
 		}
 	}
 }
@@ -51,9 +51,9 @@ func TestPrivateEventsGoOnlyToTheOnesTheyAreAbout(t *testing.T) {
 // Events leave the engine to the emitter, which reads them on another goroutine, so they are values
 // (R13).
 func TestEveryEventIsAValue(t *testing.T) {
-	for _, e := range allEvents {
-		if err := aliasing.CheckCloneable(reflect.TypeOf(e), aliasing.Rules{}); err != nil {
-			t.Errorf("%T: %v", e, err)
+	for _, event := range allEvents {
+		if err := aliasing.CheckCloneable(reflect.TypeOf(event), aliasing.Rules{}); err != nil {
+			t.Errorf("%T: %v", event, err)
 		}
 	}
 }

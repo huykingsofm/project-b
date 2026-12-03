@@ -83,50 +83,53 @@ func NewState() *State {
 }
 
 // AdvanceTick takes the state to the next tick.
-func (s *State) AdvanceTick() { s.tick++ }
+func (worldState *State) AdvanceTick() { worldState.tick++ }
 
 // Type is the type of the state of a world.
-func (s *State) Type() sim.StateType { return state.WorldType }
+func (worldState *State) Type() sim.StateType { return state.WorldType }
 
 // Tick is the tick that the state is at.
-func (s *State) Tick() uint64 { return s.tick }
+func (worldState *State) Tick() uint64 { return worldState.tick }
 
 // TickPeriod is how long a tick of the engine of this state is, or 0 when the state was given none
 // and its engine ticks at the period of the cluster.
-func (s *State) TickPeriod() time.Duration { return state.PeriodOf(s.tickMs) }
+func (worldState *State) TickPeriod() time.Duration { return state.PeriodOf(worldState.tickMs) }
 
 // TickMs is the length of a tick in milliseconds: 0 when the state was given none.
-func (s *State) TickMs() uint32 { return s.tickMs }
+func (worldState *State) TickMs() uint32 { return worldState.tickMs }
 
 // WithTickMs gives the state the length of a tick of its engine, in milliseconds, and returns it.
-func (s *State) WithTickMs(ms uint32) *State {
-	s.tickMs = ms
-	return s
+func (worldState *State) WithTickMs(milliseconds uint32) *State {
+	worldState.tickMs = milliseconds
+	return worldState
 }
 
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
 // engine publishes for the other engines to read.
-func (s *State) Clone() sim.State { return s.clone() }
+func (worldState *State) Clone() sim.State { return worldState.clone() }
 
 // TakeEvents returns the events of the tick and empties them.
-func (s *State) TakeEvents() []sim.Event { return s.events.Take() }
+func (worldState *State) TakeEvents() []sim.Event { return worldState.events.Take() }
 
 // ZoneIDs returns every zone of the world, in the order they were added. The slice is a view: do
 // not change it.
-func (s *State) ZoneIDs() []sim.StateID { return s.zones }
+func (worldState *State) ZoneIDs() []sim.StateID { return worldState.zones }
 
 // AddZone makes the world know a zone. A zone it knows already is not added again.
-func (s *State) AddZone(zoneID sim.StateID) {
-	if !slices.Contains(s.zones, zoneID) {
-		s.zones = append(s.zones, zoneID)
+func (worldState *State) AddZone(zoneID sim.StateID) {
+	if !slices.Contains(worldState.zones, zoneID) {
+		worldState.zones = append(worldState.zones, zoneID)
 	}
 }
 
 // SendPrivateMessage records a private message between two players and tells the clients.
-func (s *State) SendPrivateMessage(m PrivateChatMessage) {
-	s.privateChat.Add(m)
-	s.events.Add(
-		event.PrivateChatMessageSent{FromID: m.fromID, ToID: m.toID, Text: m.text, Tick: m.tick},
+func (worldState *State) SendPrivateMessage(privateChatMessage PrivateChatMessage) {
+	worldState.privateChat.Add(privateChatMessage)
+	worldState.events.Add(
+		event.PrivateChatMessageSent{
+			FromID: privateChatMessage.fromID, ToID: privateChatMessage.toID,
+			Text: privateChatMessage.text, Tick: privateChatMessage.tick,
+		},
 	)
 }
 
@@ -135,23 +138,23 @@ func (s *State) SendPrivateMessage(m PrivateChatMessage) {
 // longer, never shorter, when the limit grows), and a slot holds at most stackLimit items of one
 // kind. The items fill the slots that already hold that kind first, and then the empty slots, in
 // order. The events tell the clients how many were added.
-func (s *State) AddItemToCharacter(
+func (worldState *State) AddItemToCharacter(
 	characterID state.CharacterID,
 	itemID state.ItemID,
 	count uint32,
 	inventorySlotLimit int,
 	stackLimit uint32,
 ) uint32 {
-	inventory, _ := s.inventories.Get(characterID)
+	inventory, _ := worldState.inventories.Get(characterID)
 	inventory = inventory.Clone()
 	for len(inventory.slots) < inventorySlotLimit {
 		inventory.slots = append(inventory.slots, InventorySlot{})
 	}
 	left := topUpInventorySlotsOfKind(inventory.slots, itemID, count, stackLimit)
 	left = fillEmptyInventorySlots(inventory.slots, itemID, left, stackLimit)
-	s.inventories.Set(characterID, inventory)
+	worldState.inventories.Set(characterID, inventory)
 	if added := count - left; added > 0 {
-		s.events.Add(
+		worldState.events.Add(
 			event.CharacterItemAdded{CharacterID: characterID, ItemID: itemID, Count: added},
 		)
 	}
@@ -161,96 +164,100 @@ func (s *State) AddItemToCharacter(
 // JoinPlayer gives the player a character with the name, and tells the clients: a new ID, one above
 // the last that was given, when the player has none, and the one it has when it has. It returns
 // the ID, and whether it is a new one: the character is made only for a new one.
-func (s *State) JoinPlayer(
+func (worldState *State) JoinPlayer(
 	playerID state.PlayerID, name string,
 ) (characterID state.CharacterID, isNew bool) {
-	if characterID, ok := s.characters.GetByV1(playerID); ok {
-		known, _ := s.characterNames.Get(characterID)
-		s.events.Add(event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: known})
+	if characterID, ok := worldState.characters.GetByV1(playerID); ok {
+		known, _ := worldState.characterNames.Get(characterID)
+		worldState.events.Add(
+			event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: known},
+		)
 		return characterID, false
 	}
-	s.lastCharacterID++
-	characterID = s.lastCharacterID
-	s.characters.Link(playerID, characterID)
-	s.characterNames.Set(characterID, name)
-	s.events.Add(event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: name})
+	worldState.lastCharacterID++
+	characterID = worldState.lastCharacterID
+	worldState.characters.Link(playerID, characterID)
+	worldState.characterNames.Set(characterID, name)
+	worldState.events.Add(
+		event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: name},
+	)
 	return characterID, true
 }
 
 // AddGroupIfMissing gives the group with the ID that the world keeps, and makes it when it has
 // none: a group shares its sight at first. It returns no group for ID 0, which is no group.
-func (s *State) AddGroupIfMissing(id state.GroupID) state.Group {
+func (worldState *State) AddGroupIfMissing(id state.GroupID) state.Group {
 	if id == 0 {
 		return state.Group{}
 	}
-	if group, ok := s.groups.Get(id); ok {
+	if group, ok := worldState.groups.Get(id); ok {
 		return group
 	}
 	group := state.Group{ID: id, ShareSight: true}
-	s.groups.Set(id, group)
+	worldState.groups.Set(id, group)
 	return group
 }
 
 // NewCharacterID gives the ID of a character that no player plays, a monster, which the world
 // makes: one above the last that was given, never given twice.
-func (s *State) NewCharacterID() state.CharacterID {
-	s.lastCharacterID++
-	return s.lastCharacterID
+func (worldState *State) NewCharacterID() state.CharacterID {
+	worldState.lastCharacterID++
+	return worldState.lastCharacterID
 }
 
 // RegisterGroup makes a group that the world keeps, with the ID one above the largest that it keeps
 // (1 when it keeps none), and returns it: a group shares its sight at first.
-func (s *State) RegisterGroup() state.Group {
+func (worldState *State) RegisterGroup() state.Group {
 	var largest state.GroupID
-	for _, group := range s.groups.All() {
+	for _, group := range worldState.groups.All() {
 		largest = max(largest, group.ID)
 	}
 	group := state.Group{ID: largest + 1, ShareSight: true}
-	s.groups.Set(group.ID, group)
+	worldState.groups.Set(group.ID, group)
 	return group
 }
 
 // ForgetCharacter forgets a character that left the world for good: the inventory with the items
 // in it, and the player that played it, which is told. It does nothing for a character that the
 // world does not know.
-func (s *State) ForgetCharacter(characterID state.CharacterID) {
-	s.inventories.Delete(characterID)
-	playerID, ok := s.characters.GetByV2(characterID)
+func (worldState *State) ForgetCharacter(characterID state.CharacterID) {
+	worldState.inventories.Delete(characterID)
+	playerID, ok := worldState.characters.GetByV2(characterID)
 	if !ok {
 		return
 	}
-	s.characters.UnlinkByV2(characterID)
-	s.characterNames.Delete(characterID)
-	s.events.Add(event.PlayerLeft{PlayerID: playerID, CharacterID: characterID})
+	worldState.characters.UnlinkByV2(characterID)
+	worldState.characterNames.Delete(characterID)
+	worldState.events.Add(event.PlayerLeft{PlayerID: playerID, CharacterID: characterID})
 }
 
 // CharacterOfPlayer is the character that the player plays in the world, when it has one.
-func (s *State) CharacterOfPlayer(playerID state.PlayerID) (state.CharacterID, bool) {
-	return s.characters.GetByV1(playerID)
+func (worldState *State) CharacterOfPlayer(playerID state.PlayerID) (state.CharacterID, bool) {
+	return worldState.characters.GetByV1(playerID)
 }
 
 // PlayerIDs returns the players that have a character in the world, in the order they joined,
 // except that the one that joined last takes the place of one that left. The slice is made for the
 // caller.
-func (s *State) PlayerIDs() []state.PlayerID {
-	players := make([]state.PlayerID, 0, s.characters.Len())
-	for playerID := range s.characters.AllV1() {
+func (worldState *State) PlayerIDs() []state.PlayerID {
+	players := make([]state.PlayerID, 0, worldState.characters.Len())
+	for playerID := range worldState.characters.AllV1() {
 		players = append(players, playerID)
 	}
 	return players
 }
 
 // PlayerOfCharacter is the player that plays the character, when a player does.
-func (s *State) PlayerOfCharacter(characterID state.CharacterID) (state.PlayerID, bool) {
-	return s.characters.GetByV2(characterID)
+func (worldState *State) PlayerOfCharacter(characterID state.CharacterID) (state.PlayerID, bool) {
+	return worldState.characters.GetByV2(characterID)
 }
 
 // PrivateMessageCount is how many private messages the world keeps.
-func (s *State) PrivateMessageCount() int { return s.privateChat.Len() }
+func (worldState *State) PrivateMessageCount() int { return worldState.privateChat.Len() }
 
 // ItemsHeld is how many items of a kind a character holds, in all the slots of its inventory.
-func (s *State) ItemsHeld(characterID state.CharacterID, itemID state.ItemID) uint32 {
-	inventory, _ := s.inventories.Get(characterID)
+func (worldState *State) ItemsHeld(characterID state.CharacterID, itemID state.ItemID) uint32 {
+	inventory, _ := worldState.inventories.Get(characterID)
 	var total uint32
 	for _, slot := range inventory.slots {
 		if slot.count > 0 && slot.itemID == itemID {
@@ -261,20 +268,20 @@ func (s *State) ItemsHeld(characterID state.CharacterID, itemID state.ItemID) ui
 }
 
 // InventorySlots returns the slots of the inventory of a character, in order, empty ones included.
-func (s *State) InventorySlots(characterID state.CharacterID) []InventorySlot {
-	inventory, _ := s.inventories.Get(characterID)
+func (worldState *State) InventorySlots(characterID state.CharacterID) []InventorySlot {
+	inventory, _ := worldState.inventories.Get(characterID)
 	return slices.Clone(inventory.slots)
 }
 
 // View returns what a viewer with the tags may see of the world: the items of the character that
 // the tags name, and nothing of another character.
-func (s *State) View(tags state.Tags) WorldView {
+func (worldState *State) View(tags state.Tags) WorldView {
 	var view WorldView
 	id, ok := tags.IDOfKind(state.CharacterTagKind)
 	if !ok {
 		return view
 	}
-	for _, slot := range s.InventorySlots(state.CharacterID(id)) {
+	for _, slot := range worldState.InventorySlots(state.CharacterID(id)) {
 		if slot.Count() > 0 {
 			view.Items = append(
 				view.Items, ItemStackView{ItemID: slot.ItemID(), Count: slot.Count()},
@@ -287,104 +294,106 @@ func (s *State) View(tags state.Tags) WorldView {
 // Encode writes the data of the state: its tick, the zones and zonelayers it knows, the private
 // messages, the inventory of every character, and the last ID of a character that it gave with
 // the character of each player. The events are not data (R9) and are not written.
-func (s *State) Encode(w *binary.Writer) error {
-	w.Uvarint(s.tick)
-	w.Uvarint(uint64(s.tickMs))
-	w.Uvarint(uint64(len(s.zones)))
-	for _, id := range s.zones {
-		w.Uvarint(uint64(id))
+func (worldState *State) Encode(writer *binary.Writer) error {
+	writer.Uvarint(worldState.tick)
+	writer.Uvarint(uint64(worldState.tickMs))
+	writer.Uvarint(uint64(len(worldState.zones)))
+	for _, id := range worldState.zones {
+		writer.Uvarint(uint64(id))
 	}
-	rows := s.privateChat.Rows()
-	w.Uvarint(uint64(len(rows)))
-	for _, m := range rows {
-		w.Uvarint(uint64(m.fromID))
-		w.Uvarint(uint64(m.toID))
-		w.String(m.text)
-		w.Uvarint(m.tick)
+	rows := worldState.privateChat.Rows()
+	writer.Uvarint(uint64(len(rows)))
+	for _, row := range rows {
+		writer.Uvarint(uint64(row.fromID))
+		writer.Uvarint(uint64(row.toID))
+		writer.String(row.text)
+		writer.Uvarint(row.tick)
 	}
-	w.Uvarint(uint64(s.inventories.Len()))
-	for characterID, inventory := range s.inventories.All() {
-		w.Uvarint(uint64(characterID))
-		w.Uvarint(uint64(len(inventory.slots)))
+	writer.Uvarint(uint64(worldState.inventories.Len()))
+	for characterID, inventory := range worldState.inventories.All() {
+		writer.Uvarint(uint64(characterID))
+		writer.Uvarint(uint64(len(inventory.slots)))
 		for _, slot := range inventory.slots {
-			w.Uvarint(uint64(slot.itemID))
-			w.Uvarint(uint64(slot.count))
+			writer.Uvarint(uint64(slot.itemID))
+			writer.Uvarint(uint64(slot.count))
 		}
 	}
-	w.Uvarint(uint64(s.lastCharacterID))
-	w.Uvarint(uint64(s.characters.Len()))
-	for playerID, characterID := range s.characters.AllV1() {
-		name, _ := s.characterNames.Get(characterID)
-		w.Uvarint(uint64(playerID))
-		w.Uvarint(uint64(characterID))
-		w.String(name)
+	writer.Uvarint(uint64(worldState.lastCharacterID))
+	writer.Uvarint(uint64(worldState.characters.Len()))
+	for playerID, characterID := range worldState.characters.AllV1() {
+		name, _ := worldState.characterNames.Get(characterID)
+		writer.Uvarint(uint64(playerID))
+		writer.Uvarint(uint64(characterID))
+		writer.String(name)
 	}
-	w.Uvarint(uint64(s.groups.Len()))
-	for _, group := range s.groups.All() {
-		group.Encode(w)
+	writer.Uvarint(uint64(worldState.groups.Len()))
+	for _, group := range worldState.groups.All() {
+		group.Encode(writer)
 	}
 	return nil
 }
 
 // Hash returns a number that depends on the data of the state and on nothing else.
-func (s *State) Hash() uint64 {
-	h := sim.NewHasher()
-	h.U64(s.tick)
-	h.U64(uint64(s.tickMs))
-	for _, id := range s.zones {
-		h.U64(uint64(id))
+func (worldState *State) Hash() uint64 {
+	hasher := sim.NewHasher()
+	hasher.U64(worldState.tick)
+	hasher.U64(uint64(worldState.tickMs))
+	for _, id := range worldState.zones {
+		hasher.U64(uint64(id))
 	}
-	h.U64(uint64(s.privateChat.Len()))
-	for characterID, inventory := range s.inventories.All() {
-		h.U64(uint64(characterID))
+	hasher.U64(uint64(worldState.privateChat.Len()))
+	for characterID, inventory := range worldState.inventories.All() {
+		hasher.U64(uint64(characterID))
 		for _, inventorySlot := range inventory.slots {
-			h.U64(uint64(inventorySlot.itemID))
-			h.U64(uint64(inventorySlot.count))
+			hasher.U64(uint64(inventorySlot.itemID))
+			hasher.U64(uint64(inventorySlot.count))
 		}
 	}
-	h.U64(uint64(s.lastCharacterID))
-	for playerID, characterID := range s.characters.AllV1() {
-		h.U64(uint64(playerID))
-		h.U64(uint64(characterID))
+	hasher.U64(uint64(worldState.lastCharacterID))
+	for playerID, characterID := range worldState.characters.AllV1() {
+		hasher.U64(uint64(playerID))
+		hasher.U64(uint64(characterID))
 	}
-	for _, group := range s.groups.All() {
-		h.U64(uint64(group.ID))
-		h.Bool(group.ShareSight)
+	for _, group := range worldState.groups.All() {
+		hasher.U64(uint64(group.ID))
+		hasher.Bool(group.ShareSight)
 	}
-	return h.Sum()
+	return hasher.Sum()
 }
 
 // HandleDirective takes the answer of the cluster to a request of the world for an engine: the
 // zone or the zonelayer that was made is listed by the world, which is the one that knows which
 // zones and zonelayers there are (R12). An engine that could not be made is not listed.
-func (s *State) HandleDirective(
-	_ *sim.Context, _ *sim.ActionRegistry[*State], d sim.DirectiveResponse,
+func (worldState *State) HandleDirective(
+	_ *sim.Context, _ *sim.ActionRegistry[*State], directiveResponse sim.DirectiveResponse,
 ) {
-	if d.Kind != sim.DirectiveCreateEngine || len(d.Tag) == 0 {
+	if directiveResponse.Kind != sim.DirectiveCreateEngine || len(directiveResponse.Tag) == 0 {
 		return
 	}
-	if d.Failure != "" {
-		logging.Warn("the world asked for an engine that was not made", "failure", d.Failure)
+	if directiveResponse.Failure != "" {
+		logging.Warn(
+			"the world asked for an engine that was not made", "failure", directiveResponse.Failure,
+		)
 		return
 	}
-	if d.Tag[0] == TagZone {
-		s.AddZone(d.Engine)
+	if directiveResponse.Tag[0] == TagZone {
+		worldState.AddZone(directiveResponse.Engine)
 	}
 }
 
 // clone returns a copy of the data, with an empty event.
-func (s *State) clone() *State {
+func (worldState *State) clone() *State {
 	return &State{
-		tick:        s.tick,
-		tickMs:      s.tickMs,
-		zones:       slices.Clone(s.zones),
-		privateChat: s.privateChat.Clone(),
-		inventories: s.inventories.CloneFunc(Inventory.Clone),
+		tick:        worldState.tick,
+		tickMs:      worldState.tickMs,
+		zones:       slices.Clone(worldState.zones),
+		privateChat: worldState.privateChat.Clone(),
+		inventories: worldState.inventories.CloneFunc(Inventory.Clone),
 
-		lastCharacterID: s.lastCharacterID,
-		characters:      s.characters.Clone(),
-		characterNames:  s.characterNames.Clone(),
-		groups:          s.groups.Clone(),
+		lastCharacterID: worldState.lastCharacterID,
+		characters:      worldState.characters.Clone(),
+		characterNames:  worldState.characterNames.Clone(),
+		groups:          worldState.groups.Clone(),
 	}
 }
 
@@ -398,8 +407,8 @@ type Inventory struct {
 }
 
 // Clone returns a copy that shares nothing with the inventory.
-func (i Inventory) Clone() Inventory {
-	return Inventory{slots: slices.Clone(i.slots)}
+func (inventory Inventory) Clone() Inventory {
+	return Inventory{slots: slices.Clone(inventory.slots)}
 }
 
 // InventorySlot is one slot of an inventory: a stack of items of one kind. A slot with a count of 0
@@ -410,10 +419,10 @@ type InventorySlot struct {
 }
 
 // ItemID is the kind of item that the slot holds.
-func (i InventorySlot) ItemID() state.ItemID { return i.itemID }
+func (inventorySlot InventorySlot) ItemID() state.ItemID { return inventorySlot.itemID }
 
 // Count is how many items the slot holds; 0 is an empty slot.
-func (i InventorySlot) Count() uint32 { return i.count }
+func (inventorySlot InventorySlot) Count() uint32 { return inventorySlot.count }
 
 // ReadOnlyWorldState is the read methods of the state of the world: what an action may use of a
 // copy that another engine published, which it must never change (R5, R12).
@@ -427,15 +436,15 @@ type ReadOnlyWorldState interface {
 func topUpInventorySlotsOfKind(
 	slots []InventorySlot, itemID state.ItemID, left uint32, stackLimit uint32,
 ) uint32 {
-	for i := range slots {
+	for index := range slots {
 		if left == 0 {
 			return 0
 		}
-		if slots[i].count == 0 || slots[i].itemID != itemID {
+		if slots[index].count == 0 || slots[index].itemID != itemID {
 			continue
 		}
-		put := min(left, stackLimit-min(slots[i].count, stackLimit))
-		slots[i].count += put
+		put := min(left, stackLimit-min(slots[index].count, stackLimit))
+		slots[index].count += put
 		left -= put
 	}
 	return left
@@ -446,18 +455,18 @@ func topUpInventorySlotsOfKind(
 func fillEmptyInventorySlots(
 	slots []InventorySlot, itemID state.ItemID, left uint32, stackLimit uint32,
 ) uint32 {
-	for i := range slots {
+	for index := range slots {
 		if left == 0 {
 			return 0
 		}
-		if slots[i].count != 0 {
+		if slots[index].count != 0 {
 			continue
 		}
 		put := min(left, stackLimit)
 		if put == 0 {
 			return left
 		}
-		slots[i] = InventorySlot{itemID: itemID, count: put}
+		slots[index] = InventorySlot{itemID: itemID, count: put}
 		left -= put
 	}
 	return left

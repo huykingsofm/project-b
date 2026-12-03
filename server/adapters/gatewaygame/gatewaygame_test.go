@@ -192,6 +192,12 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 			gametest.Command(10, &gamev1.ClientMessage{}),
 			gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE,
 		},
+		{
+			gametest.Command(12, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_SetAuto{
+				SetAuto: &gamev1.SetAuto{Kind: 99},
+			}}),
+			gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE,
+		},
 	}
 	for _, test := range cases {
 		c.Send(test.frame)

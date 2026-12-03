@@ -17,33 +17,40 @@ type ZoneLayerSpawnerAddAction struct {
 
 // decodeZoneLayerSpawnerAddAction reads what Encode wrote.
 func decodeZoneLayerSpawnerAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerSpawnerAddAction, error) {
-	spawner, err := entity.DecodeSpawnerEntity(r, version, SkillDecoder{})
+	spawner, err := entity.DecodeSpawnerEntity(reader, version, SkillDecoder{})
 	return ZoneLayerSpawnerAddAction{Spawner: spawner}, err
 }
 
-func (a ZoneLayerSpawnerAddAction) ID() sim.ActionID { return ZoneLayerSpawnerAddActionID }
+func (action ZoneLayerSpawnerAddAction) ID() sim.ActionID { return ZoneLayerSpawnerAddActionID }
 
-func (a ZoneLayerSpawnerAddAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerSpawnerAddAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerSpawnerAddAction) Actor() any { return nil }
+func (action ZoneLayerSpawnerAddAction) Actor() any { return nil }
 
 // Clone returns the action with a spawner of its own.
-func (a ZoneLayerSpawnerAddAction) Clone() sim.Action[*zonelayerstate.State] {
-	a.Spawner = a.Spawner.Clone()
-	return a
+func (action ZoneLayerSpawnerAddAction) Clone() sim.Action[*zonelayerstate.State] {
+	action.Spawner = action.Spawner.Clone()
+	return action
 }
 
 // Apply makes the spawner, which fills itself at the next tick.
-func (a ZoneLayerSpawnerAddAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerSpawnerAddAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	if s.AddSpawner(a.Spawner) {
-		r.ToSelfAt(c.Tick+1, ZoneLayerSpawnerSpawnAction{SpawnerID: a.Spawner.ID(), Fill: true})
+	if zoneLayerState.AddSpawner(action.Spawner) {
+		registry.ToSelfAt(
+			context.Tick+1, ZoneLayerSpawnerSpawnAction{SpawnerID: action.Spawner.ID(), Fill: true},
+		)
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerSpawnerAddAction) Encode(w *binary.Writer) { a.Spawner.Encode(w) }
+func (action ZoneLayerSpawnerAddAction) Encode(
+	writer *binary.Writer,
+) {
+	action.Spawner.Encode(writer)
+}

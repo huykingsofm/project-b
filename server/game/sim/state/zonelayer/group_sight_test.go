@@ -16,19 +16,19 @@ const testGroup = state.GroupID(5)
 func memberOf(
 	id state.CharacterID, group state.GroupID, shares bool, sight int32,
 ) zonelayer.Character {
-	c := newCharacter(id, "member", 10, 1000, 0)
-	c.SetSightUnits(sight)
-	c.SetGroup(state.Group{ID: group, ShareSight: shares})
-	return c
+	character := newCharacter(id, "member", 10, 1000, 0)
+	character.SetSightUnits(sight)
+	character.SetGroup(state.Group{ID: group, ShareSight: shares})
+	return character
 }
 
 // sightEvents takes the events of the state and returns the owners that were told that the entity
 // came into sight, and the ones that were told that it left, in the order of the events.
 func sightEvents(
-	st *zonelayer.State, entityID state.EntityID,
+	zoneLayerState *zonelayer.State, entityID state.EntityID,
 ) (entered, left [][]state.SightOwner) {
-	for _, e := range st.TakeEvents() {
-		switch got := e.(type) {
+	for _, raised := range zoneLayerState.TakeEvents() {
+		switch got := raised.(type) {
 		case event.EntityEnteredSight:
 			if got.Entity.ID == entityID {
 				entered = append(entered, got.Owners)
@@ -43,84 +43,94 @@ func sightEvents(
 }
 
 func TestAGroupSeesWhatAnyCharacterOfItSeesAndIsToldOnceOfWhatItGainsOrLoses(t *testing.T) {
-	st := newState()
-	st.AddCharacterEntity(memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
-	st.AddCharacterEntity(memberOf(2, testGroup, true, 500), state.Vec{X: 5000, Y: 1000})
-	other := st.AddCharacterEntity(
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(memberOf(1, testGroup, true, 500),
+		state.Vec{X: 1000, Y: 1000})
+	zoneLayerState.AddCharacterEntity(memberOf(2, testGroup, true, 500),
+		state.Vec{X: 5000, Y: 1000})
+	other := zoneLayerState.AddCharacterEntity(
 		newCharacter(3, "other", 10, 1000, 0), state.Vec{X: 3000, Y: 1000},
 	)
-	st.TakeEvents()
+	zoneLayerState.TakeEvents()
 	group := []state.SightOwner{state.SightOwnerOfGroup(testGroup)}
 
 	// it walks to where the second character sees it: the group did not, and does
-	st.MoveEntityAlong(other, []state.Vec{{X: 4600, Y: 1000}}, 0)
-	entered, left := sightEvents(st, other)
+	zoneLayerState.MoveEntityAlong(other, []state.Vec{{X: 4600, Y: 1000}}, 0)
+	entered, left := sightEvents(zoneLayerState, other)
 	if len(entered) != 1 || !slices.Equal(entered[0], group) || len(left) != 0 {
 		t.Fatalf("walking into the sight of one character: entered %v, left %v", entered, left)
 	}
 	// and on, to where the first one sees it and the second does not: the group saw it all the time
-	st.MoveEntityAlong(other, []state.Vec{{X: 1200, Y: 1000}}, 0)
-	entered, left = sightEvents(st, other)
+	zoneLayerState.MoveEntityAlong(other, []state.Vec{{X: 1200, Y: 1000}}, 0)
+	entered, left = sightEvents(zoneLayerState, other)
 	if len(entered) != 0 || len(left) != 0 {
 		t.Fatalf("going from the sight of one to the sight of the other: %v, %v", entered, left)
 	}
 	// out of the sight of both
-	st.MoveEntityAlong(other, []state.Vec{{X: 3000, Y: 1000}}, 0)
-	entered, left = sightEvents(st, other)
+	zoneLayerState.MoveEntityAlong(other, []state.Vec{{X: 3000, Y: 1000}}, 0)
+	entered, left = sightEvents(zoneLayerState, other)
 	if len(entered) != 0 || len(left) != 1 || !slices.Equal(left[0], group) {
 		t.Fatalf("walking out of the sight of both: entered %v, left %v", entered, left)
 	}
 }
 
 func TestAGroupDoesNotLoseWhatAnotherCharacterOfItStillSeesWhenOneWalksAway(t *testing.T) {
-	st := newState()
-	st.AddCharacterEntity(memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
-	walker := st.AddCharacterEntity(memberOf(2, testGroup, true, 500), state.Vec{X: 1800, Y: 1000})
-	other := st.AddCharacterEntity(
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(memberOf(1, testGroup, true, 500),
+		state.Vec{X: 1000, Y: 1000})
+	walker := zoneLayerState.AddCharacterEntity(memberOf(2, testGroup, true, 500),
+		state.Vec{X: 1800, Y: 1000})
+	other := zoneLayerState.AddCharacterEntity(
 		newCharacter(3, "other", 10, 1000, 0), state.Vec{X: 1400, Y: 1000},
 	)
-	st.TakeEvents()
+	zoneLayerState.TakeEvents()
 
 	// both see the other; the second goes away, and the first still sees it
-	st.MoveEntityAlong(walker, []state.Vec{{X: 4000, Y: 1000}}, 0)
-	if entered, left := sightEvents(st, other); len(entered) != 0 || len(left) != 0 {
+	zoneLayerState.MoveEntityAlong(walker, []state.Vec{{X: 4000, Y: 1000}}, 0)
+	if entered, left := sightEvents(zoneLayerState, other); len(entered) != 0 || len(left) != 0 {
 		t.Fatalf("the group was told %v and %v of what the first still sees", entered, left)
 	}
 }
 
 func TestAGroupIsToldWhatANewCharacterOfItSeesAndWhatALeavingOneAloneSaw(t *testing.T) {
-	st := newState()
-	st.AddCharacterEntity(memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
-	near := st.AddCharacterEntity(newCharacter(3, "near", 10, 1000, 0), state.Vec{X: 5100, Y: 1000})
-	st.TakeEvents()
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(memberOf(1, testGroup, true, 500),
+		state.Vec{X: 1000, Y: 1000})
+	near := zoneLayerState.AddCharacterEntity(
+		newCharacter(3, "near", 10, 1000, 0), state.Vec{X: 5100, Y: 1000},
+	)
+	zoneLayerState.TakeEvents()
 	group := []state.SightOwner{state.SightOwnerOfGroup(testGroup)}
 
-	st.AddCharacterEntity(memberOf(2, testGroup, true, 500), state.Vec{X: 5000, Y: 1000})
-	entered, left := sightEvents(st, near)
+	zoneLayerState.AddCharacterEntity(memberOf(2, testGroup, true, 500),
+		state.Vec{X: 5000, Y: 1000})
+	entered, left := sightEvents(zoneLayerState, near)
 	if len(entered) != 1 || !slices.Equal(entered[0], group) || len(left) != 0 {
 		t.Fatalf("a character that joined the group: entered %v, left %v", entered, left)
 	}
-	if _, ok := st.RemoveCharacterEntityToMove(2); !ok {
+	if _, ok := zoneLayerState.RemoveCharacterEntityToMove(2); !ok {
 		t.Fatal("the character was not in the zonelayer")
 	}
-	entered, left = sightEvents(st, near)
+	entered, left = sightEvents(zoneLayerState, near)
 	if len(entered) != 0 || len(left) != 1 || !slices.Equal(left[0], group) {
 		t.Fatalf("a character that left the group: entered %v, left %v", entered, left)
 	}
 }
 
 func TestACharacterThatSeesByItselfIsNotToldWhenItEntersAndIsToldByItsOwnOwner(t *testing.T) {
-	st := newState()
-	near := st.AddCharacterEntity(newCharacter(3, "near", 10, 1000, 0), state.Vec{X: 1100, Y: 1000})
-	st.TakeEvents()
+	zoneLayerState := newState()
+	near := zoneLayerState.AddCharacterEntity(
+		newCharacter(3, "near", 10, 1000, 0), state.Vec{X: 1100, Y: 1000},
+	)
+	zoneLayerState.TakeEvents()
 	alone := newCharacter(1, "alone", 10, 1000, 0)
 	alone.SetSightUnits(500)
-	st.AddCharacterEntity(alone, state.Vec{X: 1000, Y: 1000})
-	if entered, left := sightEvents(st, near); len(entered) != 0 || len(left) != 0 {
+	zoneLayerState.AddCharacterEntity(alone, state.Vec{X: 1000, Y: 1000})
+	if entered, left := sightEvents(zoneLayerState, near); len(entered) != 0 || len(left) != 0 {
 		t.Fatalf("a character in no group was told %v, %v when it entered", entered, left)
 	}
-	st.MoveEntityAlong(near, []state.Vec{{X: 3000, Y: 1000}}, 0)
-	_, left := sightEvents(st, near)
+	zoneLayerState.MoveEntityAlong(near, []state.Vec{{X: 3000, Y: 1000}}, 0)
+	_, left := sightEvents(zoneLayerState, near)
 	byTheFirst := []state.SightOwner{state.SightOwnerOfCharacter(1)}
 	if len(left) != 1 || !slices.Equal(left[0], byTheFirst) {
 		t.Fatalf("the owner of a character that sees by itself is the character: %v", left)
@@ -128,16 +138,20 @@ func TestACharacterThatSeesByItselfIsNotToldWhenItEntersAndIsToldByItsOwnOwner(t
 }
 
 func TestAGroupThatDoesNotShareIsToldByCharacterAndNotAsAGroup(t *testing.T) {
-	st := newState()
-	st.AddCharacterEntity(memberOf(1, testGroup, false, 500), state.Vec{X: 1000, Y: 1000})
-	st.AddCharacterEntity(memberOf(2, testGroup, false, 500), state.Vec{X: 5000, Y: 1000})
-	other := st.AddCharacterEntity(
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(
+		memberOf(1, testGroup, false, 500), state.Vec{X: 1000, Y: 1000},
+	)
+	zoneLayerState.AddCharacterEntity(
+		memberOf(2, testGroup, false, 500), state.Vec{X: 5000, Y: 1000},
+	)
+	other := zoneLayerState.AddCharacterEntity(
 		newCharacter(3, "other", 10, 1000, 0), state.Vec{X: 3000, Y: 1000},
 	)
-	st.TakeEvents()
+	zoneLayerState.TakeEvents()
 
-	st.MoveEntityAlong(other, []state.Vec{{X: 4600, Y: 1000}}, 0)
-	entered, _ := sightEvents(st, other)
+	zoneLayerState.MoveEntityAlong(other, []state.Vec{{X: 4600, Y: 1000}}, 0)
+	entered, _ := sightEvents(zoneLayerState, other)
 	byTheSecond := []state.SightOwner{state.SightOwnerOfCharacter(2)}
 	if len(entered) != 1 || !slices.Equal(entered[0], byTheSecond) {
 		t.Fatalf("a group that does not share: %v", entered)
@@ -145,16 +159,22 @@ func TestAGroupThatDoesNotShareIsToldByCharacterAndNotAsAGroup(t *testing.T) {
 }
 
 func TestTheViewOfACharacterOfAGroupHoldsWhatTheOthersOfItSee(t *testing.T) {
-	st := newState()
-	st.AddCharacterEntity(memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
-	st.AddCharacterEntity(memberOf(2, testGroup, true, 500), state.Vec{X: 5000, Y: 1000})
-	far := st.AddCharacterEntity(newCharacter(3, "far", 10, 1000, 0), state.Vec{X: 5100, Y: 1000})
-	st.AddCharacterEntity(newCharacter(4, "lost", 10, 1000, 0), state.Vec{X: 3000, Y: 3000})
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(memberOf(1, testGroup, true, 500),
+		state.Vec{X: 1000, Y: 1000})
+	zoneLayerState.AddCharacterEntity(
+		memberOf(2, testGroup, true, 500), state.Vec{X: 5000, Y: 1000})
+	far := zoneLayerState.AddCharacterEntity(
+		newCharacter(3, "far", 10, 1000, 0), state.Vec{X: 5100, Y: 1000},
+	)
+	zoneLayerState.AddCharacterEntity(
+		newCharacter(4, "lost", 10, 1000, 0), state.Vec{X: 3000, Y: 3000},
+	)
 
 	seen := func(id state.CharacterID) []state.EntityID {
 		var ids []state.EntityID
-		for _, e := range st.View(viewedBy(id)).Entities {
-			ids = append(ids, e.ID)
+		for _, entity := range zoneLayerState.View(viewedBy(id)).Entities {
+			ids = append(ids, entity.ID)
 		}
 		return ids
 	}
@@ -166,25 +186,36 @@ func TestTheViewOfACharacterOfAGroupHoldsWhatTheOthersOfItSee(t *testing.T) {
 func TestTheNearestCharacterIsTheNearestBodyThatIsAcceptedAndTheLowerIDOfTwoAtTheSameDistance(
 	t *testing.T,
 ) {
-	st := newState()
-	st.AddCharacterEntity(newCharacter(5, "far", 10, 1000, 0), state.Vec{X: 1500, Y: 1000})
-	st.AddCharacterEntity(newCharacter(7, "near", 10, 1000, 0), state.Vec{X: 1100, Y: 1000})
-	st.AddCharacterEntity(newCharacter(6, "nearer", 10, 1000, 0), state.Vec{X: 900, Y: 1000})
-	st.AddCharacterEntity(newCharacter(3, "outside", 10, 1000, 0), state.Vec{X: 1000, Y: 3000})
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(
+		newCharacter(5, "far", 10, 1000, 0), state.Vec{X: 1500, Y: 1000},
+	)
+	zoneLayerState.AddCharacterEntity(
+		newCharacter(7, "near", 10, 1000, 0), state.Vec{X: 1100, Y: 1000},
+	)
+	zoneLayerState.AddCharacterEntity(newCharacter(6, "nearer", 10, 1000, 0),
+		state.Vec{X: 900, Y: 1000})
+	zoneLayerState.AddCharacterEntity(
+		newCharacter(3, "outside", 10, 1000, 0), state.Vec{X: 1000, Y: 3000},
+	)
 	at := state.Vec{X: 1000, Y: 1000}
 	all := func(zonelayer.Character, state.Vec) bool { return true }
 
-	if id, ok := st.NearestCharacter(at, 600, all); !ok || id != 6 {
+	if id, ok := zoneLayerState.NearestCharacter(at, 600, all); !ok || id != 6 {
 		t.Fatalf("the nearest is %d (%v), want 6: as near as 7 and with the lower ID", id, ok)
 	}
-	notSix := func(c zonelayer.Character, _ state.Vec) bool { return c.CharacterID() != 6 }
-	if id, ok := st.NearestCharacter(at, 600, notSix); !ok || id != 7 {
+	notSix := func(
+		character zonelayer.Character, _ state.Vec,
+	) bool {
+		return character.CharacterID() != 6
+	}
+	if id, ok := zoneLayerState.NearestCharacter(at, 600, notSix); !ok || id != 7 {
 		t.Fatalf("the nearest that is accepted is %d (%v), want 7", id, ok)
 	}
-	if _, ok := st.NearestCharacter(at, 50, all); ok {
+	if _, ok := zoneLayerState.NearestCharacter(at, 50, all); ok {
 		t.Fatal("a character was found within 50 units of an empty place")
 	}
-	if id, ok := st.NearestCharacter(at, 3000, all); !ok || id != 6 {
+	if id, ok := zoneLayerState.NearestCharacter(at, 3000, all); !ok || id != 6 {
 		t.Fatalf("within 3000 the nearest is %d (%v), want 6", id, ok)
 	}
 }
@@ -192,21 +223,27 @@ func TestTheNearestCharacterIsTheNearestBodyThatIsAcceptedAndTheLowerIDOfTwoAtTh
 func TestACharacterThatLeavesIsToldToTheGroupThatSawItByItAloneAndToTheOnesThatSawItNear(
 	t *testing.T,
 ) {
-	st := newState()
-	st.AddCharacterEntity(memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
-	st.AddCharacterEntity(memberOf(2, testGroup, true, 500), state.Vec{X: 5000, Y: 1000})
-	st.AddCharacterEntity(newCharacter(3, "near", 10, 1000, 0), state.Vec{X: 1200, Y: 1000})
-	st.AddCharacterEntity(newCharacter(4, "far", 10, 1000, 0), state.Vec{X: 9000, Y: 1000})
-	st.SetCharacterSight(3, 500)
-	st.SetCharacterSight(4, 500)
-	st.TakeEvents()
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(
+		memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
+	zoneLayerState.AddCharacterEntity(
+		memberOf(2, testGroup, true, 500), state.Vec{X: 5000, Y: 1000})
+	zoneLayerState.AddCharacterEntity(
+		newCharacter(3, "near", 10, 1000, 0), state.Vec{X: 1200, Y: 1000},
+	)
+	zoneLayerState.AddCharacterEntity(
+		newCharacter(4, "far", 10, 1000, 0), state.Vec{X: 9000, Y: 1000},
+	)
+	zoneLayerState.SetCharacterSight(3, 500)
+	zoneLayerState.SetCharacterSight(4, 500)
+	zoneLayerState.TakeEvents()
 
-	if _, ok := st.RemoveCharacterEntityFromWorld(1); !ok {
+	if _, ok := zoneLayerState.RemoveCharacterEntityFromWorld(1); !ok {
 		t.Fatal("the first character is not there")
 	}
 	var left []event.CharacterLeft
-	for _, e := range st.TakeEvents() {
-		if got, ok := e.(event.CharacterLeft); ok {
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if got, ok := raised.(event.CharacterLeft); ok {
 			left = append(left, got)
 		}
 	}

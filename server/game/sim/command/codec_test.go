@@ -24,24 +24,25 @@ import (
 
 // aCharacter is a character of full health, as NewCharacter makes it.
 func aCharacter(id state.CharacterID, name string) zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(id, name, state.CharacterStats{MaxHealth: 100}, 250, 256)
+	character, err := zonelayerstate.NewCharacter(id, name, state.CharacterStats{MaxHealth: 100},
+		250, 256)
 	if err != nil {
 		panic(err)
 	}
-	return c
+	return character
 }
 
 // characterWithSkills is a character that has been playing: it owns a skill that has been used.
 func characterWithSkills() zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(
+	character, err := zonelayerstate.NewCharacter(
 		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100}, 250, 256,
 	)
 	if err != nil {
 		panic(err)
 	}
-	c.SetHealth(80)
-	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
-	return c
+	character.SetHealth(80)
+	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
+	return character
 }
 
 // examples has a command of every kind.
@@ -56,6 +57,9 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharacterMoveToCommand{CharacterID: 1, Points: []state.Vec{{X: 608, Y: 160}}},
 	command.ZoneLayerCharacterSkillCastCommand{
 		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+	},
+	command.ZoneLayerCharacterAutoModeSetCommand{
+		CharacterID: 1, TargetKinds: state.AutoTargetsAggressive,
 	},
 	command.ZoneLayerChatSendCommand{FromID: 1, Text: "xin chào"},
 	command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: anEntityID(9)},
@@ -93,56 +97,56 @@ func anEntityID(local uint64) state.EntityID {
 
 func codecs(t testing.TB) *sim.Codecs {
 	t.Helper()
-	c := sim.NewCodecs()
-	if err := command.Register(c); err != nil {
+	codecs := sim.NewCodecs()
+	if err := command.Register(codecs); err != nil {
 		t.Fatal(err)
 	}
-	return c
+	return codecs
 }
 
 func TestEveryKindOfCommandComesBackAsItWasWritten(t *testing.T) {
 	codecs := codecs(t)
-	for _, c := range examples {
-		var w binary.Writer
-		if err := sim.EncodeCommand(&w, c); err != nil {
-			t.Fatalf("%T: %v", c, err)
+	for _, example := range examples {
+		var writer binary.Writer
+		if err := sim.EncodeCommand(&writer, example); err != nil {
+			t.Fatalf("%T: %v", example, err)
 		}
-		r := binary.NewReader(w.B)
-		got, err := codecs.DecodeCommand(r, 1)
-		if err != nil || r.Left() != 0 {
-			t.Fatalf("%T: error %v, %d bytes left", c, err, r.Left())
+		reader := binary.NewReader(writer.B)
+		got, err := codecs.DecodeCommand(reader, 1)
+		if err != nil || reader.Left() != 0 {
+			t.Fatalf("%T: error %v, %d bytes left", example, err, reader.Left())
 		}
-		if !reflect.DeepEqual(got, c) {
-			t.Fatalf("%T: got %+v, want %+v", c, got, c)
+		if !reflect.DeepEqual(got, example) {
+			t.Fatalf("%T: got %+v, want %+v", example, got, example)
 		}
 	}
 }
 
 func TestTheSkillsOfACharacterComeBackInTheCommandThatCarriesIt(t *testing.T) {
 	codecs := codecs(t)
-	var w binary.Writer
+	var writer binary.Writer
 	if err := sim.EncodeCommand(
-		&w, command.ZoneCharacterEnterCommand{Character: characterWithSkills()},
+		&writer, command.ZoneCharacterEnterCommand{Character: characterWithSkills()},
 	); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := codecs.DecodeCommand(binary.NewReader(w.B), 1)
-	ch := got.(command.ZoneCharacterEnterCommand).Character
-	if !reflect.DeepEqual(ch.Skills(), characterWithSkills().Skills()) {
-		t.Fatalf("skills %v, want %v", ch.Skills(), characterWithSkills().Skills())
+	got, _ := codecs.DecodeCommand(binary.NewReader(writer.B), 1)
+	character := got.(command.ZoneCharacterEnterCommand).Character
+	if !reflect.DeepEqual(character.Skills(), characterWithSkills().Skills()) {
+		t.Fatalf("skills %v, want %v", character.Skills(), characterWithSkills().Skills())
 	}
 }
 
 func TestBytesThatAreCutOffAreAnErrorAndNeverAPanic(t *testing.T) {
 	codecs := codecs(t)
-	for _, c := range examples {
-		var w binary.Writer
-		if err := sim.EncodeCommand(&w, c); err != nil {
+	for _, example := range examples {
+		var writer binary.Writer
+		if err := sim.EncodeCommand(&writer, example); err != nil {
 			t.Fatal(err)
 		}
-		for cut := 0; cut < len(w.B); cut++ {
-			if _, err := codecs.DecodeCommand(binary.NewReader(w.B[:cut]), 1); err == nil {
-				t.Fatalf("%T cut at %d of %d bytes was read", c, cut, len(w.B))
+		for cut := 0; cut < len(writer.B); cut++ {
+			if _, err := codecs.DecodeCommand(binary.NewReader(writer.B[:cut]), 1); err == nil {
+				t.Fatalf("%T cut at %d of %d bytes was read", example, cut, len(writer.B))
 			}
 		}
 	}
@@ -152,16 +156,16 @@ func TestACommandThatCannotBeWrittenIsRefusedAndWritesNothingAndAnUnknownOneIsRe
 	t *testing.T,
 ) {
 	codecs := codecs(t)
-	var w binary.Writer
-	w.Uint8(0xee)
-	if err := sim.EncodeCommand(&w, commandtest.FailingCommand{}); err == nil {
+	var writer binary.Writer
+	writer.Uint8(0xee)
+	if err := sim.EncodeCommand(&writer, commandtest.FailingCommand{}); err == nil {
 		t.Fatal("a command whose Encode failed was written")
 	}
-	if err := sim.EncodeCommand(&w, nil); !errors.Is(err, sim.ErrNoCodec) {
+	if err := sim.EncodeCommand(&writer, nil); !errors.Is(err, sim.ErrNoCodec) {
 		t.Fatalf("nil: %v", err)
 	}
-	if len(w.B) != 1 {
-		t.Fatalf("%d bytes written by the commands that were refused, want none", len(w.B)-1)
+	if len(writer.B) != 1 {
+		t.Fatalf("%d bytes written by the commands that were refused, want none", len(writer.B)-1)
 	}
 	// a command whose ID is not in the register is written as it says, and refused when it is read
 	var stranger binary.Writer
@@ -176,47 +180,47 @@ func TestACommandThatCannotBeWrittenIsRefusedAndWritesNothingAndAnUnknownOneIsRe
 
 func TestANumberThatIsNotACommandOrTooLargeForASkillIsAnError(t *testing.T) {
 	codecs := codecs(t)
-	var w binary.Writer
-	w.Uvarint(999)
-	_, err := codecs.DecodeCommand(binary.NewReader(w.B), 1)
+	var first binary.Writer
+	first.Uvarint(999)
+	_, err := codecs.DecodeCommand(binary.NewReader(first.B), 1)
 	if !errors.Is(err, sim.ErrUnknownCode) {
 		t.Fatalf("an unknown command: %v", err)
 	}
-	var w2 binary.Writer
-	w2.Uvarint(2) // ZoneCharacterEnterCommand
-	w2.Uvarint(1)
-	w2.String("x")
-	w2.Uvarint(0) // no player
-	w2.Varint(1)  // the health
-	w2.Varint(1)  // the radius
-	w2.Varint(1)  // the speed
-	w2.Varint(1)  // the sight
-	w2.Uvarint(0) // no order
-	for range 3 { // the most health, the attack and the defense
-		w2.Varint(1)
+	var second binary.Writer
+	second.Uvarint(2) // ZoneCharacterEnterCommand
+	second.Uvarint(1)
+	second.String("x")
+	second.Uvarint(0) // no player
+	second.Varint(1)  // the health
+	second.Varint(1)  // the radius
+	second.Varint(1)  // the speed
+	second.Varint(1)  // the sight
+	second.Uvarint(0) // no order
+	for range 3 {     // the most health, the attack and the defense
+		second.Varint(1)
 	}
-	w2.Uvarint(1)     // one skill
-	w2.Uvarint(70000) // that is none
-	w2.Uvarint(0)     // no group
-	w2.Bool(false)    // that does not share
-	w2.Uvarint(0)     // a person
-	w2.Uvarint(0)     // no spawner
-	w2.Uvarint(0)     // no corpse
-	new(state.AutoMode).Encode(&w2)
-	if _, err := codecs.DecodeCommand(binary.NewReader(w2.B), 1); err == nil {
+	second.Uvarint(1)     // one skill
+	second.Uvarint(70000) // that is none
+	second.Uvarint(0)     // no group
+	second.Bool(false)    // that does not share
+	second.Uvarint(0)     // a person
+	second.Uvarint(0)     // no spawner
+	second.Uvarint(0)     // no corpse
+	new(state.AutoMode).Encode(&second)
+	if _, err := codecs.DecodeCommand(binary.NewReader(second.B), 1); err == nil {
 		t.Fatal("a skill that is none was read")
 	}
-	var w3 binary.Writer
-	w3.Uvarint(2)
-	w3.Uvarint(1)
-	w3.String("x")
-	w3.Uvarint(0) // no player
-	w3.Varint(1)
-	w3.Varint(1)
-	w3.Varint(1)
-	w3.Varint(1)
-	w3.Uvarint(1 << 60) // a count that the bytes cannot hold
-	if _, err := codecs.DecodeCommand(binary.NewReader(w3.B), 1); err == nil {
+	var writer binary.Writer
+	writer.Uvarint(2)
+	writer.Uvarint(1)
+	writer.String("x")
+	writer.Uvarint(0) // no player
+	writer.Varint(1)
+	writer.Varint(1)
+	writer.Varint(1)
+	writer.Varint(1)
+	writer.Uvarint(1 << 60) // a count that the bytes cannot hold
+	if _, err := codecs.DecodeCommand(binary.NewReader(writer.B), 1); err == nil {
 		t.Fatal("a count of cooldowns that the bytes cannot hold was read")
 	}
 }
@@ -229,7 +233,7 @@ func commandTypes(t *testing.T) []string {
 	pkgs, err := parser.ParseDir(
 		fset,
 		".",
-		func(fi fs.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") },
+		func(fileInfo fs.FileInfo) bool { return !strings.HasSuffix(fileInfo.Name(), "_test.go") },
 		0,
 	)
 	if err != nil {
@@ -237,13 +241,14 @@ func commandTypes(t *testing.T) []string {
 	}
 	var names []string
 	for _, pkg := range pkgs {
-		for _, f := range pkg.Files {
-			for _, d := range f.Decls {
-				fd, ok := d.(*ast.FuncDecl)
-				if !ok || fd.Recv == nil || !strings.HasPrefix(fd.Name.Name, "Translate") {
+		for _, file := range pkg.Files {
+			for _, declaration := range file.Decls {
+				funcDecl, ok := declaration.(*ast.FuncDecl)
+				if !ok || funcDecl.Recv == nil ||
+					!strings.HasPrefix(funcDecl.Name.Name, "Translate") {
 					continue
 				}
-				if id, ok := fd.Recv.List[0].Type.(*ast.Ident); ok {
+				if id, ok := funcDecl.Recv.List[0].Type.(*ast.Ident); ok {
 					names = append(names, id.Name)
 				}
 			}
@@ -256,19 +261,19 @@ func commandTypes(t *testing.T) []string {
 // registerSize is how many names the constant block of id.go declares.
 func registerSize(t *testing.T) int {
 	t.Helper()
-	f, err := parser.ParseFile(token.NewFileSet(), "id.go", nil, 0)
+	file, err := parser.ParseFile(token.NewFileSet(), "id.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := 0
-	for _, d := range f.Decls {
-		if gd, ok := d.(*ast.GenDecl); ok && gd.Tok == token.CONST {
-			for _, spec := range gd.Specs {
-				n += len(spec.(*ast.ValueSpec).Names)
+	matched := 0
+	for _, declaration := range file.Decls {
+		if genDecl, ok := declaration.(*ast.GenDecl); ok && genDecl.Tok == token.CONST {
+			for _, spec := range genDecl.Specs {
+				matched += len(spec.(*ast.ValueSpec).Names)
 			}
 		}
 	}
-	return n
+	return matched
 }
 
 // Every command of the package is in examples, so that the tests that go through the examples go
@@ -281,20 +286,20 @@ func TestExamplesHaveACommandOfEveryKindAndTheRegisterAndTheDecodersAgree(t *tes
 	}
 	var listed []string
 	seen := map[sim.CommandID]reflect.Type{}
-	for _, c := range examples {
-		name := reflect.TypeOf(c).Name()
+	for _, example := range examples {
+		name := reflect.TypeOf(example).Name()
 		if !slices.Contains(listed, name) {
 			listed = append(listed, name)
 		}
-		if c.ID() == 0 {
-			t.Errorf("%T has the ID 0", c)
+		if example.ID() == 0 {
+			t.Errorf("%T has the ID 0", example)
 		}
-		if other, dup := seen[c.ID()]; dup && other != reflect.TypeOf(c) {
-			t.Errorf("%v and %T have the ID %d", other, c, c.ID())
+		if other, dup := seen[example.ID()]; dup && other != reflect.TypeOf(example) {
+			t.Errorf("%v and %T have the ID %d", other, example, example.ID())
 		}
-		seen[c.ID()] = reflect.TypeOf(c)
-		if !codecs.Commands.Has(c.ID()) {
-			t.Errorf("%T has the ID %d, which has no decoder", c, c.ID())
+		seen[example.ID()] = reflect.TypeOf(example)
+		if !codecs.Commands.Has(example.ID()) {
+			t.Errorf("%T has the ID %d, which has no decoder", example, example.ID())
 		}
 	}
 	slices.Sort(listed)
@@ -311,11 +316,11 @@ func TestExamplesHaveACommandOfEveryKindAndTheRegisterAndTheDecodersAgree(t *tes
 				id == sim.RetireEngineCommandID
 		},
 	))
-	if n := registerSize(t); n != decoders || n != len(declared) {
+	if registered := registerSize(t); registered != decoders || registered != len(declared) {
 		t.Fatalf(
 			"%d IDs in the register, %d decoders and %d commands: each command has an ID of its "+
 				"own, and each ID a decoder",
-			n,
+			registered,
 			decoders,
 			len(declared),
 		)
@@ -338,11 +343,11 @@ func TestAMoveToWhoseCountOfPointsIsMoreThanItsBytesCouldHoldIsAnErrorAndNeverAP
 	if err := command.Register(codecs); err != nil {
 		t.Fatal(err)
 	}
-	var w binary.Writer
-	w.Uvarint(uint64(command.ZoneLayerCharacterMoveToCommandID))
-	w.Uvarint(1)       // the character
-	w.Uvarint(1 << 40) // a count of points that the bytes cannot hold
-	if _, err := codecs.DecodeCommand(binary.NewReader(w.B), 1); err == nil {
+	var writer binary.Writer
+	writer.Uvarint(uint64(command.ZoneLayerCharacterMoveToCommandID))
+	writer.Uvarint(1)       // the character
+	writer.Uvarint(1 << 40) // a count of points that the bytes cannot hold
+	if _, err := codecs.DecodeCommand(binary.NewReader(writer.B), 1); err == nil {
 		t.Fatal("a count of points that the bytes cannot hold was read")
 	}
 }

@@ -23,12 +23,12 @@ import (
 // not the zero value, private fields included: an action that waits in a scheduler is partly run.
 func everyAction() map[sim.ActionID]sim.BaseAction {
 	stats := state.CharacterStats{MaxHealth: 100}
-	ch, err := zonelayerstate.NewCharacter(7, "Binh", stats, 250, 256)
+	character, err := zonelayerstate.NewCharacter(7, "Binh", stats, 250, 256)
 	if err != nil {
 		panic(err)
 	}
-	ch.SetHealth(80)
-	ch.SetSkills(state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)})
+	character.SetHealth(80)
+	character.SetSkills(state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)})
 	at := state.Vec{X: -300, Y: 9000}
 	area := tilemap.AreaOf(tilemap.Cell{X: 12, Y: 0}, tilemap.Cell{X: 15, Y: 11})
 	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, tilemaptest.Block(8, 0, 4, 4))
@@ -46,11 +46,11 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.ZoneChatSendActionID: action.ZoneChatSendAction{FromID: 3,
 			Text: "xin chào"},
-		action.ZoneCharacterEnterActionID: action.ZoneCharacterEnterAction{Character: ch},
+		action.ZoneCharacterEnterActionID: action.ZoneCharacterEnterAction{Character: character},
 		action.ZoneLayerChatSendActionID: action.ZoneLayerChatSendAction{FromID: 3,
 			Text: "hello"},
-		action.ZoneLayerCharacterEnterActionID: action.ZoneLayerCharacterEnterAction{Character: ch,
-			At: at},
+		action.ZoneLayerCharacterEnterActionID: action.ZoneLayerCharacterEnterAction{
+			Character: character, At: at},
 		action.ZoneLayerCharacterMoveToActionID: action.ZoneLayerCharacterMoveToAction{
 			CharacterID: 3, Walk: tilemap.NewWalk([]state.Vec{{X: 900, Y: 450}}), OrderNumber: 4,
 		},
@@ -111,7 +111,10 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,
 		},
 		action.ZoneLayerCharacterAutoModeRunActionID: action.ZoneLayerCharacterAutoModeRunAction{
-			CharacterID: 8,
+			CharacterID: 8, Round: 3,
+		},
+		action.ZoneLayerCharacterAutoModeSetActionID: action.ZoneLayerCharacterAutoModeSetAction{
+			CharacterID: 8, TargetKinds: state.AutoTargetsCombat,
 		},
 		action.ZoneLayerSpawnerAddActionID: action.ZoneLayerSpawnerAddAction{
 			Spawner: entity.NewSpawnerEntity(
@@ -134,38 +137,38 @@ func anEntityID(local uint64) state.EntityID {
 
 func codecs(t testing.TB) *sim.Codecs {
 	t.Helper()
-	c := sim.NewCodecs()
-	if err := errs.Join(onfail.Register(c), action.Register(c)); err != nil {
+	codecs := sim.NewCodecs()
+	if err := errs.Join(onfail.Register(codecs), action.Register(codecs)); err != nil {
 		t.Fatal(err)
 	}
-	return c
+	return codecs
 }
 
 func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
-	actions, c := everyAction(), codecs(t)
+	actions, codecs := everyAction(), codecs(t)
 	last := action.ZoneLayerCorpseEntityRemoveActionID
 	for id := sim.ActionID(1); id <= last; id++ {
-		a, ok := actions[id]
+		action, ok := actions[id]
 		if !ok {
 			t.Fatalf("the action with the ID %d has no sample in this test", id)
 		}
-		if a.ID() != id {
-			t.Fatalf("the sample for %d is a %T, which has the ID %d", id, a, a.ID())
+		if action.ID() != id {
+			t.Fatalf("the sample for %d is a %T, which has the ID %d", id, action, action.ID())
 		}
-		if !c.Actions.Has(id) {
-			t.Fatalf("%T has no decoder", a)
+		if !codecs.Actions.Has(id) {
+			t.Fatalf("%T has no decoder", action)
 		}
-		var w binary.Writer
-		if err := sim.EncodeAction(&w, a); err != nil {
-			t.Fatalf("%T: %v", a, err)
+		var writer binary.Writer
+		if err := sim.EncodeAction(&writer, action); err != nil {
+			t.Fatalf("%T: %v", action, err)
 		}
-		r := binary.NewReader(w.B)
-		got, err := c.DecodeAction(r, 1)
-		if err != nil || r.Left() != 0 {
-			t.Fatalf("%T: error %v, %d bytes left", a, err, r.Left())
+		reader := binary.NewReader(writer.B)
+		got, err := codecs.DecodeAction(reader, 1)
+		if err != nil || reader.Left() != 0 {
+			t.Fatalf("%T: error %v, %d bytes left", action, err, reader.Left())
 		}
-		if !reflect.DeepEqual(got, a) {
-			t.Fatalf("%T came back as %+v, want %+v", a, got, a)
+		if !reflect.DeepEqual(got, action) {
+			t.Fatalf("%T came back as %+v, want %+v", action, got, action)
 		}
 	}
 }
@@ -173,27 +176,29 @@ func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
 func TestEveryActionOfThePackageIsRegisteredForItsOwnStateType(t *testing.T) {
 	// an action of a zonelayer can be sent to a zonelayer and to no other state: the types the
 	// compiler checked when it was registered
-	c := codecs(t)
-	for id, a := range everyAction() {
-		var w binary.Writer
-		if err := sim.EncodeAction(&w, a); err != nil {
+	codecs := codecs(t)
+	for id, action := range everyAction() {
+		var writer binary.Writer
+		if err := sim.EncodeAction(&writer, action); err != nil {
 			t.Fatal(err)
 		}
-		decoded, err := c.DecodeAction(binary.NewReader(w.B), 1)
+		decoded, err := codecs.DecodeAction(binary.NewReader(writer.B), 1)
 		if err != nil {
 			t.Fatal(err)
 		}
 		_, world := decoded.(sim.Action[*worldstate.State])
 		_, zone := decoded.(sim.Action[*zonestate.State])
 		_, layer := decoded.(sim.Action[*zonelayerstate.State])
-		n := 0
-		for _, is := range []bool{world, zone, layer} {
-			if is {
-				n++
+		matched := 0
+		for _, included := range []bool{world, zone, layer} {
+			if included {
+				matched++
 			}
 		}
-		if n != 1 {
-			t.Errorf("the action %d (%T) is an action of %v, %v and %v", id, a, world, zone, layer)
+		if matched != 1 {
+			t.Errorf(
+				"the action %d (%T) is an action of %v, %v and %v", id, action, world, zone, layer,
+			)
 		}
 	}
 }
@@ -245,30 +250,31 @@ func aMessageOfEveryKind() []sim.Message {
 }
 
 func TestAMessageOfEveryKindComesBackWholeAndCutBytesAreAnErrorNeverAPanic(t *testing.T) {
-	c := codecs(t)
-	registerStates(t, c)
-	for i, m := range aMessageOfEveryKind() {
-		var w binary.Writer
-		if err := sim.EncodeMessage(&w, m); err != nil {
-			t.Fatalf("message %d: %v", i, err)
+	codecs := codecs(t)
+	registerStates(t, codecs)
+	for index, message := range aMessageOfEveryKind() {
+		var writer binary.Writer
+		if err := sim.EncodeMessage(&writer, message); err != nil {
+			t.Fatalf("message %d: %v", index, err)
 		}
-		r := binary.NewReader(w.B)
-		got, err := c.DecodeMessage(r, 1)
-		if err != nil || r.Left() != 0 {
-			t.Fatalf("message %d: error %v, %d bytes left", i, err, r.Left())
+		reader := binary.NewReader(writer.B)
+		got, err := codecs.DecodeMessage(reader, 1)
+		if err != nil || reader.Left() != 0 {
+			t.Fatalf("message %d: error %v, %d bytes left", index, err, reader.Left())
 		}
-		if !reflect.DeepEqual(got, m) {
-			t.Fatalf("message %d came back as %+v, want %+v", i, got, m)
+		if !reflect.DeepEqual(got, message) {
+			t.Fatalf("message %d came back as %+v, want %+v", index, got, message)
 		}
-		for n := range w.B { // every proper prefix
-			if _, err := c.DecodeMessage(binary.NewReader(w.B[:n]), 1); err == nil {
-				t.Fatalf("message %d: %d of %d bytes were read", i, n, len(w.B))
+		for prefixLength := range writer.B { // every proper prefix
+			if _, err := codecs.DecodeMessage(binary.NewReader(writer.B[:prefixLength]),
+				1); err == nil {
+				t.Fatalf("message %d: %d of %d bytes were read", index, prefixLength, len(writer.B))
 			}
 		}
-		for at := range w.B { // every byte made something else
-			bad := append([]byte(nil), w.B...)
+		for at := range writer.B { // every byte made something else
+			bad := append([]byte(nil), writer.B...)
 			bad[at] ^= 0xff
-			c.DecodeMessage(binary.NewReader(bad), 1) // an error or a message, no panic
+			codecs.DecodeMessage(binary.NewReader(bad), 1) // an error or a message, no panic
 		}
 	}
 }
@@ -280,12 +286,12 @@ func decodeZoneWithNoMap(*binary.Reader, codec.Version) (*zonestate.State, error
 
 // registerStates registers the states, which a message needs to be read back: it says the type of
 // state its actions are for.
-func registerStates(t testing.TB, c *sim.Codecs) {
+func registerStates(t testing.TB, codecs *sim.Codecs) {
 	t.Helper()
 	for _, register := range []error{
-		c.RegisterState(worldstate.DecodeState),
-		c.RegisterState(decodeZoneWithNoMap),
-		c.RegisterState(action.DecodeZoneLayerState),
+		codecs.RegisterState(worldstate.DecodeState),
+		codecs.RegisterState(decodeZoneWithNoMap),
+		codecs.RegisterState(action.DecodeZoneLayerState),
 	} {
 		if register != nil {
 			t.Fatal(register)
@@ -296,18 +302,19 @@ func registerStates(t testing.TB, c *sim.Codecs) {
 // A plan finds the actions of an actor by a column keyed by the actor, so what Actor returns can be
 // compared with ==.
 func TestTheActorOfEveryActionThatHasOneCanBeCompared(t *testing.T) {
-	n := 0
-	for id, a := range everyAction() {
-		actor := a.Actor()
+	matched := 0
+	for id, action := range everyAction() {
+		actor := action.Actor()
 		if actor == nil {
 			continue
 		}
-		n++
+		matched++
 		if !reflect.TypeOf(actor).Comparable() {
-			t.Errorf("the actor of the action %d (%T) is a %T: it cannot be compared", id, a, actor)
+			t.Errorf("the actor of the action %d (%T) is a %T: it cannot be compared", id, action,
+				actor)
 		}
 	}
-	if n == 0 {
+	if matched == 0 {
 		t.Fatal("no action of the game has an actor: the test checks nothing")
 	}
 }
