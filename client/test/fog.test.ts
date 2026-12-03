@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ZoneLayerModel, type Entity } from '../src/world/model.js';
-import { isLit, litCircles, revealed } from '../src/world/sight.js';
+import { isLit, litCircles } from '../src/world/sight.js';
 
 function person(
   id: bigint, x: number, y: number, groupId: bigint, sightUnits: number, sharesSight: boolean,
@@ -51,12 +51,11 @@ describe('lit circles', () => {
     expect(litCircles(layer)).toHaveLength(1);
   });
 
-  it('say where a position is lit, and which characters stand in the dark', () => {
+  it('say where a position is lit', () => {
     const layer = layerWith(person(1n, 0, 0, 0n, 0, false), person(2n, 400, 0, 0n, 0, false),
       person(3n, 900, 0, 0n, 0, false));
     const circles = litCircles(layer);
     expect(isLit(circles, { x: 500, y: 0 })).toBe(true);
     expect(isLit(circles, { x: 501, y: 0 })).toBe(false);
-    expect(revealed(layer, circles).map((entity) => entity.id)).toEqual([3n]);
   });
 });

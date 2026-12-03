@@ -23,6 +23,7 @@ import { Intent } from './intent.js';
 import { Mover } from './mover.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
+import { blockBrowserTools } from '../input/browserTools.js';
 import { Clock } from '../predict/clock.js';
 import { MoveRule } from '../predict/moveRule.js';
 import { Predictor } from '../predict/predictor.js';
@@ -51,6 +52,9 @@ async function tickOfSelf(world: WorldModel, waitMs: number): Promise<number | u
 }
 
 async function main(): Promise<void> {
+  // a built client keeps the menu of the right button and the keys of the tools of the browser from
+  // a hand that slips; `npm run dev` leaves them
+  if (import.meta.env.PROD) blockBrowserTools(window);
   const ui = new Ui(document.body);
   const app = new Application();
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });

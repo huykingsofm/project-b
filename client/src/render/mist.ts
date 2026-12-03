@@ -69,8 +69,12 @@ export class Mist {
         const at = place(centre);
         sprite.position.set(at.x, at.y);
         const flip = unit(6) < 0.5 ? -1 : 1;
-        sprite.width = width * unitsOnScreen.x * flip;
-        sprite.height = (width * texture.height) / texture.width * unitsOnScreen.y;
+        // the scale is set whole: the setter of `width` keeps the sign of the scale it finds, so a
+        // negative width would flip the sprite back and forth each frame
+        sprite.scale.set(
+          (flip * width * unitsOnScreen.x) / texture.width,
+          ((width * texture.height) / texture.width * unitsOnScreen.y) / texture.height,
+        );
         sprite.alpha = Math.min(1, strength * kind.strength * (0.6 + 0.4 * unit(2)));
         shown.push(sprite);
       }

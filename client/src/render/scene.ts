@@ -1,6 +1,6 @@
 import { Container, Graphics, type Application, type Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
-import { litCircles, revealed } from '../world/sight.js';
+import { litCircles } from '../world/sight.js';
 import { zoneNumberOf, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
 import type { Art } from './assets.js';
 import { CharacterViews } from './characterViews.js';
@@ -165,15 +165,15 @@ export class Scene {
     return nearest;
   }
 
-  // showFog dims what the character and its group do not see, except the characters that everyone
-  // sees, which are lit where they stand.
+  // showFog dims what the character and its group do not see. A character that stands in it is
+  // drawn all the same (the server tells it when everyone sees it), under the mist like the ground.
   private showFog(layer: ZoneLayerModel, self: Entity | undefined, now: number): void {
     const selfAt = self === undefined
       ? undefined
       : this.projection.toGround(...pointOf(this.placer.screenOf(self, true, now)));
     const circles = litCircles(layer, selfAt);
     this.fog.show(
-      this.fogDarkness, circles, revealed(layer, circles),
+      this.fogDarkness, circles,
       { origin: { x: this.camera.x, y: this.camera.y }, zoom: this.zoom },
       { strength: this.fogMist, now },
     );

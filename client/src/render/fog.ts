@@ -1,6 +1,6 @@
 import { Container, Graphics, RenderTexture, Sprite, Texture, type Application } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
-import { REVEAL_RADIUS, SOFT_FROM, type LitCircle } from '../world/sight.js';
+import { SOFT_FROM, type LitCircle } from '../world/sight.js';
 import { Mist } from './mist.js';
 import type { Projection } from './projection.js';
 
@@ -25,11 +25,11 @@ export class Fog {
     app.stage.addChild(this.picture);
   }
 
-  // show draws the fog: `darkness` is how dim what is not seen is, from 0 to 1, and `circles` and
-  // `reveals` are where it is lifted, in units of the ground. `camera` is where the ground is on the
+  // show draws the fog: `darkness` is how dim what is not seen is, from 0 to 1, and `circles` is
+  // where it is lifted, in units of the ground. `camera` is where the ground is on the
   // screen: the origin of the ground, and the zoom.
   show(
-    darkness: number, circles: readonly LitCircle[], reveals: readonly Point[],
+    darkness: number, circles: readonly LitCircle[],
     camera: { origin: Point; zoom: number }, mist: { strength: number; now: number },
   ): void {
     const { width, height } = this.app.screen;
@@ -51,13 +51,14 @@ export class Fog {
       (x - camera.origin.x) / camera.zoom, (y - camera.origin.y) / camera.zoom,
     );
     this.clouds.removeChildren();
-    this.clouds.addChild(...this.mist.show(
+    // one by one: Pixi's addChild with no child at all throws, and there is none while the pictures
+    // of the mist load or when the mist is off
+    for (const wisp of this.mist.show(
       corner(0, 0), corner(width, height), mist.strength, mist.now, place, perUnit,
-    ));
-    const lifts = [
-      ...circles,
-      ...reveals.map((at) => ({ x: at.x, y: at.y, radius: REVEAL_RADIUS })),
-    ];
+    )) {
+      this.clouds.addChild(wisp);
+    }
+    const lifts = circles;
     while (this.pool.length < lifts.length) {
       const lift = new Sprite(this.glow);
       lift.anchor.set(0.5);
