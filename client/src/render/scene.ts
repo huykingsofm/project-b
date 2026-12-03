@@ -32,7 +32,7 @@ export interface SceneOptions {
 }
 
 // PICK_REACH is the least distance from the body of a character, in pixels of the ground, at which a point still picks it; a body wider than that is picked within its own radius.
-const PICK_REACH = 48;
+const PICK_REACH = 64;
 
 export class Scene {
   private readonly camera = new Container();
