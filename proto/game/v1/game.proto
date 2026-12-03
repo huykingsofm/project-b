@@ -196,6 +196,10 @@ message CharacterDetail {
   int32 defense = 9;
   // the group that it is in, 0 when it is in none: characters of one group are allies
   uint64 group_id = 10;
+  // how far the character sees, in units, from the middle of its body
+  int32 sight_units = 11;
+  // whether its group shares its sight: the characters of the group see what it sees
+  bool shares_sight = 12;
 }
 
 message SkillDetail {

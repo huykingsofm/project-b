@@ -183,6 +183,25 @@ func TestTheViewOfACharacterOfAGroupHoldsWhatTheOthersOfItSee(t *testing.T) {
 	}
 }
 
+func TestTheViewTellsHowFarACharacterSeesAndWhetherItsGroupSharesIt(t *testing.T) {
+	zoneLayerState := newState()
+	sharing := zoneLayerState.AddCharacterEntity(
+		memberOf(1, testGroup, true, 500), state.Vec{X: 1000, Y: 1000})
+	keeping := zoneLayerState.AddCharacterEntity(
+		memberOf(2, 6, false, 300), state.Vec{X: 1100, Y: 1000})
+
+	byID := map[state.EntityID]state.EntityView{}
+	for _, view := range zoneLayerState.View(viewedBy(1)).Entities {
+		byID[view.ID] = view
+	}
+	if view := byID[sharing]; view.Sight != 500 || !view.SharesSight {
+		t.Fatalf("the first tells sight %d and sharing %v", view.Sight, view.SharesSight)
+	}
+	if view := byID[keeping]; view.Sight != 300 || view.SharesSight {
+		t.Fatalf("the second tells sight %d and sharing %v", view.Sight, view.SharesSight)
+	}
+}
+
 func TestTheNearestCharacterIsTheNearestBodyThatIsAcceptedAndTheLowerIDOfTwoAtTheSameDistance(
 	t *testing.T,
 ) {

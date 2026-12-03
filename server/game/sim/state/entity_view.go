@@ -21,6 +21,9 @@ type EntityView struct {
 	Attack      int32
 	Defense     int32
 	Group       GroupID // 0 when the character is in no group
+	Sight       int32   // how far the character sees, in units, from the middle of its body
+	// SharesSight is true when the group of the character shares its sight
+	SharesSight bool
 
 	// of an item on the ground
 	ItemID ItemID

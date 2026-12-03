@@ -302,6 +302,8 @@ function entityOf(message: EntityMessage): Entity | undefined {
       attack: detail.attack,
       defense: detail.defense,
       groupId: detail.groupId,
+      sightUnits: detail.sightUnits,
+      sharesSight: detail.sharesSight,
       skills: detail.skills.map((skill) => ({
         skillId: skill.skillId,
         rangeUnits: skill.rangeUnits,
