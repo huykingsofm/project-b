@@ -21,20 +21,20 @@ type Group struct {
 }
 
 // DecodeGroup reads what Encode wrote.
-func DecodeGroup(r *binary.Reader) (Group, error) {
-	g := Group{ID: GroupID(r.Uvarint()), ShareSight: r.Bool()}
-	return g, r.Err()
+func DecodeGroup(reader *binary.Reader) (Group, error) {
+	group := Group{ID: GroupID(reader.Uvarint()), ShareSight: reader.Bool()}
+	return group, reader.Err()
 }
 
 // Encode writes the group.
-func (g Group) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(g.ID))
-	w.Bool(g.ShareSight)
+func (group Group) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(group.ID))
+	writer.Bool(group.ShareSight)
 }
 
 // IsSharing says whether the group is one whose characters share their sight: a character that is
 // in no group, or in one that does not, sees by itself.
-func (g Group) IsSharing() bool { return g.ID != 0 && g.ShareSight }
+func (group Group) IsSharing() bool { return group.ID != 0 && group.ShareSight }
 
 // SightOwner is whose sight an entity is seen by: the group whose characters share their sight, or
 // a character that sees by itself. One of the two is named and the other is 0.
@@ -50,19 +50,21 @@ func SightOwnerOfGroup(id GroupID) SightOwner { return SightOwner{Group: id} }
 func SightOwnerOfCharacter(id CharacterID) SightOwner { return SightOwner{Character: id} }
 
 // IsGroup says whether the owner is a group.
-func (o SightOwner) IsGroup() bool { return o.Group != 0 }
+func (sightOwner SightOwner) IsGroup() bool { return sightOwner.Group != 0 }
 
 // SightOwners is a list of owners of a sight.
 type SightOwners []SightOwner
 
 // Clone returns a list that shares nothing with this one.
-func (o SightOwners) Clone() SightOwners { return slices.Clone(o) }
+func (sightOwners SightOwners) Clone() SightOwners { return slices.Clone(sightOwners) }
 
 // Distinct puts the owners in order, the groups before the characters, each once. It changes the
 // list that it is called on.
-func (o SightOwners) Distinct() SightOwners {
-	slices.SortFunc(o, func(a, b SightOwner) int {
-		return cmp.Or(cmp.Compare(a.Group, b.Group), cmp.Compare(a.Character, b.Character))
+func (sightOwners SightOwners) Distinct() SightOwners {
+	slices.SortFunc(sightOwners, func(sightOwner, b SightOwner) int {
+		return cmp.Or(
+			cmp.Compare(sightOwner.Group, b.Group), cmp.Compare(sightOwner.Character, b.Character),
+		)
 	})
-	return slices.Compact(o)
+	return slices.Compact(sightOwners)
 }

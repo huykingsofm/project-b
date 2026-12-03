@@ -11,33 +11,33 @@ import (
 )
 
 func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
-	st := world.NewState()
-	st.AddItemToCharacter(3, 7, 120, 4, 99)
-	st.AddItemToCharacter(4, 8, 5, 4, 99)
-	st.SendPrivateMessage(world.NewPrivateChatMessage(1, 2, "psst", 5))
+	worldState := world.NewState()
+	worldState.AddItemToCharacter(3, 7, 120, 4, 99)
+	worldState.AddItemToCharacter(4, 8, 5, 4, 99)
+	worldState.SendPrivateMessage(world.NewPrivateChatMessage(1, 2, "psst", 5))
 	for range 9 {
-		st.AdvanceTick()
+		worldState.AdvanceTick()
 	}
-	st.JoinPlayer(5, "An")
-	st.JoinPlayer(6, "Bình")
-	st.ForgetCharacter(1)
-	st.JoinPlayer(7, "Cường") // the IDs go on from the last that was given: 3
-	st.AddZone(2)
-	st.AddZone(3)
-	st.AddZone(2) // a zone it knows is not added again
+	worldState.JoinPlayer(5, "An")
+	worldState.JoinPlayer(6, "Bình")
+	worldState.ForgetCharacter(1)
+	worldState.JoinPlayer(7, "Cường") // the IDs go on from the last that was given: 3
+	worldState.AddZone(2)
+	worldState.AddZone(3)
+	worldState.AddZone(2) // a zone it knows is not added again
 
-	var w binary.Writer
-	st.Encode(&w)
-	r := binary.NewReader(w.B)
-	got, err := world.DecodeState(r, 1)
-	if err != nil || r.Left() != 0 {
-		t.Fatalf("error %v, %d bytes left", err, r.Left())
+	var writer binary.Writer
+	worldState.Encode(&writer)
+	reader := binary.NewReader(writer.B)
+	got, err := world.DecodeState(reader, 1)
+	if err != nil || reader.Left() != 0 {
+		t.Fatalf("error %v, %d bytes left", err, reader.Left())
 	}
 	zones := []sim.StateID{2, 3}
 	if !slices.Equal(got.ZoneIDs(), zones) {
 		t.Fatalf("the world knows zones %v", got.ZoneIDs())
 	}
-	if got.Hash() != st.Hash() {
+	if got.Hash() != worldState.Hash() {
 		t.Fatal("the state that came back has another hash")
 	}
 	if id, ok := got.CharacterOfPlayer(7); !ok || id != 3 {
@@ -48,36 +48,36 @@ func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 	}
 	var again binary.Writer
 	got.Encode(&again)
-	if !bytes.Equal(again.B, w.B) {
+	if !bytes.Equal(again.B, writer.B) {
 		t.Fatal("the state that came back is written differently")
 	}
 	if id, _ := got.JoinPlayer(8, "Dũng"); id != 4 {
 		t.Fatalf("the next character is %d, want 4: the last ID was kept", id)
 	}
-	for n := range w.B { // every proper prefix
-		if _, err := world.DecodeState(binary.NewReader(w.B[:n]), 1); err == nil {
-			t.Fatalf("%d of %d bytes were read", n, len(w.B))
+	for prefixLength := range writer.B { // every proper prefix
+		if _, err := world.DecodeState(binary.NewReader(writer.B[:prefixLength]), 1); err == nil {
+			t.Fatalf("%d of %d bytes were read", prefixLength, len(writer.B))
 		}
 	}
 }
 
 func TestAWorldThatHasAPlayerTwiceOrACharacterBeyondTheLastIsAnError(t *testing.T) {
 	bytesWith := func(last uint64, rows ...[2]uint64) []byte {
-		var w binary.Writer
-		w.Uvarint(0) // its tick
-		w.Uvarint(0) // the length of its tick: not told
-		w.Uvarint(0) // no zone
-		w.Uvarint(0) // no private message
-		w.Uvarint(0) // no inventory
-		w.Uvarint(last)
-		w.Uvarint(uint64(len(rows)))
+		var writer binary.Writer
+		writer.Uvarint(0) // its tick
+		writer.Uvarint(0) // the length of its tick: not told
+		writer.Uvarint(0) // no zone
+		writer.Uvarint(0) // no private message
+		writer.Uvarint(0) // no inventory
+		writer.Uvarint(last)
+		writer.Uvarint(uint64(len(rows)))
 		for _, row := range rows {
-			w.Uvarint(row[0])
-			w.Uvarint(row[1])
-			w.String("An")
+			writer.Uvarint(row[0])
+			writer.Uvarint(row[1])
+			writer.String("An")
 		}
-		w.Uvarint(0) // no group
-		return w.B
+		writer.Uvarint(0) // no group
+		return writer.B
 	}
 	if _, err := world.DecodeState(binary.NewReader(bytesWith(2, [2]uint64{5, 1})), 1); err != nil {
 		t.Fatalf("a player with a character is an error: %v", err)

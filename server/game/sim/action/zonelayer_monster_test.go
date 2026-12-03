@@ -21,9 +21,9 @@ import (
 func aSpawnerWorld(
 	t *testing.T,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
-	st := zonelayerstate.NewState(1, 9).WithTickMs(50)
+	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
 	tiles := tilemaptest.New(t, 100, 100, state.Vec{X: 96, Y: 96}, nil)
-	st.PrepareOccupancy(100, 100)
+	zoneLayerState.PrepareOccupancy(100, 100)
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{
 		StartConfig: testkit.ConfigSnapshot(t),
 		Stable:      testStable{zone: zonestate.NewState(9, tiles)},
@@ -33,21 +33,22 @@ func aSpawnerWorld(
 		Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
 		MaxAlive: 3, RefillEveryTicks: 5,
 	}
-	st.AddSpawner(entity.NewSpawnerEntity(1, spec, state.CharacterTemplate{
+	zoneLayerState.AddSpawner(entity.NewSpawnerEntity(1, spec, state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "rabbit",
 		Stats:          state.CharacterStats{MaxHealth: 10, Attack: 6},
 		SpeedPerSecond: 120, Radius: 16, CorpseTicks: 100, Auto: template.Auto(),
 	}, state.Group{ID: 3, ShareSight: true}))
-	return st, reg
+	return zoneLayerState, reg
 }
 
 func runSpawn(
-	st *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State], tick uint64,
+	zoneLayerState *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State],
+	tick uint64,
 	fill bool,
 ) []action.WorldCharacterCreateAction {
 	random := newRandom(tick)
 	(action.ZoneLayerSpawnerSpawnAction{SpawnerID: 1, Fill: fill}).Apply(
-		&sim.Context{Tick: tick, Self: 1, Rand: random}, st, reg,
+		&sim.Context{Tick: tick, Self: 1, Rand: random}, zoneLayerState, reg,
 		sim.NewPlan[*zonelayerstate.State](),
 	)
 	var asked []action.WorldCharacterCreateAction
@@ -62,23 +63,23 @@ func runSpawn(
 }
 
 func TestASpawnerAsksForAllThatItLacksThenForOneAtATimeNeverBeyondItsMost(t *testing.T) {
-	st, reg := aSpawnerWorld(t)
-	first := runSpawn(st, reg, 10, true)
+	zoneLayerState, reg := aSpawnerWorld(t)
+	first := runSpawn(zoneLayerState, reg, 10, true)
 	if len(first) != 3 {
 		t.Fatalf("the spawner asked for %d monsters at first, want 3", len(first))
 	}
 	for _, ask := range first {
-		d := distance(ask.At, state.Vec{X: 800, Y: 800})
-		if ask.Group != 3 || ask.SpawnerID != 1 || ask.ZoneLayerID != 1 || d > 100 ||
+		distanceUnits := distance(ask.At, state.Vec{X: 800, Y: 800})
+		if ask.Group != 3 || ask.SpawnerID != 1 || ask.ZoneLayerID != 1 || distanceUnits > 100 ||
 			ask.Template.Species != state.SpeciesRabbit {
 			t.Fatalf("a request is %+v", ask)
 		}
 	}
-	if again := runSpawn(st, reg, 15, false); len(again) != 0 {
+	if again := runSpawn(zoneLayerState, reg, 15, false); len(again) != 0 {
 		t.Fatalf("the spawner asked for %d more while 3 are on their way", len(again))
 	}
 	// none came, and what was asked is let go of after a while: it asks again, one at a time
-	if later := runSpawn(st, reg, 400, false); len(later) != 1 {
+	if later := runSpawn(zoneLayerState, reg, 400, false); len(later) != 1 {
 		t.Fatalf("the spawner asked for %d after what it asked was lost, want one", len(later))
 	}
 }
@@ -86,30 +87,30 @@ func TestASpawnerAsksForAllThatItLacksThenForOneAtATimeNeverBeyondItsMost(t *tes
 func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCountsIt(
 	t *testing.T,
 ) {
-	st, reg := aSpawnerWorld(t)
-	runSpawn(st, reg, 10, true)
+	zoneLayerState, reg := aSpawnerWorld(t)
+	runSpawn(zoneLayerState, reg, 10, true)
 	reg.TakeSelf() // the next turn of the spawner
 	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
-	st.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
-	spawner, _ := st.SpawnerByID(1)
+	zoneLayerState.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
+	spawner, _ := zoneLayerState.SpawnerByID(1)
 	if spawner.Alive() != 1 || spawner.Pending() != 2 {
 		t.Fatalf("the spawner counts %d alive and %d on the way, want 1 and 2",
 			spawner.Alive(), spawner.Pending())
 	}
 
-	st.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
+	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
 	(action.ZoneLayerCharacterDamageAction{
 		CasterCharacterID: killerID, TargetCharacterID: autoMonster,
 		DamageScaleBasisPoints: 10_000,
-	}).Apply(&sim.Context{Tick: 50}, st, reg, sim.NewPlan[*zonelayerstate.State]())
-	if _, held := st.CharacterByID(autoMonster); held {
+	}).Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
+	if _, held := zoneLayerState.CharacterByID(autoMonster); held {
 		t.Fatal("a monster that died is still a character of the zonelayer")
 	}
-	corpses := st.EntityIDsOfKind(state.RabbitCorpseKindID)
+	corpses := zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)
 	if len(corpses) != 1 {
 		t.Fatalf("the zonelayer has %d corpses of a rabbit, want one", len(corpses))
 	}
-	spawner, _ = st.SpawnerByID(1)
+	spawner, _ = zoneLayerState.SpawnerByID(1)
 	if spawner.Alive() != 0 {
 		t.Fatalf("the spawner counts %d alive after the rabbit died, want none", spawner.Alive())
 	}
@@ -118,27 +119,28 @@ func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCount
 		t.Fatalf("what was set for later is %+v, want the corpse removed at 150", scheduled)
 	}
 	scheduled[0].Action.Apply(
-		&sim.Context{Tick: 150}, st, reg, sim.NewPlan[*zonelayerstate.State](),
+		&sim.Context{Tick: 150}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
-	if len(st.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 {
+	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 {
 		t.Fatal("the corpse is still on the ground after its time")
 	}
 }
 
 func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
-	st, reg := anAutoWorld(
+	zoneLayerState, reg := anAutoWorld(
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
-	st.AddCharacterEntity(aKiller(), state.Vec{X: 940, Y: 800})
+	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 940, Y: 800})
 	kill := action.ZoneLayerCharacterDamageAction{
 		CasterCharacterID: killerID, TargetCharacterID: autoPlayer,
 		DamageScaleBasisPoints: 10_000,
 	}
-	kill.Apply(&sim.Context{Tick: 50}, st, reg, sim.NewPlan[*zonelayerstate.State]())
-	if _, held := st.CharacterByID(autoPlayer); !held {
+	kill.Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
+	if _, held := zoneLayerState.CharacterByID(autoPlayer); !held {
 		t.Fatal("a person that died left the zonelayer")
 	}
-	if len(st.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 || len(reg.TakeSelf()) != 0 {
+	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 ||
+		len(reg.TakeSelf()) != 0 {
 		t.Fatal("a person that died left a corpse or something to remove")
 	}
 }
@@ -152,10 +154,11 @@ const killerID = state.CharacterID(99)
 // deals whole.
 func aKiller() zonelayerstate.Character {
 	stats := state.CharacterStats{MaxHealth: 100, Attack: 1000}
-	c, err := zonelayerstate.NewCharacter(killerID, "killer", stats, 200, 24)
+	character, err := zonelayerstate.NewCharacter(killerID, "killer", stats, 200, 24)
 	if err != nil {
 		panic(err)
 	}
-	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)})
-	return c
+	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole,
+		16_000)})
+	return character
 }

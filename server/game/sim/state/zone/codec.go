@@ -14,55 +14,55 @@ import (
 
 // DecodeState reads what State.Encode wrote, of the data version given.
 func DecodeState(
-	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
 ) (*State, error) {
-	s := &State{
-		worldID: r.Uint[sim.StateID](), tick: r.Uvarint(),
+	zoneState := &State{
+		worldID: reader.Uint[sim.StateID](), tick: reader.Uvarint(),
 		chat: ring.New[ChatMessage](chatKeep),
 	}
-	s.tickMs = uint32(r.Uvarint())
-	if err := r.Err(); err != nil {
+	zoneState.tickMs = uint32(reader.Uvarint())
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
 	var err error
-	if s.tiles, err = tilemap.Decode(r, version); err != nil {
+	if zoneState.tiles, err = tilemap.Decode(reader, version); err != nil {
 		return nil, err
 	}
-	if s.statics, err = state.DecodeStaticSpecs(r, version); err != nil {
+	if zoneState.statics, err = state.DecodeStaticSpecs(reader, version); err != nil {
 		return nil, err
 	}
-	n, err := count(r)
+	length, err := count(reader)
 	if err != nil {
 		return nil, err
 	}
-	for range n {
-		e, err := entity.Decode(r, version, heldKinds, skillDecoder)
+	for range length {
+		heldEntity, err := entity.Decode(reader, version, heldKinds, skillDecoder)
 		if err != nil {
 			return nil, err
 		}
-		s.entities.Set(e.ID(), e)
+		zoneState.entities.Set(heldEntity.ID(), heldEntity)
 	}
-	if n, err = count(r); err != nil {
+	if length, err = count(reader); err != nil {
 		return nil, err
 	}
-	for range n {
-		id := r.Uint[sim.StateID]()
-		s.zoneLayers.Set(id, ZoneLayerSlot{id: id, capacity: r.Int[int32]()})
+	for range length {
+		id := reader.Uint[sim.StateID]()
+		zoneState.zoneLayers.Set(id, ZoneLayerSlot{id: id, capacity: reader.Int[int32]()})
 	}
-	if n, err = count(r); err != nil {
+	if length, err = count(reader); err != nil {
 		return nil, err
 	}
-	rows := make([]ChatMessage, 0, n)
-	for range n {
+	rows := make([]ChatMessage, 0, length)
+	for range length {
 		rows = append(rows, ChatMessage{
-			fromID: r.Uint[state.CharacterID](), text: r.String(), tick: r.Uvarint(),
+			fromID: reader.Uint[state.CharacterID](), text: reader.String(), tick: reader.Uvarint(),
 		})
 	}
 	for _, row := range rows {
-		s.chat.Add(row)
+		zoneState.chat.Add(row)
 	}
-	s.lastEntityID = r.Uvarint()
-	return s, r.Err()
+	zoneState.lastEntityID = reader.Uvarint()
+	return zoneState, reader.Err()
 }
 
 // count reads how many items follow, and refuses a number that claims more than the bytes left can
@@ -71,13 +71,13 @@ func DecodeState(
 // exits of its map and the spawners that the world gave it.
 var heldKinds = []state.KindID{state.ExitKindID, state.SpawnerKindID}
 
-func count(r *binary.Reader) (uint64, error) {
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+func count(reader *binary.Reader) (uint64, error) {
+	count := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return 0, err
 	}
-	if n > uint64(r.Left()) {
-		return 0, fmt.Errorf("%w: %d items", binary.ErrShort, n)
+	if count > uint64(reader.Left()) {
+		return 0, fmt.Errorf("%w: %d items", binary.ErrShort, count)
 	}
-	return n, nil
+	return count, nil
 }

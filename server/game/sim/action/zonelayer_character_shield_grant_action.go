@@ -23,58 +23,59 @@ type ZoneLayerCharacterShieldGrantAction struct {
 
 // decodeZoneLayerCharacterShieldGrantAction reads what Encode wrote.
 func decodeZoneLayerCharacterShieldGrantAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterShieldGrantAction, error) {
-	a := ZoneLayerCharacterShieldGrantAction{
-		CharacterID: r.Uint[state.CharacterID](),
-		Duration:    r.Uvarint(),
-		started:     r.Bool(),
-		until:       r.Uvarint(),
+	action := ZoneLayerCharacterShieldGrantAction{
+		CharacterID: reader.Uint[state.CharacterID](),
+		Duration:    reader.Uvarint(),
+		started:     reader.Bool(),
+		until:       reader.Uvarint(),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterShieldGrantAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterShieldGrantAction) ID() sim.ActionID {
 	return ZoneLayerCharacterShieldGrantActionID
 }
 
-func (a ZoneLayerCharacterShieldGrantAction) Priority() int16 { return PriorityModifier }
+func (action ZoneLayerCharacterShieldGrantAction) Priority() int16 { return PriorityModifier }
 
-func (a ZoneLayerCharacterShieldGrantAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterShieldGrantAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterShieldGrantAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterShieldGrantAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply blocks the first damage that is aimed at the character, or stands again next tick.
-func (a ZoneLayerCharacterShieldGrantAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
-	p *sim.Plan[*zonelayerstate.State],
+func (action ZoneLayerCharacterShieldGrantAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
-	if !a.started {
-		a.started, a.until = true, c.Tick+a.Duration
+	if !action.started {
+		action.started, action.until = true, context.Tick+action.Duration
 	}
-	if c.Tick >= a.until {
+	if context.Tick >= action.until {
 		return
 	}
-	if _, ok := s.CharacterEntityByCharacterID(a.CharacterID); !ok {
+	if _, ok := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID); !ok {
 		return
 	}
-	damages := p.FindByID[ZoneLayerCharacterDamageAction](ZoneLayerCharacterDamageActionID)
-	for e, damage := range damages {
-		if e.Status() == sim.EntryPending && damage.TargetCharacterID == a.CharacterID {
-			p.Cancel(e)
+	damages := plan.FindByID[ZoneLayerCharacterDamageAction](ZoneLayerCharacterDamageActionID)
+	for entry, damage := range damages {
+		if entry.Status() == sim.EntryPending && damage.TargetCharacterID == action.CharacterID {
+			plan.Cancel(entry)
 			return
 		}
 	}
-	r.ToSelf(a)
+	registry.ToSelf(action)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterShieldGrantAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	w.Uvarint(a.Duration)
-	w.Bool(a.started)
-	w.Uvarint(a.until)
+func (action ZoneLayerCharacterShieldGrantAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(action.Duration)
+	writer.Bool(action.started)
+	writer.Uvarint(action.until)
 }

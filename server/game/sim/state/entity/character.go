@@ -32,83 +32,85 @@ func NewCharacterEntity(
 }
 
 // SeenBy returns the body seen by those that visibility says.
-func (e CharacterEntity) SeenBy(visibility state.Visibility) CharacterEntity {
-	e.visibility = visibility
-	return e
+func (characterEntity CharacterEntity) SeenBy(visibility state.Visibility) CharacterEntity {
+	characterEntity.visibility = visibility
+	return characterEntity
 }
 
 // Visibility is who is told of the body.
-func (e CharacterEntity) Visibility() state.Visibility { return e.visibility }
+func (characterEntity CharacterEntity) Visibility() state.Visibility {
+	return characterEntity.visibility
+}
 
-func (e CharacterEntity) ID() state.EntityID { return e.entityID }
+func (characterEntity CharacterEntity) ID() state.EntityID { return characterEntity.entityID }
 
-func (e CharacterEntity) KindID() state.KindID { return state.CharacterKindID }
+func (characterEntity CharacterEntity) KindID() state.KindID { return state.CharacterKindID }
 
-func (e CharacterEntity) Position() state.Vec { return e.pos }
+func (characterEntity CharacterEntity) Position() state.Vec { return characterEntity.pos }
 
-func (e CharacterEntity) Radius() int32 { return e.rad }
+func (characterEntity CharacterEntity) Radius() int32 { return characterEntity.rad }
 
 // Facing is where the body looks.
-func (e CharacterEntity) Facing() state.Facing { return e.facing }
+func (characterEntity CharacterEntity) Facing() state.Facing { return characterEntity.facing }
 
-func (e CharacterEntity) BoundingBox() state.Rect {
-	return state.BoundingBoxAround(e.pos, e.rad)
+func (characterEntity CharacterEntity) BoundingBox() state.Rect {
+	return state.BoundingBoxAround(characterEntity.pos, characterEntity.rad)
 }
 
-func (e CharacterEntity) Health() int32 { return e.hp }
+func (characterEntity CharacterEntity) Health() int32 { return characterEntity.hp }
 
-func (e CharacterEntity) MaxHealth() int32 { return e.maxHp }
+func (characterEntity CharacterEntity) MaxHealth() int32 { return characterEntity.maxHp }
 
-func (e CharacterEntity) OnDamage(amount int32) state.DamageableEntity {
-	e.hp = max(e.hp-amount, 0)
-	return e
+func (characterEntity CharacterEntity) OnDamage(amount int32) state.DamageableEntity {
+	characterEntity.hp = max(characterEntity.hp-amount, 0)
+	return characterEntity
 }
 
-func (e CharacterEntity) OnHeal(amount int32) state.DamageableEntity {
-	e.hp = min(e.hp+amount, e.maxHp)
-	return e
+func (characterEntity CharacterEntity) OnHeal(amount int32) state.DamageableEntity {
+	characterEntity.hp = min(characterEntity.hp+amount, characterEntity.maxHp)
+	return characterEntity
 }
 
-func (e CharacterEntity) Hash(h *sim.Hasher) {
-	state.HashEntity(h, e)
-	h.U64(uint64(e.facing))
-	h.U64(uint64(e.visibility))
-	h.U64(uint64(uint32(e.hp)))
-	h.U64(uint64(uint32(e.maxHp)))
+func (characterEntity CharacterEntity) Hash(hasher *sim.Hasher) {
+	state.HashEntity(hasher, characterEntity)
+	hasher.U64(uint64(characterEntity.facing))
+	hasher.U64(uint64(characterEntity.visibility))
+	hasher.U64(uint64(uint32(characterEntity.hp)))
+	hasher.U64(uint64(uint32(characterEntity.maxHp)))
 }
 
-func (e CharacterEntity) MovedTo(pos state.Vec) state.Entity {
-	e.pos = pos
-	return e
+func (characterEntity CharacterEntity) MovedTo(pos state.Vec) state.Entity {
+	characterEntity.pos = pos
+	return characterEntity
 }
 
 // FacedTo returns the body looking the other way.
-func (e CharacterEntity) FacedTo(facing state.Facing) CharacterEntity {
-	e.facing = facing
-	return e
+func (characterEntity CharacterEntity) FacedTo(facing state.Facing) CharacterEntity {
+	characterEntity.facing = facing
+	return characterEntity
 }
 
-func (e CharacterEntity) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(e.entityID))
-	e.pos.Encode(w)
-	w.Varint(int64(e.rad))
-	w.Varint(int64(e.hp))
-	w.Varint(int64(e.maxHp))
-	w.Uint8(uint8(e.facing))
-	w.Uint8(uint8(e.visibility))
+func (characterEntity CharacterEntity) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(characterEntity.entityID))
+	characterEntity.pos.Encode(writer)
+	writer.Varint(int64(characterEntity.rad))
+	writer.Varint(int64(characterEntity.hp))
+	writer.Varint(int64(characterEntity.maxHp))
+	writer.Uint8(uint8(characterEntity.facing))
+	writer.Uint8(uint8(characterEntity.visibility))
 }
 
 func decodeCharacterEntity(
-	r *binary.Reader, version codec.Version, _ state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
 ) (state.Entity, error) {
-	e := CharacterEntity{
-		entityID:   state.EntityID(r.Uvarint()),
-		pos:        state.DecodeVec(r, version),
-		rad:        r.Int[int32](),
-		hp:         r.Int[int32](),
-		maxHp:      r.Int[int32](),
-		facing:     state.Facing(r.Uint8()),
-		visibility: state.Visibility(r.Uint8()),
+	characterEntity := CharacterEntity{
+		entityID:   state.EntityID(reader.Uvarint()),
+		pos:        state.DecodeVec(reader, version),
+		rad:        reader.Int[int32](),
+		hp:         reader.Int[int32](),
+		maxHp:      reader.Int[int32](),
+		facing:     state.Facing(reader.Uint8()),
+		visibility: state.Visibility(reader.Uint8()),
 	}
-	return e, r.Err()
+	return characterEntity, reader.Err()
 }

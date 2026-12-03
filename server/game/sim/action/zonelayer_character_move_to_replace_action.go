@@ -24,49 +24,49 @@ type ZoneLayerCharacterMoveToReplaceAction struct {
 
 // decodeZoneLayerCharacterMoveToReplaceAction reads what Encode wrote.
 func decodeZoneLayerCharacterMoveToReplaceAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterMoveToReplaceAction, error) {
-	a := ZoneLayerCharacterMoveToReplaceAction{CharacterID: r.Uint[state.CharacterID]()}
-	return a, r.Err()
+	action := ZoneLayerCharacterMoveToReplaceAction{CharacterID: reader.Uint[state.CharacterID]()}
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterMoveToReplaceAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterMoveToReplaceAction) ID() sim.ActionID {
 	return ZoneLayerCharacterMoveToReplaceActionID
 }
 
-func (a ZoneLayerCharacterMoveToReplaceAction) Priority() int16 { return PriorityOrder }
+func (action ZoneLayerCharacterMoveToReplaceAction) Priority() int16 { return PriorityOrder }
 
-func (a ZoneLayerCharacterMoveToReplaceAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterMoveToReplaceAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterMoveToReplaceAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterMoveToReplaceAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply cancels every move of the character that is still to run, but the last one that has not
 // taken its order number yet (the move of the last command that came in this tick).
-func (a ZoneLayerCharacterMoveToReplaceAction) Apply(
+func (action ZoneLayerCharacterMoveToReplaceAction) Apply(
 	_ *sim.Context, _ *zonelayerstate.State, _ *sim.ActionRegistry[*zonelayerstate.State],
-	p *sim.Plan[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
 	var held *sim.PlanEntry[*zonelayerstate.State]
-	moves := p.FindByID[ZoneLayerCharacterMoveToAction](ZoneLayerCharacterMoveToActionID)
-	for e, move := range moves {
-		if e.Status() != sim.EntryPending || move.CharacterID != a.CharacterID {
+	moves := plan.FindByID[ZoneLayerCharacterMoveToAction](ZoneLayerCharacterMoveToActionID)
+	for entry, move := range moves {
+		if entry.Status() != sim.EntryPending || move.CharacterID != action.CharacterID {
 			continue
 		}
 		if move.OrderNumber != 0 {
-			p.Cancel(e)
+			plan.Cancel(entry)
 			continue
 		}
 		if held != nil {
-			p.Cancel(held)
+			plan.Cancel(held)
 		}
-		held = e
+		held = entry
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterMoveToReplaceAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
+func (action ZoneLayerCharacterMoveToReplaceAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
 }

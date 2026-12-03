@@ -16,6 +16,6 @@ type CommandResolved struct {
 func (CommandResolved) ID() ID { return CommandResolvedID }
 
 // Audience is the character whose command it was, and nobody else.
-func (e CommandResolved) Audience() state.Audience {
-	return state.AudienceCharacters(e.CharacterID)
+func (event CommandResolved) Audience() state.Audience {
+	return state.AudienceCharacters(event.CharacterID)
 }

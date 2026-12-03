@@ -13,53 +13,53 @@ import (
 func aFighter(
 	id state.CharacterID, stats state.CharacterStats, skills state.Skills,
 ) zonelayerstate.Character {
-	c, err := zonelayerstate.NewCharacter(id, "fighter", stats, 200, 24)
+	character, err := zonelayerstate.NewCharacter(id, "fighter", stats, 200, 24)
 	if err != nil {
 		panic(err)
 	}
-	c.SetSkills(skills)
-	return c
+	character.SetSkills(skills)
+	return character
 }
 
 // aFightWorld is a zonelayer with the character 1, who attacks with the normal attack at 80
 // percent of an attack of 10, and the character 2, who has 100 health and a defense of 3.
 func aFightWorld() (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
-	st := zonelayerstate.NewState(1, 9)
+	zoneLayerState := zonelayerstate.NewState(1, 9)
 	skills := state.Skills{action.NewNormalAttackSkill(64, 8_000, 16_000)}
-	st.AddCharacterEntity(
+	zoneLayerState.AddCharacterEntity(
 		aFighter(1, state.CharacterStats{MaxHealth: 100, Attack: 10}, skills),
 		state.Vec{X: 800, Y: 800},
 	)
-	st.AddCharacterEntity(
+	zoneLayerState.AddCharacterEntity(
 		aFighter(2, state.CharacterStats{MaxHealth: 100, Defense: 3}, nil),
 		state.Vec{X: 830, Y: 800},
 	)
-	return st, &sim.ActionRegistry[*zonelayerstate.State]{}
+	return zoneLayerState, &sim.ActionRegistry[*zonelayerstate.State]{}
 }
 
 func damageOf(
-	st *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State],
-	a action.ZoneLayerCharacterDamageAction,
+	zoneLayerState *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State],
+	action action.ZoneLayerCharacterDamageAction,
 ) int32 {
-	before, _ := st.CharacterByID(2)
-	a.Apply(&sim.Context{Tick: 5}, st, reg, sim.NewPlan[*zonelayerstate.State]())
-	after, _ := st.CharacterByID(2)
+	before, _ := zoneLayerState.CharacterByID(2)
+	action.Apply(&sim.Context{Tick: 5}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
+	after, _ := zoneLayerState.CharacterByID(2)
 	return before.Health() - after.Health()
 }
 
 func TestADamageIsTheAttackByTheScaleAskedForLessTheDefenseOfTheTarget(t *testing.T) {
-	st, reg := aFightWorld()
+	zoneLayerState, reg := aFightWorld()
 	hit := action.ZoneLayerCharacterDamageAction{
 		CasterCharacterID: 1, TargetCharacterID: 2, DamageScaleBasisPoints: 8_000,
 	}
 	// 10 * 80 percent = 8, less the defense of 3
-	if got := damageOf(st, reg, hit); got != 5 {
+	if got := damageOf(zoneLayerState, reg, hit); got != 5 {
 		t.Fatalf("the damage is %d, want 5", got)
 	}
 }
 
 func TestADamageDoesNothingForACasterOrATargetThatIsNotThere(t *testing.T) {
-	st, reg := aFightWorld()
+	zoneLayerState, reg := aFightWorld()
 	for name, hit := range map[string]action.ZoneLayerCharacterDamageAction{
 		"a caster that is not there": {
 			CasterCharacterID: 7, TargetCharacterID: 2, DamageScaleBasisPoints: 8_000,
@@ -68,33 +68,34 @@ func TestADamageDoesNothingForACasterOrATargetThatIsNotThere(t *testing.T) {
 			CasterCharacterID: 1, TargetCharacterID: 7, DamageScaleBasisPoints: 8_000,
 		},
 	} {
-		if got := damageOf(st, reg, hit); got != 0 {
+		if got := damageOf(zoneLayerState, reg, hit); got != 0 {
 			t.Errorf("%s: the damage is %d, want none", name, got)
 		}
 	}
-	if events := st.TakeEvents(); len(events) > 2 { // the two that entered
+	if events := zoneLayerState.TakeEvents(); len(events) > 2 { // the two that entered
 		t.Fatalf("the events of a damage that did not happen: %+v", events[2:])
 	}
 }
 
 func TestADefenseAsLargeAsTheDamageLeavesTheTargetUntouchedAndMakesNoEvent(t *testing.T) {
-	st := zonelayerstate.NewState(1, 9)
+	zoneLayerState := zonelayerstate.NewState(1, 9)
 	skills := state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)}
-	st.AddCharacterEntity(
+	zoneLayerState.AddCharacterEntity(
 		aFighter(1, state.CharacterStats{MaxHealth: 100, Attack: 5}, skills),
 		state.Vec{X: 800, Y: 800},
 	)
-	st.AddCharacterEntity(
+	zoneLayerState.AddCharacterEntity(
 		aFighter(2, state.CharacterStats{MaxHealth: 100, Defense: 5}, nil),
 		state.Vec{X: 830, Y: 800},
 	)
-	st.TakeEvents()
+	zoneLayerState.TakeEvents()
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{}
 	hit := action.ZoneLayerCharacterDamageAction{
 		CasterCharacterID: 1, TargetCharacterID: 2,
 		DamageScaleBasisPoints: state.BasisPointsPerWhole,
 	}
-	if got := damageOf(st, reg, hit); got != 0 || len(st.TakeEvents()) != 0 {
+	if got := damageOf(zoneLayerState, reg, hit); got != 0 ||
+		len(zoneLayerState.TakeEvents()) != 0 {
 		t.Fatalf("a defense of 5 against an attack of 5: damage %d, want 0 and no event", got)
 	}
 }

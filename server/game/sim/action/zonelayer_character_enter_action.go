@@ -24,68 +24,77 @@ type ZoneLayerCharacterEnterAction struct {
 
 // decodeZoneLayerCharacterEnterAction reads what Encode wrote.
 func decodeZoneLayerCharacterEnterAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterEnterAction, error) {
-	c, err := zonelayerstate.DecodeCharacter(r, version, SkillDecoder{})
+	character, err := zonelayerstate.DecodeCharacter(reader, version, SkillDecoder{})
 	if err != nil {
 		return ZoneLayerCharacterEnterAction{}, err
 	}
-	a := ZoneLayerCharacterEnterAction{Character: c, At: state.DecodeVec(r, version)}
-	return a, r.Err()
+	action := ZoneLayerCharacterEnterAction{
+		Character: character, At: state.DecodeVec(reader, version),
+	}
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterEnterAction) ID() sim.ActionID { return ZoneLayerCharacterEnterActionID }
+func (
+	action ZoneLayerCharacterEnterAction,
+) ID() sim.ActionID {
+	return ZoneLayerCharacterEnterActionID
+}
 
-func (a ZoneLayerCharacterEnterAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerCharacterEnterAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerCharacterEnterAction) Actor() any { return a.Character.CharacterID() }
+func (action ZoneLayerCharacterEnterAction) Actor() any { return action.Character.CharacterID() }
 
 // Clone returns the action with a clone of the character it holds.
-func (a ZoneLayerCharacterEnterAction) Clone() sim.Action[*zonelayerstate.State] {
-	a.Character = a.Character.Clone()
-	return a
+func (action ZoneLayerCharacterEnterAction) Clone() sim.Action[*zonelayerstate.State] {
+	action.Character = action.Character.Clone()
+	return action
 }
 
 // Apply gives the character a body.
-func (a ZoneLayerCharacterEnterAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharacterEnterAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	if _, held := s.CharacterByID(a.Character.CharacterID()); held {
+	if _, held := zoneLayerState.CharacterByID(action.Character.CharacterID()); held {
 		return
 	}
-	zone, err := r.Get[zonestate.ReadOnlyZoneState](s.ZoneID())
+	zone, err := registry.Get[zonestate.ReadOnlyZoneState](zoneLayerState.ZoneID())
 	if err != nil {
-		r.ToSelf(a)
+		registry.ToSelf(action)
 		return
 	}
-	at := a.At
-	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
-	if !tiles.FreeForBody(at, a.Character.Radius()) {
-		if a.Character.Species().IsMonster() {
+	at := action.At
+	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
+	if !tiles.FreeForBody(at, action.Character.Radius()) {
+		if action.Character.Species().IsMonster() {
 			// a monster is made at a place that was chosen for it, and is not put at the spawn
 			// point
-			s.DropPendingMonster(a.Character.SpawnerID())
+			zoneLayerState.DropPendingMonster(action.Character.SpawnerID())
 			return
 		}
 		at = tiles.SpawnPosition()
 	}
 	// the state changes the skills of the character it is given, and the action is shared with
 	// the message that holds it: the state is given a copy
-	character := a.Character.Clone()
+	character := action.Character.Clone()
 	character.SetAutoHome(at)
-	s.AddCharacterEntity(character, at)
+	zoneLayerState.AddCharacterEntity(character, at)
 	if auto := character.Auto(); auto.Enabled && auto.ReactionTicks > 0 {
 		// the characters that were made together do not all react in the same tick
 		first := 1 + uint64(character.CharacterID())%uint64(auto.ReactionTicks)
-		r.ToSelfAt(
-			c.Tick+first, ZoneLayerCharacterAutoModeRunAction{CharacterID: character.CharacterID()},
+		registry.ToSelfAt(
+			context.Tick+first, ZoneLayerCharacterAutoModeRunAction{
+				CharacterID: character.CharacterID(), Round: auto.Round,
+			},
 		)
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterEnterAction) Encode(w *binary.Writer) {
-	a.Character.Encode(w)
-	a.At.Encode(w)
+func (action ZoneLayerCharacterEnterAction) Encode(writer *binary.Writer) {
+	action.Character.Encode(writer)
+	action.At.Encode(writer)
 }

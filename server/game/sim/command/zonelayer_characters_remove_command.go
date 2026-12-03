@@ -20,38 +20,38 @@ type ZoneLayerCharactersRemoveCommand struct {
 
 // decodeZoneLayerCharactersRemoveCommand reads what Encode wrote.
 func decodeZoneLayerCharactersRemoveCommand(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharactersRemoveCommand, error) {
-	count := r.Uvarint()
-	if r.Err() != nil {
-		return ZoneLayerCharactersRemoveCommand{}, r.Err()
+	count := reader.Uvarint()
+	if reader.Err() != nil {
+		return ZoneLayerCharactersRemoveCommand{}, reader.Err()
 	}
 	// an ID takes at least one byte, so a count above what is left is not a count
-	if count > uint64(r.Left()) {
+	if count > uint64(reader.Left()) {
 		return ZoneLayerCharactersRemoveCommand{}, errors.New("command: more characters than bytes")
 	}
 	var ids []state.CharacterID
 	for range count {
-		ids = append(ids, r.Uint[state.CharacterID]())
+		ids = append(ids, reader.Uint[state.CharacterID]())
 	}
-	return ZoneLayerCharactersRemoveCommand{CharacterIDs: ids}, r.Err()
+	return ZoneLayerCharactersRemoveCommand{CharacterIDs: ids}, reader.Err()
 }
 
 func (ZoneLayerCharactersRemoveCommand) ID() sim.CommandID {
 	return ZoneLayerCharactersRemoveCommandID
 }
 
-func (c ZoneLayerCharactersRemoveCommand) Translate() []sim.Action[*zonelayerstate.State] {
+func (command ZoneLayerCharactersRemoveCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
-		action.ZoneLayerCharactersRemoveAction{CharacterIDs: c.CharacterIDs},
+		action.ZoneLayerCharactersRemoveAction{CharacterIDs: command.CharacterIDs},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneLayerCharactersRemoveCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(len(c.CharacterIDs)))
-	for _, id := range c.CharacterIDs {
-		w.Uvarint(uint64(id))
+func (command ZoneLayerCharactersRemoveCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(len(command.CharacterIDs)))
+	for _, id := range command.CharacterIDs {
+		writer.Uvarint(uint64(id))
 	}
 	return nil
 }

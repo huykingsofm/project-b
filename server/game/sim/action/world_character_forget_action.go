@@ -18,32 +18,32 @@ type WorldCharacterForgetAction struct {
 
 // decodeWorldCharacterForgetAction reads what Encode wrote.
 func decodeWorldCharacterForgetAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (WorldCharacterForgetAction, error) {
-	a := WorldCharacterForgetAction{CharacterID: r.Uint[state.CharacterID]()}
-	return a, r.Err()
+	action := WorldCharacterForgetAction{CharacterID: reader.Uint[state.CharacterID]()}
+	return action, reader.Err()
 }
 
-func (a WorldCharacterForgetAction) ID() sim.ActionID {
+func (action WorldCharacterForgetAction) ID() sim.ActionID {
 	return WorldCharacterForgetActionID
 }
 
-func (a WorldCharacterForgetAction) Priority() int16 { return PriorityResolve }
+func (action WorldCharacterForgetAction) Priority() int16 { return PriorityResolve }
 
-func (a WorldCharacterForgetAction) Actor() any { return a.CharacterID }
+func (action WorldCharacterForgetAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a WorldCharacterForgetAction) Clone() sim.Action[*worldstate.State] { return a }
+func (action WorldCharacterForgetAction) Clone() sim.Action[*worldstate.State] { return action }
 
 // Apply forgets the character, and does nothing for one that the world does not know.
-func (a WorldCharacterForgetAction) Apply(
-	_ *sim.Context, s *worldstate.State, _ *sim.ActionRegistry[*worldstate.State],
+func (action WorldCharacterForgetAction) Apply(
+	_ *sim.Context, worldState *worldstate.State, _ *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	s.ForgetCharacter(a.CharacterID)
+	worldState.ForgetCharacter(action.CharacterID)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldCharacterForgetAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
+func (action WorldCharacterForgetAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
 }

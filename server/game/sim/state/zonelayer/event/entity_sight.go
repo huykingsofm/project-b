@@ -16,8 +16,8 @@ type EntityEnteredSight struct {
 func (EntityEnteredSight) ID() ID { return EntityEnteredSightID }
 
 // Audience is the owners whose sight newly reaches the entity.
-func (e EntityEnteredSight) Audience() state.Audience {
-	return state.AudienceSightOwners(e.Owners...)
+func (event EntityEnteredSight) Audience() state.Audience {
+	return state.AudienceSightOwners(event.Owners...)
 }
 
 // EntityLeftSight says an entity that is seen only by the ones in sight is out of the sight of the
@@ -30,4 +30,6 @@ type EntityLeftSight struct {
 func (EntityLeftSight) ID() ID { return EntityLeftSightID }
 
 // Audience is the owners whose sight no longer reaches the entity.
-func (e EntityLeftSight) Audience() state.Audience { return state.AudienceSightOwners(e.Owners...) }
+func (event EntityLeftSight) Audience() state.Audience {
+	return state.AudienceSightOwners(event.Owners...)
+}

@@ -29,69 +29,72 @@ type ZoneLayerCharacterExitToAction struct {
 
 // decodeZoneLayerCharacterExitToAction reads what Encode wrote.
 func decodeZoneLayerCharacterExitToAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterExitToAction, error) {
-	characterID := r.Uint[state.CharacterID]()
-	exitEntityID, err := state.DecodeEntityID(r)
+	characterID := reader.Uint[state.CharacterID]()
+	exitEntityID, err := state.DecodeEntityID(reader)
 	if err != nil {
 		return ZoneLayerCharacterExitToAction{}, err
 	}
 	return ZoneLayerCharacterExitToAction{
 		CharacterID: characterID, ExitEntityID: exitEntityID,
-	}, r.Err()
+	}, reader.Err()
 }
 
-func (a ZoneLayerCharacterExitToAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterExitToAction) ID() sim.ActionID {
 	return ZoneLayerCharacterExitToActionID
 }
 
-func (a ZoneLayerCharacterExitToAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerCharacterExitToAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneLayerCharacterExitToAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterExitToAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterExitToAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterExitToAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply takes the character out and sends it to the zonelayer that has room.
-func (a ZoneLayerCharacterExitToAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharacterExitToAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	ch, ok := s.CharacterByID(a.CharacterID)
-	if !ok || ch.Health() <= 0 {
+	standingCharacter, ok := zoneLayerState.CharacterByID(action.CharacterID)
+	if !ok || standingCharacter.Health() <= 0 {
 		return
 	}
-	here, err := r.Get[zonestate.ReadOnlyZoneState](s.ZoneID())
+	here, err := registry.Get[zonestate.ReadOnlyZoneState](zoneLayerState.ZoneID())
 	if err != nil {
 		return
 	}
-	body, _ := s.CharacterEntityByCharacterID(a.CharacterID)
-	exit, found := here.ExitEntityByID(a.ExitEntityID)
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
+	exit, found := here.ExitEntityByID(action.ExitEntityID)
 	if !found || !exit.Contains(body.Position()) {
 		return
 	}
-	there, err := r.Get[zonestate.ReadOnlyZoneState](exit.ToZoneID())
+	there, err := registry.Get[zonestate.ReadOnlyZoneState](exit.ToZoneID())
 	if err != nil {
 		return
 	}
 	for zoneLayerID, zoneLayerSlot := range there.ZoneLayerSlots() {
 		held := 0
-		if layer, err := r.Get[zonelayerstate.ReadOnlyZoneLayerState](zoneLayerID); err == nil {
+		if layer, err := registry.Get[zonelayerstate.ReadOnlyZoneLayerState](
+			zoneLayerID,
+		); err == nil {
 			held = layer.CharacterCount()
 		}
 		if held >= int(zoneLayerSlot.Capacity()) {
 			continue
 		}
-		character, _ := s.RemoveCharacterEntityToMove(a.CharacterID)
+		character, _ := zoneLayerState.RemoveCharacterEntityToMove(action.CharacterID)
 		// If the message cannot be delivered the character is put back where it was, by the same
 		// action that puts it anywhere.
-		selfID, back := c.Self, body.Position()
+		selfID, back := context.Self, body.Position()
 		undo := sim.NewActionMessage(
 			selfID, onfail.Drop{}, ZoneLayerCharacterEnterAction{Character: character, At: back},
 		)
-		r.Send(
+		registry.Send(
 			zoneLayerID, onfail.Compensate{With: undo},
 			ZoneLayerCharacterEnterAction{Character: character, At: exit.Arrival()},
 		)
@@ -100,7 +103,7 @@ func (a ZoneLayerCharacterExitToAction) Apply(
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterExitToAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	a.ExitEntityID.Encode(w)
+func (action ZoneLayerCharacterExitToAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	action.ExitEntityID.Encode(writer)
 }

@@ -17,20 +17,20 @@ type SpawnerSpec struct {
 }
 
 // DecodeSpawnerSpec reads what Encode wrote.
-func DecodeSpawnerSpec(r *binary.Reader, version codec.Version) (SpawnerSpec, error) {
-	place, err := DecodeSpawnerPlace(r, version)
+func DecodeSpawnerSpec(reader *binary.Reader, version codec.Version) (SpawnerSpec, error) {
+	place, err := DecodeSpawnerPlace(reader, version)
 	if err != nil {
 		return SpawnerSpec{}, err
 	}
 	spec := SpawnerSpec{
-		SpawnerPlace: place, MaxAlive: r.Int[int32](), RefillEveryTicks: r.Uvarint(),
+		SpawnerPlace: place, MaxAlive: reader.Int[int32](), RefillEveryTicks: reader.Uvarint(),
 	}
-	return spec, r.Err()
+	return spec, reader.Err()
 }
 
 // Encode writes the spec.
-func (s SpawnerSpec) Encode(w *binary.Writer) {
-	s.SpawnerPlace.Encode(w)
-	w.Varint(int64(s.MaxAlive))
-	w.Uvarint(s.RefillEveryTicks)
+func (spawnerSpec SpawnerSpec) Encode(writer *binary.Writer) {
+	spawnerSpec.SpawnerPlace.Encode(writer)
+	writer.Varint(int64(spawnerSpec.MaxAlive))
+	writer.Uvarint(spawnerSpec.RefillEveryTicks)
 }

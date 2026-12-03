@@ -36,13 +36,13 @@ func benchMessages() map[string]sim.Message {
 }
 
 func BenchmarkEncodeMessage(b *testing.B) {
-	for name, m := range benchMessages() {
+	for name, message := range benchMessages() {
 		b.Run(name, func(b *testing.B) {
-			var w binary.Writer
+			var writer binary.Writer
 			b.ReportAllocs()
 			for b.Loop() {
-				w.B = w.B[:0]
-				if err := sim.EncodeMessage(&w, m); err != nil {
+				writer.B = writer.B[:0]
+				if err := sim.EncodeMessage(&writer, message); err != nil {
 					b.Fatal(err)
 				}
 			}
@@ -51,17 +51,17 @@ func BenchmarkEncodeMessage(b *testing.B) {
 }
 
 func BenchmarkDecodeMessage(b *testing.B) {
-	c := codecs(b)
-	registerStates(b, c)
-	for name, m := range benchMessages() {
-		var w binary.Writer
-		if err := sim.EncodeMessage(&w, m); err != nil {
+	codecs := codecs(b)
+	registerStates(b, codecs)
+	for name, message := range benchMessages() {
+		var writer binary.Writer
+		if err := sim.EncodeMessage(&writer, message); err != nil {
 			b.Fatal(err)
 		}
 		b.Run(name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := c.DecodeMessage(binary.NewReader(w.B), 1); err != nil {
+				if _, err := codecs.DecodeMessage(binary.NewReader(writer.B), 1); err != nil {
 					b.Fatal(err)
 				}
 			}

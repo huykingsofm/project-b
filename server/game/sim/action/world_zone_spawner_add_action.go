@@ -25,56 +25,58 @@ type WorldZoneSpawnerAddAction struct {
 
 // decodeWorldZoneSpawnerAddAction reads what Encode wrote.
 func decodeWorldZoneSpawnerAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldZoneSpawnerAddAction, error) {
-	a := WorldZoneSpawnerAddAction{ZoneID: r.Uint[sim.StateID]()}
+	action := WorldZoneSpawnerAddAction{ZoneID: reader.Uint[sim.StateID]()}
 	var err error
-	if a.Place, err = state.DecodeSpawnerPlace(r, version); err != nil {
-		return a, err
+	if action.Place, err = state.DecodeSpawnerPlace(reader, version); err != nil {
+		return action, err
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a WorldZoneSpawnerAddAction) ID() sim.ActionID { return WorldZoneSpawnerAddActionID }
+func (action WorldZoneSpawnerAddAction) ID() sim.ActionID { return WorldZoneSpawnerAddActionID }
 
-func (a WorldZoneSpawnerAddAction) Priority() int16 { return PriorityResolve }
+func (action WorldZoneSpawnerAddAction) Priority() int16 { return PriorityResolve }
 
-func (a WorldZoneSpawnerAddAction) Actor() any { return nil }
+func (action WorldZoneSpawnerAddAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a WorldZoneSpawnerAddAction) Clone() sim.Action[*worldstate.State] { return a }
+func (action WorldZoneSpawnerAddAction) Clone() sim.Action[*worldstate.State] { return action }
 
 // Apply sends the zone the spawner. A zone that the world does not list, and a species that has no
 // monster, are logged and give none.
-func (a WorldZoneSpawnerAddAction) Apply(
-	_ *sim.Context, s *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
+func (action WorldZoneSpawnerAddAction) Apply(
+	_ *sim.Context, worldState *worldstate.State, registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	if !slices.Contains(s.ZoneIDs(), a.ZoneID) {
+	if !slices.Contains(worldState.ZoneIDs(), action.ZoneID) {
 		logging.Warn("action: a spawner for a zone that the world does not list is left out",
-			"zone", a.ZoneID)
+			"zone", action.ZoneID)
 		return
 	}
-	zone, err := r.Get[zonestate.ReadOnlyZoneState](a.ZoneID)
+	zone, err := registry.Get[zonestate.ReadOnlyZoneState](action.ZoneID)
 	if err != nil {
-		r.ToSelf(a)
+		registry.ToSelf(action)
 		return
 	}
-	template, isMonster := characterTemplateOf(a.Place.Species, r.Config(), zone.TickMs())
-	spec, hasLimits := monsterSpawnerSpecOf(a.Place, r.Config(), zone.TickMs())
+	template, isMonster := characterTemplateOf(
+		action.Place.Species, registry.Config(), zone.TickMs(),
+	)
+	spec, hasLimits := monsterSpawnerSpecOf(action.Place, registry.Config(), zone.TickMs())
 	if !isMonster || !hasLimits {
 		logging.Warn("action: a spawner of a species that has no monster is left out",
-			"zone", a.ZoneID, "species", a.Place.Species)
+			"zone", action.ZoneID, "species", action.Place.Species)
 		return
 	}
-	r.Send(
-		a.ZoneID, onfail.Retry{},
-		ZoneSpawnerAddAction{Spec: spec, Template: template, Group: s.RegisterGroup()},
+	registry.Send(
+		action.ZoneID, onfail.Retry{},
+		ZoneSpawnerAddAction{Spec: spec, Template: template, Group: worldState.RegisterGroup()},
 	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldZoneSpawnerAddAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.ZoneID))
-	a.Place.Encode(w)
+func (action WorldZoneSpawnerAddAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.ZoneID))
+	action.Place.Encode(writer)
 }

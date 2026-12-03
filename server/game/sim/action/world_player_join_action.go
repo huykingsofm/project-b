@@ -25,59 +25,63 @@ type WorldPlayerJoinAction struct {
 
 // decodeWorldPlayerJoinAction reads what Encode wrote.
 func decodeWorldPlayerJoinAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (WorldPlayerJoinAction, error) {
-	a := WorldPlayerJoinAction{
-		PlayerID: r.Uint[state.PlayerID](), Name: r.String(), GroupID: r.Uint[state.GroupID](),
+	action := WorldPlayerJoinAction{
+		PlayerID: reader.Uint[state.PlayerID](), Name: reader.String(),
+		GroupID: reader.Uint[state.GroupID](),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a WorldPlayerJoinAction) ID() sim.ActionID { return WorldPlayerJoinActionID }
+func (action WorldPlayerJoinAction) ID() sim.ActionID { return WorldPlayerJoinActionID }
 
-func (a WorldPlayerJoinAction) Priority() int16 { return PriorityIntent }
+func (action WorldPlayerJoinAction) Priority() int16 { return PriorityIntent }
 
-func (a WorldPlayerJoinAction) Actor() any { return a.PlayerID }
+func (action WorldPlayerJoinAction) Actor() any { return action.PlayerID }
 
 // Clone returns the action itself: it holds only values.
-func (a WorldPlayerJoinAction) Clone() sim.Action[*worldstate.State] { return a }
+func (action WorldPlayerJoinAction) Clone() sim.Action[*worldstate.State] { return action }
 
 // Apply gives the player its character, and sends it to the zone when it is a new one. If the
 // message cannot be delivered the world forgets the character again.
-func (a WorldPlayerJoinAction) Apply(
-	c *sim.Context, s *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
+func (action WorldPlayerJoinAction) Apply(
+	context *sim.Context, worldState *worldstate.State,
+	registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	zones := s.ZoneIDs()
+	zones := worldState.ZoneIDs()
 	if len(zones) == 0 {
 		return
 	}
-	characterID, isNew := s.JoinPlayer(a.PlayerID, a.Name)
+	characterID, isNew := worldState.JoinPlayer(action.PlayerID, action.Name)
 	if !isNew {
 		return
 	}
-	template, defined := characterTemplateOf(state.SpeciesPerson, r.Config(), 0)
-	template.Name = a.Name
+	template, defined := characterTemplateOf(state.SpeciesPerson, registry.Config(), 0)
+	template.Name = action.Name
 	character, err := zonelayerstate.NewCharacterOfTemplate(
-		characterID, template, s.AddGroupIfMissing(a.GroupID), 0,
+		characterID, template, worldState.AddGroupIfMissing(action.GroupID), 0,
 	)
 	if !defined || err != nil {
-		logging.Error("the character of a player was not made", "player", a.PlayerID, "err", err)
-		s.ForgetCharacter(characterID)
+		logging.Error(
+			"the character of a player was not made", "player", action.PlayerID, "err", err,
+		)
+		worldState.ForgetCharacter(characterID)
 		return
 	}
-	character.SetPlayerID(a.PlayerID)
+	character.SetPlayerID(action.PlayerID)
 	undo := sim.NewActionMessage(
-		c.Self, onfail.Drop{}, WorldCharacterForgetAction{CharacterID: characterID},
+		context.Self, onfail.Drop{}, WorldCharacterForgetAction{CharacterID: characterID},
 	)
-	r.Send(
+	registry.Send(
 		zones[0], onfail.Compensate{With: undo}, ZoneCharacterEnterAction{Character: character},
 	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldPlayerJoinAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.PlayerID))
-	w.String(a.Name)
-	w.Uvarint(uint64(a.GroupID))
+func (action WorldPlayerJoinAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.PlayerID))
+	writer.String(action.Name)
+	writer.Uvarint(uint64(action.GroupID))
 }

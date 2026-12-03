@@ -26,6 +26,15 @@ import (
 
 var _ gateway.World = (*World)(nil)
 
+// autoTargetKindsByAutoKind is whom the character goes after in each kind of auto mode that a
+// player chooses; off goes after no one.
+var autoTargetKindsByAutoKind = map[gamev1.AutoKind]state.AutoTargetKinds{
+	gamev1.AutoKind_AUTO_KIND_OFF:        0,
+	gamev1.AutoKind_AUTO_KIND_NORMAL:     state.AutoTargetsNormal,
+	gamev1.AutoKind_AUTO_KIND_COMBAT:     state.AutoTargetsCombat,
+	gamev1.AutoKind_AUTO_KIND_AGGRESSIVE: state.AutoTargetsAggressive,
+}
+
 // Config is the limits of what a client may ask. A value that is zero takes the one in the
 // comment.
 type Config struct {
@@ -120,6 +129,14 @@ func (w *World) Command(
 		})
 	case *gamev1.ClientMessage_Chat:
 		return w.chat(characterID, tags, body.Chat)
+	case *gamev1.ClientMessage_SetAuto:
+		targetKinds, known := autoTargetKindsByAutoKind[body.SetAuto.GetKind()]
+		if !known {
+			return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
+		}
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterAutoModeSetCommand{
+			CharacterID: characterID, TargetKinds: targetKinds,
+		})
 	}
 	return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 }

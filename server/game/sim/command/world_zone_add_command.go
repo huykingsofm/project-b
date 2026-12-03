@@ -20,32 +20,34 @@ type WorldZoneAddCommand struct {
 
 // decodeWorldZoneAddCommand reads what Encode wrote.
 func decodeWorldZoneAddCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldZoneAddCommand, error) {
-	tiles, err := tilemap.Decode(r, version)
+	tiles, err := tilemap.Decode(reader, version)
 	if err != nil {
 		return WorldZoneAddCommand{}, err
 	}
-	statics, err := state.DecodeStaticSpecs(r, version)
+	statics, err := state.DecodeStaticSpecs(reader, version)
 	if err != nil {
 		return WorldZoneAddCommand{}, err
 	}
-	tickMs := uint32(r.Uvarint())
-	return WorldZoneAddCommand{Tiles: tiles, Statics: statics, TickMs: tickMs}, r.Err()
+	tickMs := uint32(reader.Uvarint())
+	return WorldZoneAddCommand{Tiles: tiles, Statics: statics, TickMs: tickMs}, reader.Err()
 }
 
 func (WorldZoneAddCommand) ID() sim.CommandID { return WorldZoneAddCommandID }
 
-func (c WorldZoneAddCommand) Translate() []sim.Action[*worldstate.State] {
+func (command WorldZoneAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
-		action.WorldZoneAddAction{Tiles: c.Tiles, Statics: c.Statics, TickMs: c.TickMs},
+		action.WorldZoneAddAction{
+			Tiles: command.Tiles, Statics: command.Statics, TickMs: command.TickMs,
+		},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c WorldZoneAddCommand) Encode(w *binary.Writer) error {
-	c.Tiles.Encode(w)
-	state.EncodeStaticSpecs(w, c.Statics)
-	w.Uvarint(uint64(c.TickMs))
+func (command WorldZoneAddCommand) Encode(writer *binary.Writer) error {
+	command.Tiles.Encode(writer)
+	state.EncodeStaticSpecs(writer, command.Statics)
+	writer.Uvarint(uint64(command.TickMs))
 	return nil
 }

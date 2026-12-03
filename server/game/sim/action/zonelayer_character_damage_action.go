@@ -22,56 +22,59 @@ type ZoneLayerCharacterDamageAction struct {
 
 // decodeZoneLayerCharacterDamageAction reads what Encode wrote.
 func decodeZoneLayerCharacterDamageAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterDamageAction, error) {
-	a := ZoneLayerCharacterDamageAction{
-		CasterCharacterID:      r.Uint[state.CharacterID](),
-		TargetCharacterID:      r.Uint[state.CharacterID](),
-		DamageScaleBasisPoints: r.Int[int32](),
+	action := ZoneLayerCharacterDamageAction{
+		CasterCharacterID:      reader.Uint[state.CharacterID](),
+		TargetCharacterID:      reader.Uint[state.CharacterID](),
+		DamageScaleBasisPoints: reader.Int[int32](),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterDamageAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterDamageAction) ID() sim.ActionID {
 	return ZoneLayerCharacterDamageActionID
 }
 
-func (a ZoneLayerCharacterDamageAction) Priority() int16 { return PriorityResolve }
+func (action ZoneLayerCharacterDamageAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneLayerCharacterDamageAction) Actor() any { return nil }
+func (action ZoneLayerCharacterDamageAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterDamageAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterDamageAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply hurts the target.
-func (a ZoneLayerCharacterDamageAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharacterDamageAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	caster, found := s.CharacterByID(a.CasterCharacterID)
-	target, targetFound := s.CharacterByID(a.TargetCharacterID)
-	targetBody, hasBody := s.CharacterEntityByCharacterID(a.TargetCharacterID)
+	caster, found := zoneLayerState.CharacterByID(action.CasterCharacterID)
+	target, targetFound := zoneLayerState.CharacterByID(action.TargetCharacterID)
+	targetBody, hasBody := zoneLayerState.CharacterEntityByCharacterID(action.TargetCharacterID)
 	if !found || !targetFound || !hasBody {
 		return
 	}
 	damage := state.DamageOf(
-		caster.Stats().Attack, a.DamageScaleBasisPoints, target.Stats().Defense,
+		caster.Stats().Attack, action.DamageScaleBasisPoints, target.Stats().Defense,
 	)
-	if !s.DamageEntity(targetBody.ID(), damage) {
+	if !zoneLayerState.DamageEntity(targetBody.ID(), damage) {
 		return
 	}
 	// a monster that died leaves the zonelayer, and its corpse lies there for a while; a person
 	// that died stays where it is
-	if corpseID, removeAt, laid, _ := s.ReplaceMonsterWithCorpse(targetBody.ID(), c.Tick); laid {
-		r.ToSelfAt(removeAt, ZoneLayerCorpseEntityRemoveAction{EntityID: corpseID})
+	if corpseID, removeAt, laid, _ := zoneLayerState.ReplaceMonsterWithCorpse(
+		targetBody.ID(), context.Tick,
+	); laid {
+		registry.ToSelfAt(removeAt, ZoneLayerCorpseEntityRemoveAction{EntityID: corpseID})
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterDamageAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CasterCharacterID))
-	w.Uvarint(uint64(a.TargetCharacterID))
-	w.Varint(int64(a.DamageScaleBasisPoints))
+func (action ZoneLayerCharacterDamageAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CasterCharacterID))
+	writer.Uvarint(uint64(action.TargetCharacterID))
+	writer.Varint(int64(action.DamageScaleBasisPoints))
 }

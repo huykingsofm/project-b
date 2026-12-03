@@ -14,14 +14,14 @@ Conventions and how to run: [index](index.md). Behavior: [monster](../monster.md
 
 | Rabbits | People | us/tick | B/tick | allocs/tick |
 |---|---|---|---|---|
-| 100 | 0 | 171 | 256,680 | 495 |
-| 100 | 20 | 217 | 276,319 | 536 |
-| 500 | 0 | 866 | 628,488 | 2,080 |
-| 500 | 20 | 1,216 | 640,053 | 2,174 |
+| 100 | 0 | 218 | 261,183 | 706 |
+| 100 | 20 | 230 | 276,654 | 705 |
+| 500 | 0 | 1,244 | 641,770 | 3,099 |
+| 500 | 20 | 1,443 | 642,251 | 2,875 |
 
 ## Reading
 
-- **A rabbit costs about 1.7 us of a tick** when it patrols (the action that runs every 20 ticks, and the steps of the walks that it sets), and about 2.4 us with people to go after: 500 rabbits and 20 people are 1.2 ms of the 50 ms of a tick. What the delivery adds (each move is told to the characters that see it) is in [sight](sight.md) and [load](load.md).
+- **A rabbit costs about 2.4 us of a tick** when it patrols (the action that runs every 20 ticks, and the steps of the walks that it sets), and about 2.9 us with people to go after: 500 rabbits and 20 people are 1.4 ms of the 50 ms of a tick. What the delivery adds (each move is told to the characters that see it) is in [sight](sight.md) and [load](load.md).
 - A way is worked out (`TileMap.FindPath`, [path](path.md)) when a rabbit goes after a person or goes back; on an open map it is the straight stretch, which costs little.
 
 ## Load benchmark

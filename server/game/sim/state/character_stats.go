@@ -14,16 +14,16 @@ type CharacterStats struct {
 }
 
 // DecodeCharacterStats reads what Encode wrote.
-func DecodeCharacterStats(r *binary.Reader) (CharacterStats, error) {
+func DecodeCharacterStats(reader *binary.Reader) (CharacterStats, error) {
 	stats := CharacterStats{
-		MaxHealth: r.Int[int32](), Attack: r.Int[int32](), Defense: r.Int[int32](),
+		MaxHealth: reader.Int[int32](), Attack: reader.Int[int32](), Defense: reader.Int[int32](),
 	}
-	return stats, r.Err()
+	return stats, reader.Err()
 }
 
 // Encode writes the stats.
-func (s CharacterStats) Encode(w *binary.Writer) {
-	w.Varint(int64(s.MaxHealth))
-	w.Varint(int64(s.Attack))
-	w.Varint(int64(s.Defense))
+func (characterStats CharacterStats) Encode(writer *binary.Writer) {
+	writer.Varint(int64(characterStats.MaxHealth))
+	writer.Varint(int64(characterStats.Attack))
+	writer.Varint(int64(characterStats.Defense))
 }

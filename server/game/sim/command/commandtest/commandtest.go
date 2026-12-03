@@ -22,7 +22,7 @@ type FailingCommand struct{}
 
 func (FailingCommand) ID() sim.CommandID { return command.ZoneChatSendCommandID }
 
-func (FailingCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(1) // some bytes before it fails
+func (FailingCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(1) // some bytes before it fails
 	return errors.New("cannot write")
 }

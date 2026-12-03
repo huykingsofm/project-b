@@ -38,55 +38,58 @@ type WorldCharacterItemAddAction struct {
 
 // decodeWorldCharacterItemAddAction reads what Encode wrote.
 func decodeWorldCharacterItemAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldCharacterItemAddAction, error) {
-	a := WorldCharacterItemAddAction{
-		CharacterID:     r.Uint[state.CharacterID](),
-		ItemID:          r.Uint[state.ItemID](),
-		Count:           r.Uint[uint32](),
-		FromZoneLayerID: r.Uint[sim.StateID](),
-		At:              state.DecodeVec(r, version),
-		Expiry:          r.Uvarint(),
+	action := WorldCharacterItemAddAction{
+		CharacterID:     reader.Uint[state.CharacterID](),
+		ItemID:          reader.Uint[state.ItemID](),
+		Count:           reader.Uint[uint32](),
+		FromZoneLayerID: reader.Uint[sim.StateID](),
+		At:              state.DecodeVec(reader, version),
+		Expiry:          reader.Uvarint(),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a WorldCharacterItemAddAction) ID() sim.ActionID { return WorldCharacterItemAddActionID }
+func (action WorldCharacterItemAddAction) ID() sim.ActionID { return WorldCharacterItemAddActionID }
 
-func (a WorldCharacterItemAddAction) Priority() int16 { return PriorityResolve }
+func (action WorldCharacterItemAddAction) Priority() int16 { return PriorityResolve }
 
-func (a WorldCharacterItemAddAction) Actor() any { return a.CharacterID }
+func (action WorldCharacterItemAddAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a WorldCharacterItemAddAction) Clone() sim.Action[*worldstate.State] {
-	return a
+func (action WorldCharacterItemAddAction) Clone() sim.Action[*worldstate.State] {
+	return action
 }
 
 // Apply adds the items and sends back the ones that did not fit.
-func (a WorldCharacterItemAddAction) Apply(
-	c *sim.Context, s *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
+func (action WorldCharacterItemAddAction) Apply(
+	context *sim.Context, worldState *worldstate.State,
+	registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	left := s.AddItemToCharacter(a.CharacterID, a.ItemID, a.Count,
-		worldCharacterItemAddActionInventorySlotLimit.Get(r.Config()), uint32(
-			worldCharacterItemAddActionStackLimit.Get(r.Config()),
+	left := worldState.AddItemToCharacter(action.CharacterID, action.ItemID, action.Count,
+		worldCharacterItemAddActionInventorySlotLimit.Get(registry.Config()), uint32(
+			worldCharacterItemAddActionStackLimit.Get(registry.Config()),
 		))
 	if left == 0 {
 		return
 	}
-	r.Send(
-		a.FromZoneLayerID,
+	registry.Send(
+		action.FromZoneLayerID,
 		onfail.Drop{},
-		ZoneLayerItemEntityAddAction{ItemID: a.ItemID, Count: left, At: a.At, Expiry: a.Expiry},
+		ZoneLayerItemEntityAddAction{
+			ItemID: action.ItemID, Count: left, At: action.At, Expiry: action.Expiry,
+		},
 	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldCharacterItemAddAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	w.Uvarint(uint64(a.ItemID))
-	w.Uvarint(uint64(a.Count))
-	w.Uvarint(uint64(a.FromZoneLayerID))
-	a.At.Encode(w)
-	w.Uvarint(a.Expiry)
+func (action WorldCharacterItemAddAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(uint64(action.ItemID))
+	writer.Uvarint(uint64(action.Count))
+	writer.Uvarint(uint64(action.FromZoneLayerID))
+	action.At.Encode(writer)
+	writer.Uvarint(action.Expiry)
 }

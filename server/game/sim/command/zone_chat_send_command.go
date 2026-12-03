@@ -17,23 +17,23 @@ type ZoneChatSendCommand struct {
 
 // decodeZoneChatSendCommand reads what Encode wrote.
 func decodeZoneChatSendCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneChatSendCommand, error) {
-	c := ZoneChatSendCommand{FromID: r.Uint[state.CharacterID](), Text: r.String()}
-	return c, r.Err()
+	command := ZoneChatSendCommand{FromID: reader.Uint[state.CharacterID](), Text: reader.String()}
+	return command, reader.Err()
 }
 
 func (ZoneChatSendCommand) ID() sim.CommandID { return ZoneChatSendCommandID }
 
-func (c ZoneChatSendCommand) Translate() []sim.Action[*zonestate.State] {
+func (command ZoneChatSendCommand) Translate() []sim.Action[*zonestate.State] {
 	return []sim.Action[*zonestate.State]{
-		action.ZoneChatSendAction{FromID: c.FromID, Text: c.Text},
+		action.ZoneChatSendAction{FromID: command.FromID, Text: command.Text},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneChatSendCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.FromID))
-	w.String(c.Text)
+func (command ZoneChatSendCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.FromID))
+	writer.String(command.Text)
 	return nil
 }

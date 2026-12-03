@@ -17,23 +17,25 @@ type ZoneLayerChatSendCommand struct {
 
 // decodeZoneLayerChatSendCommand reads what Encode wrote.
 func decodeZoneLayerChatSendCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerChatSendCommand, error) {
-	c := ZoneLayerChatSendCommand{FromID: r.Uint[state.CharacterID](), Text: r.String()}
-	return c, r.Err()
+	command := ZoneLayerChatSendCommand{
+		FromID: reader.Uint[state.CharacterID](), Text: reader.String(),
+	}
+	return command, reader.Err()
 }
 
 func (ZoneLayerChatSendCommand) ID() sim.CommandID { return ZoneLayerChatSendCommandID }
 
-func (c ZoneLayerChatSendCommand) Translate() []sim.Action[*zonelayerstate.State] {
+func (command ZoneLayerChatSendCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
-		action.ZoneLayerChatSendAction{FromID: c.FromID, Text: c.Text},
+		action.ZoneLayerChatSendAction{FromID: command.FromID, Text: command.Text},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneLayerChatSendCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.FromID))
-	w.String(c.Text)
+func (command ZoneLayerChatSendCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.FromID))
+	writer.String(command.Text)
 	return nil
 }

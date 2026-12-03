@@ -19,40 +19,40 @@ type WorldChatPrivateSendAction struct {
 
 // decodeWorldChatPrivateSendAction reads what Encode wrote.
 func decodeWorldChatPrivateSendAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldChatPrivateSendAction, error) {
-	a := WorldChatPrivateSendAction{
-		FromID: r.Uint[state.PlayerID](),
-		ToID:   r.Uint[state.PlayerID](),
-		Text:   r.String(),
+	action := WorldChatPrivateSendAction{
+		FromID: reader.Uint[state.PlayerID](),
+		ToID:   reader.Uint[state.PlayerID](),
+		Text:   reader.String(),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a WorldChatPrivateSendAction) ID() sim.ActionID { return WorldChatPrivateSendActionID }
+func (action WorldChatPrivateSendAction) ID() sim.ActionID { return WorldChatPrivateSendActionID }
 
-func (a WorldChatPrivateSendAction) Priority() int16 { return PriorityResolve }
+func (action WorldChatPrivateSendAction) Priority() int16 { return PriorityResolve }
 
-func (a WorldChatPrivateSendAction) Actor() any { return a.FromID }
+func (action WorldChatPrivateSendAction) Actor() any { return action.FromID }
 
 // Clone returns the action itself: it holds only values.
-func (a WorldChatPrivateSendAction) Clone() sim.Action[*worldstate.State] {
-	return a
+func (action WorldChatPrivateSendAction) Clone() sim.Action[*worldstate.State] {
+	return action
 }
 
 // Apply records the message.
-func (a WorldChatPrivateSendAction) Apply(
-	c *sim.Context, s *worldstate.State, _ *sim.ActionRegistry[*worldstate.State],
+func (action WorldChatPrivateSendAction) Apply(
+	context *sim.Context, worldState *worldstate.State, _ *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	s.SendPrivateMessage(
-		worldstate.NewPrivateChatMessage(a.FromID, a.ToID, a.Text, c.Tick),
+	worldState.SendPrivateMessage(
+		worldstate.NewPrivateChatMessage(action.FromID, action.ToID, action.Text, context.Tick),
 	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldChatPrivateSendAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.FromID))
-	w.Uvarint(uint64(a.ToID))
-	w.String(a.Text)
+func (action WorldChatPrivateSendAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.FromID))
+	writer.Uvarint(uint64(action.ToID))
+	writer.String(action.Text)
 }

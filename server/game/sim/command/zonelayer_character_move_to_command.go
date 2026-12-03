@@ -22,42 +22,45 @@ type ZoneLayerCharacterMoveToCommand struct {
 
 // decodeZoneLayerCharacterMoveToCommand reads what Encode wrote.
 func decodeZoneLayerCharacterMoveToCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterMoveToCommand, error) {
-	c := ZoneLayerCharacterMoveToCommand{
-		CharacterID: r.Uint[state.CharacterID](), Seq: r.Uint[uint32](),
+	command := ZoneLayerCharacterMoveToCommand{
+		CharacterID: reader.Uint[state.CharacterID](), Seq: reader.Uint[uint32](),
 	}
-	points, err := state.DecodeVecs(r, version)
-	c.Points = points
+	points, err := state.DecodeVecs(reader, version)
+	command.Points = points
 	if err != nil {
-		return c, err
+		return command, err
 	}
-	return c, r.Err()
+	return command, reader.Err()
 }
 
 func (ZoneLayerCharacterMoveToCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterMoveToCommandID
 }
 
-func (c ZoneLayerCharacterMoveToCommand) Translate() []sim.Action[*zonelayerstate.State] {
-	actions := make([]sim.Action[*zonelayerstate.State], 0, 3)
-	if c.Seq != 0 {
+func (command ZoneLayerCharacterMoveToCommand) Translate() []sim.Action[*zonelayerstate.State] {
+	actions := make([]sim.Action[*zonelayerstate.State], 0, 4)
+	actions = append(
+		actions, action.ZoneLayerCharacterAutoModeSetAction{CharacterID: command.CharacterID},
+	)
+	if command.Seq != 0 {
 		actions = append(actions, action.ZoneLayerCharacterCommandResolveAction{
-			CharacterID: c.CharacterID, Seq: c.Seq,
+			CharacterID: command.CharacterID, Seq: command.Seq,
 		})
 	}
 	return append(actions,
-		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: c.CharacterID},
+		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: command.CharacterID},
 		action.ZoneLayerCharacterMoveToAction{
-			CharacterID: c.CharacterID, Walk: tilemap.NewWalk(c.Points),
+			CharacterID: command.CharacterID, Walk: tilemap.NewWalk(command.Points),
 		},
 	)
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneLayerCharacterMoveToCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.CharacterID))
-	w.Uvarint(uint64(c.Seq))
-	state.EncodeVecs(w, c.Points)
+func (command ZoneLayerCharacterMoveToCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.CharacterID))
+	writer.Uvarint(uint64(command.Seq))
+	state.EncodeVecs(writer, command.Points)
 	return nil
 }

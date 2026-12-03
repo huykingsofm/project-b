@@ -88,6 +88,18 @@ describe('Decoder', () => {
     expect(layer?.ownAttack).toMatchObject({ count: 2, hit: false, cooldown: false });
   });
 
+  it('plays the swing of the viewer when the server attacks for it', () => {
+    const { world, decoder } = started();
+    const layer = world.zoneLayers.get(ZONELAYER);
+    if (layer !== undefined) layer.swingsOfOwnFromServer = true;
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0 }) })),
+    ]);
+
+    expect(layer?.entities.get(11n)?.swungAt).toBe(1000);
+  });
+
   it('marks no target for an attack that missed', () => {
     const { world, decoder } = started();
 

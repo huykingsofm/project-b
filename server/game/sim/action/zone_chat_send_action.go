@@ -19,38 +19,40 @@ type ZoneChatSendAction struct {
 
 // decodeZoneChatSendAction reads what Encode wrote.
 func decodeZoneChatSendAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneChatSendAction, error) {
-	a := ZoneChatSendAction{FromID: r.Uint[state.CharacterID](), Text: r.String()}
-	return a, r.Err()
+	action := ZoneChatSendAction{FromID: reader.Uint[state.CharacterID](), Text: reader.String()}
+	return action, reader.Err()
 }
 
-func (a ZoneChatSendAction) ID() sim.ActionID { return ZoneChatSendActionID }
+func (action ZoneChatSendAction) ID() sim.ActionID { return ZoneChatSendActionID }
 
-func (a ZoneChatSendAction) Priority() int16 { return PriorityResolve }
+func (action ZoneChatSendAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneChatSendAction) Actor() any { return a.FromID }
+func (action ZoneChatSendAction) Actor() any { return action.FromID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneChatSendAction) Clone() sim.Action[*zonestate.State] {
-	return a
+func (action ZoneChatSendAction) Clone() sim.Action[*zonestate.State] {
+	return action
 }
 
 // Apply records the message and gives it to each zonelayer.
-func (a ZoneChatSendAction) Apply(
-	c *sim.Context, s *zonestate.State, r *sim.ActionRegistry[*zonestate.State],
+func (action ZoneChatSendAction) Apply(
+	context *sim.Context, zoneState *zonestate.State,
+	registry *sim.ActionRegistry[*zonestate.State],
 	_ *sim.Plan[*zonestate.State],
 ) {
-	s.SendMessage(zonestate.NewChatMessage(a.FromID, a.Text, c.Tick))
-	for zoneLayerID := range s.ZoneLayerSlots() {
-		r.Send(
-			zoneLayerID, onfail.Drop{}, ZoneLayerChatSendAction{FromID: a.FromID, Text: a.Text},
+	zoneState.SendMessage(zonestate.NewChatMessage(action.FromID, action.Text, context.Tick))
+	for zoneLayerID := range zoneState.ZoneLayerSlots() {
+		registry.Send(
+			zoneLayerID, onfail.Drop{},
+			ZoneLayerChatSendAction{FromID: action.FromID, Text: action.Text},
 		)
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneChatSendAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.FromID))
-	w.String(a.Text)
+func (action ZoneChatSendAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.FromID))
+	writer.String(action.Text)
 }

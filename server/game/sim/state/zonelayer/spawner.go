@@ -21,48 +21,51 @@ type Spawner struct {
 }
 
 // ID is the ID of the spawner in its zone.
-func (s Spawner) ID() state.EntityID { return s.entity.ID() }
+func (spawner Spawner) ID() state.EntityID { return spawner.entity.ID() }
 
 // Spec is where, how many and how often.
-func (s Spawner) Spec() state.SpawnerSpec { return s.entity.Spec() }
+func (spawner Spawner) Spec() state.SpawnerSpec { return spawner.entity.Spec() }
 
 // Template is what each monster of the spawner is made from.
-func (s Spawner) Template() state.CharacterTemplate { return s.entity.Template() }
+func (spawner Spawner) Template() state.CharacterTemplate { return spawner.entity.Template() }
 
 // Group is the group that the monsters of the spawner are in.
-func (s Spawner) Group() state.Group { return s.entity.Group() }
+func (spawner Spawner) Group() state.Group { return spawner.entity.Group() }
 
 // Alive is how many monsters of the spawner are in the zonelayer.
-func (s Spawner) Alive() int32 { return s.alive }
+func (spawner Spawner) Alive() int32 { return spawner.alive }
 
 // Pending is how many monsters were asked of the world and have not come.
-func (s Spawner) Pending() int32 { return s.pending }
+func (spawner Spawner) Pending() int32 { return spawner.pending }
 
 // Missing is how many monsters the spawner lacks: the most it has, less the ones that live and the
 // ones that are on their way.
-func (s Spawner) Missing() int32 { return max(0, s.entity.Spec().MaxAlive-s.alive-s.pending) }
+func (spawner Spawner) Missing() int32 {
+	return max(0, spawner.entity.Spec().MaxAlive-spawner.alive-spawner.pending)
+}
 
 // Clone returns a spawner that shares nothing with this one: its template holds a list of skills.
-func (s Spawner) Clone() Spawner {
-	s.entity = s.entity.Clone()
-	return s
+func (spawner Spawner) Clone() Spawner {
+	spawner.entity = spawner.entity.Clone()
+	return spawner
 }
 
 func decodeSpawner(
-	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
 ) (Spawner, error) {
-	made, err := entity.DecodeSpawnerEntity(r, version, skillDecoder)
+	made, err := entity.DecodeSpawnerEntity(reader, version, skillDecoder)
 	if err != nil {
 		return Spawner{}, err
 	}
-	s := Spawner{entity: made}
-	s.alive, s.pending, s.pendingSince = r.Int[int32](), r.Int[int32](), r.Uvarint()
-	return s, r.Err()
+	spawner := Spawner{entity: made}
+	spawner.alive, spawner.pending, spawner.pendingSince = reader.Int[int32](), reader.Int[int32](),
+		reader.Uvarint()
+	return spawner, reader.Err()
 }
 
-func (s Spawner) encode(w *binary.Writer) {
-	s.entity.Encode(w)
-	w.Varint(int64(s.alive))
-	w.Varint(int64(s.pending))
-	w.Uvarint(s.pendingSince)
+func (spawner Spawner) encode(writer *binary.Writer) {
+	spawner.entity.Encode(writer)
+	writer.Varint(int64(spawner.alive))
+	writer.Varint(int64(spawner.pending))
+	writer.Uvarint(spawner.pendingSince)
 }

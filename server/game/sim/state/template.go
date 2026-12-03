@@ -30,27 +30,28 @@ type CharacterTemplate struct {
 
 // DecodeCharacterTemplate reads what Encode wrote, with the decoder for the skills in it.
 func DecodeCharacterTemplate(
-	r *binary.Reader, version codec.Version, skillDecoder SkillDecoder,
+	reader *binary.Reader, version codec.Version, skillDecoder SkillDecoder,
 ) (CharacterTemplate, error) {
-	t := CharacterTemplate{Species: Species(r.Uint[uint8]()), Name: r.String()}
-	stats, err := DecodeCharacterStats(r)
+	t := CharacterTemplate{Species: Species(reader.Uint[uint8]()), Name: reader.String()}
+	stats, err := DecodeCharacterStats(reader)
 	if err != nil {
 		return CharacterTemplate{}, err
 	}
-	skills, err := DecodeSkills(r, skillDecoder)
+	skills, err := DecodeSkills(reader, skillDecoder)
 	if err != nil {
 		return CharacterTemplate{}, err
 	}
 	t.Stats, t.Skills = stats, skills
-	t.SpeedPerSecond, t.Radius, t.Sight = r.Int[int32](), r.Int[int32](), r.Int[int32]()
-	t.Visibility = Visibility(r.Uint8())
-	t.CorpseTicks = r.Uint[uint32]()
-	auto, err := DecodeAutoMode(r, version)
+	t.SpeedPerSecond, t.Radius, t.Sight = reader.Int[int32](), reader.Int[int32](),
+		reader.Int[int32]()
+	t.Visibility = Visibility(reader.Uint8())
+	t.CorpseTicks = reader.Uint[uint32]()
+	auto, err := DecodeAutoMode(reader, version)
 	if err != nil {
 		return CharacterTemplate{}, err
 	}
 	t.Auto = auto
-	return t, r.Err()
+	return t, reader.Err()
 }
 
 // Clone returns a template that shares nothing with this one.
@@ -60,15 +61,15 @@ func (t CharacterTemplate) Clone() CharacterTemplate {
 }
 
 // Encode writes the template.
-func (t CharacterTemplate) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(t.Species))
-	w.String(t.Name)
-	t.Stats.Encode(w)
-	t.Skills.Encode(w)
-	w.Varint(int64(t.SpeedPerSecond))
-	w.Varint(int64(t.Radius))
-	w.Varint(int64(t.Sight))
-	w.Uint8(uint8(t.Visibility))
-	w.Uvarint(uint64(t.CorpseTicks))
-	t.Auto.Encode(w)
+func (t CharacterTemplate) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(t.Species))
+	writer.String(t.Name)
+	t.Stats.Encode(writer)
+	t.Skills.Encode(writer)
+	writer.Varint(int64(t.SpeedPerSecond))
+	writer.Varint(int64(t.Radius))
+	writer.Varint(int64(t.Sight))
+	writer.Uint8(uint8(t.Visibility))
+	writer.Uvarint(uint64(t.CorpseTicks))
+	t.Auto.Encode(writer)
 }

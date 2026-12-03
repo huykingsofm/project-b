@@ -82,119 +82,123 @@ func NewCharacter(
 // for its skills. It returns an error
 // of the bytes (binary.ErrShort), or of a skill that is none.
 func DecodeCharacter(
-	r *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
 ) (Character, error) {
-	c := Character{
-		characterID: r.Uint[state.CharacterID](),
-		name:        r.String(),
-		playerID:    r.Uint[state.PlayerID](),
-		health:      r.Int[int32](),
-		radius:      r.Int[int32](),
-		speed:       r.Int[int32](),
-		sight:       r.Int[int32](),
-		visibility:  state.Visibility(r.Uint8()),
-		orderNumber: r.Uvarint(),
+	character := Character{
+		characterID: reader.Uint[state.CharacterID](),
+		name:        reader.String(),
+		playerID:    reader.Uint[state.PlayerID](),
+		health:      reader.Int[int32](),
+		radius:      reader.Int[int32](),
+		speed:       reader.Int[int32](),
+		sight:       reader.Int[int32](),
+		visibility:  state.Visibility(reader.Uint8()),
+		orderNumber: reader.Uvarint(),
 	}
-	stats, err := state.DecodeCharacterStats(r)
+	stats, err := state.DecodeCharacterStats(reader)
 	if err != nil {
 		return Character{}, err
 	}
-	skills, err := state.DecodeSkills(r, skillDecoder)
+	skills, err := state.DecodeSkills(reader, skillDecoder)
 	if err != nil {
 		return Character{}, err
 	}
-	c.stats, c.skills = stats, skills
-	group, err := state.DecodeGroup(r)
+	character.stats, character.skills = stats, skills
+	group, err := state.DecodeGroup(reader)
 	if err != nil {
 		return Character{}, err
 	}
-	c.group = group
-	c.species = state.Species(r.Uint[uint8]())
-	c.spawnerID = r.Uint[state.EntityID]()
-	c.corpseTicks = r.Uint[uint32]()
-	auto, err := state.DecodeAutoMode(r, version)
+	character.group = group
+	character.species = state.Species(reader.Uint[uint8]())
+	character.spawnerID = reader.Uint[state.EntityID]()
+	character.corpseTicks = reader.Uint[uint32]()
+	auto, err := state.DecodeAutoMode(reader, version)
 	if err != nil {
 		return Character{}, err
 	}
-	c.auto = auto
-	return c, r.Err()
+	character.auto = auto
+	return character, reader.Err()
 }
 
 // Clone returns a copy of the character that shares nothing with it: its skills are copied,
 // because they are a list that assignment does not copy.
-func (c Character) Clone() Character {
-	c.skills = c.skills.Clone()
-	return c
+func (character Character) Clone() Character {
+	character.skills = character.skills.Clone()
+	return character
 }
 
 // Encode writes a character.
-func (c Character) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(c.characterID))
-	w.String(c.name)
-	w.Uvarint(uint64(c.playerID))
-	w.Varint(int64(c.health))
-	w.Varint(int64(c.radius))
-	w.Varint(int64(c.speed))
-	w.Varint(int64(c.sight))
-	w.Uint8(uint8(c.visibility))
-	w.Uvarint(c.orderNumber)
-	c.stats.Encode(w)
-	c.skills.Encode(w)
-	c.group.Encode(w)
-	w.Uvarint(uint64(c.species))
-	w.Uvarint(uint64(c.spawnerID))
-	w.Uvarint(uint64(c.corpseTicks))
-	c.auto.Encode(w)
+func (character Character) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(character.characterID))
+	writer.String(character.name)
+	writer.Uvarint(uint64(character.playerID))
+	writer.Varint(int64(character.health))
+	writer.Varint(int64(character.radius))
+	writer.Varint(int64(character.speed))
+	writer.Varint(int64(character.sight))
+	writer.Uint8(uint8(character.visibility))
+	writer.Uvarint(character.orderNumber)
+	character.stats.Encode(writer)
+	character.skills.Encode(writer)
+	character.group.Encode(writer)
+	writer.Uvarint(uint64(character.species))
+	writer.Uvarint(uint64(character.spawnerID))
+	writer.Uvarint(uint64(character.corpseTicks))
+	character.auto.Encode(writer)
 }
 
 // CharacterID is the ID of the character.
-func (c Character) CharacterID() state.CharacterID { return c.characterID }
+func (character Character) CharacterID() state.CharacterID { return character.characterID }
 
 // Name is the name of the character.
-func (c Character) Name() string { return c.name }
+func (character Character) Name() string { return character.name }
 
 // PlayerID is the person who plays the character, and 0 when none does.
-func (c Character) PlayerID() state.PlayerID { return c.playerID }
+func (character Character) PlayerID() state.PlayerID { return character.playerID }
 
 // Health is the health of the character; once it is in a zonelayer it is on the body.
-func (c Character) Health() int32 { return c.health }
+func (character Character) Health() int32 { return character.health }
 
 // Stats are the numbers that the character fights by.
-func (c Character) Stats() state.CharacterStats { return c.stats }
+func (character Character) Stats() state.CharacterStats { return character.stats }
 
 // MaxHealth is the most health of the character.
-func (c Character) MaxHealth() int32 { return c.stats.MaxHealth }
+func (character Character) MaxHealth() int32 { return character.stats.MaxHealth }
 
 // Skills returns the skills that the character owns.
-func (c Character) Skills() state.Skills { return c.skills.Clone() }
+func (character Character) Skills() state.Skills { return character.skills.Clone() }
 
 // SkillByID returns the skill of the kind that the character owns, and false when it owns none:
 // a character can use a skill only when it owns it.
-func (c Character) SkillByID(id state.SkillID) (state.Skill, bool) { return c.skills.ByID(id) }
+func (character Character) SkillByID(id state.SkillID) (state.Skill, bool) {
+	return character.skills.ByID(id)
+}
 
 // SetSkills gives the character the skills that it owns, before it enters a zonelayer. The caller
 // does not change the list afterwards.
-func (c *Character) SetSkills(skills state.Skills) { c.skills = skills }
+func (character *Character) SetSkills(skills state.Skills) { character.skills = skills }
 
 // Radius is the radius of the body of the character, in units.
-func (c Character) Radius() int32 { return c.radius }
+func (character Character) Radius() int32 { return character.radius }
 
 // SpeedPerSecond is how far the character moves in a second, in units. A zonelayer works out how
 // far that is in one of its ticks (State.SpeedPerTick), since the zones have ticks of their own.
-func (c Character) SpeedPerSecond() int32 { return c.speed }
+func (character Character) SpeedPerSecond() int32 { return character.speed }
 
 // OrderNumber is the number of the last order that the character was given.
-func (c Character) OrderNumber() uint64 { return c.orderNumber }
+func (character Character) OrderNumber() uint64 { return character.orderNumber }
 
 // SetPlayerID sets the person who plays the character.
-func (c *Character) SetPlayerID(playerID state.PlayerID) { c.playerID = playerID }
+func (character *Character) SetPlayerID(playerID state.PlayerID) { character.playerID = playerID }
 
 // SetHealth sets the health of the character, before it enters a zonelayer.
-func (c *Character) SetHealth(health int32) { c.health = health }
+func (character *Character) SetHealth(health int32) { character.health = health }
 
 // SetSightUnits sets how far the character sees, in units. Inside a zonelayer, change it with
 // SetCharacterSight, which tells the character.
-func (c *Character) SetSightUnits(units int32) { c.sight = min(max(units, 0), MaxSightUnits) }
+func (character *Character) SetSightUnits(units int32) {
+	character.sight = min(max(units, 0), MaxSightUnits)
+}
 
 // NewCharacterOfTemplate makes the character that the world makes from a template, with the ID that
 // the world gave it, in the group, and made by the spawner (0: none). Its home is where it enters:
@@ -203,59 +207,60 @@ func NewCharacterOfTemplate(
 	characterID state.CharacterID, t state.CharacterTemplate, group state.Group,
 	spawnerID state.EntityID,
 ) (Character, error) {
-	c, err := NewCharacter(characterID, t.Name, t.Stats, t.SpeedPerSecond, t.Radius)
+	character, err := NewCharacter(characterID, t.Name, t.Stats, t.SpeedPerSecond, t.Radius)
 	if err != nil {
 		return Character{}, err
 	}
-	c.SetSkills(t.Skills.Clone())
-	c.SetSightUnits(t.Sight)
-	c.visibility = t.Visibility
-	c.SetGroup(group)
-	c.species, c.spawnerID, c.corpseTicks, c.auto = t.Species, spawnerID, t.CorpseTicks, t.Auto
-	return c, nil
+	character.SetSkills(t.Skills.Clone())
+	character.SetSightUnits(t.Sight)
+	character.visibility = t.Visibility
+	character.SetGroup(group)
+	character.species, character.spawnerID, character.corpseTicks, character.auto = t.Species,
+		spawnerID, t.CorpseTicks, t.Auto
+	return character, nil
 }
 
 // Species is what the character is: a person, or a monster.
-func (c Character) Species() state.Species { return c.species }
+func (character Character) Species() state.Species { return character.species }
 
 // SpawnerID is the spawner that made the character, 0 when none did.
-func (c Character) SpawnerID() state.EntityID { return c.spawnerID }
+func (character Character) SpawnerID() state.EntityID { return character.spawnerID }
 
 // CorpseTicks is how many ticks the corpse of the character lies when it dies, 0 for none.
-func (c Character) CorpseTicks() uint32 { return c.corpseTicks }
+func (character Character) CorpseTicks() uint32 { return character.corpseTicks }
 
 // SetAutoHome puts the home of what the character does by itself where it is, when it does
 // something: the middle of its ranges is the place where it began.
-func (c *Character) SetAutoHome(at state.Vec) {
-	if c.auto.Enabled {
-		c.auto.Home = at
+func (character *Character) SetAutoHome(at state.Vec) {
+	if character.auto.Enabled {
+		character.auto.Home = at
 	}
 }
 
 // Auto is what the character does by itself.
-func (c Character) Auto() state.AutoMode { return c.auto }
+func (character Character) Auto() state.AutoMode { return character.auto }
 
 // SetGroup puts the character in the group that the world gave it: it is what the group says of
 // sharing sight from then on, until it is put in another.
-func (c *Character) SetGroup(group state.Group) { c.group = group }
+func (character *Character) SetGroup(group state.Group) { character.group = group }
 
 // Group is the group that the character is in, with ID 0 when it is in none.
-func (c Character) Group() state.Group { return c.group }
+func (character Character) Group() state.Group { return character.group }
 
 // SightOwner is whose sight the character sees by: its group when the group shares its sight, and
 // the character itself when it has none or the group does not.
-func (c Character) SightOwner() state.SightOwner {
-	if c.group.IsSharing() {
-		return state.SightOwnerOfGroup(c.group.ID)
+func (character Character) SightOwner() state.SightOwner {
+	if character.group.IsSharing() {
+		return state.SightOwnerOfGroup(character.group.ID)
 	}
-	return state.SightOwnerOfCharacter(c.characterID)
+	return state.SightOwnerOfCharacter(character.characterID)
 }
 
 // Visibility is who is told of the body of the character: the ones that see it, or everyone.
-func (c Character) Visibility() state.Visibility { return c.visibility }
+func (character Character) Visibility() state.Visibility { return character.visibility }
 
 // SightUnits is how far the character sees, in units.
-func (c Character) SightUnits() int32 { return c.sight }
+func (character Character) SightUnits() int32 { return character.sight }
 
 // SetSpeedPerSecond sets how far the character moves in a second, in units.
-func (c *Character) SetSpeedPerSecond(speed int32) { c.speed = speed }
+func (character *Character) SetSpeedPerSecond(speed int32) { character.speed = speed }

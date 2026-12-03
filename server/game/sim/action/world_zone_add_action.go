@@ -21,45 +21,49 @@ type WorldZoneAddAction struct {
 
 // decodeWorldZoneAddAction reads what Encode wrote.
 func decodeWorldZoneAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldZoneAddAction, error) {
-	tiles, err := tilemap.Decode(r, version)
+	tiles, err := tilemap.Decode(reader, version)
 	if err != nil {
 		return WorldZoneAddAction{}, err
 	}
-	statics, err := state.DecodeStaticSpecs(r, version)
+	statics, err := state.DecodeStaticSpecs(reader, version)
 	if err != nil {
 		return WorldZoneAddAction{}, err
 	}
-	tickMs := uint32(r.Uvarint())
-	return WorldZoneAddAction{Tiles: tiles, Statics: statics, TickMs: tickMs}, r.Err()
+	tickMs := uint32(reader.Uvarint())
+	return WorldZoneAddAction{Tiles: tiles, Statics: statics, TickMs: tickMs}, reader.Err()
 }
 
-func (a WorldZoneAddAction) ID() sim.ActionID { return WorldZoneAddActionID }
+func (action WorldZoneAddAction) ID() sim.ActionID { return WorldZoneAddActionID }
 
-func (a WorldZoneAddAction) Priority() int16 { return PriorityResolve }
+func (action WorldZoneAddAction) Priority() int16 { return PriorityResolve }
 
-func (a WorldZoneAddAction) Actor() any { return nil }
+func (action WorldZoneAddAction) Actor() any { return nil }
 
 // Clone returns a copy that shares no map with the action.
-func (a WorldZoneAddAction) Clone() sim.Action[*worldstate.State] {
+func (action WorldZoneAddAction) Clone() sim.Action[*worldstate.State] {
 	return WorldZoneAddAction{
-		Tiles: a.Tiles.Clone(), Statics: state.CloneStaticSpecs(a.Statics), TickMs: a.TickMs,
+		Tiles: action.Tiles.Clone(), Statics: state.CloneStaticSpecs(
+			action.Statics,
+		), TickMs: action.TickMs,
 	}
 }
 
 // Apply asks for the zone, which is of this world.
-func (a WorldZoneAddAction) Apply(
-	c *sim.Context, _ *worldstate.State, r *sim.ActionRegistry[*worldstate.State],
+func (action WorldZoneAddAction) Apply(
+	context *sim.Context, _ *worldstate.State, registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	zone := zonestate.NewState(c.Self, a.Tiles).WithStatics(a.Statics).WithTickMs(a.TickMs)
-	r.RequestCreateEngine([]byte{worldstate.TagZone}, zone)
+	zone := zonestate.NewState(
+		context.Self, action.Tiles,
+	).WithStatics(action.Statics).WithTickMs(action.TickMs)
+	registry.RequestCreateEngine([]byte{worldstate.TagZone}, zone)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a WorldZoneAddAction) Encode(w *binary.Writer) {
-	a.Tiles.Encode(w)
-	state.EncodeStaticSpecs(w, a.Statics)
-	w.Uvarint(uint64(a.TickMs))
+func (action WorldZoneAddAction) Encode(writer *binary.Writer) {
+	action.Tiles.Encode(writer)
+	state.EncodeStaticSpecs(writer, action.Statics)
+	writer.Uvarint(uint64(action.TickMs))
 }

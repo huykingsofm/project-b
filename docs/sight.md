@@ -7,6 +7,7 @@ What a client is told of a zonelayer: only the entities whose position its chara
 | What | Rule |
 |---|---|
 | Sight | how far a character sees, in units, at most `MaxSightUnits` (8,192): `Character.SightUnits()`, from `world.join.sight_units` (1,024 by default: a screen of the client before it is zoomed) when the world makes it; `SetCharacterSight` changes it and tells the character (`CharacterSightChanged`, told as `SightChanged`) |
+| Auto mode | a character in auto mode goes after, and goes on after, only what its own sight reaches ([monster](monster.md)) |
 | `Sees(at, sight, target)` | the one rule: `target` is within `sight` units of `at`, by the squares of the distances |
 | Group | `state.Group` (`ID`, `ShareSight`): the world keeps the groups (`AddGroupIfMissing`, a group shares its sight when it is made) and gives the one that a character joined with, which comes from `EnterWorld.group_id` (0: none), to the character in the action that sends it to a zonelayer (`Character.Group()`). A character is in one group at most. The characters that are in no group, or in one that does not share, see by themselves |
 | Sight owner | whose sight an entity is seen by (`state.SightOwner`): the group, when the character is in one that shares its sight, or the character itself. `Viewers` files each character with its group, and `Seeing` gives the characters whose own sight reaches a position, with the owner of each |

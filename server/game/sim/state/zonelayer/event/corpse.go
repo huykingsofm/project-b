@@ -15,8 +15,8 @@ type CorpseAppeared struct {
 func (CorpseAppeared) ID() ID { return CorpseAppearedID }
 
 // Audience is whoever can see the place where the corpse lies.
-func (e CorpseAppeared) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.Pos)
+func (event CorpseAppeared) Audience() state.Audience {
+	return state.AudienceSeenBy(event.Visibility, event.Pos)
 }
 
 // CorpseDisappeared says a corpse is gone from where it lay.
@@ -29,6 +29,6 @@ type CorpseDisappeared struct {
 func (CorpseDisappeared) ID() ID { return CorpseDisappearedID }
 
 // Audience is whoever can see the place where the corpse lay.
-func (e CorpseDisappeared) Audience() state.Audience {
-	return state.AudienceSeenBy(e.Visibility, e.At)
+func (event CorpseDisappeared) Audience() state.Audience {
+	return state.AudienceSeenBy(event.Visibility, event.At)
 }

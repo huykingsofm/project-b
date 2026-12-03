@@ -11,36 +11,36 @@ import (
 )
 
 func playedCharacter() zonelayer.Character {
-	c, err := zonelayer.NewCharacter(
+	character, err := zonelayer.NewCharacter(
 		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100}, 250, 256,
 	)
 	if err != nil {
 		panic(err)
 	}
-	c.SetHealth(80)
-	c.SetPlayerID(31)
-	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
-	return c
+	character.SetHealth(80)
+	character.SetPlayerID(31)
+	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
+	return character
 }
 
 func TestACharacterComesBackAsItWasWrittenWithItsSkills(t *testing.T) {
-	c := playedCharacter()
-	var w binary.Writer
-	c.Encode(&w)
-	r := binary.NewReader(w.B)
-	got, err := zonelayer.DecodeCharacter(r, 1, action.SkillDecoder{})
-	if err != nil || r.Left() != 0 || !reflect.DeepEqual(got, c) {
-		t.Fatalf("got %+v, error %v, %d left; want %+v", got, err, r.Left(), c)
+	character := playedCharacter()
+	var writer binary.Writer
+	character.Encode(&writer)
+	reader := binary.NewReader(writer.B)
+	got, err := zonelayer.DecodeCharacter(reader, 1, action.SkillDecoder{})
+	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, character) {
+		t.Fatalf("got %+v, error %v, %d left; want %+v", got, err, reader.Left(), character)
 	}
 }
 
 func TestACharacterCutOffOrWithASkillThatIsNoneIsAnErrorAndNeverAPanic(t *testing.T) {
-	var w binary.Writer
-	playedCharacter().Encode(&w)
-	for cut := range len(w.B) {
-		cutReader := binary.NewReader(w.B[:cut])
+	var writer binary.Writer
+	playedCharacter().Encode(&writer)
+	for cut := range len(writer.B) {
+		cutReader := binary.NewReader(writer.B[:cut])
 		if _, err := zonelayer.DecodeCharacter(cutReader, 1, action.SkillDecoder{}); err == nil {
-			t.Fatalf("cut at %d of %d bytes was read", cut, len(w.B))
+			t.Fatalf("cut at %d of %d bytes was read", cut, len(writer.B))
 		}
 	}
 	var big binary.Writer
@@ -79,21 +79,21 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 			TargetKinds: state.TargetOtherGroups | state.TargetPlayers, ReactionTicks: 20,
 		},
 	}
-	c, err := zonelayer.NewCharacterOfTemplate(
+	character, err := zonelayer.NewCharacterOfTemplate(
 		9, template, state.Group{ID: 3, ShareSight: true}, 2,
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.SetAutoHome(state.Vec{X: 700, Y: -40})
-	var w binary.Writer
-	c.Encode(&w)
-	got, err := zonelayer.DecodeCharacter(binary.NewReader(w.B), 1, action.SkillDecoder{})
+	character.SetAutoHome(state.Vec{X: 700, Y: -40})
+	var writer binary.Writer
+	character.Encode(&writer)
+	got, err := zonelayer.DecodeCharacter(binary.NewReader(writer.B), 1, action.SkillDecoder{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got, c) {
-		t.Fatalf("the monster comes back as %+v, want %+v", got, c)
+	if !reflect.DeepEqual(got, character) {
+		t.Fatalf("the monster comes back as %+v, want %+v", got, character)
 	}
 	if got.Species() != state.SpeciesRabbit || got.SpawnerID() != 2 ||
 		got.Auto().Home != (state.Vec{X: 700, Y: -40}) {
@@ -102,9 +102,9 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 }
 
 func TestACharacterThatDoesNothingByItselfHasNoHomeToSet(t *testing.T) {
-	c := playedCharacter()
-	c.SetAutoHome(state.Vec{X: 5, Y: 5})
-	if c.Auto().Home != (state.Vec{}) {
-		t.Fatalf("a person got the home %v", c.Auto().Home)
+	character := playedCharacter()
+	character.SetAutoHome(state.Vec{X: 5, Y: 5})
+	if character.Auto().Home != (state.Vec{}) {
+		t.Fatalf("a person got the home %v", character.Auto().Home)
 	}
 }

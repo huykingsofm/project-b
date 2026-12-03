@@ -24,24 +24,24 @@ var facingTangents = [...]int64{198912, 668179, 1496606, 5027339}
 // FacingOf is the facing of a body that goes from one position to another, and false when they are
 // the same position. It uses integers only, so the server and the client give the same facing.
 func FacingOf(from, to Vec) (Facing, bool) {
-	dx, dy := int64(to.X)-int64(from.X), int64(to.Y)-int64(from.Y)
-	if dx == 0 && dy == 0 {
+	deltaX, deltaY := int64(to.X)-int64(from.X), int64(to.Y)-int64(from.Y)
+	if deltaX == 0 && deltaY == 0 {
 		return 0, false
 	}
-	ax, ay := max(dx, -dx), max(dy, -dy)
+	absoluteX, absoluteY := max(deltaX, -deltaX), max(deltaY, -deltaY)
 	sector := 0
 	for _, tangent := range facingTangents {
-		if ay*1_000_000 >= ax*tangent {
+		if absoluteY*1_000_000 >= absoluteX*tangent {
 			sector++
 		}
 	}
 	index := sector
 	switch {
-	case dx < 0 && dy >= 0:
+	case deltaX < 0 && deltaY >= 0:
 		index = facingsInTurn/2 - sector
-	case dx < 0 && dy < 0:
+	case deltaX < 0 && deltaY < 0:
 		index = facingsInTurn/2 + sector
-	case dx >= 0 && dy < 0:
+	case deltaX >= 0 && deltaY < 0:
 		index = (facingsInTurn - sector) % facingsInTurn
 	}
 	return Facing(index), true
@@ -49,26 +49,26 @@ func FacingOf(from, to Vec) (Facing, bool) {
 
 // DecodeVecs reads what EncodeVecs wrote, of the data version given. It returns an error, and no
 // vectors, when the count is more than the bytes that are left could hold.
-func DecodeVecs(r *binary.Reader, version codec.Version) ([]Vec, error) {
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+func DecodeVecs(reader *binary.Reader, version codec.Version) ([]Vec, error) {
+	count := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	if n > uint64(r.Left())/2 { // a vector is at least two bytes
+	if count > uint64(reader.Left())/2 { // a vector is at least two bytes
 		return nil, binary.ErrShort
 	}
-	vecs := make([]Vec, 0, n)
-	for range n {
-		vecs = append(vecs, DecodeVec(r, version))
+	vecs := make([]Vec, 0, count)
+	for range count {
+		vecs = append(vecs, DecodeVec(reader, version))
 	}
-	return vecs, r.Err()
+	return vecs, reader.Err()
 }
 
 // EncodeVecs writes a list of vectors: how many, then each.
-func EncodeVecs(w *binary.Writer, vecs []Vec) {
-	w.Uvarint(uint64(len(vecs)))
-	for _, v := range vecs {
-		v.Encode(w)
+func EncodeVecs(writer *binary.Writer, vecs []Vec) {
+	writer.Uvarint(uint64(len(vecs)))
+	for _, vector := range vecs {
+		vector.Encode(writer)
 	}
 }
 
@@ -76,40 +76,47 @@ func EncodeVecs(w *binary.Writer, vecs []Vec) {
 type Path []Vec
 
 // Clone returns a path that shares nothing with this one.
-func (p Path) Clone() Path { return slices.Clone(p) }
+func (path Path) Clone() Path { return slices.Clone(path) }
 
 // Rect is a rectangle of units, both ends included.
 type Rect struct{ Min, Max Vec }
 
 // RectCovering returns the smallest rectangle that holds both positions.
-func RectCovering(a, b Vec) Rect {
+func RectCovering(first, b Vec) Rect {
 	return Rect{
-		Min: Vec{X: min(a.X, b.X), Y: min(a.Y, b.Y)}, Max: Vec{X: max(a.X, b.X), Y: max(a.Y, b.Y)},
+		Min: Vec{
+			X: min(first.X, b.X), Y: min(first.Y, b.Y),
+		}, Max: Vec{X: max(first.X, b.X), Y: max(first.Y, b.Y)},
 	}
 }
 
 // Grown returns the rectangle with n more units on every side.
-func (r Rect) Grown(n int32) Rect {
-	return Rect{Min: Vec{X: r.Min.X - n, Y: r.Min.Y - n}, Max: Vec{X: r.Max.X + n, Y: r.Max.Y + n}}
+func (rect Rect) Grown(amount int32) Rect {
+	return Rect{
+		Min: Vec{X: rect.Min.X - amount, Y: rect.Min.Y - amount},
+		Max: Vec{X: rect.Max.X + amount, Y: rect.Max.Y + amount},
+	}
 }
 
 // Intersects reports whether the rectangles share at least one position.
-func (r Rect) Intersects(o Rect) bool {
-	return r.Min.X <= o.Max.X && o.Min.X <= r.Max.X && r.Min.Y <= o.Max.Y && o.Min.Y <= r.Max.Y
+func (rect Rect) Intersects(other Rect) bool {
+	return rect.Min.X <= other.Max.X && other.Min.X <= rect.Max.X && rect.Min.Y <= other.Max.Y &&
+		other.Min.Y <= rect.Max.Y
 }
 
 // Contains reports whether the position is inside the rectangle.
-func (r Rect) Contains(v Vec) bool {
-	return v.X >= r.Min.X && v.X <= r.Max.X && v.Y >= r.Min.Y && v.Y <= r.Max.Y
+func (rect Rect) Contains(vector Vec) bool {
+	return vector.X >= rect.Min.X && vector.X <= rect.Max.X && vector.Y >= rect.Min.Y &&
+		vector.Y <= rect.Max.Y
 }
 
 // DistanceSquaredFrom is the square of the distance from the position to the nearest unit of the
 // rectangle, 0 when the position is inside it. Squares of integers are compared, so no root is
 // taken.
-func (r Rect) DistanceSquaredFrom(v Vec) int64 {
-	dx := max(int64(r.Min.X)-int64(v.X), 0, int64(v.X)-int64(r.Max.X))
-	dy := max(int64(r.Min.Y)-int64(v.Y), 0, int64(v.Y)-int64(r.Max.Y))
-	return dx*dx + dy*dy
+func (rect Rect) DistanceSquaredFrom(vector Vec) int64 {
+	deltaX := max(int64(rect.Min.X)-int64(vector.X), 0, int64(vector.X)-int64(rect.Max.X))
+	deltaY := max(int64(rect.Min.Y)-int64(vector.Y), 0, int64(vector.Y)-int64(rect.Max.Y))
+	return deltaX*deltaX + deltaY*deltaY
 }
 
 // Vec is a position or a distance, in units. Every position, radius and distance of the simulation
@@ -118,15 +125,15 @@ type Vec struct{ X, Y int32 }
 
 // DecodeVec reads what Vec.Encode wrote, of the data version given. A reader that has failed gives
 // the zero vector.
-func DecodeVec(r *binary.Reader, version codec.Version) Vec {
-	return Vec{X: r.Int[int32](), Y: r.Int[int32]()}
+func DecodeVec(reader *binary.Reader, version codec.Version) Vec {
+	return Vec{X: reader.Int[int32](), Y: reader.Int[int32]()}
 }
 
 // Add returns the sum of the two vectors.
-func (v Vec) Add(o Vec) Vec { return Vec{v.X + o.X, v.Y + o.Y} }
+func (vector Vec) Add(other Vec) Vec { return Vec{vector.X + other.X, vector.Y + other.Y} }
 
 // Encode writes a vector: its two coordinates.
-func (v Vec) Encode(w *binary.Writer) {
-	w.Varint(int64(v.X))
-	w.Varint(int64(v.Y))
+func (vector Vec) Encode(writer *binary.Writer) {
+	writer.Varint(int64(vector.X))
+	writer.Varint(int64(vector.Y))
 }

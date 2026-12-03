@@ -26,17 +26,17 @@ func aRabbitInAuto(group state.Group, targets state.AutoTargetKinds) zonelayerst
 		Species: state.SpeciesRabbit, Name: "rabbit", SpeedPerSecond: 120,
 		Stats:  state.CharacterStats{MaxHealth: 10, Attack: 6},
 		Skills: state.Skills{action.NewNormalAttackSkill(48, 8000, 16_000)},
-		Radius: 16, CorpseTicks: 100,
+		Radius: 16, Sight: 512, CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
 			TargetKinds: targets, ReactionTicks: autoReaction,
 		},
 	}
-	c, err := zonelayerstate.NewCharacterOfTemplate(autoMonster, template, group, 1)
+	character, err := zonelayerstate.NewCharacterOfTemplate(autoMonster, template, group, 1)
 	if err != nil {
 		panic(err)
 	}
-	return c
+	return character
 }
 
 // anAutoWorld is a zonelayer of 50 ticks a second on an open map of 100 by 100 cells, with a rabbit
@@ -46,30 +46,31 @@ func anAutoWorld(
 	t *testing.T, rabbitGroup state.Group, targets state.AutoTargetKinds, person state.Vec,
 	personGroup state.Group,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
-	st := zonelayerstate.NewState(1, 9).WithTickMs(50)
+	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
 	rabbit := aRabbitInAuto(rabbitGroup, targets)
 	rabbit.SetAutoHome(state.Vec{X: 800, Y: 800})
-	st.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
+	zoneLayerState.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
 	other := newCharacter(autoPlayer, "person", 100, 200, 24)
 	other.SetGroup(personGroup)
-	st.AddCharacterEntity(other, person)
+	zoneLayerState.AddCharacterEntity(other, person)
 	tiles := tilemaptest.New(t, 100, 100, state.Vec{X: 96, Y: 96}, nil)
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{
 		StartConfig: testkit.ConfigSnapshot(t),
 		Stable:      testStable{zone: zonestate.NewState(9, tiles)},
 	}
-	return st, reg
+	return zoneLayerState, reg
 }
 
 // runAuto runs the auto action of the rabbit at a tick, and returns the plan it was given and the
 // moves that it set for the next tick.
 func runAuto(
-	st *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State], tick uint64,
+	zoneLayerState *zonelayerstate.State, reg *sim.ActionRegistry[*zonelayerstate.State],
+	tick uint64,
 ) (*sim.Plan[*zonelayerstate.State], []action.ZoneLayerCharacterMoveToAction) {
 	plan := sim.NewPlan[*zonelayerstate.State]()
 	random := rand.New(rand.NewPCG(tick, 7))
 	(action.ZoneLayerCharacterAutoModeRunAction{CharacterID: autoMonster}).Apply(
-		&sim.Context{Tick: tick, Self: 1, Rand: random}, st, reg, plan,
+		&sim.Context{Tick: tick, Self: 1, Rand: random}, zoneLayerState, reg, plan,
 	)
 	var moves []action.ZoneLayerCharacterMoveToAction
 	for _, scheduled := range reg.TakeSelf() {
@@ -80,22 +81,22 @@ func runAuto(
 	return plan, moves
 }
 
-func focusOf(st *zonelayerstate.State) state.CharacterID {
-	c, _ := st.CharacterByID(autoMonster)
-	return c.Auto().Focus
+func focusOf(zoneLayerState *zonelayerstate.State) state.CharacterID {
+	character, _ := zoneLayerState.CharacterByID(autoMonster)
+	return character.Auto().Focus
 }
 
-func distance(a, b state.Vec) float64 {
-	return math.Hypot(float64(a.X-b.X), float64(a.Y-b.Y))
+func distance(first, b state.Vec) float64 {
+	return math.Hypot(float64(first.X-b.X), float64(first.Y-b.Y))
 }
 
 func TestAnAutoCharacterGoesAfterTheNearestTargetWithinItsEngageRange(t *testing.T) {
-	st, reg := anAutoWorld(
+	zoneLayerState, reg := anAutoWorld(
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
-	_, moves := runAuto(st, reg, 100)
-	if focusOf(st) != autoPlayer {
-		t.Fatalf("the focus is %d, want the person", focusOf(st))
+	_, moves := runAuto(zoneLayerState, reg, 100)
+	if focusOf(zoneLayerState) != autoPlayer {
+		t.Fatalf("the focus is %d, want the person", focusOf(zoneLayerState))
 	}
 	if len(moves) != 1 {
 		t.Fatalf("the rabbit set %d moves, want one toward the person", len(moves))
@@ -108,7 +109,7 @@ func TestAnAutoCharacterGoesAfterTheNearestTargetWithinItsEngageRange(t *testing
 
 func TestAnAutoCharacterDoesNotGoAfterWhatItDoesNotTarget(t *testing.T) {
 	someone := state.Vec{X: 960, Y: 800}
-	for name, c := range map[string]struct {
+	for name, testCase := range map[string]struct {
 		targets      state.AutoTargetKinds
 		person       state.Vec
 		personsGroup state.Group
@@ -119,10 +120,12 @@ func TestAnAutoCharacterDoesNotGoAfterWhatItDoesNotTarget(t *testing.T) {
 		},
 		"out of the engage range": {state.TargetPlayers, state.Vec{X: 1200, Y: 800}, state.Group{}},
 	} {
-		st, reg := anAutoWorld(t, state.Group{ID: 3}, c.targets, c.person, c.personsGroup)
-		runAuto(st, reg, 100)
-		if focusOf(st) != 0 {
-			t.Errorf("%s: the rabbit goes after %d", name, focusOf(st))
+		zoneLayerState, reg := anAutoWorld(
+			t, state.Group{ID: 3}, testCase.targets, testCase.person, testCase.personsGroup,
+		)
+		runAuto(zoneLayerState, reg, 100)
+		if focusOf(zoneLayerState) != 0 {
+			t.Errorf("%s: the rabbit goes after %d", name, focusOf(zoneLayerState))
 		}
 	}
 }
@@ -131,19 +134,19 @@ func TestAnAutoCharacterOfAnotherGroupGoesAfterAPersonInNoGroupAndOneInAnotherGr
 	someone := state.Vec{X: 960, Y: 800}
 	targets := state.TargetPlayers | state.TargetOtherGroups
 	for name, group := range map[string]state.Group{"none": {}, "another": {ID: 4}} {
-		st, reg := anAutoWorld(t, state.Group{ID: 3}, targets, someone, group)
-		runAuto(st, reg, 100)
-		if focusOf(st) != autoPlayer {
+		zoneLayerState, reg := anAutoWorld(t, state.Group{ID: 3}, targets, someone, group)
+		runAuto(zoneLayerState, reg, 100)
+		if focusOf(zoneLayerState) != autoPlayer {
 			t.Errorf("a person of the group %s is not gone after", name)
 		}
 	}
 }
 
 func TestAnAutoCharacterHitsATargetInReachInsteadOfMoving(t *testing.T) {
-	st, reg := anAutoWorld(
+	zoneLayerState, reg := anAutoWorld(
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 840, Y: 800}, state.Group{},
 	)
-	plan, moves := runAuto(st, reg, 100)
+	plan, moves := runAuto(zoneLayerState, reg, 100)
 	if len(moves) != 0 {
 		t.Fatalf("a rabbit that is within reach moves: %v", moves)
 	}
@@ -159,21 +162,21 @@ func TestAnAutoCharacterHitsATargetInReachInsteadOfMoving(t *testing.T) {
 }
 
 func TestAnAutoCharacterLetsGoATargetOutOfItsChaseRangeAndGoesBackToItsPatrolRange(t *testing.T) {
-	st, reg := anAutoWorld(
+	zoneLayerState, reg := anAutoWorld(
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
-	runAuto(st, reg, 100)
-	if focusOf(st) != autoPlayer {
+	runAuto(zoneLayerState, reg, 100)
+	if focusOf(zoneLayerState) != autoPlayer {
 		t.Fatal("the rabbit did not go after the person")
 	}
 	// the person goes out of the chase range, and the rabbit is out of its patrol range
-	person, _ := st.CharacterEntityByCharacterID(autoPlayer)
-	st.MoveEntityAlong(person.ID(), []state.Vec{{X: 1500, Y: 800}}, 0)
-	rabbit, _ := st.CharacterEntityByCharacterID(autoMonster)
-	st.MoveEntityAlong(rabbit.ID(), []state.Vec{{X: 1100, Y: 800}}, 0)
-	_, moves := runAuto(st, reg, 120)
-	if focusOf(st) != 0 {
-		t.Fatalf("the rabbit still goes after %d", focusOf(st))
+	person, _ := zoneLayerState.CharacterEntityByCharacterID(autoPlayer)
+	zoneLayerState.MoveEntityAlong(person.ID(), []state.Vec{{X: 1500, Y: 800}}, 0)
+	rabbit, _ := zoneLayerState.CharacterEntityByCharacterID(autoMonster)
+	zoneLayerState.MoveEntityAlong(rabbit.ID(), []state.Vec{{X: 1100, Y: 800}}, 0)
+	_, moves := runAuto(zoneLayerState, reg, 120)
+	if focusOf(zoneLayerState) != 0 {
+		t.Fatalf("the rabbit still goes after %d", focusOf(zoneLayerState))
 	}
 	if len(moves) != 1 {
 		t.Fatalf("the rabbit set %d moves, want one back toward its home", len(moves))
@@ -185,26 +188,26 @@ func TestAnAutoCharacterLetsGoATargetOutOfItsChaseRangeAndGoesBackToItsPatrolRan
 }
 
 func TestAnAutoCharacterThatIsDeadSetsNothingAgain(t *testing.T) {
-	st, reg := anAutoWorld(
+	zoneLayerState, reg := anAutoWorld(
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
-	rabbit, _ := st.CharacterEntityByCharacterID(autoMonster)
-	st.DamageEntity(rabbit.ID(), 100)
-	runAuto(st, reg, 100)
+	rabbit, _ := zoneLayerState.CharacterEntityByCharacterID(autoMonster)
+	zoneLayerState.DamageEntity(rabbit.ID(), 100)
+	runAuto(zoneLayerState, reg, 100)
 	if again := reg.TakeSelf(); len(again) != 0 {
 		t.Fatalf("a dead rabbit set %d actions", len(again))
 	}
 }
 
 func TestAnAutoCharacterThatHasNoTargetWalksAboutNotFartherThanItGoesInOneReaction(t *testing.T) {
-	st, reg := anAutoWorld(
+	zoneLayerState, reg := anAutoWorld(
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 1500, Y: 1500}, state.Group{},
 	)
 	home := state.Vec{X: 800, Y: 800}
 	moved := 0
 	for tick := uint64(100); tick < 100+40*autoReaction; tick += autoReaction {
-		rabbit, _ := st.CharacterEntityByCharacterID(autoMonster)
-		_, moves := runAuto(st, reg, tick)
+		rabbit, _ := zoneLayerState.CharacterEntityByCharacterID(autoMonster)
+		_, moves := runAuto(zoneLayerState, reg, tick)
 		for _, move := range moves {
 			moved++
 			points := move.Walk.Points()
@@ -215,10 +218,27 @@ func TestAnAutoCharacterThatHasNoTargetWalksAboutNotFartherThanItGoesInOneReacti
 			if distance(home, end) > 192 {
 				t.Fatalf("the rabbit walks to %v, out of its patrol range", end)
 			}
-			st.MoveEntityAlong(rabbit.ID(), []state.Vec{end}, 0)
+			zoneLayerState.MoveEntityAlong(rabbit.ID(), []state.Vec{end}, 0)
 		}
 	}
 	if moved < 8 || moved > 32 {
 		t.Fatalf("the rabbit walked %d times in 40 reactions, want about half of them", moved)
+	}
+}
+
+func TestAnAutoCharacterOutOfItsPatrolRangeGoesAfterAnotherTargetBeforeItGoesBack(t *testing.T) {
+	zoneLayerState, reg := anAutoWorld(
+		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+	)
+	rabbit, _ := zoneLayerState.CharacterByID(autoMonster)
+	auto := rabbit.Auto()
+	auto.Home = state.Vec{X: 500, Y: 800} // the rabbit is 300 units from it, past its patrol range
+	zoneLayerState.SetAutoMode(autoMonster, auto)
+
+	runAuto(zoneLayerState, reg, 100)
+
+	if focusOf(zoneLayerState) != autoPlayer {
+		t.Fatalf("the focus is %d, want the person within the activity range",
+			focusOf(zoneLayerState))
 	}
 }

@@ -13,50 +13,58 @@ import (
 )
 
 func TestTheWorldMakesACharacterOfATemplateWithTheNextIDAndSendsItToTheZonelayer(t *testing.T) {
-	st := worldstate.NewState()
+	worldState := worldstate.NewState()
 	reg := &sim.ActionRegistry[*worldstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
 	template := aTemplate()
 	at := state.Vec{X: 300, Y: 400}
 	create := action.WorldCharacterCreateAction{
 		Template: template, Group: 4, SpawnerID: 2, ZoneLayerID: 77, At: at,
 	}
-	create.Apply(&sim.Context{Tick: 5, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
-	create.Apply(&sim.Context{Tick: 5, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
+	create.Apply(&sim.Context{Tick: 5, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
+	create.Apply(&sim.Context{Tick: 5, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	messages := reg.Take()
 	if len(messages) != 2 {
 		t.Fatalf("%d messages were sent, want one for each character", len(messages))
 	}
-	for i, message := range messages {
+	for index, message := range messages {
 		sent := message.(*sim.ActionMessage[*zonelayerstate.State])
 		enter := sent.Actions[0].(action.ZoneLayerCharacterEnterAction)
-		c := enter.Character
-		if sent.To != 77 || enter.At != at || c.CharacterID() != state.CharacterID(i+1) {
-			t.Fatalf("message %d goes to %v at %v with %d", i, sent.To, enter.At, c.CharacterID())
+		character := enter.Character
+		if sent.To != 77 || enter.At != at || character.CharacterID() != state.CharacterID(
+			index+1,
+		) {
+			t.Fatalf(
+				"message %d goes to %v at %v with %d", index, sent.To, enter.At,
+				character.CharacterID(),
+			)
 		}
-		if c.Name() != "Thỏ" || c.MaxHealth() != 10 || c.SpeedPerSecond() != 120 ||
-			c.Radius() != 16 || c.Species() != state.SpeciesRabbit || c.SpawnerID() != 2 ||
-			c.CorpseTicks() != 100 ||
-			c.Group() != (state.Group{ID: 4, ShareSight: true}) || c.PlayerID() != 0 ||
-			c.Auto() != template.Auto {
-			t.Fatalf("the character is %+v", c)
+		if character.Name() != "Thỏ" || character.MaxHealth() != 10 ||
+			character.SpeedPerSecond() != 120 ||
+			character.Radius() != 16 || character.Species() != state.SpeciesRabbit ||
+			character.SpawnerID() != 2 ||
+			character.CorpseTicks() != 100 ||
+			character.Group() != (state.Group{ID: 4, ShareSight: true}) ||
+			character.PlayerID() != 0 ||
+			character.Auto() != template.Auto {
+			t.Fatalf("the character is %+v", character)
 		}
 		if _, ok := sent.OnFail().(onfail.Drop); !ok {
 			t.Fatalf("the message has the on-fail %T, want Drop", sent.OnFail())
 		}
 	}
-	if id := st.NewCharacterID(); id != 3 {
+	if id := worldState.NewCharacterID(); id != 3 {
 		t.Fatalf("the next ID is %d, want 3: the world never gives an ID twice", id)
 	}
 }
 
 func TestAGroupThatTheWorldRegistersHasTheIDOneAboveTheLargestItKeeps(t *testing.T) {
-	st := worldstate.NewState()
-	if first := st.RegisterGroup(); first != (state.Group{ID: 1, ShareSight: true}) {
+	worldState := worldstate.NewState()
+	if first := worldState.RegisterGroup(); first != (state.Group{ID: 1, ShareSight: true}) {
 		t.Fatalf("the first group is %+v, want 1", first)
 	}
-	st.AddGroupIfMissing(40)
-	if next := st.RegisterGroup(); next.ID != 41 {
+	worldState.AddGroupIfMissing(40)
+	if next := worldState.RegisterGroup(); next.ID != 41 {
 		t.Fatalf("the group after 40 is %d, want 41", next.ID)
 	}
 }

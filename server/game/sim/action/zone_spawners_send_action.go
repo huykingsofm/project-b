@@ -19,35 +19,39 @@ type ZoneSpawnersSendAction struct {
 
 // decodeZoneSpawnersSendAction reads what Encode wrote.
 func decodeZoneSpawnersSendAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneSpawnersSendAction, error) {
-	a := ZoneSpawnersSendAction{ZoneLayerID: r.Uint[sim.StateID]()}
-	return a, r.Err()
+	action := ZoneSpawnersSendAction{ZoneLayerID: reader.Uint[sim.StateID]()}
+	return action, reader.Err()
 }
 
-func (a ZoneSpawnersSendAction) ID() sim.ActionID { return ZoneSpawnersSendActionID }
+func (action ZoneSpawnersSendAction) ID() sim.ActionID { return ZoneSpawnersSendActionID }
 
-func (a ZoneSpawnersSendAction) Priority() int16 { return PriorityResolve }
+func (action ZoneSpawnersSendAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneSpawnersSendAction) Actor() any { return nil }
+func (action ZoneSpawnersSendAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneSpawnersSendAction) Clone() sim.Action[*zonestate.State] { return a }
+func (action ZoneSpawnersSendAction) Clone() sim.Action[*zonestate.State] { return action }
 
 // Apply sends the spawners, or waits for the next tick when the zone does not list the zonelayer
 // yet.
-func (a ZoneSpawnersSendAction) Apply(
-	_ *sim.Context, s *zonestate.State, r *sim.ActionRegistry[*zonestate.State],
+func (action ZoneSpawnersSendAction) Apply(
+	_ *sim.Context, zoneState *zonestate.State, registry *sim.ActionRegistry[*zonestate.State],
 	_ *sim.Plan[*zonestate.State],
 ) {
-	if !s.HasZoneLayer(a.ZoneLayerID) {
-		r.ToSelf(a)
+	if !zoneState.HasZoneLayer(action.ZoneLayerID) {
+		registry.ToSelf(action)
 		return
 	}
-	for spawner := range s.SpawnerEntities() {
-		r.Send(a.ZoneLayerID, onfail.Retry{}, ZoneLayerSpawnerAddAction{Spawner: spawner})
+	for spawner := range zoneState.SpawnerEntities() {
+		registry.Send(
+			action.ZoneLayerID, onfail.Retry{}, ZoneLayerSpawnerAddAction{Spawner: spawner},
+		)
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneSpawnersSendAction) Encode(w *binary.Writer) { w.Uvarint(uint64(a.ZoneLayerID)) }
+func (action ZoneSpawnersSendAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.ZoneLayerID))
+}

@@ -15,6 +15,6 @@ type CharacterSightChanged struct {
 func (CharacterSightChanged) ID() ID { return CharacterSightChangedID }
 
 // Audience is the character.
-func (e CharacterSightChanged) Audience() state.Audience {
-	return state.AudienceCharacters(e.CharacterID)
+func (event CharacterSightChanged) Audience() state.Audience {
+	return state.AudienceCharacters(event.CharacterID)
 }

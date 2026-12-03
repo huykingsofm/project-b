@@ -53,59 +53,63 @@ func newNormalAttackSkillFromConfiguration(
 	)
 }
 
-func decodeNormalAttackSkill(r *binary.Reader) (state.Skill, error) {
-	a := NormalAttackSkill{
-		rangeUnits: r.Int[int32](), damageScaleBasisPoints: r.Int[int32](),
-		cooldownMilliseconds: r.Int[int32](), readyAtTick: r.Uvarint(),
+func decodeNormalAttackSkill(reader *binary.Reader) (state.Skill, error) {
+	action := NormalAttackSkill{
+		rangeUnits: reader.Int[int32](), damageScaleBasisPoints: reader.Int[int32](),
+		cooldownMilliseconds: reader.Int[int32](), readyAtTick: reader.Uvarint(),
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
 func (NormalAttackSkill) ID() state.SkillID { return NormalAttackSkillID }
 
 // RangeUnits is how far the attack reaches, from the middle of the caster to the nearest unit of
 // the body of the target.
-func (a NormalAttackSkill) RangeUnits() int32 { return a.rangeUnits }
+func (skill NormalAttackSkill) RangeUnits() int32 { return skill.rangeUnits }
 
 // CooldownMilliseconds is how long after a hit the attack cannot be used.
-func (a NormalAttackSkill) CooldownMilliseconds() int32 { return a.cooldownMilliseconds }
+func (skill NormalAttackSkill) CooldownMilliseconds() int32 { return skill.cooldownMilliseconds }
 
 // ReadyAtTick is the first tick at which the attack can be used.
-func (a NormalAttackSkill) ReadyAtTick() uint64 { return a.readyAtTick }
+func (skill NormalAttackSkill) ReadyAtTick() uint64 { return skill.readyAtTick }
 
 // ZoneLayerAction is the action that the skill adds to a zonelayer: the attack itself.
-func (a NormalAttackSkill) ZoneLayerAction(c CastContext) sim.Action[*zonelayerstate.State] {
+func (skill NormalAttackSkill) ZoneLayerAction(
+	castContext CastContext,
+) sim.Action[*zonelayerstate.State] {
 	return ZoneLayerCharacterNormalAttackTriggerAction{
-		CharacterID: c.CasterID, TargetID: c.TargetID,
+		CharacterID: castContext.CasterID, TargetID: castContext.TargetID,
 	}
 }
 
 // Clone returns the skill itself: it holds only values.
-func (a NormalAttackSkill) Clone() state.Skill { return a }
+func (skill NormalAttackSkill) Clone() state.Skill { return skill }
 
 // Encode writes the fields of the skill.
-func (a NormalAttackSkill) Encode(w *binary.Writer) {
-	w.Varint(int64(a.rangeUnits))
-	w.Varint(int64(a.damageScaleBasisPoints))
-	w.Varint(int64(a.cooldownMilliseconds))
-	w.Uvarint(a.readyAtTick)
+func (skill NormalAttackSkill) Encode(writer *binary.Writer) {
+	writer.Varint(int64(skill.rangeUnits))
+	writer.Varint(int64(skill.damageScaleBasisPoints))
+	writer.Varint(int64(skill.cooldownMilliseconds))
+	writer.Uvarint(skill.readyAtTick)
 }
 
 // Hash adds the fields of the skill to the hash.
-func (a NormalAttackSkill) Hash(h *sim.Hasher) {
-	h.U64(uint64(uint32(a.rangeUnits)))
-	h.U64(uint64(uint32(a.damageScaleBasisPoints)))
-	h.U64(uint64(uint32(a.cooldownMilliseconds)))
-	h.U64(a.readyAtTick)
+func (skill NormalAttackSkill) Hash(hasher *sim.Hasher) {
+	hasher.U64(uint64(uint32(skill.rangeUnits)))
+	hasher.U64(uint64(uint32(skill.damageScaleBasisPoints)))
+	hasher.U64(uint64(uint32(skill.cooldownMilliseconds)))
+	hasher.U64(skill.readyAtTick)
 }
 
 // readyAfter is the skill as it is after a hit at the tick, in a zonelayer whose tick is
 // tickLengthMilliseconds long: ready again after the cooldown, in ticks, rounded up.
-func (a NormalAttackSkill) readyAfter(tick uint64, tickLengthMilliseconds int64) NormalAttackSkill {
+func (skill NormalAttackSkill) readyAfter(
+	tick uint64, tickLengthMilliseconds int64,
+) NormalAttackSkill {
 	tickLength := max(tickLengthMilliseconds, 1)
-	cooldownTicks := (int64(a.cooldownMilliseconds) + tickLength - 1) / tickLength
-	a.readyAtTick = tick + uint64(max(cooldownTicks, 0))
-	return a
+	cooldownTicks := (int64(skill.cooldownMilliseconds) + tickLength - 1) / tickLength
+	skill.readyAtTick = tick + uint64(max(cooldownTicks, 0))
+	return skill
 }
 
 func parseSkillNumber(text string) (int32, error) {

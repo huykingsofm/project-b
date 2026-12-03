@@ -6,6 +6,8 @@ import {
   ClientMessageSchema,
   EnterWorldSchema,
   MoveToSchema,
+  SetAutoSchema,
+  type AutoKind,
   type ChatScope,
   type ClientMessage,
 } from '../proto/game/v1/game_pb.js';
@@ -58,5 +60,12 @@ export function attack(targetCharacterId: bigint): ClientMessage {
 export function chat(scope: ChatScope, text: string): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'chat', value: create(ChatSchema, { scope, text }) },
+  });
+}
+
+// setAuto turns the auto mode of the character on for the kind, or off.
+export function setAuto(kind: AutoKind): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'setAuto', value: create(SetAutoSchema, { kind }) },
   });
 }

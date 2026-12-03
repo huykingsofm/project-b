@@ -33,69 +33,72 @@ type ZoneLayerCharacterMoveToAction struct {
 
 // decodeZoneLayerCharacterMoveToAction reads what Encode wrote.
 func decodeZoneLayerCharacterMoveToAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterMoveToAction, error) {
-	a := ZoneLayerCharacterMoveToAction{
-		CharacterID: r.Uint[state.CharacterID](),
-		OrderNumber: r.Uvarint(),
+	action := ZoneLayerCharacterMoveToAction{
+		CharacterID: reader.Uint[state.CharacterID](),
+		OrderNumber: reader.Uvarint(),
 	}
-	walk, err := tilemap.DecodeWalk(r, version)
-	a.Walk = walk
+	walk, err := tilemap.DecodeWalk(reader, version)
+	action.Walk = walk
 	if err != nil {
-		return a, err
+		return action, err
 	}
-	return a, r.Err()
+	return action, reader.Err()
 }
 
-func (a ZoneLayerCharacterMoveToAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterMoveToAction) ID() sim.ActionID {
 	return ZoneLayerCharacterMoveToActionID
 }
 
-func (a ZoneLayerCharacterMoveToAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerCharacterMoveToAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneLayerCharacterMoveToAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterMoveToAction) Actor() any { return action.CharacterID }
 
 // Clone returns a copy that shares its points with nothing.
-func (a ZoneLayerCharacterMoveToAction) Clone() sim.Action[*zonelayerstate.State] {
-	a.Walk = a.Walk.Clone()
-	return a
+func (action ZoneLayerCharacterMoveToAction) Clone() sim.Action[*zonelayerstate.State] {
+	action.Walk = action.Walk.Clone()
+	return action
 }
 
 // Apply moves the character a run of steps, or ends.
-func (a ZoneLayerCharacterMoveToAction) Apply(
-	_ *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharacterMoveToAction) Apply(
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	ch, ok := s.CharacterByID(a.CharacterID)
-	body, found := s.CharacterEntityByCharacterID(a.CharacterID)
-	if !ok || !found || ch.Health() <= 0 || s.SpeedPerTick(ch) <= 0 {
+	character, ok := zoneLayerState.CharacterByID(action.CharacterID)
+	body, found := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
+	if !ok || !found || character.Health() <= 0 || zoneLayerState.SpeedPerTick(character) <= 0 {
 		return
 	}
-	if a.OrderNumber == 0 {
-		a.OrderNumber = s.GiveOrder(a.CharacterID)
-	} else if ch.OrderNumber() != a.OrderNumber {
+	if action.OrderNumber == 0 {
+		action.OrderNumber = zoneLayerState.GiveOrder(action.CharacterID)
+	} else if character.OrderNumber() != action.OrderNumber {
 		return
 	}
-	zone, err := r.Get[zonestate.ReadOnlyZoneState](s.ZoneID())
+	zone, err := registry.Get[zonestate.ReadOnlyZoneState](zoneLayerState.ZoneID())
 	if err != nil {
-		r.ToSelf(a)
+		registry.ToSelf(action)
 		return
 	}
-	tiles := zone.TileMap().WithOccupancy(s.Occupancy())
-	walk, path, facing := tiles.StepWalk(a.Walk, body.Position(), s.SpeedPerTick(ch), ch.Radius())
+	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
+	walk, path, facing := tiles.StepWalk(
+		action.Walk, body.Position(), zoneLayerState.SpeedPerTick(character), character.Radius(),
+	)
 	if len(path) == 0 {
 		return
 	}
-	s.MoveEntityAlong(body.ID(), path, facing)
+	zoneLayerState.MoveEntityAlong(body.ID(), path, facing)
 	if !walk.Done() {
-		a.Walk = walk
-		r.ToSelf(a)
+		action.Walk = walk
+		registry.ToSelf(action)
 	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterMoveToAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	w.Uvarint(a.OrderNumber)
-	a.Walk.Encode(w)
+func (action ZoneLayerCharacterMoveToAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(action.OrderNumber)
+	action.Walk.Encode(writer)
 }

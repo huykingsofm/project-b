@@ -44,4 +44,5 @@ const (
 	ZoneZoneLayerCreateActionID
 	ZoneLayerSpawnersRequestActionID
 	ZoneSpawnersSendActionID
+	ZoneLayerCharacterAutoModeSetActionID
 )

@@ -16,17 +16,19 @@ import (
 // aWorldWithTwoZones is a world that knows two zones, and the registry that an action of it is
 // applied with.
 func aWorldWithTwoZones(t *testing.T) (*worldstate.State, *sim.ActionRegistry[*worldstate.State]) {
-	st := worldstate.NewState()
-	st.AddZone(sim.NewStateID(state.ZoneType, 1))
-	st.AddZone(sim.NewStateID(state.ZoneType, 2))
-	return st, &sim.ActionRegistry[*worldstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
+	worldState := worldstate.NewState()
+	worldState.AddZone(sim.NewStateID(state.ZoneType, 1))
+	worldState.AddZone(sim.NewStateID(state.ZoneType, 2))
+	return worldState, &sim.ActionRegistry[*worldstate.State]{
+		StartConfig: testkit.ConfigSnapshot(t),
+	}
 }
 
 func TestAPlayerThatJoinsHasACharacterSentToTheFirstZoneAndIsTold(t *testing.T) {
-	st, reg := aWorldWithTwoZones(t)
+	worldState, reg := aWorldWithTwoZones(t)
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
 
-	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
+	join.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	messages := reg.Take()
 	if len(messages) != 1 {
@@ -43,17 +45,19 @@ func TestAPlayerThatJoinsHasACharacterSentToTheFirstZoneAndIsTold(t *testing.T) 
 		character.SightUnits() != 1024 {
 		t.Fatalf("the character is %+v", character)
 	}
-	joined, want := st.TakeEvents(), event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"}
+	joined, want := worldState.TakeEvents(), event.PlayerJoined{
+		PlayerID: 5, CharacterID: 1, Name: "An",
+	}
 	if len(joined) != 1 || joined[0] != want {
 		t.Fatalf("the events are %v, want the player told it joined with the character 1", joined)
 	}
 }
 
 func TestACharacterThatCannotBeDeliveredToTheZoneIsForgottenAgainByTheWorld(t *testing.T) {
-	st, reg := aWorldWithTwoZones(t)
+	worldState, reg := aWorldWithTwoZones(t)
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
-	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
-	st.TakeEvents()
+	join.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
+	worldState.TakeEvents()
 
 	message := reg.Take()[0].(*sim.ActionMessage[*zonestate.State])
 	compensate, ok := message.OnFail().(onfail.Compensate)
@@ -67,55 +71,58 @@ func TestACharacterThatCannotBeDeliveredToTheZoneIsForgottenAgainByTheWorld(t *t
 }
 
 func TestAPlayerThatJoinsAgainIsToldOfItsCharacterAndNoCharacterIsSent(t *testing.T) {
-	st, reg := aWorldWithTwoZones(t)
+	worldState, reg := aWorldWithTwoZones(t)
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
-	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
+	join.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 	reg.Take()
-	st.TakeEvents()
+	worldState.TakeEvents()
 
 	again := action.WorldPlayerJoinAction{PlayerID: 5, Name: "another name"}
-	again.Apply(&sim.Context{Tick: 11, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
+	again.Apply(&sim.Context{Tick: 11, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	if messages := reg.Take(); len(messages) != 0 {
 		t.Fatalf("%d messages were sent, want none: the character is there already", len(messages))
 	}
-	joined, want := st.TakeEvents(), event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"}
+	joined, want := worldState.TakeEvents(),
+		event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"}
 	if len(joined) != 1 || joined[0] != want {
 		t.Fatalf("the events are %v, want the character that the player has", joined)
 	}
 }
 
 func TestAWorldThatKnowsNoZoneHasNowhereToPutAPlayer(t *testing.T) {
-	st := worldstate.NewState()
+	worldState := worldstate.NewState()
 	reg := &sim.ActionRegistry[*worldstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
 	join := action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}
 
-	join.Apply(&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State]())
+	join.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
-	if _, ok := st.CharacterOfPlayer(5); ok || len(st.TakeEvents()) != 0 || len(reg.Take()) != 0 {
+	if _, ok := worldState.CharacterOfPlayer(5); ok || len(
+		worldState.TakeEvents(),
+	) != 0 || len(reg.Take()) != 0 {
 		t.Fatal("a player was given a character in a world with no zone")
 	}
 }
 
 func TestAPlayerThatJoinsWithAGroupGetsACharacterInItAndTheWorldKeepsTheGroup(t *testing.T) {
-	st, reg := aWorldWithTwoZones(t)
+	worldState, reg := aWorldWithTwoZones(t)
 	action.WorldPlayerJoinAction{PlayerID: 5, Name: "An", GroupID: 7}.Apply(
-		&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State](),
+		&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State](),
 	)
 	message := reg.Take()[0].(*sim.ActionMessage[*zonestate.State])
 	got := message.Actions[0].(action.ZoneCharacterEnterAction).Character.Group()
 	if want := (state.Group{ID: 7, ShareSight: true}); got != want {
 		t.Fatalf("the character is in %+v, want %+v", got, want)
 	}
-	if again := st.AddGroupIfMissing(7); again != got {
+	if again := worldState.AddGroupIfMissing(7); again != got {
 		t.Fatalf("the world keeps %+v for the group, want %+v", again, got)
 	}
 }
 
 func TestAPlayerThatJoinsWithoutAGroupGetsACharacterInNone(t *testing.T) {
-	st, reg := aWorldWithTwoZones(t)
+	worldState, reg := aWorldWithTwoZones(t)
 	action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}.Apply(
-		&sim.Context{Tick: 10, Self: 9}, st, reg, sim.NewPlan[*worldstate.State](),
+		&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State](),
 	)
 	message := reg.Take()[0].(*sim.ActionMessage[*zonestate.State])
 	enter := message.Actions[0].(action.ZoneCharacterEnterAction)

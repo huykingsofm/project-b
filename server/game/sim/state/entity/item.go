@@ -31,58 +31,58 @@ func NewItemEntity(
 	return ItemEntity{entityID: id, pos: pos, itemID: itemID, count: count, expiry: expiry}
 }
 
-func (e ItemEntity) ID() state.EntityID { return e.entityID }
+func (itemEntity ItemEntity) ID() state.EntityID { return itemEntity.entityID }
 
-func (e ItemEntity) KindID() state.KindID { return state.ItemKindID }
+func (itemEntity ItemEntity) KindID() state.KindID { return state.ItemKindID }
 
-func (e ItemEntity) Position() state.Vec { return e.pos }
+func (itemEntity ItemEntity) Position() state.Vec { return itemEntity.pos }
 
-func (e ItemEntity) Radius() int32 { return e.rad }
+func (itemEntity ItemEntity) Radius() int32 { return itemEntity.rad }
 
-func (e ItemEntity) BoundingBox() state.Rect {
-	return state.BoundingBoxAround(e.pos, e.rad)
+func (itemEntity ItemEntity) BoundingBox() state.Rect {
+	return state.BoundingBoxAround(itemEntity.pos, itemEntity.rad)
 }
 
-func (e ItemEntity) MovedTo(pos state.Vec) state.Entity {
-	e.pos = pos
-	return e
+func (itemEntity ItemEntity) MovedTo(pos state.Vec) state.Entity {
+	itemEntity.pos = pos
+	return itemEntity
 }
 
-func (e ItemEntity) Hash(h *sim.Hasher) {
-	state.HashEntity(h, e)
-	h.U64(uint64(e.itemID))
-	h.U64(uint64(e.count))
-	h.U64(e.expiry)
+func (itemEntity ItemEntity) Hash(hasher *sim.Hasher) {
+	state.HashEntity(hasher, itemEntity)
+	hasher.U64(uint64(itemEntity.itemID))
+	hasher.U64(uint64(itemEntity.count))
+	hasher.U64(itemEntity.expiry)
 }
 
-func (e ItemEntity) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(e.entityID))
-	e.pos.Encode(w)
-	w.Varint(int64(e.rad))
-	w.Uvarint(uint64(e.itemID))
-	w.Uvarint(uint64(e.count))
-	w.Uvarint(e.expiry)
+func (itemEntity ItemEntity) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(itemEntity.entityID))
+	itemEntity.pos.Encode(writer)
+	writer.Varint(int64(itemEntity.rad))
+	writer.Uvarint(uint64(itemEntity.itemID))
+	writer.Uvarint(uint64(itemEntity.count))
+	writer.Uvarint(itemEntity.expiry)
 }
 
 // ItemID is the kind of item that lies on the ground.
-func (e ItemEntity) ItemID() state.ItemID { return e.itemID }
+func (itemEntity ItemEntity) ItemID() state.ItemID { return itemEntity.itemID }
 
 // Count is how many items there are in the stack.
-func (e ItemEntity) Count() uint32 { return e.count }
+func (itemEntity ItemEntity) Count() uint32 { return itemEntity.count }
 
 // Expiry is the tick at which the item is removed, or 0 for never.
-func (e ItemEntity) Expiry() uint64 { return e.expiry }
+func (itemEntity ItemEntity) Expiry() uint64 { return itemEntity.expiry }
 
 func decodeItemEntity(
-	r *binary.Reader, version codec.Version, _ state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
 ) (state.Entity, error) {
-	e := ItemEntity{
-		entityID: state.EntityID(r.Uvarint()),
-		pos:      state.DecodeVec(r, version),
-		rad:      r.Int[int32](),
-		itemID:   r.Uint[state.ItemID](),
-		count:    r.Uint[uint32](),
-		expiry:   r.Uvarint(),
+	itemEntity := ItemEntity{
+		entityID: state.EntityID(reader.Uvarint()),
+		pos:      state.DecodeVec(reader, version),
+		rad:      reader.Int[int32](),
+		itemID:   reader.Uint[state.ItemID](),
+		count:    reader.Uint[uint32](),
+		expiry:   reader.Uvarint(),
 	}
-	return e, r.Err()
+	return itemEntity, reader.Err()
 }

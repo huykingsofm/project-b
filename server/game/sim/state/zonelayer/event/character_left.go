@@ -24,9 +24,9 @@ type CharacterLeft struct {
 func (CharacterLeft) ID() ID { return CharacterLeftID }
 
 // Audience is everyone for a body that all see, and the owners that saw it for the rest.
-func (e CharacterLeft) Audience() state.Audience {
-	if e.Visibility == state.VisibleToAll {
+func (event CharacterLeft) Audience() state.Audience {
+	if event.Visibility == state.VisibleToAll {
 		return state.AudienceEveryone()
 	}
-	return state.AudienceSightOwners(e.SeenBy...)
+	return state.AudienceSightOwners(event.SeenBy...)
 }

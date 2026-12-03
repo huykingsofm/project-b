@@ -133,6 +133,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterCommandResolveAction](zonelayer.md#zonelayercharactercommandresolveaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToReplaceAction](zonelayer.md#zonelayercharactermovetoreplaceaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToAction](zonelayer.md#zonelayercharactermovetoaction) | intent |
+| zonelayer | [ZoneLayerCharacterAutoModeSetAction](zonelayer.md#zonelayercharacterautomodesetaction) | intent |
 | zonelayer | [ZoneLayerCharacterSkillCastAction](zonelayer.md#zonelayercharacterskillcastaction) | intent |
 | zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |

@@ -20,28 +20,28 @@ type WorldZoneExitAddCommand struct {
 
 // decodeWorldZoneExitAddCommand reads what Encode wrote.
 func decodeWorldZoneExitAddCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (WorldZoneExitAddCommand, error) {
-	c := WorldZoneExitAddCommand{FromZoneID: r.Uint[sim.StateID]()}
-	c.Area.Min = state.DecodeVec(r, version)
-	c.Area.Max = state.DecodeVec(r, version)
-	c.ToZoneID = r.Uint[sim.StateID]()
-	c.Arrival = state.DecodeVec(r, version)
-	return c, r.Err()
+	command := WorldZoneExitAddCommand{FromZoneID: reader.Uint[sim.StateID]()}
+	command.Area.Min = state.DecodeVec(reader, version)
+	command.Area.Max = state.DecodeVec(reader, version)
+	command.ToZoneID = reader.Uint[sim.StateID]()
+	command.Arrival = state.DecodeVec(reader, version)
+	return command, reader.Err()
 }
 
 func (WorldZoneExitAddCommand) ID() sim.CommandID { return WorldZoneExitAddCommandID }
 
-func (c WorldZoneExitAddCommand) Translate() []sim.Action[*worldstate.State] {
-	return []sim.Action[*worldstate.State]{action.WorldZoneExitAddAction(c)}
+func (command WorldZoneExitAddCommand) Translate() []sim.Action[*worldstate.State] {
+	return []sim.Action[*worldstate.State]{action.WorldZoneExitAddAction(command)}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c WorldZoneExitAddCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.FromZoneID))
-	c.Area.Min.Encode(w)
-	c.Area.Max.Encode(w)
-	w.Uvarint(uint64(c.ToZoneID))
-	c.Arrival.Encode(w)
+func (command WorldZoneExitAddCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.FromZoneID))
+	command.Area.Min.Encode(writer)
+	command.Area.Max.Encode(writer)
+	writer.Uvarint(uint64(command.ToZoneID))
+	command.Arrival.Encode(writer)
 	return nil
 }

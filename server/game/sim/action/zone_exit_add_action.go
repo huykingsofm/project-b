@@ -19,37 +19,37 @@ type ZoneExitAddAction struct {
 
 // decodeZoneExitAddAction reads what Encode wrote.
 func decodeZoneExitAddAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneExitAddAction, error) {
-	a := ZoneExitAddAction{}
-	a.Area.Min = state.DecodeVec(r, version)
-	a.Area.Max = state.DecodeVec(r, version)
-	a.ToZoneID = r.Uint[sim.StateID]()
-	a.Arrival = state.DecodeVec(r, version)
-	return a, r.Err()
+	action := ZoneExitAddAction{}
+	action.Area.Min = state.DecodeVec(reader, version)
+	action.Area.Max = state.DecodeVec(reader, version)
+	action.ToZoneID = reader.Uint[sim.StateID]()
+	action.Arrival = state.DecodeVec(reader, version)
+	return action, reader.Err()
 }
 
-func (a ZoneExitAddAction) ID() sim.ActionID { return ZoneExitAddActionID }
+func (action ZoneExitAddAction) ID() sim.ActionID { return ZoneExitAddActionID }
 
-func (a ZoneExitAddAction) Priority() int16 { return PriorityResolve }
+func (action ZoneExitAddAction) Priority() int16 { return PriorityResolve }
 
-func (a ZoneExitAddAction) Actor() any { return nil }
+func (action ZoneExitAddAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneExitAddAction) Clone() sim.Action[*zonestate.State] { return a }
+func (action ZoneExitAddAction) Clone() sim.Action[*zonestate.State] { return action }
 
 // Apply adds the exit; an area that is not in the map of the zone adds none.
-func (a ZoneExitAddAction) Apply(
-	_ *sim.Context, s *zonestate.State, _ *sim.ActionRegistry[*zonestate.State],
+func (action ZoneExitAddAction) Apply(
+	_ *sim.Context, zoneState *zonestate.State, _ *sim.ActionRegistry[*zonestate.State],
 	_ *sim.Plan[*zonestate.State],
 ) {
-	s.AddExit(a.Area, a.ToZoneID, a.Arrival)
+	zoneState.AddExit(action.Area, action.ToZoneID, action.Arrival)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneExitAddAction) Encode(w *binary.Writer) {
-	a.Area.Min.Encode(w)
-	a.Area.Max.Encode(w)
-	w.Uvarint(uint64(a.ToZoneID))
-	a.Arrival.Encode(w)
+func (action ZoneExitAddAction) Encode(writer *binary.Writer) {
+	action.Area.Min.Encode(writer)
+	action.Area.Max.Encode(writer)
+	writer.Uvarint(uint64(action.ToZoneID))
+	action.Arrival.Encode(writer)
 }

@@ -112,12 +112,12 @@ func TestTheZoneSendsItsSpawnersToAZoneLayerOnlyOnceItListsIt(t *testing.T) {
 	if len(messages) != 2 || len(reg.TakeSelf()) != 0 {
 		t.Fatalf("the zone sent %d messages, want one for each of its two spawners", len(messages))
 	}
-	for i, message := range messages {
+	for index, message := range messages {
 		sent := message.(*sim.ActionMessage[*zonelayerstate.State])
 		add, ok := sent.Actions[0].(action.ZoneLayerSpawnerAddAction)
 		if _, retry := sent.OnFail().(onfail.Retry); !ok || !retry || message.Dest() != layerID ||
-			add.Spawner.ID() != state.EntityID(i+1) {
-			t.Fatalf("message %d is %+v to %v", i, sent.Actions[0], message.Dest())
+			add.Spawner.ID() != state.EntityID(index+1) {
+			t.Fatalf("message %d is %+v to %v", index, sent.Actions[0], message.Dest())
 		}
 	}
 }

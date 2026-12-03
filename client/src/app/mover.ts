@@ -60,6 +60,11 @@ export class Mover {
     this.walking.end();
   }
 
+  // forget drops the destination: the character is not kept on its way there any more.
+  forget(): void {
+    this.walking.end();
+  }
+
   private sendMove(points: Point[], now: number): void {
     const seq = this.sender.send(moveTo(points));
     this.forecast?.sent(MOVE_TO_KIND, { points }, seq, now);

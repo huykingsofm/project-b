@@ -78,6 +78,13 @@ export class Intent {
     if (target !== undefined) this.attacker.attackOrChase(target, now);
   }
 
+  // cancelCourse drops the way and the chase that the player had given the character, and the aim.
+  cancelCourse(): void {
+    this.aimed = undefined;
+    this.attacker.giveUp();
+    this.mover.forget();
+  }
+
   // update goes on with the way of the character and with a chase.
   update(now: number): void {
     const self = this.world.selfEntity();

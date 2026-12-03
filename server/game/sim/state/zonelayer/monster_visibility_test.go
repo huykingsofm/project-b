@@ -11,36 +11,39 @@ import (
 
 // aRabbitSeen is a rabbit of the species that has the visibility, made from a template.
 func aRabbitSeen(id state.CharacterID, visibility state.Visibility) zonelayer.Character {
-	c, err := zonelayer.NewCharacterOfTemplate(id, state.CharacterTemplate{
+	character, err := zonelayer.NewCharacterOfTemplate(id, state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "Thỏ", Stats: state.CharacterStats{MaxHealth: 10},
 		SpeedPerSecond: 120, Radius: 16, Visibility: visibility, CorpseTicks: 40,
 	}, state.Group{}, 0)
 	if err != nil {
 		panic(err)
 	}
-	return c
+	return character
 }
 
 func TestARabbitThatAllSeeIsInTheViewOfACharacterFarFromItAndItsMovesAreToldToAll(t *testing.T) {
-	st := newState()
-	st.AddCharacterEntity(memberOf(1, testGroup, false, 100), state.Vec{X: 1000, Y: 1000})
-	rabbit := st.AddCharacterEntity(aRabbitSeen(2, state.VisibleToAll), state.Vec{X: 9000, Y: 9000})
-	hidden := st.AddCharacterEntity(
+	zoneLayerState := newState()
+	zoneLayerState.AddCharacterEntity(memberOf(1, testGroup, false, 100),
+		state.Vec{X: 1000, Y: 1000})
+	rabbit := zoneLayerState.AddCharacterEntity(
+		aRabbitSeen(2, state.VisibleToAll), state.Vec{X: 9000, Y: 9000},
+	)
+	hidden := zoneLayerState.AddCharacterEntity(
 		aRabbitSeen(3, state.VisibleInSight), state.Vec{X: 9100, Y: 9000},
 	)
-	st.TakeEvents()
+	zoneLayerState.TakeEvents()
 
 	var seen []state.EntityID
-	for _, e := range st.View(viewedBy(1)).Entities {
-		seen = append(seen, e.ID)
+	for _, entity := range zoneLayerState.View(viewedBy(1)).Entities {
+		seen = append(seen, entity.ID)
 	}
 	if !slices.Contains(seen, rabbit) || slices.Contains(seen, hidden) {
 		t.Fatalf("the view holds %v: want the rabbit %d and not the one in sight only %d",
 			seen, rabbit, hidden)
 	}
-	st.MoveEntityAlong(rabbit, []state.Vec{{X: 9050, Y: 9000}}, 0)
-	for _, e := range st.TakeEvents() {
-		if moved, ok := e.(event.EntityMoved); ok &&
+	zoneLayerState.MoveEntityAlong(rabbit, []state.Vec{{X: 9050, Y: 9000}}, 0)
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if moved, ok := raised.(event.EntityMoved); ok &&
 			moved.Audience().Kind != state.EveryoneKind {
 			t.Fatalf("the move of the rabbit is told to %+v, want everyone", moved.Audience())
 		}
@@ -48,14 +51,16 @@ func TestARabbitThatAllSeeIsInTheViewOfACharacterFarFromItAndItsMovesAreToldToAl
 }
 
 func TestTheCorpseOfARabbitThatEveryoneSeesIsSeenByAllToo(t *testing.T) {
-	st := newState()
-	body := st.AddCharacterEntity(aRabbitSeen(2, state.VisibleToAll), state.Vec{X: 9000, Y: 9000})
-	corpseID, _, laid, ok := st.ReplaceMonsterWithCorpse(body, 5)
+	zoneLayerState := newState()
+	body := zoneLayerState.AddCharacterEntity(
+		aRabbitSeen(2, state.VisibleToAll), state.Vec{X: 9000, Y: 9000},
+	)
+	corpseID, _, laid, ok := zoneLayerState.ReplaceMonsterWithCorpse(body, 5)
 	if !ok || !laid {
 		t.Fatalf("ReplaceMonsterWithCorpse = laid %v, ok %v", laid, ok)
 	}
-	for _, e := range st.TakeEvents() {
-		if appeared, isCorpse := e.(event.CorpseAppeared); isCorpse &&
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if appeared, isCorpse := raised.(event.CorpseAppeared); isCorpse &&
 			(appeared.EntityID != corpseID || appeared.Visibility != state.VisibleToAll) {
 			t.Fatalf("the corpse appeared as %+v, want one that all see", appeared)
 		}

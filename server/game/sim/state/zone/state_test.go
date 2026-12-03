@@ -22,24 +22,24 @@ var eastEdge = tilemap.AreaOf(tilemap.Cell{X: 36, Y: 0}, tilemap.Cell{X: 39, Y: 
 
 // newState is a zone on a map of 10 by 5 tiles that has an exit on its east edge.
 func newState(t *testing.T) *zone.State {
-	st := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, nil))
-	if _, ok := st.AddExit(eastEdge, otherZone, state.Vec{X: 96, Y: 160}); !ok {
+	zoneState := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, nil))
+	if _, ok := zoneState.AddExit(eastEdge, otherZone, state.Vec{X: 96, Y: 160}); !ok {
 		t.Fatal("the exit was not added")
 	}
-	return st
+	return zoneState
 }
 
 func TestAnExitThatIsAddedStandsInTheZoneAsAnEntityAndTheClientsAreTold(t *testing.T) {
-	st := newState(t)
+	zoneState := newState(t)
 	first := state.EntityID(1)
-	exit, ok := st.ExitEntityByID(first)
+	exit, ok := zoneState.ExitEntityByID(first)
 	if !ok || exit.ToZoneID() != otherZone || exit.ID() != first || exit.Area() != eastEdge {
 		t.Fatalf("ExitEntityByID(%d) = %+v, %v", first, exit, ok)
 	}
-	if _, ok := st.ExitEntityByID(state.EntityID(2)); ok {
+	if _, ok := zoneState.ExitEntityByID(state.EntityID(2)); ok {
 		t.Fatal("found an exit that does not exist")
 	}
-	events := st.TakeEvents()
+	events := zoneState.TakeEvents()
 	want := event.ExitAdded{
 		EntityID: first, Area: eastEdge, ToZoneID: otherZone,
 		Arrival: state.Vec{X: 96, Y: 160},
@@ -47,18 +47,18 @@ func TestAnExitThatIsAddedStandsInTheZoneAsAnEntityAndTheClientsAreTold(t *testi
 	if len(events) != 1 || events[0] != want {
 		t.Fatalf("the clients are told %+v, want %+v", events, want)
 	}
-	second, ok := st.AddExit(eastEdge, otherZone, state.Vec{})
+	second, ok := zoneState.AddExit(eastEdge, otherZone, state.Vec{})
 	if !ok || second != 2 {
 		t.Fatalf("the second exit is %v, %v: the zone counts them", second, ok)
 	}
 }
 
 func TestAnExitThatIsNotInTheMapOrNotToAZoneIsRefusedAndChangesNothing(t *testing.T) {
-	st := newState(t)
-	st.TakeEvents()
-	before := st.Hash()
+	zoneState := newState(t)
+	zoneState.TakeEvents()
+	before := zoneState.Hash()
 	inside := tilemap.AreaOf(tilemap.Cell{X: 4, Y: 4}, tilemap.Cell{X: 11, Y: 11})
-	for name, c := range map[string]struct {
+	for name, testCase := range map[string]struct {
 		area state.Rect
 		to   sim.StateID
 	}{
@@ -70,30 +70,30 @@ func TestAnExitThatIsNotInTheMapOrNotToAZoneIsRefusedAndChangesNothing(t *testin
 		"to no zone":     {inside, 0},
 		"to a world":     {inside, sim.NewStateID(state.WorldType, 1)},
 	} {
-		if id, ok := st.AddExit(c.area, c.to, state.Vec{}); ok || id != 0 {
+		if id, ok := zoneState.AddExit(testCase.area, testCase.to, state.Vec{}); ok || id != 0 {
 			t.Errorf("%s: an exit was added (%v)", name, id)
 		}
 	}
-	if st.Hash() != before || len(st.TakeEvents()) != 0 {
+	if zoneState.Hash() != before || len(zoneState.TakeEvents()) != 0 {
 		t.Fatal("a refused exit changed the state or told the clients")
 	}
 }
 
 // R13: nothing in a state is shared with its clone, except the map, which never changes.
 func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) {
-	st := newState(t)
-	st.AddZoneLayer(1, 4)
-	before := st.Hash()
-	copied := st.Clone().(*zone.State)
+	zoneState := newState(t)
+	zoneState.AddZoneLayer(1, 4)
+	before := zoneState.Hash()
+	copied := zoneState.Clone().(*zone.State)
 
-	st.AddZoneLayer(2, 4)
-	st.AddZoneLayer(1, 9)
+	zoneState.AddZoneLayer(2, 4)
+	zoneState.AddZoneLayer(1, 9)
 	exits := len(copied.View(state.Tags{}).Exits)
 	if copied.Hash() != before || copied.ZoneLayerCount() != 1 || exits != 1 {
 		t.Fatal("a change of the state changed its copy")
 	}
 	copied.RemoveZoneLayer(1)
-	if st.ZoneLayerCount() != 2 {
+	if zoneState.ZoneLayerCount() != 2 {
 		t.Fatal("a change of the copy changed the state")
 	}
 }
@@ -116,8 +116,8 @@ func TestTheTypesOfTheZoneStateObeyTheRuleOfData(t *testing.T) {
 }
 
 func TestAViewHoldsTheMapAndTheExits(t *testing.T) {
-	st := newState(t) // 40 by 20 cells, an exit on the east edge
-	view := st.View(state.Tags{})
+	zoneState := newState(t) // 40 by 20 cells, an exit on the east edge
+	view := zoneState.View(state.Tags{})
 	if view.WidthCells != 40 || view.HeightCells != 20 || len(view.Walls) != (40*20+7)/8 {
 		t.Fatalf("the map is %d by %d cells, with %d bytes of walls",
 			view.WidthCells, view.HeightCells, len(view.Walls))
@@ -131,32 +131,37 @@ func TestAViewHoldsTheMapAndTheExits(t *testing.T) {
 
 func TestTheWallsOfAViewAreOneBitForEachCellRowByRow(t *testing.T) {
 	walls := tilemaptest.Join(tilemaptest.Block(12, 0, 4, 4), tilemaptest.Block(4, 8, 4, 4))
-	st := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, walls))
-	bits := st.View(state.Tags{}).Walls
-	bitOf := func(x, y int) bool { i := y*40 + x; return bits[i/8]&(1<<(i%8)) != 0 }
-	for y := range 20 {
-		for x := range 40 {
+	zoneState := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, walls))
+	bits := zoneState.View(state.Tags{}).Walls
+	bitOf := func(column,
+		row int) bool {
+		cell := row*40 + column
+		return bits[cell/8]&(1<<(cell%8)) != 0
+	}
+	for row := range 20 {
+		for column := range 40 {
 			// a wall tile is four by four cells
-			tileX, tileY := x/4, y/4
+			tileX, tileY := column/4, row/4
 			want := (tileX == 3 && tileY == 0) || (tileX == 1 && tileY == 2)
-			if bitOf(x, y) != want {
-				t.Fatalf("the cell (%d,%d) is a wall: %v, want %v", x, y, bitOf(x, y), want)
+			if bitOf(column, row) != want {
+				t.Fatalf("the cell (%d,%d) is a wall: %v, want %v", column, row, bitOf(column, row),
+					want)
 			}
 		}
 	}
 }
 
 func TestTheZoneListsTheZoneLayerThatTheClusterAnswersWithAndNoOther(t *testing.T) {
-	st := newState(t)
+	zoneState := newState(t)
 	layer := sim.NewStateID(state.ZoneLayerType, 8)
 	answer := func(kind sim.DirectiveKind, tag []byte, engine sim.StateID, failure string) {
-		st.HandleDirective(nil, nil, sim.DirectiveResponse{
+		zoneState.HandleDirective(nil, nil, sim.DirectiveResponse{
 			ID: 1, Kind: kind, Tag: tag, Engine: engine, Failure: failure,
 		})
 	}
 	answer(sim.DirectiveCreateEngine, zone.ZoneLayerTag(20), layer, "")
 	var capacity int32
-	for id, slot := range st.ZoneLayerSlots() {
+	for id, slot := range zoneState.ZoneLayerSlots() {
 		if id == layer {
 			capacity = slot.Capacity()
 		}
@@ -172,7 +177,7 @@ func TestTheZoneListsTheZoneLayerThatTheClusterAnswersWithAndNoOther(t *testing.
 	answer(sim.DirectiveCreateEngine, zone.ZoneLayerTag(5), sim.NewStateID(state.ZoneType, 11), "")
 	answer(sim.DirectiveCreateEngine, []byte{9}, other(12), "")
 	answer(sim.DirectiveCreateEngine, nil, other(13), "")
-	if st.ZoneLayerCount() != 1 {
-		t.Fatalf("the zone lists %d zonelayers, want 1", st.ZoneLayerCount())
+	if zoneState.ZoneLayerCount() != 1 {
+		t.Fatalf("the zone lists %d zonelayers, want 1", zoneState.ZoneLayerCount())
 	}
 }

@@ -32,58 +32,59 @@ type ZoneLayerCharacterItemPickupAction struct {
 
 // decodeZoneLayerCharacterItemPickupAction reads what Encode wrote.
 func decodeZoneLayerCharacterItemPickupAction(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterItemPickupAction, error) {
-	characterID := r.Uint[state.CharacterID]()
-	itemEntityID, err := state.DecodeEntityID(r)
+	characterID := reader.Uint[state.CharacterID]()
+	itemEntityID, err := state.DecodeEntityID(reader)
 	if err != nil {
 		return ZoneLayerCharacterItemPickupAction{}, err
 	}
 	return ZoneLayerCharacterItemPickupAction{
 		CharacterID: characterID, ItemEntityID: itemEntityID,
-	}, r.Err()
+	}, reader.Err()
 }
 
-func (a ZoneLayerCharacterItemPickupAction) ID() sim.ActionID {
+func (action ZoneLayerCharacterItemPickupAction) ID() sim.ActionID {
 	return ZoneLayerCharacterItemPickupActionID
 }
 
-func (a ZoneLayerCharacterItemPickupAction) Priority() int16 { return PriorityIntent }
+func (action ZoneLayerCharacterItemPickupAction) Priority() int16 { return PriorityIntent }
 
-func (a ZoneLayerCharacterItemPickupAction) Actor() any { return a.CharacterID }
+func (action ZoneLayerCharacterItemPickupAction) Actor() any { return action.CharacterID }
 
 // Clone returns the action itself: it holds only values.
-func (a ZoneLayerCharacterItemPickupAction) Clone() sim.Action[*zonelayerstate.State] {
-	return a
+func (action ZoneLayerCharacterItemPickupAction) Clone() sim.Action[*zonelayerstate.State] {
+	return action
 }
 
 // Apply takes the item off the ground and sends it to the world.
-func (a ZoneLayerCharacterItemPickupAction) Apply(
-	c *sim.Context, s *zonelayerstate.State, r *sim.ActionRegistry[*zonelayerstate.State],
+func (action ZoneLayerCharacterItemPickupAction) Apply(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
-	ch, ok := s.CharacterByID(a.CharacterID)
-	if !ok || ch.Health() <= 0 {
+	character, ok := zoneLayerState.CharacterByID(action.CharacterID)
+	if !ok || character.Health() <= 0 {
 		return
 	}
-	body, ok := s.CharacterEntityByCharacterID(a.CharacterID)
+	body, ok := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
 	if !ok {
 		return
 	}
-	item, ok := s.ItemEntityByID(a.ItemEntityID)
+	item, ok := zoneLayerState.ItemEntityByID(action.ItemEntityID)
 	if !ok {
 		return
 	}
 	reach := item.BoundingBox().Grown(
-		int32(zoneLayerCharacterItemPickupActionRadius.Get(r.Config())),
+		int32(zoneLayerCharacterItemPickupActionRadius.Get(registry.Config())),
 	)
 	if !reach.Intersects(body.BoundingBox()) {
 		return
 	}
-	s.RemoveItemEntity(item.ID())
+	zoneLayerState.RemoveItemEntity(item.ID())
 	// If the message cannot be delivered the item goes back to the ground as it was, by the same
 	// action that puts an item on the ground anywhere.
-	selfID := c.Self
+	selfID := context.Self
 	undo := sim.NewActionMessage(
 		selfID,
 		onfail.Drop{},
@@ -91,17 +92,17 @@ func (a ZoneLayerCharacterItemPickupAction) Apply(
 			ItemID: item.ItemID(), Count: item.Count(), At: item.Position(), Expiry: item.Expiry(),
 		},
 	)
-	r.Send(
-		s.WorldID(), onfail.Compensate{With: undo},
+	registry.Send(
+		zoneLayerState.WorldID(), onfail.Compensate{With: undo},
 		WorldCharacterItemAddAction{
-			CharacterID: a.CharacterID, ItemID: item.ItemID(), Count: item.Count(),
+			CharacterID: action.CharacterID, ItemID: item.ItemID(), Count: item.Count(),
 			FromZoneLayerID: selfID, At: item.Position(), Expiry: item.Expiry(),
 		},
 	)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (a ZoneLayerCharacterItemPickupAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.CharacterID))
-	a.ItemEntityID.Encode(w)
+func (action ZoneLayerCharacterItemPickupAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	action.ItemEntityID.Encode(writer)
 }

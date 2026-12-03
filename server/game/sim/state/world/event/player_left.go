@@ -15,6 +15,6 @@ type PlayerLeft struct {
 func (PlayerLeft) ID() ID { return PlayerLeftID }
 
 // Audience is the player, and nobody else.
-func (e PlayerLeft) Audience() state.Audience {
-	return state.AudiencePlayers(e.PlayerID)
+func (event PlayerLeft) Audience() state.Audience {
+	return state.AudiencePlayers(event.PlayerID)
 }

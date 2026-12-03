@@ -35,7 +35,8 @@ var allActions = []any{
 	action.ZoneSpawnersSendAction{}, action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 	action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
 	action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
-	action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerSpawnerAddAction{},
+	action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerCharacterAutoModeSetAction{},
+	action.ZoneLayerSpawnerAddAction{},
 	action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
 	action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
 }
@@ -45,7 +46,7 @@ func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {
 	pkgs, err := parser.ParseDir(
 		fset,
 		".",
-		func(fi fs.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") },
+		func(fileInfo fs.FileInfo) bool { return !strings.HasSuffix(fileInfo.Name(), "_test.go") },
 		0,
 	)
 	if err != nil {
@@ -53,25 +54,25 @@ func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {
 	}
 	var declared []string
 	for _, pkg := range pkgs {
-		for _, f := range pkg.Files {
-			for _, d := range f.Decls {
-				gd, ok := d.(*ast.GenDecl)
-				if !ok || gd.Tok != token.TYPE {
+		for _, file := range pkg.Files {
+			for _, declaration := range file.Decls {
+				genDecl, ok := declaration.(*ast.GenDecl)
+				if !ok || genDecl.Tok != token.TYPE {
 					continue
 				}
-				for _, spec := range gd.Specs {
-					ts := spec.(*ast.TypeSpec)
-					if _, ok := ts.Type.(*ast.StructType); ok &&
-						strings.HasSuffix(ts.Name.Name, "Action") {
-						declared = append(declared, ts.Name.Name)
+				for _, spec := range genDecl.Specs {
+					typeSpec := spec.(*ast.TypeSpec)
+					if _, ok := typeSpec.Type.(*ast.StructType); ok &&
+						strings.HasSuffix(typeSpec.Name.Name, "Action") {
+						declared = append(declared, typeSpec.Name.Name)
 					}
 				}
 			}
 		}
 	}
 	var listed []string
-	for _, a := range allActions {
-		listed = append(listed, reflect.TypeOf(a).Name())
+	for _, action := range allActions {
+		listed = append(listed, reflect.TypeOf(action).Name())
 	}
 	slices.Sort(declared)
 	slices.Sort(listed)
@@ -88,9 +89,9 @@ func TestEveryActionHoldsOnlyValuesOrTypesWithClone(t *testing.T) {
 	rules := aliasing.Rules{
 		Boundary: true, Interfaces: []reflect.Type{reflect.TypeFor[state.Skill]()},
 	}
-	for _, a := range allActions {
-		if err := aliasing.CheckCloneable(reflect.TypeOf(a), rules); err != nil {
-			t.Errorf("%T: %v", a, err)
+	for _, action := range allActions {
+		if err := aliasing.CheckCloneable(reflect.TypeOf(action), rules); err != nil {
+			t.Errorf("%T: %v", action, err)
 		}
 	}
 }

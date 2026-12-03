@@ -24,4 +24,5 @@ const (
 	WorldPlayerJoinCommandID
 	WorldZoneSpawnerAddCommandID
 	ZoneZoneLayerCreateCommandID
+	ZoneLayerCharacterAutoModeSetCommandID
 )

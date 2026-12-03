@@ -17,33 +17,34 @@ type ZoneLayerCharacterItemPickupCommand struct {
 
 // decodeZoneLayerCharacterItemPickupCommand reads what Encode wrote.
 func decodeZoneLayerCharacterItemPickupCommand(
-	r *binary.Reader, version codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterItemPickupCommand, error) {
-	characterID := r.Uint[state.CharacterID]()
-	itemEntityID, err := state.DecodeEntityID(r)
+	characterID := reader.Uint[state.CharacterID]()
+	itemEntityID, err := state.DecodeEntityID(reader)
 	if err != nil {
 		return ZoneLayerCharacterItemPickupCommand{}, err
 	}
 	return ZoneLayerCharacterItemPickupCommand{
 		CharacterID: characterID, ItemEntityID: itemEntityID,
-	}, r.Err()
+	}, reader.Err()
 }
 
 func (ZoneLayerCharacterItemPickupCommand) ID() sim.CommandID {
 	return ZoneLayerCharacterItemPickupCommandID
 }
 
-func (c ZoneLayerCharacterItemPickupCommand) Translate() []sim.Action[*zonelayerstate.State] {
+func (command ZoneLayerCharacterItemPickupCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
+		action.ZoneLayerCharacterAutoModeSetAction{CharacterID: command.CharacterID},
 		action.ZoneLayerCharacterItemPickupAction{
-			CharacterID: c.CharacterID, ItemEntityID: c.ItemEntityID,
+			CharacterID: command.CharacterID, ItemEntityID: command.ItemEntityID,
 		},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
-func (c ZoneLayerCharacterItemPickupCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.CharacterID))
-	c.ItemEntityID.Encode(w)
+func (command ZoneLayerCharacterItemPickupCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(command.CharacterID))
+	command.ItemEntityID.Encode(writer)
 	return nil
 }

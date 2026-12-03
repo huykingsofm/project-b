@@ -25,29 +25,29 @@ func TestSightReachesTheCircleAroundTheViewerAndNothingFarther(t *testing.T) {
 		{"in the corner of the square, outside the circle", state.Vec{X: 1400, Y: 1400}, false},
 		{"on the diagonal, inside the circle", state.Vec{X: 1350, Y: 1350}, true},
 	}
-	for _, c := range cases {
-		if got := zonelayer.Sees(at, 500, c.target); got != c.want {
-			t.Errorf("%s: Sees = %v, want %v", c.name, got, c.want)
+	for _, testCase := range cases {
+		if got := zonelayer.Sees(at, 500, testCase.target); got != testCase.want {
+			t.Errorf("%s: Sees = %v, want %v", testCase.name, got, testCase.want)
 		}
 	}
 }
 
 func TestABodyThatWalksIntoSightIsToldToTheViewerThatSeesItAndOutOfItToo(t *testing.T) {
-	st := newState()
-	viewer := st.AddCharacterEntity(
+	zoneLayerState := newState()
+	viewer := zoneLayerState.AddCharacterEntity(
 		newCharacter(1, "viewer", 10, 1000, 0), state.Vec{X: 1000, Y: 1000},
 	)
-	other := st.AddCharacterEntity(
+	other := zoneLayerState.AddCharacterEntity(
 		newCharacter(2, "other", 10, 1000, 0), state.Vec{X: 3000, Y: 1000},
 	)
 	_ = viewer
-	st.SetCharacterSight(1, 500)
-	st.TakeEvents()
+	zoneLayerState.SetCharacterSight(1, 500)
+	zoneLayerState.TakeEvents()
 
-	st.MoveEntityAlong(other, []state.Vec{{X: 1100, Y: 1000}}, 0)
+	zoneLayerState.MoveEntityAlong(other, []state.Vec{{X: 1100, Y: 1000}}, 0)
 	var entered []event.EntityEnteredSight
-	for _, e := range st.TakeEvents() {
-		if got, ok := e.(event.EntityEnteredSight); ok {
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if got, ok := raised.(event.EntityEnteredSight); ok {
 			entered = append(entered, got)
 		}
 	}
@@ -56,10 +56,10 @@ func TestABodyThatWalksIntoSightIsToldToTheViewerThatSeesItAndOutOfItToo(t *test
 		t.Fatalf("the events of the walk into sight: %+v", entered)
 	}
 
-	st.MoveEntityAlong(other, []state.Vec{{X: 3000, Y: 1000}}, 0)
+	zoneLayerState.MoveEntityAlong(other, []state.Vec{{X: 3000, Y: 1000}}, 0)
 	var left []event.EntityLeftSight
-	for _, e := range st.TakeEvents() {
-		if got, ok := e.(event.EntityLeftSight); ok {
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if got, ok := raised.(event.EntityLeftSight); ok {
 			left = append(left, got)
 		}
 	}
@@ -69,21 +69,21 @@ func TestABodyThatWalksIntoSightIsToldToTheViewerThatSeesItAndOutOfItToo(t *test
 }
 
 func TestAViewerThatWalksIsToldOfWhatItReachesAndNoLongerReaches(t *testing.T) {
-	st := newState()
-	viewer := st.AddCharacterEntity(
+	zoneLayerState := newState()
+	viewer := zoneLayerState.AddCharacterEntity(
 		newCharacter(1, "viewer", 10, 1000, 0), state.Vec{X: 1000, Y: 1000},
 	)
-	other := st.AddCharacterEntity(
+	other := zoneLayerState.AddCharacterEntity(
 		newCharacter(2, "other", 10, 1000, 0), state.Vec{X: 3000, Y: 1000},
 	)
-	st.SetCharacterSight(1, 1000)
-	st.TakeEvents()
+	zoneLayerState.SetCharacterSight(1, 1000)
+	zoneLayerState.TakeEvents()
 	sight := int32(1000)
 
-	st.MoveEntityAlong(viewer, []state.Vec{{X: 2500, Y: 1000}}, 0)
+	zoneLayerState.MoveEntityAlong(viewer, []state.Vec{{X: 2500, Y: 1000}}, 0)
 	var enteredIDs []state.EntityID
-	for _, e := range st.TakeEvents() {
-		if got, ok := e.(event.EntityEnteredSight); ok && got.Owners[0] == viewerOwner {
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if got, ok := raised.(event.EntityEnteredSight); ok && got.Owners[0] == viewerOwner {
 			enteredIDs = append(enteredIDs, got.Entity.ID)
 		}
 	}
@@ -91,10 +91,10 @@ func TestAViewerThatWalksIsToldOfWhatItReachesAndNoLongerReaches(t *testing.T) {
 		t.Fatalf("the viewer %d units from the other was told of %v", sight, enteredIDs)
 	}
 
-	st.SetCharacterSight(1, 100)
+	zoneLayerState.SetCharacterSight(1, 100)
 	var leftIDs []state.EntityID
-	for _, e := range st.TakeEvents() {
-		if got, ok := e.(event.EntityLeftSight); ok && got.Owners[0] == viewerOwner {
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if got, ok := raised.(event.EntityLeftSight); ok && got.Owners[0] == viewerOwner {
 			leftIDs = append(leftIDs, got.EntityID)
 		}
 	}
@@ -111,12 +111,12 @@ func TestSightOfAWholeBoxAndOfSomeOfItAreTheFarthestAndTheNearestCorner(t *testi
 		sight       int32
 		some, whole bool
 	}{{299, false, false}, {300, true, false}, {359, true, false}, {360, true, true}}
-	for _, c := range cases {
-		if got := zonelayer.SeesSome(at, c.sight, box); got != c.some {
-			t.Errorf("sight %d: SeesSome = %v, want %v", c.sight, got, c.some)
+	for _, testCase := range cases {
+		if got := zonelayer.SeesSome(at, testCase.sight, box); got != testCase.some {
+			t.Errorf("sight %d: SeesSome = %v, want %v", testCase.sight, got, testCase.some)
 		}
-		if got := zonelayer.SeesWhole(at, c.sight, box); got != c.whole {
-			t.Errorf("sight %d: SeesWhole = %v, want %v", c.sight, got, c.whole)
+		if got := zonelayer.SeesWhole(at, testCase.sight, box); got != testCase.whole {
+			t.Errorf("sight %d: SeesWhole = %v, want %v", testCase.sight, got, testCase.whole)
 		}
 	}
 }

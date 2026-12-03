@@ -24,62 +24,62 @@ func anExit() entity.ExitEntity {
 }
 
 func TestAnExitIsAnAreaAndItsPositionAndReachCoverIt(t *testing.T) {
-	e := anExit()
-	if got := e.BoundingBox(); got != e.Area() {
+	exit := anExit()
+	if got := exit.BoundingBox(); got != exit.Area() {
 		t.Fatalf("BoundingBox = %+v, want the area", got)
 	}
-	if got := e.Position(); got != (state.Vec{X: 9499, Y: 2499}) {
+	if got := exit.Position(); got != (state.Vec{X: 9499, Y: 2499}) {
 		t.Fatalf("Position = %+v, want the middle of the area", got)
 	}
-	if !e.Contains(state.Vec{X: 9500, Y: 3500}) || e.Contains(state.Vec{X: 8500, Y: 3500}) {
+	if !exit.Contains(state.Vec{X: 9500, Y: 3500}) || exit.Contains(state.Vec{X: 8500, Y: 3500}) {
 		t.Fatal("Contains does not follow the area")
 	}
 	arrival := state.Vec{X: 1, Y: 2}
-	if e.KindID() != state.ExitKindID || e.ToZoneID() != 2 || e.Arrival() != arrival {
+	if exit.KindID() != state.ExitKindID || exit.ToZoneID() != 2 || exit.Arrival() != arrival {
 		t.Fatal("the accessors do not say what the exit was made of")
 	}
 }
 
 func TestAnExitMovedKeepsItsSizeAndItsArrivalAndTheOriginalDoesNotChange(t *testing.T) {
-	e := anExit()
+	exit := anExit()
 	to := state.Vec{X: 4500, Y: 4500}
-	moved := e.MovedTo(to).(entity.ExitEntity)
-	if moved.Position() != to || e.Position() == to {
-		t.Fatalf("moved to %+v (original at %+v), want %+v", moved.Position(), e.Position(), to)
+	moved := exit.MovedTo(to).(entity.ExitEntity)
+	if moved.Position() != to || exit.Position() == to {
+		t.Fatalf("moved to %+v (original at %+v), want %+v", moved.Position(), exit.Position(), to)
 	}
-	if moved.Area().Max.Y-moved.Area().Min.Y != 4999 || moved.Arrival() != e.Arrival() {
+	if moved.Area().Max.Y-moved.Area().Min.Y != 4999 || moved.Arrival() != exit.Arrival() {
 		t.Fatalf("moving the exit changed its size or its arrival: %+v", moved)
 	}
 }
 
 func TestTheHashOfAnExitDependsOnWhereItLeadsAndWhereItArrives(t *testing.T) {
-	hash := func(e entity.ExitEntity) uint64 {
-		h := sim.NewHasher()
-		e.Hash(&h)
-		return h.Sum()
+	hash := func(exitEntity entity.ExitEntity) uint64 {
+		hasher := sim.NewHasher()
+		exitEntity.Hash(&hasher)
+		return hasher.Sum()
 	}
-	a := anExit()
-	other := entity.NewExitEntity(a.ID(), a.Area(), 3, a.Arrival())
-	late := entity.NewExitEntity(a.ID(), a.Area(), a.ToZoneID(), state.Vec{X: 9, Y: 9})
-	if hash(a) != hash(anExit()) || hash(a) == hash(other) || hash(a) == hash(late) {
+	exit := anExit()
+	other := entity.NewExitEntity(exit.ID(), exit.Area(), 3, exit.Arrival())
+	late := entity.NewExitEntity(exit.ID(), exit.Area(), exit.ToZoneID(), state.Vec{X: 9, Y: 9})
+	if hash(exit) != hash(anExit()) || hash(exit) == hash(other) || hash(exit) == hash(late) {
 		t.Fatal("the hash does not follow the zone it leads to and the place it arrives at")
 	}
 }
 
 func TestAnExitComesBackAsItWasWrittenAndCutBytesAndOtherKindsAreAnError(t *testing.T) {
-	var w binary.Writer
-	if err := entity.Encode(&w, anExit()); err != nil {
+	var writer binary.Writer
+	if err := entity.Encode(&writer, anExit()); err != nil {
 		t.Fatal(err)
 	}
-	r := binary.NewReader(w.B)
-	got, err := entity.Decode(r, 1, zoneKinds, action.SkillDecoder{})
-	if err != nil || r.Left() != 0 || !reflect.DeepEqual(got, anExit()) {
-		t.Fatalf("came back as %+v, error %v, %d bytes left", got, err, r.Left())
+	reader := binary.NewReader(writer.B)
+	got, err := entity.Decode(reader, 1, zoneKinds, action.SkillDecoder{})
+	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, anExit()) {
+		t.Fatalf("came back as %+v, error %v, %d bytes left", got, err, reader.Left())
 	}
-	for n := range w.B {
-		cut := binary.NewReader(w.B[:n])
+	for prefixLength := range writer.B {
+		cut := binary.NewReader(writer.B[:prefixLength])
 		if _, err := entity.Decode(cut, 1, zoneKinds, action.SkillDecoder{}); err == nil {
-			t.Fatalf("%d of %d bytes were read", n, len(w.B))
+			t.Fatalf("%d of %d bytes were read", prefixLength, len(writer.B))
 		}
 	}
 	if err := entity.Encode(&binary.Writer{}, nil); !errors.Is(err, entity.ErrNoCodec) {

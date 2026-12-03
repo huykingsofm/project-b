@@ -22,84 +22,94 @@ var aTreeSpec = state.StaticSpec{
 }
 
 func populated() (*zonelayer.State, state.EntityID) {
-	st := newState()
-	st.PrepareOccupancy(40, 20)
-	id := st.AddStaticEntity(aTreeSpec)
-	return st, id
+	zoneLayerState := newState()
+	zoneLayerState.PrepareOccupancy(40, 20)
+	id := zoneLayerState.AddStaticEntity(aTreeSpec)
+	return zoneLayerState, id
 }
 
 func TestAStaticEntityBlocksTheCellsOfItsCollisionAndTheEventsSayIt(t *testing.T) {
-	st, id := populated()
-	for _, c := range []tilemap.Cell{{X: 10, Y: 6}, {X: 11, Y: 6}, {X: 10, Y: 7}, {X: 11, Y: 7}} {
-		if !st.CellBlocked(c) {
-			t.Errorf("the cell %+v is not blocked", c)
+	zoneLayerState, id := populated()
+	for _, cell := range []tilemap.Cell{{X: 10, Y: 6}, {X: 11, Y: 6}, {X: 10, Y: 7},
+		{X: 11, Y: 7}} {
+		if !zoneLayerState.CellBlocked(cell) {
+			t.Errorf("the cell %+v is not blocked", cell)
 		}
 	}
-	if st.CellBlocked(tilemap.Cell{X: 12, Y: 6}) || st.CellBlocked(tilemap.Cell{X: 9, Y: 6}) {
+	if zoneLayerState.CellBlocked(
+		tilemap.Cell{X: 12, Y: 6},
+	) || zoneLayerState.CellBlocked(tilemap.Cell{X: 9, Y: 6}) {
 		t.Error("a cell beside the tree is blocked")
 	}
-	if e, ok := st.StaticEntityByID(id); !ok || e.TypeID() != 2 {
-		t.Fatalf("StaticEntityByID = %+v, %v", e, ok)
+	if entity, ok := zoneLayerState.StaticEntityByID(id); !ok || entity.TypeID() != 2 {
+		t.Fatalf("StaticEntityByID = %+v, %v", entity, ok)
 	}
-	events := st.TakeEvents()
+	events := zoneLayerState.TakeEvents()
 	if len(events) != 1 || events[0].(event.Event).ID() != event.StaticEntityAppearedID {
 		t.Fatalf("events = %+v, want the static entity appeared", events)
 	}
 }
 
 func TestMovingAStaticEntityMovesTheCellsItBlocks(t *testing.T) {
-	st, id := populated()
-	st.TakeEvents()
-	if !st.MoveStaticEntity(id, state.Vec{X: 320, Y: 96}) {
+	zoneLayerState, id := populated()
+	zoneLayerState.TakeEvents()
+	if !zoneLayerState.MoveStaticEntity(id, state.Vec{X: 320, Y: 96}) {
 		t.Fatal("the entity did not move")
 	}
-	if st.CellBlocked(tilemap.Cell{X: 10, Y: 6}) || !st.CellBlocked(tilemap.Cell{X: 20, Y: 6}) {
+	if zoneLayerState.CellBlocked(
+		tilemap.Cell{X: 10, Y: 6},
+	) || !zoneLayerState.CellBlocked(tilemap.Cell{X: 20, Y: 6}) {
 		t.Fatal("the cells did not follow the entity")
 	}
-	if st.MoveStaticEntity(id, state.Vec{X: 320, Y: 96}) {
+	if zoneLayerState.MoveStaticEntity(id, state.Vec{X: 320, Y: 96}) {
 		t.Fatal("an entity moved to where it is")
 	}
-	events := st.TakeEvents()
+	events := zoneLayerState.TakeEvents()
 	if len(events) != 1 || events[0].(event.Event).ID() != event.EntityMovedID {
 		t.Fatalf("events = %+v, want one move", events)
 	}
 }
 
 func TestChangingTheCollisionOfAStaticEntityFreesTheCellsItNoLongerBlocks(t *testing.T) {
-	st, id := populated()
-	if !st.ChangeStaticCollision(id, []state.CellOffset{{DX: 0, DY: 0}}) {
+	zoneLayerState, id := populated()
+	if !zoneLayerState.ChangeStaticCollision(id, []state.CellOffset{{DX: 0, DY: 0}}) {
 		t.Fatal("the collision did not change")
 	}
-	if !st.CellBlocked(tilemap.Cell{X: 10, Y: 6}) || st.CellBlocked(tilemap.Cell{X: 11, Y: 7}) {
+	if !zoneLayerState.CellBlocked(
+		tilemap.Cell{X: 10, Y: 6},
+	) || zoneLayerState.CellBlocked(tilemap.Cell{X: 11, Y: 7}) {
 		t.Fatal("the cells are not those of the new collision")
 	}
 }
 
 func TestTwoStaticEntitiesOnACellFreeItOnlyWhenBothAreGone(t *testing.T) {
-	st, first := populated()
-	second := st.AddStaticEntity(aTreeSpec)
-	if !st.RemoveStaticEntity(first) || !st.CellBlocked(tilemap.Cell{X: 10, Y: 6}) {
+	zoneLayerState, first := populated()
+	second := zoneLayerState.AddStaticEntity(aTreeSpec)
+	if !zoneLayerState.RemoveStaticEntity(first) || !zoneLayerState.CellBlocked(
+		tilemap.Cell{X: 10, Y: 6},
+	) {
 		t.Fatal("a cell is free while an entity still blocks it")
 	}
-	if !st.RemoveStaticEntity(second) || st.CellBlocked(tilemap.Cell{X: 10, Y: 6}) {
+	if !zoneLayerState.RemoveStaticEntity(second) ||
+		zoneLayerState.CellBlocked(tilemap.Cell{X: 10, Y: 6}) {
 		t.Fatal("a cell is blocked with nothing on it")
 	}
-	if st.RemoveStaticEntity(second) {
+	if zoneLayerState.RemoveStaticEntity(second) {
 		t.Fatal("an entity was removed twice")
 	}
 }
 
 func TestAZonelayerWithStaticEntitiesComesBackFromItsBytesWithTheCellsTheyBlock(t *testing.T) {
-	st, _ := populated()
-	var w binary.Writer
-	if err := st.Encode(&w); err != nil {
+	zoneLayerState, _ := populated()
+	var writer binary.Writer
+	if err := zoneLayerState.Encode(&writer); err != nil {
 		t.Fatal(err)
 	}
-	got, err := zonelayer.DecodeState(binary.NewReader(w.B), 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeState(binary.NewReader(writer.B), 1, action.SkillDecoder{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Hash() != st.Hash() {
+	if got.Hash() != zoneLayerState.Hash() {
 		t.Fatal("the state that came back has another hash")
 	}
 	if !got.CellBlocked(tilemap.Cell{X: 11, Y: 7}) || got.CellBlocked(tilemap.Cell{X: 12, Y: 7}) {
@@ -108,27 +118,28 @@ func TestAZonelayerWithStaticEntitiesComesBackFromItsBytesWithTheCellsTheyBlock(
 }
 
 func TestACloneOfAZonelayerHasItsOwnCellsBlocked(t *testing.T) {
-	st, id := populated()
-	clone := st.Clone().(*zonelayer.State)
-	st.RemoveStaticEntity(id)
-	if st.CellBlocked(tilemap.Cell{X: 10, Y: 6}) || !clone.CellBlocked(tilemap.Cell{X: 10, Y: 6}) {
+	zoneLayerState, id := populated()
+	clone := zoneLayerState.Clone().(*zonelayer.State)
+	zoneLayerState.RemoveStaticEntity(id)
+	if zoneLayerState.CellBlocked(tilemap.Cell{X: 10, Y: 6}) ||
+		!clone.CellBlocked(tilemap.Cell{X: 10, Y: 6}) {
 		t.Fatal("the clone shares its cells with the state")
 	}
-	if reflect.DeepEqual(st.Occupancy(), clone.Occupancy()) {
+	if reflect.DeepEqual(zoneLayerState.Occupancy(), clone.Occupancy()) {
 		t.Fatal("the occupancies are the same after a change")
 	}
 }
 
 func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t *testing.T) {
 	// 200 units a second
-	c, err := zonelayer.NewCharacter(1, "a", state.CharacterStats{MaxHealth: 100}, 200, 12)
+	character, err := zonelayer.NewCharacter(1, "a", state.CharacterStats{MaxHealth: 100}, 200, 12)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for ms, want := range map[uint32]int32{0: 200, 1000: 200, 50: 10, 25: 5, 40: 8} {
-		st := zonelayer.NewState(1, 9).WithTickMs(ms)
-		if got := st.SpeedPerTick(c); got != want {
-			t.Errorf("in a tick of %d ms the character goes %d units, want %d", ms, got, want)
+	for elapsed, want := range map[uint32]int32{0: 200, 1000: 200, 50: 10, 25: 5, 40: 8} {
+		zoneLayerState := zonelayer.NewState(1, 9).WithTickMs(elapsed)
+		if got := zoneLayerState.SpeedPerTick(character); got != want {
+			t.Errorf("in a tick of %d ms the character goes %d units, want %d", elapsed, got, want)
 		}
 	}
 }
