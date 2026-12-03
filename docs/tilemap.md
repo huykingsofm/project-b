@@ -9,13 +9,14 @@
 
 ## Construction
 
-`New(cols, rows, spawn, walls) (*TileMap, error)`: the size in cells, the spawn in units and the walls as cells (`tilemap.Cell`); the world file tells them as rows of cells ([world file](world_file.md)).
+`New(cols, rows, spawn, walls, terrain...) (*TileMap, error)`: the size in cells, the spawn in units, the walls as cells (`tilemap.Cell`) and the [terrain](#terrain); the world file tells them as rows of cells ([world file](world_file.md)).
 
 | Rule | |
 |---|---|
 | size | at least one cell each way, at most 2^22 cells on a side and 2^28 cells in all |
 | walls | inside the map |
 | spawn | inside the map, and not a wall |
+| terrain | each kind has a number from 1 to 63 (`state.MaxTerrainKind`), is given once, and its cells are inside the map (they may be walls) |
 
 ## Methods
 
@@ -23,6 +24,8 @@
 |---|---|
 | `WidthCells()`, `HeightCells()` | the size of the map, in cells |
 | `WallBits()` | the walls as one bit for each cell, row by row, the first cell in the lowest bit of the first byte; a copy |
+| `TerrainAt(point)` | the kinds of ground (`state.Terrains`, one bit for each kind) of the cell that the point is in: none for a point outside the map |
+| `TerrainKinds()`, `TerrainBits(kind)` | the kinds that the map has cells of, in the order of their numbers; the cells of a kind as one bit for each cell like `WallBits`, a copy, nil for a kind that the map has none of |
 | `SpawnPosition()` | where characters appear, which is never a wall |
 | `WithOccupancy(occupancy)` | a map that is the same and also has the cells that the [occupancy](#occupancy) says are taken as walls; it shares the walls, and the map it is made from does not change |
 | `Free(point)` | the point is in the map and not on a wall |
@@ -34,6 +37,12 @@
 | `Holds(area)` | the area, in units, is not empty and is in the map |
 
 `tilemap.AreaOf(min, max Cell)` is the area in units of the cells from `min` to `max`, both included.
+
+## Terrain
+
+The ground of a map has kinds besides the walls: today a road (`state.TerrainRoad`, 1). A kind is one bit array with a bit for each cell, so the kinds do not exclude one another: a cell is of every kind whose array has its bit, and a kind that is added later is a new array with the next number (R11). `TerrainAt` is one read of each array: about 4 ns ([benchmark](benchmark/move.md)).
+
+What a kind does is not in the map: a [move](action/zonelayer.md#zonelayercharactermovetoaction) and the [auto mode](action/zonelayer.md#zonelayercharacterautomoderunaction) read the kinds of the cell that the character stands on at the start of a tick and add what the configuration says for each (`terrain.road.speed_delta_per_second`, units a second, may be below 0): the speed is that sum with the speed of the character, in units a tick (`SpeedPerTickWith`), at least 1 and less than a cell. The clients are told the cells of each kind (`ZoneView.terrain`) and the variable (`Welcome.config`), and work out the same step.
 
 ## Going
 
@@ -85,7 +94,7 @@ What differs from the client: the search looks at a window round the two positio
 
 | Call | What it does |
 |---|---|
-| `m.Encode(w)` | writes the size in cells, the spawn and the walls (as the words of the bit array); the zone writes its map with its state, in its checkpoint and in the record that begins its log |
+| `m.Encode(w)` | writes the size in cells, the spawn, the walls (as the words of the bit array), and the number of kinds of ground and for each its number and its words; the zone writes its map with its state, in its checkpoint and in the record that begins its log |
 | `tilemap.Decode(r, version)` | reads what `Encode` wrote; a size that its words do not fit is an error |
 | `m.Clone()` | a copy that shares nothing with the map: the map never changes and the engines share one, so nothing that holds one copies it (R13) |
 

@@ -77,6 +77,7 @@ export class Player {
       () => performance.now(),
       { failed: (_engine, failure) => player.failures.push(String(failure)) },
       player.settings.cellUnit,
+      player.settings.speedDeltas,
     );
     const sink = player.recording(decoder);
     const sync = new Sync(player.connection, sink);

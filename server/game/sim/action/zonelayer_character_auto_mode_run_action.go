@@ -82,7 +82,7 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 	registry.ToSelfAt(context.Tick+uint64(auto.ReactionTicks), action)
 	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
 	here := body.Position()
-	speed := zoneLayerState.SpeedPerTick(character)
+	speed := speedPerTickAt(registry.Config(), zoneLayerState, tiles, character, here)
 	goTo := func(goal state.Vec) bool {
 		points := tiles.FindPath(
 			here, goal, body.Radius(), speed,

@@ -58,3 +58,52 @@ describe('walkThrough', () => {
     expect(walkThrough(walled, { x: 100, y: 130 }, [{ x: 400, y: 130 }], RADIUS, SPEED).reached).toBe(false);
   });
 });
+
+describe('a road', () => {
+  // a map with a road on the cells 3 and 4 of the row 1, cells of 16 units, which adds
+  // 20 units a second: with 50 ms to a tick, 1 unit in a tick
+  const roadZone = () => {
+    const zone = zoneOf(10, 5, []);
+    zone.tickMs = 50;
+    const bits = new Uint8Array(Math.ceil((zone.widthCells * zone.heightCells) / 8));
+    for (const x of [3, 4]) {
+      const index = zone.widthCells + x;
+      bits[index >> 3] = (bits[index >> 3] ?? 0) | (1 << (index & 7));
+    }
+    zone.terrain.set(1, bits);
+    zone.speedDeltas.set(1, 20);
+    return zone;
+  };
+
+  it('adds to the step of a body that stands on it and not to one beside it', () => {
+    const onRoad = new Collision(roadZone());
+
+    expect(onRoad.stepAt(SPEED, { x: 3 * 16 + 4, y: 16 + 4 })).toBe(SPEED + 1);
+    expect(onRoad.stepAt(SPEED, { x: 2 * 16 + 4, y: 16 + 4 })).toBe(SPEED);
+    expect(onRoad.stepAt(SPEED, { x: 3 * 16 + 4, y: 2 * 16 + 4 })).toBe(SPEED);
+  });
+
+  it('keeps a step under a cell and over 0, and gives none to a body with no speed', () => {
+    const fastZone = roadZone();
+    fastZone.speedDeltas.set(1, 2000);
+    const fast = new Collision(fastZone);
+    const slowZone = roadZone();
+    slowZone.speedDeltas.set(1, -2000);
+    const slow = new Collision(slowZone);
+    const onRoad = { x: 3 * 16 + 4, y: 16 + 4 };
+
+    expect(fast.stepAt(SPEED, onRoad)).toBe(15);
+    expect(slow.stepAt(SPEED, onRoad)).toBe(1);
+    expect(slow.stepAt(0, onRoad)).toBe(0);
+  });
+
+  it('walks farther in a tick on the road than off it', () => {
+    const road = new Collision(roadZone());
+    const target = { x: 3 * 16 + 4 + 100, y: 16 + 4 };
+    const on = stepWalk(road, newWalk([target]), { x: 3 * 16 + 4, y: 16 + 4 }, SPEED, RADIUS);
+    const off = stepWalk(road, newWalk([target]), { x: 3 * 16 + 4, y: 3 * 16 + 4 }, SPEED, RADIUS);
+
+    expect(on.path[on.path.length - 1]?.x).toBe(3 * 16 + 4 + SPEED + 1);
+    expect(off.path[off.path.length - 1]?.x).toBe(3 * 16 + 4 + SPEED);
+  });
+});

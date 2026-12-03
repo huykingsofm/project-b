@@ -1,7 +1,7 @@
 import { Collision } from '../world/collision.js';
 import type { Point } from '../world/geometry.js';
 import type { ZoneModel } from '../world/model.js';
-import { stepsOf, walkThrough } from '../world/walk.js';
+import { walkThrough } from '../world/walk.js';
 import { MAX_DETOUR, placesOfWay } from './astar.js';
 import { nearestFit } from './nearestFit.js';
 import { lengthOf, mergeTurns } from './turns.js';
@@ -54,7 +54,7 @@ export function findPath(
   if (from.x === to.x && from.y === to.y) return [];
   const body = { radius, speed };
   const direct = [...waypointsOn(from, to, spacing), to];
-  if (walksTo(collision, from, direct, body, stepsOf(speed, zone.cellUnit)) !== undefined) {
+  if (walksTo(collision, from, direct, body, collision.stepAt(speed, from)) !== undefined) {
     return direct.length <= maxPoints ? direct : [to];
   }
   const way = placesOfWay(zone, collision, from, to, radius, true, {
@@ -67,7 +67,7 @@ export function findPath(
   const candidates = way.places.filter((c) => c.x !== from.x || c.y !== from.y);
   if (way.reachesGoal) candidates.push(to);
   let every = spacing;
-  const first = stepsOf(speed, zone.cellUnit);
+  const first = collision.stepAt(speed, from);
   for (;;) {
     const corners = stretchesOf(collision, from, candidates, body, every);
     // the shortest of the ways turns where it must, at the corners of what is in the way; a way that
@@ -116,7 +116,7 @@ function stretchesOf(collision: Collision, from: Point, candidates: Point[], bod
   const corners: Point[] = [];
   let turns = 0;
   let at = from;
-  let first = stepsOf(body.speed, collision.cell);
+  let first = collision.stepAt(body.speed, from);
   let index = 0;
   while (index < candidates.length && turns < TURNS_MAX) {
     let best = index;

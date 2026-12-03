@@ -20,5 +20,14 @@ type ZoneView struct {
 	WidthCells  int32
 	HeightCells int32
 	Walls       []byte
-	Exits       []ExitView
+	// Terrain is the cells of each kind of ground that the map has, in the order of the kinds
+	Terrain []TerrainView
+	Exits   []ExitView
+}
+
+// TerrainView is the cells of the map that are of a kind of ground: one bit for each cell, row by
+// row, the first cell in the lowest bit of the first byte.
+type TerrainView struct {
+	Kind state.TerrainKind
+	Bits []byte
 }

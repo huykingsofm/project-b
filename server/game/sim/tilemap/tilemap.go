@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -69,9 +70,30 @@ type TileMap struct {
 	cols, rows int32 // in cells
 	spawn      state.Vec
 	blocked    *bitset.Array // one bit for each cell, row by row
+	// terrain is the kinds of ground that cells are, besides the walls: one set of cells for each
+	// kind, in the order of the numbers of the kinds, with no kind twice
+	terrain []terrainLayer
 	// occupancy, when it is not nil, says which cells are also taken, by things that stand on the
 	// map and may change: it is set on a copy of the map that a body walks on (WithOccupancy)
 	occupancy *Occupancy
+}
+
+// terrainLayer is the cells that are of one kind of ground: one bit for each cell, row by row.
+type terrainLayer struct {
+	kind state.TerrainKind
+	bits *bitset.Array
+}
+
+// Clone returns a copy that shares nothing with the layer.
+func (layer terrainLayer) Clone() terrainLayer {
+	return terrainLayer{kind: layer.kind, bits: layer.bits.Clone()}
+}
+
+// Terrain is the cells of a map that are of a kind of ground: the cells may be of other kinds as
+// well, and may be walls.
+type Terrain struct {
+	Kind  state.TerrainKind
+	Cells []Cell
 }
 
 // WithOccupancy returns a map that is the same as this one and also has the cells that the
@@ -109,15 +131,59 @@ func Decode(r *binary.Reader, version codec.Version) (*TileMap, error) {
 	if m.blocked, err = bitset.FromWords(int(m.cols)*int(m.rows), words); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
+	layers := r.Uvarint()
+	if err := r.Err(); err != nil {
+		return nil, err
+	}
+	if layers > uint64(state.MaxTerrainKind) {
+		return nil, fmt.Errorf("%w: %d kinds of terrain", ErrInvalid, layers)
+	}
+	for range layers {
+		layer, err := decodeTerrainLayer(r, int(m.cols)*int(m.rows), m.terrain)
+		if err != nil {
+			return nil, err
+		}
+		m.terrain = append(m.terrain, layer)
+	}
 	return m, r.Err()
+}
+
+// decodeTerrainLayer reads one kind of ground of a map of k cells that has the layers before it.
+func decodeTerrainLayer(
+	r *binary.Reader, k int, before []terrainLayer,
+) (terrainLayer, error) {
+	kind := state.TerrainKind(r.Uvarint())
+	n := r.Uvarint()
+	if err := r.Err(); err != nil {
+		return terrainLayer{}, err
+	}
+	if kind == 0 || kind > state.MaxTerrainKind ||
+		len(before) > 0 && kind <= before[len(before)-1].kind {
+		return terrainLayer{}, fmt.Errorf("%w: the kind of terrain %d", ErrInvalid, kind)
+	}
+	if n > uint64(r.Left())/8 {
+		return terrainLayer{}, fmt.Errorf("%w: %d words of terrain", binary.ErrShort, n)
+	}
+	words := make([]uint64, 0, n)
+	for range n {
+		words = append(words, r.Fixed64())
+	}
+	bits, err := bitset.FromWords(k, words)
+	if err != nil {
+		return terrainLayer{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	return terrainLayer{kind: kind, bits: bits}, nil
 }
 
 // New makes a map of cols by rows cells with the given spawn position and walls. It returns an
 // error that wraps ErrInvalid and says what is wrong when the map is not well formed: the size is
 // at least one cell each way and no larger than the limits above, the walls are inside the map, and
-// the spawn is inside the map and not a wall. A map has no exit: the world joins two zones with
+// the spawn is inside the map and not a wall, and each kind of terrain is given once, with its
+// cells inside the map. A map has no exit: the world joins two zones with
 // exits while the game runs.
-func New(cols, rows int32, spawn state.Vec, walls []Cell) (*TileMap, error) {
+func New(
+	cols, rows int32, spawn state.Vec, walls []Cell, terrain ...Terrain,
+) (*TileMap, error) {
 	if cols < 1 || rows < 1 {
 		return nil, fmt.Errorf(
 			"%w: a map is at least one cell each way, got %d by %d", ErrInvalid, cols, rows,
@@ -143,11 +209,43 @@ func New(cols, rows int32, spawn state.Vec, walls []Cell) (*TileMap, error) {
 		}
 		m.blocked.Set(int(c.Y)*int(m.cols) + int(c.X))
 	}
+	if err := m.addTerrain(terrain); err != nil {
+		return nil, err
+	}
 	if !m.free(cellOf(spawn)) {
 		return nil, fmt.Errorf("%w: the spawn %+v is outside the map or a wall", ErrInvalid, spawn)
 	}
 	m.spawn = spawn
 	return m, nil
+}
+
+// addTerrain puts the kinds of ground in the map, in the order of their numbers.
+func (m *TileMap) addTerrain(terrain []Terrain) error {
+	sorted := slices.Clone(terrain)
+	slices.SortFunc(sorted, func(a, b Terrain) int { return int(a.Kind) - int(b.Kind) })
+	for i, ground := range sorted {
+		if ground.Kind == 0 || ground.Kind > state.MaxTerrainKind {
+			return fmt.Errorf("%w: the kind of terrain %d", ErrInvalid, ground.Kind)
+		}
+		if i > 0 && sorted[i-1].Kind == ground.Kind {
+			return fmt.Errorf("%w: the kind of terrain %d is given twice", ErrInvalid, ground.Kind)
+		}
+		bits, err := bitset.New(int(m.cols) * int(m.rows))
+		if err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
+		for _, c := range ground.Cells {
+			if !m.inside(c) {
+				return fmt.Errorf(
+					"%w: the cell %+v of the terrain %d is outside the map of %d by %d cells",
+					ErrInvalid, c, ground.Kind, m.cols, m.rows,
+				)
+			}
+			bits.Set(int(c.Y)*int(m.cols) + int(c.X))
+		}
+		m.terrain = append(m.terrain, terrainLayer{kind: ground.Kind, bits: bits})
+	}
+	return nil
 }
 
 // SpawnPosition is where characters appear, which is never a wall.
@@ -185,7 +283,8 @@ func (m *TileMap) Holds(area state.Rect) bool {
 		int64(area.Max.Y) < int64(m.rows)*int64(CellSize)
 }
 
-// Encode writes the map: its size, its spawn and the cells that cannot be walked on.
+// Encode writes the map: its size, its spawn, the cells that cannot be walked on, and the cells of
+// each kind of terrain.
 func (m *TileMap) Encode(w *binary.Writer) {
 	w.Varint(int64(m.cols))
 	w.Varint(int64(m.rows))
@@ -195,15 +294,28 @@ func (m *TileMap) Encode(w *binary.Writer) {
 	for _, word := range words {
 		w.Fixed64(word)
 	}
+	w.Uvarint(uint64(len(m.terrain)))
+	for _, layer := range m.terrain {
+		w.Uvarint(uint64(layer.kind))
+		words := layer.bits.Words()
+		w.Uvarint(uint64(len(words)))
+		for _, word := range words {
+			w.Fixed64(word)
+		}
+	}
 }
 
 // Clone returns a copy that shares nothing with the map. The map never changes, so the engines
 // share one; a command or an action that holds a map is copied with its Clone like anything else
 // that holds a reference (R13).
 func (m *TileMap) Clone() *TileMap {
-	return &TileMap{
+	cloned := &TileMap{
 		cols: m.cols, rows: m.rows, spawn: m.spawn, blocked: m.blocked.Clone(),
 	}
+	for _, layer := range m.terrain {
+		cloned.terrain = append(cloned.terrain, layer.Clone())
+	}
+	return cloned
 }
 
 // FindPath returns the points to go through from a position to a point, the last of which is where
@@ -324,7 +436,13 @@ func (m *TileMap) HeightCells() int32 { return m.rows }
 // WallBits is the walls of the map as one bit for each cell, row by row, the first cell in the
 // lowest bit of the first byte: a copy that nothing changes.
 func (m *TileMap) WallBits() []byte {
-	words := m.blocked.Words()
+	return m.bytesOf(m.blocked)
+}
+
+// bytesOf is the bits of a set of cells as bytes, the first cell in the lowest bit of the first
+// byte.
+func (m *TileMap) bytesOf(bits *bitset.Array) []byte {
+	words := bits.Words()
 	bytes := make([]byte, 0, len(words)*8)
 	for _, word := range words {
 		for shift := 0; shift < 64; shift += 8 {
@@ -334,12 +452,53 @@ func (m *TileMap) WallBits() []byte {
 	return bytes[:(int(m.cols)*int(m.rows)+7)/8]
 }
 
+// TerrainKinds are the kinds of ground that the map has cells of, in the order of their numbers.
+func (m *TileMap) TerrainKinds() []state.TerrainKind {
+	kinds := make([]state.TerrainKind, 0, len(m.terrain))
+	for _, layer := range m.terrain {
+		kinds = append(kinds, layer.kind)
+	}
+	return kinds
+}
+
+// TerrainBits is the cells of a kind of ground as one bit for each cell, row by row, the first
+// cell in the lowest bit of the first byte: a copy that nothing changes, and nothing for a kind
+// that the map has none of.
+func (m *TileMap) TerrainBits(kind state.TerrainKind) []byte {
+	for _, layer := range m.terrain {
+		if layer.kind == kind {
+			return m.bytesOf(layer.bits)
+		}
+	}
+	return nil
+}
+
+// TerrainAt is the kinds of ground that the cell with the position is of: none for a position
+// outside the map.
+func (m *TileMap) TerrainAt(v state.Vec) state.Terrains {
+	cell := cellOf(v)
+	if !m.inside(cell) {
+		return 0
+	}
+	index := int(cell.Y)*int(m.cols) + int(cell.X)
+	var terrains state.Terrains
+	for _, layer := range m.terrain {
+		if layer.bits.Get(index) {
+			terrains = terrains.With(layer.kind)
+		}
+	}
+	return terrains
+}
+
 // ReadOnlyTileMap is the read methods of a TileMap, which is what an action may use of the map of a
 // zone it reads from the stable view. The map never changes after it is made, and this says so.
 type ReadOnlyTileMap interface {
 	WidthCells() int32
 	HeightCells() int32
 	WallBits() []byte
+	TerrainKinds() []state.TerrainKind
+	TerrainBits(kind state.TerrainKind) []byte
+	TerrainAt(v state.Vec) state.Terrains
 	SpawnPosition() state.Vec
 	Free(v state.Vec) bool
 	FreeForBody(position state.Vec, radius int32) bool

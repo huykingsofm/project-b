@@ -270,17 +270,42 @@ func (f *File) checkTicks(number int, zone Zone) []string {
 			number, zone.RegenEveryMs, tick,
 		))
 	}
-	if speed, ok := f.number(speedName); ok && (speed*tick)%1000 != 0 {
+	speed, ok := f.number(speedName)
+	if ok && (speed*tick)%1000 != 0 {
 		problems = append(problems, fmt.Sprintf(
 			"a character goes %d units a second, which is not a whole number of units in a tick "+
 				"of %d ms of the zone %d", speed, tick, number,
+		))
+	}
+	if delta, given := f.signedNumber(terrainRoadSpeedName); ok && given &&
+		(int64(speed)+delta)*int64(tick)%1000 != 0 {
+		problems = append(problems, fmt.Sprintf(
+			"a character on a road goes %d units a second, which is not a whole number of units "+
+				"in a tick of %d ms of the zone %d", int64(speed)+delta, tick, number,
 		))
 	}
 	return problems
 }
 
 // The variables of the configuration that have to agree with the tick of a zone.
-const speedName = "world.join.speed_per_second"
+const (
+	speedName            = "world.join.speed_per_second"
+	terrainRoadSpeedName = "terrain.road.speed_delta_per_second"
+)
+
+// signedNumber is the value of a variable of the config that is a whole number that may be below
+// 0, and whether the file gives one.
+func (f *File) signedNumber(name string) (int64, bool) {
+	raw, ok := f.Config[name]
+	if !ok {
+		return 0, false
+	}
+	var n int64
+	if err := json.Unmarshal(raw, &n); err != nil {
+		return 0, false
+	}
+	return n, true
+}
 
 // number is the value of a variable of the config that is a whole number, and whether the file
 // gives one: a file that leaves a variable out is refused by CheckConfig, not here.
@@ -573,14 +598,21 @@ func (f *File) staticSpecs(zone int) ([]state.StaticSpec, error) {
 	return specs, nil
 }
 
-// makeTileMap is the walls and the spawn of the map of the zone with the number (counted from 0).
+// makeTileMap is the walls, the terrain and the spawn of the map of the zone with the number
+// (counted from 0).
 func (f *File) makeTileMap(zone int) (*tilemap.TileMap, error) {
 	m := f.maps[zone]
 	cells, err := m.wallCells()
 	if err != nil {
 		return nil, err
 	}
-	return tilemap.New(m.WidthCells, m.HeightCells, state.Vec{X: m.Spawn.X, Y: m.Spawn.Y}, cells)
+	terrain, err := m.terrain()
+	if err != nil {
+		return nil, err
+	}
+	return tilemap.New(
+		m.WidthCells, m.HeightCells, state.Vec{X: m.Spawn.X, Y: m.Spawn.Y}, cells, terrain...,
+	)
 }
 
 func send(

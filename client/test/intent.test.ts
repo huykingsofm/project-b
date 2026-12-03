@@ -10,7 +10,7 @@ const ATTACK_COOLDOWN_MS = 800;
 
 // what the server tells in Welcome
 const SETTINGS = {
-  cellUnit: 16, maxMovePoints: 512,
+  cellUnit: 16, speedDeltas: new Map<number, number>(), maxMovePoints: 512,
   maxTextBytes: 200 as number | undefined,
 };
 

@@ -9,11 +9,12 @@ import (
 
 // gameValues is the value of every variable of the game, as a test world has them.
 var gameValues = map[string]string{
-	"world.cell_unit":                            "16",
-	"world.join.attack":                          "1",
-	"world.join.defense":                         "0",
-	"world.join.skills":                          `["normal_attack"]`,
-	"world.join.skill.normal_attack.range_units": "64",
+	"world.cell_unit":                                              "16",
+	"terrain.road.speed_delta_per_second":                          "20",
+	"world.join.attack":                                            "1",
+	"world.join.defense":                                           "0",
+	"world.join.skills":                                            `["normal_attack"]`,
+	"world.join.skill.normal_attack.range_units":                   "64",
 	"world.join.skill.normal_attack.damage_scale_basis_points":     "10000",
 	"world.join.skill.normal_attack.cooldown_milliseconds":         "16000",
 	"world.join.max_health":                                        "100",

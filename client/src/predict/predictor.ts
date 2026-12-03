@@ -127,12 +127,13 @@ export class Predictor {
     const ruleWorld = this.ruleWorld();
     if (a === undefined || b === undefined || ruleWorld === undefined) return;
     const share = at - tick;
-    const speed = this.speedOf();
-    const { target, velocity } = this.placeIn(a, b, this.log.stateAt(tick + 2), share, speed);
     const { collision, radius } = ruleWorld;
+    // the speed of the character is the one of the ground that it is on
+    const speed = collision.stepAt(this.speedOf(), a);
+    const { target, velocity } = this.placeIn(a, b, this.log.stateAt(tick + 2), share, speed);
     const drawn = this.smoother.step(
       now,
-      { target, velocity, speed: this.speedOf() / this.tickMs },
+      { target, velocity, speed: speed / this.tickMs },
       (from, to) => {
         if (collision.freeForBody(to, radius)) return to;
         const went = collision.go(from, to, radius);

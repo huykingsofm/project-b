@@ -275,6 +275,19 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 				"radius": 50}]`),
 			`[]`, "is outside the map",
 		},
+		"terrain of a kind that is none": {
+			with("map.json", withTerrain(`"swamp": ["#"]`)),
+			`[]`, `"swamp" is not a kind of terrain`,
+		},
+		"terrain with a row of the wrong length": {
+			with("map.json", withTerrain(`"road": ["###"]`)),
+			`[]`, "the row 0 of the terrain road has 3 cells, want 40",
+		},
+		"terrain with more rows than the map": {
+			with("map.json", withTerrain(`"road": [`+strings.TrimSuffix(
+				strings.Repeat(`"`+strings.Repeat(".", 40)+`",`, 21), ",")+`]`)),
+			`[]`, "21 rows of the terrain road, the map is 20 cells high",
+		},
 		"a gate that is scaled": {
 			with("map.json", strings.Replace(theMap,
 				`{"type": "gate", "origin": {"x": 200, "y": 240}}`,
@@ -364,5 +377,35 @@ func TestATypeIsSeenByAllUnlessItsVisibilityIsSightAndAWordThatIsNeitherIsRefuse
 	if _, err := worldfile.Load(aWorld(t, aZone, `[]`, files)); err == nil ||
 		!strings.Contains(err.Error(), `the visibility "fog"`) {
 		t.Errorf("a visibility that is neither all nor sight: error %v", err)
+	}
+}
+
+// withTerrain is the map of the files with the terrain that the text gives.
+func withTerrain(terrain string) string {
+	return strings.Replace(theMap, `"placements"`, `"terrain": {`+terrain+`}, "placements"`, 1)
+}
+
+func TestTheTerrainOfAMapIsOneSetOfCellsForEachKindAndRowsMayBeFewer(t *testing.T) {
+	road := "." + strings.Repeat("#", 3) + strings.Repeat(".", 36)
+	files := theFiles()
+	files["map.json"] = withTerrain(`"road": ["` + strings.Repeat(".", 40) + `", "` + road + `"]`)
+	file, err := worldfile.Load(aWorld(t, aZone, `[]`, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	zone, _ := clusterOf(t, file).FindOfType[*zonestate.State](worldfile.ZoneID(0))
+	tiles := zone.State().TileMap()
+	for _, c := range []struct {
+		cell tilemap.Cell
+		want bool
+	}{
+		{tilemap.Cell{X: 1, Y: 1}, true}, {tilemap.Cell{X: 3, Y: 1}, true},
+		{tilemap.Cell{X: 0, Y: 1}, false}, {tilemap.Cell{X: 4, Y: 1}, false},
+		{tilemap.Cell{X: 1, Y: 0}, false}, {tilemap.Cell{X: 1, Y: 2}, false},
+	} {
+		at := state.Vec{X: c.cell.X*tilemap.CellSize + 1, Y: c.cell.Y*tilemap.CellSize + 1}
+		if got := tiles.TerrainAt(at).Has(state.TerrainRoad); got != c.want {
+			t.Errorf("the cell %+v is a road: %v, want %v", c.cell, got, c.want)
+		}
 	}
 }

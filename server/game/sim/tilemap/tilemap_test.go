@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
@@ -323,5 +324,124 @@ func TestAStepOfABodyThatWasHeldUpIsNeverLongerThanACell(t *testing.T) {
 	got, _ := m.Go(state.Vec{X: 100, Y: 100}, state.Vec{X: 400, Y: 100}, 12)
 	if got != (state.Vec{X: 100 + tilemap.CellSize - 1, Y: 100}) {
 		t.Fatalf("Go = %+v, want a step of a cell less one unit", got)
+	}
+}
+
+// ground is a map of 16 by 12 cells with a road on the cells (2, 1) and (3, 1) and a second kind of
+// ground on (3, 1) and (5, 5), which is what a kind that adds to the roads looks like.
+func ground(t *testing.T) *tilemap.TileMap {
+	t.Helper()
+	const other = state.TerrainKind(2)
+	m, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, tilemaptest.Block(8, 4, 2, 2),
+		tilemap.Terrain{Kind: other, Cells: []tilemap.Cell{{X: 3, Y: 1}, {X: 5, Y: 5}}},
+		tilemap.Terrain{Kind: state.TerrainRoad, Cells: []tilemap.Cell{{X: 2, Y: 1}, {X: 3, Y: 1}}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func TestTheKindsOfGroundOfACellAddUpAndAreFoundByThePositionInUnits(t *testing.T) {
+	m := ground(t)
+	cell := func(x, y int32) state.Vec {
+		return state.Vec{X: x*tilemap.CellSize + 3, Y: y*tilemap.CellSize + 3}
+	}
+	for _, c := range []struct {
+		at         state.Vec
+		road, also bool
+	}{
+		{cell(2, 1), true, false},
+		{cell(3, 1), true, true},
+		{cell(5, 5), false, true},
+		{cell(4, 1), false, false},
+		// the last unit of (2, 1), the first beyond it, and outside the map
+		{state.Vec{X: 3*tilemap.CellSize - 1, Y: tilemap.CellSize}, true, false},
+		{state.Vec{X: 4 * tilemap.CellSize, Y: tilemap.CellSize}, false, false},
+		{state.Vec{X: -1, Y: tilemap.CellSize}, false, false},
+		{state.Vec{X: 16 * tilemap.CellSize, Y: tilemap.CellSize}, false, false},
+	} {
+		got := m.TerrainAt(c.at)
+		if got.Has(state.TerrainRoad) != c.road || got.Has(2) != c.also {
+			t.Errorf("TerrainAt(%+v) = %b, want road %v, other %v", c.at, got, c.road, c.also)
+		}
+	}
+	if got := m.TerrainKinds(); !reflect.DeepEqual(got, []state.TerrainKind{1, 2}) {
+		t.Fatalf("the kinds are %v, want them in the order of their numbers", got)
+	}
+}
+
+func TestTheCellsOfAKindOfGroundAreTold(t *testing.T) {
+	m := ground(t)
+	bits := m.TerrainBits(state.TerrainRoad)
+	if len(bits) != (16*12+7)/8 {
+		t.Fatalf("%d bytes, want %d", len(bits), (16*12+7)/8)
+	}
+	// the cells (2, 1) and (3, 1) are the bits 18 and 19
+	want := make([]byte, len(bits))
+	want[2] = 1<<2 | 1<<3
+	if !slices.Equal(bits, want) {
+		t.Fatalf("the road is %08b, want %08b", bits, want)
+	}
+	if m.TerrainBits(4) != nil {
+		t.Fatal("a kind that the map has no cell of has bits")
+	}
+}
+
+func TestAMapWithGroundComesBackAsItWasWrittenAndACloneSharesNothingWithIt(t *testing.T) {
+	m := ground(t)
+	var w binary.Writer
+	m.Encode(&w)
+	r := binary.NewReader(w.B)
+	got, err := tilemap.Decode(r, 1)
+	if err != nil || r.Left() != 0 || !reflect.DeepEqual(got, m) {
+		t.Fatalf("came back as %+v, error %v, %d bytes left", got, err, r.Left())
+	}
+	for n := range w.B {
+		if _, err := tilemap.Decode(binary.NewReader(w.B[:n]), 1); err == nil {
+			t.Fatalf("%d of %d bytes were read", n, len(w.B))
+		}
+	}
+	clone := m.Clone()
+	if !reflect.DeepEqual(clone, m) {
+		t.Fatal("the clone does not say the same")
+	}
+	// the bytes of a kind are a copy: changing them does not change the map
+	m.TerrainBits(state.TerrainRoad)[2] = 0
+	onRoad := state.Vec{X: 2*tilemap.CellSize + 1, Y: tilemap.CellSize + 1}
+	if !m.TerrainAt(onRoad).Has(state.TerrainRoad) ||
+		!clone.TerrainAt(onRoad).Has(state.TerrainRoad) {
+		t.Fatal("the bits of a kind are the map's own")
+	}
+}
+
+func TestAMapWithGroundThatIsNotWellFormedIsRefused(t *testing.T) {
+	spawn := state.Vec{X: 96, Y: 96}
+	for name, ground := range map[string][]tilemap.Terrain{
+		"kind 0":         {{Kind: 0}},
+		"a kind too big": {{Kind: state.MaxTerrainKind + 1}},
+		"a kind twice":   {{Kind: 1}, {Kind: 1}},
+		"a cell outside": {{Kind: 1, Cells: []tilemap.Cell{{X: 16, Y: 0}}}},
+		"a cell below 0": {{Kind: 1, Cells: []tilemap.Cell{{X: 0, Y: -1}}}},
+	} {
+		_, err := tilemap.New(16, 12, spawn, nil, ground...)
+		if !errors.Is(err, tilemap.ErrInvalid) {
+			t.Errorf("%s: error %v, want ErrInvalid", name, err)
+		}
+	}
+}
+
+// BenchmarkTerrainAt looks up the ground at a position of a map of 400 by 400 cells that is a road
+// in the middle of it, and not at the edges: the lookup that each step of a character makes.
+func BenchmarkTerrainAt(b *testing.B) {
+	road := tilemap.Terrain{Kind: state.TerrainRoad, Cells: tilemaptest.Block(100, 100, 200, 200)}
+	m, err := tilemap.New(400, 400, state.Vec{X: 96, Y: 96}, nil, road)
+	if err != nil {
+		b.Fatal(err)
+	}
+	at := state.Vec{X: 3200, Y: 3200}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		m.TerrainAt(at)
 	}
 }

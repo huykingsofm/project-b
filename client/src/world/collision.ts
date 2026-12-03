@@ -17,6 +17,16 @@ export class Collision {
     return this.zone.cellUnit;
   }
 
+  // stepAt is how far a body of the speed (units for a tick, off any ground) goes in a tick from the
+  // position: the speed plus what the ground adds, the same rule as the server's, and never as far
+  // as a cell. A body with no speed stays with none.
+  stepAt(speed: number, at: Point): number {
+    const delta = this.zone.speedDeltaAt(this.cellOf(at.x), this.cellOf(at.y));
+    if (speed <= 0) return 0;
+    const onGround = delta === 0 ? speed : Math.floor(speed + (delta * this.zone.tickMs) / 1000 + 1e-9);
+    return Math.max(1, Math.min(onGround, this.cell - 1));
+  }
+
   // freeForBody says whether a body of the radius, a square that reaches `radius` units from its
   // middle on every side, fits at the position: every cell it touches is in the map and no wall.
   freeForBody(at: Point, radius: number): boolean {

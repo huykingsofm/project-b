@@ -166,6 +166,12 @@ export class ZoneModel {
   // walls is one bit for each cell, row by row, the first cell in the lowest bit of the first byte
   walls: Uint8Array = new Uint8Array();
   exits: Exit[] = [];
+  // terrain is the cells of each kind of ground (the number of the kind, 1 a road), one bit for each
+  // cell like the walls: the kinds add up, a cell may be of several
+  terrain = new Map<number, Uint8Array>();
+  // speedDeltas is how many units for each second a kind of ground adds to the speed of whoever
+  // stands on it, as the server tells in its configuration
+  speedDeltas = new Map<number, number>();
   // occupancy is what the static entities of the zonelayer of the player block, besides the walls
   occupancy: Occupancy | undefined;
 
@@ -176,6 +182,18 @@ export class ZoneModel {
     const index = cellY * this.widthCells + cellX;
     if (((this.walls[index >> 3] ?? 0) >> (index & 7)) & 1) return true;
     return this.occupancy?.blocked(cellX, cellY) ?? false;
+  }
+
+  // speedDeltaAt is how many units for each second the ground of the cell adds to the speed: the
+  // sum of the kinds of ground that it is, 0 outside the map.
+  speedDeltaAt(cellX: number, cellY: number): number {
+    if (cellX < 0 || cellY < 0 || cellX >= this.widthCells || cellY >= this.heightCells) return 0;
+    const index = cellY * this.widthCells + cellX;
+    let sum = 0;
+    for (const [kind, bits] of this.terrain) {
+      if (((bits[index >> 3] ?? 0) >> (index & 7)) & 1) sum += this.speedDeltas.get(kind) ?? 0;
+    }
+    return sum;
   }
 
   // isGroundWall says whether a cell is a wall of the map, whatever stands on it.

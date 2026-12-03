@@ -11,6 +11,7 @@
     "unsettled_messages.resend_most_ticks": 200,
     "unsettled_messages.resend_step_ticks": 20,
     "world.cell_unit": 16,
+    "terrain.road.speed_delta_per_second": 20,
     "world.join.max_health": 100,
     "world.join.attack": 5,
     "world.join.defense": 2,
