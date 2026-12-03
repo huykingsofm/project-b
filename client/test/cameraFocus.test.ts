@@ -56,11 +56,11 @@ describe('CameraFocus', () => {
     expect(camera.update(1400, { x: 1500, y: 1000 }, SPACE)).toEqual(moved);
     camera.pointerAt({ x: 500, y: 800 * EDGE_SHARE });
     expect(camera.update(1500, { x: 1500, y: 1000 }, SPACE).y).toBeLessThan(1000);
-    // inside the outer 10% is enough, and just outside it is not
-    camera.pointerAt({ x: 1000 * 0.89, y: 400 });
+    // inside the outer 20% is enough, and just outside it is not
+    camera.pointerAt({ x: 1000 * 0.79, y: 400 });
     const still = camera.update(1600, { x: 1500, y: 1000 }, SPACE);
     expect(camera.update(1700, { x: 1500, y: 1000 }, SPACE)).toEqual(still);
-    camera.pointerAt({ x: 1000 * 0.901, y: 400 });
+    camera.pointerAt({ x: 1000 * 0.801, y: 400 });
     expect(camera.update(1800, { x: 1500, y: 1000 }, SPACE).x).toBeGreaterThan(still.x);
   });
 
@@ -97,13 +97,46 @@ describe('CameraFocus', () => {
     expect(self.x - at.x).toBeGreaterThan(300);
   });
 
-  it('is kept in the map', () => {
+  it('is kept where the screen shows only the map', () => {
     const camera = started();
     camera.space(1000);
     camera.space(1100);
     camera.pointerAt({ x: 0, y: 0 });
     let at = { x: 0, y: 0 };
     for (let now = 2000; now < 8000; now += 16) at = camera.update(now, { x: 1000, y: 1000 }, SPACE);
-    expect(at).toEqual({ x: 0, y: 0 });
+    expect(at).toEqual({ x: 500, y: 400 });
+  });
+
+  it('holds the middle of the screen half a screen from the edge of the map, locked or not', () => {
+    const camera = new CameraFocus();
+    // half a screen is 500 by 400 at a zoom of 1: a character at the corner is not followed there
+    expect(camera.update(0, { x: 10, y: 20 }, SPACE)).toEqual({ x: 500, y: 400 });
+    expect(camera.update(16, { x: 4990, y: 4990 }, SPACE)).toEqual({ x: 4500, y: 4600 });
+    camera.space(1000);
+    camera.space(1100);
+    camera.pointerAt({ x: 999, y: 799 });
+    for (let t = 1200; t < 20000; t += 100) camera.update(t, { x: 0, y: 0 }, SPACE);
+    expect(camera.update(20000, { x: 0, y: 0 }, SPACE)).toEqual({ x: 4500, y: 4600 });
+    camera.pointerAt({ x: 1, y: 1 });
+    for (let t = 20100; t < 40000; t += 100) camera.update(t, { x: 0, y: 0 }, SPACE);
+    expect(camera.update(40000, { x: 0, y: 0 }, SPACE)).toEqual({ x: 500, y: 400 });
+  });
+
+  it('follows from where it was held when it is unlocked, and counts the zoom in the half screen', () => {
+    const camera = new CameraFocus();
+    camera.update(0, { x: 10, y: 10 }, SPACE);
+    camera.space(1000);
+    camera.space(1100);
+    expect(camera.update(1200, { x: 3000, y: 3000 }, SPACE)).toEqual({ x: 500, y: 400 });
+    // at a zoom of 2 the screen shows half as much of the ground
+    const zoomed = { ...SPACE, zoom: 2 };
+    expect(new CameraFocus().update(0, { x: 10, y: 10 }, zoomed)).toEqual({ x: 250, y: 200 });
+  });
+
+  it('puts the middle of the map in the middle of the screen on an axis where the map is smaller', () => {
+    const small = { screen: { width: 1000, height: 800 }, map: { width: 600, height: 5000 }, zoom: 1 };
+    const camera = new CameraFocus();
+    expect(camera.update(0, { x: 10, y: 2000 }, small)).toEqual({ x: 300, y: 2000 });
+    expect(camera.update(16, { x: 590, y: 2000 }, small)).toEqual({ x: 300, y: 2000 });
   });
 });

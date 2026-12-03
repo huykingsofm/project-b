@@ -4,12 +4,16 @@ import type { Point } from '../world/geometry.js';
 // within DOUBLE_PRESS_MS unlocks it, and again locks it. Unlocked, the camera goes where the mouse
 // pushes it, near the edge of the screen, and one space takes it back to the character without locking
 // it; locked, one space does nothing.
+//
+// Whatever it is looking at, the screen shows nothing outside the map: the middle of the screen is held
+// half a screen from each edge of the map, and the middle of the map for an axis on which the map is
+// smaller than the screen.
 
 // DOUBLE_PRESS_MS is the longest time between two presses of space that make a double press.
 export const DOUBLE_PRESS_MS = 300;
 // EDGE_SHARE is how much of the screen, at each side, pushes the camera when the mouse is in it: the
-// mouse need not touch the edge, it is enough that it is in the outer part (the last 10%).
-export const EDGE_SHARE = 0.1;
+// mouse need not touch the edge, it is enough that it is in the outer part (the last 20%).
+export const EDGE_SHARE = 0.2;
 // PAN_PIXELS_PER_SECOND is how fast the camera goes when it is pushed, on the screen.
 export const PAN_PIXELS_PER_SECOND = 900;
 // RECENTER_MS is how long the camera takes to come back to the character: it goes to where the
@@ -67,9 +71,9 @@ export class CameraFocus {
     const elapsed = this.lastFrameAt === undefined ? 0 : Math.min(FRAME_LIMIT_MS, Math.max(0, now - this.lastFrameAt));
     this.lastFrameAt = now;
     if (this.locked || this.focus === undefined) {
-      this.focus = { x: self.x, y: self.y };
+      this.focus = within({ x: self.x, y: self.y }, space);
       this.recentering = undefined;
-      return this.focus;
+      return { x: this.focus.x, y: this.focus.y };
     }
     const focus = this.focus;
     const push = this.push(space.screen);
@@ -86,8 +90,9 @@ export class CameraFocus {
       focus.y = from.y + (self.y - from.y) * eased;
       if (progress >= 1) this.recentering = undefined;
     }
-    focus.x = Math.min(space.map.width, Math.max(0, focus.x));
-    focus.y = Math.min(space.map.height, Math.max(0, focus.y));
+    const kept = within(focus, space);
+    focus.x = kept.x;
+    focus.y = kept.y;
     return { x: focus.x, y: focus.y };
   }
 
@@ -99,4 +104,17 @@ export class CameraFocus {
       at <= size * EDGE_SHARE ? -1 : at >= size * (1 - EDGE_SHARE) ? 1 : 0;
     return { x: side(pointer.x, screen.width), y: side(pointer.y, screen.height) };
   }
+}
+
+// within is the place nearest to `focus` that the camera may look at: one where the screen shows
+// nothing outside the map. A map that is smaller than the screen on an axis is centred on it.
+function within(focus: Point, space: CameraSpace): Point {
+  return { x: keep(focus.x, space.map.width, space.screen.width / space.zoom),
+    y: keep(focus.y, space.map.height, space.screen.height / space.zoom) };
+}
+
+// keep is `at` held so that a view `view` wide, centred on it, stays inside a map `map` wide.
+function keep(at: number, map: number, view: number): number {
+  if (view >= map) return map / 2;
+  return Math.min(map - view / 2, Math.max(view / 2, at));
 }

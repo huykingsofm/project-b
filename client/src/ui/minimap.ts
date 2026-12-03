@@ -2,7 +2,7 @@ import type { EnemyMemory } from '../world/enemyMemory.js';
 import type { Point } from '../world/geometry.js';
 import { relationOf, type Relation } from '../world/relation.js';
 import { zoneNumberOf, type WorldModel } from '../world/model.js';
-import { litCircles, revealed, REVEAL_RADIUS, SOFT_FROM, type LitCircle } from '../world/sight.js';
+import { litCircles, SOFT_FROM, type LitCircle } from '../world/sight.js';
 import type { WorldArt } from '../render/worldArt.js';
 import { arrowAngle, FRAME_SIZE, MAP_RECT, minimapPoint } from './minimapProjection.js';
 
@@ -80,9 +80,7 @@ export class Minimap {
     context.clip();
     const to = (place: Point) => minimapPoint(size, place);
     const circles = litCircles(layer, at);
-    this.dim(size, circles, revealed(layer, circles).map((entity) => ({
-      x: entity.x, y: entity.y, radius: REVEAL_RADIUS,
-    })));
+    this.dim(size, circles);
     const from = to(viewport.from);
     const end = to(viewport.to);
     context.lineWidth = 3;
@@ -106,7 +104,6 @@ export class Minimap {
   // dim darkens the map where no circle reaches, softly at the edge of each.
   private dim(
     size: { width: number; height: number }, circles: readonly LitCircle[],
-    reveals: readonly LitCircle[],
   ): void {
     if (this.fogDarkness <= 0 || circles.length === 0) return;
     const fog = this.fog.getContext('2d')!;
@@ -115,7 +112,7 @@ export class Minimap {
     fog.fillStyle = `rgba(0,0,0,${this.fogDarkness})`;
     fog.fillRect(MAP_RECT.x, MAP_RECT.y, MAP_RECT.width, MAP_RECT.height);
     fog.globalCompositeOperation = 'destination-out';
-    for (const circle of [...circles, ...reveals]) {
+    for (const circle of circles) {
       const centre = minimapPoint(size, circle);
       const radiusX = (circle.radius / size.width) * MAP_RECT.width;
       const radiusY = (circle.radius / size.height) * MAP_RECT.height;
