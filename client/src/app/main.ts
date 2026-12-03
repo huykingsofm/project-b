@@ -8,6 +8,9 @@ import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
+import { Minimap } from '../ui/minimap.js';
+import { Vitals } from '../ui/vitals.js';
+import { EnemyMemory } from '../world/enemyMemory.js';
 import { groupIdOf } from '../game/commands.js';
 import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
@@ -54,6 +57,9 @@ async function main(): Promise<void> {
   document.body.prepend(app.canvas);
   const art = await loadArt('/assets/');
   const worldArt = await loadWorldArt('/world/art.json');
+  const minimap = new Minimap(document.body.appendChild(document.createElement('div')), worldArt);
+  const vitals = new Vitals(document.body.appendChild(document.createElement('div')));
+  const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
 
   const login = await ui.askLogin();
@@ -76,6 +82,7 @@ async function main(): Promise<void> {
     return;
   }
   ui.setStatus('');
+  ui.showChatBox();
 
   // the tick is the one of the zone that the character enters, which the server tells with its map
   const tickMs = await tickOfSelf(session.world, ENTER_WAIT_MS);
@@ -153,6 +160,11 @@ async function main(): Promise<void> {
     intent.update(now);
     scene.draw(session.world, now, intent.aiming?.range);
     scene.highlight(session.world, mouse);
+    enemies.update(session.world.zoneLayerOfSelf());
+    vitals.show(session.world.selfEntity()?.character);
+    minimap.draw(
+      session.world, enemies, predictor.presented() ?? undefined, scene.groundViewport(),
+    );
     ui.showChat(session.world.chat);
   });
 }

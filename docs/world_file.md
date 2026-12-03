@@ -59,7 +59,7 @@ The rule for a shape: the rectangle takes every cell it touches; the ellipse tak
 | `tilesets[]` | `id`, `image` (a path counted from the `cwd`), `tileSize` (units; the tiles of the picture are as many pixels), `columns`, `padding` (pixels round each tile that copy its own edge, so that a tile drawn at a scale that is not 1 does not take in its neighbour in the picture; 0 for a picture with none) |
 | `sprites[]` | `id`, `image`, `anchorX`, `anchorY` (the point of the picture that stands on the ground, in pixels from its top left corner) |
 
-The server only checks that the IDs are not used twice and that the pictures are files. The clients are given the art, the types and the ground as one document (`GET /world/art.json`) and the pictures that the art names (`GET /world/assets/<path>`): nothing else under the `cwd` is given.
+The server only checks that the IDs are not used twice and that the pictures are files. The clients are given the art, the types and the ground as one document (`GET /world/art.json`) and the pictures that the art names, with the minimap of each map (`GET /world/assets/<path>`): nothing else under the `cwd` is given.
 
 ## The map file
 
@@ -70,7 +70,7 @@ The server only checks that the IDs are not used twice and that the pictures are
 | `wallRows` | one string for each row of cells, from the top, one character for each cell: `#` is a wall and any other free; a row left out is free. Only the ground has walls: what stands on it blocks by its own collision |
 | `exits[]` | `id`, `min` and `max` (the area, in cells, both included), `arrival` (where a character comes out, in units, when it arrives by a tunnel that ends here) |
 | `placements[]` | the entities that stand on the map when a zonelayer is made: `type` (a name of the entities file), `origin` (the top left corner of the rectangle of the entity, in units), `scale` (the size of the picture, 1 when left out) |
-| `art` | `layers[]` from the lowest: `name`, `tileset` (an art ID), `cells` as `[x, y, index]` (the cell, in tiles of the tileset, and the number of the tile in the picture); a cell that is not listed has none |
+| `art` | `layers[]` from the lowest: `name`, `tileset` (an art ID), `cells` as `[x, y, index]` (the cell, in tiles of the tileset, and the number of the tile in the picture); a cell that is not listed has none. `minimap`: the path of a picture of the whole map, counted from the `cwd` like the pictures of the art, north up, that the client draws as the map of the zone (a map with none has no minimap; the file must be there) |
 
 A shape collision is made at the `scale` of a placement; the rectangle starts at the `origin`, so a footprint that is centred on the foot of a picture has the origin at the foot less half of the scaled size.
 

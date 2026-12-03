@@ -9,8 +9,9 @@ import (
 const AssetsURL = "/world/assets/"
 
 // ClientDocument is what the clients are given of the files of the world, as JSON: the art, the
-// types of the static entities by their numbers (what each looks like), and the ground of each
-// zone, so that the client holds none of it. A zone is told by its number, counted from 1.
+// types of the static entities by their numbers (what each looks like), and the ground and the
+// minimap of each zone, so that the client holds none of it. A zone is told by its number, counted
+// from 1.
 type ClientDocument struct {
 	Art   map[string]clientArt  `json:"art"`
 	Types map[string]clientType `json:"types"`
@@ -38,7 +39,8 @@ type clientType struct {
 }
 
 type clientZone struct {
-	Layers []ArtLayer `json:"layers"`
+	Layers  []ArtLayer `json:"layers"`
+	Minimap string     `json:"minimap,omitempty"` // the URL of the picture of the whole map
 }
 
 // assetURL is the URL of the picture at a path counted from the cwd of the world.

@@ -1349,7 +1349,12 @@ type CharacterDetail struct {
 	// what the character is: 0 a person, 1 a rabbit
 	Species uint32 `protobuf:"varint,6,opt,name=species,proto3" json:"species,omitempty"`
 	// the skills that the character owns: it can use a skill only when it owns it
-	Skills        []*SkillDetail `protobuf:"bytes,7,rep,name=skills,proto3" json:"skills,omitempty"`
+	Skills []*SkillDetail `protobuf:"bytes,7,rep,name=skills,proto3" json:"skills,omitempty"`
+	// the numbers that it fights by
+	Attack  int32 `protobuf:"varint,8,opt,name=attack,proto3" json:"attack,omitempty"`
+	Defense int32 `protobuf:"varint,9,opt,name=defense,proto3" json:"defense,omitempty"`
+	// the group that it is in, 0 when it is in none: characters of one group are allies
+	GroupId       uint64 `protobuf:"varint,10,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1431,6 +1436,27 @@ func (x *CharacterDetail) GetSkills() []*SkillDetail {
 		return x.Skills
 	}
 	return nil
+}
+
+func (x *CharacterDetail) GetAttack() int32 {
+	if x != nil {
+		return x.Attack
+	}
+	return 0
+}
+
+func (x *CharacterDetail) GetDefense() int32 {
+	if x != nil {
+		return x.Defense
+	}
+	return 0
+}
+
+func (x *CharacterDetail) GetGroupId() uint64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
 }
 
 type SkillDetail struct {
@@ -2762,7 +2788,7 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x06static\x18\x02 \x01(\v2\x15.game.v1.StaticDetailR\x06static\"/\n" +
 	"\fSightChanged\x12\x1f\n" +
 	"\vsight_units\x18\x01 \x01(\x05R\n" +
-	"sightUnits\"\xdd\x01\n" +
+	"sightUnits\"\xaa\x02\n" +
 	"\x0fCharacterDetail\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
@@ -2771,7 +2797,11 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"max_health\x18\x04 \x01(\x05R\tmaxHealth\x12\x14\n" +
 	"\x05speed\x18\x05 \x01(\x05R\x05speed\x12\x18\n" +
 	"\aspecies\x18\x06 \x01(\rR\aspecies\x12,\n" +
-	"\x06skills\x18\a \x03(\v2\x14.game.v1.SkillDetailR\x06skills\"~\n" +
+	"\x06skills\x18\a \x03(\v2\x14.game.v1.SkillDetailR\x06skills\x12\x16\n" +
+	"\x06attack\x18\b \x01(\x05R\x06attack\x12\x18\n" +
+	"\adefense\x18\t \x01(\x05R\adefense\x12\x19\n" +
+	"\bgroup_id\x18\n" +
+	" \x01(\x04R\agroupId\"~\n" +
 	"\vSkillDetail\x12\x19\n" +
 	"\bskill_id\x18\x01 \x01(\rR\askillId\x12\x1f\n" +
 	"\vrange_units\x18\x02 \x01(\x05R\n" +

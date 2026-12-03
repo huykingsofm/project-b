@@ -1,6 +1,6 @@
 import { Container, Graphics, type Application, type Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
-import type { Entity, WorldModel } from '../world/model.js';
+import { zoneNumberOf, type Entity, type WorldModel } from '../world/model.js';
 import type { Art } from './assets.js';
 import { CharacterViews } from './characterViews.js';
 import { CameraFocus } from './cameraFocus.js';
@@ -15,9 +15,6 @@ import type { WorldArt } from './worldArt.js';
 // it. It is a function of the model and the time; it changes nothing of the model. It puts together
 // the ground, the characters, the effects and the circle of the aim, and follows the player's
 // character with the camera.
-
-// the number of an engine in its type: a zone is told by it, counted from 1
-const ZONE_LOCAL = (1n << 56n) - 1n;
 
 export interface SceneOptions {
   // tickMs is the length of a tick of the server: a move is shown over one tick
@@ -65,7 +62,7 @@ export class Scene {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
-    if (this.ground.use(zone, Number(layer.zoneId & ZONE_LOCAL))) this.views.clear();
+    if (this.ground.use(zone, zoneNumberOf(layer.zoneId))) this.views.clear();
     this.ground.showStatics(layer);
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
@@ -126,6 +123,11 @@ export class Scene {
       (screenX - this.camera.x) / this.zoom,
       (screenY - this.camera.y) / this.zoom,
     );
+  }
+
+  // groundViewport is the corners of the ground that the screen shows, in units.
+  groundViewport(): { from: Point; to: Point } {
+    return { from: this.groundAt(0, 0), to: this.groundAt(this.app.screen.width, this.app.screen.height) };
   }
 
   // characterAt is the character other than the player's own that is drawn at a point of the

@@ -419,6 +419,11 @@ func (f *File) checkMap(i int) []string {
 			addf(&problems, "the map of the zone %d, a %q: %v", number, p.Type, err)
 		}
 	}
+	if m.Art != nil && m.Art.Minimap != "" {
+		if _, err := os.Stat(filepath.Join(f.cwd, m.Art.Minimap)); err != nil {
+			addf(&problems, "the minimap of the zone %d: %v", number, err)
+		}
+	}
 	if m.Art != nil {
 		for _, layer := range m.Art.Layers {
 			if f.tileset(layer.Tileset) == nil {
@@ -693,6 +698,9 @@ func (f *File) ClientDocument() ([]byte, error) {
 		zone := clientZone{}
 		if m.Art != nil {
 			zone.Layers = m.Art.Layers
+			if m.Art.Minimap != "" {
+				zone.Minimap = assetURL(m.Art.Minimap)
+			}
 		}
 		doc.Zones[strconv.Itoa(i+1)] = zone
 	}
@@ -710,6 +718,11 @@ func (f *File) Asset(urlPath string) (string, bool) {
 	for _, s := range f.art.Sprites {
 		if assetURL(s.Image) == urlPath {
 			return filepath.Join(f.cwd, s.Image), true
+		}
+	}
+	for _, m := range f.maps {
+		if m.Art != nil && m.Art.Minimap != "" && assetURL(m.Art.Minimap) == urlPath {
+			return filepath.Join(f.cwd, m.Art.Minimap), true
 		}
 	}
 	return "", false

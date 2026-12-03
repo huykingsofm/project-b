@@ -22,7 +22,7 @@ Open the address that Vite prints, give a name, and enter. Open it again in anot
 
 ```
 app        main.ts wires everything; session.ts makes a player that is logged in and in the world; intent.ts turns what the player does into commands and holds the skill that is aimed; attacker.ts chases a character and attacks it; mover.ts sends the character to a place and keeps it on its way (walking.ts); zoneReady.ts
- ├─ ui         DOM: login, status line, chat
+ ├─ ui         DOM: login, status line, chat, the minimap (minimap.ts, with the projection in minimapProjection.ts) and the health, attack and defense (vitals.ts)
  ├─ render     PixiJS: scene.ts puts together ground.ts, characterViews.ts, effects.ts and the aim; placer.ts says where an entity is drawn; rabbitRig.ts, rabbitFrame.ts and rabbitAtlas.ts draw a rabbit from its sheet (a character of the species 1; a corpse is drawn as the rabbit lying down, a stand-in); cameraFocus.ts says what the camera looks at (locked on the character, or free: two spaces within 0.3 s change between the two, the mouse at the edge of the screen pushes a free camera, and one space takes it back to the character); the art, the projection of the ground
  ├─ predict    what the player did: clock, rules by kind of command, the log, the truth, the bias, the Smoother, Predictor
  └─ input      the mouse and the keys on the screen, as they happen
@@ -61,6 +61,15 @@ The server tells the client only of what its character sees ([sight](sight.md)).
 A static entity is decoded with its origin, its size, its scale and the cells that it blocks, and what the static entities of the zonelayer of the player block is made into `Occupancy` (`world/occupancy.ts`) that the zone model counts as walls (`ZoneModel.isWall`), so `Collision`, the walk, the prediction and the way finder all see it. It is made again each time one of them comes, goes, moves or changes (`refreshOccupancy` in `game/decoder.ts`), and the grid of the way finder (`ZoneGrid`) and `app/zoneReady.ts` follow its version.
 
 The length of a tick is told with the map of the zone (`ZoneModel.tickMs`), not in `Welcome`: the client waits for the zone of its character before it starts, and uses that tick for the clock, the prediction and the walk. The speed of the player's character is the one told with the character, in units a tick of its zone. A character that goes to a zone with another tick would need the clock to follow the zone: it does not yet.
+
+## The HUD
+
+The pictures of the HUD are in `public/assets/hud/`: the frame of the minimap (512 by 512 pixels, with the map drawn in `MAP_RECT` of it), the track and the fill of the health bar, the icons of attack and defense, and four markers (32 by 32 pixels, centred). The picture of the map itself is the minimap of the map of the zone (`art.minimap` of the [map file](world_file.md#the-map-file)), which the client takes from the art document by the number of the zone (`WorldArt.minimapOf`); a zone with no minimap shows none.
+
+- **Minimap** (lower left): the camera as a rectangle, the exits as diamonds, the player's character as an arrow turned to its facing, and each character that the client holds as a dot: an ally (the same group, not 0) green, an enemy (a person of another group, or in no group) red, a monster yellow (`world/relation.ts`). A monster of visibility `all` is held everywhere, so it shows everywhere; a person only in sight.
+- **Enemies out of sight:** `world/enemyMemory.ts` keeps the place where an enemy was last held when it leaves sight, drawn as a fainter red dot, until the enemy is held again, or the player's character comes within its own sight (`ZoneLayerModel.sight`) of the place and finds nobody, or the player is in another zonelayer.
+- **Vitals** (bottom middle): the health bar, red, filled by `health / maxHealth` with "health / most" written in it, and the attack and defense of the character as a big outlined number beside an icon each, on a dark badge so the ground does not drown it. Nothing else is written; the chat box is shown only after the login, and there is no line of keys. The server tells `attack`, `defense` and `groupId` in the detail of a character.
+- The chat is above the minimap and has no background.
 
 ## The character
 

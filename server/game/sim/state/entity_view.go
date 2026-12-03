@@ -18,6 +18,9 @@ type EntityView struct {
 	Speed       int32 // of the character: how far it goes in a tick, in units
 	Species     Species
 	Skills      Skills
+	Attack      int32
+	Defense     int32
+	Group       GroupID // 0 when the character is in no group
 
 	// of an item on the ground
 	ItemID ItemID

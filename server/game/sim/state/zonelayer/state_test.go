@@ -372,10 +372,13 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	an, err := zonelayer.NewCharacter(8, "An", state.CharacterStats{MaxHealth: 90}, 250, 256)
+	an, err := zonelayer.NewCharacter(
+		8, "An", state.CharacterStats{MaxHealth: 90, Attack: 17, Defense: 4}, 250, 256,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
+	an.SetGroup(state.Group{ID: 3})
 	binhBody := st.AddCharacterEntity(binh, state.Vec{X: 3500, Y: 3500})
 	anBody := st.AddCharacterEntity(an, state.Vec{X: 5500, Y: 3500})
 	sword := st.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
@@ -395,6 +398,10 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 		t.Fatalf("the view holds %d entities, want 3", len(byID))
 	}
 	other := byID[anBody]
+	if other.Attack != 17 || other.Defense != 4 || other.Group != 3 {
+		t.Fatalf("the body of the other character tells attack %d, defense %d, group %d",
+			other.Attack, other.Defense, other.Group)
+	}
 	if other.CharacterID != 8 || other.Name != "An" || other.Health != 90 || other.MaxHealth != 90 {
 		t.Fatalf("the body of the other character is %+v", other)
 	}

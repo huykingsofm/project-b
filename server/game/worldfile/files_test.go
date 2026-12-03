@@ -75,12 +75,13 @@ const theMap = `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32
 		{"type": "oak", "origin": {"x": 320, "y": 160}, "scale": 1.5},
 		{"type": "block", "origin": {"x": 100, "y": 50}},
 		{"type": "gate", "origin": {"x": 200, "y": 240}}],
-	"art": {"layers": [{"name": "grass", "tileset": "ground", "cells": [[0, 0, 3], [1, 0, 4]]}]}}`
+	"art": {"layers": [{"name": "grass", "tileset": "ground", "cells": [[0, 0, 3], [1, 0, 4]]}],
+		"minimap": "minimap.png"}}`
 
 func theFiles() map[string]string {
 	return map[string]string{
 		"entities.json": theEntities, "art.json": theArt, "map.json": theMap,
-		"ground.png": "png", "oak.png": "png",
+		"ground.png": "png", "oak.png": "png", "minimap.png": "png",
 	}
 }
 
@@ -200,6 +201,13 @@ func TestTheClientsAreGivenTheArtTheTypesAndTheGroundAndOnlyThePicturesOfTheArt(
 	if layers, _ := doc["zones"]["1"]["layers"].([]any); len(layers) != 1 {
 		t.Fatalf("the zone 1 has the layers %v", doc["zones"]["1"])
 	}
+	if doc["zones"]["1"]["minimap"] != "/world/assets/minimap.png" {
+		t.Fatalf("the zone 1 has the minimap %v", doc["zones"]["1"]["minimap"])
+	}
+	if path, ok := file.Asset("/world/assets/minimap.png"); !ok ||
+		!strings.HasSuffix(path, "minimap.png") {
+		t.Fatalf("Asset of the minimap = %q, %v", path, ok)
+	}
 	if path, ok := file.Asset("/world/assets/oak.png"); !ok || !strings.HasSuffix(path, "oak.png") {
 		t.Fatalf("Asset = %q, %v", path, ok)
 	}
@@ -238,6 +246,10 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 		"a picture that is not a file": {
 			with("art.json", strings.Replace(theArt, `oak.png`, `missing.png`, 1)),
 			`[]`, "no such file",
+		},
+		"a minimap that is not a file": {
+			with("map.json", strings.Replace(theMap, `minimap.png`, `missing.png`, 1)),
+			`[]`, "the minimap of the zone 1",
 		},
 		"a layer with a tileset that is none": {
 			with("map.json", strings.Replace(

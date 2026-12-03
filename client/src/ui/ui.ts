@@ -1,7 +1,7 @@
 import { BUTTON_FACTOR } from '../render/zoom.js';
 import type { ChatLine } from '../world/model.js';
 
-// The DOM around the canvas: the login, the line of status, the chat and the hint. It changes
+// The DOM around the canvas: the login, the line of status and the chat. It changes
 // what it shows and tells whoever listens what the player typed; it holds no state of the game.
 
 const CHAT_LINES = 8;
@@ -10,16 +10,15 @@ export class Ui {
   private readonly status = element('div', 'status');
   private readonly chatLog = element('div', 'chat-log');
   private readonly chatInput = element('input', 'chat-input');
-  private readonly hint = element('div', 'hint');
+  private readonly chat = element('div', 'chat');
   private chatListener: ((text: string) => void) | undefined;
   private zoomListener: ((factor: number) => void) | undefined;
   private shown = 0;
 
   constructor(private readonly root: HTMLElement) {
     this.chatInput.placeholder = 'Enter to chat · /z for the zone';
-    this.hint.textContent = 'Right click: move, or attack a character · A, then click a character: attack · Esc: cancel · Wheel, + and -: zoom · Space twice: free camera, or back to the character · Space: centre a free camera';
-    const chat = element('div', 'chat');
-    chat.append(this.chatLog, this.chatInput);
+    this.chat.hidden = true;
+    this.chat.append(this.chatLog, this.chatInput);
     const zoom = element('div', 'zoom');
     for (const [label, factor] of [['−', 1 / BUTTON_FACTOR], ['+', BUTTON_FACTOR]] as const) {
       const button = element('button', '');
@@ -28,14 +27,14 @@ export class Ui {
       button.addEventListener('click', () => this.zoomListener?.(factor));
       zoom.append(button);
     }
-    root.append(this.status, chat, this.hint, zoom);
+    root.append(this.status, this.chat, zoom);
     window.addEventListener('keydown', (event) => {
       if (document.activeElement !== this.chatInput && (event.key === '+' || event.key === '=')) {
         this.zoomListener?.(BUTTON_FACTOR);
       } else if (document.activeElement !== this.chatInput && event.key === '-') {
         this.zoomListener?.(1 / BUTTON_FACTOR);
       }
-      if (event.key === 'Enter' && document.activeElement !== this.chatInput) {
+      if (event.key === 'Enter' && !this.chat.hidden && document.activeElement !== this.chatInput) {
         this.chatInput.focus();
         event.preventDefault();
       }
@@ -48,6 +47,11 @@ export class Ui {
       this.chatInput.blur();
       if (text !== '') this.chatListener?.(text);
     });
+  }
+
+  // showChatBox shows the chat, which the login does not have.
+  showChatBox(): void {
+    this.chat.hidden = false;
   }
 
   // askLogin shows the login and returns the name that the player gives, and the group that they
