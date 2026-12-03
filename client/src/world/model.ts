@@ -39,6 +39,10 @@ export interface CharacterDetail {
   defense: number;
   // the group that it is in, 0 when it is in none: characters of one group are allies
   groupId: bigint;
+  // how far the character sees, in units, from the middle of its body
+  sightUnits: number;
+  // whether its group shares its sight: the characters of the group see what it sees
+  sharesSight: boolean;
 }
 
 // NORMAL_ATTACK_SKILL_ID is the kind of skill that is hitting one character within reach.

@@ -1477,7 +1477,11 @@ type CharacterDetail struct {
 	Attack  int32 `protobuf:"varint,8,opt,name=attack,proto3" json:"attack,omitempty"`
 	Defense int32 `protobuf:"varint,9,opt,name=defense,proto3" json:"defense,omitempty"`
 	// the group that it is in, 0 when it is in none: characters of one group are allies
-	GroupId       uint64 `protobuf:"varint,10,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	GroupId uint64 `protobuf:"varint,10,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	// how far the character sees, in units, from the middle of its body
+	SightUnits int32 `protobuf:"varint,11,opt,name=sight_units,json=sightUnits,proto3" json:"sight_units,omitempty"`
+	// whether its group shares its sight: the characters of the group see what it sees
+	SharesSight   bool `protobuf:"varint,12,opt,name=shares_sight,json=sharesSight,proto3" json:"shares_sight,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1580,6 +1584,20 @@ func (x *CharacterDetail) GetGroupId() uint64 {
 		return x.GroupId
 	}
 	return 0
+}
+
+func (x *CharacterDetail) GetSightUnits() int32 {
+	if x != nil {
+		return x.SightUnits
+	}
+	return 0
+}
+
+func (x *CharacterDetail) GetSharesSight() bool {
+	if x != nil {
+		return x.SharesSight
+	}
+	return false
 }
 
 type SkillDetail struct {
@@ -2914,7 +2932,7 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x06static\x18\x02 \x01(\v2\x15.game.v1.StaticDetailR\x06static\"/\n" +
 	"\fSightChanged\x12\x1f\n" +
 	"\vsight_units\x18\x01 \x01(\x05R\n" +
-	"sightUnits\"\xaa\x02\n" +
+	"sightUnits\"\xee\x02\n" +
 	"\x0fCharacterDetail\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
@@ -2927,7 +2945,10 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x06attack\x18\b \x01(\x05R\x06attack\x12\x18\n" +
 	"\adefense\x18\t \x01(\x05R\adefense\x12\x19\n" +
 	"\bgroup_id\x18\n" +
-	" \x01(\x04R\agroupId\"~\n" +
+	" \x01(\x04R\agroupId\x12\x1f\n" +
+	"\vsight_units\x18\v \x01(\x05R\n" +
+	"sightUnits\x12!\n" +
+	"\fshares_sight\x18\f \x01(\bR\vsharesSight\"~\n" +
 	"\vSkillDetail\x12\x19\n" +
 	"\bskill_id\x18\x01 \x01(\rR\askillId\x12\x1f\n" +
 	"\vrange_units\x18\x02 \x01(\x05R\n" +

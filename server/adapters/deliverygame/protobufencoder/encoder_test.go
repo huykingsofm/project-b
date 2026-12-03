@@ -45,7 +45,7 @@ func messageOf(t *testing.T, entry []byte, number uint32) *gamev1.ServerMessage 
 func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 	character := &gamev1.CharacterDetail{
 		CharacterId: 5, Name: "Linh", Health: 90, MaxHealth: 100,
-		Attack: 17, Defense: 4, GroupId: 3,
+		Attack: 17, Defense: 4, GroupId: 3, SightUnits: 640, SharesSight: true,
 	}
 	cases := []struct {
 		event sim.Event
@@ -54,7 +54,8 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 		{
 			zonelayerevent.CharacterEntered{
 				EntityID: 8, CharacterID: 5, ZoneID: zoneID, Name: "Linh", Pos: at, Radius: 400,
-				Health: 90, MaxHealth: 100, Attack: 17, Defense: 4, Group: state.Group{ID: 3},
+				Health: 90, MaxHealth: 100, Attack: 17, Defense: 4, Sight: 640,
+				Group: state.Group{ID: 3, ShareSight: true},
 			},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
 				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
@@ -252,6 +253,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 			{
 				ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 400, CharacterID: 5,
 				Name: "Linh", Health: 90, MaxHealth: 100, Attack: 17, Defense: 4, Group: 3,
+				Sight: 640, SharesSight: true,
 			},
 			{ID: 9, Kind: state.ItemKindID, Pos: to, ItemID: 3, Count: 2},
 		},
@@ -268,7 +270,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 					Radius: 400, Detail: &gamev1.Entity_Character{
 						Character: &gamev1.CharacterDetail{
 							CharacterId: 5, Name: "Linh", Health: 90, MaxHealth: 100,
-							Attack: 17, Defense: 4, GroupId: 3,
+							Attack: 17, Defense: 4, GroupId: 3, SightUnits: 640, SharesSight: true,
 						},
 					},
 				},

@@ -49,6 +49,7 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 				view.Name = character.name
 				view.Attack, view.Defense = character.stats.Attack, character.stats.Defense
 				view.Group = character.group.ID
+				view.Sight, view.SharesSight = character.sight, character.group.IsSharing()
 				view.Speed = zoneLayerState.SpeedPerTick(character)
 				view.Species = character.species
 				view.Skills = character.skills.Clone()

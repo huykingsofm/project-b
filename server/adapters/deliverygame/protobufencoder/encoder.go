@@ -106,6 +106,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Health: e.Health, MaxHealth: e.MaxHealth, Speed: e.Speed,
 				Species: uint32(e.Species), Skills: skillDetailsOf(e.Skills),
 				Attack: e.Attack, Defense: e.Defense, GroupId: uint64(e.Group.ID),
+				SightUnits: e.Sight, SharesSight: e.Group.IsSharing(),
 			}},
 		})
 	case zonelayerevent.CorpseAppeared:
@@ -257,6 +258,7 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
 			Species: uint32(view.Species), Skills: skillDetailsOf(view.Skills),
 			Attack: view.Attack, Defense: view.Defense, GroupId: uint64(view.Group),
+			SightUnits: view.Sight, SharesSight: view.SharesSight,
 		}}
 	case state.RabbitCorpseKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE

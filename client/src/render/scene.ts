@@ -1,10 +1,12 @@
 import { Container, Graphics, type Application, type Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
-import { zoneNumberOf, type Entity, type WorldModel } from '../world/model.js';
+import { litCircles, revealed } from '../world/sight.js';
+import { zoneNumberOf, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
 import type { Art } from './assets.js';
 import { CharacterViews } from './characterViews.js';
 import { CameraFocus } from './cameraFocus.js';
 import { Effects } from './effects.js';
+import { Fog } from './fog.js';
 import { Ground } from './ground.js';
 import { Placer, type PresentedSelf } from './placer.js';
 import { Projection } from './projection.js';
@@ -23,6 +25,10 @@ export interface SceneOptions {
   // over what the server told; nothing when it is not known, and the scene then draws the move that
   // the server told
   presentedSelf?: PresentedSelf;
+  // fogDarkness is how dim what the character does not see is, from 0 (not dimmed) to 1 (black)
+  fogDarkness?: number;
+  // fogMist is how thick the mist is over what the character does not see, from 0 to 1
+  fogMist?: number;
 }
 
 export class Scene {
@@ -33,6 +39,9 @@ export class Scene {
   private readonly effects: Effects;
   private readonly views: CharacterViews;
   private readonly placer: Placer;
+  private readonly fog: Fog;
+  private readonly fogDarkness: number;
+  private readonly fogMist: number;
   private zoom = ZOOM_DEFAULT;
   readonly projection: Projection;
   // focus is what the camera looks at: the character, or where the player took it
@@ -53,6 +62,9 @@ export class Scene {
     this.things.sortableChildren = true;
     this.camera.addChild(this.ground.root, this.things, this.aimRing, this.effects.root);
     app.stage.addChild(this.camera);
+    this.fog = new Fog(app, this.projection);
+    this.fogDarkness = options.fogDarkness ?? 0;
+    this.fogMist = options.fogMist ?? 0.6;
   }
 
   // draw shows the model at the time, in milliseconds of the clock of the client.
@@ -84,6 +96,7 @@ export class Scene {
       this.views.show(entity, entity.id === layer.viewerEntityId, now);
     }
     this.showAim(self, aimRange, now);
+    this.showFog(layer, self, now);
     this.effects.animate(now);
   }
 
@@ -152,6 +165,20 @@ export class Scene {
     return nearest;
   }
 
+  // showFog dims what the character and its group do not see, except the characters that everyone
+  // sees, which are lit where they stand.
+  private showFog(layer: ZoneLayerModel, self: Entity | undefined, now: number): void {
+    const selfAt = self === undefined
+      ? undefined
+      : this.projection.toGround(...pointOf(this.placer.screenOf(self, true, now)));
+    const circles = litCircles(layer, selfAt);
+    this.fog.show(
+      this.fogDarkness, circles, revealed(layer, circles),
+      { origin: { x: this.camera.x, y: this.camera.y }, zoom: this.zoom },
+      { strength: this.fogMist, now },
+    );
+  }
+
   // showAim draws the circle of the range of the skill that is aimed around the player's character.
   private showAim(self: Entity | undefined, range: number | undefined, now: number): void {
     this.aimRing.clear();
@@ -163,4 +190,8 @@ export class Scene {
       .fill({ color: 0xffffff, alpha: 0.08 })
       .stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
   }
+}
+
+function pointOf(at: Point): [number, number] {
+  return [at.x, at.y];
 }

@@ -2,6 +2,7 @@ import type { EnemyMemory } from '../world/enemyMemory.js';
 import type { Point } from '../world/geometry.js';
 import { relationOf, type Relation } from '../world/relation.js';
 import { zoneNumberOf, type WorldModel } from '../world/model.js';
+import { litCircles, revealed, REVEAL_RADIUS, SOFT_FROM, type LitCircle } from '../world/sight.js';
 import type { WorldArt } from '../render/worldArt.js';
 import { arrowAngle, FRAME_SIZE, MAP_RECT, minimapPoint } from './minimapProjection.js';
 
@@ -23,8 +24,15 @@ export class Minimap {
   private readonly context: CanvasRenderingContext2D;
   private readonly markers = new Map<string, HTMLImageElement>();
   private readonly terrains = new Map<string, HTMLImageElement>();
+  private readonly fog = document.createElement('canvas');
 
-  constructor(private readonly root: HTMLElement, private readonly art: WorldArt) {
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly art: WorldArt,
+    // fogDarkness is how dim what the character does not see is, from 0 (none) to 1
+    private readonly fogDarkness: number = 0,
+  ) {
+    this.fog.width = this.fog.height = FRAME_SIZE;
     this.canvas.width = this.canvas.height = FRAME_SIZE;
     this.context = this.canvas.getContext('2d')!;
     const frame = document.createElement('img');
@@ -71,6 +79,10 @@ export class Minimap {
     context.rect(MAP_RECT.x, MAP_RECT.y, MAP_RECT.width, MAP_RECT.height);
     context.clip();
     const to = (place: Point) => minimapPoint(size, place);
+    const circles = litCircles(layer, at);
+    this.dim(size, circles, revealed(layer, circles).map((entity) => ({
+      x: entity.x, y: entity.y, radius: REVEAL_RADIUS,
+    })));
     const from = to(viewport.from);
     const end = to(viewport.to);
     context.lineWidth = 3;
@@ -89,6 +101,38 @@ export class Minimap {
     }
     this.mark('self', to(at ?? self), arrowAngle(self.facing));
     context.restore();
+  }
+
+  // dim darkens the map where no circle reaches, softly at the edge of each.
+  private dim(
+    size: { width: number; height: number }, circles: readonly LitCircle[],
+    reveals: readonly LitCircle[],
+  ): void {
+    if (this.fogDarkness <= 0 || circles.length === 0) return;
+    const fog = this.fog.getContext('2d')!;
+    fog.globalCompositeOperation = 'source-over';
+    fog.clearRect(0, 0, FRAME_SIZE, FRAME_SIZE);
+    fog.fillStyle = `rgba(0,0,0,${this.fogDarkness})`;
+    fog.fillRect(MAP_RECT.x, MAP_RECT.y, MAP_RECT.width, MAP_RECT.height);
+    fog.globalCompositeOperation = 'destination-out';
+    for (const circle of [...circles, ...reveals]) {
+      const centre = minimapPoint(size, circle);
+      const radiusX = (circle.radius / size.width) * MAP_RECT.width;
+      const radiusY = (circle.radius / size.height) * MAP_RECT.height;
+      fog.save();
+      fog.translate(centre.x, centre.y);
+      fog.scale(radiusX, radiusY);
+      const gradient = fog.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gradient.addColorStop(0, 'rgba(0,0,0,1)');
+      gradient.addColorStop(SOFT_FROM, 'rgba(0,0,0,1)');
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+      fog.fillStyle = gradient;
+      fog.beginPath();
+      fog.arc(0, 0, 1, 0, 2 * Math.PI);
+      fog.fill();
+      fog.restore();
+    }
+    this.context.drawImage(this.fog, 0, 0);
   }
 
   private terrain(url: string): HTMLImageElement {

@@ -9,7 +9,7 @@ function person(id: bigint, x: number, y: number, groupId = 0n, species = 0): En
     id, x, y, radius: 12, facing: 0, dead: false,
     character: {
       id: id + 100n, name: `c${id}`, health: 10, maxHealth: 10, speed: 3, species,
-      attack: 1, defense: 1, groupId, skills: [],
+      attack: 1, defense: 1, groupId, sightUnits: 0, sharesSight: false, skills: [],
     },
   };
 }

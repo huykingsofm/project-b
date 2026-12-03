@@ -59,7 +59,8 @@ async function main(): Promise<void> {
   document.body.prepend(app.canvas);
   const art = await loadArt('/assets/');
   const worldArt = await loadWorldArt('/world/art.json');
-  const minimap = new Minimap(document.body.appendChild(document.createElement('div')), worldArt);
+  const minimap = new Minimap(document.body.appendChild(document.createElement('div')), worldArt,
+    fogDarknessOf(window.location.search));
   const vitals = new Vitals(document.body.appendChild(document.createElement('div')));
   const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
@@ -107,6 +108,8 @@ async function main(): Promise<void> {
   const scene = new Scene(app, art, worldArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
+    fogDarkness: dimOf(window.location.search),
+    fogMist: mistOf(window.location.search),
   });
   let auto: Auto | undefined;
   const sender = {
@@ -181,6 +184,27 @@ async function main(): Promise<void> {
     );
     ui.showChat(session.world.chat);
   });
+}
+
+// fogDarknessOf is how dim the minimap is where the character does not see, from the `fog` of the
+// address (0 to 1, 0 for none); 0.5 when it has none.
+function fogDarknessOf(search: string): number {
+  const value = Number(new URLSearchParams(search).get('fog') ?? 0.5);
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5;
+}
+
+// dimOf is how dim the ground that is not seen is, from the `dim` of the address (0 to 1); 0, not
+// dimmed, when it has none: the mist alone shows where the character does not see.
+function dimOf(search: string): number {
+  const value = Number(new URLSearchParams(search).get('dim') ?? 0);
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+}
+
+// mistOf is how thick the mist is over the ground that is not seen, from the `mist` of the address
+// (0 to 1, 0 for none); 0.6 when it has none.
+function mistOf(search: string): number {
+  const value = Number(new URLSearchParams(search).get('mist') ?? 0.6);
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.6;
 }
 
 void main();
