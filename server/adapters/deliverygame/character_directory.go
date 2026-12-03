@@ -98,7 +98,7 @@ func (d *CharacterDirectory) LoadFromCopies(
 			var sight int32
 			var group state.GroupID
 			if c, ok := layer.CharacterByID(characterID); ok {
-				sight = c.SightUnits()
+				sight = c.Stats().SightUnits
 				group = c.SightOwner().Group
 			}
 			d.setPlace(characterID, place{zone: layer.ZoneID(), zoneLayer: id}, at, sight, group)
@@ -129,7 +129,9 @@ func (d *CharacterDirectory) ApplyEvent(from sim.StateID, event sim.Event) []sta
 		if e.Group.IsSharing() {
 			group = e.Group.ID
 		}
-		d.setPlace(e.CharacterID, place{zone: e.ZoneID, zoneLayer: from}, e.Pos, e.Sight, group)
+		d.setPlace(
+			e.CharacterID, place{zone: e.ZoneID, zoneLayer: from}, e.Pos, e.Stats.SightUnits, group,
+		)
 		d.bodies[bodyKey{from, e.EntityID}] = e.CharacterID
 		d.followWatchers(from, e)
 		return d.playersOf(e.CharacterID)
@@ -146,9 +148,9 @@ func (d *CharacterDirectory) ApplyEvent(from sim.StateID, event sim.Event) []sta
 				d.viewers[from].Set(id, e.Path[len(e.Path)-1], viewer.Sight, viewer.Group)
 			}
 		}
-	case zonelayerevent.CharacterSightChanged:
+	case zonelayerevent.CharacterOwnChanged:
 		if viewer, ok := d.viewer(from, e.CharacterID); ok {
-			d.viewers[from].Set(e.CharacterID, viewer.At, e.Sight, viewer.Group)
+			d.viewers[from].Set(e.CharacterID, viewer.At, e.Stats.SightUnits, viewer.Group)
 		}
 	case zonelayerevent.EntityEnteredSight, zonelayerevent.EntityLeftSight,
 		zonelayerevent.ItemDisappeared, zonelayerevent.StaticEntityRemoved:

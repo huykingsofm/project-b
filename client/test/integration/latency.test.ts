@@ -54,7 +54,7 @@ describe.skipIf(process.env.LATENCY_REPORT === undefined)('walking with a connec
         for (const player of players) new ZoneReady().prepare(player.world);
         await sleep(1500);
         const first = players[0] as Player;
-        const speed = first.entity()?.character?.speed ?? 0;
+        const speed = first.entity()?.character?.stats.speedPerSecond ?? 0;
         const reach = new Reach(new Collision(first.zone() as ZoneModel), first.entity()?.radius ?? 0, facts.size);
         const outcomes: Outcome[] = [];
         await Promise.all(

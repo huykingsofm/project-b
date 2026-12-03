@@ -20,7 +20,8 @@ func BenchmarkGame(b *testing.B) {
 	for i := range 2000 {
 		directory.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 			EntityID: state.EntityID(i + 1), CharacterID: state.CharacterID(i + 1),
-			ZoneID: testkit.Zone1, Pos: state.Vec{X: 3000, Y: 3000}, Radius: 24, Sight: 1024,
+			ZoneID: testkit.Zone1, Pos: state.Vec{X: 3000, Y: 3000}, Radius: 24,
+			Stats: state.CharacterStats{Radius: 24, SightUnits: 1024},
 		})
 	}
 	directory.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 31, CharacterID: 1000})
@@ -37,7 +38,7 @@ func BenchmarkGame(b *testing.B) {
 		entered := zonelayerevent.CharacterEntered{
 			EntityID: 1000, CharacterID: 1000, ZoneID: testkit.Zone1,
 			Pos:   state.Vec{X: 3000, Y: 3000},
-			Sight: 1024,
+			Stats: state.CharacterStats{SightUnits: 1024},
 		}
 		for b.Loop() {
 			ports.ApplyEvent(testkit.Layer1, entered)

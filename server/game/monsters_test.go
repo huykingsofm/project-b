@@ -45,7 +45,10 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 	group := monsters[0].Group()
 	rabbitSkills := state.Skills{action.NewNormalAttackSkill(48, 8_000, 16_000)}
 	for _, m := range monsters {
-		if m.Stats() != (state.CharacterStats{MaxHealth: 10, Attack: 6}) ||
+		if m.Stats() != (state.CharacterStats{
+			MaxHealth: 10, PhysicalAttack: 6, CriticalDamageBasisPoints: 10_000,
+			SpeedPerSecond: 120, SightUnits: 512, Radius: 16,
+		}) ||
 			!reflect.DeepEqual(m.Skills(), rabbitSkills) {
 			t.Fatalf("a rabbit has the stats %+v and the skills %+v, want the configuration's",
 				m.Stats(), m.Skills())
@@ -77,7 +80,10 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 		}
 	}
 	personSkills := state.Skills{action.NewNormalAttackSkill(64, 10_000, 16_000)}
-	if person.Stats() != (state.CharacterStats{MaxHealth: 100, Attack: 1}) ||
+	if person.Stats() != (state.CharacterStats{
+		MaxHealth: 100, PhysicalAttack: 1, CriticalDamageBasisPoints: 10_000, SpeedPerSecond: 3,
+		SightUnits: 1024, Radius: 12,
+	}) ||
 		!reflect.DeepEqual(person.Skills(), personSkills) {
 		t.Fatalf("a person has the stats %+v and the skills %+v, want what the configuration says",
 			person.Stats(), person.Skills())

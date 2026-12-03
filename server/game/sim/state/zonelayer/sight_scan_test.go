@@ -41,7 +41,7 @@ func TestABodyThatWalksIntoSightIsToldToTheViewerThatSeesItAndOutOfItToo(t *test
 		newCharacter(2, "other", 10, 1000, 0), state.Vec{X: 3000, Y: 1000},
 	)
 	_ = viewer
-	zoneLayerState.SetCharacterSight(1, 500)
+	seeingFar(zoneLayerState, 1, 500)
 	zoneLayerState.TakeEvents()
 
 	zoneLayerState.MoveEntityAlong(other, []state.Vec{{X: 1100, Y: 1000}}, 0)
@@ -76,7 +76,7 @@ func TestAViewerThatWalksIsToldOfWhatItReachesAndNoLongerReaches(t *testing.T) {
 	other := zoneLayerState.AddCharacterEntity(
 		newCharacter(2, "other", 10, 1000, 0), state.Vec{X: 3000, Y: 1000},
 	)
-	zoneLayerState.SetCharacterSight(1, 1000)
+	seeingFar(zoneLayerState, 1, 1000)
 	zoneLayerState.TakeEvents()
 	sight := int32(1000)
 
@@ -91,7 +91,7 @@ func TestAViewerThatWalksIsToldOfWhatItReachesAndNoLongerReaches(t *testing.T) {
 		t.Fatalf("the viewer %d units from the other was told of %v", sight, enteredIDs)
 	}
 
-	zoneLayerState.SetCharacterSight(1, 100)
+	seeingFar(zoneLayerState, 1, 100)
 	var leftIDs []state.EntityID
 	for _, raised := range zoneLayerState.TakeEvents() {
 		if got, ok := raised.(event.EntityLeftSight); ok && got.Owners[0] == viewerOwner {

@@ -42,10 +42,21 @@ func messageOf(t *testing.T, entry []byte, number uint32) *gamev1.ServerMessage 
 	return &message
 }
 
+// linhStats are the stats of the character that the tests tell of, and linhProtocolStats the same
+// as the protocol says them.
+var (
+	linhStats = state.CharacterStats{
+		MaxHealth: 100, PhysicalAttack: 17, PhysicalDefense: 4, SightUnits: 640, Radius: 400,
+	}
+	linhProtocolStats = &gamev1.CharacterStats{
+		MaxHealth: 100, PhysicalAttack: 17, PhysicalDefense: 4, SightUnits: 640, Radius: 400,
+	}
+)
+
 func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 	character := &gamev1.CharacterDetail{
-		CharacterId: 5, Name: "Linh", Health: 90, MaxHealth: 100,
-		Attack: 17, Defense: 4, GroupId: 3, SightUnits: 640, SharesSight: true,
+		CharacterId: 5, Name: "Linh", Health: 90, GroupId: 3, SharesSight: true,
+		Stats: linhProtocolStats,
 	}
 	cases := []struct {
 		event sim.Event
@@ -54,7 +65,7 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 		{
 			zonelayerevent.CharacterEntered{
 				EntityID: 8, CharacterID: 5, ZoneID: zoneID, Name: "Linh", Pos: at, Radius: 400,
-				Health: 90, MaxHealth: 100, Attack: 17, Defense: 4, Sight: 640,
+				Health: 90, Stats: linhStats,
 				Group: state.Group{ID: 3, ShareSight: true},
 			},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
@@ -249,11 +260,19 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 
 	layer, err := encoder.EncodeZoneLayerView(0, zonelayer.ZoneLayerView{
 		ZoneID: zoneID, ViewerCharacterID: 5, ViewerEntityID: 8,
+		OwnStats: state.CharacterStats{MaxHealth: 100, Luck: 4},
+		OwnProgress: state.CharacterProgress{
+			SpiritualQi: 7, MajorRealm: 2, MinorRealm: 1, Experience: 9, Level: 5,
+		},
+		GroupMembers: []zonelayer.GroupMemberView{{
+			CharacterID: 6, Stats: state.CharacterStats{SightUnits: 90},
+			Progress: state.CharacterProgress{Level: 1},
+		}},
 		Entities: []state.EntityView{
 			{
 				ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 400, CharacterID: 5,
-				Name: "Linh", Health: 90, MaxHealth: 100, Attack: 17, Defense: 4, Group: 3,
-				Sight: 640, SharesSight: true,
+				Name: "Linh", Health: 90, Group: 3, SharesSight: true,
+				Stats: linhStats,
 			},
 			{ID: 9, Kind: state.ItemKindID, Pos: to, ItemID: 3, Count: 2},
 		},
@@ -264,13 +283,21 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 	wantLayer := &gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{
 		Zonelayer: &gamev1.ZoneLayerView{
 			ZoneId: uint64(zoneID), ViewerCharacterId: 5, ViewerEntityId: 8,
+			OwnStats: &gamev1.CharacterStats{MaxHealth: 100, Luck: 4},
+			OwnProgress: &gamev1.CharacterProgress{
+				SpiritualQi: 7, MajorRealm: 2, MinorRealm: 1, Experience: 9, Level: 5,
+			},
+			GroupMembers: []*gamev1.GroupMember{{
+				CharacterId: 6, Stats: &gamev1.CharacterStats{SightUnits: 90},
+				Progress: &gamev1.CharacterProgress{Level: 1},
+			}},
 			Entities: []*gamev1.Entity{
 				{
 					EntityId: 8, Kind: gamev1.EntityKind_ENTITY_KIND_CHARACTER, Pos: vec(at),
 					Radius: 400, Detail: &gamev1.Entity_Character{
 						Character: &gamev1.CharacterDetail{
-							CharacterId: 5, Name: "Linh", Health: 90, MaxHealth: 100,
-							Attack: 17, Defense: 4, GroupId: 3, SightUnits: 640, SharesSight: true,
+							CharacterId: 5, Name: "Linh", Health: 90, GroupId: 3, SharesSight: true,
+							Stats: linhProtocolStats,
 						},
 					},
 				},
@@ -335,7 +362,7 @@ func TestTheEventsOfSightAreTheMessagesOfAppearingDisappearingAndSight(t *testin
 	entered := zonelayerevent.EntityEnteredSight{
 		Entity: state.EntityView{
 			ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 24, Facing: 3, CharacterID: 5,
-			Name: "Linh", Health: 9, MaxHealth: 10, Speed: 3,
+			Name: "Linh", Health: 9, Stats: state.CharacterStats{MaxHealth: 10, SpeedPerSecond: 3},
 		},
 		Owners: []state.SightOwner{state.SightOwnerOfCharacter(5)},
 	}
@@ -351,11 +378,36 @@ func TestTheEventsOfSightAreTheMessagesOfAppearingDisappearingAndSight(t *testin
 	if left.GetEntityId() != 8 {
 		t.Errorf("an entity that left cells is told as %v", left)
 	}
-	sight := messageOf(t, e.EncodeEvent(0, 3, zonelayerevent.CharacterSightChanged{
-		CharacterID: 5, Sight: 1500,
-	}), 3).GetSightChanged()
-	if sight.GetSightUnits() != 1500 {
-		t.Errorf("the sight is told as %v", sight)
+	public := messageOf(t, e.EncodeEvent(0, 3, zonelayerevent.CharacterPublicChanged{
+		CharacterID: 5, EntityID: 8, Stats: state.CharacterStats{MaxHealth: 70, MaxEnergy: 30},
+		Energy: 12,
+	}), 3).GetPublicChanged()
+	if public.GetEntityId() != 8 || public.GetStats().GetMaxHealth() != 70 ||
+		public.GetStats().GetMaxEnergy() != 30 || public.GetEnergy() != 12 {
+		t.Errorf("the public stats are told as %v", public)
+	}
+	group := messageOf(t, e.EncodeEvent(0, 4, zonelayerevent.CharacterGroupChanged{
+		CharacterID: 5, GroupID: 2, Stats: state.CharacterStats{SightUnits: 1500},
+		Progress: state.CharacterProgress{MajorRealm: 3, MinorRealm: 4, Level: 40},
+	}), 4).GetGroupChanged()
+	if group.GetCharacterId() != 5 || group.GetGroupId() != 2 ||
+		group.GetStats().GetSightUnits() != 1500 ||
+		group.GetProgress().GetMajorRealm() != 3 || group.GetProgress().GetMinorRealm() != 4 ||
+		group.GetProgress().GetLevel() != 40 {
+		t.Errorf("what the group knows is told as %v", group)
+	}
+	if left := messageOf(t, e.EncodeEvent(0, 5, zonelayerevent.CharacterGroupLeft{
+		CharacterID: 5,
+	}), 5).GetGroupLeft(); left.GetCharacterId() != 5 {
+		t.Errorf("a character that left the group is told as %v", left)
+	}
+	own := messageOf(t, e.EncodeEvent(0, 6, zonelayerevent.CharacterOwnChanged{
+		CharacterID: 5, Stats: state.CharacterStats{SightUnits: 1500, Luck: 3},
+		Progress: state.CharacterProgress{SpiritualQi: 65535, Experience: 9},
+	}), 6).GetOwnChanged()
+	if own.GetStats().GetSightUnits() != 1500 || own.GetStats().GetLuck() != 3 ||
+		own.GetProgress().GetSpiritualQi() != 65535 || own.GetProgress().GetExperience() != 9 {
+		t.Errorf("what the character knows of itself is told as %v", own)
 	}
 }
 

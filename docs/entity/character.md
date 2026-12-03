@@ -18,6 +18,8 @@ The fields are private; the body is a value, and a method that changes it return
 | `Facing()` | `state.Facing` | where the body looks: one of 16 directions, 0 east and clockwise on the screen (4 south, 8 west, 12 north); south when the body is made |
 | `MovedTo(pos)` | `Entity` | the same body at another position |
 | `FacedTo(facing)` | `CharacterEntity` | the same body looking another way |
+| `WithStats(stats)` | `CharacterEntity` | the same body with the radius, the most health and the most energy (the health and the energy held to them) and the visibility of the stats |
+| `Energy()`, `MaxEnergy()` | `int32` | the energy, which lives on the body like the health |
 | `SeenBy(visibility)`, `Visibility()` | `CharacterEntity`, `state.Visibility` | the same body seen by those that the visibility says (`VisibleToAll`: everyone who watches the zonelayer; the default is the ones in sight); the body is `state.Visible` ([sight](../sight.md)) |
 
 - Hash: common part, then the facing, the visibility, the health, most health.
@@ -34,13 +36,9 @@ Its fields are private too:
 | `CharacterID()` | the character |
 | `Name()` | name |
 | `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
-| `Speed()` | units moved in one tick |
-| `Visibility()` | who is told of its body, from the template (`CharacterTemplate.Visibility`); a body is made with it and so is the corpse of a monster |
-| `SightUnits()`, `SetSightUnits(units)` | how far the character sees, in units ([sight](../sight.md)); inside a zonelayer `SetCharacterSight` sets it and tells the character |
+| `Stats()`, `SetStats(stats)` | the stats ([skill](../skill.md)), the speed, the sight, the radius and who is told of its body among them (the template gives them; the corpse of a monster is seen as the body was); `SetStats` is for a character that is not in a zonelayer, and inside one `SetCharacterStats` sets them, makes the body follow (the radius, the most health with the health held to it, the visibility) and tells whoever sees it ([sight](../sight.md)) |
 | `OrderNumber()` | the number of the last order the character was given (a move or an attack); an order that goes on over many ticks ends when the number is no longer its own |
-| `Radius()` | radius of the body, in units; not negative (`NewCharacter` returns an error otherwise) |
-| `Health()`, `MaxHealth()` | health and most health |
-| `Stats()`, `MaxHealth()` | the stats ([skill](../skill.md)); once the character has a body, the most health is the one of the body |
+| `Health()`, `MaxHealth()` | health and most health; the radius, not negative (`NewCharacter` returns an error otherwise), is `Stats().Radius` |
 | `Skills()`, `SkillByID(id)`, `SetSkills(skills)` | the skills that it owns, each with what it remembers (its cooldown): a character uses only those |
 | `Species()` | what the character is: a person or a monster ([monster](../monster.md)) |
 | `SpawnerID()` | the spawner that made the monster, 0 for a person |
@@ -48,7 +46,7 @@ Its fields are private too:
 | `Auto()`, `SetAutoHome(at)` | what the character does by itself; the home is set when the body enters, and only for a character in auto mode |
 | `Group()`, `SetGroup(group)` | the group of the character |
 
-`Health`, `MaxHealth` and `Radius` of a `Character` read from the state are those of the body.
+`Health` of a `Character` read from the state is the one of the body; the other stats are the ones that the state keeps, which the body repeats.
 
 ## State methods (zonelayer)
 

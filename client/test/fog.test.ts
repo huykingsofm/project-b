@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ZoneLayerModel, type Entity } from '../src/world/model.js';
+import { aProgress, aStats } from './stats.js';
 import { isLit, litCircles } from '../src/world/sight.js';
 
 function person(
@@ -8,8 +9,8 @@ function person(
   return {
     id, x, y, radius: 16, facing: 0, dead: false,
     character: {
-      id, name: 'a', health: 1, maxHealth: 1, speed: 1, species: 0, attack: 1, defense: 1,
-      groupId, sightUnits, sharesSight, skills: [],
+      id, name: 'a', health: 1, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 1, speedPerSecond: 20, sightUnits }),
+      species: 0, groupId, sharesSight, skills: [],
     },
   };
 }

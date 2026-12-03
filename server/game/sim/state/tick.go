@@ -17,3 +17,13 @@ func LengthMs(milliseconds uint32) int64 {
 	}
 	return int64(milliseconds)
 }
+
+// RoundedPerTick is how many units a thing that goes `perSecond` units a second goes in a tick of
+// `milliseconds`, rounded to the nearest unit with a half rounded up. It is worked out in integers,
+// so every machine, and the client, rounds the same way (R9). A speed below 0 is 0.
+func RoundedPerTick(perSecond int32, milliseconds uint32) int32 {
+	if perSecond <= 0 {
+		return 0
+	}
+	return int32((int64(perSecond)*LengthMs(milliseconds) + 500) / 1000)
+}

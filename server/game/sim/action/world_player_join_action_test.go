@@ -41,8 +41,8 @@ func TestAPlayerThatJoinsHasACharacterSentToTheFirstZoneAndIsTold(t *testing.T) 
 	enter := message.Actions[0].(action.ZoneCharacterEnterAction)
 	character := enter.Character
 	if character.CharacterID() != 1 || character.Name() != "An" || character.PlayerID() != 5 ||
-		character.MaxHealth() != 100 || character.SpeedPerSecond() != 3 ||
-		character.SightUnits() != 1024 {
+		character.MaxHealth() != 100 || character.Stats().SpeedPerSecond != 3 ||
+		character.Stats().SightUnits != 1024 {
 		t.Fatalf("the character is %+v", character)
 	}
 	joined, want := worldState.TakeEvents(), event.PlayerJoined{

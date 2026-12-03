@@ -19,3 +19,12 @@ export function minimapPoint(world: { width: number; height: number }, at: Point
 export function arrowAngle(facing: number): number {
   return (((facing + 4) % 16) / 16) * 2 * Math.PI;
 }
+
+// worldPointOf is the position of the world that a point of the frame is, the inverse of
+// minimapPoint, and nothing when the point is outside the map of the frame.
+export function worldPointOf(world: { width: number; height: number }, frame: Point): Point | undefined {
+  const x = (frame.x - MAP_RECT.x) / MAP_RECT.width;
+  const y = (frame.y - MAP_RECT.y) / MAP_RECT.height;
+  if (x < 0 || y < 0 || x > 1 || y > 1) return undefined;
+  return { x: x * world.width, y: y * world.height };
+}

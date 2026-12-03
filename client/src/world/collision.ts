@@ -7,6 +7,13 @@ import type { ZoneModel } from './model.js';
 // as the Go tests. Positions are whole units. The size of a cell, the grain of the walls that the
 // rules work at, is the one that the server tells (ZoneModel.cellUnit).
 
+// roundedPerTick is how many units a body that goes `perSecond` units a second goes in a tick of
+// `tickMs`: rounded to the nearest unit with a half up, worked out in whole numbers so that it comes
+// to what the server's does. A tick of 0 counts as a second.
+export function roundedPerTick(perSecond: number, tickMs: number): number {
+  if (perSecond <= 0) return 0;
+  return Math.floor((perSecond * (tickMs === 0 ? 1000 : tickMs) + 500) / 1000);
+}
 
 // Collision answers where a body can stand and go in the map of a zone.
 export class Collision {
@@ -17,14 +24,19 @@ export class Collision {
     return this.zone.cellUnit;
   }
 
-  // stepAt is how far a body of the speed (units for a tick, off any ground) goes in a tick from the
-  // position: the speed plus what the ground adds, the same rule as the server's, and never as far
-  // as a cell. A body with no speed stays with none.
-  stepAt(speed: number, at: Point): number {
-    const delta = this.zone.speedDeltaAt(this.cellOf(at.x), this.cellOf(at.y));
-    if (speed <= 0) return 0;
-    const onGround = delta === 0 ? speed : Math.floor(speed + (delta * this.zone.tickMs) / 1000 + 1e-9);
-    return Math.max(1, Math.min(onGround, this.cell - 1));
+  // speedDeltaAt is how many units a second the ground at the position adds to the speed.
+  speedDeltaAt(at: Point): number {
+    return this.zone.speedDeltaAt(this.cellOf(at.x), this.cellOf(at.y));
+  }
+
+  // stepAt is how far a body of the speed (units a second, off any ground) goes in a tick from the
+  // position: the speed plus what the ground adds, over the ticks in a second, rounded to the nearest
+  // unit with a half up, the same rule as the server's (state.RoundedPerTick), and never as far as a
+  // cell. A body with no speed stays with none.
+  stepAt(speedPerSecond: number, at: Point): number {
+    if (speedPerSecond <= 0) return 0;
+    const delta = this.speedDeltaAt(at);
+    return Math.max(1, Math.min(roundedPerTick(speedPerSecond + delta, this.zone.tickMs), this.cell - 1));
   }
 
   // freeForBody says whether a body of the radius, a square that reaches `radius` units from its

@@ -62,7 +62,7 @@ All of it is integers only, so the client that runs the same rules gets the same
 
 | Rule | What it does |
 |---|---|
-| Speed of a tick | `speed`, at most a cell less one unit |
+| Speed of a tick | `speed`, in units, at most a cell less one unit |
 | A stretch | begins where the body is (`began`, `traveled` 0); it goes to `PointAlong(began, point, traveled + what is left of the speed)` with `Go` |
 | At a point | the speed that is left goes on along the next stretch in the same tick, so a tick covers the same distance whatever the points are; the positions of the tick are the points it reached and the one it ended at |
 | A step that slides | the stretch begins again from where the body is (no catching up beyond the speed), and the tick ends |

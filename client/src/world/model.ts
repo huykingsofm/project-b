@@ -23,24 +23,71 @@ export function zoneNumberOf(zoneId: bigint): number {
 // SPECIES_RABBIT is the species of a rabbit, which the server tells; 0 is a person.
 export const SPECIES_RABBIT = 1;
 
+// VISIBLE_TO_ALL is the visibility of a body that everyone who watches the zonelayer is told of,
+// wherever they are; 0 is the ones that see it.
+export const VISIBLE_TO_ALL = 1;
+
+// CharacterStats are the numbers that a character is by, as the server tells them, and anything can
+// change them while it plays.
+export interface CharacterStats {
+  maxHealth: number;
+  maxEnergy: number;
+  physicalAttack: number;
+  magicAttack: number;
+  physicalDefense: number;
+  magicDefense: number;
+  criticalRateBasisPoints: number;
+  criticalDamageBasisPoints: number;
+  accuracy: number;
+  dodge: number;
+  // how far the character goes in a second, in units: how far that is in a tick is worked out by the
+  // zone (Collision.stepAt), since the zones have ticks of their own
+  speedPerSecond: number;
+  // how far the character sees, in units, from the middle of its body
+  sightUnits: number;
+  // how far its body reaches from its middle, in units
+  radius: number;
+  enlightenment: number;
+  luck: number;
+  // who is told of its body: 0 the ones that see it, VISIBLE_TO_ALL
+  visibility: number;
+}
+
+// CharacterProgress is how far a character has come: the spiritual qi and the experience, which the
+// game adds up, and the cultivation level and the level that they raise.
+export interface CharacterProgress {
+  spiritualQi: number;
+  // the major realm and the minor one in it, as the server counts them from 0
+  majorRealm: number;
+  minorRealm: number;
+  experience: number;
+  level: number;
+}
+
+// KnownOfCharacter is what the viewer knows of a character beyond what everyone who sees it knows:
+// all of it for the character of the viewer, and what the group shares for another of its group
+// (the stats it does not know are 0). The server tells it wherever the character is, in sight or not.
+export interface KnownOfCharacter {
+  stats: CharacterStats;
+  progress: CharacterProgress;
+}
+
 export interface CharacterDetail {
   id: bigint;
   name: string;
   health: number;
-  maxHealth: number;
-  // how far the character goes in a tick, in units
-  speed: number;
+  energy: number;
+  // stats are all that the viewer knows of them: the public ones for any character, and more for its
+  // own and for the characters of its group
+  stats: CharacterStats;
+  // progress is 0 for a character that is not the viewer's and not of its group
+  progress: CharacterProgress;
   // what the character is: 0 a person, 1 a rabbit
   species: number;
   // the skills that the character owns: it can use a skill only when it owns it
   skills: readonly SkillDetail[];
-  // the numbers that it fights by
-  attack: number;
-  defense: number;
   // the group that it is in, 0 when it is in none: characters of one group are allies
   groupId: bigint;
-  // how far the character sees, in units, from the middle of its body
-  sightUnits: number;
   // whether its group shares its sight: the characters of the group see what it sees
   sharesSight: boolean;
 }
@@ -120,6 +167,10 @@ export class ZoneLayerModel {
   // around the character that the client holds entities of. 0 when it is not known.
   sight = 0;
   entities = new Map<bigint, Entity>();
+  // known is what the viewer knows of the characters beyond what everyone knows, by character ID: its
+  // own and the ones of its group, in sight or not, so that a character that comes into sight is
+  // given what is known of it
+  readonly known = new Map<bigint, KnownOfCharacter>();
   // swingsOfOwnFromServer is true while the server attacks for the player's character (its auto
   // mode): the client did not play those swings when it sent an attack, so the event plays them
   swingsOfOwnFromServer = false;

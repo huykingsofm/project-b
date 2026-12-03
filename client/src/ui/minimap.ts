@@ -4,10 +4,12 @@ import { relationOf, type Relation } from '../world/relation.js';
 import { zoneNumberOf, type WorldModel } from '../world/model.js';
 import { litCircles, SOFT_FROM, type LitCircle } from '../world/sight.js';
 import type { WorldArt } from '../render/worldArt.js';
-import { arrowAngle, FRAME_SIZE, MAP_RECT, minimapPoint } from './minimapProjection.js';
+import { arrowAngle, FRAME_SIZE, MAP_RECT, minimapPoint, worldPointOf } from './minimapProjection.js';
 
 const MARKER_SIZE = 32;
 const LOST_ALPHA = 0.4;
+const ROUTE_COLOR = '#f2cd7a';
+const ROUTE_OUTLINE = '#2a1b10';
 const MARKERS: Record<Relation, string> = {
   self: 'marker-self',
   ally: 'marker-ally',
@@ -25,6 +27,9 @@ export class Minimap {
   private readonly markers = new Map<string, HTMLImageElement>();
   private readonly terrains = new Map<string, HTMLImageElement>();
   private readonly fog = document.createElement('canvas');
+  // the size of the zone that was drawn last, in units, to say what place a click is
+  private size = { width: 0, height: 0 };
+  private pressed: ((button: 'left' | 'right', ground: Point) => void) | undefined;
 
   constructor(
     private readonly root: HTMLElement,
@@ -43,6 +48,8 @@ export class Minimap {
     root.setAttribute('role', 'img');
     root.setAttribute('aria-label', 'Map of the zone');
     root.append(this.canvas, frame);
+    root.addEventListener('contextmenu', (event) => event.preventDefault());
+    root.addEventListener('pointerdown', (event) => this.press(event));
     for (const name of Object.values(MARKERS)) {
       const image = new Image();
       image.src = `/assets/hud/${name}.png`;
@@ -50,11 +57,30 @@ export class Minimap {
     }
   }
 
+  // onPress sets what is done with a press on the map: the button and the place of the world.
+  onPress(handler: (button: 'left' | 'right', ground: Point) => void): void {
+    this.pressed = handler;
+  }
+
+  private press(event: PointerEvent): void {
+    if (event.button !== 0 && event.button !== 2) return;
+    const box = this.root.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return;
+    const frame = {
+      x: ((event.clientX - box.left) / box.width) * FRAME_SIZE,
+      y: ((event.clientY - box.top) / box.height) * FRAME_SIZE,
+    };
+    const ground = worldPointOf(this.size, frame);
+    if (ground !== undefined) this.pressed?.(event.button === 0 ? 'left' : 'right', ground);
+  }
+
   // draw shows the map, or hides it when the zone has no picture of its map. `at` is where the
   // player's character is shown, and `viewport` the corners of the ground that the screen shows.
   draw(
     world: WorldModel, memory: EnemyMemory, at: Point | undefined,
     viewport: { from: Point; to: Point },
+    // route is what is left of the way that the character goes along, from where it is
+    route: readonly Point[] = [],
   ): void {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
@@ -68,6 +94,7 @@ export class Minimap {
       return;
     }
     this.root.hidden = false;
+    this.size = size;
     const context = this.context;
     context.clearRect(0, 0, FRAME_SIZE, FRAME_SIZE);
     const terrain = this.terrain(url);
@@ -89,6 +116,7 @@ export class Minimap {
     for (const exit of zone?.exits ?? []) {
       this.diamond(to({ x: (exit.minX + exit.maxX) / 2, y: (exit.minY + exit.maxY) / 2 }));
     }
+    this.drawRoute(to(at ?? self), route.map(to));
     context.globalAlpha = LOST_ALPHA;
     for (const place of memory.places()) this.mark('enemy', to(place), 0);
     context.globalAlpha = 1;
@@ -98,6 +126,36 @@ export class Minimap {
       this.mark(relation, to(entity), 0);
     }
     this.mark('self', to(at ?? self), arrowAngle(self.facing));
+    context.restore();
+  }
+
+  // drawRoute draws the way from where the character is, dashed, with a ring at its end.
+  private drawRoute(from: Point, route: readonly Point[]): void {
+    const end = route[route.length - 1];
+    if (end === undefined) return;
+    const context = this.context;
+    context.save();
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+    context.setLineDash([10, 8]);
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    for (const point of route) context.lineTo(point.x, point.y);
+    context.strokeStyle = ROUTE_OUTLINE;
+    context.lineWidth = 7;
+    context.stroke();
+    context.strokeStyle = ROUTE_COLOR;
+    context.lineWidth = 3.5;
+    context.stroke();
+    context.setLineDash([]);
+    context.beginPath();
+    context.arc(end.x, end.y, 8, 0, 2 * Math.PI);
+    context.strokeStyle = ROUTE_OUTLINE;
+    context.lineWidth = 6;
+    context.stroke();
+    context.strokeStyle = ROUTE_COLOR;
+    context.lineWidth = 3;
+    context.stroke();
     context.restore();
   }
 

@@ -18,6 +18,10 @@ export interface MoveMarks {
   markMove(ground: Point, now: number): void;
 }
 
+// ROUTE_SHOWN_FROM_CELLS is how far from the character, in cells and in a straight line, a place that
+// is clicked on the screen has to be for the minimap to show the way there.
+export const ROUTE_SHOWN_FROM_CELLS = 20;
+
 // Intent turns what the player does into commands: it holds what the player is aiming, and hands a
 // click to the Mover (a place of the ground) or to the Attacker (a character). A move and an attack
 // replace each other, as they do on the server.
@@ -30,7 +34,7 @@ export class Intent {
     sender: CommandSender,
     private readonly picker: Picker,
     private readonly mover: Mover,
-    settings: Settings,
+    private readonly settings: Settings,
     private readonly marks?: MoveMarks,
   ) {
     this.attacker = new Attacker(world, sender, mover, settings);
@@ -59,13 +63,26 @@ export class Intent {
       this.attacker.attackOrChase(target, now);
       return;
     }
+    this.goTo(this.picker.groundAt(screenX, screenY), now, false);
+  }
+
+  // goToOnMap sends the character to a place that was clicked on the minimap, from any distance, and
+  // has the minimap show the way.
+  goToOnMap(ground: Point, now: number): void {
+    this.aimed = undefined;
+    this.goTo(ground, now, true);
+  }
+
+  // goTo sends the character to a place. The way is shown when the place is on the minimap's own
+  // asking, or farther than ROUTE_SHOWN_FROM_CELLS from the character.
+  private goTo(ground: Point, now: number, onMap: boolean): void {
     this.attacker.giveUp();
     const self = this.world.selfEntity();
     if (self === undefined) return;
-    const ground = this.picker.groundAt(screenX, screenY);
     const to = { x: Math.round(ground.x), y: Math.round(ground.y) };
+    const far = Math.hypot(to.x - self.x, to.y - self.y) > ROUTE_SHOWN_FROM_CELLS * this.settings.cellUnit;
     this.marks?.markMove(to, now);
-    this.mover.goTo(self, to, now);
+    this.mover.goTo(self, to, now, onMap || far);
   }
 
   // leftClick uses the skill that is aimed on the character that is under the point; with no skill

@@ -13,14 +13,11 @@ type CharacterEntered struct {
 	ZoneID      sim.StateID
 	Name        string
 	Pos         state.Vec
-	Radius      int32 // of the body
-	Health      int32 // of the body
-	MaxHealth   int32 // of the body
-	Attack      int32
-	Defense     int32
+	Radius      int32                // of the body
+	Health      int32                // of the body
+	Energy      int32                // of the body
+	Stats       state.CharacterStats // the public ones only; the others are 0
 	Facing      state.Facing
-	Speed       int32            // how far the character goes in a tick, in units
-	Sight       int32            // how far the character sees, in units
 	Group       state.Group      // the group that the character is in, with ID 0 when it is in none
 	Species     state.Species    // what the character is
 	Skills      state.Skills     // the skills that the character owns

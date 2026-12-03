@@ -11,6 +11,7 @@ import type { Rule } from '../../src/predict/rule.js';
 import { smoothingFor } from '../../src/predict/smoother.js';
 import { StandRule } from '../../src/predict/standRule.js';
 import type { Point } from '../../src/world/geometry.js';
+import { roundedPerTick } from '../../src/world/collision.js';
 
 // What the player sees: the character as it is drawn, frame by frame (one every 16 ms, as at 60 frames
 // a second), on walks that the real server makes in real time (a tick of 50 ms) on the village, with its
@@ -45,11 +46,11 @@ describe('the character as it is drawn on walks of the real server', () => {
     const zone = player.zone();
     const self = player.entity();
     if (zone === undefined || self === undefined) throw new Error('the player is not in a zone');
-    const perTick = self.character?.speed ?? 0;
-    const full = perTick / player.tickMs; // units a millisecond
+    const speedPerSecond = self.character?.stats.speedPerSecond ?? 0;
+    const full = roundedPerTick(speedPerSecond, player.tickMs) / player.tickMs; // units a millisecond
     const clock = new Clock(player.tickMs, () => player.connection.roundTripMs);
     const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
-    const predictor = new Predictor(player.world, clock, rules, () => perTick, player.tickMs, {
+    const predictor = new Predictor(player.world, clock, rules, () => speedPerSecond, player.tickMs, {
       smoothing: smoothingFor(player.settings.cellUnit),
     });
 
@@ -64,7 +65,7 @@ describe('the character as it is drawn on walks of the real server', () => {
       const target = { x: Math.round(from.x + click.x), y: Math.round(from.y + click.y) };
       predictor.update(performance.now());
       const start = predictor.startOfNext(performance.now()) ?? from;
-      const points = findPath(zone, start, target, self.radius, perTick, {
+      const points = findPath(zone, start, target, self.radius, speedPerSecond, {
         maxPoints: player.settings.maxMovePoints,
       });
       if (points.length === 0) continue;

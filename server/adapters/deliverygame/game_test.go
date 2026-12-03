@@ -172,7 +172,7 @@ func TestACharacterThatTakesAnExitMovesItsConnectionToTheZoneAndZonelayerItArriv
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	// a character that walks the 512 units to the exit within the steps below
-	testkit.SetConfig(t, w.cluster, map[string]string{"world.join.speed_per_second": "15"})
+	testkit.SetConfig(t, w.cluster, map[string]string{"player.stats.speed_per_second": "15"})
 	testkit.Steps(t, w.cluster, 3)
 	join(t, w, 31, "An")
 	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(
@@ -294,7 +294,8 @@ func TestAnEventOfWhatAGroupSeesGoesToTheChannelOfTheGroupOnceAndAConnectionOfIt
 	enter := func(id state.CharacterID, x int32, group state.Group) {
 		game.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 			CharacterID: id, EntityID: state.EntityID(id), ZoneID: testkit.Zone1,
-			Pos: state.Vec{X: x}, Radius: 24, Sight: 500, Group: group,
+			Pos:   state.Vec{X: x},
+			Stats: state.CharacterStats{Radius: 24, SightUnits: 500}, Group: group,
 		})
 	}
 	together := state.Group{ID: 9, ShareSight: true}
@@ -352,7 +353,8 @@ func TestAGroupIsToldThatItsCharacterLeftThoughNoOtherOfItSawTheBodyAndTheDirect
 	}{{1, 0}, {2, 3000}} {
 		game.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 			CharacterID: c.id, EntityID: state.EntityID(c.id), ZoneID: testkit.Zone1,
-			Pos: state.Vec{X: c.x}, Radius: 24, Sight: 500, Group: together,
+			Pos:   state.Vec{X: c.x},
+			Stats: state.CharacterStats{Radius: 24, SightUnits: 500}, Group: together,
 		})
 	}
 	left := zonelayerevent.CharacterLeft{

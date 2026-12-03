@@ -21,19 +21,23 @@
 | `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
 
+### Stats and progress
+
+For each species (`player`, `monster.rabbit`) the file gives `<species>.stats.*` (each a whole number from 0 to 100,000,000, `max_energy` among them, but `visibility`, a word) and `<species>.progress.*`: `spiritual_qi` and `experience` (0 to 4,294,967,295), `major_realm` and `minor_realm` (0 to 100) and `level` (0 to 100,000,000). All are listed in the files of the tests ([skill](skill.md)).
+
 ### Time and speed
 
 Every engine has a tick of its own: the world, each zone, and the zonelayers of a zone (they have the tick of their zone). What is told in time is told in time, and each engine works it out in its own ticks:
 
 | Value | Unit | Worked out as |
 |---|---|---|
-| `world.join.speed_per_second` | units a second | units a tick: `speed * tickMs / 1000` |
-| `terrain.road.speed_delta_per_second` | units a second added on a road | units a tick: `(speed + delta) * tickMs / 1000`, so the file is refused when it is not whole too |
+| `player.stats.speed_per_second` | units a second | units a tick: `speed * tickMs / 1000`, rounded to the nearest unit with a half up (`state.RoundedPerTick`) |
+| `terrain.road.speed_delta_per_second` | units a second added on a road | units a tick: `(speed + delta) * tickMs / 1000`, rounded the same way |
 | `regenEveryMs` of a zone | milliseconds | ticks: `regenEveryMs / tickMs` |
 | `monster.rabbit.spawner.refill_every_milliseconds` | milliseconds | ticks: `refill / tickMs`, for a zone that has a spawner of rabbits |
-| `monster.rabbit.speed_per_second` | units a second | units a tick, for a zone that has a spawner of rabbits |
+| `monster.rabbit.stats.speed_per_second` | units a second | units a tick, rounded the same way |
 
-The file is **refused** when a speed does not come to a whole number of units, or a heal to a whole number of ticks, in the tick of any zone: nothing is rounded. The cooldown of a skill (`<species>.skill.<name>.cooldown_milliseconds`) is worked out in ticks of the zonelayer at each use, rounded up. The variables that count the ticks of an engine for its own housekeeping (`checkpoint.every_ticks`, `eventlog.hash_every_ticks`, `replay.line_cache_every_ticks`, `unsettled_messages.*`) stay in ticks of the engine that reads them.
+A speed is rounded, so any speed is allowed in any tick. The file is **refused** when a heal does not come to a whole number of ticks in the tick of any zone. The cooldown of a skill (`<species>.skill.<name>.cooldown_milliseconds`) is worked out in ticks of the zonelayer at each use, rounded up. The variables that count the ticks of an engine for its own housekeeping (`checkpoint.every_ticks`, `eventlog.hash_every_ticks`, `replay.line_cache_every_ticks`, `unsettled_messages.*`) stay in ticks of the engine that reads them.
 
 ## The entities file
 

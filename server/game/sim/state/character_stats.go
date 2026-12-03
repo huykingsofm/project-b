@@ -1,22 +1,61 @@
 package state
 
 import (
+	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// CharacterStats are the numbers that a character fights by: how much health it has at most, the
-// attack that its skills scale, and the defense that takes away from what hits it. Each character
-// has its own. A value (R13).
+// CharacterStats are the numbers that a character is by, and that anything can change while it
+// plays: how much health it has at most, how hard it hits and how well it holds, how often and how
+// much its hits are critical, how well it hits and avoids, how far it goes in a second, how far it
+// sees, how far its body reaches, who is told of its body, its enlightenment and its luck. Each
+// character has its own. A value (R13).
+//
+// The attack and the defense are of two kinds: the physical ones, of the body, and the magic ones,
+// of the spells. The most health and the most energy are the most that the character has of each:
+// what it has now is on its body. The rate of a critical hit and its damage are in basis points
+// (10,000 is the whole of it). The speed is in units a second; each zonelayer works out how far
+// that is in a tick of its own. The sight and the radius are in units, the radius being how far
+// the body reaches from its middle.
 type CharacterStats struct {
-	MaxHealth int32
-	Attack    int32
-	Defense   int32
+	MaxHealth                 int32
+	MaxEnergy                 int32
+	PhysicalAttack            int32
+	MagicAttack               int32
+	PhysicalDefense           int32
+	MagicDefense              int32
+	CriticalRateBasisPoints   int32
+	CriticalDamageBasisPoints int32
+	Accuracy                  int32
+	Dodge                     int32
+	SpeedPerSecond            int32
+	SightUnits                int32
+	Radius                    int32
+	Enlightenment             int32
+	Luck                      int32
+	// Visibility is who is told of the body, wherever they are: everyone, or the ones that see it
+	Visibility Visibility
 }
 
 // DecodeCharacterStats reads what Encode wrote.
 func DecodeCharacterStats(reader *binary.Reader) (CharacterStats, error) {
 	stats := CharacterStats{
-		MaxHealth: reader.Int[int32](), Attack: reader.Int[int32](), Defense: reader.Int[int32](),
+		MaxHealth:                 reader.Int[int32](),
+		MaxEnergy:                 reader.Int[int32](),
+		PhysicalAttack:            reader.Int[int32](),
+		MagicAttack:               reader.Int[int32](),
+		PhysicalDefense:           reader.Int[int32](),
+		MagicDefense:              reader.Int[int32](),
+		CriticalRateBasisPoints:   reader.Int[int32](),
+		CriticalDamageBasisPoints: reader.Int[int32](),
+		Accuracy:                  reader.Int[int32](),
+		Dodge:                     reader.Int[int32](),
+		SpeedPerSecond:            reader.Int[int32](),
+		SightUnits:                reader.Int[int32](),
+		Radius:                    reader.Int[int32](),
+		Enlightenment:             reader.Int[int32](),
+		Luck:                      reader.Int[int32](),
+		Visibility:                Visibility(reader.Uint8()),
 	}
 	return stats, reader.Err()
 }
@@ -24,6 +63,104 @@ func DecodeCharacterStats(reader *binary.Reader) (CharacterStats, error) {
 // Encode writes the stats.
 func (characterStats CharacterStats) Encode(writer *binary.Writer) {
 	writer.Varint(int64(characterStats.MaxHealth))
-	writer.Varint(int64(characterStats.Attack))
-	writer.Varint(int64(characterStats.Defense))
+	writer.Varint(int64(characterStats.MaxEnergy))
+	writer.Varint(int64(characterStats.PhysicalAttack))
+	writer.Varint(int64(characterStats.MagicAttack))
+	writer.Varint(int64(characterStats.PhysicalDefense))
+	writer.Varint(int64(characterStats.MagicDefense))
+	writer.Varint(int64(characterStats.CriticalRateBasisPoints))
+	writer.Varint(int64(characterStats.CriticalDamageBasisPoints))
+	writer.Varint(int64(characterStats.Accuracy))
+	writer.Varint(int64(characterStats.Dodge))
+	writer.Varint(int64(characterStats.SpeedPerSecond))
+	writer.Varint(int64(characterStats.SightUnits))
+	writer.Varint(int64(characterStats.Radius))
+	writer.Varint(int64(characterStats.Enlightenment))
+	writer.Varint(int64(characterStats.Luck))
+	writer.Uint8(uint8(characterStats.Visibility))
+}
+
+// Hash works the stats into the hash of a state, in the order that Encode writes them.
+func (characterStats CharacterStats) Hash(hasher *sim.Hasher) {
+	for _, number := range [...]int32{
+		characterStats.MaxHealth, characterStats.MaxEnergy, characterStats.PhysicalAttack,
+		characterStats.MagicAttack,
+		characterStats.PhysicalDefense, characterStats.MagicDefense,
+		characterStats.CriticalRateBasisPoints, characterStats.CriticalDamageBasisPoints,
+		characterStats.Accuracy, characterStats.Dodge, characterStats.SpeedPerSecond,
+		characterStats.SightUnits, characterStats.Radius, characterStats.Enlightenment,
+		characterStats.Luck,
+	} {
+		hasher.U64(uint64(uint32(number)))
+	}
+	hasher.U64(uint64(characterStats.Visibility))
+}
+
+// StatSet is a set of the stats of a character, one bit for each, in the order of the fields of
+// CharacterStats: bit 0 is the most health, and so on to the visibility. It says which stats of a
+// CharacterStats mean something, in what a character tells of itself to those that may know only
+// some of them (and in the protocol, by the same bits).
+type StatSet uint32
+
+// The bits of the stats. A new stat is added at the end of the list, and a bit is never changed.
+const (
+	StatMaxHealth StatSet = 1 << iota
+	StatMaxEnergy
+	StatPhysicalAttack
+	StatMagicAttack
+	StatPhysicalDefense
+	StatMagicDefense
+	StatCriticalRateBasisPoints
+	StatCriticalDamageBasisPoints
+	StatAccuracy
+	StatDodge
+	StatSpeedPerSecond
+	StatSightUnits
+	StatRadius
+	StatEnlightenment
+	StatLuck
+	StatVisibility
+)
+
+// PublicStats are the stats that everyone who sees a character knows of it: how much health and
+// energy it has at most, how far its body reaches and who is told of it.
+const PublicStats = StatMaxHealth | StatMaxEnergy | StatRadius | StatVisibility
+
+// Has says whether the set holds all of the stats in other.
+func (statSet StatSet) Has(other StatSet) bool { return statSet&other == other }
+
+// Only returns the stats with every number that is not in the set at 0 (and the visibility at its
+// zero value when it is not in the set).
+func (characterStats CharacterStats) Only(statSet StatSet) CharacterStats {
+	var kept CharacterStats
+	for _, field := range []struct {
+		bit      StatSet
+		from, to *int32
+	}{
+		{StatMaxHealth, &characterStats.MaxHealth, &kept.MaxHealth},
+		{StatMaxEnergy, &characterStats.MaxEnergy, &kept.MaxEnergy},
+		{StatPhysicalAttack, &characterStats.PhysicalAttack, &kept.PhysicalAttack},
+		{StatMagicAttack, &characterStats.MagicAttack, &kept.MagicAttack},
+		{StatPhysicalDefense, &characterStats.PhysicalDefense, &kept.PhysicalDefense},
+		{StatMagicDefense, &characterStats.MagicDefense, &kept.MagicDefense},
+		{StatCriticalRateBasisPoints, &characterStats.CriticalRateBasisPoints,
+			&kept.CriticalRateBasisPoints},
+		{StatCriticalDamageBasisPoints, &characterStats.CriticalDamageBasisPoints,
+			&kept.CriticalDamageBasisPoints},
+		{StatAccuracy, &characterStats.Accuracy, &kept.Accuracy},
+		{StatDodge, &characterStats.Dodge, &kept.Dodge},
+		{StatSpeedPerSecond, &characterStats.SpeedPerSecond, &kept.SpeedPerSecond},
+		{StatSightUnits, &characterStats.SightUnits, &kept.SightUnits},
+		{StatRadius, &characterStats.Radius, &kept.Radius},
+		{StatEnlightenment, &characterStats.Enlightenment, &kept.Enlightenment},
+		{StatLuck, &characterStats.Luck, &kept.Luck},
+	} {
+		if statSet.Has(field.bit) {
+			*field.to = *field.from
+		}
+	}
+	if statSet.Has(StatVisibility) {
+		kept.Visibility = characterStats.Visibility
+	}
+	return kept
 }

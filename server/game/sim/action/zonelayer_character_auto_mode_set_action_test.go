@@ -17,10 +17,11 @@ func aPersonThatCanAuto(
 	zoneLayerState,
 		reg := anAutoWorld(t, state.Group{}, 0, state.Vec{X: 960, Y: 800}, state.Group{})
 	template := state.CharacterTemplate{
-		Species: state.SpeciesPerson, Name: "person", SpeedPerSecond: 200,
-		Stats:  state.CharacterStats{MaxHealth: 100, Attack: 5},
+		Species: state.SpeciesPerson, Name: "person",
+		Stats: state.CharacterStats{
+			MaxHealth: 100, PhysicalAttack: 5, SpeedPerSecond: 200, Radius: 24, SightUnits: 512,
+		},
 		Skills: state.Skills{action.NewNormalAttackSkill(64, 10_000, 1000)},
-		Radius: 24, Sight: 512,
 		Auto: state.AutoMode{
 			ActivityRange: 1024, EngageRange: 512, ChaseRange: 768, ReactionTicks: 10,
 		},
@@ -117,7 +118,7 @@ func TestAPersonInAutoModeStaysAtHomeAndGoesAfterWhatItSeesOnly(t *testing.T) {
 	zoneLayerState, reg := aPersonThatCanAuto(t)
 	setAuto(zoneLayerState, reg, 5, state.AutoTargetsNormal)
 	// the rabbit of the world is at (800, 800), 424 units from the person
-	zoneLayerState.SetCharacterSight(autoSetPerson, 300)
+	seeingFar(zoneLayerState, autoSetPerson, 300)
 	runPerson := func(tick uint64) state.CharacterID {
 		action.ZoneLayerCharacterAutoModeRunAction{CharacterID: autoSetPerson, Round: 1}.Apply(
 			&sim.Context{Tick: tick, Self: 1, Rand: nil}, zoneLayerState, reg,
@@ -129,12 +130,22 @@ func TestAPersonInAutoModeStaysAtHomeAndGoesAfterWhatItSeesOnly(t *testing.T) {
 	if focus := runPerson(10); focus != 0 {
 		t.Fatalf("the person goes after %d, which it does not see", focus)
 	}
-	zoneLayerState.SetCharacterSight(autoSetPerson, 512)
+	seeingFar(zoneLayerState, autoSetPerson, 512)
 	if focus := runPerson(20); focus != autoMonster {
 		t.Fatalf("the person goes after %d, want the rabbit that it sees", focus)
 	}
-	zoneLayerState.SetCharacterSight(autoSetPerson, 100)
+	seeingFar(zoneLayerState, autoSetPerson, 100)
 	if focus := runPerson(30); focus != 0 {
 		t.Fatalf("the person still goes after %d, which is out of its sight", focus)
 	}
+}
+
+// seeingFar sets how far a character that is in the zonelayer sees, and keeps its other stats.
+func seeingFar(
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID, sight int32,
+) {
+	character, _ := zoneLayerState.CharacterByID(characterID)
+	stats := character.Stats()
+	stats.SightUnits = sight
+	zoneLayerState.SetCharacterStats(characterID, stats)
 }

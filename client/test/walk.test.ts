@@ -60,6 +60,9 @@ describe('walkThrough', () => {
 });
 
 describe('a road', () => {
+  // PER_SECOND is the speed in units a second that is SPEED units in a tick of 50 ms
+  const PER_SECOND = SPEED * 20;
+
   // a map with a road on the cells 3 and 4 of the row 1, cells of 16 units, which adds
   // 20 units a second: with 50 ms to a tick, 1 unit in a tick
   const roadZone = () => {
@@ -78,9 +81,9 @@ describe('a road', () => {
   it('adds to the step of a body that stands on it and not to one beside it', () => {
     const onRoad = new Collision(roadZone());
 
-    expect(onRoad.stepAt(SPEED, { x: 3 * 16 + 4, y: 16 + 4 })).toBe(SPEED + 1);
-    expect(onRoad.stepAt(SPEED, { x: 2 * 16 + 4, y: 16 + 4 })).toBe(SPEED);
-    expect(onRoad.stepAt(SPEED, { x: 3 * 16 + 4, y: 2 * 16 + 4 })).toBe(SPEED);
+    expect(onRoad.stepAt(PER_SECOND, { x: 3 * 16 + 4, y: 16 + 4 })).toBe(SPEED + 1);
+    expect(onRoad.stepAt(PER_SECOND, { x: 2 * 16 + 4, y: 16 + 4 })).toBe(SPEED);
+    expect(onRoad.stepAt(PER_SECOND, { x: 3 * 16 + 4, y: 2 * 16 + 4 })).toBe(SPEED);
   });
 
   it('keeps a step under a cell and over 0, and gives none to a body with no speed', () => {
@@ -92,16 +95,28 @@ describe('a road', () => {
     const slow = new Collision(slowZone);
     const onRoad = { x: 3 * 16 + 4, y: 16 + 4 };
 
-    expect(fast.stepAt(SPEED, onRoad)).toBe(15);
-    expect(slow.stepAt(SPEED, onRoad)).toBe(1);
+    expect(fast.stepAt(PER_SECOND, onRoad)).toBe(15);
+    expect(slow.stepAt(PER_SECOND, onRoad)).toBe(1);
     expect(slow.stepAt(0, onRoad)).toBe(0);
+  });
+
+  it('rounds the step to the nearest unit with a half up, the same for whatever the speed is', () => {
+    const road = new Collision(roadZone());
+    const off = { x: 16 + 4, y: 16 + 4 };
+
+    // 50 ms to a tick: a tenth of a unit a second is not a step, and 10 a second is half of one
+    expect(road.stepAt(10, off)).toBe(1);
+    expect(road.stepAt(30, off)).toBe(2);
+    expect(road.stepAt(190, off)).toBe(10);
+    expect(road.stepAt(205, off)).toBe(10);
+    expect(road.stepAt(210, off)).toBe(11);
   });
 
   it('walks farther in a tick on the road than off it', () => {
     const road = new Collision(roadZone());
     const target = { x: 3 * 16 + 4 + 100, y: 16 + 4 };
-    const on = stepWalk(road, newWalk([target]), { x: 3 * 16 + 4, y: 16 + 4 }, SPEED, RADIUS);
-    const off = stepWalk(road, newWalk([target]), { x: 3 * 16 + 4, y: 3 * 16 + 4 }, SPEED, RADIUS);
+    const on = stepWalk(road, newWalk([target]), { x: 3 * 16 + 4, y: 16 + 4 }, PER_SECOND, RADIUS);
+    const off = stepWalk(road, newWalk([target]), { x: 3 * 16 + 4, y: 3 * 16 + 4 }, PER_SECOND, RADIUS);
 
     expect(on.path[on.path.length - 1]?.x).toBe(3 * 16 + 4 + SPEED + 1);
     expect(off.path[off.path.length - 1]?.x).toBe(3 * 16 + 4 + SPEED);

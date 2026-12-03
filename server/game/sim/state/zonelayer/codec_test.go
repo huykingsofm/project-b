@@ -15,8 +15,7 @@ func aStateWithEverything(t testing.TB) *zonelayer.State {
 	zoneLayerState := zonelayer.NewState(2, 1)
 	for _, id := range []state.CharacterID{1, 2} {
 		character, err := zonelayer.NewCharacter(
-			id, "Binh", state.CharacterStats{MaxHealth: 100}, 250, 256,
-		)
+			id, "Binh", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
 		if err != nil {
 			t.Fatal(err)
 		}

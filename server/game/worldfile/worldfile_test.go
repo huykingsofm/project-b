@@ -184,17 +184,6 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1, "regenEveryMs": 100}]}`,
 			"not a whole number of its ticks",
 		},
-		"a speed that is not whole units": {
-			`{"config": {"world.join.speed_per_second": 190}, "tickMs": 50,
-			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
-			"not a whole number of units",
-		},
-		"a speed on a road that is not whole units": {
-			`{"config": {"world.join.speed_per_second": 200,
-			  "terrain.road.speed_delta_per_second": 25}, "tickMs": 50,
-			  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`,
-			"on a road goes 225 units a second",
-		},
 		"not json": {`{`, "not well formed"},
 	} {
 		_, err := worldfile.Parse([]byte(c.text))
@@ -214,7 +203,7 @@ func TestAConfigThatLeavesAVariableOutIsRefusedAndANameThatNoneDeclaresIsKept(t 
 	}
 	err = file.CheckConfig()
 	if err == nil || strings.Contains(err.Error(), "no.such.variable") ||
-		!strings.Contains(err.Error(), "world.join.speed_per_second has no value") {
+		!strings.Contains(err.Error(), "player.stats.speed_per_second has no value") {
 		t.Fatalf("error %v, want one that names a variable left out and none that is none", err)
 	}
 }
@@ -283,7 +272,7 @@ func TestEveryPlaceThatPlayersGoToInTheVillageCanBeReachedFromTheSpawn(t *testin
 		)
 	}
 
-	// a body of the radius of a joining character (world.join.radius), from the middle of a
+	// a body of the radius of a joining character (player.stats.radius), from the middle of a
 	// cell to the middle of the next, is how a player goes
 	const cell, radius = int32(16), int32(24)
 	reached := map[state.Vec]bool{}

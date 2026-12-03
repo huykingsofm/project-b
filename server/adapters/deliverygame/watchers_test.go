@@ -31,7 +31,8 @@ func TestAMoveIsToldToTheCharactersThatSeeTheEntityAndEventsOfSightKeepThemUpToD
 	d := deliverygame.NewCharacterDirectory()
 	enter := func(id state.CharacterID, body state.EntityID, x int32) {
 		d.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
-			CharacterID: id, EntityID: body, Pos: state.Vec{X: x}, Sight: 500,
+			CharacterID: id, EntityID: body, Pos: state.Vec{X: x},
+			Stats: state.CharacterStats{SightUnits: 500},
 		})
 	}
 	enter(1, 10, 0)
@@ -67,10 +68,12 @@ func TestAMoveIsToldToTheCharactersThatSeeTheEntityAndEventsOfSightKeepThemUpToD
 func TestTheMoveOfABodyIsAlwaysToldToItsCharacter(t *testing.T) {
 	d := deliverygame.NewCharacterDirectory()
 	d.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
-		CharacterID: 1, EntityID: 10, Pos: state.Vec{}, Sight: 100,
+		CharacterID: 1, EntityID: 10, Pos: state.Vec{},
+		Stats: state.CharacterStats{SightUnits: 100},
 	})
 	d.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
-		CharacterID: 2, EntityID: 11, Pos: state.Vec{X: 5000}, Sight: 100,
+		CharacterID: 2, EntityID: 11, Pos: state.Vec{X: 5000},
+		Stats: state.CharacterStats{SightUnits: 100},
 	})
 	moved := zonelayerevent.EntityMoved{
 		EntityID: 11, From: state.Vec{X: 5000}, Path: state.Path{{X: 5010}},

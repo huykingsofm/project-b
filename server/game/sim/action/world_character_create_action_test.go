@@ -40,8 +40,8 @@ func TestTheWorldMakesACharacterOfATemplateWithTheNextIDAndSendsItToTheZonelayer
 			)
 		}
 		if character.Name() != "Thỏ" || character.MaxHealth() != 10 ||
-			character.SpeedPerSecond() != 120 ||
-			character.Radius() != 16 || character.Species() != state.SpeciesRabbit ||
+			character.Stats().SpeedPerSecond != 120 ||
+			character.Stats().Radius != 16 || character.Species() != state.SpeciesRabbit ||
 			character.SpawnerID() != 2 ||
 			character.CorpseTicks() != 100 ||
 			character.Group() != (state.Group{ID: 4, ShareSight: true}) ||

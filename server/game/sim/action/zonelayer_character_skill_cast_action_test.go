@@ -19,7 +19,7 @@ func aCastWorld(
 		aFighter(9, state.CharacterStats{MaxHealth: 100}, nil), state.Vec{X: 900, Y: 800},
 	)
 	zoneLayerState.AddCharacterEntity(
-		aFighter(1, state.CharacterStats{MaxHealth: 100, Attack: 5}, skills),
+		aFighter(1, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 5}, skills),
 		state.Vec{X: 820, Y: 800},
 	)
 	return zoneLayerState, &sim.ActionRegistry[*zonelayerstate.State]{

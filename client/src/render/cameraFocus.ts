@@ -60,6 +60,14 @@ export class CameraFocus {
     }
   }
 
+  // jumpTo takes the camera to a place, in the pixels of the ground, at once: it is not locked on the
+  // character any more, or it would go back to it. It is held inside the map as any place it looks at.
+  jumpTo(place: Point): void {
+    this.locked = false;
+    this.focus = { x: place.x, y: place.y };
+    this.recentering = undefined;
+  }
+
   // pointerAt is where the mouse is on the screen, or nothing when it is out of the canvas.
   pointerAt(point: Point | undefined): void {
     this.pointer = point;

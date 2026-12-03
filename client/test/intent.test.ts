@@ -3,6 +3,7 @@ import { Intent } from '../src/app/intent.js';
 import { Mover } from '../src/app/mover.js';
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
+import { aProgress, aStats } from './stats.js';
 
 const TICK = 50;
 // the cooldown of the normal attack that the character of the tests owns, in milliseconds
@@ -18,8 +19,8 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
   return {
     id, x, y, radius: 12, facing: 4, dead: false,
     character: {
-      id: id + 100n, name, health: 100, maxHealth: 100, speed: 3, species: 0,
-      attack: 0, defense: 0, groupId: 0n, sightUnits: 0, sharesSight: false,
+      id: id + 100n, name, health: 100, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 100, speedPerSecond: 60 }),
+      species: 0, groupId: 0n, sharesSight: false,
       skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 }],
     },
   };

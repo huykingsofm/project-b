@@ -1,6 +1,7 @@
 import { moveTo, MOVE_TO_KIND, STAND_KIND, type CommandSender } from '../game/commands.js';
 import type { Point } from '../world/geometry.js';
 import type { Entity } from '../world/model.js';
+import { Route } from './route.js';
 import { Walking } from './walking.js';
 
 // Pather works out the points of a way for a body of the radius from a position to a point.
@@ -21,6 +22,7 @@ export interface Forecast {
 // server last said it was when it stops before it gets there.
 export class Mover {
   private readonly walking: Walking;
+  private readonly route = new Route();
 
   constructor(
     private readonly sender: CommandSender,
@@ -33,15 +35,25 @@ export class Mover {
 
   // goTo works out the way to a point and sends it, and notes where it ends: the point itself, or
   // the place nearest to it that the character can reach. A point with no way to it sends nothing.
-  goTo(self: Entity, to: Point, now: number): void {
+  // When showRoute is true the way is kept to be shown (routeAhead); any other order drops it.
+  goTo(self: Entity, to: Point, now: number, showRoute = false): void {
     const points = this.pather.path(this.forecast?.startOfNext(now) ?? self, to, self.radius);
     const destination = points[points.length - 1];
     if (destination === undefined) {
       this.walking.end();
+      this.route.clear();
       return;
     }
     this.sendMove(points, now);
     this.walking.begin(destination, now);
+    if (showRoute) this.route.begin(points);
+    else this.route.clear();
+  }
+
+  // routeAhead is what is left of the way that was kept to be shown, from where the character is, and
+  // none once the character is not on its way any more.
+  routeAhead(at: Point): Point[] {
+    return this.walking.active ? this.route.remaining(at) : [];
   }
 
   // keepOn sends the character again to its destination when it has stopped on the way to it, from
@@ -50,7 +62,9 @@ export class Mover {
     const destination = this.walking.update(self, now);
     if (destination === undefined) return;
     const points = this.pather.path(this.forecast?.startOfNext(now) ?? self, destination, self.radius);
-    if (points.length > 0) this.sendMove(points, now);
+    if (points.length === 0) return;
+    this.sendMove(points, now);
+    if (this.route.remaining(self).length > 0) this.route.begin(points);
   }
 
   // stopped says that another order, which has the number seq, replaced the move: the character is
@@ -58,11 +72,13 @@ export class Mover {
   stopped(seq: number, now: number): void {
     this.forecast?.sent(STAND_KIND, {}, seq, now);
     this.walking.end();
+    this.route.clear();
   }
 
   // forget drops the destination: the character is not kept on its way there any more.
   forget(): void {
     this.walking.end();
+    this.route.clear();
   }
 
   private sendMove(points: Point[], now: number): void {

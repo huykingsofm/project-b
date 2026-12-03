@@ -13,7 +13,8 @@ import (
 func aFighter(
 	id state.CharacterID, stats state.CharacterStats, skills state.Skills,
 ) zonelayerstate.Character {
-	character, err := zonelayerstate.NewCharacter(id, "fighter", stats, 200, 24)
+	stats.SpeedPerSecond, stats.Radius = 200, 24
+	character, err := zonelayerstate.NewCharacter(id, "fighter", stats)
 	if err != nil {
 		panic(err)
 	}
@@ -27,11 +28,11 @@ func aFightWorld() (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.S
 	zoneLayerState := zonelayerstate.NewState(1, 9)
 	skills := state.Skills{action.NewNormalAttackSkill(64, 8_000, 16_000)}
 	zoneLayerState.AddCharacterEntity(
-		aFighter(1, state.CharacterStats{MaxHealth: 100, Attack: 10}, skills),
+		aFighter(1, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 10}, skills),
 		state.Vec{X: 800, Y: 800},
 	)
 	zoneLayerState.AddCharacterEntity(
-		aFighter(2, state.CharacterStats{MaxHealth: 100, Defense: 3}, nil),
+		aFighter(2, state.CharacterStats{MaxHealth: 100, PhysicalDefense: 3}, nil),
 		state.Vec{X: 830, Y: 800},
 	)
 	return zoneLayerState, &sim.ActionRegistry[*zonelayerstate.State]{}
@@ -72,8 +73,9 @@ func TestADamageDoesNothingForACasterOrATargetThatIsNotThere(t *testing.T) {
 			t.Errorf("%s: the damage is %d, want none", name, got)
 		}
 	}
-	if events := zoneLayerState.TakeEvents(); len(events) > 2 { // the two that entered
-		t.Fatalf("the events of a damage that did not happen: %+v", events[2:])
+	// the two that entered, each with what it tells of itself
+	if events := zoneLayerState.TakeEvents(); len(events) > 4 {
+		t.Fatalf("the events of a damage that did not happen: %+v", events[4:])
 	}
 }
 
@@ -81,11 +83,11 @@ func TestADefenseAsLargeAsTheDamageLeavesTheTargetUntouchedAndMakesNoEvent(t *te
 	zoneLayerState := zonelayerstate.NewState(1, 9)
 	skills := state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)}
 	zoneLayerState.AddCharacterEntity(
-		aFighter(1, state.CharacterStats{MaxHealth: 100, Attack: 5}, skills),
+		aFighter(1, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 5}, skills),
 		state.Vec{X: 800, Y: 800},
 	)
 	zoneLayerState.AddCharacterEntity(
-		aFighter(2, state.CharacterStats{MaxHealth: 100, Defense: 5}, nil),
+		aFighter(2, state.CharacterStats{MaxHealth: 100, PhysicalDefense: 5}, nil),
 		state.Vec{X: 830, Y: 800},
 	)
 	zoneLayerState.TakeEvents()

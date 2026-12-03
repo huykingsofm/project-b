@@ -18,11 +18,19 @@ type Group struct {
 	// ShareSight says whether the characters of the group see what each of them sees: each shares
 	// its own sight and no more, so what a character sees because of the group is not shared again.
 	ShareSight bool
+	// ShareStats is which stats of a character the other characters of the group know, beside the
+	// ones that everyone knows (PublicStats). The sight is shared with the group that shares its
+	// sight, whatever this says.
+	ShareStats StatSet
 }
 
 // DecodeGroup reads what Encode wrote.
 func DecodeGroup(reader *binary.Reader) (Group, error) {
-	group := Group{ID: GroupID(reader.Uvarint()), ShareSight: reader.Bool()}
+	group := Group{
+		ID:         GroupID(reader.Uvarint()),
+		ShareSight: reader.Bool(),
+		ShareStats: StatSet(reader.Uvarint()),
+	}
 	return group, reader.Err()
 }
 
@@ -30,11 +38,23 @@ func DecodeGroup(reader *binary.Reader) (Group, error) {
 func (group Group) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(group.ID))
 	writer.Bool(group.ShareSight)
+	writer.Uvarint(uint64(group.ShareStats))
 }
 
 // IsSharing says whether the group is one whose characters share their sight: a character that is
 // in no group, or in one that does not, sees by itself.
 func (group Group) IsSharing() bool { return group.ID != 0 && group.ShareSight }
+
+// SharedStats is the stats of a character that the other characters of its group know: the public
+// ones, the ones that the group shares, and the sight when the group shares its sight. A character
+// that is in no group shares none.
+func (group Group) SharedStats() StatSet {
+	shared := PublicStats | group.ShareStats
+	if group.IsSharing() {
+		shared |= StatSightUnits
+	}
+	return shared
+}
 
 // SightOwner is whose sight an entity is seen by: the group whose characters share their sight, or
 // a character that sees by itself. One of the two is named and the other is 0.

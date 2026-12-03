@@ -101,8 +101,8 @@ func newSightWorldInGroups(
 		<-done
 	})
 	overrides := map[string]string{
-		"world.join.speed_per_second": fmt.Sprint(sightPerSecond),
-		"world.join.sight_units":      fmt.Sprint(sight),
+		"player.stats.speed_per_second": fmt.Sprint(sightPerSecond),
+		"player.stats.sight_units":      fmt.Sprint(sight),
 	}
 	o := testkit.Options(t, 7)
 	o.Emitter, o.StableStore = hub, store
@@ -422,7 +422,7 @@ func (c *sightClient) applyMessage(r *engineRecord, message *gamev1.ServerMessag
 func (w *sightWorld) canSee(c *sightClient, target state.Vec) bool {
 	layer := w.store.LatestCopy(w.layer).(*zonelayer.State)
 	character, _ := layer.CharacterByID(c.character)
-	return zonelayer.Sees(w.positionOf(c.character), character.SightUnits(), target)
+	return zonelayer.Sees(w.positionOf(c.character), character.Stats().SightUnits, target)
 }
 
 func TestAClientHoldsWhatItsSightReachesAndNothingFartherAway(t *testing.T) {

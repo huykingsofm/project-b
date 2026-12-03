@@ -10,7 +10,8 @@ import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
 import { Minimap } from '../ui/minimap.js';
-import { Vitals } from '../ui/vitals.js';
+import { Hud } from '../ui/hud.js';
+import { Collision } from '../world/collision.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
 import { groupIdOf } from '../game/commands.js';
 import { findPath } from '../game/pathfinding.js';
@@ -65,7 +66,7 @@ async function main(): Promise<void> {
   const worldArt = await loadWorldArt('/world/art.json');
   const minimap = new Minimap(document.body.appendChild(document.createElement('div')), worldArt,
     fogDarknessOf(window.location.search));
-  const vitals = new Vitals(document.body.appendChild(document.createElement('div')));
+  const hud = new Hud(document.body.appendChild(document.createElement('div')));
   const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
 
@@ -104,9 +105,10 @@ async function main(): Promise<void> {
     [MoveRule.kind, MoveRule],
     [StandRule.kind, StandRule],
   ]);
-  // the speed of the player's character is what the server tells of it, and may change
-  const speedOfSelf = () => session.world.selfEntity()?.character?.speed ?? 0;
-  const predictor = new Predictor(session.world, clock, rules, speedOfSelf, tickMs, {
+  // the speed of the player's character, in units a second, is what the server tells of it, and may
+  // change
+  const speedPerSecondOfSelf = () => session.world.selfEntity()?.character?.stats.speedPerSecond ?? 0;
+  const predictor = new Predictor(session.world, clock, rules, speedPerSecondOfSelf, tickMs, {
     smoothing: smoothingFor(settings.cellUnit),
   });
   const scene = new Scene(app, art, worldArt, magic, {
@@ -125,10 +127,10 @@ async function main(): Promise<void> {
   const pather = {
     path: (from: Point, to: Point, radius: number) => {
       const zone = session.world.zoneOfSelf();
-      const speed = speedOfSelf();
-      return zone === undefined || speed <= 0
+      const speedPerSecond = speedPerSecondOfSelf();
+      return zone === undefined || speedPerSecond <= 0
         ? [to]
-        : findPath(zone, from, to, radius, speed, { maxPoints: settings.maxMovePoints });
+        : findPath(zone, from, to, radius, speedPerSecond, { maxPoints: settings.maxMovePoints });
     },
   };
   const mover = new Mover(sender, pather, tickMs, predictor);
@@ -143,6 +145,11 @@ async function main(): Promise<void> {
     settings,
     { markMove: (ground, at) => scene.markMove(ground, at) },
   );
+  // the right button on the minimap sends the character there, the left one takes the camera there
+  minimap.onPress((button, ground) => {
+    if (button === 'right') intent.goToOnMap(ground, performance.now());
+    else scene.jumpCameraTo(ground);
+  });
   const autoButton = new AutoButton(document.body.appendChild(document.createElement('button')));
   auto = new Auto(sender, intent);
   autoButton.onClick(() => auto?.toggle());
@@ -182,9 +189,17 @@ async function main(): Promise<void> {
     const layerOfSelf = session.world.zoneLayerOfSelf();
     if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = auto?.isOn ?? false;
     enemies.update(layerOfSelf);
-    vitals.show(session.world.selfEntity()?.character);
+    const selfZone = session.world.zoneOfSelf();
+    const selfEntity = session.world.selfEntity();
+    // the ground under the character as it is drawn, so that the speed changes the moment it steps on
+    const selfAt = predictor.presented() ?? selfEntity;
+    const groundSpeed = selfZone === undefined || selfAt === undefined
+      ? 0 : new Collision(selfZone).speedDeltaAt(selfAt);
+    hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed);
+    const drawnAt = predictor.presented() ?? undefined;
     minimap.draw(
-      session.world, enemies, predictor.presented() ?? undefined, scene.groundViewport(),
+      session.world, enemies, drawnAt, scene.groundViewport(),
+      selfEntity === undefined ? [] : mover.routeAhead(drawnAt ?? selfEntity),
     );
     ui.showChat(session.world.chat);
   });

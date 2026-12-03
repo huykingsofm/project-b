@@ -14,30 +14,22 @@ import (
 // entity) is made again when it is added, so the character does not know which entity is its body:
 // the state does. Its skills, with their cooldowns, travel with it.
 //
-// Health, MaxHealth and Radius are those of the character while it is outside a zonelayer. In a
-// zonelayer they are on the body (the health on a damageable entity, entity.DamageableEntity), and
-// CharacterByID reads them from there.
+// The health is that of the character while it is outside a zonelayer. In a zonelayer it is on the
+// body (a damageable entity, entity.DamageableEntity), and CharacterByID reads it from there. The
+// body holds a copy of the stats that it is made of (the radius, the most health and who it is
+// shown to), which the state keeps the same as the stats of the character.
 type Character struct {
 	// who it is, which person plays it (0: none), and how much health it has
 	characterID state.CharacterID
 	name        string
 	playerID    state.PlayerID
 	health      int32
+	energy      int32
 	stats       state.CharacterStats
+	progress    state.CharacterProgress
 
 	// the skills that the character owns: it can use a skill only when it owns it
 	skills state.Skills
-
-	// its body: how far it reaches from its position, in units (a square of any size: a boss may
-	// cover many tiles), and how many units it goes in a second when it moves
-	radius int32
-	speed  int32
-
-	// how far the character sees, in units: the area around it that it is told of
-	sight int32
-
-	// who is told of its body, wherever they are: the ones that see it, or everyone
-	visibility state.Visibility
 
 	// the group that the character is in, which the world gave it when it joined: none, or one
 	group state.Group
@@ -54,27 +46,25 @@ type Character struct {
 	orderNumber uint64
 }
 
-// NewCharacter makes a character that has just been made, with its stats and all its health, the
-// speed, in units a second, that it moves at, and the radius of its body, in units. It owns no
-// skill: SetSkills gives them. It returns an error, and no character, when a value cannot be (a
-// negative radius): what is outside the gateway is not
-// trusted, and the caller logs the error and goes no further.
+// NewCharacter makes a character that has just been made, with its stats and all its health. It
+// owns no skill: SetSkills gives them. It returns an error, and no character, when a value cannot
+// be (a negative radius): what is outside the gateway is not trusted, and the caller logs the error
+// and goes no further. The sight is held to MaxSightUnits.
 func NewCharacter(
-	characterID state.CharacterID, name string, stats state.CharacterStats, speed int32,
-	radius int32,
+	characterID state.CharacterID, name string, stats state.CharacterStats,
 ) (Character, error) {
-	if radius < 0 {
+	if stats.Radius < 0 {
 		return Character{}, fmt.Errorf(
-			"zonelayer: the radius of a body is not negative, got %d", radius,
+			"zonelayer: the radius of a body is not negative, got %d", stats.Radius,
 		)
 	}
+	stats.SightUnits = min(max(stats.SightUnits, 0), MaxSightUnits)
 	return Character{
 		characterID: characterID,
 		name:        name,
 		health:      stats.MaxHealth,
+		energy:      stats.MaxEnergy,
 		stats:       stats,
-		speed:       speed,
-		radius:      radius,
 	}, nil
 }
 
@@ -89,10 +79,7 @@ func DecodeCharacter(
 		name:        reader.String(),
 		playerID:    reader.Uint[state.PlayerID](),
 		health:      reader.Int[int32](),
-		radius:      reader.Int[int32](),
-		speed:       reader.Int[int32](),
-		sight:       reader.Int[int32](),
-		visibility:  state.Visibility(reader.Uint8()),
+		energy:      reader.Int[int32](),
 		orderNumber: reader.Uvarint(),
 	}
 	stats, err := state.DecodeCharacterStats(reader)
@@ -104,6 +91,11 @@ func DecodeCharacter(
 		return Character{}, err
 	}
 	character.stats, character.skills = stats, skills
+	progress, err := state.DecodeCharacterProgress(reader)
+	if err != nil {
+		return Character{}, err
+	}
+	character.progress = progress
 	group, err := state.DecodeGroup(reader)
 	if err != nil {
 		return Character{}, err
@@ -133,13 +125,11 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.String(character.name)
 	writer.Uvarint(uint64(character.playerID))
 	writer.Varint(int64(character.health))
-	writer.Varint(int64(character.radius))
-	writer.Varint(int64(character.speed))
-	writer.Varint(int64(character.sight))
-	writer.Uint8(uint8(character.visibility))
+	writer.Varint(int64(character.energy))
 	writer.Uvarint(character.orderNumber)
 	character.stats.Encode(writer)
 	character.skills.Encode(writer)
+	character.progress.Encode(writer)
 	character.group.Encode(writer)
 	writer.Uvarint(uint64(character.species))
 	writer.Uvarint(uint64(character.spawnerID))
@@ -159,7 +149,13 @@ func (character Character) PlayerID() state.PlayerID { return character.playerID
 // Health is the health of the character; once it is in a zonelayer it is on the body.
 func (character Character) Health() int32 { return character.health }
 
-// Stats are the numbers that the character fights by.
+// Energy is the energy of the character; once it is in a zonelayer it is on the body.
+func (character Character) Energy() int32 { return character.energy }
+
+// Progress is how far the character has come.
+func (character Character) Progress() state.CharacterProgress { return character.progress }
+
+// Stats are the numbers that the character is by.
 func (character Character) Stats() state.CharacterStats { return character.stats }
 
 // MaxHealth is the most health of the character.
@@ -178,13 +174,6 @@ func (character Character) SkillByID(id state.SkillID) (state.Skill, bool) {
 // does not change the list afterwards.
 func (character *Character) SetSkills(skills state.Skills) { character.skills = skills }
 
-// Radius is the radius of the body of the character, in units.
-func (character Character) Radius() int32 { return character.radius }
-
-// SpeedPerSecond is how far the character moves in a second, in units. A zonelayer works out how
-// far that is in one of its ticks (State.SpeedPerTick), since the zones have ticks of their own.
-func (character Character) SpeedPerSecond() int32 { return character.speed }
-
 // OrderNumber is the number of the last order that the character was given.
 func (character Character) OrderNumber() uint64 { return character.orderNumber }
 
@@ -194,10 +183,12 @@ func (character *Character) SetPlayerID(playerID state.PlayerID) { character.pla
 // SetHealth sets the health of the character, before it enters a zonelayer.
 func (character *Character) SetHealth(health int32) { character.health = health }
 
-// SetSightUnits sets how far the character sees, in units. Inside a zonelayer, change it with
-// SetCharacterSight, which tells the character.
-func (character *Character) SetSightUnits(units int32) {
-	character.sight = min(max(units, 0), MaxSightUnits)
+// SetStats sets the stats of the character, before it enters a zonelayer. Inside a zonelayer,
+// change them with SetCharacterStats, which tells whoever sees the character. The sight is held to
+// MaxSightUnits.
+func (character *Character) SetStats(stats state.CharacterStats) {
+	stats.SightUnits = min(max(stats.SightUnits, 0), MaxSightUnits)
+	character.stats = stats
 }
 
 // NewCharacterOfTemplate makes the character that the world makes from a template, with the ID that
@@ -207,13 +198,12 @@ func NewCharacterOfTemplate(
 	characterID state.CharacterID, t state.CharacterTemplate, group state.Group,
 	spawnerID state.EntityID,
 ) (Character, error) {
-	character, err := NewCharacter(characterID, t.Name, t.Stats, t.SpeedPerSecond, t.Radius)
+	character, err := NewCharacter(characterID, t.Name, t.Stats)
 	if err != nil {
 		return Character{}, err
 	}
 	character.SetSkills(t.Skills.Clone())
-	character.SetSightUnits(t.Sight)
-	character.visibility = t.Visibility
+	character.progress = t.Progress
 	character.SetGroup(group)
 	character.species, character.spawnerID, character.corpseTicks, character.auto = t.Species,
 		spawnerID, t.CorpseTicks, t.Auto
@@ -240,6 +230,11 @@ func (character *Character) SetAutoHome(at state.Vec) {
 // Auto is what the character does by itself.
 func (character Character) Auto() state.AutoMode { return character.auto }
 
+// SetProgress sets how far the character has come.
+func (character *Character) SetProgress(progress state.CharacterProgress) {
+	character.progress = progress
+}
+
 // SetGroup puts the character in the group that the world gave it: it is what the group says of
 // sharing sight from then on, until it is put in another.
 func (character *Character) SetGroup(group state.Group) { character.group = group }
@@ -255,12 +250,3 @@ func (character Character) SightOwner() state.SightOwner {
 	}
 	return state.SightOwnerOfCharacter(character.characterID)
 }
-
-// Visibility is who is told of the body of the character: the ones that see it, or everyone.
-func (character Character) Visibility() state.Visibility { return character.visibility }
-
-// SightUnits is how far the character sees, in units.
-func (character Character) SightUnits() int32 { return character.sight }
-
-// SetSpeedPerSecond sets how far the character moves in a second, in units.
-func (character *Character) SetSpeedPerSecond(speed int32) { character.speed = speed }

@@ -25,8 +25,8 @@ export function litCircles(layer: ZoneLayerModel, selfAt?: Point): LitCircle[] {
   for (const entity of layer.entities.values()) {
     const character = entity.character;
     if (entity.id === self.id || character === undefined) continue;
-    if (character.groupId !== group || !character.sharesSight || character.sightUnits <= 0) continue;
-    circles.push({ x: entity.x, y: entity.y, radius: character.sightUnits });
+    if (character.groupId !== group || !character.sharesSight || character.stats.sightUnits <= 0) continue;
+    circles.push({ x: entity.x, y: entity.y, radius: character.stats.sightUnits });
   }
   return circles;
 }

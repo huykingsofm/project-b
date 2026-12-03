@@ -15,6 +15,7 @@ import {
   type ServerMessage,
 } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel } from '../src/world/model.js';
+import { aProgress, aStats } from './stats.js';
 import { CELL, character, event, ZONE, ZONELAYER, zoneLayerView } from './helpers.js';
 
 function started() {
@@ -36,8 +37,11 @@ describe('Decoder', () => {
     expect(layer?.viewerCharacterId).toBe(7n);
     expect(layer?.viewerEntityId).toBe(11n);
     expect(layer?.entities.get(12n)?.character).toEqual({
-      id: 8n, name: 'Binh', health: 100, maxHealth: 100, speed: 3, species: 0,
-      attack: 17, defense: 4, groupId: 9n, sightUnits: 640, sharesSight: true,
+      id: 8n, name: 'Binh', health: 100, energy: 0, progress: aProgress(), species: 0, groupId: 9n, sharesSight: true,
+      stats: aStats({
+        maxHealth: 100, speedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640,
+        radius: 12,
+      }),
       skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 }],
     });
   });

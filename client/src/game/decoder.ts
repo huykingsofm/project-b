@@ -5,6 +5,8 @@ import {
   type EngineView,
   EntityKind,
   ServerMessageSchema,
+  type CharacterProgress as CharacterProgressMessage,
+  type CharacterStats as CharacterStatsMessage,
   type Entity as EntityMessage,
   type StaticDetail as StaticDetailMessage,
   type ServerMessage,
@@ -16,6 +18,8 @@ import { Occupancy } from '../world/occupancy.js';
 import {
   ZoneLayerModel,
   ZoneModel,
+  type CharacterProgress,
+  type CharacterStats,
   type Entity,
   type StaticDetail,
   type WorldModel,
@@ -65,11 +69,30 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
   entityAppeared: ({ layer, world }, value) => {
     const incoming = value.entity === undefined ? undefined : entityOf(value.entity);
     if (incoming === undefined) return;
+    giveKnown(layer, incoming);
     layer.entities.set(incoming.id, incoming);
     if (incoming.static !== undefined) refreshOccupancy(world, layer);
   },
-  sightChanged: ({ layer }, value) => {
-    layer.sight = value.sightUnits;
+  publicChanged: ({ layer }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity?.character === undefined || value.stats === undefined) return;
+    // what everyone knows is told whole, and the rest of what is known stays as it was
+    const stats = statsOf(value.stats);
+    entity.character.stats = { ...entity.character.stats, ...publicStatsOf(stats) };
+    entity.character.energy = value.energy;
+    entity.radius = entity.character.stats.radius;
+  },
+  groupChanged: ({ layer }, value) => {
+    if (value.stats === undefined) return;
+    takeKnown(layer, value.characterId, statsOf(value.stats), progressOf(value.progress));
+  },
+  groupLeft: ({ layer }, value) => {
+    layer.known.delete(value.characterId);
+  },
+  ownChanged: ({ layer }, value) => {
+    if (value.stats === undefined) return;
+    takeKnown(layer, layer.viewerCharacterId, statsOf(value.stats), progressOf(value.progress));
+    if (layer.viewerCharacterId !== 0n) layer.sight = statsOf(value.stats).sightUnits;
   },
   entityDisappeared: ({ layer, world }, value) => {
     const gone = layer.entities.get(value.entityId);
@@ -173,9 +196,19 @@ export class Decoder implements SyncSink {
     layer.viewerCharacterId = state.viewerCharacterId;
     layer.viewerEntityId = state.viewerEntityId;
     layer.sight = state.viewerSightUnits;
+    if (state.ownStats !== undefined) {
+      layer.known.set(state.viewerCharacterId, {
+        stats: statsOf(state.ownStats), progress: progressOf(state.ownProgress),
+      });
+    }
+    for (const member of state.groupMembers) {
+      layer.known.set(member.characterId, { stats: statsOf(member.stats), progress: progressOf(member.progress) });
+    }
     for (const message of state.entities) {
       const incoming = entityOf(message);
-      if (incoming !== undefined) layer.entities.set(incoming.id, incoming);
+      if (incoming === undefined) continue;
+      giveKnown(layer, incoming);
+      layer.entities.set(incoming.id, incoming);
     }
     this.world.zoneLayers.set(engine, layer);
     refreshOccupancy(this.world, layer);
@@ -284,6 +317,62 @@ function refreshOccupancy(world: WorldModel, layer: ZoneLayerModel): void {
     : undefined;
 }
 
+// takeKnown keeps what the viewer knows of a character, and gives it to its entity when it is in sight.
+function takeKnown(layer: ZoneLayerModel, characterId: bigint, stats: CharacterStats, progress: CharacterProgress): void {
+  layer.known.set(characterId, { stats, progress });
+  for (const entity of layer.entities.values()) {
+    if (entity.character?.id === characterId) giveKnown(layer, entity);
+  }
+}
+
+// giveKnown puts into an entity what the viewer knows of its character beyond what everyone knows.
+function giveKnown(layer: ZoneLayerModel, entity: Entity): void {
+  const character = entity.character;
+  const known = character === undefined ? undefined : layer.known.get(character.id);
+  if (character === undefined || known === undefined) return;
+  character.stats = { ...known.stats, ...publicStatsOf(character.stats) };
+  character.progress = known.progress;
+  entity.radius = character.stats.radius;
+}
+
+// publicStatsOf is the stats that everyone who sees a character knows.
+function publicStatsOf(stats: CharacterStats): Pick<CharacterStats, 'maxHealth' | 'maxEnergy' | 'radius' | 'visibility'> {
+  return { maxHealth: stats.maxHealth, maxEnergy: stats.maxEnergy, radius: stats.radius, visibility: stats.visibility };
+}
+
+// progressOf is the progress of a message; a character that came with none has the progress of nothing.
+function progressOf(message: CharacterProgressMessage | undefined): CharacterProgress {
+  return {
+    spiritualQi: message?.spiritualQi ?? 0,
+    majorRealm: message?.majorRealm ?? 0,
+    minorRealm: message?.minorRealm ?? 0,
+    experience: message?.experience ?? 0,
+    level: message?.level ?? 0,
+  };
+}
+
+// statsOf is the stats of a message; a character that came with none has the stats of nothing.
+function statsOf(message: CharacterStatsMessage | undefined): CharacterStats {
+  return {
+    maxHealth: message?.maxHealth ?? 0,
+    maxEnergy: message?.maxEnergy ?? 0,
+    physicalAttack: message?.physicalAttack ?? 0,
+    magicAttack: message?.magicAttack ?? 0,
+    physicalDefense: message?.physicalDefense ?? 0,
+    magicDefense: message?.magicDefense ?? 0,
+    criticalRateBasisPoints: message?.criticalRateBasisPoints ?? 0,
+    criticalDamageBasisPoints: message?.criticalDamageBasisPoints ?? 0,
+    accuracy: message?.accuracy ?? 0,
+    dodge: message?.dodge ?? 0,
+    speedPerSecond: message?.speedPerSecond ?? 0,
+    sightUnits: message?.sightUnits ?? 0,
+    radius: message?.radius ?? 0,
+    enlightenment: message?.enlightenment ?? 0,
+    luck: message?.luck ?? 0,
+    visibility: message?.visibility ?? 0,
+  };
+}
+
 // entityOf is the entity of a message, or none for one of a kind that the client does not know.
 function entityOf(message: EntityMessage): Entity | undefined {
   const entity: Entity = {
@@ -300,13 +389,11 @@ function entityOf(message: EntityMessage): Entity | undefined {
       id: detail.characterId,
       name: detail.name,
       health: detail.health,
-      maxHealth: detail.maxHealth,
-      speed: detail.speed,
+      energy: detail.energy,
+      stats: statsOf(detail.stats),
+      progress: progressOf(undefined),
       species: detail.species,
-      attack: detail.attack,
-      defense: detail.defense,
       groupId: detail.groupId,
-      sightUnits: detail.sightUnits,
       sharesSight: detail.sharesSight,
       skills: detail.skills.map((skill) => ({
         skillId: skill.skillId,

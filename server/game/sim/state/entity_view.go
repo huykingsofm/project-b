@@ -14,14 +14,11 @@ type EntityView struct {
 	CharacterID CharacterID
 	Name        string
 	Health      int32
-	MaxHealth   int32
-	Speed       int32 // of the character: how far it goes in a tick, in units
+	Energy      int32
+	Stats       CharacterStats // the public ones only; the others are 0
 	Species     Species
 	Skills      Skills
-	Attack      int32
-	Defense     int32
 	Group       GroupID // 0 when the character is in no group
-	Sight       int32   // how far the character sees, in units, from the middle of its body
 	// SharesSight is true when the group of the character shares its sight
 	SharesSight bool
 
