@@ -43,7 +43,7 @@ What has been built and what is to be built, in the order it is done. The platfo
 
 ## To build
 
-In the order they are done. 1 is the design of phase 2, and what is left of the phase after the delivery of events and the adapter of the game: the gateway, the sample slice (the monster that an action makes, and its drop), the client and the bot.
+In the order they are done. 1 is the design of phase 2, and what is left of the phase after the delivery of events and the adapter of the game: the gateway, the sample slice (its drop and the pick-up of it) and what the client shows of them.
 
 | # | Piece | What it is | Status |
 |---|---|---|---|

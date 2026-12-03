@@ -190,7 +190,7 @@ A@100 is the tick 100 of the engine A that asks, B is the engine that is made.
 
 Status: partly agreed. The owner agreed the delivery of events and the choices marked (agreed) on 2026-11-28; the other choices are made when the work reaches them, and no code is written before. The slice is a generic platform: a protocol, a gateway, sessions and a client that any game of this engine could use. What the player fights, picks up and sees is sample content, marked as an example (R2); the game of cultivation comes after `base-v1`.
 
-**Goal:** a browser connects, enters a zonelayer, walks, hits a monster, sees the drop, picks it up and chats, and 2,000 bots do the same; the acceptance is in [phases.md](phases.md).
+**Goal:** a browser connects, enters a zonelayer, walks, hits a monster, sees the drop, picks it up and chats, and bots do the same; the acceptance is in [phases.md](phases.md).
 
 ### What is there, and what is not
 
@@ -210,7 +210,7 @@ Status: partly agreed. The owner agreed the delivery of events and the choices m
 | 5 | The gateway | WebSocket; one authentication when the connection opens and none after; a heartbeat; one frame for each tick of each engine, made of the shared blocks; the requests for a state; a connection that does not read or does not finish syncing is closed; it takes the claims for a connection with `Hub.Takeover`, which closes the older of two that hold the same thing | the gateway keeps the clock of the sync: it starts one when a connection is told `Subscribed` and stops it at `StateReady`, and closes the connection (4007) when the time is up, so the hub keeps no clock | a slow client is closed and the server goes on |
 | 6 | The slice of the game (sample) | a monster that chases and attacks, an item that drops when it dies (`ZoneLayerItemEntityAddAction`), the pick up, the chat; each is an action or a standing action, marked as an example | the replay of a fight keeps the hash |
 | 7 | The client | TypeScript, PixiJS and Vite: the map, the entities, health bars, a small inventory and chat; it applies the move rule itself and corrects when the server says so ([R8](../rule/r08-player-first.md)) | the move rule is tested against vectors that Go makes |
-| 8 | The bot | a Go client of the same protocol: it logs in, walks, attacks and chats, many at once | 2,000 bots: p99 of a tick under 20 ms at the network layer and under 45 ms per layer |
+| 8 | The bot | a Go client of the same protocol: it logs in, walks, attacks and chats, many at once | built as `tools/loadbench`; the load is measured in [load](../../docs/benchmark/load.md), with no fixed number of bots |
 
 Part 6 can be written and tested on the cluster alone from the start; the others need 1 to 5 to be tried end to end.
 
