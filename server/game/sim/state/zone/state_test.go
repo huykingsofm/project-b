@@ -151,6 +151,29 @@ func TestTheWallsOfAViewAreOneBitForEachCellRowByRow(t *testing.T) {
 	}
 }
 
+func TestAViewHoldsTheCellsOfEachKindOfGroundTheMapHas(t *testing.T) {
+	road := tilemap.Terrain{
+		Kind: state.TerrainRoad, Cells: []tilemap.Cell{{X: 2, Y: 0}, {X: 9, Y: 1}},
+	}
+	tiles, err := tilemap.New(40, 20, state.Vec{X: 32, Y: 32}, nil, road)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := zone.NewState(9, tiles).View(state.Tags{})
+	if len(view.Terrain) != 1 || view.Terrain[0].Kind != state.TerrainRoad {
+		t.Fatalf("the view has the ground %+v, want the road alone", view.Terrain)
+	}
+	bits := view.Terrain[0].Bits
+	// the cells (2, 0) and (9, 1) are the bits 2 and 49
+	if len(bits) != (40*20+7)/8 || bits[0] != 1<<2 || bits[6] != 1<<1 {
+		t.Fatalf("the bits of the road are %08b", bits)
+	}
+	if got := zone.NewState(9, tilemaptest.New(t, 40, 20, state.Vec{X: 32, Y: 32}, nil)).
+		View(state.Tags{}).Terrain; len(got) != 0 {
+		t.Fatalf("a map with no ground has %+v in its view", got)
+	}
+}
+
 func TestTheZoneListsTheZoneLayerThatTheClusterAnswersWithAndNoOther(t *testing.T) {
 	zoneState := newState(t)
 	layer := sim.NewStateID(state.ZoneLayerType, 8)

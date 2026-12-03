@@ -28,6 +28,7 @@ Every engine has a tick of its own: the world, each zone, and the zonelayers of 
 | Value | Unit | Worked out as |
 |---|---|---|
 | `world.join.speed_per_second` | units a second | units a tick: `speed * tickMs / 1000` |
+| `terrain.road.speed_delta_per_second` | units a second added on a road | units a tick: `(speed + delta) * tickMs / 1000`, so the file is refused when it is not whole too |
 | `regenEveryMs` of a zone | milliseconds | ticks: `regenEveryMs / tickMs` |
 | `monster.rabbit.spawner.refill_every_milliseconds` | milliseconds | ticks: `refill / tickMs`, for a zone that has a spawner of rabbits |
 | `monster.rabbit.speed_per_second` | units a second | units a tick, for a zone that has a spawner of rabbits |
@@ -68,6 +69,7 @@ The server only checks that the IDs are not used twice and that the pictures are
 | `widthCells`, `heightCells` | the size, in cells of 16 units |
 | `spawn` | where characters appear, `{x, y}` in units; not a wall |
 | `wallRows` | one string for each row of cells, from the top, one character for each cell: `#` is a wall and any other free; a row left out is free. Only the ground has walls: what stands on it blocks by its own collision |
+| `terrain` | the ground besides the walls, by name (today `road`): for each kind, rows like `wallRows` in which `#` is a cell of that kind; a row left out has none. The kinds add up, a cell may be in several. The name is the kind of ground, a name that is none is refused |
 | `exits[]` | `id`, `min` and `max` (the area, in cells, both included), `arrival` (where a character comes out, in units, when it arrives by a tunnel that ends here) |
 | `placements[]` | the entities that stand on the map when a zonelayer is made: `type` (a name of the entities file), `origin` (the top left corner of the rectangle of the entity, in units), `scale` (the size of the picture, 1 when left out) |
 | `art` | `layers[]` from the lowest: `name`, `tileset` (an art ID), `cells` as `[x, y, index]` (the cell, in tiles of the tileset, and the number of the tile in the picture); a cell that is not listed has none. `minimap`: the path of a picture of the whole map, counted from the `cwd` like the pictures of the art, north up, that the client draws as the map of the zone (a map with none has no minimap; the file must be there) |

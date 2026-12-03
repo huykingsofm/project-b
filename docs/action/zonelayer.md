@@ -43,7 +43,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Nothing if the character is not in the zonelayer, has no health or no speed.
   2. First run (`OrderNumber` 0): `GiveOrder` takes the next number. Any other run: nothing if the character holds a later number.
   3. Reads the map.
-  4. `TileMap.StepWalk`: the tick of the walk (see [tilemap](../tilemap.md#walk)); nothing more when the character went nowhere (a step was blocked, or no point is left).
+  4. The step of the tick is the speed of the character with what the ground at its position adds (`speedPerTickAt`, see [terrain](../tilemap.md#terrain)); `TileMap.StepWalk`: the tick of the walk (see [tilemap](../tilemap.md#walk)); nothing more when the character went nowhere (a step was blocked, or no point is left).
   5. `MoveEntityAlong` the positions of the tick, with the facing of the last stretch (`FacingOf(began, point)`): it turns the body that way and tells one `EntityMoved` with the whole path. `ToSelf` while a point is left.
 - The server finds no way: the client works out the points, and a wall in the way of a step ends the move.
 - Example: speed 10, `Points` = (164, 100) then (164, 200), the character at (100, 100): it is at (110, 100) .. (160, 100) in the first six ticks; the seventh tick goes through (164, 100) and ends at (164, 106), one `EntityMoved` with those two positions; then (164, 116), and so on to (164, 200). A new `MoveTo` at the second tick gives order 2: the run of order 1 is cancelled in the tick it arrives.

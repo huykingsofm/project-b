@@ -153,6 +153,8 @@ export class Decoder implements SyncSink {
     private readonly events_: DecoderEvents,
     // cellUnit is how many units a cell of the walls is, which the server tells in Welcome
     private readonly cellUnit: number,
+    // speedDeltas is how many units for each second each kind of ground adds to the speed
+    private readonly speedDeltas: ReadonlyMap<number, number> = new Map(),
   ) {}
 
   state(engine: bigint, _generation: bigint, tick: bigint, bytes: Uint8Array): void {
@@ -187,6 +189,8 @@ export class Decoder implements SyncSink {
     zone.heightCells = state.heightCells;
     zone.cellUnit = this.cellUnit;
     zone.walls = state.walls;
+    for (const ground of state.terrain) zone.terrain.set(ground.kind, ground.cells);
+    zone.speedDeltas = new Map(this.speedDeltas);
     zone.exits = state.exits.map((exit) => ({
       entityId: exit.entityId,
       minX: exit.area?.min?.x ?? 0,

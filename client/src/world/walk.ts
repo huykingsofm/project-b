@@ -39,12 +39,6 @@ export function walkDone(walk: Walk): boolean {
   return walk.next >= walk.points.length;
 }
 
-// stepsOf is how far a body goes in a tick: its speed, never as far as a cell, which is what the
-// rule of the walls needs. A cell is as many units as the server says.
-export function stepsOf(speed: number, cell: number): number {
-  return Math.min(speed, cell - 1);
-}
-
 // stepWalk is one tick of a walk, for a body of the radius at a position. The tick has `budget`
 // units to go, which is the speed of the body unless the tick is the one that a walk began in the
 // middle of.
@@ -54,7 +48,7 @@ export function stepWalk(
   at: Point,
   speed: number,
   radius: number,
-  budget: number = stepsOf(speed, collision.cell),
+  budget: number = collision.stepAt(speed, at),
 ): WalkStep {
   let { next, began, traveled, begun } = walk;
   const path: Point[] = [];
@@ -118,7 +112,7 @@ export function walkThrough(
   points: readonly Point[],
   radius: number,
   speed: number,
-  first: number = stepsOf(speed, collision.cell),
+  first: number = collision.stepAt(speed, from),
 ): WalkEnd {
   let walk = newWalk(points);
   let at = from;
@@ -126,12 +120,12 @@ export function walkThrough(
   const last = points[points.length - 1] ?? from;
   for (let ticks = 1; ; ticks++) {
     const step = stepWalk(collision, walk, at, speed, radius, budget);
-    budget = stepsOf(speed, collision.cell);
     walk = step.walk;
     at = step.path[step.path.length - 1] ?? at;
+    budget = collision.stepAt(speed, at);
     if (walkDone(walk) || step.path.length === 0) {
       const reached = same(at, last);
-      return { reached, first: step.left > 0 ? step.left : stepsOf(speed, collision.cell), ticks };
+      return { reached, first: step.left > 0 ? step.left : collision.stepAt(speed, at), ticks };
     }
   }
 }

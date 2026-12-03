@@ -1,5 +1,8 @@
 import type { Welcome } from '../proto/transport/v1/transport_pb.js';
 
+// TERRAIN_ROAD is the number of the kind of ground that a road is, which the server tells.
+export const TERRAIN_ROAD = 1;
+
 // SettingsError says that what the server told in Welcome cannot be used.
 export class SettingsError extends Error {}
 
@@ -9,6 +12,9 @@ export class SettingsError extends Error {}
 export interface Settings {
   // cellUnit is how many units a cell is wide and high: the grain that the walls are told in
   cellUnit: number;
+  // speedDeltas is, for each kind of ground (the number of the kind), how many units for each second
+  // it adds to the speed of whoever stands on it
+  speedDeltas: ReadonlyMap<number, number>;
   // maxMovePoints is how many points a move may go through at most
   maxMovePoints: number;
   // maxTextBytes is how long a line of chat may be; it is no more than a hint, since the server
@@ -33,11 +39,17 @@ export function settingsOf(welcome: Pick<Welcome, 'config' | 'limits'>): Setting
     }
     return value;
   };
+  const whole = (name: string): number => {
+    const value = number(name);
+    if (!Number.isInteger(value)) throw new SettingsError(`${name} is ${value}, not a whole number`);
+    return value;
+  };
   const maxMovePoints = welcome.limits?.maxMovePoints ?? 0;
   if (maxMovePoints <= 0) throw new SettingsError('the server did not tell the points of a move');
   const maxText = welcome.limits?.maxTextBytes ?? 0;
   return {
     cellUnit: positive('world.cell_unit'),
+    speedDeltas: new Map([[TERRAIN_ROAD, whole('terrain.road.speed_delta_per_second')]]),
     maxMovePoints,
     maxTextBytes: maxText > 0 ? maxText : undefined,
   };

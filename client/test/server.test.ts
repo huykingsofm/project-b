@@ -80,6 +80,7 @@ async function login(name: string): Promise<Player> {
   const settings = settingsOf(player.connection.welcome);
   const decoder = new Decoder(
     world, () => performance.now(), { failed: (_e, f) => player.failures.push(f) }, settings.cellUnit,
+    settings.speedDeltas,
   );
   const sync = new Sync(player.connection, decoder);
   player.connection.listen({
@@ -114,6 +115,7 @@ describe('the client against the real server', () => {
     expect(an.connection.welcome.limits?.maxCommandsPerTick).toBeGreaterThan(0);
     expect(settingsOf(an.connection.welcome)).toEqual({
       cellUnit: 16,
+      speedDeltas: new Map([[1, 20]]),
       maxMovePoints: 512, maxTextBytes: 200,
     });
     an.connection.sendCommand(enterWorld('An'));

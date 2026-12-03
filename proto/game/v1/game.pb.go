@@ -2685,8 +2685,10 @@ type ZoneView struct {
 	// how long a tick of the zone is, in milliseconds: the zonelayers of the zone tick so too
 	TickPeriodMs uint32 `protobuf:"varint,7,opt,name=tick_period_ms,json=tickPeriodMs,proto3" json:"tick_period_ms,omitempty"`
 	// one bit for each cell, row by row, the first cell in the lowest bit of the first byte
-	Walls         []byte  `protobuf:"bytes,3,opt,name=walls,proto3" json:"walls,omitempty"`
-	Exits         []*Exit `protobuf:"bytes,4,rep,name=exits,proto3" json:"exits,omitempty"`
+	Walls []byte  `protobuf:"bytes,3,opt,name=walls,proto3" json:"walls,omitempty"`
+	Exits []*Exit `protobuf:"bytes,4,rep,name=exits,proto3" json:"exits,omitempty"`
+	// the cells of each kind of ground that the map has, besides the walls
+	Terrain       []*Terrain `protobuf:"bytes,8,rep,name=terrain,proto3" json:"terrain,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2756,6 +2758,68 @@ func (x *ZoneView) GetExits() []*Exit {
 	return nil
 }
 
+func (x *ZoneView) GetTerrain() []*Terrain {
+	if x != nil {
+		return x.Terrain
+	}
+	return nil
+}
+
+// Terrain is the cells of the map that are of a kind of ground. A cell may be of several kinds.
+type Terrain struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// the kind: 1 a road
+	Kind uint32 `protobuf:"varint,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	// one bit for each cell, row by row, the first cell in the lowest bit of the first byte
+	Cells         []byte `protobuf:"bytes,2,opt,name=cells,proto3" json:"cells,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Terrain) Reset() {
+	*x = Terrain{}
+	mi := &file_game_v1_game_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Terrain) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Terrain) ProtoMessage() {}
+
+func (x *Terrain) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Terrain.ProtoReflect.Descriptor instead.
+func (*Terrain) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *Terrain) GetKind() uint32 {
+	if x != nil {
+		return x.Kind
+	}
+	return 0
+}
+
+func (x *Terrain) GetCells() []byte {
+	if x != nil {
+		return x.Cells
+	}
+	return nil
+}
+
 // WorldView is what the viewer is told of the world: the items of its own character.
 type WorldView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2766,7 +2830,7 @@ type WorldView struct {
 
 func (x *WorldView) Reset() {
 	*x = WorldView{}
-	mi := &file_game_v1_game_proto_msgTypes[34]
+	mi := &file_game_v1_game_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2778,7 +2842,7 @@ func (x *WorldView) String() string {
 func (*WorldView) ProtoMessage() {}
 
 func (x *WorldView) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[34]
+	mi := &file_game_v1_game_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2791,7 +2855,7 @@ func (x *WorldView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorldView.ProtoReflect.Descriptor instead.
 func (*WorldView) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{34}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *WorldView) GetItems() []*ItemStack {
@@ -2811,7 +2875,7 @@ type ItemStack struct {
 
 func (x *ItemStack) Reset() {
 	*x = ItemStack{}
-	mi := &file_game_v1_game_proto_msgTypes[35]
+	mi := &file_game_v1_game_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2823,7 +2887,7 @@ func (x *ItemStack) String() string {
 func (*ItemStack) ProtoMessage() {}
 
 func (x *ItemStack) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[35]
+	mi := &file_game_v1_game_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2836,7 +2900,7 @@ func (x *ItemStack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemStack.ProtoReflect.Descriptor instead.
 func (*ItemStack) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{35}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ItemStack) GetItemId() uint32 {
@@ -3023,14 +3087,18 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x13viewer_character_id\x18\x02 \x01(\x04R\x11viewerCharacterId\x12(\n" +
 	"\x10viewer_entity_id\x18\x03 \x01(\x04R\x0eviewerEntityId\x12+\n" +
 	"\bentities\x18\x04 \x03(\v2\x0f.game.v1.EntityR\bentities\x12,\n" +
-	"\x12viewer_sight_units\x18\x05 \x01(\x05R\x10viewerSightUnits\"\xaf\x01\n" +
+	"\x12viewer_sight_units\x18\x05 \x01(\x05R\x10viewerSightUnits\"\xdb\x01\n" +
 	"\bZoneView\x12\x1f\n" +
 	"\vwidth_cells\x18\x05 \x01(\rR\n" +
 	"widthCells\x12!\n" +
 	"\fheight_cells\x18\x06 \x01(\rR\vheightCells\x12$\n" +
 	"\x0etick_period_ms\x18\a \x01(\rR\ftickPeriodMs\x12\x14\n" +
 	"\x05walls\x18\x03 \x01(\fR\x05walls\x12#\n" +
-	"\x05exits\x18\x04 \x03(\v2\r.game.v1.ExitR\x05exits\"5\n" +
+	"\x05exits\x18\x04 \x03(\v2\r.game.v1.ExitR\x05exits\x12*\n" +
+	"\aterrain\x18\b \x03(\v2\x10.game.v1.TerrainR\aterrain\"3\n" +
+	"\aTerrain\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\rR\x04kind\x12\x14\n" +
+	"\x05cells\x18\x02 \x01(\fR\x05cells\"5\n" +
 	"\tWorldView\x12(\n" +
 	"\x05items\x18\x01 \x03(\v2\x12.game.v1.ItemStackR\x05items\":\n" +
 	"\tItemStack\x12\x17\n" +
@@ -3076,7 +3144,7 @@ func file_game_v1_game_proto_rawDescGZIP() []byte {
 }
 
 var file_game_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_game_v1_game_proto_goTypes = []any{
 	(EntityKind)(0),            // 0: game.v1.EntityKind
 	(ChatScope)(0),             // 1: game.v1.ChatScope
@@ -3116,8 +3184,9 @@ var file_game_v1_game_proto_goTypes = []any{
 	(*EngineView)(nil),         // 35: game.v1.EngineView
 	(*ZoneLayerView)(nil),      // 36: game.v1.ZoneLayerView
 	(*ZoneView)(nil),           // 37: game.v1.ZoneView
-	(*WorldView)(nil),          // 38: game.v1.WorldView
-	(*ItemStack)(nil),          // 39: game.v1.ItemStack
+	(*Terrain)(nil),            // 38: game.v1.Terrain
+	(*WorldView)(nil),          // 39: game.v1.WorldView
+	(*ItemStack)(nil),          // 40: game.v1.ItemStack
 }
 var file_game_v1_game_proto_depIdxs = []int32{
 	4,  // 0: game.v1.Rect.min:type_name -> game.v1.Vec
@@ -3164,15 +3233,16 @@ var file_game_v1_game_proto_depIdxs = []int32{
 	22, // 41: game.v1.ExitAdded.exit:type_name -> game.v1.Exit
 	36, // 42: game.v1.EngineView.zonelayer:type_name -> game.v1.ZoneLayerView
 	37, // 43: game.v1.EngineView.zone:type_name -> game.v1.ZoneView
-	38, // 44: game.v1.EngineView.world:type_name -> game.v1.WorldView
+	39, // 44: game.v1.EngineView.world:type_name -> game.v1.WorldView
 	15, // 45: game.v1.ZoneLayerView.entities:type_name -> game.v1.Entity
 	22, // 46: game.v1.ZoneView.exits:type_name -> game.v1.Exit
-	39, // 47: game.v1.WorldView.items:type_name -> game.v1.ItemStack
-	48, // [48:48] is the sub-list for method output_type
-	48, // [48:48] is the sub-list for method input_type
-	48, // [48:48] is the sub-list for extension type_name
-	48, // [48:48] is the sub-list for extension extendee
-	0,  // [0:48] is the sub-list for field type_name
+	38, // 47: game.v1.ZoneView.terrain:type_name -> game.v1.Terrain
+	40, // 48: game.v1.WorldView.items:type_name -> game.v1.ItemStack
+	49, // [49:49] is the sub-list for method output_type
+	49, // [49:49] is the sub-list for method input_type
+	49, // [49:49] is the sub-list for extension type_name
+	49, // [49:49] is the sub-list for extension extendee
+	0,  // [0:49] is the sub-list for field type_name
 }
 
 func init() { file_game_v1_game_proto_init() }
@@ -3221,7 +3291,7 @@ func file_game_v1_game_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_game_v1_game_proto_rawDesc), len(file_game_v1_game_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   36,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

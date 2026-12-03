@@ -173,6 +173,25 @@ describe('Decoder', () => {
     expect(zone?.isWall(9, 0)).toBe(true); // outside the map
   });
 
+  it('reads the cells of each kind of ground and how much of the speed each adds', () => {
+    const world = new WorldModel();
+    const decoder = new Decoder(world, () => 0, { failed: () => undefined }, CELL, new Map([[1, 20]]));
+    // 4 by 2 cells: the cells 1 and 6 are a road
+    const cells = new Uint8Array([0b0100_0010]);
+
+    decoder.state(ZONE, 1n, 5n, toBinary(EngineViewSchema, create(EngineViewSchema, {
+      body: {
+        case: 'zone',
+        value: create(ZoneViewSchema, { widthCells: 4, heightCells: 2, terrain: [{ kind: 1, cells }] }),
+      },
+    })));
+
+    const zone = world.zones.get(ZONE);
+    expect([0, 1, 2, 3].map((x) => zone?.speedDeltaAt(x, 0))).toEqual([0, 20, 0, 0]);
+    expect([0, 1, 2, 3].map((x) => zone?.speedDeltaAt(x, 1))).toEqual([0, 0, 20, 0]);
+    expect(zone?.speedDeltaAt(9, 0)).toBe(0); // outside the map
+  });
+
   it('drops an entity that disappears, and forgets an engine', () => {
     const { world, decoder } = started();
 

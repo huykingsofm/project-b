@@ -2,7 +2,9 @@ package worldfile
 
 import (
 	"fmt"
+	"slices"
 
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 )
 
@@ -18,6 +20,11 @@ type MapFile struct {
 	// WallRowCell is a wall and any other character is free. A row that is left out is free. Only
 	// the ground has walls here: the things that stand on it block by their own collision.
 	WallRows []string `json:"wallRows"`
+	// Terrain has the cells of each kind of ground, by the name of the kind (`road`), as rows in
+	// the form of WallRows: WallRowCell is a cell of the kind and any other character is not. The
+	// kinds do not exclude one another or the walls: a cell may be of several. A kind that is left
+	// out has no cell. What a kind does is in the configuration, not here.
+	Terrain map[string][]string `json:"terrain"`
 	// Exits are the areas where a character leaves the map, which the world joins to the exits
 	// of other maps with its tunnels.
 	Exits []MapExit `json:"exits"`
@@ -74,17 +81,49 @@ func (m *MapFile) exit(id string) *MapExit {
 // wallCells is the cells that WallRows say are walls. The rows are no more than the height of the
 // map, and each is as long as its width.
 func (m MapFile) wallCells() ([]tilemap.Cell, error) {
-	if int32(len(m.WallRows)) > m.HeightCells {
+	return m.cellsOf(m.WallRows, "walls")
+}
+
+// terrain is the cells of each kind of ground that Terrain says, by the number of the kind, in the
+// order of the numbers. A name that is not a kind of ground is an error.
+func (m MapFile) terrain() ([]tilemap.Terrain, error) {
+	names := make([]string, 0, len(m.Terrain))
+	for name := range m.Terrain {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	var terrain []tilemap.Terrain
+	for _, name := range names {
+		kind, ok := terrainKindByName[name]
+		if !ok {
+			return nil, fmt.Errorf("%q is not a kind of terrain", name)
+		}
+		cells, err := m.cellsOf(m.Terrain[name], "the terrain "+name)
+		if err != nil {
+			return nil, err
+		}
+		terrain = append(terrain, tilemap.Terrain{Kind: kind, Cells: cells})
+	}
+	return terrain, nil
+}
+
+// terrainKindByName is the kind of ground that the maps call each name.
+var terrainKindByName = map[string]state.TerrainKind{"road": state.TerrainRoad}
+
+// cellsOf is the cells that the rows mark, with `what` the rows hold, for the errors: no more rows
+// than the height of the map, each as long as its width.
+func (m MapFile) cellsOf(rows []string, what string) ([]tilemap.Cell, error) {
+	if int32(len(rows)) > m.HeightCells {
 		return nil, fmt.Errorf(
-			"%d rows of walls, the map is %d cells high", len(m.WallRows), m.HeightCells,
+			"%d rows of %s, the map is %d cells high", len(rows), what, m.HeightCells,
 		)
 	}
 	var cells []tilemap.Cell
-	for y, row := range m.WallRows {
+	for y, row := range rows {
 		if int32(len(row)) != m.WidthCells {
 			return nil, fmt.Errorf(
-				"the row %d of walls has %d cells, want %d (the width in cells)",
-				y, len(row), m.WidthCells,
+				"the row %d of %s has %d cells, want %d (the width in cells)",
+				y, what, len(row), m.WidthCells,
 			)
 		}
 		for x := range len(row) {

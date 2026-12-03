@@ -72,6 +72,10 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 	for _, exit := range view.Exits {
 		exits = append(exits, exitOf(exit.ID, exit.Area, exit.ToZoneID, exit.Arrival))
 	}
+	terrain := make([]*gamev1.Terrain, 0, len(view.Terrain))
+	for _, ground := range view.Terrain {
+		terrain = append(terrain, &gamev1.Terrain{Kind: uint32(ground.Kind), Cells: ground.Bits})
+	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zone{
 		Zone: &gamev1.ZoneView{
 			TickPeriodMs: view.TickMs,
@@ -79,6 +83,7 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 			HeightCells:  uint32(view.HeightCells),
 			Walls:        view.Walls,
 			Exits:        exits,
+			Terrain:      terrain,
 		},
 	}})
 }

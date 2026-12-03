@@ -32,7 +32,9 @@ function shortenedWorld(worldFile: string, tickMs: number): string {
   // the files that it points to stay where they are: the copy is somewhere else
   world.cwd = path.join(ROOT, path.dirname(worldFile), world.cwd);
   world.tickMs = tickMs;
-  world.config['world.join.speed_per_second'] = Math.round((world.config['world.join.speed_per_second'] ?? 0) / ratio);
+  for (const name of ['world.join.speed_per_second', 'terrain.road.speed_delta_per_second']) {
+    world.config[name] = Math.round((world.config[name] ?? 0) / ratio);
+  }
   for (const species of ['world.join', 'monster.rabbit']) {
     const name = `${species}.skill.normal_attack.cooldown_milliseconds`;
     world.config[name] = Math.round((world.config[name] ?? 0) * ratio);

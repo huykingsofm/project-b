@@ -41,6 +41,7 @@ export async function startSession(
   }
   const decoder = new Decoder(
     world, now, { failed: (_engine, failure) => events.failed(failure) }, settings.cellUnit,
+    settings.speedDeltas,
   );
   const sync = new Sync(connection, decoder);
   connection.listen({

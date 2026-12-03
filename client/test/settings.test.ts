@@ -5,6 +5,7 @@ import { LimitsSchema } from '../src/proto/transport/v1/transport_pb.js';
 
 const told = {
   'world.cell_unit': '16',
+  'terrain.road.speed_delta_per_second': '20',
 };
 
 
@@ -14,6 +15,7 @@ describe('settingsOf', () => {
   it('reads the numbers that the server tells in Welcome', () => {
     expect(settingsOf({ config: told, limits })).toEqual({
       cellUnit: 16,
+      speedDeltas: new Map([[1, 20]]),
       maxMovePoints: 512, maxTextBytes: 200,
     });
   });
@@ -29,6 +31,14 @@ describe('settingsOf', () => {
 
     expect(() => settingsOf({ config: rest, limits })).toThrow(/world.cell_unit/);
     expect(() => settingsOf({ config: told, limits: undefined })).toThrow(SettingsError);
+  });
+
+  it('takes the speed that a road adds, which may be less than 0, and refuses a fraction', () => {
+    const slow = { ...told, 'terrain.road.speed_delta_per_second': '-30' };
+
+    expect(settingsOf({ config: slow, limits }).speedDeltas.get(1)).toBe(-30);
+    expect(() => settingsOf({ config: { ...told, 'terrain.road.speed_delta_per_second': '1.5' }, limits }))
+      .toThrow(/whole number/);
   });
 
   it('refuses a value that is not a number, or a size that is not a whole number above 0', () => {

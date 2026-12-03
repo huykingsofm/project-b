@@ -140,6 +140,19 @@ func (zoneLayerState *State) SpeedPerTick(character Character) int32 {
 	return int32(int64(character.speed) * state.LengthMs(zoneLayerState.tickMs) / 1000)
 }
 
+// SpeedPerTickWith is how far the character moves in a tick when the ground it stands on adds
+// `extraPerSecond` units a second to its speed (a negative number takes some away): the speed with
+// that added, over the ticks in a second, and at least 1 and less than a cell, since a step is
+// always shorter than a cell. A character that has no speed has none still.
+func (zoneLayerState *State) SpeedPerTickWith(character Character, extraPerSecond int32) int32 {
+	if character.speed <= 0 {
+		return 0
+	}
+	perSecond := int64(character.speed) + int64(extraPerSecond)
+	perTick := perSecond * state.LengthMs(zoneLayerState.tickMs) / 1000
+	return int32(max(1, min(perTick, int64(tilemap.CellSize)-1)))
+}
+
 // TickLengthMs is how many milliseconds a tick of the zonelayer is, for what is told in time to be
 // worked out in ticks: a zonelayer that was given no tick counts it as a second.
 func (zoneLayerState *State) TickLengthMs() int64 { return state.LengthMs(zoneLayerState.tickMs) }

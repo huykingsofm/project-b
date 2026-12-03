@@ -117,6 +117,11 @@ func (zoneState *State) View(_ state.Tags) ZoneView {
 		HeightCells: zoneState.tiles.HeightCells(),
 		Walls:       zoneState.tiles.WallBits(),
 	}
+	for _, kind := range zoneState.tiles.TerrainKinds() {
+		view.Terrain = append(view.Terrain, TerrainView{
+			Kind: kind, Bits: zoneState.tiles.TerrainBits(kind),
+		})
+	}
 	for _, heldEntity := range zoneState.entities.All() {
 		if exit, ok := heldEntity.(entity.ExitEntity); ok {
 			view.Exits = append(view.Exits, ExitView{

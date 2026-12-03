@@ -189,6 +189,12 @@ func TestAFileThatIsNotWellFormedOrDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t
 			  "zones": [{"tickMs": 30, "layers": 1, "capacity": 1}]}`,
 			"not a whole number of units",
 		},
+		"a speed on a road that is not whole units": {
+			`{"config": {"world.join.speed_per_second": 200,
+			  "terrain.road.speed_delta_per_second": 25}, "tickMs": 50,
+			  "zones": [{"tickMs": 50, "layers": 1, "capacity": 1}]}`,
+			"on a road goes 225 units a second",
+		},
 		"not json": {`{`, "not well formed"},
 	} {
 		_, err := worldfile.Parse([]byte(c.text))

@@ -83,9 +83,8 @@ func (action ZoneLayerCharacterMoveToAction) Apply(
 		return
 	}
 	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
-	walk, path, facing := tiles.StepWalk(
-		action.Walk, body.Position(), zoneLayerState.SpeedPerTick(character), character.Radius(),
-	)
+	speed := speedPerTickAt(registry.Config(), zoneLayerState, tiles, character, body.Position())
+	walk, path, facing := tiles.StepWalk(action.Walk, body.Position(), speed, character.Radius())
 	if len(path) == 0 {
 		return
 	}
