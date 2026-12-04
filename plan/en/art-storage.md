@@ -1,6 +1,6 @@
 # Art storage
 
-Status: `in progress` (approved by the owner on 2026-12-04). It moves every picture of the game out of the repository to an object store (Cloudflare R2, bucket `project-b`) behind a CDN, and makes the pictures the client's own, as most online games do: the server keeps the rules and tells only IDs, and the client finds the picture of an ID in a **catalog** that it reads from the CDN. The client serves only the page and its code.
+Status: `done` (approved by the owner on 2026-12-04; the pictures went to the CDN on 2026-12-04). It moves every picture of the game out of the repository to an object store (Cloudflare R2, bucket `project-b`) behind a CDN, and makes the pictures the client's own, as most online games do: the server keeps the rules and tells only IDs, and the client finds the picture of an ID in a **catalog** that it reads from the CDN. The client serves only the page and its code.
 
 ## What there is today
 
@@ -64,7 +64,7 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
 | 2 | `tools/artpush`: the upload under `images/` and the catalog, `-dry-run`, `-verify` and `-local`, with a test with a fake `aws` | the pictures and the catalog in the bucket, or on the disk for development |
 | 3 | Client: the catalog from `VITE_CATALOG_URL`, `ui/` before the login and the other branches right after it (loading the pictures of a zone or a species only when it is needed is a later optimization), every number of the server from the catalog, the atlas of a species in place of `SPECIES_RABBIT`; `hud.css` and the styles of the page in the bundle; `client/public/assets/` removed; Vite serves the catalog of development; the integration tests and `docs/client.md` | the client owns its pictures and serves only the page and its code |
 | 4 | Server: the art file, the art of the maps and the types, `GET /world/art.json` and `GET /world/assets/` removed from the server; [world file](../../docs/world_file.md), [server](../../docs/server.md) | the server tells only IDs |
-| 5 | The first upload, `VITE_CATALOG_URL` set for the built client, and `-verify` | the game runs from the CDN |
+| 5 | The first upload to `https://cdn.derand.org`, `VITE_CATALOG_URL` set for the built client (`client/.env.production`), and `-verify`; the CORS rule of the bucket names the origins of development, and the origin of the game is added when it has one | the game runs from the CDN |
 
 ## Choices of the owner
 
