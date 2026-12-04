@@ -10,6 +10,7 @@
 | Entities | An interface: `ID`, `KindID`, `Position`, `Radius`, `BoundingBox`; collision by radius; `CharacterEntity` and `ItemEntity` first |
 | Data in the simulation | Every piece of data is a value or has a `Clone` (R13) |
 | Owner of data | A piece of data belongs to exactly one engine; remove first, then send; save after the tick ends (R12) |
+| Items of a character | In its `Character` in the zonelayer (the inventory, the equipment, the slots of skills and of usable items), so they travel with it; the world holds no inventory (2026-12-04, [items.md](items.md)) |
 | Replay | No replay of a single engine; checkpoints of the whole state of some engines at a period, offset between engines to avoid CPU peaks |
 | `seq` of messages | Left as it is |
 | Business examples | Allowed in the code as examples, to expose a design that does not fit early; a base game can change them later |

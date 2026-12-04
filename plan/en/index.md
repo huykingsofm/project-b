@@ -21,6 +21,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [move-and-attack.md](move-and-attack.md) | The unit of the world, the move to a point, the normal attack and the facing; pending approval |
 | [prediction.md](prediction.md) | The system that predicts what the player does (a move, a blow, a skill, a projectile); the structure and the move are built |
 | [art-storage.md](art-storage.md) | Every picture in an object store behind a CDN, owned by the client through a catalog; the server tells only IDs, the client serves only the page; done |
+| [items.md](items.md) | Items, the inventory, equipment, the skills an item teaches, usable items, the modifiers of the stats, the first projectile and the loot of a rabbit, all as samples; agreed |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item

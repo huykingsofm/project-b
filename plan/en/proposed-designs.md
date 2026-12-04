@@ -33,7 +33,7 @@ An entity is an interface with `ID()`, `KindID()`, `Position()`, `Radius()` and 
 
 The first two kinds are built in phase 0; the others are added when needed, and each is pending approval. An action says which kinds it applies to through the general mechanism (R0), with no special case for each action.
 
-An item has an ID of its own and exactly one owner (an entity on the ground, an inventory or a corpse). Inventories belong to the world, combat stats to the zonelayer (R12). Picking up: the zonelayer removes the item first and then sends a message to the world; if the message is lost, the item is lost but never duplicated, and the log can restore it.
+An item has an ID of its own and exactly one owner (an entity on the ground, an inventory or a corpse). The inventory and the equipment of a character are in its `Character` in the zonelayer, with its combat stats, and travel with it (R12, [items.md](items.md)). Picking up: the zonelayer removes the item from the ground and adds it to the inventory in the same action.
 
 ## Event log and checkpoint
 
