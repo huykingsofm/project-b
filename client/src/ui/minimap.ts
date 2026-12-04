@@ -41,7 +41,7 @@ export class Minimap {
     this.canvas.width = this.canvas.height = FRAME_SIZE;
     this.context = this.canvas.getContext('2d')!;
     const frame = document.createElement('img');
-    frame.src = '/assets/hud/minimap-frame.png';
+    frame.src = '/assets/hud/minimap-frame.webp';
     frame.alt = '';
     root.classList.add('minimap');
     root.hidden = true;
@@ -52,7 +52,7 @@ export class Minimap {
     root.addEventListener('pointerdown', (event) => this.press(event));
     for (const name of Object.values(MARKERS)) {
       const image = new Image();
-      image.src = `/assets/hud/${name}.png`;
+      image.src = `/assets/hud/${name}.webp`;
       this.markers.set(name, image);
     }
   }

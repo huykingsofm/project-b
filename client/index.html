@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>project-b</title>
-    <link rel="stylesheet" href="/assets/hud/ben-lieu-combat/hud.css" />
+    <link rel="stylesheet" href="/assets/hud/hud.css" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2b20; font-family: system-ui, sans-serif; color: #f4f1e6; }
       html { cursor: url(/assets/cursor-default.png) 6 2, default; }
@@ -27,33 +27,33 @@
       .minimap[hidden], .hud[hidden] { display: none; }
       .hud { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); }
       /* hud.css names these with the id, so each of these has the id too, or it loses */
-      #ben-lieu-bag-skills .bl-stage { min-height: 0; padding: 0; overflow: visible; }
+      #game-hud .hud-stage { min-height: 0; padding: 0; overflow: visible; }
       /* a lower and wider panel: the portrait stays a circle, smaller, and what is fixed in pixels shrinks with it */
       /* the portrait and the skills are the panel, a little right of the middle of the screen, and the stats panel hangs on the left of it: hiding the stats leaves the rest where it is */
       .hud { left: calc(50% + 36px); width: max-content; max-width: calc(100vw - 2 * (var(--minimap-size) + 24px)); }
-      #ben-lieu-bag-skills .bl-dock { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: auto; }
-      #ben-lieu-bag-skills .bl-combat { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); width: 214px; }
-      #ben-lieu-bag-skills .bl-portrait-column { flex: none; width: 120px; }
-      #ben-lieu-bag-skills .bl-skills { flex: none; width: 380px; }
-      #ben-lieu-bag-skills .bl-portrait-column { padding-block: 10px; }
-      #ben-lieu-bag-skills .bl-medallion { width: 120px; }
-      #ben-lieu-bag-skills .bl-medallion-frame { inset: 6px; }
-      #ben-lieu-bag-skills .bl-medal-level { top: -6px; width: 26px; font-size: 12px; }
-      #ben-lieu-bag-skills .bl-realm-medal { bottom: -6px; width: 30px; }
-      #ben-lieu-bag-skills .bl-realm-medal img { width: 18px; height: 18px; }
-      #ben-lieu-bag-skills .bl-minor-realm { font-size: 8px; min-width: 8px; padding: 0 1px; }
-      #ben-lieu-bag-skills .bl-stat-toggle { width: 24px; left: -4px; bottom: -14px; border-radius: 6px; }
-      #ben-lieu-bag-skills .bl-core { grid-template-rows: repeat(4, 18px); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 12px; }
-      #ben-lieu-bag-skills .bl-core > div { gap: 4px; }
-      #ben-lieu-bag-skills .bl-stat-symbol { width: 14px; height: 14px; }
-      #ben-lieu-bag-skills .bl-core dd { font-size: 11px; }
-      #ben-lieu-bag-skills .bl-combat-main { padding: 5px 8px; }
-      #ben-lieu-bag-skills .bl-skill { height: 36px; }
-      #ben-lieu-bag-skills .bl-skills { padding: 5px; gap: 4px; }
+      #game-hud .hud-dock { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: auto; }
+      #game-hud .hud-combat { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); width: 214px; }
+      #game-hud .hud-portrait-column { flex: none; width: 120px; }
+      #game-hud .hud-skills { flex: none; width: 380px; }
+      #game-hud .hud-portrait-column { padding-block: 10px; }
+      #game-hud .hud-medallion { width: 120px; }
+      #game-hud .hud-medallion-frame { inset: 6px; }
+      #game-hud .hud-medal-level { top: -6px; width: 26px; font-size: 12px; }
+      #game-hud .hud-realm-medal { bottom: -6px; width: 30px; }
+      #game-hud .hud-realm-medal img { width: 18px; height: 18px; }
+      #game-hud .hud-minor-realm { font-size: 8px; min-width: 8px; padding: 0 1px; }
+      #game-hud .hud-stat-toggle { width: 24px; left: -4px; bottom: -14px; border-radius: 6px; }
+      #game-hud .hud-core { grid-template-rows: repeat(4, 18px); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 12px; }
+      #game-hud .hud-core > div { gap: 4px; }
+      #game-hud .hud-stat-symbol { width: 14px; height: 14px; }
+      #game-hud .hud-core dd { font-size: 11px; }
+      #game-hud .hud-combat-main { padding: 5px 8px; }
+      #game-hud .hud-skill { height: 36px; }
+      #game-hud .hud-skills { padding: 5px; gap: 4px; }
       /* the bars are tall enough for their numbers: bronze gold like the border, with a dark outline that stands out from the fill */
-      #ben-lieu-bag-skills .bl-track { position: relative; border-radius: 3px; height: 13px; box-shadow: 0 0 0 1px #3a2517; }
-      #ben-lieu-bag-skills .bl-track.bl-hp { height: 15px; }
-      #ben-lieu-bag-skills .bl-resource-text {
+      #game-hud .hud-track { position: relative; border-radius: 3px; height: 13px; box-shadow: 0 0 0 1px #3a2517; }
+      #game-hud .hud-track.hud-hp { height: 15px; }
+      #game-hud .hud-resource-text {
         position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
         color: #e8bd72; font: 700 11px/1 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .3px;
         -webkit-text-stroke: 2.5px #1b0f08; paint-order: stroke fill;
@@ -61,8 +61,8 @@
       }
       /* the panel lets the mouse through to the canvas, so that a click on it still moves the character; only what is pressed takes it */
       .hud, .hud * { pointer-events: none; }
-      .hud .bl-stat-toggle { pointer-events: auto; }
-      #ben-lieu-bag-skills .bl-stage::before { display: none; }
+      .hud .hud-stat-toggle { pointer-events: auto; }
+      #game-hud .hud-stage::before { display: none; }
       .login { position: fixed; inset: 0; margin: auto; width: 280px; height: fit-content; padding: 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 10px; background: #14201bee; border: 1px solid #fff3; }
       .login h1 { margin: 0; font-size: 20px; font-weight: 600; }
       .login input, .login button { padding: 9px 10px; border-radius: 6px; border: 1px solid #fff4; background: #0009; color: inherit; font-size: 15px; }

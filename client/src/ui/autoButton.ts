@@ -21,7 +21,7 @@ export class AutoButton {
 
   // show puts the picture of the mode, on or off.
   show(on: boolean): void {
-    this.picture.src = on ? '/assets/hud/auto-on.png' : '/assets/hud/auto-off.png';
+    this.picture.src = on ? '/assets/hud/auto-on.webp' : '/assets/hud/auto-off.webp';
     this.root.setAttribute('aria-pressed', String(on));
   }
 }

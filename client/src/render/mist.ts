@@ -29,7 +29,7 @@ export class Mist {
       image.onload = () => {
         this.textures[index] = Texture.from(image);
       };
-      image.src = `${folder}${kind.file}.png`;
+      image.src = `${folder}${kind.file}.webp`;
     });
   }
 

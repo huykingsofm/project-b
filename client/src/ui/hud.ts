@@ -6,7 +6,7 @@ import {
   hudKey, realmIndexOf, share, statValues, type HudStatId,
 } from './hudModel.js';
 
-const ASSETS = '/assets/hud/ben-lieu-combat/';
+const ASSETS = '/assets/hud/';
 
 // The labels of the keys of the two rows of skill slots. They only say where the slots are: no skill
 // is bound to them yet.
@@ -23,44 +23,44 @@ const SKILL_KEYS: readonly (readonly string[])[] = [
 // one of them); the inventory and the equipment are not shown until they are built.
 export class Hud {
   private readonly stats = new Map<HudStatId, HTMLElement>();
-  private readonly statPanel = el('section', 'bl-combat');
-  private readonly toggle = el('button', 'bl-stat-toggle');
+  private readonly statPanel = el('section', 'hud-combat');
+  private readonly toggle = el('button', 'hud-stat-toggle');
   private readonly portrait = document.createElement('img');
-  private readonly medallion = el('div', 'bl-medallion');
-  private readonly experienceArc = el('div', 'bl-arc bl-arc-xp');
-  private readonly spiritArc = el('div', 'bl-arc bl-arc-spirit');
-  private readonly level = el('div', 'bl-medal-level');
+  private readonly medallion = el('div', 'hud-medallion');
+  private readonly experienceArc = el('div', 'hud-arc hud-arc-xp');
+  private readonly spiritArc = el('div', 'hud-arc hud-arc-spirit');
+  private readonly level = el('div', 'hud-medal-level');
   private readonly realmIcon = document.createElement('img');
-  private readonly minorRealm = el('span', 'bl-minor-realm');
-  private readonly realmMedal = el('div', 'bl-realm-medal');
-  private readonly health = el('div', 'bl-resource bl-hp bl-track');
-  private readonly healthText = el('span', 'bl-resource-text');
-  private readonly energy = el('div', 'bl-resource bl-mp bl-track');
-  private readonly energyText = el('span', 'bl-resource-text');
+  private readonly minorRealm = el('span', 'hud-minor-realm');
+  private readonly realmMedal = el('div', 'hud-realm-medal');
+  private readonly health = el('div', 'hud-resource hud-hp hud-track');
+  private readonly healthText = el('span', 'hud-resource-text');
+  private readonly energy = el('div', 'hud-resource hud-mp hud-track');
+  private readonly energyText = el('span', 'hud-resource-text');
   private shown = '';
 
   constructor(private readonly root: HTMLElement) {
-    root.id = 'ben-lieu-bag-skills';
+    root.id = 'game-hud';
     root.classList.add('hud');
     root.hidden = true;
-    const stage = el('div', 'bl-stage');
-    const dock = el('div', 'bl-dock');
+    const stage = el('div', 'hud-stage');
+    const dock = el('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
     stage.append(dock);
     root.append(stage);
   }
 
   private makeStatPanel(): HTMLElement {
-    const grid = el('dl', 'bl-core');
+    const grid = el('dl', 'hud-core');
     for (const id of HUD_STAT_ORDER) {
       const row = el('div', '');
       const term = document.createElement('dt');
       const icon = document.createElement('img');
-      icon.className = 'bl-stat-symbol';
+      icon.className = 'hud-stat-symbol';
       icon.width = icon.height = 18;
       icon.alt = '';
-      icon.src = `${ASSETS}icons/stats/${HUD_STAT_ICON[id]}.png`;
-      const label = el('span', 'bl-a11y');
+      icon.src = `${ASSETS}icons/stats/${HUD_STAT_ICON[id]}.webp`;
+      const label = el('span', 'hud-a11y');
       label.textContent = HUD_LABELS.stats[id];
       term.append(icon, label);
       const value = document.createElement('dd');
@@ -69,16 +69,16 @@ export class Hud {
       row.append(term, value);
       grid.append(row);
     }
-    const main = el('div', 'bl-combat-main');
+    const main = el('div', 'hud-combat-main');
     main.append(grid);
-    this.statPanel.id = 'bl-stat-panel';
+    this.statPanel.id = 'hud-stat-panel';
     this.statPanel.append(main);
     return this.statPanel;
   }
 
   private makePortrait(): HTMLElement {
-    const column = el('div', 'bl-portrait-column');
-    const frame = el('div', 'bl-medallion-frame');
+    const column = el('div', 'hud-portrait-column');
+    const frame = el('div', 'hud-medallion-frame');
     this.portrait.alt = '';
     this.portrait.draggable = false;
     frame.append(this.portrait);
@@ -86,7 +86,7 @@ export class Hud {
     this.experienceArc.setAttribute('aria-label', HUD_LABELS.experience);
     this.spiritArc.setAttribute('aria-label', HUD_LABELS.spiritualQi);
     this.toggle.type = 'button';
-    this.toggle.setAttribute('aria-controls', 'bl-stat-panel');
+    this.toggle.setAttribute('aria-controls', 'hud-stat-panel');
     this.toggle.append(document.createElement('i'));
     this.toggle.addEventListener('click', () => this.setStatsShown(this.statPanel.hidden === true));
     this.setStatsShown(true);
@@ -101,11 +101,11 @@ export class Hud {
   }
 
   private makeSkills(): HTMLElement {
-    const skills = el('section', 'bl-skills');
+    const skills = el('section', 'hud-skills');
     for (const keys of SKILL_KEYS) {
-      const row = el('div', 'bl-skill-row');
+      const row = el('div', 'hud-skill-row');
       for (const key of keys) {
-        const slot = el('div', 'bl-skill');
+        const slot = el('div', 'hud-skill');
         const label = document.createElement('kbd');
         label.textContent = key;
         slot.append(label);
@@ -113,7 +113,7 @@ export class Hud {
       }
       skills.append(row);
     }
-    const resources = el('div', 'bl-resources');
+    const resources = el('div', 'hud-resources');
     this.health.setAttribute('role', 'meter');
     this.energy.setAttribute('role', 'meter');
     this.health.setAttribute('aria-label', HUD_LABELS.health);
@@ -149,12 +149,12 @@ export class Hud {
     }
 
     const look = appearanceOf(detail.id);
-    this.portrait.src = `${ASSETS}portraits/style-${look.style}-base-${look.base}.png`;
+    this.portrait.src = `${ASSETS}portraits/style-${look.style}-base-${look.base}.webp`;
 
     const realmIndex = realmIndexOf(progress.majorRealm);
     const realm = HUD_REALMS[realmIndex] ?? HUD_REALMS[0];
     this.medallion.style.setProperty('--spirit-ink', realm.ink);
-    this.realmIcon.src = `${ASSETS}icons/realms/${realm.id}.png`;
+    this.realmIcon.src = `${ASSETS}icons/realms/${realm.id}.webp`;
     this.realmMedal.title = HUD_LABELS.realms[realmIndex] ?? '';
     this.minorRealm.hidden = !realm.showsMinorRealm;
     this.minorRealm.textContent = String(progress.minorRealm);
