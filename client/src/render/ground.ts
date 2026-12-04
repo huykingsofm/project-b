@@ -67,7 +67,7 @@ export class Ground {
   private showStatic(entity: Entity): void {
     const detail = entity.static;
     const type = detail === undefined ? undefined : this.art.type(detail.typeId);
-    const art = type === undefined ? undefined : this.art.sprite(type.sprite);
+    const art = type?.sprite === undefined ? undefined : this.art.sprite(type.sprite);
     if (detail === undefined || type === undefined || art === undefined) return;
     const picture = new Sprite(art.texture);
     picture.anchor.set(art.anchorX / art.texture.width, art.anchorY / art.texture.height);

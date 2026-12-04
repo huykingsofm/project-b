@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/huykingsofm/project-b/platform/config"
@@ -27,6 +29,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
+	"github.com/huykingsofm/project-b/server/game/worldart"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/service/auth"
@@ -41,6 +44,9 @@ const (
 	// closeFramesTime is how long the server waits, when it stops, for the close frames to reach
 	// the clients before it stops the engines.
 	closeFramesTime = 300 * time.Millisecond
+	// assetsURL is where the server gives the pictures of the art: assetsURL followed by the path
+	// of a picture, counted from the cwd of the world.
+	assetsURL = "/world/assets/"
 )
 
 // logs is what the cluster writes to, and how it is made.
@@ -131,6 +137,10 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	if err := file.CheckConfig(); err != nil {
 		return err
 	}
+	art, err := worldart.Load(file)
+	if err != nil {
+		return err
+	}
 	configStore, err := config.NewStore(file.ConfigDocument())
 	if err != nil {
 		return fmt.Errorf("the config of the world file: %w", err)
@@ -182,9 +192,10 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
 		}),
 	)
-	document, err := file.ClientDocument()
+	catalog := art.Catalog(func(source worldart.Source) string { return assetsURL + source.Path })
+	document, err := json.Marshal(catalog)
 	if err != nil {
-		return fmt.Errorf("the art of the world cannot be told to the clients: %w", err)
+		return fmt.Errorf("the catalog of the art cannot be told to the clients: %w", err)
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/ws", gatewayServer)
@@ -192,8 +203,8 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write(document)
 	})
-	mux.HandleFunc(worldfile.AssetsURL, func(w http.ResponseWriter, r *http.Request) {
-		path, ok := file.Asset(r.URL.Path)
+	mux.HandleFunc(assetsURL, func(w http.ResponseWriter, r *http.Request) {
+		path, ok := art.FileOf(strings.TrimPrefix(r.URL.Path, assetsURL))
 		if !ok {
 			http.NotFound(w, r)
 			return

@@ -1,9 +1,7 @@
 package worldfile_test
 
 import (
-	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -16,49 +14,10 @@ import (
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
+	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
 )
 
-// aWorld writes the files of a world to a directory: the world file with the config of the world
-// of the repository, and the files that it points to, given by name and content. The entry named
-// "spawners" is not a file: it is the list of spawners of the world file (none when it is left
-// out).
-func aWorld(t *testing.T, zones string, tunnels string, files map[string]string) string {
-	t.Helper()
-	small, err := worldfile.Load(theFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	config, _ := json.Marshal(small.Config)
-	dir := t.TempDir()
-	spawners, hasSpawners := files["spawners"]
-	if !hasSpawners {
-		spawners = `[]`
-	}
-	delete(files, "spawners")
-	files["world.json"] = `{"cwd": "files", "config": ` + string(config) + `, "tickMs": 50,
-		"entities": "entities.json", "art": "art.json", "zones": ` + zones + `,
-		"tunnels": ` + tunnels + `, "spawners": ` + spawners + `}`
-	for name, content := range files {
-		path := filepath.Join(dir, "files", name)
-		if name == "world.json" {
-			path = filepath.Join(dir, name)
-		}
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return filepath.Join(dir, "world.json")
-}
-
 const aZone = `[{"map": "map.json", "tickMs": 50, "layers": 2, "capacity": 5, "regenEveryMs": 500}]`
-
-const theArt = `{
-	"tilesets": [{"id": "ground", "image": "ground.png", "tileSize": 64, "columns": 8,
-		"padding": 1}],
-	"sprites": [{"id": "oak", "image": "oak.png", "anchorX": 30, "anchorY": 60}]}`
 
 const theEntities = `{"static": [
 	{"id": 1, "name": "oak", "art": "oak",
@@ -80,8 +39,7 @@ const theMap = `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32
 
 func theFiles() map[string]string {
 	return map[string]string{
-		"entities.json": theEntities, "art.json": theArt, "map.json": theMap,
-		"ground.png": "png", "oak.png": "png", "minimap.png": "png",
+		"entities.json": theEntities, "map.json": theMap,
 	}
 }
 
@@ -114,7 +72,7 @@ func clusterOf(t *testing.T, file *worldfile.File) *cluster.Cluster {
 }
 
 func TestEveryZonelayerOfAWorldStartsWithTheEntitiesThatTheMapPlaces(t *testing.T) {
-	file, err := worldfile.Load(aWorld(t, aZone, `[]`, theFiles()))
+	file, err := worldfile.Load(worldfiletest.Write(t, theFile, aZone, `[]`, theFiles()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +114,7 @@ func TestEveryZonelayerOfAWorldStartsWithTheEntitiesThatTheMapPlaces(t *testing.
 }
 
 func TestAFootprintIsWhatTheShapeTouchesAtTheScaleAndTheOriginItIsPutAt(t *testing.T) {
-	file, err := worldfile.Load(aWorld(t, aZone, `[]`, theFiles()))
+	file, err := worldfile.Load(worldfiletest.Write(t, theFile, aZone, `[]`, theFiles()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,50 +129,6 @@ func TestAFootprintIsWhatTheShapeTouchesAtTheScaleAndTheOriginItIsPutAt(t *testi
 	last := state.CellOffset{DX: 2, DY: 1}
 	if spec.Collision[0] != (state.CellOffset{}) || spec.Collision[5] != last {
 		t.Fatalf("the cells are %+v", spec.Collision)
-	}
-}
-
-func TestTheClientsAreGivenTheArtTheTypesAndTheGroundAndOnlyThePicturesOfTheArt(
-	t *testing.T,
-) {
-	file, err := worldfile.Load(aWorld(t, aZone, `[]`, theFiles()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	bytes, err := file.ClientDocument()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc map[string]map[string]map[string]any
-	if err := json.Unmarshal(bytes, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if doc["art"]["ground"]["image"] != "/world/assets/ground.png" ||
-		doc["art"]["ground"]["padding"] != float64(1) ||
-		doc["art"]["oak"]["anchorY"] != float64(60) {
-		t.Fatalf("the art is %v", doc["art"])
-	}
-	if doc["types"]["1"]["sprite"] != "oak" || doc["types"]["1"]["footX"] != float64(48) ||
-		doc["types"]["3"]["footX"] != float64(48) || doc["types"]["2"]["footY"] != float64(10) {
-		t.Fatalf("the types are %v", doc["types"])
-	}
-	if layers, _ := doc["zones"]["1"]["layers"].([]any); len(layers) != 1 {
-		t.Fatalf("the zone 1 has the layers %v", doc["zones"]["1"])
-	}
-	if doc["zones"]["1"]["minimap"] != "/world/assets/minimap.png" {
-		t.Fatalf("the zone 1 has the minimap %v", doc["zones"]["1"]["minimap"])
-	}
-	if path, ok := file.Asset("/world/assets/minimap.png"); !ok ||
-		!strings.HasSuffix(path, "minimap.png") {
-		t.Fatalf("Asset of the minimap = %q, %v", path, ok)
-	}
-	if path, ok := file.Asset("/world/assets/oak.png"); !ok || !strings.HasSuffix(path, "oak.png") {
-		t.Fatalf("Asset = %q, %v", path, ok)
-	}
-	for _, other := range []string{"/world/assets/entities.json", "/world/assets/../world.json"} {
-		if _, ok := file.Asset(other); ok {
-			t.Fatalf("a file that is no picture of the art was given: %s", other)
-		}
 	}
 }
 
@@ -235,27 +149,9 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 			with("map.json", strings.Replace(theMap, `"type": "oak"`, `"type": "elm"`, 1)),
 			`[]`, `"elm", which is none`,
 		},
-		"a type with the art of no picture": {
-			with("entities.json", strings.Replace(theEntities, `"art": "oak"`, `"art": "elm"`, 1)),
-			`[]`, `the art "elm", which is none`,
-		},
 		"a type whose ID is used": {
 			with("entities.json", strings.Replace(theEntities, `"id": 2`, `"id": 1`, 1)),
 			`[]`, "an ID or a name that is used",
-		},
-		"a picture that is not a file": {
-			with("art.json", strings.Replace(theArt, `oak.png`, `missing.png`, 1)),
-			`[]`, "no such file",
-		},
-		"a minimap that is not a file": {
-			with("map.json", strings.Replace(theMap, `minimap.png`, `missing.png`, 1)),
-			`[]`, "the minimap of the zone 1",
-		},
-		"a layer with a tileset that is none": {
-			with("map.json", strings.Replace(
-				theMap, `"tileset": "ground"`, `"tileset": "sand"`, 1,
-			)),
-			`[]`, `the tileset "sand", which is none`,
 		},
 		"cells that are outside the rectangle": {
 			with("entities.json", strings.Replace(theEntities, `[5, 1]`, `[6, 1]`, 1)),
@@ -299,7 +195,7 @@ func TestFilesThatDoNotHoldTogetherAreRefusedWithWhatIsWrong(t *testing.T) {
 		if strings.Contains(c.tunnels, `"zone": 2`) {
 			zones = two
 		}
-		_, err := worldfile.Load(aWorld(t, zones, c.tunnels, c.files))
+		_, err := worldfile.Load(worldfiletest.Write(t, theFile, zones, c.tunnels, c.files))
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: error %v, want one that says %q", name, err, c.want)
 		}
@@ -310,7 +206,7 @@ func TestASpawnerWhoseRefillIsNotWholeTicksOfItsZoneIsRefused(t *testing.T) {
 	files := theFiles()
 	files["spawners"] = `[{"zone": 1, "species": "rabbit", "center": {"x": 100, "y": 100},
 		"radius": 50}]`
-	path := aWorld(t, aZone, `[]`, files)
+	path := worldfiletest.Write(t, theFile, aZone, `[]`, files)
 	text, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -351,7 +247,7 @@ func TestATypeIsSeenByAllUnlessItsVisibilityIsSightAndAWordThatIsNeitherIsRefuse
 		`{"id": 2, "name": "block",`, `{"id": 2, "name": "block", "visibility": "sight",`, 1)
 	files["entities.json"] = strings.Replace(files["entities.json"],
 		`{"id": 3, "name": "gate",`, `{"id": 3, "name": "gate", "visibility": "all",`, 1)
-	file, err := worldfile.Load(aWorld(t, aZone, `[]`, files))
+	file, err := worldfile.Load(worldfiletest.Write(t, theFile, aZone, `[]`, files))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +270,7 @@ func TestATypeIsSeenByAllUnlessItsVisibilityIsSightAndAWordThatIsNeitherIsRefuse
 	files = theFiles()
 	files["entities.json"] = strings.Replace(theEntities,
 		`{"id": 2, "name": "block",`, `{"id": 2, "name": "block", "visibility": "fog",`, 1)
-	if _, err := worldfile.Load(aWorld(t, aZone, `[]`, files)); err == nil ||
+	if _, err := worldfile.Load(worldfiletest.Write(t, theFile, aZone, `[]`, files)); err == nil ||
 		!strings.Contains(err.Error(), `the visibility "fog"`) {
 		t.Errorf("a visibility that is neither all nor sight: error %v", err)
 	}
@@ -389,7 +285,7 @@ func TestTheTerrainOfAMapIsOneSetOfCellsForEachKindAndRowsMayBeFewer(t *testing.
 	road := "." + strings.Repeat("#", 3) + strings.Repeat(".", 36)
 	files := theFiles()
 	files["map.json"] = withTerrain(`"road": ["` + strings.Repeat(".", 40) + `", "` + road + `"]`)
-	file, err := worldfile.Load(aWorld(t, aZone, `[]`, files))
+	file, err := worldfile.Load(worldfiletest.Write(t, theFile, aZone, `[]`, files))
 	if err != nil {
 		t.Fatal(err)
 	}
