@@ -6,7 +6,7 @@
 |---|---|
 | world file | the config, the tick of the world, the zones and the tunnels; the paths of the other files |
 | entities file | the types of the static entities, shared by the worlds that use it |
-| art file | the pictures, each with an ID: the tilesets of the ground, the sprites of the things, and the pictures that no map names (the HUD, the characters, the effects); read by the package `worldart`, not by the rules |
+| art file | the pictures, each with an ID: the tilesets of the ground, the sprites of the things, and the pictures that no map names (the HUD, the characters, the effects); read by the package `tools/artpush/worldart`, not by the server |
 | map file | one map: its size, spawn, walls, exits, the entities that stand on it, and its ground |
 
 ## The world file
@@ -65,7 +65,7 @@ The rule for a shape: the rectangle takes every cell it touches; the ellipse tak
 | `sprites[]` | `id`, `image`, `anchorX`, `anchorY` (the point of the picture that stands on the ground, in pixels from its top left corner) |
 | `pictures[]` | `id` (under a branch: `ui/`, `character/human/`, `character/monster/` or `effect/`), `image`, and `atlas` for a picture cut into square cells: `cell` (pixels), `columns`, and for a sheet of animations `baseline` (the line of the cell that the feet are on), `rows` (the row of each view) and `clips` (`column`, `frames` of each clip) |
 
-The art is read and checked by the package `worldart` (`worldart.Load(file)`), and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, and, in a world with an art file, a species with no atlas `character/monster/<species>`.
+The art is read and checked by the package `tools/artpush/worldart` (`worldart.Load(file)`), which only `tools/artpush` uses; the server and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, and, in a world with an art file, a species with no atlas `character/monster/<species>`.
 
 ### The catalog
 
@@ -78,7 +78,7 @@ The art is read and checked by the package `worldart` (`worldart.Load(file)`), a
 | `types` | by the number of a type: `name`, `sprite` (an ID), `ground`, `footX`, `footY` |
 | `zones` | by the number of a zone (from 1): `layers` (each with `tileset` as an ID) and `minimap` (an ID) |
 
-The server gives the catalog at `GET /world/art.json`, with the pictures at `GET /world/assets/<path>`: nothing else under the `cwd` is given. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
+The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species). `tools/artpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
 
 ## The map file
 

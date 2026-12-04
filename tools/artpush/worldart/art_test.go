@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huykingsofm/project-b/server/game/worldart"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
+	"github.com/huykingsofm/project-b/tools/artpush/worldart"
 )
 
 // configFrom is the small world file of the repository, whose config the worlds of the tests take.
@@ -101,19 +101,10 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	}
 }
 
-func TestOnlyThePicturesOfTheArtAreGivenAsFiles(t *testing.T) {
+func TestTheSourcesAreEveryPictureOfTheArtByID(t *testing.T) {
 	art, err := loadArt(t, theFiles())
 	if err != nil {
 		t.Fatal(err)
-	}
-	file, ok := art.FileOf("maps/1-minimap.png")
-	if !ok || !strings.HasSuffix(file, "1-minimap.png") {
-		t.Errorf("FileOf the minimap = %q, %v", file, ok)
-	}
-	for _, other := range []string{"entities.json", "../world.json", "art.json"} {
-		if _, ok := art.FileOf(other); ok {
-			t.Errorf("%s is given, and is no picture of the art", other)
-		}
 	}
 	var ids []string
 	for _, source := range art.Sources() {
