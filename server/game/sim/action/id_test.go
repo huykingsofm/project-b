@@ -40,6 +40,10 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerCharacterItemMoveAction{}, action.ZoneLayerCharacterLootDropAction{},
 		action.ZoneLayerCharacterItemEquipAction{}, action.ZoneLayerCharacterItemUnequipAction{},
 		action.ZoneLayerCharacterModifierExpireAction{},
+		action.ZoneLayerCharacterSkillLearnAction{}, action.ZoneLayerCharacterSkillUnlearnAction{},
+		action.ZoneLayerCharacterSkillSlotMoveAction{},
+		action.ZoneLayerCharacterUsableItemSlotSetAction{},
+		action.ZoneLayerCharacterItemUseAction{},
 	}
 }
 

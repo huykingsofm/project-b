@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { attack, chat, enterWorld, moveTo } from '../src/game/commands.js';
+import { castSkill, chat, enterWorld, moveTo } from '../src/game/commands.js';
 import { Decoder } from '../src/game/decoder.js';
 import { settingsOf } from '../src/game/settings.js';
 import { Connection } from '../src/net/connection.js';
 import { CloseCode, type Transport } from '../src/net/transport.js';
 import { ChatScope } from '../src/proto/game/v1/game_pb.js';
 import { Sync } from '../src/sync/engineSync.js';
-import { WorldModel } from '../src/world/model.js';
+import { NORMAL_ATTACK_SKILL_ID, WorldModel } from '../src/world/model.js';
 import { roundedPerTick } from '../src/world/collision.js';
 
 // These tests run the real server (the program of server/cmd/game) and a client made of net, sync,
@@ -143,7 +143,7 @@ describe('the client against the real server', () => {
     });
 
     const target = myEntity(binh)?.character?.id ?? 0n;
-    an.connection.sendCommand(attack(target));
+    an.connection.sendCommand(castSkill(NORMAL_ATTACK_SKILL_ID, { characterId: target }));
     await until('An swinging, as Binh sees it', () => {
       const layer = binh.world.zoneLayerOfSelf();
       return [...(layer?.entities.values() ?? [])].some((e) => e.character?.name === 'An' && e.swungAt !== undefined);

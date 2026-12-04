@@ -20,12 +20,15 @@ const (
 )
 
 // itemKind is what the game knows of a kind of item: the name that the configuration calls it by
-// (`item.<name>.*`, `monster.rabbit.loot.<name>.*`), its group, and for equipment the slot it is
-// worn in (equipment_slot.go).
+// (`item.<name>.*`, `monster.rabbit.loot.<name>.*`), its group, for equipment the slot it is worn
+// in (equipment_slot.go), for an item that teaches a skill the name of the skill (skill_table.go),
+// and for an item that is used what it does (item_use.go).
 type itemKind struct {
 	name          string
 	group         itemGroup
 	equipmentSlot int
+	skillName     string
+	use           itemUse
 }
 
 // itemKindsByID is every kind of item, by its number, and itemIDsByName the same by its name. A new
@@ -40,9 +43,9 @@ var (
 		BracersItemID:      equipmentKind("bracers", bracersEquipmentSlot),
 		BootsItemID:        equipmentKind("boots", bootsEquipmentSlot),
 		BeltItemID:         equipmentKind("belt", beltEquipmentSlot),
-		DragonFlightItemID: {name: "dragon_flight", group: activeSkillItemGroup},
-		MagicFocusItemID:   {name: "magic_focus", group: passiveSkillItemGroup},
-		HealingPillItemID:  {name: "healing_pill", group: usableItemGroup},
+		DragonFlightItemID: skillKind("dragon_flight", activeSkillItemGroup),
+		MagicFocusItemID:   skillKind(magicFocusSkillName, passiveSkillItemGroup),
+		HealingPillItemID:  {name: "healing_pill", group: usableItemGroup, use: healCharacter},
 		RabbitFurItemID:    {name: "rabbit_fur", group: materialItemGroup},
 	}
 	itemIDsByName = itemIDsByNameOf(itemKindsByID)
@@ -81,6 +84,11 @@ func itemStackLimitOf(itemID state.ItemID, configuration config.ReadOnlySnapshot
 // equipmentKind is a kind of equipment, worn in the slot.
 func equipmentKind(name string, slot int) itemKind {
 	return itemKind{name: name, group: equipmentItemGroup, equipmentSlot: slot}
+}
+
+// skillKind is a kind of item of the group that teaches the skill of its own name.
+func skillKind(name string, group itemGroup) itemKind {
+	return itemKind{name: name, group: group, skillName: name}
 }
 
 func oneItemInAStack(string, config.ReadOnlySnapshot) uint32 { return 1 }

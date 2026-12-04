@@ -51,4 +51,9 @@ const (
 	ZoneLayerCharacterItemEquipActionID
 	ZoneLayerCharacterItemUnequipActionID
 	ZoneLayerCharacterModifierExpireActionID
+	ZoneLayerCharacterSkillLearnActionID
+	ZoneLayerCharacterSkillUnlearnActionID
+	ZoneLayerCharacterSkillSlotMoveActionID
+	ZoneLayerCharacterUsableItemSlotSetActionID
+	ZoneLayerCharacterItemUseActionID
 )

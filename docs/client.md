@@ -14,7 +14,7 @@ Open the address that Vite prints, give a name, and enter. Open it again in anot
 | Input | Does |
 |---|---|
 | right mouse on the ground | works out the way to the point and sends it (`MoveTo` with the points of the way) |
-| right mouse on another character | the normal attack (`Attack`) when it is in range; out of range, goes to the nearest point from which the attack reaches (`MoveTo`) and attacks when it is there; a new `MoveTo` is sent when the target has moved far |
+| right mouse on another character | the normal attack (`CastSkill` of the skill 1 on the character) when it is in range; out of range, goes to the nearest point from which the attack reaches (`MoveTo`) and attacks when it is there; a new `MoveTo` is sent when the target has moved far |
 | A, then left mouse on another character | the same attack, with the circle of its range shown while A is aimed; Esc ends the aim; a character is picked within its own radius, but at least 64 pixels from its body, for both mouse buttons, and the highlight under the mouse uses the same reach |
 | Enter, then text, Enter | chat in the zonelayer; `/z text` chats in the zone |
 

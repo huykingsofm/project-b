@@ -150,6 +150,11 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterItemEquipAction](zonelayer.md#zonelayercharacteritemequipaction) | intent |
 | zonelayer | [ZoneLayerCharacterItemUnequipAction](zonelayer.md#zonelayercharacteritemunequipaction) | intent |
 | zonelayer | [ZoneLayerCharacterModifierExpireAction](zonelayer.md#zonelayercharactermodifierexpireaction) | system |
+| zonelayer | [ZoneLayerCharacterSkillLearnAction](zonelayer.md#zonelayercharacterskilllearnaction) | intent |
+| zonelayer | [ZoneLayerCharacterSkillUnlearnAction](zonelayer.md#zonelayercharacterskillunlearnaction) | intent |
+| zonelayer | [ZoneLayerCharacterSkillSlotMoveAction](zonelayer.md#zonelayercharacterskillslotmoveaction) | intent |
+| zonelayer | [ZoneLayerCharacterUsableItemSlotSetAction](zonelayer.md#zonelayercharacterusableitemslotsetaction) | intent |
+| zonelayer | [ZoneLayerCharacterItemUseAction](zonelayer.md#zonelayercharacteritemuseaction) | intent |
 | zonelayer | [ZoneLayerCharacterLootDropAction](zonelayer.md#zonelayercharacterlootdropaction) | made |
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
 | zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |

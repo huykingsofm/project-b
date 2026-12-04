@@ -51,7 +51,7 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 
 - `ItemIDByName(name)` gives the kind of a name of the configuration; a stack limit that the configuration does not give is 1, with a line in the log.
 - An item on the ground of a number that is no kind is not picked up.
-- What learning and using do is not built yet ([items](../../plan/en/items.md)).
+- An active or a passive skill item teaches the skill of its own name ([below](#skills-and-items-that-are-used)); a usable item does what its entry names (`itemUse`, `action/item_use.go`).
 
 ## Equipment
 
@@ -67,6 +67,14 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 - Wearing and taking off: [actions](../action/zonelayer.md#zonelayercharacteritemequipaction), [character](character.md#equipment-and-modifiers). A worn item is not in the inventory, so it cannot be deleted, split or moved.
 - The sample numbers (the world files): the sword 10 physical attack, the robe 10 physical defense, the hat 5 magic defense, the cape 5 dodge, the necklace 5 magic attack, the bracers 5 accuracy, the boots 5 percent of the speed (500 basis points), the belt 50 most health.
 
+## Skills and items that are used
+
+- **Learning:** a skill item stays in the inventory, and its skill goes to the first empty of the 6 slots of the skills of a person (Q to Y; `SkillSlot`: the `InventoryItemID` of the stack and the kind of skill), with the modifiers of `item.<name>.modifiers` for as long as it is learned. The skill itself, with its cooldown, is in the skills of the character (R12). Learning is refused when no slot is empty, the stack already taught a skill, or the character owns a skill of the kind. A learned stack cannot be deleted; unlearning (from whichever slot the skill was moved to) takes the skill and the modifiers away. `dragon_flight` teaches nothing yet: its skill is not built.
+- **A passive skill** (`magic_focus`, `MagicFocusSkill`) is not cast (`Castable()` false) and has no cooldown: it is its modifiers.
+- **Using:** the 6 slots of the items that a person uses (1 to 6) each name a kind (`ItemID`, 0 for none); the items stay in the inventory. A use takes one item off a stack, does what the kind does, and the kind waits `item.<name>.cooldown_milliseconds` (kept in the character by kind, carried through an exit as the skills are). The sample pill heals `item.healing_pill.heal`, never above the most health.
+- The slots and the cooldowns are told to the character alone (`CharacterSkillSlotChanged`, `CharacterUsableItemSlotChanged`, `CharacterItemCooldownStarted`), and are in its view (`OwnSkillSlots`, `OwnUsableItemSlots`, `OwnItemCooldowns`). Actions: [learn](../action/zonelayer.md#zonelayercharacterskilllearnaction), [use](../action/zonelayer.md#zonelayercharacteritemuseaction).
+- The sample numbers (the world files): the passive skill 10 magic attack; the pill heals 50 and waits 5 s.
+
 ## Inventory
 
 Not an entity: held in the `Character` of the zonelayer (`zonelayer.Inventory`), and travels with it through an exit ([character](character.md)).
@@ -79,5 +87,5 @@ Not an entity: held in the `Character` of the zonelayer (`zonelayer.Inventory`),
 
 - A slot is empty, or holds a stack: an `InventoryItemID`, an `ItemID` and a count. The `InventoryItemID` is counted by the character and never given again: a stack keeps it when it moves or grows, a split makes a new one. Whatever points at an item of the inventory holds this ID, not the index of a slot.
 - `AddItemToCharacter` fills the stacks of the kind first, then empty slots in order (each gets a new ID); returns what did not fit. `Inventory.RoomFor(itemID, limit)` is how many fit.
-- `DeleteCharacterInventoryItem` (a whole stack, lost), `SplitCharacterInventoryItem` (to an empty slot), `MoveCharacterInventoryItem` (a swap): [actions](../action/zonelayer.md#zonelayercharacteritemdeleteaction).
+- `DeleteCharacterInventoryItem` (a whole stack, lost; refused for a stack that taught a skill that the character has), `SplitCharacterInventoryItem` (to an empty slot), `MoveCharacterInventoryItem` (a swap): [actions](../action/zonelayer.md#zonelayercharacteritemdeleteaction).
 - Each slot that changes is told to the character alone as `CharacterInventorySlotChanged`, with the whole slot; the view of the zonelayer holds the slots of the viewer (`OwnInventory`).

@@ -52,15 +52,15 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharacterSkillCastCommand{CharacterID, TargetID, SkillID}`
-- Fields: `CharacterID`, `TargetID` (a character of the zonelayer), `SkillID`
+- Command: `ZoneLayerCharacterSkillCastCommand{CharacterID, SkillID, TargetCharacterID, TargetPoint}` (`CastSkill` of the protocol; every skill that is cast goes through it, the normal attack included)
+- Fields: `CharacterID`, `SkillID`, and the target: `TargetCharacterID` (a character of the zonelayer) or `TargetPoint` (a place, for a skill that is aimed at one); the skill reads the one it is for
 - Config: none; the numbers are those of the skill that the character owns ([skill](../skill.md))
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.
-  2. Nothing if the character does not own the skill, if the skill has no action for the zonelayer (it does not have `ZoneLayerAction`), or if the character has no body: no order is given and nothing is told.
+  2. Nothing if the character does not own the skill, if the skill is not cast (`Castable()` false: a passive skill), if the skill has no action for the zonelayer (it does not have `ZoneLayerAction`), or if the character has no body: no order is given and nothing is told.
   3. `GiveOrder`: the cast is an order, so a move that the character is on ends at its next tick, whatever comes of the skill.
-  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetID})`); for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction).
-- Example: a character that owns the normal attack casts it on the character 9: order 2 is given, and one trigger action of the character on 9 is in the plan. A character that owns no skill: no order and nothing in the plan.
+  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint})`); for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction).
+- Example: a character that owns the normal attack casts it on the character 9: order 2 is given, and one trigger action of the character on 9 is in the plan. A character that owns no skill, or casts the passive skill: no order and nothing in the plan.
 
 ### ZoneLayerCharacterNormalAttackTriggerAction
 
@@ -271,6 +271,60 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. `ExpireCharacterModifier`: removes the modifier when it has ended by the tick, and tells it (`CharacterModifierRemoved`, expired) and the stats. Nothing when the character is not there, has no such modifier, or it ends later: the character left and came back, and carries a new end.
 - `FinalStats` leaves out a modifier whose tick has come, so the stats are right even before this runs.
+
+### ZoneLayerCharacterSkillLearnAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterSkillLearnCommand{CharacterID, InventoryItemID}`
+- Fields: `CharacterID`, `InventoryItemID`
+- Config: `<species>.skill.<name>.*` (the numbers of the skill) and `item.<name>.modifiers` ([item](../entity/item.md#skills-and-items-that-are-used))
+- Steps:
+  1. Nothing if the character holds no such stack or its kind teaches no skill (`item_table.go`).
+  2. The skill of the kind is made (`NewSkill`) with the prefix of the species of the character; a skill that the game does not have yet (`dragon_flight`) is logged and not learned.
+  3. `LearnCharacterSkill` with the modifiers of the item: the skill goes to the first empty slot of the skills, and the stack stays in the inventory. Nothing when the stack already taught a skill that the character has, the character owns a skill of the kind, or no slot is empty (the client does not send it then). The character is told the slot, the modifiers and its stats.
+- Example: the passive skill learned from the stack 5: the slot 0 holds the stack 5 and the passive skill, and the magic attack is 10 more.
+
+### ZoneLayerCharacterSkillUnlearnAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterSkillUnlearnCommand{CharacterID, InventoryItemID}`
+- Fields: `CharacterID`, `InventoryItemID`
+- Steps:
+  1. `UnlearnCharacterSkill`: the skill that the stack taught leaves its slot, wherever it was moved, with the modifiers of the stack; the stack can then be learned again or deleted. Nothing when the stack taught no skill that the character has.
+
+### ZoneLayerCharacterSkillSlotMoveAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterSkillSlotMoveCommand{CharacterID, InventoryItemID, ToSlotIndex}`
+- Fields: `CharacterID`, `InventoryItemID` (the stack that taught the skill), `ToSlotIndex`
+- Steps:
+  1. `MoveCharacterSkillSlot`: the skill goes to the slot, and what the slot held to the slot that it left (a swap). Nothing when the stack taught no skill, or the slot is no slot or its own.
+
+### ZoneLayerCharacterUsableItemSlotSetAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterUsableItemSlotSetCommand{CharacterID, SlotIndex, ItemID}`
+- Fields: `CharacterID`, `SlotIndex` (1 to 6 on the keys are 0 to 5), `ItemID` (0: none)
+- Steps:
+  1. Nothing if the kind is not one that is used (`item_table.go`).
+  2. `SetCharacterUsableItemSlot`: the slot names the kind; the items stay in the inventory. Nothing for a slot that is none.
+
+### ZoneLayerCharacterItemUseAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterItemUseCommand{CharacterID, InventoryItemID}`
+- Fields: `CharacterID`, `InventoryItemID`
+- Config: `item.<name>.cooldown_milliseconds`, and what the kind reads (`item.healing_pill.heal`)
+- Steps:
+  1. Nothing if the character is dead, holds no such stack, or its kind is not one that is used.
+  2. `ConsumeCharacterItem`: one item off the stack, and the kind waits its cooldown, in ticks of the zonelayer rounded up. Nothing when the kind is not ready yet.
+  3. What the kind does (`itemUse` of its entry): the pill heals the body (`HealEntity`), never above the most health.
+- Example: a character of 70 of 100 health uses a pill (heal 50, 5 s): 100, one pill less, and a second pill does nothing for 5 s.
 
 ### ZoneLayerCharacterLootDropAction
 

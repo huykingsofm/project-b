@@ -29,6 +29,12 @@ type ZoneLayerView struct {
 	// OwnModifiers its modifiers.
 	OwnEquipment []InventorySlot
 	OwnModifiers []state.Modifier
+	// OwnSkillSlots is the slots of its skills in order, the empty ones included;
+	// OwnUsableItemSlots the kinds of item that the slots of the items that it uses name, 0 for
+	// none; and OwnItemCooldowns the kinds of item that it cannot use yet
+	OwnSkillSlots      []SkillSlotView
+	OwnUsableItemSlots []state.ItemID
+	OwnItemCooldowns   []ItemCooldownView
 }
 
 // GroupMemberView is what a character knows of another of its group: the stats that the group

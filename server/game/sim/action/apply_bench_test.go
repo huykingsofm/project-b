@@ -145,7 +145,7 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "SkillCast", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterSkillCastAction{
-				CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+				CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 			},
 		), 10)
 	benchApply(b, "NormalAttackTrigger", layer, stable,
@@ -203,6 +203,38 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterModifierExpireAction{
 			CharacterID: 1, ModifierID: ending,
 		}), 1)
+	// a copy whose character 1 holds the item of the passive skill and pills, and has lost health
+	holding := layer.Clone().(*zonelayerstate.State)
+	holding.AddItemToCharacter(1, action.MagicFocusItemID, 1, 1)
+	holding.AddItemToCharacter(1, action.HealingPillItemID, 5, 20)
+	body, _ := holding.CharacterEntityByCharacterID(1)
+	holding.DamageEntity(body.ID(), 50)
+	focus := benchInventoryItemID(b, holding, action.MagicFocusItemID)
+	benchApply(b, "SkillLearn", holding, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterSkillLearnAction{
+			CharacterID: 1, InventoryItemID: focus,
+		}), 10)
+	pills := benchInventoryItemID(b, holding, action.HealingPillItemID)
+	benchApply(b, "ItemUse", holding, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterItemUseAction{
+			CharacterID: 1, InventoryItemID: pills,
+		}), 10)
+	benchApply(b, "UsableItemSlotSet", holding, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterUsableItemSlotSetAction{
+			CharacterID: 1, SlotIndex: 0, ItemID: action.HealingPillItemID,
+		}), 10)
+	learned := holding.Clone().(*zonelayerstate.State)
+	learned.LearnCharacterSkill(1, focus, action.MagicFocusSkill{}, []state.Modifier{{
+		Stat: state.StatMagicAttack, Amount: 10, Kind: state.FlatModifierKind,
+	}})
+	benchApply(b, "SkillUnlearn", learned, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterSkillUnlearnAction{
+			CharacterID: 1, InventoryItemID: focus,
+		}), 10)
+	benchApply(b, "SkillSlotMove", learned, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterSkillSlotMoveAction{
+			CharacterID: 1, InventoryItemID: focus, ToSlotIndex: 5,
+		}), 10)
 	benchApply(b, "ItemEntityAdd", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerItemEntityAddAction{
 			ItemID: 7, Count: 2, At: state.Vec{X: 2500, Y: 2500}, Expiry: 100,

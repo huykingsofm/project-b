@@ -36,7 +36,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		panic(err)
 	}
 	normalAttack := action.ZoneLayerCharacterSkillCastAction{
-		CharacterID: 3, TargetID: 4, SkillID: action.NormalAttackSkillID,
+		CharacterID: 3, SkillID: action.NormalAttackSkillID, TargetCharacterID: 4,
 	}
 	return map[sim.ActionID]sim.BaseAction{
 		action.WorldChatPrivateSendActionID: action.WorldChatPrivateSendAction{FromID: 1, ToID: 2,
@@ -91,6 +91,21 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.ZoneLayerCharacterModifierExpireActionID: action.
 			ZoneLayerCharacterModifierExpireAction{CharacterID: 3, ModifierID: 1 << 33},
+		action.ZoneLayerCharacterSkillLearnActionID: action.ZoneLayerCharacterSkillLearnAction{
+			CharacterID: 3, InventoryItemID: 1 << 40,
+		},
+		action.ZoneLayerCharacterSkillUnlearnActionID: action.ZoneLayerCharacterSkillUnlearnAction{
+			CharacterID: 3, InventoryItemID: 1 << 40,
+		},
+		action.ZoneLayerCharacterSkillSlotMoveActionID: action.
+			ZoneLayerCharacterSkillSlotMoveAction{
+			CharacterID: 3, InventoryItemID: 9, ToSlotIndex: 5,
+		},
+		action.ZoneLayerCharacterUsableItemSlotSetActionID: action.
+			ZoneLayerCharacterUsableItemSlotSetAction{CharacterID: 3, SlotIndex: 5, ItemID: 11},
+		action.ZoneLayerCharacterItemUseActionID: action.ZoneLayerCharacterItemUseAction{
+			CharacterID: 3, InventoryItemID: 1 << 40,
+		},
 		action.ZoneLayerItemEntityAddActionID: action.ZoneLayerItemEntityAddAction{
 			ItemID: 8, Count: 5, At: at, Expiry: 40,
 		},

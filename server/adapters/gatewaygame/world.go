@@ -14,7 +14,6 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/delivery"
 	"github.com/huykingsofm/project-b/platform/sim"
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
-	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
@@ -114,41 +113,11 @@ func (w *World) Command(
 	switch body := clientMessage.GetBody().(type) {
 	case *gamev1.ClientMessage_MoveTo:
 		return w.moveTo(characterID, tags, seq, body.MoveTo)
-	case *gamev1.ClientMessage_Attack:
-		target := state.CharacterID(body.Attack.GetTargetCharacterId())
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterSkillCastCommand{
-			CharacterID: characterID, TargetID: target, SkillID: action.NormalAttackSkillID,
-		})
+	case *gamev1.ClientMessage_CastSkill:
+		return w.sendToZoneLayer(tags, castSkillCommandOf(characterID, body.CastSkill))
 	case *gamev1.ClientMessage_PickUp:
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemPickupCommand{
 			CharacterID: characterID, ItemEntityID: state.EntityID(body.PickUp.GetItemEntityId()),
-		})
-	case *gamev1.ClientMessage_DeleteItem:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemDeleteCommand{
-			CharacterID:     characterID,
-			InventoryItemID: state.InventoryItemID(body.DeleteItem.GetInventoryItemId()),
-		})
-	case *gamev1.ClientMessage_SplitItem:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemSplitCommand{
-			CharacterID:     characterID,
-			InventoryItemID: state.InventoryItemID(body.SplitItem.GetInventoryItemId()),
-			Count:           body.SplitItem.GetCount(),
-			ToSlotIndex:     body.SplitItem.GetToSlotIndex(),
-		})
-	case *gamev1.ClientMessage_MoveItem:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemMoveCommand{
-			CharacterID:     characterID,
-			InventoryItemID: state.InventoryItemID(body.MoveItem.GetInventoryItemId()),
-			ToSlotIndex:     body.MoveItem.GetToSlotIndex(),
-		})
-	case *gamev1.ClientMessage_EquipItem:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemEquipCommand{
-			CharacterID:     characterID,
-			InventoryItemID: state.InventoryItemID(body.EquipItem.GetInventoryItemId()),
-		})
-	case *gamev1.ClientMessage_UnequipItem:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemUnequipCommand{
-			CharacterID: characterID, SlotIndex: body.UnequipItem.GetSlotIndex(),
 		})
 	case *gamev1.ClientMessage_TakeExit:
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterExitToCommand{
@@ -164,6 +133,9 @@ func (w *World) Command(
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterAutoModeSetCommand{
 			CharacterID: characterID, TargetKinds: targetKinds,
 		})
+	}
+	if itemCommand, isItem := itemCommandOf(characterID, &clientMessage); isItem {
+		return w.sendToZoneLayer(tags, itemCommand)
 	}
 	return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 }

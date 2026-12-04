@@ -168,6 +168,41 @@ func BenchmarkMethods(b *testing.B) {
 			zoneLayerState.TakeEvents()
 		}
 	})
+	b.Run("LearnCharacterSkill and UnlearnCharacterSkill", func(b *testing.B) {
+		b.ReportAllocs()
+		focus := []state.Modifier{{
+			Stat: state.StatMagicAttack, Amount: 10, Kind: state.FlatModifierKind,
+			Audience: state.OwnModifierAudience,
+		}}
+		for b.Loop() {
+			zoneLayerState.LearnCharacterSkill(75, worn, action.MagicFocusSkill{}, focus)
+			zoneLayerState.UnlearnCharacterSkill(75, worn)
+			zoneLayerState.TakeEvents()
+		}
+	})
+	b.Run("SetCharacterUsableItemSlot", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			zoneLayerState.SetCharacterUsableItemSlot(75, 0, stacks[2].ItemID())
+			zoneLayerState.TakeEvents()
+		}
+	})
+	b.Run("ConsumeCharacterItem and AddItemToCharacter", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			zoneLayerState.ConsumeCharacterItem(75, stacks[2].InventoryItemID(), 0)
+			zoneLayerState.AddItemToCharacter(75, stacks[2].ItemID(), 1, 99)
+			zoneLayerState.TakeEvents()
+		}
+	})
+	b.Run("HealEntity", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			zoneLayerState.DamageEntity(body, 1)
+			zoneLayerState.HealEntity(body, 1)
+			zoneLayerState.TakeEvents()
+		}
+	})
 	b.Run("SendMessage", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {

@@ -422,13 +422,13 @@ func (zoneLayerState *State) AddItemToCharacter(
 }
 
 // DeleteCharacterInventoryItem takes the whole stack out of the inventory of a character, and tells
-// the character. It reports false when the character is not in the zonelayer or holds no such
-// stack.
+// the character. It reports false when the character is not in the zonelayer, holds no such stack,
+// or has a skill that the stack taught (UnlearnCharacterSkill first).
 func (zoneLayerState *State) DeleteCharacterInventoryItem(
 	characterID state.CharacterID, inventoryItemID state.InventoryItemID,
 ) bool {
 	character := zoneLayerState.characters.Ptr(characterID)
-	if character == nil {
+	if character == nil || character.teaches(inventoryItemID) {
 		return false
 	}
 	index, deleted := character.inventory.delete(inventoryItemID)
@@ -606,28 +606,33 @@ func (zoneLayerState *State) DamageEntity(entityID state.EntityID, amount int32)
 
 // HealAllEntities gives every living entity that can be damaged some health, up to its most.
 func (zoneLayerState *State) HealAllEntities(amount int32) {
-	if amount <= 0 {
-		return
-	}
 	for _, entityID := range zoneLayerState.entities.Keys() {
-		heldEntity, _ := zoneLayerState.entities.Get(entityID)
-		damageableEntity, ok := heldEntity.(state.DamageableEntity)
-		if !ok || damageableEntity.Health() <= 0 ||
-			damageableEntity.Health() >= damageableEntity.MaxHealth() {
-			continue
-		}
-		after := damageableEntity.OnHeal(amount)
-		zoneLayerState.entities.Set(entityID, after)
-		zoneLayerState.events.Add(
-			event.EntityHealthChanged{
-				EntityID:   entityID,
-				Change:     after.Health() - damageableEntity.Health(),
-				Health:     after.Health(),
-				At:         heldEntity.Position(),
-				Visibility: state.VisibilityOf(heldEntity),
-			},
-		)
+		zoneLayerState.HealEntity(entityID, amount)
 	}
+}
+
+// HealEntity gives a living entity that can be damaged some health, up to its most, and tells
+// whoever sees it. It reports false, and tells nothing, when the entity is none, cannot be damaged,
+// is dead or has all its health, or the amount is not above 0.
+func (zoneLayerState *State) HealEntity(entityID state.EntityID, amount int32) bool {
+	heldEntity, found := zoneLayerState.entities.Get(entityID)
+	damageableEntity, ok := heldEntity.(state.DamageableEntity)
+	if amount <= 0 || !found || !ok || damageableEntity.Health() <= 0 ||
+		damageableEntity.Health() >= damageableEntity.MaxHealth() {
+		return false
+	}
+	after := damageableEntity.OnHeal(amount)
+	zoneLayerState.entities.Set(entityID, after)
+	zoneLayerState.events.Add(
+		event.EntityHealthChanged{
+			EntityID:   entityID,
+			Change:     after.Health() - damageableEntity.Health(),
+			Health:     after.Health(),
+			At:         heldEntity.Position(),
+			Visibility: state.VisibilityOf(heldEntity),
+		},
+	)
+	return true
 }
 
 // SendMessage records a message that was sent in the zonelayer and tells the clients.
@@ -661,6 +666,11 @@ func (zoneLayerState *State) View(tags state.Tags) ZoneLayerView {
 				view.OwnInventory = character.inventory.Slots()
 				view.OwnEquipment = character.Equipment()
 				view.OwnModifiers = character.Modifiers()
+				view.OwnSkillSlots = character.skillSlotViews()
+				view.OwnUsableItemSlots = character.UsableItemSlots()
+				view.OwnItemCooldowns = character.itemCooldownViews(
+					zoneLayerState.tick, zoneLayerState.tickMs,
+				)
 				view.GroupMembers = zoneLayerState.groupMembersKnown(character)
 				circles = zoneLayerState.circlesOfSightOf(character)
 			}
@@ -789,7 +799,7 @@ func (zoneLayerState *State) Hash() uint64 {
 		hasher.U64(character.orderNumber)
 		character.skills.Hash(&hasher)
 		character.inventory.Hash(&hasher)
-		character.hashEquipmentAndModifiers(&hasher)
+		character.hashSlots(&hasher)
 	}
 	for _, spawner := range zoneLayerState.spawners.All() {
 		spawner.entity.Hash(&hasher)
@@ -1511,20 +1521,21 @@ func (zoneLayerState *State) addModifier(
 	return modifier.ID
 }
 
-// removeModifiersOf removes the modifiers that a stack made.
+// removeModifiersOf removes the modifiers that a stack made, and returns how many.
 func (zoneLayerState *State) removeModifiersOf(
 	characterID state.CharacterID, source state.InventoryItemID,
-) {
-	zoneLayerState.removeModifiers(characterID, func(modifier state.Modifier) bool {
+) int {
+	return zoneLayerState.removeModifiers(characterID, func(modifier state.Modifier) bool {
 		return modifier.Source == source
 	}, event.ModifierRemovedBySource)
 }
 
-// removeModifiers removes the modifiers of a character that match, and tells who each says why.
+// removeModifiers removes the modifiers of a character that match, tells who each says why, and
+// returns how many.
 func (zoneLayerState *State) removeModifiers(
 	characterID state.CharacterID, matches func(state.Modifier) bool,
 	reason event.ModifierRemovalReason,
-) {
+) int {
 	character := zoneLayerState.characters.Ptr(characterID)
 	kept := character.modifiers[:0]
 	for _, modifier := range character.modifiers {
@@ -1537,8 +1548,10 @@ func (zoneLayerState *State) removeModifiers(
 			Told: zoneLayerState.modifierAudienceOf(*character, modifier),
 		})
 	}
+	removed := len(character.modifiers) - len(kept)
 	clear(character.modifiers[len(kept):])
 	character.modifiers = kept
+	return removed
 }
 
 // modifierAudienceOf is who is told of a modifier of a character, by its audience (R0): one that
@@ -1580,6 +1593,164 @@ func (zoneLayerState *State) tellEquipmentSlot(characterID state.CharacterID, in
 	zoneLayerState.events.Add(event.CharacterEquipmentSlotChanged{
 		CharacterID: characterID, SlotIndex: uint32(index),
 		InventoryItemID: slot.inventoryItemID, ItemID: slot.itemID,
+	})
+}
+
+// LearnCharacterSkill gives a character the skill that a stack of its inventory teaches, in the
+// first empty slot of its skills, with the modifiers that it gives while the character has it
+// (their IDs and their source are set here). The stack stays in the inventory. It tells the
+// character the slot and the modifiers, and the stats when there are modifiers. It reports false,
+// and changes nothing, when the character holds no such stack, the stack already taught a skill
+// that it has, it already owns a skill of the kind, or no slot is empty.
+func (zoneLayerState *State) LearnCharacterSkill(
+	characterID state.CharacterID, id state.InventoryItemID, skill state.Skill,
+	modifiers []state.Modifier,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return false
+	}
+	_, held := character.inventory.SlotIndexOf(id)
+	_, owned := character.skills.ByID(skill.ID())
+	slotIndex := slices.IndexFunc(character.skillSlots, SkillSlot.IsEmpty)
+	if !held || owned || slotIndex < 0 || character.teaches(id) {
+		return false
+	}
+	before := zoneLayerState.statsOf(*character)
+	character.skills = append(character.skills, skill)
+	character.skillSlots[slotIndex] = SkillSlot{inventoryItemID: id, skillID: skill.ID()}
+	zoneLayerState.tellSkillSlot(characterID, slotIndex)
+	for _, modifier := range modifiers {
+		modifier.Source = id
+		zoneLayerState.addModifier(characterID, modifier)
+	}
+	if len(modifiers) > 0 {
+		zoneLayerState.tellStatsChanged(characterID, before)
+	}
+	return true
+}
+
+// UnlearnCharacterSkill takes from a character the skill that a stack taught it, empties its slot
+// and removes the modifiers of the stack, which can then be taught again or deleted. It tells as
+// LearnCharacterSkill. It reports false, and changes nothing, when the stack taught no skill that
+// the character has.
+func (zoneLayerState *State) UnlearnCharacterSkill(
+	characterID state.CharacterID, id state.InventoryItemID,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return false
+	}
+	slotIndex, found := character.skillSlotIndexOf(id)
+	if !found {
+		return false
+	}
+	before := zoneLayerState.statsOf(*character)
+	skillID := character.skillSlots[slotIndex].skillID
+	character.skills = slices.DeleteFunc(
+		slices.Clone(character.skills),
+		func(owned state.Skill) bool { return owned.ID() == skillID },
+	)
+	character.skillSlots[slotIndex] = SkillSlot{}
+	zoneLayerState.tellSkillSlot(characterID, slotIndex)
+	if zoneLayerState.removeModifiersOf(characterID, id) > 0 {
+		zoneLayerState.tellStatsChanged(characterID, before)
+	}
+	return true
+}
+
+// MoveCharacterSkillSlot puts the skill that a stack taught a character in the slot of its skills
+// at toSlotIndex, and what that slot held in the slot that the skill left (a swap), and tells the
+// character both slots. It reports false, and changes nothing, when the stack taught no skill that
+// the character has, or toSlotIndex is no slot or the slot of the skill.
+func (zoneLayerState *State) MoveCharacterSkillSlot(
+	characterID state.CharacterID, id state.InventoryItemID, toSlotIndex int,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return false
+	}
+	fromIndex, found := character.skillSlotIndexOf(id)
+	if !found || toSlotIndex < 0 || toSlotIndex >= len(character.skillSlots) ||
+		toSlotIndex == fromIndex {
+		return false
+	}
+	slots := character.skillSlots
+	slots[fromIndex], slots[toSlotIndex] = slots[toSlotIndex], slots[fromIndex]
+	zoneLayerState.tellSkillSlot(characterID, fromIndex)
+	zoneLayerState.tellSkillSlot(characterID, toSlotIndex)
+	return true
+}
+
+// SetCharacterUsableItemSlot names a kind of item in a slot of the items that a character uses, 0
+// for none, and tells the character. The items stay in the inventory. It reports false when
+// slotIndex is no slot.
+func (zoneLayerState *State) SetCharacterUsableItemSlot(
+	characterID state.CharacterID, slotIndex int, itemID state.ItemID,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil || slotIndex < 0 || slotIndex >= len(character.usableItemSlots) {
+		return false
+	}
+	character.usableItemSlots[slotIndex] = itemID
+	zoneLayerState.events.Add(event.CharacterUsableItemSlotChanged{
+		CharacterID: characterID, SlotIndex: uint32(slotIndex), ItemID: itemID,
+	})
+	return true
+}
+
+// ConsumeCharacterItem takes one item off a stack of the inventory of a character, which uses it,
+// and makes the kind wait cooldownMilliseconds, in ticks of the zonelayer rounded up, before the
+// character can use one again. It tells the character the slot and the cooldown. It reports false,
+// and changes nothing, when the character holds no such stack or cannot use the kind yet; what the
+// item does is the business of the caller.
+func (zoneLayerState *State) ConsumeCharacterItem(
+	characterID state.CharacterID, id state.InventoryItemID, cooldownMilliseconds uint64,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return false
+	}
+	index, held := character.inventory.SlotIndexOf(id)
+	if !held {
+		return false
+	}
+	slot := &character.inventory.slots[index]
+	if character.ItemReadyAtTick(slot.itemID) > zoneLayerState.tick {
+		return false
+	}
+	itemID := slot.itemID
+	if slot.count--; slot.count == 0 {
+		*slot = InventorySlot{}
+	}
+	zoneLayerState.tellInventorySlot(characterID, character.inventory, index)
+	character.itemCooldowns = slices.DeleteFunc(
+		character.itemCooldowns, func(cooldown ItemCooldown) bool {
+			return cooldown.itemID == itemID || cooldown.readyAtTick <= zoneLayerState.tick
+		},
+	)
+	if cooldownMilliseconds == 0 {
+		return true
+	}
+	character.itemCooldowns = append(character.itemCooldowns, ItemCooldown{
+		itemID: itemID,
+		readyAtTick: state.TickAfter(
+			cooldownMilliseconds, zoneLayerState.tick, zoneLayerState.tickMs,
+		),
+	})
+	zoneLayerState.events.Add(event.CharacterItemCooldownStarted{
+		CharacterID: characterID, ItemID: itemID, Milliseconds: cooldownMilliseconds,
+	})
+	return true
+}
+
+// tellSkillSlot tells a character what a slot of its skills holds.
+func (zoneLayerState *State) tellSkillSlot(characterID state.CharacterID, index int) {
+	character, _ := zoneLayerState.characters.Get(characterID)
+	zoneLayerState.events.Add(event.CharacterSkillSlotChanged{
+		CharacterID: characterID, SlotIndex: uint32(index),
+		InventoryItemID: character.skillSlots[index].inventoryItemID,
+		Skill:           character.skillSlotView(index).Skill,
 	})
 }
 

@@ -4,7 +4,7 @@ import { AutoKind, type ClientMessage } from '../proto/game/v1/game_pb.js';
 
 // The orders of the player that the server answers by turning the auto mode off, by the case of
 // their message: whatever steers the character. A line of chat is not one.
-const ORDERS_THAT_STEER = new Set<string | undefined>(['moveTo', 'attack', 'pickUp', 'takeExit']);
+const ORDERS_THAT_STEER = new Set<string | undefined>(['moveTo', 'castSkill', 'pickUp', 'takeExit']);
 
 // What the auto needs of the player's own orders: to drop the way and the chase when the mode goes
 // on, since the character is steered by the server from then on.

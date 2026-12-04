@@ -32,8 +32,8 @@ func TestANameThatIsNoSkillIsSaidSo(t *testing.T) {
 	if made, known := action.NewSkill("fireball", "monster.rabbit", configuration); known {
 		t.Fatalf("made %+v for a name that is no skill", made)
 	}
-	if got := action.SkillNames(); !slices.Equal(got, []string{"normal_attack"}) {
-		t.Fatalf("the names are %v, want [normal_attack]", got)
+	if got := action.SkillNames(); !slices.Equal(got, []string{"magic_focus", "normal_attack"}) {
+		t.Fatalf("the names are %v, want [magic_focus normal_attack]", got)
 	}
 }
 

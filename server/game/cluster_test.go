@@ -154,7 +154,7 @@ func TestNormalAttackCooldownAndShield(t *testing.T) {
 	}
 
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 3)
 	if health(2) != 99 {
@@ -163,7 +163,7 @@ func TestNormalAttackCooldownAndShield(t *testing.T) {
 
 	// The attack is on its cooldown: the second one does nothing.
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 2)
 	if health(2) != 99 {
@@ -173,7 +173,7 @@ func TestNormalAttackCooldownAndShield(t *testing.T) {
 	// After the cooldown the attack lands again.
 	testkit.Steps(t, c, 16)
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 3)
 	if health(2) != 98 {
@@ -184,7 +184,7 @@ func TestNormalAttackCooldownAndShield(t *testing.T) {
 	l.SendCommand(command.ZoneLayerCharacterShieldGrantCommand{CharacterID: 2, Duration: 1000})
 	testkit.Steps(t, c, 16)
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 3)
 	if health(2) != 98 {
@@ -192,7 +192,7 @@ func TestNormalAttackCooldownAndShield(t *testing.T) {
 	}
 	testkit.Steps(t, c, 16)
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 3)
 	if health(2) != 97 {
@@ -226,7 +226,7 @@ func TestAnAttackOutOfRangeIsToldAsAMissAndOneInRangeAsAHitThatBeginsTheCooldown
 	})
 	testkit.Steps(t, c, 10)
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 3)
 	missed := attacks()
@@ -241,7 +241,7 @@ func TestAnAttackOutOfRangeIsToldAsAMissAndOneInRangeAsAHitThatBeginsTheCooldown
 	})
 	testkit.Steps(t, c, 10)
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 3)
 	told := attacks()
@@ -256,7 +256,7 @@ func TestAnAttackOutOfRangeIsToldAsAMissAndOneInRangeAsAHitThatBeginsTheCooldown
 
 	// an attack in the cooldown is not told: nothing of it happens
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 3)
 	if len(attacks()) != 2 || health() != 99 {
@@ -278,7 +278,7 @@ func TestAnAttackReplacesTheMoveThatTheCharacterIsOn(t *testing.T) {
 	)
 	testkit.Steps(t, c, 2)
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 	})
 	testkit.Steps(t, c, 12)
 
@@ -293,7 +293,7 @@ func TestAttackOnATargetThatIsNotThereDoesNothing(t *testing.T) {
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	l := c.ZoneLayer(testkit.Layer1)
 	l.SendCommand(command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 9, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 9,
 	})
 	testkit.Steps(t, c, 3)
 	if ch, _ := l.State().CharacterByID(1); ch.Health() != 100 {
@@ -308,7 +308,7 @@ func TestAKilledCharacterStaysDead(t *testing.T) {
 	for range 3 {
 		c.ZoneLayer(testkit.Layer1).SendCommand(
 			command.ZoneLayerCharacterSkillCastCommand{
-				CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+				CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 			},
 		)
 		testkit.Steps(t, c, 8)
@@ -522,7 +522,7 @@ func TestTheSameInputsGiveTheSameEventLog(t *testing.T) {
 		)
 		c.ZoneLayer(testkit.Layer1).SendCommand(
 			command.ZoneLayerCharacterSkillCastCommand{
-				CharacterID: 2, TargetID: 1, SkillID: action.NormalAttackSkillID,
+				CharacterID: 2, SkillID: action.NormalAttackSkillID, TargetCharacterID: 1,
 			},
 		)
 		c.Zone(testkit.Zone1).SendCommand(command.ZoneChatSendCommand{FromID: 1, Text: "hello"})

@@ -41,11 +41,11 @@ The server holds the facing of each character body, in 16 directions (the sixtee
 
 ## The client
 
-- **Right mouse on the ground:** works out the way to that point, and sends it in a `MoveTo`. **Right mouse on a character:** an attack when in range; out of range, `MoveTo` the nearest point from which the attack reaches, and the client sends the `Attack` when it is in range. While the target moves, the client sends a new `MoveTo` when it has moved far enough, within the limit of commands for a tick.
+- **Right mouse on the ground:** works out the way to that point, and sends it in a `MoveTo`. **Right mouse on a character:** an attack when in range; out of range, `MoveTo` the nearest point from which the attack reaches, and the client sends the `CastSkill` of the normal attack when it is in range. While the target moves, the client sends a new `MoveTo` when it has moved far enough, within the limit of commands for a tick.
 - **A, then left mouse on a character:** the attack, with the range shown while A is held; out of range it does what a right mouse does. A hits only the character that is pointed at, never the nearest. There are no keys that move.
 - **One hit for each order:** the attack does not repeat by itself; the player clicks again. A loop on the client can be added later without a change of the server.
 - **The skill pattern:** a skill of the client has a key, a range, the kind of what it aims at (a character or a point) and the shape that it shows; the normal attack is the first one (it aims at a character, and its shape is the circle of its range). The other skills of the key map are made with the same pattern, later, and are not built now.
-- **The attack on the screen:** the client plays the swing of its own character at once, when it sends the `Attack`, and ignores the `AttackStarted` of itself. The other clients play it from the event. Damage and the hit are shown only when the server says (`HealthChanged`).
+- **The attack on the screen:** the client plays the swing of its own character at once, when it sends the `CastSkill`, and ignores the `AttackStarted` of itself. The other clients play it from the event. Damage and the hit are shown only when the server says (`HealthChanged`).
 - **The map** is a file that the server and the client both read, with the walls and the ground, made by the owner; until it comes the client takes the walls from the state of the zone.
 
 ## Open

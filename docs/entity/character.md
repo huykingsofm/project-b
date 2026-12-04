@@ -49,7 +49,8 @@ Its fields are private too:
 | `Inventory()` | a copy of its inventory: the slots, each a stack with its `InventoryItemID` or empty ([item](item.md#inventory)); the template gives the number of slots, and it travels with the character |
 | `Equipment()`, `Look()` | a copy of the slots of its equipment; the kinds of item in the first of them, which everyone who sees it is told (`state.Look`) |
 | `Modifiers()` | a copy of its modifiers |
-| `Leave(tick, ms)`, `Arrive(tick, ms)` | turn its times (when each skill is ready, when each modifier ends) into the milliseconds left, and back into the ticks of the zonelayer it enters |
+| `SkillSlots()`, `UsableItemSlots()`, `ItemReadyAtTick(itemID)` | a copy of the slots of its skills (each the stack that taught the skill and its kind), of the kinds of item named in the slots of the items that it uses, and the tick at which it can use an item of a kind again ([item](item.md#skills-and-items-that-are-used)) |
+| `Leave(tick, ms)`, `Arrive(tick, ms)` | turn its times (when each skill and each kind of item used is ready, when each modifier ends) into the milliseconds left, and back into the ticks of the zonelayer it enters |
 
 `Health` of a `Character` read from the state is the one of the body; the other stats are the ones that the state keeps, and the body repeats the final ones (the radius, the most health and energy, the visibility).
 
@@ -58,7 +59,7 @@ Its fields are private too:
 - **Equipment:** the template gives the number of slots (`EquipmentSlotCount`, 8 for a person) and how many of the first change the look (`PublicEquipmentSlotCount`, 3: the weapon, the hat, the cape; the slots are in `action/equipment_slot.go`). A slot holds a stack of the inventory with its `InventoryItemID`, or nothing.
 - **A modifier** (`state.Modifier`) changes one stat for as long as the character has it: `ID` (counted by the character, never given again), `Source` (the `InventoryItemID` of what made it, 0 for none), `Stat` (one bit of `StatSet`), `Amount`, `Kind` (flat, or basis points), `ExpiresAtTick` (0 for never) and `Audience` (the character, its group with it, or whoever sees it: a table, `modifierAudiences`).
 - **The final stats** (`CharacterStats.Modified`): each stat, plus its flat amounts, times one plus its shares, rounded down, from 0 to the largest `int32`; the sight is held to `MaxSightUnits`. A modifier whose tick has come is left out. The damage, the speed, the sight, the radius and what each viewer is told read the final stats.
-- **Through an exit**, a tick of one zonelayer means nothing in another: `Leave` turns the ends of the modifiers and the readiness of the skills into the milliseconds left (`state.MillisecondsLeft`), and `Arrive` back into ticks, rounded up (`state.TickAfter`). A modifier that has ended keeps 1 ms.
+- **Through an exit**, a tick of one zonelayer means nothing in another: `Leave` turns the ends of the modifiers and the readiness of the skills and of the items used into the milliseconds left (`state.MillisecondsLeft`), and `Arrive` back into ticks, rounded up (`state.TickAfter`). A modifier that has ended keeps 1 ms.
 
 ## State methods (zonelayer)
 
@@ -76,9 +77,15 @@ Its fields are private too:
 | `SetCharacterSkill(characterID, skill)` | puts the skill, as it is after a use, in the place of the one of its kind | |
 | `GiveOrder(characterID)` | numbers a new order for the character (a move or an attack) and returns the number; 0 when it is not in the zonelayer | |
 | `DamageEntity(id, amount)` | `OnDamage` on a damageable entity | `EntityHealthChanged`, `EntityDied` at 0 |
-| `HealAllEntities(amount)` | `OnHeal` on every damageable entity above 0 health | `EntityHealthChanged` for each that changed |
+| `HealAllEntities(amount)` | `HealEntity` on every entity | `EntityHealthChanged` for each that changed |
+| `HealEntity(id, amount)` | `OnHeal` on a damageable entity above 0 health that has less than its most; false and nothing otherwise | `EntityHealthChanged` |
 | `AddItemToCharacter`, `DeleteCharacterInventoryItem`, `SplitCharacterInventoryItem`, `MoveCharacterInventoryItem` | change the inventory of the character ([item](item.md#inventory)) | `CharacterInventorySlotChanged` for each slot that changed (private to the character) |
 | `EquipCharacterItem(characterID, id, slotIndex, modifiers)` | puts the stack in the slot of equipment with its modifiers (their IDs and source set here), and what the slot held in the slot of the inventory it left, without its modifiers; false and nothing for no such stack or slot | `CharacterInventorySlotChanged`, `CharacterEquipmentSlotChanged` (private), `CharacterModifierRemoved` and `CharacterModifierAdded`, and the stats as `SetCharacterStats` tells them, with the look |
 | `UnequipCharacterItem(characterID, slotIndex)` | puts what the slot holds in the first empty slot of the inventory and removes its modifiers; false and nothing for an empty slot or a full inventory | the same |
 | `AddCharacterModifier(characterID, modifier)` | gives a modifier with the next ID, and returns it; the caller sets the action that ends it | `CharacterModifierAdded`, and the stats |
+| `LearnCharacterSkill(characterID, id, skill, modifiers)` | gives the skill that the stack teaches in the first empty slot of the skills, with its modifiers (source the stack); false and nothing when the stack is not held or already taught, a skill of the kind is owned, or no slot is empty | `CharacterSkillSlotChanged` (private), `CharacterModifierAdded`, and the stats when there are modifiers |
+| `UnlearnCharacterSkill(characterID, id)` | takes the skill that the stack taught, its slot and the modifiers of the stack | `CharacterSkillSlotChanged`, `CharacterModifierRemoved`, the stats |
+| `MoveCharacterSkillSlot(characterID, id, toSlotIndex)` | swaps the slot of the skill that the stack taught with another | `CharacterSkillSlotChanged` for both |
+| `SetCharacterUsableItemSlot(characterID, slotIndex, itemID)` | names a kind in a slot of the items used, 0 for none | `CharacterUsableItemSlotChanged` (private) |
+| `ConsumeCharacterItem(characterID, id, cooldownMs)` | takes one item off the stack and starts the cooldown of its kind; false and nothing when the stack is not held or the kind is not ready | `CharacterInventorySlotChanged`, `CharacterItemCooldownStarted` (private) |
 | `ExpireCharacterModifier(characterID, id)` | removes a modifier that has ended by the tick; false and nothing otherwise | `CharacterModifierRemoved` (expired), and the stats |

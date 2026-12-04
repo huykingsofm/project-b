@@ -6,7 +6,7 @@ Conventions and how to run: [index](index.md). Behavior: [actions](../action/ind
 
 | Name | Package | Measures |
 |---|---|---|
-| `BenchmarkMethods/<method>` | `server/game/sim/state/zonelayer` | each method of a zonelayer that an action calls, on a zonelayer of 150 characters with an item on the ground by each and 20 of their 40 slots full, and 8 slots of equipment |
+| `BenchmarkMethods/<method>` | `server/game/sim/state/zonelayer` | each method of a zonelayer that an action calls, on a zonelayer of 150 characters with an item on the ground by each and 20 of their 40 slots full, 8 slots of equipment, 6 of skills and 6 of the items used |
 | `BenchmarkMethods/<method>` | `server/game/sim/state/zone` | the same on a zone of 200 by 200 tiles with 10 exits and 4 zonelayers |
 | `BenchmarkMethods/<method>` | `server/game/sim/state/world` | the same on a world of 2,000 players, 3 zones |
 | `BenchmarkView` | `server/game/sim/state/zonelayer`, `zone` | `View(tags)` of each, on the same states: the entities of a zonelayer of 150 characters and the 40 slots of the viewer, the map of 200 by 200 tiles with its 10 exits; the view of the world holds nothing |
@@ -39,8 +39,12 @@ A zonelayer:
 | HealAllEntities | 3,134 | 0 | 0 |
 | AddCharacterModifier and ExpireCharacterModifier | 2,507 | 1,248 | 20 |
 | EquipCharacterItem and UnequipCharacterItem | 2,739 | 1,632 | 25 |
-| View, sight 1,024 (102 entities of 300) | 43,900 | 112,100 | 176 |
-| View, sight 8,192 (all 300) | 108,900 | 258,700 | 476 |
+| LearnCharacterSkill and UnlearnCharacterSkill | 2,770 | 1,360 | 23 |
+| SetCharacterUsableItemSlot | 44.5 | 32 | 2 |
+| ConsumeCharacterItem and AddItemToCharacter | 123 | 120 | 5 |
+| HealEntity (after a DamageEntity of 1) | 241 | 208 | 6 |
+| View, sight 1,024 (102 entities of 300) | 44,200 | 112,200 | 178 |
+| View, sight 8,192 (all 300) | 110,200 | 258,900 | 478 |
 
 A zone:
 
@@ -65,10 +69,11 @@ A world:
 
 - **A read by an ID is 7 to 95 ns.** `CharacterByID` is the dearest, since it reads two tables (the character, then the body that holds its health, its maximum and its radius) and gives back the whole `Character`, which is larger with its inventory, its equipment and its modifiers.
 - **A change of the inventory is 76 to 200 ns:** it walks the 40 slots of one character, and each slot that changes is an event (an allocation for the value in the interface).
-- **Wearing, taking off, or a modifier that ends is 1.3 µs,** half of each pair: what the stats change is told as `SetCharacterStats` tells it (the body is put in the grid again, the sight is worked out again, the character, its group and whoever sees it are told), and each slot and each modifier is an event. It happens when a player asks, not at every tick.
+- **Wearing, taking off, learning, unlearning, or a modifier that ends is 1.3 to 1.4 µs,** half of each pair: what the stats change is told as `SetCharacterStats` tells it (the body is put in the grid again, the sight is worked out again, the character, its group and whoever sees it are told), and each slot and each modifier is an event. It happens when a player asks, not at every tick.
+- **Naming a kind in a slot of the items used, or using one, is under 125 ns:** a slot and an event (with the cooldown, two); `HealEntity` is a copy of the body and an event.
 - **`SetCharacterSkill` allocates once** (24 bytes): the benchmark puts the skill in the interface at each call; the action that uses a skill does so anyway.
 - **`CharacterByID` is 95 ns:** the `Character` it copies holds the equipment and the modifiers too.
 - **`HealAllEntities` walks every entity:** 3.1 µs for 300 entities (150 characters and 150 items), about 10 ns for each, when every character is at full health, so none is changed; each that is healed adds a copy and an event.
 - **`EntityIDsOfKind` gives a list that it grows as it walks:** 2.8 µs, 13 allocations and 4.2 KB for the 150 items. The owner of the action that calls it can size the list first.
 - **Adding an entity is 300 to 540 ns with its removal:** the table, the index of the kinds and the event that tells the clients.
-- **A `View` makes a copy of what the viewer is told:** the 300 entities of a zonelayer are 476 allocations and 109 µs (the look of each body is a list of its own), which is a viewer that enters, not every tick; the walls of a zone are 5,000 bytes of bits, copied twice; the slots of the inventory of the viewer are copied once.
+- **A `View` makes a copy of what the viewer is told:** the 300 entities of a zonelayer are 478 allocations and 110 µs (the look of each body is a list of its own), which is a viewer that enters, not every tick; the walls of a zone are 5,000 bytes of bits, copied twice; the slots of the inventory of the viewer are copied once.

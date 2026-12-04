@@ -8,17 +8,20 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// ZoneLayerCharacterSkillCastAction is a character casting a skill that it owns on a target,
-// another character of the zonelayer. It is an order, so it replaces the move that the character
-// is on. It does nothing more than ask the skill for its actions in the zonelayer
-// (zoneLayerCasting) and add them to the plan: what the skill does is the business of those
-// actions. It does nothing when the character is dead, is not in the zonelayer, does not own the
-// skill, or owns one that has no action in a zonelayer. A skill that also works in another scope
-// has a method for that scope and a cast of its own there (R0).
+// ZoneLayerCharacterSkillCastAction is a character casting a skill that it owns on a target:
+// another character of the zonelayer (TargetCharacterID), or a point (TargetPoint) for a skill that
+// is aimed at a place; the skill reads the one it is for. Every skill that is cast goes through it,
+// the normal attack included. It is an order, so it replaces the move that the character is on. It
+// does nothing more than ask the skill for its actions in the zonelayer (zoneLayerCasting) and add
+// them to the plan: what the skill does is the business of those actions. It does nothing when the
+// character is dead, is not in the zonelayer, does not own the skill, or owns one that is not cast
+// (a passive skill) or has no action in a zonelayer. A skill that also works in another scope has a
+// method for that scope and a cast of its own there (R0).
 type ZoneLayerCharacterSkillCastAction struct {
-	CharacterID state.CharacterID
-	TargetID    state.CharacterID // the character it is cast on
-	SkillID     state.SkillID
+	CharacterID       state.CharacterID
+	SkillID           state.SkillID
+	TargetCharacterID state.CharacterID
+	TargetPoint       state.Vec
 }
 
 // zoneLayerCasting is a skill that works in a zonelayer: the action that it adds there.
@@ -28,12 +31,13 @@ type zoneLayerCasting interface {
 
 // decodeZoneLayerCharacterSkillCastAction reads what Encode wrote.
 func decodeZoneLayerCharacterSkillCastAction(
-	reader *binary.Reader, _ codec.Version,
+	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterSkillCastAction, error) {
 	action := ZoneLayerCharacterSkillCastAction{
-		CharacterID: reader.Uint[state.CharacterID](),
-		TargetID:    reader.Uint[state.CharacterID](),
-		SkillID:     reader.Uint[state.SkillID](),
+		CharacterID:       reader.Uint[state.CharacterID](),
+		SkillID:           reader.Uint[state.SkillID](),
+		TargetCharacterID: reader.Uint[state.CharacterID](),
+		TargetPoint:       state.DecodeVec(reader, version),
 	}
 	return action, reader.Err()
 }
@@ -62,7 +66,7 @@ func (action ZoneLayerCharacterSkillCastAction) Apply(
 		return
 	}
 	owned, owns := caster.SkillByID(action.SkillID)
-	if !owns {
+	if !owns || !owned.Castable() {
 		return
 	}
 	casting, works := owned.(zoneLayerCasting)
@@ -74,7 +78,10 @@ func (action ZoneLayerCharacterSkillCastAction) Apply(
 	zoneLayerState.GiveOrder(action.CharacterID)
 	plan.Append(
 		casting.ZoneLayerAction(
-			CastContext{CasterID: action.CharacterID, TargetID: action.TargetID},
+			CastContext{
+				CasterID: action.CharacterID, TargetCharacterID: action.TargetCharacterID,
+				TargetPoint: action.TargetPoint,
+			},
 		),
 	)
 }
@@ -82,6 +89,7 @@ func (action ZoneLayerCharacterSkillCastAction) Apply(
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
 func (action ZoneLayerCharacterSkillCastAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.CharacterID))
-	writer.Uvarint(uint64(action.TargetID))
 	writer.Uvarint(uint64(action.SkillID))
+	writer.Uvarint(uint64(action.TargetCharacterID))
+	action.TargetPoint.Encode(writer)
 }

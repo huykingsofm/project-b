@@ -49,8 +49,10 @@ func (SkillDecoder) DecodeSkill(id state.SkillID, reader *binary.Reader) (state.
 var (
 	skillConstructorsByName = map[string]func(string, config.ReadOnlySnapshot) state.Skill{
 		normalAttackSkillName: newNormalAttackSkillFromConfiguration,
+		magicFocusSkillName:   newMagicFocusSkill,
 	}
 	skillDecodersByID = map[state.SkillID]func(*binary.Reader) (state.Skill, error){
 		NormalAttackSkillID: decodeNormalAttackSkill,
+		MagicFocusSkillID:   decodeMagicFocusSkill,
 	}
 )

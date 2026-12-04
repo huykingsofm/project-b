@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import type { Point } from '../world/geometry.js';
 import {
-  AttackSchema,
+  CastSkillSchema,
   ChatSchema,
   ClientMessageSchema,
   EnterWorldSchema,
@@ -51,9 +51,19 @@ export function moveTo(points: readonly Point[]): ClientMessage {
   });
 }
 
-export function attack(targetCharacterId: bigint): ClientMessage {
+// CastTarget is what a skill is cast on: a character, or a point for a skill that is aimed at a
+// place.
+export type CastTarget = { readonly characterId: bigint } | { readonly point: Point };
+
+// castSkill asks to cast a skill that the character owns on the target; the normal attack is a
+// skill too.
+export function castSkill(skillId: number, target: CastTarget): ClientMessage {
+  const aimed =
+    'characterId' in target
+      ? { case: 'targetCharacterId' as const, value: target.characterId }
+      : { case: 'targetPoint' as const, value: { x: target.point.x, y: target.point.y } };
   return create(ClientMessageSchema, {
-    body: { case: 'attack', value: create(AttackSchema, { targetCharacterId }) },
+    body: { case: 'castSkill', value: create(CastSkillSchema, { skillId, target: aimed }) },
   });
 }
 

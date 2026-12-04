@@ -284,7 +284,8 @@ func newCharacter(
 	stats := state.CharacterStats{MaxHealth: maxHealth, SpeedPerSecond: speed, Radius: radius}
 	character, err := zonelayer.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
 		Name: name, Stats: stats, InventorySlotCount: newCharacterInventorySlotCount,
-		EquipmentSlotCount: 8, PublicEquipmentSlotCount: 3,
+		EquipmentSlotCount: 8, PublicEquipmentSlotCount: 3, SkillSlotCount: 6,
+		UsableItemSlotCount: 6,
 	}, state.Group{}, 0)
 	if err != nil {
 		panic(err)

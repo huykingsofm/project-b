@@ -15,6 +15,9 @@ type SkillID uint32
 // is ready again, is in it.
 type Skill interface {
 	ID() SkillID
+	// Castable reports whether a character casts the skill: false for one that works only by being
+	// owned (a passive skill)
+	Castable() bool
 	// ReadyAtTick is the first tick at which the skill can be used again, 0 for at once; outside a
 	// zonelayer it is the milliseconds that are left (the zonelayer/Character Leave and Arrive)
 	ReadyAtTick() uint64

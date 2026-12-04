@@ -10,11 +10,12 @@ import (
 )
 
 // ZoneLayerCharacterSkillCastCommand asks to use a skill that the character owns on a target
-// character.
+// character or a point, as the skill is aimed.
 type ZoneLayerCharacterSkillCastCommand struct {
-	CharacterID state.CharacterID
-	TargetID    state.CharacterID
-	SkillID     state.SkillID
+	CharacterID       state.CharacterID
+	SkillID           state.SkillID
+	TargetCharacterID state.CharacterID
+	TargetPoint       state.Vec
 }
 
 // decodeZoneLayerCharacterSkillCastCommand reads what Encode wrote.
@@ -22,8 +23,9 @@ func decodeZoneLayerCharacterSkillCastCommand(
 	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterSkillCastCommand, error) {
 	command := ZoneLayerCharacterSkillCastCommand{
-		CharacterID: reader.Uint[state.CharacterID](), TargetID: reader.Uint[state.CharacterID](),
-		SkillID: reader.Uint[state.SkillID](),
+		CharacterID: reader.Uint[state.CharacterID](), SkillID: reader.Uint[state.SkillID](),
+		TargetCharacterID: reader.Uint[state.CharacterID](),
+		TargetPoint:       state.DecodeVec(reader, version),
 	}
 	return command, reader.Err()
 }
@@ -38,7 +40,8 @@ func (
 	return []sim.Action[*zonelayerstate.State]{
 		action.ZoneLayerCharacterAutoModeSetAction{CharacterID: command.CharacterID},
 		action.ZoneLayerCharacterSkillCastAction{
-			CharacterID: command.CharacterID, TargetID: command.TargetID, SkillID: command.SkillID,
+			CharacterID: command.CharacterID, SkillID: command.SkillID,
+			TargetCharacterID: command.TargetCharacterID, TargetPoint: command.TargetPoint,
 		},
 	}
 }
@@ -46,7 +49,8 @@ func (
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
 func (command ZoneLayerCharacterSkillCastCommand) Encode(writer *binary.Writer) error {
 	writer.Uvarint(uint64(command.CharacterID))
-	writer.Uvarint(uint64(command.TargetID))
 	writer.Uvarint(uint64(command.SkillID))
+	writer.Uvarint(uint64(command.TargetCharacterID))
+	command.TargetPoint.Encode(writer)
 	return nil
 }

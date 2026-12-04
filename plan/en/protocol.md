@@ -51,7 +51,7 @@ A command is an intent. The acting character is never in it: the session holds t
 |---|---|---|
 | `EnterWorld` | the name of the character | `WorldPlayerJoinCommand`: the world gives the player a character (a new ID, or the one it has) and puts it in the first zone; the player is told with `PlayerJoined` |
 | `MoveTo` | the points, in units (1 to 512) | `ZoneLayerCharacterMoveToCommand`: the character goes through the points in order, at its speed, a step straight toward each; the client works out the way, and a wall in the way of a step ends the move; it replaces any order the character has |
-| `Attack` | the character that is the target | `ZoneLayerCharacterNormalAttackTriggerCommand`: it replaces any order the character has, and the server ignores it when the target is out of range |
+| `CastSkill` | the skill, and the character or the point that it is cast on | `ZoneLayerCharacterSkillCastCommand`: every skill that is cast, the normal attack (1) included; it replaces any order the character has, and the server ignores it when the character does not own the skill, the skill is passive, or the target is out of range |
 | `PickUp` | the entity ID of the item | `ZoneLayerCharacterItemPickupCommand` |
 | `TakeExit` | the entity ID of the exit | `ZoneLayerCharacterExitToCommand` |
 | `Chat` | the scope (zonelayer or zone) and the text | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand` |
@@ -60,6 +60,10 @@ A command is an intent. The acting character is never in it: the session holds t
 | `MoveItem` | the `InventoryItemID` of the stack, the slot | `ZoneLayerCharacterItemMoveCommand`: a swap with what the slot holds; both keep their IDs |
 | `EquipItem` | the `InventoryItemID` of the stack | `ZoneLayerCharacterItemEquipCommand`: to the slot of equipment of its kind, a swap with what the slot holds |
 | `UnequipItem` | the slot of the equipment | `ZoneLayerCharacterItemUnequipCommand`: to the first empty slot of the inventory, refused when there is none |
+| `LearnSkill`, `UnlearnSkill` | the `InventoryItemID` of the stack that teaches the skill | `ZoneLayerCharacterSkillLearnCommand` (to the first empty slot of the skills; the stack stays), `ZoneLayerCharacterSkillUnlearnCommand` |
+| `MoveSkillSlot` | the `InventoryItemID` of the stack, the slot | `ZoneLayerCharacterSkillSlotMoveCommand`: a swap with what the slot holds |
+| `SetUsableItemSlot` | the slot (1 to 6 on the keys), the kind of item, 0 for none | `ZoneLayerCharacterUsableItemSlotSetCommand` |
+| `UseItem` | the `InventoryItemID` of the stack | `ZoneLayerCharacterItemUseCommand`: one item is used, and its kind waits its cooldown |
 
 The abilities of the game (the shield is the only one built, as a sample) are not in this table: each will be a case of its own in `game.v1` when the game makes it, and none is on the wire before.
 
@@ -81,6 +85,9 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `PrivateChatMessage` | the player who sent it, the one it is for, the text, the tick | `PrivateChatMessageSent` of the world |
 | `InventorySlotChanged` | the index of a slot of the inventory and the whole slot: the `InventoryItemID`, the item, the count, 0 for an empty slot (private to the character) | `CharacterInventorySlotChanged` of the zonelayer |
 | `EquipmentSlotChanged` | the index of a slot of the equipment and the whole slot (private to the character) | `CharacterEquipmentSlotChanged` of the zonelayer |
+| `SkillSlotChanged` | the index of a slot of the skills and the whole slot: the stack that taught the skill and the skill (private to the character) | `CharacterSkillSlotChanged` of the zonelayer |
+| `UsableItemSlotChanged` | the index of a slot of the items used and the kind it names (private to the character) | `CharacterUsableItemSlotChanged` of the zonelayer |
+| `ItemCooldownStarted` | the kind of item and the milliseconds before it can be used again (private to the character) | `CharacterItemCooldownStarted` of the zonelayer |
 | `ModifierAdded`, `ModifierRemoved` | the character, and the modifier (its ID, its source, its stat, the amount, the kind, the tick it ends at) or its ID and why it was removed; told to whom the modifier says | `CharacterModifierAdded`, `CharacterModifierRemoved` of the zonelayer |
 | `PlayerJoined` | the character that the player plays, and its name (private to the player: the answer to `EnterWorld`, also when it is asked again) | `PlayerJoined` of the world |
 | `ExitAdded` | the exit: entity ID, the area, the zone it leads to, where it arrives | `ExitAdded` |

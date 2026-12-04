@@ -46,6 +46,12 @@ type Character struct {
 	modifiers      []state.Modifier
 	lastModifierID state.ModifierID
 
+	// the slots of its skills, each with the stack that taught the skill; the slots that name a
+	// kind of item that it uses (0: none); and when each kind of item that it used is ready again
+	skillSlots      []SkillSlot
+	usableItemSlots []state.ItemID
+	itemCooldowns   []ItemCooldown
+
 	// the group that the character is in, which the world gave it when it joined: none, or one
 	group state.Group
 
@@ -137,16 +143,31 @@ func DecodeCharacter(
 		return Character{}, err
 	}
 	character.lastModifierID = reader.Uint[state.ModifierID]()
+	if character.skillSlots, err = decodeList(reader, decodeSkillSlot); err != nil {
+		return Character{}, err
+	}
+	if character.usableItemSlots, err = decodeList(
+		reader, func(reader *binary.Reader) state.ItemID { return reader.Uint[state.ItemID]() },
+	); err != nil {
+		return Character{}, err
+	}
+	if character.itemCooldowns, err = decodeList(reader, decodeItemCooldown); err != nil {
+		return Character{}, err
+	}
 	return character, reader.Err()
 }
 
-// Clone returns a copy of the character that shares nothing with it: its skills, its inventory,
-// its equipment and its modifiers are copied, because they are lists that assignment does not copy.
+// Clone returns a copy of the character that shares nothing with it: its skills, its inventory, its
+// equipment, its modifiers and its slots are copied, because they are lists that assignment does
+// not copy.
 func (character Character) Clone() Character {
 	character.skills = character.skills.Clone()
 	character.inventory = character.inventory.Clone()
 	character.equipment = slices.Clone(character.equipment)
 	character.modifiers = slices.Clone(character.modifiers)
+	character.skillSlots = slices.Clone(character.skillSlots)
+	character.usableItemSlots = slices.Clone(character.usableItemSlots)
+	character.itemCooldowns = slices.Clone(character.itemCooldowns)
 	return character
 }
 
@@ -177,10 +198,23 @@ func (character Character) Encode(writer *binary.Writer) {
 		modifier.Encode(writer)
 	}
 	writer.Uvarint(uint64(character.lastModifierID))
+	writer.Uvarint(uint64(len(character.skillSlots)))
+	for _, slot := range character.skillSlots {
+		slot.encode(writer)
+	}
+	writer.Uvarint(uint64(len(character.usableItemSlots)))
+	for _, itemID := range character.usableItemSlots {
+		writer.Uvarint(uint64(itemID))
+	}
+	writer.Uvarint(uint64(len(character.itemCooldowns)))
+	for _, cooldown := range character.itemCooldowns {
+		cooldown.encode(writer)
+	}
 }
 
-// hash works what the character wears and its modifiers into a hash.
-func (character Character) hashEquipmentAndModifiers(hasher *sim.Hasher) {
+// hashSlots works what the character wears, its modifiers, the slots of its skills and of the items
+// that it uses, and the cooldowns of those items into a hash.
+func (character Character) hashSlots(hasher *sim.Hasher) {
 	hasher.U64(uint64(len(character.equipment)))
 	for _, slot := range character.equipment {
 		slot.hash(hasher)
@@ -191,6 +225,18 @@ func (character Character) hashEquipmentAndModifiers(hasher *sim.Hasher) {
 		modifier.Hash(hasher)
 	}
 	hasher.U64(uint64(character.lastModifierID))
+	hasher.U64(uint64(len(character.skillSlots)))
+	for _, slot := range character.skillSlots {
+		slot.hash(hasher)
+	}
+	hasher.U64(uint64(len(character.usableItemSlots)))
+	for _, itemID := range character.usableItemSlots {
+		hasher.U64(uint64(itemID))
+	}
+	hasher.U64(uint64(len(character.itemCooldowns)))
+	for _, cooldown := range character.itemCooldowns {
+		cooldown.hash(hasher)
+	}
 }
 
 // CharacterID is the ID of the character.
@@ -246,9 +292,10 @@ func (character Character) Modifiers() []state.Modifier {
 }
 
 // Leave turns every time of the character that is a tick of the zonelayer it leaves (the ends of
-// its modifiers, when its skills are ready again) into the milliseconds left, in ticks of
-// `milliseconds`, so the zonelayer it enters, whose ticks are others, can turn them back (Arrive).
-// A modifier that has ended by the tick keeps a millisecond, so it still ends where it arrives.
+// its modifiers, when its skills and the items that it uses are ready again) into the milliseconds
+// left, in ticks of `milliseconds`, so the zonelayer it enters, whose ticks are others, can turn
+// them back (Arrive). A modifier that has ended by the tick keeps a millisecond, so it still ends
+// where it arrives.
 func (character *Character) Leave(tick uint64, milliseconds uint32) {
 	character.carryTimes(
 		func(at uint64) uint64 { return state.MillisecondsLeft(at, tick, milliseconds) },
@@ -268,17 +315,93 @@ func (character *Character) Arrive(tick uint64, milliseconds uint32) {
 	character.carryTimes(ticks, ticks)
 }
 
-// carryTimes changes when each skill is ready with ofSkill and the end of each modifier that ends
-// with ofModifier.
+// carryTimes changes when each skill and each item used is ready with ofSkill and the end of each
+// modifier that ends with ofModifier.
 func (character *Character) carryTimes(ofSkill, ofModifier func(uint64) uint64) {
 	for index, skill := range character.skills {
 		character.skills[index] = skill.WithReadyAtTick(ofSkill(skill.ReadyAtTick()))
+	}
+	for index := range character.itemCooldowns {
+		cooldown := &character.itemCooldowns[index]
+		cooldown.readyAtTick = ofSkill(cooldown.readyAtTick)
 	}
 	for index := range character.modifiers {
 		if modifier := &character.modifiers[index]; modifier.ExpiresAtTick != 0 {
 			modifier.ExpiresAtTick = ofModifier(modifier.ExpiresAtTick)
 		}
 	}
+}
+
+// SkillSlots returns the slots of the skills of the character in order, the empty ones included,
+// in a slice made for the caller.
+func (character Character) SkillSlots() []SkillSlot { return slices.Clone(character.skillSlots) }
+
+// UsableItemSlots returns the kinds of item that the slots of the items that the character uses
+// name, in order, 0 for an empty one, in a slice made for the caller.
+func (character Character) UsableItemSlots() []state.ItemID {
+	return slices.Clone(character.usableItemSlots)
+}
+
+// ItemReadyAtTick is the first tick at which the character can use an item of the kind again, 0
+// for at once.
+func (character Character) ItemReadyAtTick(itemID state.ItemID) uint64 {
+	for _, cooldown := range character.itemCooldowns {
+		if cooldown.itemID == itemID {
+			return cooldown.readyAtTick
+		}
+	}
+	return 0
+}
+
+// skillSlotView is what the character is told of the slot of its skills at the index.
+func (character Character) skillSlotView(index int) SkillSlotView {
+	slot := character.skillSlots[index]
+	view := SkillSlotView{InventoryItemID: slot.inventoryItemID}
+	if skill, owned := character.skills.ByID(slot.skillID); owned && !slot.IsEmpty() {
+		view.Skill = skill.Clone()
+	}
+	return view
+}
+
+// skillSlotViews is what the character is told of each slot of its skills, in order.
+func (character Character) skillSlotViews() []SkillSlotView {
+	if len(character.skillSlots) == 0 {
+		return nil
+	}
+	views := make([]SkillSlotView, len(character.skillSlots))
+	for index := range views {
+		views[index] = character.skillSlotView(index)
+	}
+	return views
+}
+
+// itemCooldownViews is how many milliseconds are left of each kind of item that the character
+// cannot use yet at the tick, in ticks of `milliseconds`.
+func (character Character) itemCooldownViews(
+	tick uint64, milliseconds uint32,
+) []ItemCooldownView {
+	var views []ItemCooldownView
+	for _, cooldown := range character.itemCooldowns {
+		if left := state.MillisecondsLeft(cooldown.readyAtTick, tick, milliseconds); left > 0 {
+			views = append(views, ItemCooldownView{ItemID: cooldown.itemID, MillisecondsLeft: left})
+		}
+	}
+	return views
+}
+
+// teaches reports whether the stack taught a skill that the character has in a slot.
+func (character Character) teaches(id state.InventoryItemID) bool {
+	_, found := character.skillSlotIndexOf(id)
+	return found
+}
+
+// skillSlotIndexOf returns the index of the slot of the skill that the stack taught, and false
+// when it taught none.
+func (character Character) skillSlotIndexOf(id state.InventoryItemID) (int, bool) {
+	index := slices.IndexFunc(character.skillSlots, func(slot SkillSlot) bool {
+		return !slot.IsEmpty() && slot.inventoryItemID == id
+	})
+	return index, index >= 0
 }
 
 // Skills returns the skills that the character owns.
@@ -335,6 +458,12 @@ func NewCharacterOfTemplate(
 		character.equipment = make([]InventorySlot, t.EquipmentSlotCount)
 	}
 	character.publicEquipmentSlots = t.PublicEquipmentSlotCount
+	if t.SkillSlotCount > 0 {
+		character.skillSlots = make([]SkillSlot, t.SkillSlotCount)
+	}
+	if t.UsableItemSlotCount > 0 {
+		character.usableItemSlots = make([]state.ItemID, t.UsableItemSlotCount)
+	}
 	return character, nil
 }
 
