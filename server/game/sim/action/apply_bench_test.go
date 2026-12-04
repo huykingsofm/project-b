@@ -181,6 +181,28 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterLootDropAction{
 			Species: state.SpeciesRabbit, At: state.Vec{X: 2500, Y: 2500},
 		}), 10)
+	sword := benchInventoryItemID(b, layer, action.SwordItemID)
+	benchApply(b, "ItemEquip", layer, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterItemEquipAction{
+			CharacterID: 1, InventoryItemID: sword,
+		}), 10)
+	// a copy whose character 1 wears a sword, and has a modifier that ends at the tick 1
+	worn := layer.Clone().(*zonelayerstate.State)
+	worn.EquipCharacterItem(1, sword, 0, []state.Modifier{{
+		Stat: state.StatPhysicalAttack, Amount: 10, Kind: state.FlatModifierKind,
+	}})
+	ending, _ := worn.AddCharacterModifier(1, state.Modifier{
+		Stat: state.StatDodge, Amount: 5, Kind: state.FlatModifierKind, ExpiresAtTick: 1,
+	})
+	worn.AdvanceTick()
+	benchApply(b, "ItemUnequip", worn, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterItemUnequipAction{
+			CharacterID: 1, SlotIndex: 0,
+		}), 1)
+	benchApply(b, "ModifierExpire", worn, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterModifierExpireAction{
+			CharacterID: 1, ModifierID: ending,
+		}), 1)
 	benchApply(b, "ItemEntityAdd", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerItemEntityAddAction{
 			ItemID: 7, Count: 2, At: state.Vec{X: 2500, Y: 2500}, Expiry: 100,

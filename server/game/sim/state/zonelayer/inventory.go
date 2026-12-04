@@ -29,6 +29,29 @@ func (slot InventorySlot) Count() uint32 { return slot.count }
 // IsEmpty reports whether the slot holds nothing.
 func (slot InventorySlot) IsEmpty() bool { return slot.count == 0 }
 
+// decodeInventorySlot reads what InventorySlot.encode wrote.
+func decodeInventorySlot(reader *binary.Reader) InventorySlot {
+	return InventorySlot{
+		inventoryItemID: reader.Uint[state.InventoryItemID](),
+		itemID:          reader.Uint[state.ItemID](),
+		count:           reader.Uint[uint32](),
+	}
+}
+
+// encode writes the slot.
+func (slot InventorySlot) encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(slot.inventoryItemID))
+	writer.Uvarint(uint64(slot.itemID))
+	writer.Uvarint(uint64(slot.count))
+}
+
+// hash works the slot into a hash.
+func (slot InventorySlot) hash(hasher *sim.Hasher) {
+	hasher.U64(uint64(slot.inventoryItemID))
+	hasher.U64(uint64(slot.itemID))
+	hasher.U64(uint64(slot.count))
+}
+
 // Inventory is the slots of a character, of a number that it was made with, and the ID of the
 // last stack that it named: the next stack is one above, and an ID is never given twice.
 type Inventory struct {
@@ -60,11 +83,7 @@ func DecodeInventory(reader *binary.Reader) (Inventory, error) {
 	}
 	inventory.slots = make([]InventorySlot, 0, count)
 	for range count {
-		inventory.slots = append(inventory.slots, InventorySlot{
-			inventoryItemID: reader.Uint[state.InventoryItemID](),
-			itemID:          reader.Uint[state.ItemID](),
-			count:           reader.Uint[uint32](),
-		})
+		inventory.slots = append(inventory.slots, decodeInventorySlot(reader))
 	}
 	return inventory, reader.Err()
 }
@@ -80,9 +99,7 @@ func (inventory Inventory) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(inventory.lastInventoryItemID))
 	writer.Uvarint(uint64(len(inventory.slots)))
 	for _, slot := range inventory.slots {
-		writer.Uvarint(uint64(slot.inventoryItemID))
-		writer.Uvarint(uint64(slot.itemID))
-		writer.Uvarint(uint64(slot.count))
+		slot.encode(writer)
 	}
 }
 
@@ -91,9 +108,7 @@ func (inventory Inventory) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(inventory.lastInventoryItemID))
 	hasher.U64(uint64(len(inventory.slots)))
 	for _, slot := range inventory.slots {
-		hasher.U64(uint64(slot.inventoryItemID))
-		hasher.U64(uint64(slot.itemID))
-		hasher.U64(uint64(slot.count))
+		slot.hash(hasher)
 	}
 }
 
@@ -228,6 +243,12 @@ func (inventory *Inventory) move(id state.InventoryItemID, toIndex int) (int, bo
 	inventory.slots[fromIndex], inventory.slots[toIndex] =
 		inventory.slots[toIndex], inventory.slots[fromIndex]
 	return fromIndex, true
+}
+
+// firstEmptySlotIndex returns the index of the first empty slot, and false when none is empty.
+func (inventory Inventory) firstEmptySlotIndex() (int, bool) {
+	index := slices.IndexFunc(inventory.slots, InventorySlot.IsEmpty)
+	return index, index >= 0
 }
 
 // nextInventoryItemID counts the ID of a new stack.

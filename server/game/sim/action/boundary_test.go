@@ -41,6 +41,8 @@ var allActions = []any{
 	action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
 	action.ZoneLayerCharacterItemDeleteAction{}, action.ZoneLayerCharacterItemSplitAction{},
 	action.ZoneLayerCharacterItemMoveAction{}, action.ZoneLayerCharacterLootDropAction{},
+	action.ZoneLayerCharacterItemEquipAction{}, action.ZoneLayerCharacterItemUnequipAction{},
+	action.ZoneLayerCharacterModifierExpireAction{},
 }
 
 func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {

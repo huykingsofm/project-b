@@ -326,3 +326,55 @@ func TestAPlayerPicksUpMovesSplitsAndDeletesItemsAndIsToldEachSlot(t *testing.T)
 		t.Fatalf("the slot 4 holds %v after its stack was deleted, want nothing", deleted)
 	}
 }
+
+func TestAPlayerWearsAndTakesOffASwordAndIsToldTheSlotAndTheModifier(t *testing.T) {
+	w := startARealWorld(t)
+	c := w.login(t, "An")
+	c.Send(gametest.EnterWorld(1, "An"))
+	w.settle(t)
+	if view := gametest.ReceiveZoneLayerView(t, c); len(view.GetOwnEquipment()) != 8 {
+		t.Fatalf("the view has %d slots of equipment, want 8", len(view.GetOwnEquipment()))
+	}
+	layer := w.cluster.ZoneLayer(testkit.Layer1).State()
+	body, _ := layer.CharacterEntityByCharacterID(1)
+	item := layer.AddItemEntity(action.SwordItemID, 1, body.Position(), 0)
+	c.Send(gametest.Command(2, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_PickUp{
+		PickUp: &gamev1.PickUp{ItemEntityId: uint64(item)},
+	}}))
+	w.settle(t)
+	sword := gametest.ReceiveMessage(t, c, "the slot of the sword",
+		func(m *gamev1.ServerMessage) bool {
+			return m.GetInventorySlotChanged().GetSlot().GetCount() == 1
+		},
+	).GetInventorySlotChanged().GetSlot()
+
+	c.Send(gametest.Command(3, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_EquipItem{
+		EquipItem: &gamev1.EquipItem{InventoryItemId: sword.GetInventoryItemId()},
+	}}))
+	w.settle(t)
+	// the slot and the modifier are told at the same tick, in one frame
+	told := gametest.ReceiveMessages(t, c, "the weapon and its modifier", 2,
+		func(m *gamev1.ServerMessage) bool {
+			return m.GetEquipmentSlotChanged() != nil || m.GetModifierAdded() != nil
+		},
+	)
+	worn, added := told[0].GetEquipmentSlotChanged(), told[1].GetModifierAdded().GetModifier()
+	if worn.GetSlotIndex() != 0 ||
+		worn.GetSlot().GetInventoryItemId() != sword.GetInventoryItemId() {
+		t.Fatalf("the slot told is %v, want the sword as the weapon", worn)
+	}
+	if added.GetAmount() != 10 || added.GetStat() != uint32(state.StatPhysicalAttack) {
+		t.Fatalf("the modifier told is %v, want 10 more physical attack", added)
+	}
+
+	c.Send(gametest.Command(4, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_UnequipItem{
+		UnequipItem: &gamev1.UnequipItem{SlotIndex: 0},
+	}}))
+	w.settle(t)
+	removed := gametest.ReceiveMessage(t, c, "the end of the modifier",
+		func(m *gamev1.ServerMessage) bool { return m.GetModifierRemoved() != nil },
+	).GetModifierRemoved()
+	if removed.GetModifierId() != added.GetModifierId() {
+		t.Fatalf("the modifier removed is %v, want %d", removed, added.GetModifierId())
+	}
+}

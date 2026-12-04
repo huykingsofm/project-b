@@ -127,11 +127,13 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. Nothing if the character is already in the zonelayer.
   2. Reads the map.
-  3. If the body does not fit at `At` (`TileMap.FreeForBody`), a monster is not made (its spawner counts it as not made: `DropPendingMonster`) and anything else uses the map's spawn.
-  4. `AddCharacterEntity` with a copy of the character whose home is the place (`SetAutoHome`).
-  5. A character in auto mode gets a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) for the tick `1 + ID % ReactionTicks` after this one, so the monsters that were made together do not all react at once.
+  3. A copy of the character turns its times, which come as the milliseconds left, into ticks of this zonelayer, rounded up (`Character.Arrive`): when each skill is ready again, and when each modifier ends.
+  4. If the body does not fit at `At` (`TileMap.FreeForBody`, with the final radius), a monster is not made (its spawner counts it as not made: `DropPendingMonster`) and anything else uses the map's spawn.
+  5. `AddCharacterEntity` with the copy, whose home is the place (`SetAutoHome`), and a [`ZoneLayerCharacterModifierExpireAction`](#zonelayercharactermodifierexpireaction) at the tick each modifier that ends ends.
+  6. A character in auto mode gets a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) for the tick `1 + ID % ReactionTicks` after this one, so the monsters that were made together do not all react at once.
 - Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Go` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
 - Example: a character comes through the east exit of zone 1 asking for tile (1,1) in zone 2; the place is free, so it stands there with its health and skills.
+- Example: a buff that ends at A@1200 (50 ms a tick) leaves with the character at A@1100 as 5,000 ms; it enters B (100 ms a tick) at B@300, and the buff ends at B@350.
 
 ### ZoneLayerCharacterExitToAction
 
@@ -149,7 +151,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   2. Nothing if the zone is not published, the exit entity does not exist, or the character is not inside its `Area`.
   3. Nothing if the target zone is not published.
   4. Picks the first zonelayer of the target zone, in its order, with fewer characters than its capacity (unpublished counts as empty); nothing if none.
-  5. `RemoveCharacterEntityToMove`.
+  5. `RemoveCharacterEntityToMove`, and the character turns its times into the milliseconds left (`Character.Leave`); a modifier that has ended keeps 1 ms, so it ends where it arrives.
   6. Sends [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction) to the picked zonelayer, asking for the exit's `Arrival`.
 - Note: two characters at the same tick may both find room for one; a zonelayer may hold one more than its capacity for a moment.
 - Example: east exit of zone 1; zone 2 has one zonelayer of capacity 1, empty: the character leaves and appears at the arrival. If it already holds one, nothing happens. If the zonelayer was removed after it published, the message comes back and the character stays where it was.
@@ -237,6 +239,38 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. `MoveCharacterInventoryItem`: the stack goes to `ToSlotIndex`, and what that slot held goes to the slot that the stack left (a swap); both keep their IDs; the character is told both slots. Nothing if the stack is not there or `ToSlotIndex` is no other slot.
 - Example: the stack 4 (furs) is in the slot 0 and the stack 5 (a sword) in the slot 1; the stack 4 moves to the slot 1: the sword is in the slot 0 and the furs in the slot 1, with their IDs.
+
+### ZoneLayerCharacterItemEquipAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterItemEquipCommand{CharacterID, InventoryItemID}`
+- Fields: `CharacterID`, `InventoryItemID`
+- Config: `item.<name>.modifiers` ([item](../entity/item.md#equipment))
+- Steps:
+  1. Nothing if the character holds no such stack or its kind is no equipment.
+  2. `EquipCharacterItem` with the slot of the kind (`action/equipment_slot.go`) and the modifiers of the configuration: the item goes to the slot, and what the slot held goes to the slot of the inventory that the item left, without its modifiers (a swap). The character is told both slots, the modifiers, and its stats; whoever sees it is told its look.
+- Example: a sword (the stack 5, slot 3) is worn: the weapon slot holds the stack 5, the slot 3 is empty, and the physical attack is 10 more. A second sword worn then goes to the weapon slot, and the first to the slot the second left, with its modifier gone.
+
+### ZoneLayerCharacterItemUnequipAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterItemUnequipCommand{CharacterID, SlotIndex}`
+- Fields: `CharacterID`, `SlotIndex` (of the equipment)
+- Steps:
+  1. `UnequipCharacterItem`: what the slot holds goes to the first empty slot of the inventory, and its modifiers are removed; told as wearing is. Nothing if the slot is empty or no slot, or the inventory has no empty slot (the client does not send it then).
+- Example: the weapon slot holds the stack 5 and the inventory is full: nothing; one slot is freed, and the sword goes there.
+
+### ZoneLayerCharacterModifierExpireAction
+
+- Kind: self
+- Priority: `PrioritySystem`, so it runs before the actions that read the stats
+- Fields: `CharacterID`, `ModifierID`
+- Set by: [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction) at the tick of the end, and by whatever gives a modifier that ends (none yet)
+- Steps:
+  1. `ExpireCharacterModifier`: removes the modifier when it has ended by the tick, and tells it (`CharacterModifierRemoved`, expired) and the stats. Nothing when the character is not there, has no such modifier, or it ends later: the character left and came back, and carries a new end.
+- `FinalStats` leaves out a modifier whose tick has come, so the stats are right even before this runs.
 
 ### ZoneLayerCharacterLootDropAction
 

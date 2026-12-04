@@ -1,6 +1,6 @@
 package state
 
-import ()
+import "slices"
 
 // The kinds of audience. A new kind is added at the end of the list, and a number is never changed
 // or reused.
@@ -63,4 +63,13 @@ func AudienceSightOwners(owners ...SightOwner) Audience {
 // sight of it.
 func AudienceInSightOf(points ...Vec) Audience {
 	return Audience{Kind: InSightOfKind, Points: points}
+}
+
+// Clone returns an audience that shares nothing with this one.
+func (audience Audience) Clone() Audience {
+	audience.Characters = slices.Clone(audience.Characters)
+	audience.Players = slices.Clone(audience.Players)
+	audience.Points = slices.Clone(audience.Points)
+	audience.Owners = slices.Clone(audience.Owners)
+	return audience
 }

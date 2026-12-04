@@ -62,6 +62,8 @@ message ClientMessage {
     DeleteItem delete_item = 8;
     SplitItem split_item = 9;
     MoveItem move_item = 10;
+    EquipItem equip_item = 11;
+    UnequipItem unequip_item = 12;
   }
 }
 
@@ -161,6 +163,9 @@ message ServerMessage {
     GroupLeft group_left = 16;
     OwnChanged own_changed = 17;
     InventorySlotChanged inventory_slot_changed = 18;
+    EquipmentSlotChanged equipment_slot_changed = 19;
+    ModifierAdded modifier_added = 20;
+    ModifierRemoved modifier_removed = 21;
   }
 }
 
@@ -207,6 +212,8 @@ message PublicChanged {
   uint64 entity_id = 1;
   CharacterStats stats = 2;
   int32 energy = 3;
+  // what it wears that everyone is told of, as in CharacterDetail
+  repeated uint32 look = 4;
 }
 
 // GroupChanged says what the characters of a group know of a character of it is now this: the stats
@@ -282,6 +289,9 @@ message CharacterDetail {
   // whether its group shares its sight: the characters of the group see what it sees
   bool shares_sight = 7;
   CharacterStats stats = 8;
+  // the kinds of item that it wears in the slots that change its look, in order: the weapon, the
+  // hat and the cape; 0 for an empty slot, and none for a character that wears nothing
+  repeated uint32 look = 10;
 }
 
 message SkillDetail {
@@ -390,6 +400,75 @@ message InventorySlotChanged {
   InventorySlot slot = 2;
 }
 
+// EquipItem puts on a stack of the inventory, in the slot of equipment of its kind; what the slot
+// held goes to the slot of the inventory that the item left.
+message EquipItem {
+  uint64 inventory_item_id = 1;
+}
+
+// UnequipItem takes off what the character wears in a slot of equipment, to the first empty slot of
+// its inventory; the server refuses it when the inventory has none.
+message UnequipItem {
+  uint32 slot_index = 1;
+}
+
+// EquipmentSlotChanged says a slot of the equipment of the character of the viewer now holds this:
+// the whole of the slot (an empty one has a count of 0). The slots are, in order: the weapon, the
+// hat, the cape, the outfit, the necklace, the bracers, the boots and the belt. Only the character
+// is told.
+message EquipmentSlotChanged {
+  uint32 slot_index = 1;
+  InventorySlot slot = 2;
+}
+
+// ModifierKind is how a modifier changes its stat.
+enum ModifierKind {
+  MODIFIER_KIND_UNSPECIFIED = 0;
+  // by its amount
+  MODIFIER_KIND_FLAT = 1;
+  // by a share of the stat, in basis points (10,000 is the whole)
+  MODIFIER_KIND_BASIS_POINTS = 2;
+}
+
+// Modifier changes one stat of a character for as long as it has it. The final stats are the stats,
+// plus the flat amounts, times one plus the shares, rounded down.
+message Modifier {
+  uint64 modifier_id = 1;
+  // the stack that made it (an item that is worn), 0 for none
+  uint64 source_inventory_item_id = 2;
+  // the bit of the stat, as in the stats a character tells of itself: 1 the most health, 2 the most
+  // energy, 4 the physical attack, and so on in the order of CharacterStats
+  uint32 stat = 3;
+  sint32 amount = 4;
+  ModifierKind kind = 5;
+  // the tick of the zonelayer at which it ends, 0 for never
+  uint64 expires_at_tick = 6;
+}
+
+// ModifierAdded says a character was given a modifier. Who is told depends on the modifier: the
+// modifiers of the equipment are told to the character alone.
+message ModifierAdded {
+  uint64 character_id = 1;
+  Modifier modifier = 2;
+}
+
+// ModifierRemovalReason is why a modifier was removed.
+enum ModifierRemovalReason {
+  MODIFIER_REMOVAL_REASON_UNSPECIFIED = 0;
+  // it ended at its tick
+  MODIFIER_REMOVAL_REASON_EXPIRED = 1;
+  // what made it took it away: an item taken off
+  MODIFIER_REMOVAL_REASON_REMOVED_BY_SOURCE = 2;
+}
+
+// ModifierRemoved says a modifier of a character was removed, and why; told to whom ModifierAdded
+// was.
+message ModifierRemoved {
+  uint64 character_id = 1;
+  uint64 modifier_id = 2;
+  ModifierRemovalReason reason = 3;
+}
+
 // PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
 // to that player alone, also when it asked to enter again.
 message PlayerJoined {
@@ -429,6 +508,10 @@ message ZoneLayerView {
   repeated GroupMember group_members = 8;
   // the slots of the inventory of the character of the viewer, in order, the empty ones included
   repeated InventorySlot own_inventory = 9;
+  // the slots of its equipment, in order, the empty ones included (EquipmentSlotChanged), and its
+  // modifiers
+  repeated InventorySlot own_equipment = 10;
+  repeated Modifier own_modifiers = 11;
 }
 
 // GroupMember is what a character knows of another of its group.

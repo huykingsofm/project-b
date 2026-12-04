@@ -166,8 +166,9 @@ func (action ZoneLayerCharacterAutoModeRunAction) keeps(
 	target, ok := zoneLayerState.CharacterByID(focus)
 	victim, found := zoneLayerState.CharacterEntityByCharacterID(focus)
 	auto := character.Auto()
+	sight := character.FinalStats(zoneLayerState.Tick()).SightUnits
 	return ok && found && action.isTarget(character, target) &&
-		zonelayerstate.Sees(here, character.Stats().SightUnits, victim.Position()) &&
+		zonelayerstate.Sees(here, sight, victim.Position()) &&
 		distanceSquared(here, victim.Position()) <= rangeSquared(auto.ChaseRange) &&
 		distanceSquared(auto.Home, victim.Position()) <= rangeSquared(auto.ActivityRange)
 }
@@ -183,7 +184,7 @@ func (action ZoneLayerCharacterAutoModeRunAction) nearestTarget(
 			distanceSquared(auto.Home, at) <= rangeSquared(auto.ActivityRange)
 	}
 	return zoneLayerState.NearestCharacter(
-		here, min(auto.EngageRange, character.Stats().SightUnits), accept,
+		here, min(auto.EngageRange, character.FinalStats(zoneLayerState.Tick()).SightUnits), accept,
 	)
 }
 

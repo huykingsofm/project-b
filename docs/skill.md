@@ -6,6 +6,8 @@ Each character has stats of its own (`state.CharacterStats`) and owns the skills
 
 Every stat is a whole number, and anything can change it while the character plays (`SetCharacterStats`, [character](entity/character.md)). The speed, the sight, the radius and the visibility are stats too, and the body follows them.
 
+The rules read the final stats (`Character.FinalStats(tick)`): the stats with the modifiers of what the character wears and of what else gives one ([character](entity/character.md#equipment-and-modifiers)). What every event and view tells of the stats is the final ones; the stats themselves change only for good (a level, not built).
+
 | Stat | Meaning |
 |---|---|
 | `MaxHealth` | how much health the character has at most, and has when it is made; the health that it has now is on its body |
@@ -32,7 +34,7 @@ What is known of a character depends on who asks, and each kind of information h
 | the other characters of its group in the zonelayer, in sight or not | the shared stats (`Group.SharedStats()`: the public ones, `Group.ShareStats`, and the sight when the group shares its sight) and its progress | `CharacterGroupChanged`, `CharacterGroupLeft` |
 | the character itself | all of it | `CharacterOwnChanged` |
 
-`ZoneLayerView` holds the same three: the entities with the public stats, `OwnStats` and `OwnProgress` of the viewer, and `GroupMembers`; and the slots of the inventory of the viewer, `OwnInventory` ([item](entity/item.md#inventory)). `SetCharacterStats` and `SetCharacterProgress` tell all three.
+`ZoneLayerView` holds the same three: the entities with the public stats, `OwnStats` and `OwnProgress` of the viewer, and `GroupMembers`; and the slots of the inventory of the viewer, `OwnInventory` ([item](entity/item.md#inventory)), of its equipment, `OwnEquipment`, and its modifiers, `OwnModifiers`. Everyone who sees a body is also told its look (`Look`: what it wears in the slots that change it). `SetCharacterStats` and `SetCharacterProgress` tell all three.
 
 ## Skills
 
@@ -40,7 +42,7 @@ What is known of a character depends on who asks, and each kind of information h
 - A character can use a skill only when it owns it: the cast action does nothing for a character that does not.
 - The kinds of skill are in `action`, each with the actions that it makes (`skill_normal_attack.go`). The number of each is in `skill_id.go` (1 is the normal attack, never reused) and its name in the configuration (`normal_attack`).
 - A skill that works in an engine has a method for it, and the cast action asks for it through a small interface that the cast action defines (R1): `ZoneLayerAction(CastContext) sim.Action[*zonelayerstate.State]` for the zonelayer. A skill that moves to the zone later gets a `ZoneAction` the same way. The skill is made of ordinary actions; if the kinds show a pattern, it is refactored then.
-- The caster keeps its skill. What the skill remembers is in the skill (a cooldown is the tick at which it is ready again), and the action that uses it writes the new skill back (`SetCharacterSkill`).
+- The caster keeps its skill. What the skill remembers is in the skill (a cooldown is the tick at which it is ready again, `ReadyAtTick`), and the action that uses it writes the new skill back (`SetCharacterSkill`). Through an exit the tick is carried as the milliseconds left and comes back in ticks of the zonelayer entered, rounded up (`WithReadyAtTick`, [character](entity/character.md#equipment-and-modifiers)).
 - The auto mode and the protocol read a reach or a cooldown by small interfaces of their own (`RangeUnits()`, `CooldownMilliseconds()`).
 - A new kind of skill is a new type in `action`, an entry in `skillConstructorsByName` and one in `skillDecodersByID` (`skill_table.go`), and its actions. `SkillDecoder` is given to every decode of a character, a template or a state (`DecodeSkills`, `DecodeCharacter`, `DecodeState`), and `action.DecodeZoneLayerState` is the one registered for the state.
 - The client is told the skills of each character (`CharacterDetail.skills`: the number, the reach and the cooldown in milliseconds) and acts on its own.
@@ -59,7 +61,7 @@ What is known of a character depends on who asks, and each kind of information h
 
 ## Damage
 
-`state.DamageOf(attack, scale, defense)`, with the physical attack and the physical defense:
+`state.DamageOf(attack, scale, defense)`, with the final physical attack of the caster and the final physical defense of the target:
 
 1. `attack * scale / 10000` in 64 bits, the rest dropped.
 2. Less the defense.

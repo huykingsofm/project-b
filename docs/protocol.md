@@ -33,10 +33,12 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.StaticEntityAppeared` | `EntityAppeared`, with an `Entity` of the kind `STATIC` and a `StaticDetail` (type, size in cells, scale in thousandths, the cells it blocks as `dx, dy, ...`) at its origin |
 | `zonelayer.StaticEntityChanged` | `StaticChanged` (the new `StaticDetail`) |
 | `zonelayer.CharacterLeft`, `ItemDisappeared`, `StaticEntityRemoved`, `EntityLeftSight` | `EntityDisappeared` |
-| `zonelayer.CharacterPublicChanged` | `PublicChanged` (`entity_id`, the public `CharacterStats` and the `energy`): told to whoever sees the body |
+| `zonelayer.CharacterPublicChanged` | `PublicChanged` (`entity_id`, the public `CharacterStats`, the `energy` and the `look`): told to whoever sees the body |
 | `zonelayer.CharacterGroupChanged`, `CharacterGroupLeft` | `GroupChanged` (`character_id`, `group_id`, the shared `CharacterStats`, the `CharacterProgress`), `GroupLeft`: told to the other characters of the group |
 | `zonelayer.CharacterOwnChanged` | `OwnChanged` (all the `CharacterStats` and the `CharacterProgress`): told to the character only |
 | `zonelayer.CharacterInventorySlotChanged` | `InventorySlotChanged` (`slot_index` and the whole `InventorySlot`: `inventory_item_id`, `item_id`, `count`, a count of 0 for an empty slot): told to the character only, so the same event told twice gives the same slot |
+| `zonelayer.CharacterEquipmentSlotChanged` | `EquipmentSlotChanged` (`slot_index` and the whole `InventorySlot`, a count of 1, or 0 for an empty slot): told to the character only |
+| `zonelayer.CharacterModifierAdded`, `CharacterModifierRemoved` | `ModifierAdded` (`character_id` and the `Modifier`: its ID, its source, the bit of its stat, the amount, the kind, the tick it ends at), `ModifierRemoved` (`character_id`, `modifier_id`, the reason: expired or removed by its source): told to whom the modifier says (the modifiers of equipment: the character only) |
 | `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged`, `EntityDied` |
 | `zonelayer.CommandResolved` | `CommandResolved` (`seq` and the `entity_ids` that the command made): private to the character whose command it was; the tick of the frame is the tick the command took effect in |
 | `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |

@@ -171,8 +171,8 @@ func TestTheHealthOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 		t.Fatal("4 damage killed a character with 10 health")
 	}
 	if character, _ := zoneLayerState.CharacterByID(1); character.Health() != 6 ||
-		character.MaxHealth() != 10 {
-		t.Fatalf("health = %d of %d, want 6 of 10", character.Health(), character.MaxHealth())
+		character.Stats().MaxHealth != 10 {
+		t.Fatalf("health = %d of %d, want 6 of 10", character.Health(), character.Stats().MaxHealth)
 	}
 	zoneLayerState.HealAllEntities(100)
 	if character, _ := zoneLayerState.CharacterByID(1); character.Health() != 10 {
@@ -180,9 +180,10 @@ func TestTheHealthOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 	}
 	zoneLayerState.DamageEntity(id, 3)
 	out, _ := zoneLayerState.RemoveCharacterEntityToMove(1)
-	if out.Health() != 7 || out.MaxHealth() != 10 {
+	if out.Health() != 7 || out.Stats().MaxHealth != 10 {
 		t.Fatalf(
-			"the character left with %d of %d health, want 7 of 10", out.Health(), out.MaxHealth(),
+			"the character left with %d of %d health, want 7 of 10",
+			out.Health(), out.Stats().MaxHealth,
 		)
 	}
 	back := zoneLayerState.AddCharacterEntity(out, state.Vec{X: 2500, Y: 2500})
@@ -283,6 +284,7 @@ func newCharacter(
 	stats := state.CharacterStats{MaxHealth: maxHealth, SpeedPerSecond: speed, Radius: radius}
 	character, err := zonelayer.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
 		Name: name, Stats: stats, InventorySlotCount: newCharacterInventorySlotCount,
+		EquipmentSlotCount: 8, PublicEquipmentSlotCount: 3,
 	}, state.Group{}, 0)
 	if err != nil {
 		panic(err)

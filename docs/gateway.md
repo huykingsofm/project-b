@@ -42,6 +42,7 @@
 | `Attack`, `PickUp`, `TakeExit` | `ZoneLayerCharacterSkillCastCommand` (of the normal attack), `ZoneLayerCharacterItemPickupCommand`, `ZoneLayerCharacterExitToCommand` to the zonelayer |
 | `Chat{scope, text}` | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand`; the text is 1 to 200 bytes of UTF-8 |
 | `DeleteItem`, `SplitItem`, `MoveItem` | `ZoneLayerCharacterItemDeleteCommand`, `ZoneLayerCharacterItemSplitCommand`, `ZoneLayerCharacterItemMoveCommand` to the zonelayer, with the `InventoryItemID` of the stack (and the count, the slot) |
+| `EquipItem`, `UnequipItem` | `ZoneLayerCharacterItemEquipCommand` (the `InventoryItemID`), `ZoneLayerCharacterItemUnequipCommand` (the slot of the equipment) to the zonelayer |
 
 A command that is not taken is refused with a `game.v1.RefusalReason`: `BAD_MESSAGE` (bytes that are not a message, or one that says nothing), `BAD_NAME`, `BAD_MOVE`, `BAD_TEXT`, `NOT_IN_WORLD` (the player has no character standing in a zonelayer), `BUSY` (the engine has no room). A player that enters again gets its character again, and is told with `PlayerJoined` again.
 

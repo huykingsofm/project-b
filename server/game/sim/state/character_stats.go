@@ -1,6 +1,8 @@
 package state
 
 import (
+	"math/bits"
+
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
@@ -133,34 +135,39 @@ func (statSet StatSet) Has(other StatSet) bool { return statSet&other == other }
 // zero value when it is not in the set).
 func (characterStats CharacterStats) Only(statSet StatSet) CharacterStats {
 	var kept CharacterStats
-	for _, field := range []struct {
-		bit      StatSet
-		from, to *int32
-	}{
-		{StatMaxHealth, &characterStats.MaxHealth, &kept.MaxHealth},
-		{StatMaxEnergy, &characterStats.MaxEnergy, &kept.MaxEnergy},
-		{StatPhysicalAttack, &characterStats.PhysicalAttack, &kept.PhysicalAttack},
-		{StatMagicAttack, &characterStats.MagicAttack, &kept.MagicAttack},
-		{StatPhysicalDefense, &characterStats.PhysicalDefense, &kept.PhysicalDefense},
-		{StatMagicDefense, &characterStats.MagicDefense, &kept.MagicDefense},
-		{StatCriticalRateBasisPoints, &characterStats.CriticalRateBasisPoints,
-			&kept.CriticalRateBasisPoints},
-		{StatCriticalDamageBasisPoints, &characterStats.CriticalDamageBasisPoints,
-			&kept.CriticalDamageBasisPoints},
-		{StatAccuracy, &characterStats.Accuracy, &kept.Accuracy},
-		{StatDodge, &characterStats.Dodge, &kept.Dodge},
-		{StatSpeedPerSecond, &characterStats.SpeedPerSecond, &kept.SpeedPerSecond},
-		{StatSightUnits, &characterStats.SightUnits, &kept.SightUnits},
-		{StatRadius, &characterStats.Radius, &kept.Radius},
-		{StatEnlightenment, &characterStats.Enlightenment, &kept.Enlightenment},
-		{StatLuck, &characterStats.Luck, &kept.Luck},
-	} {
-		if statSet.Has(field.bit) {
-			*field.to = *field.from
+	keptNumbers, numbers := kept.numbers(), characterStats.numbers()
+	for index := range numbers {
+		if statSet.Has(StatSet(1) << index) {
+			*keptNumbers[index] = *numbers[index]
 		}
 	}
 	if statSet.Has(StatVisibility) {
 		kept.Visibility = characterStats.Visibility
 	}
 	return kept
+}
+
+// statNumberCount is how many of the stats are numbers: all but the visibility, which is the last.
+const statNumberCount = 15
+
+// numbers returns the stats that are numbers, in the order of their bits.
+func (characterStats *CharacterStats) numbers() [statNumberCount]*int32 {
+	return [statNumberCount]*int32{
+		&characterStats.MaxHealth, &characterStats.MaxEnergy, &characterStats.PhysicalAttack,
+		&characterStats.MagicAttack, &characterStats.PhysicalDefense, &characterStats.MagicDefense,
+		&characterStats.CriticalRateBasisPoints, &characterStats.CriticalDamageBasisPoints,
+		&characterStats.Accuracy, &characterStats.Dodge, &characterStats.SpeedPerSecond,
+		&characterStats.SightUnits, &characterStats.Radius, &characterStats.Enlightenment,
+		&characterStats.Luck,
+	}
+}
+
+// statNumberIndexOf is the place of a stat among the numbers, and false for a set of more than one
+// stat, of none, or of the visibility.
+func statNumberIndexOf(stat StatSet) (int, bool) {
+	if stat == 0 || stat&(stat-1) != 0 {
+		return 0, false
+	}
+	index := bits.TrailingZeros32(uint32(stat))
+	return index, index < statNumberCount
 }

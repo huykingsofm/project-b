@@ -48,4 +48,7 @@ const (
 	ZoneLayerCharacterItemSplitActionID
 	ZoneLayerCharacterItemMoveActionID
 	ZoneLayerCharacterLootDropActionID
+	ZoneLayerCharacterItemEquipActionID
+	ZoneLayerCharacterItemUnequipActionID
+	ZoneLayerCharacterModifierExpireActionID
 )

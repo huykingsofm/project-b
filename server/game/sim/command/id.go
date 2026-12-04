@@ -28,4 +28,6 @@ const (
 	ZoneLayerCharacterItemDeleteCommandID
 	ZoneLayerCharacterItemSplitCommandID
 	ZoneLayerCharacterItemMoveCommandID
+	ZoneLayerCharacterItemEquipCommandID
+	ZoneLayerCharacterItemUnequipCommandID
 )

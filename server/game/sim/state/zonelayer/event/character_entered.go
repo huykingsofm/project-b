@@ -21,6 +21,7 @@ type CharacterEntered struct {
 	Group       state.Group      // the group that the character is in, with ID 0 when it is in none
 	Species     state.Species    // what the character is
 	Skills      state.Skills     // the skills that the character owns
+	Look        state.Look       // what it wears that everyone is told of (Character.Look)
 	Visibility  state.Visibility // who is told of the body
 }
 

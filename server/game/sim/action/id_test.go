@@ -38,6 +38,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
 		action.ZoneLayerCharacterItemDeleteAction{}, action.ZoneLayerCharacterItemSplitAction{},
 		action.ZoneLayerCharacterItemMoveAction{}, action.ZoneLayerCharacterLootDropAction{},
+		action.ZoneLayerCharacterItemEquipAction{}, action.ZoneLayerCharacterItemUnequipAction{},
+		action.ZoneLayerCharacterModifierExpireAction{},
 	}
 }
 

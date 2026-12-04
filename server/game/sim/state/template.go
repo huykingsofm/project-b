@@ -25,6 +25,11 @@ type CharacterTemplate struct {
 	// InventorySlotCount is how many slots its inventory has, all empty when it is made: 0 for a
 	// character that holds no item
 	InventorySlotCount uint32
+	// EquipmentSlotCount is how many slots of equipment it has, all empty when it is made, and
+	// PublicEquipmentSlotCount how many of the first of them everyone who sees it is told of: the
+	// slots that change its look
+	EquipmentSlotCount       uint32
+	PublicEquipmentSlotCount uint32
 }
 
 // DecodeCharacterTemplate reads what Encode wrote, with the decoder for the skills in it.
@@ -53,6 +58,8 @@ func DecodeCharacterTemplate(
 	}
 	t.Auto = auto
 	t.InventorySlotCount = reader.Uint[uint32]()
+	t.EquipmentSlotCount = reader.Uint[uint32]()
+	t.PublicEquipmentSlotCount = reader.Uint[uint32]()
 	return t, reader.Err()
 }
 
@@ -72,4 +79,6 @@ func (t CharacterTemplate) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(t.CorpseTicks))
 	t.Auto.Encode(writer)
 	writer.Uvarint(uint64(t.InventorySlotCount))
+	writer.Uvarint(uint64(t.EquipmentSlotCount))
+	writer.Uvarint(uint64(t.PublicEquipmentSlotCount))
 }

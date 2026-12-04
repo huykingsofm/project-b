@@ -2,7 +2,9 @@ package zonelayer
 
 import (
 	"fmt"
+	"slices"
 
+	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -34,6 +36,15 @@ type Character struct {
 	// the items that the character holds: they belong to the zonelayer that holds the character and
 	// travel with it (R12)
 	inventory Inventory
+
+	// the stacks that the character wears, one in each slot of equipment (an empty slot has a count
+	// of 0), of which the first publicEquipmentSlots are told to everyone who sees it (its look)
+	equipment            []InventorySlot
+	publicEquipmentSlots uint32
+
+	// what changes its stats for as long as it has them, and the ID of the last one it was given
+	modifiers      []state.Modifier
+	lastModifierID state.ModifierID
 
 	// the group that the character is in, which the world gave it when it joined: none, or one
 	group state.Group
@@ -118,14 +129,24 @@ func DecodeCharacter(
 		return Character{}, err
 	}
 	character.inventory = inventory
+	if character.equipment, err = decodeEquipment(reader); err != nil {
+		return Character{}, err
+	}
+	character.publicEquipmentSlots = reader.Uint[uint32]()
+	if character.modifiers, err = decodeModifiers(reader); err != nil {
+		return Character{}, err
+	}
+	character.lastModifierID = reader.Uint[state.ModifierID]()
 	return character, reader.Err()
 }
 
-// Clone returns a copy of the character that shares nothing with it: its skills and its inventory
-// are copied, because they are lists that assignment does not copy.
+// Clone returns a copy of the character that shares nothing with it: its skills, its inventory,
+// its equipment and its modifiers are copied, because they are lists that assignment does not copy.
 func (character Character) Clone() Character {
 	character.skills = character.skills.Clone()
 	character.inventory = character.inventory.Clone()
+	character.equipment = slices.Clone(character.equipment)
+	character.modifiers = slices.Clone(character.modifiers)
 	return character
 }
 
@@ -146,6 +167,30 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.corpseTicks))
 	character.auto.Encode(writer)
 	character.inventory.Encode(writer)
+	writer.Uvarint(uint64(len(character.equipment)))
+	for _, slot := range character.equipment {
+		slot.encode(writer)
+	}
+	writer.Uvarint(uint64(character.publicEquipmentSlots))
+	writer.Uvarint(uint64(len(character.modifiers)))
+	for _, modifier := range character.modifiers {
+		modifier.Encode(writer)
+	}
+	writer.Uvarint(uint64(character.lastModifierID))
+}
+
+// hash works what the character wears and its modifiers into a hash.
+func (character Character) hashEquipmentAndModifiers(hasher *sim.Hasher) {
+	hasher.U64(uint64(len(character.equipment)))
+	for _, slot := range character.equipment {
+		slot.hash(hasher)
+	}
+	hasher.U64(uint64(character.publicEquipmentSlots))
+	hasher.U64(uint64(len(character.modifiers)))
+	for _, modifier := range character.modifiers {
+		modifier.Hash(hasher)
+	}
+	hasher.U64(uint64(character.lastModifierID))
 }
 
 // CharacterID is the ID of the character.
@@ -166,11 +211,75 @@ func (character Character) Energy() int32 { return character.energy }
 // Progress is how far the character has come.
 func (character Character) Progress() state.CharacterProgress { return character.progress }
 
-// Stats are the numbers that the character is by.
+// Stats are the numbers that the character is by, without its modifiers: what it was given.
 func (character Character) Stats() state.CharacterStats { return character.stats }
 
-// MaxHealth is the most health of the character.
-func (character Character) MaxHealth() int32 { return character.stats.MaxHealth }
+// FinalStats are the stats that the rules read at the tick: the stats with the modifiers that have
+// not ended by the tick (state.CharacterStats.Modified), the sight held to MaxSightUnits.
+func (character Character) FinalStats(tick uint64) state.CharacterStats {
+	final := character.stats.Modified(character.modifiers, tick)
+	final.SightUnits = min(final.SightUnits, MaxSightUnits)
+	return final
+}
+
+// Equipment returns the slots of equipment in order, the empty ones included, in a slice made for
+// the caller.
+func (character Character) Equipment() []InventorySlot { return slices.Clone(character.equipment) }
+
+// Look is the kinds of item in the slots of equipment that everyone who sees the character is told
+// of, in order, 0 for an empty one.
+func (character Character) Look() state.Look {
+	count := min(int(character.publicEquipmentSlots), len(character.equipment))
+	if count == 0 {
+		return nil
+	}
+	look := make(state.Look, count)
+	for index, slot := range character.equipment[:count] {
+		look[index] = slot.itemID
+	}
+	return look
+}
+
+// Modifiers returns the modifiers of the character, in a slice made for the caller.
+func (character Character) Modifiers() []state.Modifier {
+	return slices.Clone(character.modifiers)
+}
+
+// Leave turns every time of the character that is a tick of the zonelayer it leaves (the ends of
+// its modifiers, when its skills are ready again) into the milliseconds left, in ticks of
+// `milliseconds`, so the zonelayer it enters, whose ticks are others, can turn them back (Arrive).
+// A modifier that has ended by the tick keeps a millisecond, so it still ends where it arrives.
+func (character *Character) Leave(tick uint64, milliseconds uint32) {
+	character.carryTimes(
+		func(at uint64) uint64 { return state.MillisecondsLeft(at, tick, milliseconds) },
+		func(at uint64) uint64 { return max(state.MillisecondsLeft(at, tick, milliseconds), 1) },
+	)
+}
+
+// Arrive turns the milliseconds that Leave made into ticks of the zonelayer the character enters,
+// from the tick, rounded up so that nothing ends early.
+func (character *Character) Arrive(tick uint64, milliseconds uint32) {
+	ticks := func(left uint64) uint64 {
+		if left == 0 {
+			return 0
+		}
+		return state.TickAfter(left, tick, milliseconds)
+	}
+	character.carryTimes(ticks, ticks)
+}
+
+// carryTimes changes when each skill is ready with ofSkill and the end of each modifier that ends
+// with ofModifier.
+func (character *Character) carryTimes(ofSkill, ofModifier func(uint64) uint64) {
+	for index, skill := range character.skills {
+		character.skills[index] = skill.WithReadyAtTick(ofSkill(skill.ReadyAtTick()))
+	}
+	for index := range character.modifiers {
+		if modifier := &character.modifiers[index]; modifier.ExpiresAtTick != 0 {
+			modifier.ExpiresAtTick = ofModifier(modifier.ExpiresAtTick)
+		}
+	}
+}
 
 // Skills returns the skills that the character owns.
 func (character Character) Skills() state.Skills { return character.skills.Clone() }
@@ -222,6 +331,10 @@ func NewCharacterOfTemplate(
 	character.species, character.spawnerID, character.corpseTicks, character.auto = t.Species,
 		spawnerID, t.CorpseTicks, t.Auto
 	character.inventory = NewInventory(t.InventorySlotCount)
+	if t.EquipmentSlotCount > 0 {
+		character.equipment = make([]InventorySlot, t.EquipmentSlotCount)
+	}
+	character.publicEquipmentSlots = t.PublicEquipmentSlotCount
 	return character, nil
 }
 
@@ -264,4 +377,35 @@ func (character Character) SightOwner() state.SightOwner {
 		return state.SightOwnerOfGroup(character.group.ID)
 	}
 	return state.SightOwnerOfCharacter(character.characterID)
+}
+
+// decodeEquipment reads the slots of equipment that Character.Encode wrote: nil for none. It
+// returns binary.ErrShort also for a number of slots that the bytes left cannot hold.
+func decodeEquipment(reader *binary.Reader) ([]InventorySlot, error) {
+	return decodeList(reader, decodeInventorySlot)
+}
+
+// decodeModifiers reads the modifiers that Character.Encode wrote, as decodeEquipment.
+func decodeModifiers(reader *binary.Reader) ([]state.Modifier, error) {
+	return decodeList(reader, state.DecodeModifier)
+}
+
+// decodeList reads a count and that many values: nil for none, and binary.ErrShort for a count
+// that the bytes left cannot hold.
+func decodeList[T any](reader *binary.Reader, decode func(*binary.Reader) T) ([]T, error) {
+	count := reader.Uvarint()
+	if err := reader.Err(); err != nil {
+		return nil, err
+	}
+	if count > uint64(reader.Left()) {
+		return nil, binary.ErrShort
+	}
+	if count == 0 {
+		return nil, nil
+	}
+	values := make([]T, count)
+	for index := range values {
+		values[index] = decode(reader)
+	}
+	return values, reader.Err()
 }

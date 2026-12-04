@@ -58,8 +58,8 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 		return
 	}
 	damage := state.DamageOf(
-		caster.Stats().PhysicalAttack, action.DamageScaleBasisPoints,
-		target.Stats().PhysicalDefense,
+		caster.FinalStats(context.Tick).PhysicalAttack, action.DamageScaleBasisPoints,
+		target.FinalStats(context.Tick).PhysicalDefense,
 	)
 	if !zoneLayerState.DamageEntity(targetBody.ID(), damage) {
 		return

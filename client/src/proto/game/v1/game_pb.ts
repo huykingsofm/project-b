@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file game/v1/game.proto.
  */
 export const file_game_v1_game: GenFile = /*@__PURE__*/
-  fileDesc("ChJnYW1lL3YxL2dhbWUucHJvdG8SB2dhbWUudjEiGwoDVmVjEgkKAXgYASABKBESCQoBeRgCIAEoESI8CgRSZWN0EhkKA21pbhgBIAEoCzIMLmdhbWUudjEuVmVjEhkKA21heBgCIAEoCzIMLmdhbWUudjEuVmVjIpkDCg1DbGllbnRNZXNzYWdlEioKC2VudGVyX3dvcmxkGAEgASgLMhMuZ2FtZS52MS5FbnRlcldvcmxkSAASIgoHbW92ZV90bxgCIAEoCzIPLmdhbWUudjEuTW92ZVRvSAASIQoGYXR0YWNrGAMgASgLMg8uZ2FtZS52MS5BdHRhY2tIABIiCgdwaWNrX3VwGAQgASgLMg8uZ2FtZS52MS5QaWNrVXBIABImCgl0YWtlX2V4aXQYBSABKAsyES5nYW1lLnYxLlRha2VFeGl0SAASHQoEY2hhdBgGIAEoCzINLmdhbWUudjEuQ2hhdEgAEiQKCHNldF9hdXRvGAcgASgLMhAuZ2FtZS52MS5TZXRBdXRvSAASKgoLZGVsZXRlX2l0ZW0YCCABKAsyEy5nYW1lLnYxLkRlbGV0ZUl0ZW1IABIoCgpzcGxpdF9pdGVtGAkgASgLMhIuZ2FtZS52MS5TcGxpdEl0ZW1IABImCgltb3ZlX2l0ZW0YCiABKAsyES5nYW1lLnYxLk1vdmVJdGVtSABCBgoEYm9keSIqCgdTZXRBdXRvEh8KBGtpbmQYASABKA4yES5nYW1lLnYxLkF1dG9LaW5kIiwKCkVudGVyV29ybGQSDAoEbmFtZRgBIAEoCRIQCghncm91cF9pZBgCIAEoBCImCgZNb3ZlVG8SHAoGcG9pbnRzGAEgAygLMgwuZ2FtZS52MS5WZWMiJQoGQXR0YWNrEhsKE3RhcmdldF9jaGFyYWN0ZXJfaWQYASABKAQiIAoGUGlja1VwEhYKDml0ZW1fZW50aXR5X2lkGAEgASgEIiIKCFRha2VFeGl0EhYKDmV4aXRfZW50aXR5X2lkGAEgASgEIicKCkRlbGV0ZUl0ZW0SGQoRaW52ZW50b3J5X2l0ZW1faWQYASABKAQiTAoJU3BsaXRJdGVtEhkKEWludmVudG9yeV9pdGVtX2lkGAEgASgEEg0KBWNvdW50GAIgASgNEhUKDXRvX3Nsb3RfaW5kZXgYAyABKA0iPAoITW92ZUl0ZW0SGQoRaW52ZW50b3J5X2l0ZW1faWQYASABKAQSFQoNdG9fc2xvdF9pbmRleBgCIAEoDSI3CgRDaGF0EiEKBXNjb3BlGAEgASgOMhIuZ2FtZS52MS5DaGF0U2NvcGUSDAoEdGV4dBgCIAEoCSLpBgoNU2VydmVyTWVzc2FnZRIyCg9lbnRpdHlfYXBwZWFyZWQYASABKAsyFy5nYW1lLnYxLkVudGl0eUFwcGVhcmVkSAASOAoSZW50aXR5X2Rpc2FwcGVhcmVkGAIgASgLMhouZ2FtZS52MS5FbnRpdHlEaXNhcHBlYXJlZEgAEiwKDGVudGl0eV9tb3ZlZBgDIAEoCzIULmdhbWUudjEuRW50aXR5TW92ZWRIABIwCg5oZWFsdGhfY2hhbmdlZBgEIAEoCzIWLmdhbWUudjEuSGVhbHRoQ2hhbmdlZEgAEioKC2VudGl0eV9kaWVkGAUgASgLMhMuZ2FtZS52MS5FbnRpdHlEaWVkSAASLAoMY2hhdF9tZXNzYWdlGAYgASgLMhQuZ2FtZS52MS5DaGF0TWVzc2FnZUgAEjsKFHByaXZhdGVfY2hhdF9tZXNzYWdlGAcgASgLMhsuZ2FtZS52MS5Qcml2YXRlQ2hhdE1lc3NhZ2VIABIoCgpleGl0X2FkZGVkGAkgASgLMhIuZ2FtZS52MS5FeGl0QWRkZWRIABIuCg1wbGF5ZXJfam9pbmVkGAogASgLMhUuZ2FtZS52MS5QbGF5ZXJKb2luZWRIABIwCg5hdHRhY2tfc3RhcnRlZBgLIAEoCzIWLmdhbWUudjEuQXR0YWNrU3RhcnRlZEgAEjQKEGNvbW1hbmRfcmVzb2x2ZWQYDCABKAsyGC5nYW1lLnYxLkNvbW1hbmRSZXNvbHZlZEgAEjAKDnN0YXRpY19jaGFuZ2VkGA0gASgLMhYuZ2FtZS52MS5TdGF0aWNDaGFuZ2VkSAASMAoOcHVibGljX2NoYW5nZWQYDiABKAsyFi5nYW1lLnYxLlB1YmxpY0NoYW5nZWRIABIuCg1ncm91cF9jaGFuZ2VkGA8gASgLMhUuZ2FtZS52MS5Hcm91cENoYW5nZWRIABIoCgpncm91cF9sZWZ0GBAgASgLMhIuZ2FtZS52MS5Hcm91cExlZnRIABIqCgtvd25fY2hhbmdlZBgRIAEoCzITLmdhbWUudjEuT3duQ2hhbmdlZEgAEj8KFmludmVudG9yeV9zbG90X2NoYW5nZWQYEiABKAsyHS5nYW1lLnYxLkludmVudG9yeVNsb3RDaGFuZ2VkSABCBgoEYm9keSKAAgoGRW50aXR5EhEKCWVudGl0eV9pZBgBIAEoBBIhCgRraW5kGAIgASgOMhMuZ2FtZS52MS5FbnRpdHlLaW5kEhkKA3BvcxgDIAEoCzIMLmdhbWUudjEuVmVjEg4KBnJhZGl1cxgEIAEoERIOCgZmYWNpbmcYByABKA0SLQoJY2hhcmFjdGVyGAUgASgLMhguZ2FtZS52MS5DaGFyYWN0ZXJEZXRhaWxIABIjCgRpdGVtGAYgASgLMhMuZ2FtZS52MS5JdGVtRGV0YWlsSAASJwoGc3RhdGljGAggASgLMhUuZ2FtZS52MS5TdGF0aWNEZXRhaWxIAEIICgZkZXRhaWwidQoMU3RhdGljRGV0YWlsEg8KB3R5cGVfaWQYASABKA0SEwoLd2lkdGhfY2VsbHMYAiABKA0SFAoMaGVpZ2h0X2NlbGxzGAMgASgNEhEKCWNvbGxpc2lvbhgEIAMoDRIWCg5zY2FsZV9wZXJtaWxsZRgFIAEoDSJJCg1TdGF0aWNDaGFuZ2VkEhEKCWVudGl0eV9pZBgBIAEoBBIlCgZzdGF0aWMYAiABKAsyFS5nYW1lLnYxLlN0YXRpY0RldGFpbCJaCg1QdWJsaWNDaGFuZ2VkEhEKCWVudGl0eV9pZBgBIAEoBBImCgVzdGF0cxgCIAEoCzIXLmdhbWUudjEuQ2hhcmFjdGVyU3RhdHMSDgoGZW5lcmd5GAMgASgFIowBCgxHcm91cENoYW5nZWQSFAoMY2hhcmFjdGVyX2lkGAEgASgEEhAKCGdyb3VwX2lkGAIgASgEEiYKBXN0YXRzGAMgASgLMhcuZ2FtZS52MS5DaGFyYWN0ZXJTdGF0cxIsCghwcm9ncmVzcxgEIAEoCzIaLmdhbWUudjEuQ2hhcmFjdGVyUHJvZ3Jlc3MiIQoJR3JvdXBMZWZ0EhQKDGNoYXJhY3Rlcl9pZBgBIAEoBCJiCgpPd25DaGFuZ2VkEiYKBXN0YXRzGAEgASgLMhcuZ2FtZS52MS5DaGFyYWN0ZXJTdGF0cxIsCghwcm9ncmVzcxgCIAEoCzIaLmdhbWUudjEuQ2hhcmFjdGVyUHJvZ3Jlc3MidgoRQ2hhcmFjdGVyUHJvZ3Jlc3MSFAoMc3Bpcml0dWFsX3FpGAEgASgNEhMKC21ham9yX3JlYWxtGAIgASgNEhMKC21pbm9yX3JlYWxtGAMgASgNEhIKCmV4cGVyaWVuY2UYBCABKA0SDQoFbGV2ZWwYBSABKA0i+wIKDkNoYXJhY3RlclN0YXRzEhIKCm1heF9oZWFsdGgYASABKAUSEgoKbWF4X2VuZXJneRgCIAEoBRIXCg9waHlzaWNhbF9hdHRhY2sYAyABKAUSFAoMbWFnaWNfYXR0YWNrGAQgASgFEhgKEHBoeXNpY2FsX2RlZmVuc2UYBSABKAUSFQoNbWFnaWNfZGVmZW5zZRgGIAEoBRIiChpjcml0aWNhbF9yYXRlX2Jhc2lzX3BvaW50cxgHIAEoBRIkChxjcml0aWNhbF9kYW1hZ2VfYmFzaXNfcG9pbnRzGAggASgFEhAKCGFjY3VyYWN5GAkgASgFEg0KBWRvZGdlGAogASgFEhgKEHNwZWVkX3Blcl9zZWNvbmQYCyABKAUSEwoLc2lnaHRfdW5pdHMYDCABKAUSDgoGcmFkaXVzGA0gASgFEhUKDWVubGlnaHRlbm1lbnQYDiABKAUSDAoEbHVjaxgPIAEoBRISCgp2aXNpYmlsaXR5GBAgASgNItwBCg9DaGFyYWN0ZXJEZXRhaWwSFAoMY2hhcmFjdGVyX2lkGAEgASgEEgwKBG5hbWUYAiABKAkSDgoGaGVhbHRoGAMgASgFEg4KBmVuZXJneRgJIAEoBRIPCgdzcGVjaWVzGAQgASgNEiQKBnNraWxscxgFIAMoCzIULmdhbWUudjEuU2tpbGxEZXRhaWwSEAoIZ3JvdXBfaWQYBiABKAQSFAoMc2hhcmVzX3NpZ2h0GAcgASgIEiYKBXN0YXRzGAggASgLMhcuZ2FtZS52MS5DaGFyYWN0ZXJTdGF0cyJTCgtTa2lsbERldGFpbBIQCghza2lsbF9pZBgBIAEoDRITCgtyYW5nZV91bml0cxgCIAEoBRIdChVjb29sZG93bl9taWxsaXNlY29uZHMYAyABKAUiLAoKSXRlbURldGFpbBIPCgdpdGVtX2lkGAEgASgNEg0KBWNvdW50GAIgASgNImkKBEV4aXQSEQoJZW50aXR5X2lkGAEgASgEEhsKBGFyZWEYAiABKAsyDS5nYW1lLnYxLlJlY3QSEgoKdG9fem9uZV9pZBgDIAEoBBIdCgdhcnJpdmFsGAQgASgLMgwuZ2FtZS52MS5WZWMiMQoORW50aXR5QXBwZWFyZWQSHwoGZW50aXR5GAEgASgLMg8uZ2FtZS52MS5FbnRpdHkiQAoRRW50aXR5RGlzYXBwZWFyZWQSEQoJZW50aXR5X2lkGAEgASgEEhgKAmF0GAIgASgLMgwuZ2FtZS52MS5WZWMiMgoPQ29tbWFuZFJlc29sdmVkEgsKA3NlcRgBIAEoDRISCgplbnRpdHlfaWRzGAIgAygEImgKC0VudGl0eU1vdmVkEhEKCWVudGl0eV9pZBgBIAEoBBIaCgRmcm9tGAIgASgLMgwuZ2FtZS52MS5WZWMSGgoEcGF0aBgDIAMoCzIMLmdhbWUudjEuVmVjEg4KBmZhY2luZxgEIAEoDSJ0Cg1BdHRhY2tTdGFydGVkEhoKEmF0dGFja2VyX2VudGl0eV9pZBgBIAEoBBIYChB0YXJnZXRfZW50aXR5X2lkGAIgASgEEg4KBmZhY2luZxgDIAEoDRILCgNoaXQYBCABKAgSEAoIY29vbGRvd24YBSABKAgiQgoNSGVhbHRoQ2hhbmdlZBIRCgllbnRpdHlfaWQYASABKAQSDgoGY2hhbmdlGAIgASgFEg4KBmhlYWx0aBgDIAEoBSI5CgpFbnRpdHlEaWVkEhEKCWVudGl0eV9pZBgBIAEoBBIYCgJhdBgCIAEoCzIMLmdhbWUudjEuVmVjImcKC0NoYXRNZXNzYWdlEiEKBXNjb3BlGAEgASgOMhIuZ2FtZS52MS5DaGF0U2NvcGUSGQoRZnJvbV9jaGFyYWN0ZXJfaWQYAiABKAQSDAoEdGV4dBgDIAEoCRIMCgR0aWNrGAQgASgEIl4KElByaXZhdGVDaGF0TWVzc2FnZRIWCg5mcm9tX3BsYXllcl9pZBgBIAEoBBIUCgx0b19wbGF5ZXJfaWQYAiABKAQSDAoEdGV4dBgDIAEoCRIMCgR0aWNrGAQgASgEIkoKDUludmVudG9yeVNsb3QSGQoRaW52ZW50b3J5X2l0ZW1faWQYASABKAQSDwoHaXRlbV9pZBgCIAEoDRINCgVjb3VudBgDIAEoDSJQChRJbnZlbnRvcnlTbG90Q2hhbmdlZBISCgpzbG90X2luZGV4GAEgASgNEiQKBHNsb3QYAiABKAsyFi5nYW1lLnYxLkludmVudG9yeVNsb3QiMgoMUGxheWVySm9pbmVkEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBIMCgRuYW1lGAIgASgJIigKCUV4aXRBZGRlZBIbCgRleGl0GAEgASgLMg0uZ2FtZS52MS5FeGl0IokBCgpFbmdpbmVWaWV3EisKCXpvbmVsYXllchgBIAEoCzIWLmdhbWUudjEuWm9uZUxheWVyVmlld0gAEiEKBHpvbmUYAiABKAsyES5nYW1lLnYxLlpvbmVWaWV3SAASIwoFd29ybGQYAyABKAsyEi5nYW1lLnYxLldvcmxkVmlld0gAQgYKBGJvZHki0AIKDVpvbmVMYXllclZpZXcSDwoHem9uZV9pZBgBIAEoBBIbChN2aWV3ZXJfY2hhcmFjdGVyX2lkGAIgASgEEhgKEHZpZXdlcl9lbnRpdHlfaWQYAyABKAQSIQoIZW50aXRpZXMYBCADKAsyDy5nYW1lLnYxLkVudGl0eRIaChJ2aWV3ZXJfc2lnaHRfdW5pdHMYBSABKAUSKgoJb3duX3N0YXRzGAYgASgLMhcuZ2FtZS52MS5DaGFyYWN0ZXJTdGF0cxIwCgxvd25fcHJvZ3Jlc3MYByABKAsyGi5nYW1lLnYxLkNoYXJhY3RlclByb2dyZXNzEisKDWdyb3VwX21lbWJlcnMYCCADKAsyFC5nYW1lLnYxLkdyb3VwTWVtYmVyEi0KDW93bl9pbnZlbnRvcnkYCSADKAsyFi5nYW1lLnYxLkludmVudG9yeVNsb3QieQoLR3JvdXBNZW1iZXISFAoMY2hhcmFjdGVyX2lkGAEgASgEEiYKBXN0YXRzGAIgASgLMhcuZ2FtZS52MS5DaGFyYWN0ZXJTdGF0cxIsCghwcm9ncmVzcxgDIAEoCzIaLmdhbWUudjEuQ2hhcmFjdGVyUHJvZ3Jlc3MinQEKCFpvbmVWaWV3EhMKC3dpZHRoX2NlbGxzGAUgASgNEhQKDGhlaWdodF9jZWxscxgGIAEoDRIWCg50aWNrX3BlcmlvZF9tcxgHIAEoDRINCgV3YWxscxgDIAEoDBIcCgVleGl0cxgEIAMoCzINLmdhbWUudjEuRXhpdBIhCgd0ZXJyYWluGAggAygLMhAuZ2FtZS52MS5UZXJyYWluIiYKB1RlcnJhaW4SDAoEa2luZBgBIAEoDRINCgVjZWxscxgCIAEoDCILCglXb3JsZFZpZXcqkQEKCkVudGl0eUtpbmQSGwoXRU5USVRZX0tJTkRfVU5TUEVDSUZJRUQQABIZChVFTlRJVFlfS0lORF9DSEFSQUNURVIQARIUChBFTlRJVFlfS0lORF9JVEVNEAISFgoSRU5USVRZX0tJTkRfU1RBVElDEAMSHQoZRU5USVRZX0tJTkRfUkFCQklUX0NPUlBTRRAEKlYKCUNoYXRTY29wZRIaChZDSEFUX1NDT1BFX1VOU1BFQ0lGSUVEEAASGAoUQ0hBVF9TQ09QRV9aT05FTEFZRVIQARITCg9DSEFUX1NDT1BFX1pPTkUQAirgAQoNUmVmdXNhbFJlYXNvbhIeChpSRUZVU0FMX1JFQVNPTl9VTlNQRUNJRklFRBAAEh4KGlJFRlVTQUxfUkVBU09OX0JBRF9NRVNTQUdFEGQSGwoXUkVGVVNBTF9SRUFTT05fQkFEX05BTUUQZRIbChdSRUZVU0FMX1JFQVNPTl9CQURfTU9WRRBmEhsKF1JFRlVTQUxfUkVBU09OX0JBRF9URVhUEGcSHwobUkVGVVNBTF9SRUFTT05fTk9UX0lOX1dPUkxEEGgSFwoTUkVGVVNBTF9SRUFTT05fQlVTWRBpKn4KCEF1dG9LaW5kEhkKFUFVVE9fS0lORF9VTlNQRUNJRklFRBAAEhEKDUFVVE9fS0lORF9PRkYQARIUChBBVVRPX0tJTkRfTk9STUFMEAISFAoQQVVUT19LSU5EX0NPTUJBVBADEhgKFEFVVE9fS0lORF9BR0dSRVNTSVZFEARiBnByb3RvMw");
+  fileDesc("ChJnYW1lL3YxL2dhbWUucHJvdG8SB2dhbWUudjEiGwoDVmVjEgkKAXgYASABKBESCQoBeRgCIAEoESI8CgRSZWN0EhkKA21pbhgBIAEoCzIMLmdhbWUudjEuVmVjEhkKA21heBgCIAEoCzIMLmdhbWUudjEuVmVjIvEDCg1DbGllbnRNZXNzYWdlEioKC2VudGVyX3dvcmxkGAEgASgLMhMuZ2FtZS52MS5FbnRlcldvcmxkSAASIgoHbW92ZV90bxgCIAEoCzIPLmdhbWUudjEuTW92ZVRvSAASIQoGYXR0YWNrGAMgASgLMg8uZ2FtZS52MS5BdHRhY2tIABIiCgdwaWNrX3VwGAQgASgLMg8uZ2FtZS52MS5QaWNrVXBIABImCgl0YWtlX2V4aXQYBSABKAsyES5nYW1lLnYxLlRha2VFeGl0SAASHQoEY2hhdBgGIAEoCzINLmdhbWUudjEuQ2hhdEgAEiQKCHNldF9hdXRvGAcgASgLMhAuZ2FtZS52MS5TZXRBdXRvSAASKgoLZGVsZXRlX2l0ZW0YCCABKAsyEy5nYW1lLnYxLkRlbGV0ZUl0ZW1IABIoCgpzcGxpdF9pdGVtGAkgASgLMhIuZ2FtZS52MS5TcGxpdEl0ZW1IABImCgltb3ZlX2l0ZW0YCiABKAsyES5nYW1lLnYxLk1vdmVJdGVtSAASKAoKZXF1aXBfaXRlbRgLIAEoCzISLmdhbWUudjEuRXF1aXBJdGVtSAASLAoMdW5lcXVpcF9pdGVtGAwgASgLMhQuZ2FtZS52MS5VbmVxdWlwSXRlbUgAQgYKBGJvZHkiKgoHU2V0QXV0bxIfCgRraW5kGAEgASgOMhEuZ2FtZS52MS5BdXRvS2luZCIsCgpFbnRlcldvcmxkEgwKBG5hbWUYASABKAkSEAoIZ3JvdXBfaWQYAiABKAQiJgoGTW92ZVRvEhwKBnBvaW50cxgBIAMoCzIMLmdhbWUudjEuVmVjIiUKBkF0dGFjaxIbChN0YXJnZXRfY2hhcmFjdGVyX2lkGAEgASgEIiAKBlBpY2tVcBIWCg5pdGVtX2VudGl0eV9pZBgBIAEoBCIiCghUYWtlRXhpdBIWCg5leGl0X2VudGl0eV9pZBgBIAEoBCInCgpEZWxldGVJdGVtEhkKEWludmVudG9yeV9pdGVtX2lkGAEgASgEIkwKCVNwbGl0SXRlbRIZChFpbnZlbnRvcnlfaXRlbV9pZBgBIAEoBBINCgVjb3VudBgCIAEoDRIVCg10b19zbG90X2luZGV4GAMgASgNIjwKCE1vdmVJdGVtEhkKEWludmVudG9yeV9pdGVtX2lkGAEgASgEEhUKDXRvX3Nsb3RfaW5kZXgYAiABKA0iNwoEQ2hhdBIhCgVzY29wZRgBIAEoDjISLmdhbWUudjEuQ2hhdFNjb3BlEgwKBHRleHQYAiABKAkikggKDVNlcnZlck1lc3NhZ2USMgoPZW50aXR5X2FwcGVhcmVkGAEgASgLMhcuZ2FtZS52MS5FbnRpdHlBcHBlYXJlZEgAEjgKEmVudGl0eV9kaXNhcHBlYXJlZBgCIAEoCzIaLmdhbWUudjEuRW50aXR5RGlzYXBwZWFyZWRIABIsCgxlbnRpdHlfbW92ZWQYAyABKAsyFC5nYW1lLnYxLkVudGl0eU1vdmVkSAASMAoOaGVhbHRoX2NoYW5nZWQYBCABKAsyFi5nYW1lLnYxLkhlYWx0aENoYW5nZWRIABIqCgtlbnRpdHlfZGllZBgFIAEoCzITLmdhbWUudjEuRW50aXR5RGllZEgAEiwKDGNoYXRfbWVzc2FnZRgGIAEoCzIULmdhbWUudjEuQ2hhdE1lc3NhZ2VIABI7ChRwcml2YXRlX2NoYXRfbWVzc2FnZRgHIAEoCzIbLmdhbWUudjEuUHJpdmF0ZUNoYXRNZXNzYWdlSAASKAoKZXhpdF9hZGRlZBgJIAEoCzISLmdhbWUudjEuRXhpdEFkZGVkSAASLgoNcGxheWVyX2pvaW5lZBgKIAEoCzIVLmdhbWUudjEuUGxheWVySm9pbmVkSAASMAoOYXR0YWNrX3N0YXJ0ZWQYCyABKAsyFi5nYW1lLnYxLkF0dGFja1N0YXJ0ZWRIABI0ChBjb21tYW5kX3Jlc29sdmVkGAwgASgLMhguZ2FtZS52MS5Db21tYW5kUmVzb2x2ZWRIABIwCg5zdGF0aWNfY2hhbmdlZBgNIAEoCzIWLmdhbWUudjEuU3RhdGljQ2hhbmdlZEgAEjAKDnB1YmxpY19jaGFuZ2VkGA4gASgLMhYuZ2FtZS52MS5QdWJsaWNDaGFuZ2VkSAASLgoNZ3JvdXBfY2hhbmdlZBgPIAEoCzIVLmdhbWUudjEuR3JvdXBDaGFuZ2VkSAASKAoKZ3JvdXBfbGVmdBgQIAEoCzISLmdhbWUudjEuR3JvdXBMZWZ0SAASKgoLb3duX2NoYW5nZWQYESABKAsyEy5nYW1lLnYxLk93bkNoYW5nZWRIABI/ChZpbnZlbnRvcnlfc2xvdF9jaGFuZ2VkGBIgASgLMh0uZ2FtZS52MS5JbnZlbnRvcnlTbG90Q2hhbmdlZEgAEj8KFmVxdWlwbWVudF9zbG90X2NoYW5nZWQYEyABKAsyHS5nYW1lLnYxLkVxdWlwbWVudFNsb3RDaGFuZ2VkSAASMAoObW9kaWZpZXJfYWRkZWQYFCABKAsyFi5nYW1lLnYxLk1vZGlmaWVyQWRkZWRIABI0ChBtb2RpZmllcl9yZW1vdmVkGBUgASgLMhguZ2FtZS52MS5Nb2RpZmllclJlbW92ZWRIAEIGCgRib2R5IoACCgZFbnRpdHkSEQoJZW50aXR5X2lkGAEgASgEEiEKBGtpbmQYAiABKA4yEy5nYW1lLnYxLkVudGl0eUtpbmQSGQoDcG9zGAMgASgLMgwuZ2FtZS52MS5WZWMSDgoGcmFkaXVzGAQgASgREg4KBmZhY2luZxgHIAEoDRItCgljaGFyYWN0ZXIYBSABKAsyGC5nYW1lLnYxLkNoYXJhY3RlckRldGFpbEgAEiMKBGl0ZW0YBiABKAsyEy5nYW1lLnYxLkl0ZW1EZXRhaWxIABInCgZzdGF0aWMYCCABKAsyFS5nYW1lLnYxLlN0YXRpY0RldGFpbEgAQggKBmRldGFpbCJ1CgxTdGF0aWNEZXRhaWwSDwoHdHlwZV9pZBgBIAEoDRITCgt3aWR0aF9jZWxscxgCIAEoDRIUCgxoZWlnaHRfY2VsbHMYAyABKA0SEQoJY29sbGlzaW9uGAQgAygNEhYKDnNjYWxlX3Blcm1pbGxlGAUgASgNIkkKDVN0YXRpY0NoYW5nZWQSEQoJZW50aXR5X2lkGAEgASgEEiUKBnN0YXRpYxgCIAEoCzIVLmdhbWUudjEuU3RhdGljRGV0YWlsImgKDVB1YmxpY0NoYW5nZWQSEQoJZW50aXR5X2lkGAEgASgEEiYKBXN0YXRzGAIgASgLMhcuZ2FtZS52MS5DaGFyYWN0ZXJTdGF0cxIOCgZlbmVyZ3kYAyABKAUSDAoEbG9vaxgEIAMoDSKMAQoMR3JvdXBDaGFuZ2VkEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBIQCghncm91cF9pZBgCIAEoBBImCgVzdGF0cxgDIAEoCzIXLmdhbWUudjEuQ2hhcmFjdGVyU3RhdHMSLAoIcHJvZ3Jlc3MYBCABKAsyGi5nYW1lLnYxLkNoYXJhY3RlclByb2dyZXNzIiEKCUdyb3VwTGVmdBIUCgxjaGFyYWN0ZXJfaWQYASABKAQiYgoKT3duQ2hhbmdlZBImCgVzdGF0cxgBIAEoCzIXLmdhbWUudjEuQ2hhcmFjdGVyU3RhdHMSLAoIcHJvZ3Jlc3MYAiABKAsyGi5nYW1lLnYxLkNoYXJhY3RlclByb2dyZXNzInYKEUNoYXJhY3RlclByb2dyZXNzEhQKDHNwaXJpdHVhbF9xaRgBIAEoDRITCgttYWpvcl9yZWFsbRgCIAEoDRITCgttaW5vcl9yZWFsbRgDIAEoDRISCgpleHBlcmllbmNlGAQgASgNEg0KBWxldmVsGAUgASgNIvsCCg5DaGFyYWN0ZXJTdGF0cxISCgptYXhfaGVhbHRoGAEgASgFEhIKCm1heF9lbmVyZ3kYAiABKAUSFwoPcGh5c2ljYWxfYXR0YWNrGAMgASgFEhQKDG1hZ2ljX2F0dGFjaxgEIAEoBRIYChBwaHlzaWNhbF9kZWZlbnNlGAUgASgFEhUKDW1hZ2ljX2RlZmVuc2UYBiABKAUSIgoaY3JpdGljYWxfcmF0ZV9iYXNpc19wb2ludHMYByABKAUSJAocY3JpdGljYWxfZGFtYWdlX2Jhc2lzX3BvaW50cxgIIAEoBRIQCghhY2N1cmFjeRgJIAEoBRINCgVkb2RnZRgKIAEoBRIYChBzcGVlZF9wZXJfc2Vjb25kGAsgASgFEhMKC3NpZ2h0X3VuaXRzGAwgASgFEg4KBnJhZGl1cxgNIAEoBRIVCg1lbmxpZ2h0ZW5tZW50GA4gASgFEgwKBGx1Y2sYDyABKAUSEgoKdmlzaWJpbGl0eRgQIAEoDSLqAQoPQ2hhcmFjdGVyRGV0YWlsEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBIMCgRuYW1lGAIgASgJEg4KBmhlYWx0aBgDIAEoBRIOCgZlbmVyZ3kYCSABKAUSDwoHc3BlY2llcxgEIAEoDRIkCgZza2lsbHMYBSADKAsyFC5nYW1lLnYxLlNraWxsRGV0YWlsEhAKCGdyb3VwX2lkGAYgASgEEhQKDHNoYXJlc19zaWdodBgHIAEoCBImCgVzdGF0cxgIIAEoCzIXLmdhbWUudjEuQ2hhcmFjdGVyU3RhdHMSDAoEbG9vaxgKIAMoDSJTCgtTa2lsbERldGFpbBIQCghza2lsbF9pZBgBIAEoDRITCgtyYW5nZV91bml0cxgCIAEoBRIdChVjb29sZG93bl9taWxsaXNlY29uZHMYAyABKAUiLAoKSXRlbURldGFpbBIPCgdpdGVtX2lkGAEgASgNEg0KBWNvdW50GAIgASgNImkKBEV4aXQSEQoJZW50aXR5X2lkGAEgASgEEhsKBGFyZWEYAiABKAsyDS5nYW1lLnYxLlJlY3QSEgoKdG9fem9uZV9pZBgDIAEoBBIdCgdhcnJpdmFsGAQgASgLMgwuZ2FtZS52MS5WZWMiMQoORW50aXR5QXBwZWFyZWQSHwoGZW50aXR5GAEgASgLMg8uZ2FtZS52MS5FbnRpdHkiQAoRRW50aXR5RGlzYXBwZWFyZWQSEQoJZW50aXR5X2lkGAEgASgEEhgKAmF0GAIgASgLMgwuZ2FtZS52MS5WZWMiMgoPQ29tbWFuZFJlc29sdmVkEgsKA3NlcRgBIAEoDRISCgplbnRpdHlfaWRzGAIgAygEImgKC0VudGl0eU1vdmVkEhEKCWVudGl0eV9pZBgBIAEoBBIaCgRmcm9tGAIgASgLMgwuZ2FtZS52MS5WZWMSGgoEcGF0aBgDIAMoCzIMLmdhbWUudjEuVmVjEg4KBmZhY2luZxgEIAEoDSJ0Cg1BdHRhY2tTdGFydGVkEhoKEmF0dGFja2VyX2VudGl0eV9pZBgBIAEoBBIYChB0YXJnZXRfZW50aXR5X2lkGAIgASgEEg4KBmZhY2luZxgDIAEoDRILCgNoaXQYBCABKAgSEAoIY29vbGRvd24YBSABKAgiQgoNSGVhbHRoQ2hhbmdlZBIRCgllbnRpdHlfaWQYASABKAQSDgoGY2hhbmdlGAIgASgFEg4KBmhlYWx0aBgDIAEoBSI5CgpFbnRpdHlEaWVkEhEKCWVudGl0eV9pZBgBIAEoBBIYCgJhdBgCIAEoCzIMLmdhbWUudjEuVmVjImcKC0NoYXRNZXNzYWdlEiEKBXNjb3BlGAEgASgOMhIuZ2FtZS52MS5DaGF0U2NvcGUSGQoRZnJvbV9jaGFyYWN0ZXJfaWQYAiABKAQSDAoEdGV4dBgDIAEoCRIMCgR0aWNrGAQgASgEIl4KElByaXZhdGVDaGF0TWVzc2FnZRIWCg5mcm9tX3BsYXllcl9pZBgBIAEoBBIUCgx0b19wbGF5ZXJfaWQYAiABKAQSDAoEdGV4dBgDIAEoCRIMCgR0aWNrGAQgASgEIkoKDUludmVudG9yeVNsb3QSGQoRaW52ZW50b3J5X2l0ZW1faWQYASABKAQSDwoHaXRlbV9pZBgCIAEoDRINCgVjb3VudBgDIAEoDSJQChRJbnZlbnRvcnlTbG90Q2hhbmdlZBISCgpzbG90X2luZGV4GAEgASgNEiQKBHNsb3QYAiABKAsyFi5nYW1lLnYxLkludmVudG9yeVNsb3QiJgoJRXF1aXBJdGVtEhkKEWludmVudG9yeV9pdGVtX2lkGAEgASgEIiEKC1VuZXF1aXBJdGVtEhIKCnNsb3RfaW5kZXgYASABKA0iUAoURXF1aXBtZW50U2xvdENoYW5nZWQSEgoKc2xvdF9pbmRleBgBIAEoDRIkCgRzbG90GAIgASgLMhYuZ2FtZS52MS5JbnZlbnRvcnlTbG90Ip0BCghNb2RpZmllchITCgttb2RpZmllcl9pZBgBIAEoBBIgChhzb3VyY2VfaW52ZW50b3J5X2l0ZW1faWQYAiABKAQSDAoEc3RhdBgDIAEoDRIOCgZhbW91bnQYBCABKBESIwoEa2luZBgFIAEoDjIVLmdhbWUudjEuTW9kaWZpZXJLaW5kEhcKD2V4cGlyZXNfYXRfdGljaxgGIAEoBCJKCg1Nb2RpZmllckFkZGVkEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBIjCghtb2RpZmllchgCIAEoCzIRLmdhbWUudjEuTW9kaWZpZXIibAoPTW9kaWZpZXJSZW1vdmVkEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBITCgttb2RpZmllcl9pZBgCIAEoBBIuCgZyZWFzb24YAyABKA4yHi5nYW1lLnYxLk1vZGlmaWVyUmVtb3ZhbFJlYXNvbiIyCgxQbGF5ZXJKb2luZWQSFAoMY2hhcmFjdGVyX2lkGAEgASgEEgwKBG5hbWUYAiABKAkiKAoJRXhpdEFkZGVkEhsKBGV4aXQYASABKAsyDS5nYW1lLnYxLkV4aXQiiQEKCkVuZ2luZVZpZXcSKwoJem9uZWxheWVyGAEgASgLMhYuZ2FtZS52MS5ab25lTGF5ZXJWaWV3SAASIQoEem9uZRgCIAEoCzIRLmdhbWUudjEuWm9uZVZpZXdIABIjCgV3b3JsZBgDIAEoCzISLmdhbWUudjEuV29ybGRWaWV3SABCBgoEYm9keSKpAwoNWm9uZUxheWVyVmlldxIPCgd6b25lX2lkGAEgASgEEhsKE3ZpZXdlcl9jaGFyYWN0ZXJfaWQYAiABKAQSGAoQdmlld2VyX2VudGl0eV9pZBgDIAEoBBIhCghlbnRpdGllcxgEIAMoCzIPLmdhbWUudjEuRW50aXR5EhoKEnZpZXdlcl9zaWdodF91bml0cxgFIAEoBRIqCglvd25fc3RhdHMYBiABKAsyFy5nYW1lLnYxLkNoYXJhY3RlclN0YXRzEjAKDG93bl9wcm9ncmVzcxgHIAEoCzIaLmdhbWUudjEuQ2hhcmFjdGVyUHJvZ3Jlc3MSKwoNZ3JvdXBfbWVtYmVycxgIIAMoCzIULmdhbWUudjEuR3JvdXBNZW1iZXISLQoNb3duX2ludmVudG9yeRgJIAMoCzIWLmdhbWUudjEuSW52ZW50b3J5U2xvdBItCg1vd25fZXF1aXBtZW50GAogAygLMhYuZ2FtZS52MS5JbnZlbnRvcnlTbG90EigKDW93bl9tb2RpZmllcnMYCyADKAsyES5nYW1lLnYxLk1vZGlmaWVyInkKC0dyb3VwTWVtYmVyEhQKDGNoYXJhY3Rlcl9pZBgBIAEoBBImCgVzdGF0cxgCIAEoCzIXLmdhbWUudjEuQ2hhcmFjdGVyU3RhdHMSLAoIcHJvZ3Jlc3MYAyABKAsyGi5nYW1lLnYxLkNoYXJhY3RlclByb2dyZXNzIp0BCghab25lVmlldxITCgt3aWR0aF9jZWxscxgFIAEoDRIUCgxoZWlnaHRfY2VsbHMYBiABKA0SFgoOdGlja19wZXJpb2RfbXMYByABKA0SDQoFd2FsbHMYAyABKAwSHAoFZXhpdHMYBCADKAsyDS5nYW1lLnYxLkV4aXQSIQoHdGVycmFpbhgIIAMoCzIQLmdhbWUudjEuVGVycmFpbiImCgdUZXJyYWluEgwKBGtpbmQYASABKA0SDQoFY2VsbHMYAiABKAwiCwoJV29ybGRWaWV3KpEBCgpFbnRpdHlLaW5kEhsKF0VOVElUWV9LSU5EX1VOU1BFQ0lGSUVEEAASGQoVRU5USVRZX0tJTkRfQ0hBUkFDVEVSEAESFAoQRU5USVRZX0tJTkRfSVRFTRACEhYKEkVOVElUWV9LSU5EX1NUQVRJQxADEh0KGUVOVElUWV9LSU5EX1JBQkJJVF9DT1JQU0UQBCpWCglDaGF0U2NvcGUSGgoWQ0hBVF9TQ09QRV9VTlNQRUNJRklFRBAAEhgKFENIQVRfU0NPUEVfWk9ORUxBWUVSEAESEwoPQ0hBVF9TQ09QRV9aT05FEAIq4AEKDVJlZnVzYWxSZWFzb24SHgoaUkVGVVNBTF9SRUFTT05fVU5TUEVDSUZJRUQQABIeChpSRUZVU0FMX1JFQVNPTl9CQURfTUVTU0FHRRBkEhsKF1JFRlVTQUxfUkVBU09OX0JBRF9OQU1FEGUSGwoXUkVGVVNBTF9SRUFTT05fQkFEX01PVkUQZhIbChdSRUZVU0FMX1JFQVNPTl9CQURfVEVYVBBnEh8KG1JFRlVTQUxfUkVBU09OX05PVF9JTl9XT1JMRBBoEhcKE1JFRlVTQUxfUkVBU09OX0JVU1kQaSp+CghBdXRvS2luZBIZChVBVVRPX0tJTkRfVU5TUEVDSUZJRUQQABIRCg1BVVRPX0tJTkRfT0ZGEAESFAoQQVVUT19LSU5EX05PUk1BTBACEhQKEEFVVE9fS0lORF9DT01CQVQQAxIYChRBVVRPX0tJTkRfQUdHUkVTU0lWRRAEKmUKDE1vZGlmaWVyS2luZBIdChlNT0RJRklFUl9LSU5EX1VOU1BFQ0lGSUVEEAASFgoSTU9ESUZJRVJfS0lORF9GTEFUEAESHgoaTU9ESUZJRVJfS0lORF9CQVNJU19QT0lOVFMQAiqUAQoVTW9kaWZpZXJSZW1vdmFsUmVhc29uEicKI01PRElGSUVSX1JFTU9WQUxfUkVBU09OX1VOU1BFQ0lGSUVEEAASIwofTU9ESUZJRVJfUkVNT1ZBTF9SRUFTT05fRVhQSVJFRBABEi0KKU1PRElGSUVSX1JFTU9WQUxfUkVBU09OX1JFTU9WRURfQllfU09VUkNFEAJiBnByb3RvMw");
 
 /**
  * @generated from message game.v1.Vec
@@ -130,6 +130,18 @@ export type ClientMessage = Message<"game.v1.ClientMessage"> & {
      */
     value: MoveItem;
     case: "moveItem";
+  } | {
+    /**
+     * @generated from field: game.v1.EquipItem equip_item = 11;
+     */
+    value: EquipItem;
+    case: "equipItem";
+  } | {
+    /**
+     * @generated from field: game.v1.UnequipItem unequip_item = 12;
+     */
+    value: UnequipItem;
+    case: "unequipItem";
   } | { case: undefined; value?: undefined };
 };
 
@@ -469,6 +481,24 @@ export type ServerMessage = Message<"game.v1.ServerMessage"> & {
      */
     value: InventorySlotChanged;
     case: "inventorySlotChanged";
+  } | {
+    /**
+     * @generated from field: game.v1.EquipmentSlotChanged equipment_slot_changed = 19;
+     */
+    value: EquipmentSlotChanged;
+    case: "equipmentSlotChanged";
+  } | {
+    /**
+     * @generated from field: game.v1.ModifierAdded modifier_added = 20;
+     */
+    value: ModifierAdded;
+    case: "modifierAdded";
+  } | {
+    /**
+     * @generated from field: game.v1.ModifierRemoved modifier_removed = 21;
+     */
+    value: ModifierRemoved;
+    case: "modifierRemoved";
   } | { case: undefined; value?: undefined };
 };
 
@@ -638,6 +668,13 @@ export type PublicChanged = Message<"game.v1.PublicChanged"> & {
    * @generated from field: int32 energy = 3;
    */
   energy: number;
+
+  /**
+   * what it wears that everyone is told of, as in CharacterDetail
+   *
+   * @generated from field: repeated uint32 look = 4;
+   */
+  look: number[];
 };
 
 /**
@@ -928,6 +965,14 @@ export type CharacterDetail = Message<"game.v1.CharacterDetail"> & {
    * @generated from field: game.v1.CharacterStats stats = 8;
    */
   stats?: CharacterStats | undefined;
+
+  /**
+   * the kinds of item that it wears in the slots that change its look, in order: the weapon, the
+   * hat and the cape; 0 for an empty slot, and none for a character that wears nothing
+   *
+   * @generated from field: repeated uint32 look = 10;
+   */
+  look: number[];
 };
 
 /**
@@ -1350,6 +1395,180 @@ export const InventorySlotChangedSchema: GenMessage<InventorySlotChanged> = /*@_
   messageDesc(file_game_v1_game, 37);
 
 /**
+ * EquipItem puts on a stack of the inventory, in the slot of equipment of its kind; what the slot
+ * held goes to the slot of the inventory that the item left.
+ *
+ * @generated from message game.v1.EquipItem
+ */
+export type EquipItem = Message<"game.v1.EquipItem"> & {
+  /**
+   * @generated from field: uint64 inventory_item_id = 1;
+   */
+  inventoryItemId: bigint;
+};
+
+/**
+ * Describes the message game.v1.EquipItem.
+ * Use `create(EquipItemSchema)` to create a new message.
+ */
+export const EquipItemSchema: GenMessage<EquipItem> = /*@__PURE__*/
+  messageDesc(file_game_v1_game, 38);
+
+/**
+ * UnequipItem takes off what the character wears in a slot of equipment, to the first empty slot of
+ * its inventory; the server refuses it when the inventory has none.
+ *
+ * @generated from message game.v1.UnequipItem
+ */
+export type UnequipItem = Message<"game.v1.UnequipItem"> & {
+  /**
+   * @generated from field: uint32 slot_index = 1;
+   */
+  slotIndex: number;
+};
+
+/**
+ * Describes the message game.v1.UnequipItem.
+ * Use `create(UnequipItemSchema)` to create a new message.
+ */
+export const UnequipItemSchema: GenMessage<UnequipItem> = /*@__PURE__*/
+  messageDesc(file_game_v1_game, 39);
+
+/**
+ * EquipmentSlotChanged says a slot of the equipment of the character of the viewer now holds this:
+ * the whole of the slot (an empty one has a count of 0). The slots are, in order: the weapon, the
+ * hat, the cape, the outfit, the necklace, the bracers, the boots and the belt. Only the character
+ * is told.
+ *
+ * @generated from message game.v1.EquipmentSlotChanged
+ */
+export type EquipmentSlotChanged = Message<"game.v1.EquipmentSlotChanged"> & {
+  /**
+   * @generated from field: uint32 slot_index = 1;
+   */
+  slotIndex: number;
+
+  /**
+   * @generated from field: game.v1.InventorySlot slot = 2;
+   */
+  slot?: InventorySlot | undefined;
+};
+
+/**
+ * Describes the message game.v1.EquipmentSlotChanged.
+ * Use `create(EquipmentSlotChangedSchema)` to create a new message.
+ */
+export const EquipmentSlotChangedSchema: GenMessage<EquipmentSlotChanged> = /*@__PURE__*/
+  messageDesc(file_game_v1_game, 40);
+
+/**
+ * Modifier changes one stat of a character for as long as it has it. The final stats are the stats,
+ * plus the flat amounts, times one plus the shares, rounded down.
+ *
+ * @generated from message game.v1.Modifier
+ */
+export type Modifier = Message<"game.v1.Modifier"> & {
+  /**
+   * @generated from field: uint64 modifier_id = 1;
+   */
+  modifierId: bigint;
+
+  /**
+   * the stack that made it (an item that is worn), 0 for none
+   *
+   * @generated from field: uint64 source_inventory_item_id = 2;
+   */
+  sourceInventoryItemId: bigint;
+
+  /**
+   * the bit of the stat, as in the stats a character tells of itself: 1 the most health, 2 the most
+   * energy, 4 the physical attack, and so on in the order of CharacterStats
+   *
+   * @generated from field: uint32 stat = 3;
+   */
+  stat: number;
+
+  /**
+   * @generated from field: sint32 amount = 4;
+   */
+  amount: number;
+
+  /**
+   * @generated from field: game.v1.ModifierKind kind = 5;
+   */
+  kind: ModifierKind;
+
+  /**
+   * the tick of the zonelayer at which it ends, 0 for never
+   *
+   * @generated from field: uint64 expires_at_tick = 6;
+   */
+  expiresAtTick: bigint;
+};
+
+/**
+ * Describes the message game.v1.Modifier.
+ * Use `create(ModifierSchema)` to create a new message.
+ */
+export const ModifierSchema: GenMessage<Modifier> = /*@__PURE__*/
+  messageDesc(file_game_v1_game, 41);
+
+/**
+ * ModifierAdded says a character was given a modifier. Who is told depends on the modifier: the
+ * modifiers of the equipment are told to the character alone.
+ *
+ * @generated from message game.v1.ModifierAdded
+ */
+export type ModifierAdded = Message<"game.v1.ModifierAdded"> & {
+  /**
+   * @generated from field: uint64 character_id = 1;
+   */
+  characterId: bigint;
+
+  /**
+   * @generated from field: game.v1.Modifier modifier = 2;
+   */
+  modifier?: Modifier | undefined;
+};
+
+/**
+ * Describes the message game.v1.ModifierAdded.
+ * Use `create(ModifierAddedSchema)` to create a new message.
+ */
+export const ModifierAddedSchema: GenMessage<ModifierAdded> = /*@__PURE__*/
+  messageDesc(file_game_v1_game, 42);
+
+/**
+ * ModifierRemoved says a modifier of a character was removed, and why; told to whom ModifierAdded
+ * was.
+ *
+ * @generated from message game.v1.ModifierRemoved
+ */
+export type ModifierRemoved = Message<"game.v1.ModifierRemoved"> & {
+  /**
+   * @generated from field: uint64 character_id = 1;
+   */
+  characterId: bigint;
+
+  /**
+   * @generated from field: uint64 modifier_id = 2;
+   */
+  modifierId: bigint;
+
+  /**
+   * @generated from field: game.v1.ModifierRemovalReason reason = 3;
+   */
+  reason: ModifierRemovalReason;
+};
+
+/**
+ * Describes the message game.v1.ModifierRemoved.
+ * Use `create(ModifierRemovedSchema)` to create a new message.
+ */
+export const ModifierRemovedSchema: GenMessage<ModifierRemoved> = /*@__PURE__*/
+  messageDesc(file_game_v1_game, 43);
+
+/**
  * PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
  * to that player alone, also when it asked to enter again.
  *
@@ -1372,7 +1591,7 @@ export type PlayerJoined = Message<"game.v1.PlayerJoined"> & {
  * Use `create(PlayerJoinedSchema)` to create a new message.
  */
 export const PlayerJoinedSchema: GenMessage<PlayerJoined> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 38);
+  messageDesc(file_game_v1_game, 44);
 
 /**
  * @generated from message game.v1.ExitAdded
@@ -1389,7 +1608,7 @@ export type ExitAdded = Message<"game.v1.ExitAdded"> & {
  * Use `create(ExitAddedSchema)` to create a new message.
  */
 export const ExitAddedSchema: GenMessage<ExitAdded> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 39);
+  messageDesc(file_game_v1_game, 45);
 
 /**
  * EngineView is the state of one engine that a viewer asks for: what the game makes of the
@@ -1427,7 +1646,7 @@ export type EngineView = Message<"game.v1.EngineView"> & {
  * Use `create(EngineViewSchema)` to create a new message.
  */
 export const EngineViewSchema: GenMessage<EngineView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 40);
+  messageDesc(file_game_v1_game, 46);
 
 /**
  * @generated from message game.v1.ZoneLayerView
@@ -1490,6 +1709,19 @@ export type ZoneLayerView = Message<"game.v1.ZoneLayerView"> & {
    * @generated from field: repeated game.v1.InventorySlot own_inventory = 9;
    */
   ownInventory: InventorySlot[];
+
+  /**
+   * the slots of its equipment, in order, the empty ones included (EquipmentSlotChanged), and its
+   * modifiers
+   *
+   * @generated from field: repeated game.v1.InventorySlot own_equipment = 10;
+   */
+  ownEquipment: InventorySlot[];
+
+  /**
+   * @generated from field: repeated game.v1.Modifier own_modifiers = 11;
+   */
+  ownModifiers: Modifier[];
 };
 
 /**
@@ -1497,7 +1729,7 @@ export type ZoneLayerView = Message<"game.v1.ZoneLayerView"> & {
  * Use `create(ZoneLayerViewSchema)` to create a new message.
  */
 export const ZoneLayerViewSchema: GenMessage<ZoneLayerView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 41);
+  messageDesc(file_game_v1_game, 47);
 
 /**
  * GroupMember is what a character knows of another of its group.
@@ -1526,7 +1758,7 @@ export type GroupMember = Message<"game.v1.GroupMember"> & {
  * Use `create(GroupMemberSchema)` to create a new message.
  */
 export const GroupMemberSchema: GenMessage<GroupMember> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 42);
+  messageDesc(file_game_v1_game, 48);
 
 /**
  * @generated from message game.v1.ZoneView
@@ -1576,7 +1808,7 @@ export type ZoneView = Message<"game.v1.ZoneView"> & {
  * Use `create(ZoneViewSchema)` to create a new message.
  */
 export const ZoneViewSchema: GenMessage<ZoneView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 43);
+  messageDesc(file_game_v1_game, 49);
 
 /**
  * Terrain is the cells of the map that are of a kind of ground. A cell may be of several kinds.
@@ -1604,7 +1836,7 @@ export type Terrain = Message<"game.v1.Terrain"> & {
  * Use `create(TerrainSchema)` to create a new message.
  */
 export const TerrainSchema: GenMessage<Terrain> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 44);
+  messageDesc(file_game_v1_game, 50);
 
 /**
  * WorldView is what the viewer is told of the world: nothing yet, since what the world keeps is told
@@ -1620,7 +1852,7 @@ export type WorldView = Message<"game.v1.WorldView"> & {
  * Use `create(WorldViewSchema)` to create a new message.
  */
 export const WorldViewSchema: GenMessage<WorldView> = /*@__PURE__*/
-  messageDesc(file_game_v1_game, 45);
+  messageDesc(file_game_v1_game, 51);
 
 /**
  * @generated from enum game.v1.EntityKind
@@ -1793,4 +2025,68 @@ export enum AutoKind {
  */
 export const AutoKindSchema: GenEnum<AutoKind> = /*@__PURE__*/
   enumDesc(file_game_v1_game, 3);
+
+/**
+ * ModifierKind is how a modifier changes its stat.
+ *
+ * @generated from enum game.v1.ModifierKind
+ */
+export enum ModifierKind {
+  /**
+   * @generated from enum value: MODIFIER_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * by its amount
+   *
+   * @generated from enum value: MODIFIER_KIND_FLAT = 1;
+   */
+  FLAT = 1,
+
+  /**
+   * by a share of the stat, in basis points (10,000 is the whole)
+   *
+   * @generated from enum value: MODIFIER_KIND_BASIS_POINTS = 2;
+   */
+  BASIS_POINTS = 2,
+}
+
+/**
+ * Describes the enum game.v1.ModifierKind.
+ */
+export const ModifierKindSchema: GenEnum<ModifierKind> = /*@__PURE__*/
+  enumDesc(file_game_v1_game, 4);
+
+/**
+ * ModifierRemovalReason is why a modifier was removed.
+ *
+ * @generated from enum game.v1.ModifierRemovalReason
+ */
+export enum ModifierRemovalReason {
+  /**
+   * @generated from enum value: MODIFIER_REMOVAL_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * it ended at its tick
+   *
+   * @generated from enum value: MODIFIER_REMOVAL_REASON_EXPIRED = 1;
+   */
+  EXPIRED = 1,
+
+  /**
+   * what made it took it away: an item taken off
+   *
+   * @generated from enum value: MODIFIER_REMOVAL_REASON_REMOVED_BY_SOURCE = 2;
+   */
+  REMOVED_BY_SOURCE = 2,
+}
+
+/**
+ * Describes the enum game.v1.ModifierRemovalReason.
+ */
+export const ModifierRemovalReasonSchema: GenEnum<ModifierRemovalReason> = /*@__PURE__*/
+  enumDesc(file_game_v1_game, 5);
 
