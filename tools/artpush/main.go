@@ -16,9 +16,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/huykingsofm/project-b/server/game/worldart"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/tools/artpush/artstore"
+	"github.com/huykingsofm/project-b/tools/artpush/worldart"
 )
 
 func main() {

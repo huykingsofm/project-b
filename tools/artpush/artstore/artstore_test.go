@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huykingsofm/project-b/server/game/worldart"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
 	"github.com/huykingsofm/project-b/tools/artpush/artstore"
+	"github.com/huykingsofm/project-b/tools/artpush/worldart"
 )
 
 const baseURL = "https://cdn.example.com"

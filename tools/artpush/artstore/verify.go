@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huykingsofm/project-b/server/game/worldart"
+	"github.com/huykingsofm/project-b/tools/artpush/worldart"
 )
 
 // Verify reads the catalog at the URL as a client does, then asks for each picture that it names,

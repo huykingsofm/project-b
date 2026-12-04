@@ -19,8 +19,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huykingsofm/project-b/server/game/worldart"
 	"github.com/huykingsofm/project-b/shared/atomicfile"
+	"github.com/huykingsofm/project-b/tools/artpush/worldart"
 )
 
 const (
