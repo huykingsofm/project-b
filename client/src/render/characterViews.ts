@@ -1,22 +1,22 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { steadyFacing } from '../game/facing.js';
 import type { Point } from '../world/geometry.js';
-import { SPECIES_RABBIT, type Entity } from '../world/model.js';
+import { SPECIES_PERSON, type Entity } from '../world/model.js';
 import { appearanceOf } from './appearance.js';
-import type { Art } from './assets.js';
 import { CharacterRig } from './characterRig.js';
-import { RABBIT_BASELINE, RABBIT_CELL, rabbitColumnOf, rabbitRowOf } from './rabbitAtlas.js';
-import { RABBIT_SCALE, rabbitFrameOf } from './rabbitFrame.js';
-import { RabbitRig } from './rabbitRig.js';
+import { MONSTER_SCALE, monsterFrameOf } from './monsterFrame.js';
+import { MonsterRig } from './monsterRig.js';
+import { columnOf, rowOf } from './monsterSheet.js';
 import { facingOf } from './directions.js';
 import type { Effects } from './effects.js';
 import type { Placer } from './placer.js';
 import { poseOf } from './pose.js';
 import type { Projection } from './projection.js';
+import type { WorldArt } from './worldArt.js';
 
 interface EntityView {
   root: Container;
-  rig: CharacterRig | RabbitRig;
+  rig: CharacterRig | MonsterRig;
   shadow: Graphics;
   name: Text;
   bar: Graphics;
@@ -43,7 +43,7 @@ export class CharacterViews {
   constructor(
     // things is where the views are put, sorted with the props by how far down the screen they are
     private readonly things: Container,
-    private readonly art: Art,
+    private readonly art: WorldArt,
     private readonly placer: Placer,
     private readonly effects: Effects,
     private readonly projection: Projection,
@@ -73,11 +73,9 @@ export class CharacterViews {
     const facing = view.facing;
     const castAge = entity.swungAt === undefined ? undefined : now - entity.swungAt;
     const phase = Number(detail.id % 7n) / 7;
-    if (view.rig instanceof RabbitRig) {
-      view.rig.show(
-        facingOf(facing),
-        rabbitFrameOf({ travel: view.travel, moving: at.moving, castAge, seconds: now / 1000, phase }),
-      );
+    if (view.rig instanceof MonsterRig) {
+      const input = { travel: view.travel, moving: at.moving, castAge, seconds: now / 1000, phase };
+      view.rig.show(facingOf(facing), monsterFrameOf(input, view.rig.atlas));
     } else {
       const pose = poseOf({
         travel: view.travel,
@@ -120,13 +118,16 @@ export class CharacterViews {
   }
 
   // showCorpse draws what a monster left where it died, and makes its view when it has none: the
-  // standing rabbit lying on its side, a stand-in for the art of a corpse that there is not yet.
+  // monster of its species standing, lying on its side, a stand-in for the art of a corpse that
+  // there is not yet.
   showCorpse(entity: Entity, now: number): void {
     let corpse = this.corpses.get(entity.id);
     if (corpse === undefined) {
-      corpse = new Sprite(this.art.rabbitCell(rabbitRowOf('south'), rabbitColumnOf('idle', 0)));
-      corpse.anchor.set(0.5, RABBIT_BASELINE / RABBIT_CELL);
-      corpse.scale.set(RABBIT_SCALE);
+      const atlasId = this.art.catalog.atlasOfSpecies(entity.corpse?.species ?? SPECIES_PERSON);
+      const atlas = this.art.atlas(atlasId);
+      corpse = new Sprite(this.art.cell(atlasId, rowOf(atlas, 'south'), columnOf(atlas, 'idle', 0)));
+      corpse.anchor.set(0.5, (atlas.baseline ?? atlas.cell) / atlas.cell);
+      corpse.scale.set(MONSTER_SCALE);
       corpse.rotation = Math.PI / 2;
       corpse.tint = 0x9a9a9a;
       corpse.alpha = 0.75;
@@ -134,7 +135,7 @@ export class CharacterViews {
       this.corpses.set(entity.id, corpse);
     }
     const at = this.placer.screenOf(entity, false, now);
-    corpse.position.set(at.x, at.y - RABBIT_SCALE * 6);
+    corpse.position.set(at.x, at.y - MONSTER_SCALE * 6);
     corpse.zIndex = at.y - 1;
   }
 
@@ -162,20 +163,21 @@ export class CharacterViews {
   private make(entity: Entity, isSelf: boolean, now: number): EntityView {
     const root = new Container();
     const shadow = new Graphics();
-    const isRabbit = entity.character?.species === SPECIES_RABBIT;
-    shadow.ellipse(0, 0, isRabbit ? 12 : 18, isRabbit ? 5 : 7).fill({ color: 0x000000, alpha: 0.28 });
+    const species = entity.character?.species ?? SPECIES_PERSON;
+    const isMonster = species !== SPECIES_PERSON;
+    shadow.ellipse(0, 0, isMonster ? 12 : 18, isMonster ? 5 : 7).fill({ color: 0x000000, alpha: 0.28 });
     if (isSelf) shadow.ellipse(0, 0, 22, 9).stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
-    const rig = isRabbit
-      ? new RabbitRig(this.art)
+    const rig = isMonster
+      ? new MonsterRig(this.art, this.art.catalog.atlasOfSpecies(species))
       : new CharacterRig(this.art, appearanceOf(entity.character?.id ?? 0n));
     const name = new Text({
       text: '',
       style: { fontSize: 12, fill: isSelf ? 0xfff1a8 : 0xffffff, stroke: { color: 0x000000, width: 3 } },
     });
     name.anchor.set(0.5, 1);
-    name.position.set(0, isRabbit ? -38 : -62);
+    name.position.set(0, isMonster ? -38 : -62);
     const bar = new Graphics();
-    bar.position.set(-20, isRabbit ? -36 : -60);
+    bar.position.set(-20, isMonster ? -36 : -60);
     root.addChild(shadow, rig.root, name, bar);
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);

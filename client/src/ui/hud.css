@@ -47,7 +47,8 @@
   }
   #game-hud .hud-idle {
     position: relative; z-index: 1; width: 100%; max-width: 170px; aspect-ratio: 112 / 114;
-    background: url('parts/equipment-idle.webp') 0 0 / 400% 100% no-repeat;
+    /* the picture of the stance is set by the code that will build the equipment panel */
+    background: var(--hud-equipment-idle-image) 0 0 / 400% 100% no-repeat;
     animation: hud-equipment-stance 1.12s steps(1, end) infinite;
   }
   @keyframes hud-equipment-stance {

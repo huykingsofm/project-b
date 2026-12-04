@@ -3,7 +3,7 @@ import type { Point } from '../world/geometry.js';
 import { relationOf, type Relation } from '../world/relation.js';
 import { zoneNumberOf, type WorldModel } from '../world/model.js';
 import { litCircles, SOFT_FROM, type LitCircle } from '../world/sight.js';
-import type { WorldArt } from '../render/worldArt.js';
+import type { Catalog } from '../render/catalog.js';
 import { arrowAngle, FRAME_SIZE, MAP_RECT, minimapPoint, worldPointOf } from './minimapProjection.js';
 
 const MARKER_SIZE = 32;
@@ -11,10 +11,10 @@ const LOST_ALPHA = 0.4;
 const ROUTE_COLOR = '#f2cd7a';
 const ROUTE_OUTLINE = '#2a1b10';
 const MARKERS: Record<Relation, string> = {
-  self: 'marker-self',
-  ally: 'marker-ally',
-  enemy: 'marker-enemy',
-  monster: 'marker-monster',
+  self: 'ui/marker/self',
+  ally: 'ui/marker/ally',
+  enemy: 'ui/marker/enemy',
+  monster: 'ui/marker/monster',
 };
 
 // Minimap draws the map of the zone of the player's character in a frame, with the camera, the
@@ -33,7 +33,7 @@ export class Minimap {
 
   constructor(
     private readonly root: HTMLElement,
-    private readonly art: WorldArt,
+    private readonly catalog: Catalog,
     // fogDarkness is how dim what the character does not see is, from 0 (none) to 1
     private readonly fogDarkness: number = 0,
   ) {
@@ -41,7 +41,7 @@ export class Minimap {
     this.canvas.width = this.canvas.height = FRAME_SIZE;
     this.context = this.canvas.getContext('2d')!;
     const frame = document.createElement('img');
-    frame.src = '/assets/hud/minimap-frame.webp';
+    frame.src = catalog.url('ui/minimap/frame');
     frame.alt = '';
     root.classList.add('minimap');
     root.hidden = true;
@@ -52,7 +52,7 @@ export class Minimap {
     root.addEventListener('pointerdown', (event) => this.press(event));
     for (const name of Object.values(MARKERS)) {
       const image = new Image();
-      image.src = `/assets/hud/${name}.webp`;
+      image.src = catalog.url(name);
       this.markers.set(name, image);
     }
   }
@@ -84,7 +84,7 @@ export class Minimap {
   ): void {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
-    const url = layer === undefined ? undefined : this.art.minimapOf(zoneNumberOf(layer.zoneId));
+    const url = layer === undefined ? undefined : this.catalog.minimapOf(zoneNumberOf(layer.zoneId));
     const size = zone === undefined
       ? { width: 0, height: 0 }
       : { width: zone.widthCells * zone.cellUnit, height: zone.heightCells * zone.cellUnit };

@@ -1,9 +1,7 @@
 // How a body of the sheets sits in the cell of the art.
 
-// BODY_CELL is the side of a cell of a sheet of bodies or of gear, in pixels, and BODY_COLUMNS how
-// many cells a sheet of bodies has in a row.
+// BODY_CELL is the side of a cell of a sheet of bodies or of gear, in pixels.
 export const BODY_CELL = 96;
-export const BODY_COLUMNS = 5;
 // BODY_BOTTOM is the line that the feet of a body stand on, in the cell of the art.
 export const BODY_BOTTOM = 86;
 

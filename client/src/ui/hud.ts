@@ -1,12 +1,12 @@
 import { appearanceOf } from '../render/appearance.js';
+import type { Catalog } from '../render/catalog.js';
 import type { CharacterDetail } from '../world/model.js';
 import { HUD_LABELS } from './hudLabels.js';
+import './hud.css';
 import {
   EXPERIENCE_ARC_FULL, HUD_REALMS, HUD_STAT_ICON, HUD_STAT_ORDER, SPIRITUAL_QI_ARC_FULL,
   hudKey, realmIndexOf, share, statValues, type HudStatId,
 } from './hudModel.js';
-
-const ASSETS = '/assets/hud/';
 
 // The labels of the keys of the two rows of skill slots. They only say where the slots are: no skill
 // is bound to them yet.
@@ -39,7 +39,7 @@ export class Hud {
   private readonly energyText = el('span', 'hud-resource-text');
   private shown = '';
 
-  constructor(private readonly root: HTMLElement) {
+  constructor(private readonly root: HTMLElement, private readonly catalog: Catalog) {
     root.id = 'game-hud';
     root.classList.add('hud');
     root.hidden = true;
@@ -59,7 +59,7 @@ export class Hud {
       icon.className = 'hud-stat-symbol';
       icon.width = icon.height = 18;
       icon.alt = '';
-      icon.src = `${ASSETS}icons/stats/${HUD_STAT_ICON[id]}.webp`;
+      icon.src = this.catalog.url(`ui/icon/stat/${HUD_STAT_ICON[id]}`);
       const label = el('span', 'hud-a11y');
       label.textContent = HUD_LABELS.stats[id];
       term.append(icon, label);
@@ -149,12 +149,12 @@ export class Hud {
     }
 
     const look = appearanceOf(detail.id);
-    this.portrait.src = `${ASSETS}portraits/style-${look.style}-base-${look.base}.webp`;
+    this.portrait.src = this.catalog.url(`ui/portrait/style-${look.style}-base-${look.base}`);
 
     const realmIndex = realmIndexOf(progress.majorRealm);
     const realm = HUD_REALMS[realmIndex] ?? HUD_REALMS[0];
     this.medallion.style.setProperty('--spirit-ink', realm.ink);
-    this.realmIcon.src = `${ASSETS}icons/realms/${realm.id}.webp`;
+    this.realmIcon.src = this.catalog.url(`ui/icon/realm/${realm.id}`);
     this.realmMedal.title = HUD_LABELS.realms[realmIndex] ?? '';
     this.minorRealm.hidden = !realm.showsMinorRealm;
     this.minorRealm.textContent = String(progress.minorRealm);

@@ -20,7 +20,10 @@ export function zoneNumberOf(zoneId: bigint): number {
   return Number(zoneId & ((1n << 56n) - 1n));
 }
 
-// SPECIES_RABBIT is the species of a rabbit, which the server tells; 0 is a person.
+// SPECIES_PERSON is the species of a person, which the server tells; any other is a monster, drawn
+// with the atlas that the catalog tells for its number.
+export const SPECIES_PERSON = 0;
+// SPECIES_RABBIT is the species of a rabbit, which the corpse of a rabbit is told as.
 export const SPECIES_RABBIT = 1;
 
 // VISIBLE_TO_ALL is the visibility of a body that everyone who watches the zonelayer is told of,

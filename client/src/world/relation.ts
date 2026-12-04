@@ -1,4 +1,4 @@
-import { SPECIES_RABBIT, type Entity } from './model.js';
+import { SPECIES_PERSON, type Entity } from './model.js';
 
 // What one character is to another, as the minimap tells it apart: itself, one that is in the
 // same group (an ally), a monster, or a person that is in another group or in none (an enemy).
@@ -11,7 +11,7 @@ export function relationOf(self: Entity, other: Entity): Relation | undefined {
   const us = self.character;
   if (them === undefined || us === undefined) return undefined;
   if (other.id === self.id) return 'self';
-  if (them.species >= SPECIES_RABBIT) return 'monster';
+  if (them.species !== SPECIES_PERSON) return 'monster';
   if (us.groupId !== 0n && them.groupId === us.groupId) return 'ally';
   return 'enemy';
 }

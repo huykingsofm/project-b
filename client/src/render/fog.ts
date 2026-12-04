@@ -3,6 +3,7 @@ import type { Point } from '../world/geometry.js';
 import { SOFT_FROM, type LitCircle } from '../world/sight.js';
 import { Mist } from './mist.js';
 import type { Projection } from './projection.js';
+import type { WorldArt } from './worldArt.js';
 
 // Fog darkens the screen and lifts the dark in each lit circle, softly at its edge. What is not seen
 // is dimmer, and not black. It is drawn into a texture the size of the screen, over the camera.
@@ -10,14 +11,19 @@ export class Fog {
   private texture: RenderTexture;
   private readonly picture: Sprite;
   private readonly dark = new Graphics();
-  private readonly mist = new Mist();
+  private readonly mist: Mist;
   private readonly clouds = new Container();
   private readonly lifts = new Container();
   private readonly pool: Sprite[] = [];
   private readonly drawn = new Container();
   private readonly glow = glowTexture();
 
-  constructor(private readonly app: Application, private readonly projection: Projection) {
+  constructor(
+    private readonly app: Application,
+    private readonly projection: Projection,
+    art: WorldArt,
+  ) {
+    this.mist = new Mist(art);
     this.texture = this.makeTexture();
     this.picture = new Sprite(this.texture);
     this.picture.eventMode = 'none';
@@ -51,8 +57,7 @@ export class Fog {
       (x - camera.origin.x) / camera.zoom, (y - camera.origin.y) / camera.zoom,
     );
     this.clouds.removeChildren();
-    // one by one: Pixi's addChild with no child at all throws, and there is none while the pictures
-    // of the mist load or when the mist is off
+    // one by one: Pixi's addChild with no child at all throws, and there is none when the mist is off
     for (const wisp of this.mist.show(
       corner(0, 0), corner(width, height), mist.strength, mist.now, place, perUnit,
     )) {

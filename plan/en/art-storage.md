@@ -26,11 +26,11 @@ The client cannot draw the HUD before it has read `/world/art.json` from the ser
    |---|---|---|---|
    | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/on`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/style-0-base-1`, `ui/cursor` | the URL | before the login |
    | `character/human/` | `character/human/body/east` (one for each of the nine views), `character/human/gear` | an atlas: the size of a cell, the columns | when the player enters |
-   | `character/monster/` | `character/monster/rabbit` | an atlas: the size of a cell, the clips (rows, columns, frames) | when a monster of the species is first seen |
-   | `ground/tileset/` | `ground/tileset/terrain-1` | the size of a tile, the columns, the padding | with the zone |
-   | `ground/sprite/` | `ground/sprite/bridge-1-1` | the anchor | with the zone |
+   | `character/monster/` | `character/monster/rabbit` | an atlas: the size of a cell, the clips (rows, columns, frames) | when the player enters (later: when a monster of the species is first seen) |
+   | `ground/tileset/` | `ground/tileset/terrain-1` | the size of a tile, the columns, the padding | when the player enters (later: with the zone) |
+   | `ground/sprite/` | `ground/sprite/bridge-1-1` | the anchor | when the player enters (later: with the zone) |
    | `effect/` | `effect/mist/haze`, `effect/mist/streak-1` | the URL | when the player enters |
-   | `minimap/` | `minimap/zone-1` | the URL | with the zone |
+   | `minimap/` | `minimap/zone-1` | the URL | with the zone, by the browser |
 
    The server tells numbers, so the catalog has three tables from a number to IDs:
    - `species`: for each species by number, the ID of its atlas (`1` → `character/monster/rabbit`), from the name of the species in the world file. A new species is a picture and a line of the world file, and no change of the client.
@@ -62,7 +62,7 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
 |---|---|---|
 | 1 | The package `worldart`: the art file with its pictures by branch, the checks of the art (moved from `worldfile`, with the branches and the atlas of each species), and the catalog with its tables of numbers, which `GET /world/art.json` gives and `render/worldArt.ts` reads; [world file](../../docs/world_file.md) | one catalog of every picture, checked |
 | 2 | `tools/artpush`: the upload under `images/` and the catalog, `-dry-run`, `-verify` and `-local`, with a test with a fake `aws` | the pictures and the catalog in the bucket, or on the disk for development |
-| 3 | Client: the catalog from `VITE_CATALOG_URL`, `ui/` before the login and the other branches when they are needed, every number of the server from the catalog, the atlas of a species in place of `SPECIES_RABBIT`; `hud.css` and the styles of the page in the bundle; `client/public/assets/` removed; Vite serves the catalog of development; the integration tests and `docs/client.md` | the client owns its pictures and serves only the page and its code |
+| 3 | Client: the catalog from `VITE_CATALOG_URL`, `ui/` before the login and the other branches right after it (loading the pictures of a zone or a species only when it is needed is a later optimization), every number of the server from the catalog, the atlas of a species in place of `SPECIES_RABBIT`; `hud.css` and the styles of the page in the bundle; `client/public/assets/` removed; Vite serves the catalog of development; the integration tests and `docs/client.md` | the client owns its pictures and serves only the page and its code |
 | 4 | Server: the art file, the art of the maps and the types, `GET /world/art.json` and `GET /world/assets/` removed from the server; [world file](../../docs/world_file.md), [server](../../docs/server.md) | the server tells only IDs |
 | 5 | The first upload, `VITE_CATALOG_URL` set for the built client, and `-verify` | the game runs from the CDN |
 
