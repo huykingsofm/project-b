@@ -15,12 +15,15 @@ const (
 	ModifierRemovedBySource
 )
 
-// CharacterModifierAdded says a character was given a modifier. Who is told is what the audience of
-// the modifier says (state.ModifierAudience), worked out by the zonelayer when it is told.
+// CharacterModifierAdded says a character was given a modifier, and how many milliseconds are left
+// before it ends (0: never), since a client is told a time in real time, never as a tick. Who is
+// told is what the audience of the modifier says (state.ModifierAudience), worked out by the
+// zonelayer when it is told.
 type CharacterModifierAdded struct {
-	CharacterID state.CharacterID
-	Modifier    state.Modifier
-	Told        state.Audience
+	CharacterID      state.CharacterID
+	Modifier         state.Modifier
+	MillisecondsLeft uint64
+	Told             state.Audience
 }
 
 func (CharacterModifierAdded) ID() ID { return CharacterModifierAddedID }

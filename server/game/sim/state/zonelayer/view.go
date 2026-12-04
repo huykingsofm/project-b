@@ -28,7 +28,7 @@ type ZoneLayerView struct {
 	// OwnEquipment is the slots of its equipment in order, the empty ones included, and
 	// OwnModifiers its modifiers.
 	OwnEquipment []InventorySlot
-	OwnModifiers []state.Modifier
+	OwnModifiers []ModifierView
 	// OwnSkillSlots is the slots of its skills in order, the empty ones included;
 	// OwnUsableItemSlots the kinds of item that the slots of the items that it uses name, 0 for
 	// none; and OwnItemCooldowns the kinds of item that it cannot use yet
@@ -43,4 +43,12 @@ type GroupMemberView struct {
 	CharacterID state.CharacterID
 	Stats       state.CharacterStats
 	Progress    state.CharacterProgress
+}
+
+// ModifierView is what the character of a viewer is told of one of its modifiers: the modifier,
+// and how many milliseconds are left before it ends, 0 for never. A client is told a time in real
+// time, never as a tick of the zonelayer.
+type ModifierView struct {
+	Modifier         state.Modifier
+	MillisecondsLeft uint64
 }

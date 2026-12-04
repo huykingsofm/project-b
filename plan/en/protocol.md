@@ -88,7 +88,7 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `SkillSlotChanged` | the index of a slot of the skills and the whole slot: the stack that taught the skill and the skill (private to the character) | `CharacterSkillSlotChanged` of the zonelayer |
 | `UsableItemSlotChanged` | the index of a slot of the items used and the kind it names (private to the character) | `CharacterUsableItemSlotChanged` of the zonelayer |
 | `ItemCooldownStarted` | the kind of item and the milliseconds before it can be used again (private to the character) | `CharacterItemCooldownStarted` of the zonelayer |
-| `ModifierAdded`, `ModifierRemoved` | the character, and the modifier (its ID, its source, its stat, the amount, the kind, the tick it ends at) or its ID and why it was removed; told to whom the modifier says | `CharacterModifierAdded`, `CharacterModifierRemoved` of the zonelayer |
+| `ModifierAdded`, `ModifierRemoved` | the character, and the modifier (its ID, its source, its stat, the amount, the kind, the milliseconds left before it ends, 0 for never) or its ID and why it was removed; told to whom the modifier says | `CharacterModifierAdded`, `CharacterModifierRemoved` of the zonelayer |
 | `PlayerJoined` | the character that the player plays, and its name (private to the player: the answer to `EnterWorld`, also when it is asked again) | `PlayerJoined` of the world |
 | `ExitAdded` | the exit: entity ID, the area, the zone it leads to, where it arrives | `ExitAdded` |
 

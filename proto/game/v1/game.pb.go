@@ -3670,10 +3670,11 @@ type Modifier struct {
 	Stat   uint32       `protobuf:"varint,3,opt,name=stat,proto3" json:"stat,omitempty"`
 	Amount int32        `protobuf:"zigzag32,4,opt,name=amount,proto3" json:"amount,omitempty"`
 	Kind   ModifierKind `protobuf:"varint,5,opt,name=kind,proto3,enum=game.v1.ModifierKind" json:"kind,omitempty"`
-	// the tick of the zonelayer at which it ends, 0 for never
-	ExpiresAtTick uint64 `protobuf:"varint,6,opt,name=expires_at_tick,json=expiresAtTick,proto3" json:"expires_at_tick,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// how many milliseconds are left before it ends, 0 for never: a time is told to a client in real
+	// time, never as a tick of an engine
+	MillisecondsLeft uint64 `protobuf:"varint,6,opt,name=milliseconds_left,json=millisecondsLeft,proto3" json:"milliseconds_left,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Modifier) Reset() {
@@ -3741,9 +3742,9 @@ func (x *Modifier) GetKind() ModifierKind {
 	return ModifierKind_MODIFIER_KIND_UNSPECIFIED
 }
 
-func (x *Modifier) GetExpiresAtTick() uint64 {
+func (x *Modifier) GetMillisecondsLeft() uint64 {
 	if x != nil {
-		return x.ExpiresAtTick
+		return x.MillisecondsLeft
 	}
 	return 0
 }
@@ -5221,15 +5222,15 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x14EquipmentSlotChanged\x12\x1d\n" +
 	"\n" +
 	"slot_index\x18\x01 \x01(\rR\tslotIndex\x12*\n" +
-	"\x04slot\x18\x02 \x01(\v2\x16.game.v1.InventorySlotR\x04slot\"\xe3\x01\n" +
+	"\x04slot\x18\x02 \x01(\v2\x16.game.v1.InventorySlotR\x04slot\"\xe8\x01\n" +
 	"\bModifier\x12\x1f\n" +
 	"\vmodifier_id\x18\x01 \x01(\x04R\n" +
 	"modifierId\x127\n" +
 	"\x18source_inventory_item_id\x18\x02 \x01(\x04R\x15sourceInventoryItemId\x12\x12\n" +
 	"\x04stat\x18\x03 \x01(\rR\x04stat\x12\x16\n" +
 	"\x06amount\x18\x04 \x01(\x11R\x06amount\x12)\n" +
-	"\x04kind\x18\x05 \x01(\x0e2\x15.game.v1.ModifierKindR\x04kind\x12&\n" +
-	"\x0fexpires_at_tick\x18\x06 \x01(\x04R\rexpiresAtTick\"a\n" +
+	"\x04kind\x18\x05 \x01(\x0e2\x15.game.v1.ModifierKindR\x04kind\x12+\n" +
+	"\x11milliseconds_left\x18\x06 \x01(\x04R\x10millisecondsLeft\"a\n" +
 	"\rModifierAdded\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12-\n" +
 	"\bmodifier\x18\x02 \x01(\v2\x11.game.v1.ModifierR\bmodifier\"\x8d\x01\n" +

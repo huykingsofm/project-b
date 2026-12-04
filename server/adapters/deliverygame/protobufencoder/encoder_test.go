@@ -257,13 +257,13 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			zonelayerevent.CharacterModifierAdded{CharacterID: 5, Modifier: state.Modifier{
 				ID: 3, Source: 9, Stat: state.StatSpeedPerSecond, Amount: -500,
 				Kind: state.BasisPointsModifierKind, ExpiresAtTick: 70,
-			}},
+			}, MillisecondsLeft: 3_500},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierAdded{
 				ModifierAdded: &gamev1.ModifierAdded{CharacterId: 5, Modifier: &gamev1.Modifier{
 					ModifierId: 3, SourceInventoryItemId: 9,
 					Stat:   uint32(state.StatSpeedPerSecond),
 					Amount: -500, Kind: gamev1.ModifierKind_MODIFIER_KIND_BASIS_POINTS,
-					ExpiresAtTick: 70,
+					MillisecondsLeft: 3_500,
 				}},
 			}},
 		},

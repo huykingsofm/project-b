@@ -457,8 +457,9 @@ message Modifier {
   uint32 stat = 3;
   sint32 amount = 4;
   ModifierKind kind = 5;
-  // the tick of the zonelayer at which it ends, 0 for never
-  uint64 expires_at_tick = 6;
+  // how many milliseconds are left before it ends, 0 for never: a time is told to a client in real
+  // time, never as a tick of an engine
+  uint64 milliseconds_left = 6;
 }
 
 // ModifierAdded says a character was given a modifier. Who is told depends on the modifier: the

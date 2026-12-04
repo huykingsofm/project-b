@@ -82,8 +82,10 @@ func (Encoder) EncodeZoneLayerView(
 				slot.InventoryItemID(), slot.ItemID(), slot.Count(),
 			))
 		}
-		for _, modifier := range view.OwnModifiers {
-			message.OwnModifiers = append(message.OwnModifiers, modifierOf(modifier))
+		for _, owned := range view.OwnModifiers {
+			message.OwnModifiers = append(
+				message.OwnModifiers, modifierOf(owned.Modifier, owned.MillisecondsLeft),
+			)
 		}
 		ownSlotsOf(message, view)
 	}
@@ -227,7 +229,8 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 	case zonelayerevent.CharacterModifierAdded:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierAdded{
 			ModifierAdded: &gamev1.ModifierAdded{
-				CharacterId: uint64(e.CharacterID), Modifier: modifierOf(e.Modifier),
+				CharacterId: uint64(e.CharacterID),
+				Modifier:    modifierOf(e.Modifier, e.MillisecondsLeft),
 			},
 		}}
 	case zonelayerevent.CharacterModifierRemoved:
@@ -370,12 +373,12 @@ var (
 	}
 )
 
-// modifierOf is a modifier in the protocol.
-func modifierOf(modifier state.Modifier) *gamev1.Modifier {
+// modifierOf is a modifier in the protocol, with the milliseconds left before it ends.
+func modifierOf(modifier state.Modifier, millisecondsLeft uint64) *gamev1.Modifier {
 	return &gamev1.Modifier{
 		ModifierId: uint64(modifier.ID), SourceInventoryItemId: uint64(modifier.Source),
 		Stat: uint32(modifier.Stat), Amount: modifier.Amount, Kind: modifierKinds[modifier.Kind],
-		ExpiresAtTick: modifier.ExpiresAtTick,
+		MillisecondsLeft: millisecondsLeft,
 	}
 }
 

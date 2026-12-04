@@ -375,6 +375,29 @@ func (character Character) skillSlotViews() []SkillSlotView {
 	return views
 }
 
+// modifierViews is what the character is told of each of its modifiers at the tick, in ticks of
+// `milliseconds`.
+func (character Character) modifierViews(tick uint64, milliseconds uint32) []ModifierView {
+	var views []ModifierView
+	for _, modifier := range character.modifiers {
+		views = append(views, ModifierView{
+			Modifier:         modifier,
+			MillisecondsLeft: modifierMillisecondsLeft(modifier, tick, milliseconds),
+		})
+	}
+	return views
+}
+
+// modifierMillisecondsLeft is how many milliseconds are left of a modifier at the tick, in ticks
+// of `milliseconds`: 0 for one that never ends, and at least 1 for one that ends, so that one whose
+// tick has come but that is not removed yet is not told as one that never ends.
+func modifierMillisecondsLeft(modifier state.Modifier, tick uint64, milliseconds uint32) uint64 {
+	if modifier.ExpiresAtTick == 0 {
+		return 0
+	}
+	return max(state.MillisecondsLeft(modifier.ExpiresAtTick, tick, milliseconds), 1)
+}
+
 // itemCooldownViews is how many milliseconds are left of each kind of item that the character
 // cannot use yet at the tick, in ticks of `milliseconds`.
 func (character Character) itemCooldownViews(

@@ -665,7 +665,9 @@ func (zoneLayerState *State) View(tags state.Tags) ZoneLayerView {
 				view.OwnStats, view.OwnProgress = stats, character.progress
 				view.OwnInventory = character.inventory.Slots()
 				view.OwnEquipment = character.Equipment()
-				view.OwnModifiers = character.Modifiers()
+				view.OwnModifiers = character.modifierViews(
+					zoneLayerState.tick, zoneLayerState.tickMs,
+				)
 				view.OwnSkillSlots = character.skillSlotViews()
 				view.OwnUsableItemSlots = character.UsableItemSlots()
 				view.OwnItemCooldowns = character.itemCooldownViews(
@@ -1516,6 +1518,9 @@ func (zoneLayerState *State) addModifier(
 	character.modifiers = append(character.modifiers, modifier)
 	zoneLayerState.events.Add(event.CharacterModifierAdded{
 		CharacterID: characterID, Modifier: modifier,
+		MillisecondsLeft: modifierMillisecondsLeft(
+			modifier, zoneLayerState.tick, zoneLayerState.tickMs,
+		),
 		Told: zoneLayerState.modifierAudienceOf(*character, modifier),
 	})
 	return modifier.ID
