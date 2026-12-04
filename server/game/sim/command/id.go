@@ -25,4 +25,7 @@ const (
 	WorldZoneSpawnerAddCommandID
 	ZoneZoneLayerCreateCommandID
 	ZoneLayerCharacterAutoModeSetCommandID
+	ZoneLayerCharacterItemDeleteCommandID
+	ZoneLayerCharacterItemSplitCommandID
+	ZoneLayerCharacterItemMoveCommandID
 )

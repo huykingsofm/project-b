@@ -32,7 +32,7 @@ What is known of a character depends on who asks, and each kind of information h
 | the other characters of its group in the zonelayer, in sight or not | the shared stats (`Group.SharedStats()`: the public ones, `Group.ShareStats`, and the sight when the group shares its sight) and its progress | `CharacterGroupChanged`, `CharacterGroupLeft` |
 | the character itself | all of it | `CharacterOwnChanged` |
 
-`ZoneLayerView` holds the same three: the entities with the public stats, `OwnStats` and `OwnProgress` of the viewer, and `GroupMembers`. `SetCharacterStats` and `SetCharacterProgress` tell all three.
+`ZoneLayerView` holds the same three: the entities with the public stats, `OwnStats` and `OwnProgress` of the viewer, and `GroupMembers`; and the slots of the inventory of the viewer, `OwnInventory` ([item](entity/item.md#inventory)). `SetCharacterStats` and `SetCharacterProgress` tell all three.
 
 ## Skills
 

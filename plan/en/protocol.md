@@ -55,6 +55,9 @@ A command is an intent. The acting character is never in it: the session holds t
 | `PickUp` | the entity ID of the item | `ZoneLayerCharacterItemPickupCommand` |
 | `TakeExit` | the entity ID of the exit | `ZoneLayerCharacterExitToCommand` |
 | `Chat` | the scope (zonelayer or zone) and the text | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand` |
+| `DeleteItem` | the `InventoryItemID` of the stack | `ZoneLayerCharacterItemDeleteCommand`: the whole stack is lost ([items.md](items.md)) |
+| `SplitItem` | the `InventoryItemID` of the stack, the count, the empty slot | `ZoneLayerCharacterItemSplitCommand`: a new stack with a new ID |
+| `MoveItem` | the `InventoryItemID` of the stack, the slot | `ZoneLayerCharacterItemMoveCommand`: a swap with what the slot holds; both keep their IDs |
 
 The abilities of the game (the shield is the only one built, as a sample) are not in this table: each will be a case of its own in `game.v1` when the game makes it, and none is on the wire before.
 
@@ -74,7 +77,7 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `EntityDied` | entity ID, where | `EntityDied` |
 | `ChatMessage` | the scope (zonelayer or zone), the character that said it, the text, the tick | `ChatMessageSent` of a zonelayer or a zone |
 | `PrivateChatMessage` | the player who sent it, the one it is for, the text, the tick | `PrivateChatMessageSent` of the world |
-| `CharacterItemAdded` | the character, the item, how many (private to the character) | `CharacterItemAdded` |
+| `InventorySlotChanged` | the index of a slot of the inventory and the whole slot: the `InventoryItemID`, the item, the count, 0 for an empty slot (private to the character) | `CharacterInventorySlotChanged` of the zonelayer |
 | `PlayerJoined` | the character that the player plays, and its name (private to the player: the answer to `EnterWorld`, also when it is asked again) | `PlayerJoined` of the world |
 | `ExitAdded` | the exit: entity ID, the area, the zone it leads to, where it arrives | `ExitAdded` |
 

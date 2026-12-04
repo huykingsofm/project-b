@@ -9,9 +9,10 @@ import (
 // What a character is when it is made, in the configuration of the world, for each species
 // (player_config.go, monster_rabbit_config.go).
 // Each species has its stats (`<species>.stats.*`), the names of the skills that it owns when it
-// is made (`skills`, of package skill), and its auto mode. The numbers of each skill for the
-// species are read by the skill from `<species>.skill.<name>.<number>` and are not declared
-// (config.Lazy).
+// is made (`skills`, of package skill), its auto mode, and the items that a monster may drop
+// (`loot`). The numbers of each skill for the species are read by the skill from
+// `<species>.skill.<name>.<number>`, and those of each item of the loot from
+// `<species>.loot.<item>.<number>`; they are not declared (config.Lazy).
 
 // characterDefinitionsBySpecies is what the configuration says of each species: a new species is a
 // new entry, and nothing that reads the table changes (R0).
@@ -19,13 +20,14 @@ var characterDefinitionsBySpecies = map[state.Species]characterDefinition{
 	state.SpeciesPerson: {
 		templateOf:   playerTemplateOf,
 		skillNames:   playerSkills,
-		skillsPrefix: "player",
+		configPrefix: "player",
 	},
 	state.SpeciesRabbit: {
 		templateOf:      monsterRabbitTemplateOf,
 		spawnerLimitsOf: monsterRabbitSpawnerLimitsOf,
 		skillNames:      monsterRabbitSkills,
-		skillsPrefix:    "monster.rabbit",
+		lootItemNames:   &monsterRabbitLoot,
+		configPrefix:    "monster.rabbit",
 	},
 }
 
@@ -66,10 +68,12 @@ type characterDefinition struct {
 	) state.CharacterTemplate
 	// spawnerLimitsOf is nil for a species that no spawner makes
 	spawnerLimitsOf func(configuration config.ReadOnlySnapshot, tickMs uint32) (int32, uint64)
-	// skillNames is the names of the skills that the species owns when it is made, and
-	// skillsPrefix the start of the names in the configuration that give their numbers
-	skillNames   config.Var[[]string]
-	skillsPrefix string
+	// skillNames is the names of the skills that the species owns when it is made, lootItemNames
+	// the names of the items that it may drop when it dies (nil: none), and configPrefix the start
+	// of the names in the configuration that give the numbers of both
+	skillNames    config.Var[[]string]
+	lootItemNames *config.Var[[]string]
+	configPrefix  string
 }
 
 // startingSkillsOf is the skills that a character of the species owns when it is made, in the
@@ -80,10 +84,10 @@ func (definition characterDefinition) startingSkillsOf(
 ) state.Skills {
 	var skills state.Skills
 	for _, name := range definition.skillNames.Get(configuration) {
-		made, known := NewSkill(name, definition.skillsPrefix, configuration)
+		made, known := NewSkill(name, definition.configPrefix, configuration)
 		if !known {
 			logging.Warn("action: the configuration names a skill that is none, it is left out",
-				"species", definition.skillsPrefix, "skill", name)
+				"species", definition.configPrefix, "skill", name)
 			continue
 		}
 		if _, owned := skills.ByID(made.ID()); !owned {

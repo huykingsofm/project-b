@@ -101,12 +101,19 @@ func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCount
 	}
 
 	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
+	plan := sim.NewPlan[*zonelayerstate.State]()
 	(action.ZoneLayerCharacterDamageAction{
 		CasterCharacterID: killerID, TargetCharacterID: autoMonster,
 		DamageScaleBasisPoints: 10_000,
-	}).Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
+	}).Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, plan)
 	if _, held := zoneLayerState.CharacterByID(autoMonster); held {
 		t.Fatal("a monster that died is still a character of the zonelayer")
+	}
+	loot, planned := plan.Next(8)
+	if want := (action.ZoneLayerCharacterLootDropAction{
+		Species: state.SpeciesRabbit, At: state.Vec{X: 800, Y: 800},
+	}); !planned || loot.Action() != want {
+		t.Fatalf("what comes next in the tick is %+v, want its loot dropped where it died", loot)
 	}
 	corpses := zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)
 	if len(corpses) != 1 {
@@ -137,9 +144,13 @@ func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 		CasterCharacterID: killerID, TargetCharacterID: autoPlayer,
 		DamageScaleBasisPoints: 10_000,
 	}
-	kill.Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
+	plan := sim.NewPlan[*zonelayerstate.State]()
+	kill.Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, plan)
 	if _, held := zoneLayerState.CharacterByID(autoPlayer); !held {
 		t.Fatal("a person that died left the zonelayer")
+	}
+	if plan.Len() != 0 {
+		t.Fatal("a person that died dropped loot")
 	}
 	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 ||
 		len(reg.TakeSelf()) != 0 {

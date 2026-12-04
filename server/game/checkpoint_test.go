@@ -303,8 +303,8 @@ func BenchmarkHashZoneLayerState(b *testing.B) {
 	}
 }
 
-// aBigWorld is a world as full as the design says one gets: 2,000 characters with a full inventory
-// of 20 slots each, and the 1,000 private messages that it keeps.
+// aBigWorld is a world as full as the design says one gets: 2,000 players, and the 1,000 private
+// messages that it keeps.
 func aBigWorld(t testing.TB) *engine.Engine[*worldstate.State] {
 	t.Helper()
 	return aBigWorldOf(t, aWorldToCheckpoint(t))
@@ -315,9 +315,7 @@ func aBigWorldOf(t testing.TB, c *testkit.Cluster) *engine.Engine[*worldstate.St
 	t.Helper()
 	w := c.World
 	for i := range 2000 {
-		for item := range 20 {
-			w.State().AddItemToCharacter(state.CharacterID(i+1), state.ItemID(item+1), 7, 20, 99)
-		}
+		w.State().JoinPlayer(state.PlayerID(i+1), "An")
 	}
 	for i := range 1000 {
 		w.State().SendPrivateMessage(worldstate.NewPrivateChatMessage(

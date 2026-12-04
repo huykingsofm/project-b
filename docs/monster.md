@@ -33,6 +33,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the characters of another group, 2 the monsters, 4 the people |
 | `monster.rabbit.spawner.max_alive` | how many rabbits a spawner keeps alive at most |
 | `monster.rabbit.spawner.refill_every_milliseconds` | how often a spawner that has fewer makes one; a whole number of ticks of the zone |
+| `monster.rabbit.loot`, `monster.rabbit.loot.<item>.chance_basis_points`, `.count` | the names of the items that a rabbit may drop, and for each the chance out of 10,000 and how many ([loot](#loot)) |
 
 ## Auto mode
 
@@ -63,9 +64,15 @@ A monster is a character that no person plays: it has a species, a spawner makes
 - The spawner counts the one that is gone and makes another when its turn comes.
 - A person that dies stays where it is.
 
+## Loot
+
+- A monster that dies drops its loot where it died: [`ZoneLayerCharacterLootDropAction`](action/zonelayer.md#zonelayercharacterlootdropaction), appended to the plan of the tick by the damage that killed it.
+- Each item of `<species>.loot` is thrown on its own with the random number of the engine, so a monster drops several, one or none, and a replay drops the same.
+- The items lie on the ground for `zonelayer.item.expiry_milliseconds` ([item](entity/item.md)).
+- A species with no `loot` in `characterDefinitionsBySpecies` drops nothing; a person never does.
+
 ## Not built
 
 - The reaction of a character that is hit (it goes after whom hits it).
 - Skills other than the normal attack (`zoneLayerCharacterCanNormalAttack` is the one place that reads them).
 - A way that goes round farther than the window of `FindPath`.
-- The loot.

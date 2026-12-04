@@ -1,6 +1,7 @@
 package action_test
 
 import (
+	"math/rand/v2"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -11,6 +12,7 @@ import (
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
+	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
 // the IDs of the states that these benchmarks put in a world of their own
@@ -21,6 +23,15 @@ var (
 	benchOtherLayer  = sim.NewStateID(state.ZoneLayerType, 2)
 	benchWorldID     = sim.NewStateID(state.WorldType, 1)
 )
+
+// benchLootConfiguration is what a rabbit drops in these benchmarks: two kinds, each always.
+var benchLootConfiguration = map[string]string{
+	"monster.rabbit.loot":                                  `["rabbit_fur", "healing_pill"]`,
+	"monster.rabbit.loot.rabbit_fur.chance_basis_points":   "10000",
+	"monster.rabbit.loot.rabbit_fur.count":                 "2",
+	"monster.rabbit.loot.healing_pill.chance_basis_points": "10000",
+	"monster.rabbit.loot.healing_pill.count":               "1",
+}
 
 // benchStable is a reader of the states that the actions of these benchmarks read.
 type benchStable map[sim.StateID]sim.State
@@ -40,11 +51,14 @@ func benchApply[S sim.State](
 ) {
 	b.Run(name, func(b *testing.B) {
 		plan := sim.NewPlan[S]()
-		ctx := &sim.Context{Self: benchLayerID, Tick: tick}
+		ctx := &sim.Context{Self: benchLayerID, Tick: tick, Rand: rand.New(rand.NewPCG(1, 2))}
+		configuration := testkit.ConfigSnapshotWith(b, benchLootConfiguration)
 		b.ReportAllocs()
 		for b.Loop() {
 			cloned := base.Clone().(S)
-			reg := &sim.ActionRegistry[S]{Me: ctx.Self, Tick: tick, Stable: stable}
+			reg := &sim.ActionRegistry[S]{
+				Me: ctx.Self, Tick: tick, Stable: stable, StartConfig: configuration,
+			}
 			action.Apply(ctx, cloned, reg, plan)
 			reg.Take()
 			reg.TakeSelf()
@@ -69,13 +83,15 @@ func benchTiles(b *testing.B) *tilemap.TileMap {
 	return tilemaptest.New(b, 40, 20, state.Vec{X: 96, Y: 160}, nil)
 }
 
-// benchLayer is a zonelayer of the zone 1 with the characters 1 and 2 on the map and an item on
-// the ground near the first.
+// benchLayer is a zonelayer of the zone 1 with the characters 1 and 2 on the map, the first with
+// half of its inventory full, and an item on the ground near it.
 func benchLayer(b *testing.B) (*zonelayerstate.State, state.EntityID) {
 	cloned := zonelayerstate.NewState(benchZoneID, benchWorldID)
 	cloned.AddCharacterEntity(newCharacter(1, "a", 100, 1000, 256), state.Vec{X: 1500, Y: 2500})
 	cloned.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 256), state.Vec{X: 2000, Y: 2500})
-	item := cloned.AddItemEntity(7, 1, state.Vec{X: 1600, Y: 2500}, 0)
+	cloned.AddItemToCharacter(1, action.SwordItemID, testInventorySlotCount/2-1, 1)
+	cloned.AddItemToCharacter(1, action.RabbitFurItemID, 10, 99)
+	item := cloned.AddItemEntity(action.RabbitFurItemID, 3, state.Vec{X: 1600, Y: 2500}, 0)
 	return cloned, item
 }
 
@@ -147,6 +163,24 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "ChatSend", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerChatSendAction{FromID: 1, Text: "hello"}),
 		10)
+	furs := benchInventoryItemID(b, layer, action.RabbitFurItemID)
+	benchApply(b, "ItemDelete", layer, stable,
+		sim.Action[*zonelayerstate.State](
+			action.ZoneLayerCharacterItemDeleteAction{CharacterID: 1, InventoryItemID: furs},
+		), 10)
+	benchApply(b, "ItemSplit", layer, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterItemSplitAction{
+			CharacterID: 1, InventoryItemID: furs, Count: 4,
+			ToSlotIndex: testInventorySlotCount - 1,
+		}), 10)
+	benchApply(b, "ItemMove", layer, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterItemMoveAction{
+			CharacterID: 1, InventoryItemID: furs, ToSlotIndex: 0,
+		}), 10)
+	benchApply(b, "LootDrop", layer, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterLootDropAction{
+			Species: state.SpeciesRabbit, At: state.Vec{X: 2500, Y: 2500},
+		}), 10)
 	benchApply(b, "ItemEntityAdd", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerItemEntityAddAction{
 			ItemID: 7, Count: 2, At: state.Vec{X: 2500, Y: 2500}, Expiry: 100,
@@ -154,6 +188,20 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "ItemEntityRemove", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerItemEntityRemoveAction{EntityID: item}),
 		10)
+}
+
+// benchInventoryItemID is the stack of the kind that the character 1 holds.
+func benchInventoryItemID(
+	b *testing.B, layer *zonelayerstate.State, itemID state.ItemID,
+) state.InventoryItemID {
+	character, _ := layer.CharacterByID(1)
+	for _, slot := range character.Inventory().Slots() {
+		if slot.ItemID() == itemID {
+			return slot.InventoryItemID()
+		}
+	}
+	b.Fatalf("the character holds no item %d", itemID)
+	return 0
 }
 
 func BenchmarkApplyZoneActions(b *testing.B) {
@@ -186,11 +234,6 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 	exitArea := state.Rect{Min: state.Vec{X: 1000, Y: 2000}, Max: state.Vec{X: 2000, Y: 3000}}
 
 	benchClone(b, "the copy of the state", world)
-	benchApply(b, "CharacterItemAdd", world, nil,
-		sim.Action[*worldstate.State](action.WorldCharacterItemAddAction{
-			CharacterID: 1, ItemID: 7, Count: 2, FromZoneLayerID: benchLayerID,
-			At: state.Vec{X: 2500, Y: 2500},
-		}), 10)
 	benchApply(b, "CharacterForget", world, nil,
 		sim.Action[*worldstate.State](action.WorldCharacterForgetAction{CharacterID: 1}), 10)
 	benchApply(b, "ChatPrivateSend", world, nil,

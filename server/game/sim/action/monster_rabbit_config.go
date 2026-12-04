@@ -13,6 +13,9 @@ var (
 	monsterRabbitStats    = newCharacterStatsVars("monster.rabbit.stats")
 	monsterRabbitProgress = newCharacterProgressVars("monster.rabbit.progress")
 	monsterRabbitSkills   = config.NewVar[[]string]("monster.rabbit.skills")
+	// monsterRabbitLoot is the names of the items that a rabbit may drop when it dies; the chance
+	// and the count of each are `monster.rabbit.loot.<item>.chance_basis_points` and `.count`
+	monsterRabbitLoot = config.NewVar[[]string]("monster.rabbit.loot")
 
 	monsterRabbitCorpseMilliseconds = config.NewVar[int](
 		"monster.rabbit.corpse_ms", config.Range(0, 600_000),

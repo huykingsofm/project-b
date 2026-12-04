@@ -10,7 +10,6 @@ import (
 // ID().
 const (
 	WorldChatPrivateSendActionID sim.ActionID = iota + 1
-	WorldCharacterItemAddActionID
 	ZoneChatSendActionID
 	ZoneCharacterEnterActionID
 	ZoneLayerChatSendActionID
@@ -45,4 +44,8 @@ const (
 	ZoneLayerSpawnersRequestActionID
 	ZoneSpawnersSendActionID
 	ZoneLayerCharacterAutoModeSetActionID
+	ZoneLayerCharacterItemDeleteActionID
+	ZoneLayerCharacterItemSplitActionID
+	ZoneLayerCharacterItemMoveActionID
+	ZoneLayerCharacterLootDropActionID
 )

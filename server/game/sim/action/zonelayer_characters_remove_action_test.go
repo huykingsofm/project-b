@@ -53,21 +53,21 @@ func TestCharactersThatStandInTheZonelayerLeaveTheWorldAndTheWorldIsToldToForget
 		if message.To != 9 || message.Actions[0] != (action.WorldCharacterForgetAction{
 			CharacterID: id,
 		}) {
-			t.Fatalf("message %d is %+v, want the world 9 to forget the items of %d",
+			t.Fatalf("message %d is %+v, want the world 9 to forget the character %d",
 				characterID, message, id)
 		}
 	}
 }
 
-func TestTheWorldForgetsTheItemsOfACharacterThatLeft(t *testing.T) {
-	zoneLayerState := worldstate.NewState()
-	zoneLayerState.AddItemToCharacter(1, 7, 4, 3, 10)
-	clear := action.WorldCharacterForgetAction{CharacterID: 1}
+func TestTheWorldForgetsThePlayerOfACharacterThatLeft(t *testing.T) {
+	worldState := worldstate.NewState()
+	characterID, _ := worldState.JoinPlayer(5, "An")
+	forget := action.WorldCharacterForgetAction{CharacterID: characterID}
 
-	clear.Apply(&sim.Context{Tick: 10}, zoneLayerState, &sim.ActionRegistry[*worldstate.State]{},
+	forget.Apply(&sim.Context{Tick: 10}, worldState, &sim.ActionRegistry[*worldstate.State]{},
 		sim.NewPlan[*worldstate.State]())
 
-	if got := zoneLayerState.ItemsHeld(1, 7); got != 0 {
-		t.Fatalf("the character still holds %d items", got)
+	if _, plays := worldState.CharacterOfPlayer(5); plays {
+		t.Fatal("the player still plays the character that left")
 	}
 }

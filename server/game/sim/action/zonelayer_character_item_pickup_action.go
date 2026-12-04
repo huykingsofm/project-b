@@ -3,7 +3,6 @@ package action
 import (
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/sim"
-	"github.com/huykingsofm/project-b/platform/sim/onfail"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec"
@@ -20,11 +19,11 @@ var zoneLayerCharacterItemPickupActionRadius = config.NewVar[int](
 // it means), and must be within the pickup radius, in units, of the item: no part of its body
 // farther than that from the item.
 //
-// The item is taken off the ground first, and only then is a message sent to the world to put it in
-// the inventory of the character (R12), so the item is never in both places. What does not fit in
-// the inventory comes back to the ground (WorldCharacterItemAddAction), and so does the whole stack
-// when the message cannot be delivered, in both cases with the same kind, count, position and
-// expiry, as a new entity whose expiry starts again.
+// The items go in the inventory of the character in the same action: the inventory is in the
+// character, which the zonelayer holds (R12). What does not fit stays on the ground: the item is
+// taken off and what is left is put back (ZoneLayerItemEntityAddAction) with the same kind,
+// position and expiry, as a new entity whose expiry starts again. When nothing fits nothing
+// changes.
 type ZoneLayerCharacterItemPickupAction struct {
 	CharacterID  state.CharacterID
 	ItemEntityID state.EntityID
@@ -57,11 +56,11 @@ func (action ZoneLayerCharacterItemPickupAction) Clone() sim.Action[*zonelayerst
 	return action
 }
 
-// Apply takes the item off the ground and sends it to the world.
+// Apply puts the item in the inventory, and what does not fit back on the ground.
 func (action ZoneLayerCharacterItemPickupAction) Apply(
-	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	_ *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State],
-	_ *sim.Plan[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
 	character, ok := zoneLayerState.CharacterByID(action.CharacterID)
 	if !ok || character.Health() <= 0 {
@@ -81,24 +80,21 @@ func (action ZoneLayerCharacterItemPickupAction) Apply(
 	if !reach.Intersects(body.BoundingBox()) {
 		return
 	}
+	stackLimit, known := itemStackLimitOf(item.ItemID(), registry.Config())
+	if !known {
+		return
+	}
+	fitting := min(item.Count(), character.Inventory().RoomFor(item.ItemID(), stackLimit))
+	if fitting == 0 {
+		return
+	}
 	zoneLayerState.RemoveItemEntity(item.ID())
-	// If the message cannot be delivered the item goes back to the ground as it was, by the same
-	// action that puts an item on the ground anywhere.
-	selfID := context.Self
-	undo := sim.NewActionMessage(
-		selfID,
-		onfail.Drop{},
-		ZoneLayerItemEntityAddAction{
-			ItemID: item.ItemID(), Count: item.Count(), At: item.Position(), Expiry: item.Expiry(),
-		},
-	)
-	registry.Send(
-		zoneLayerState.WorldID(), onfail.Compensate{With: undo},
-		WorldCharacterItemAddAction{
-			CharacterID: action.CharacterID, ItemID: item.ItemID(), Count: item.Count(),
-			FromZoneLayerID: selfID, At: item.Position(), Expiry: item.Expiry(),
-		},
-	)
+	zoneLayerState.AddItemToCharacter(action.CharacterID, item.ItemID(), fitting, stackLimit)
+	if left := item.Count() - fitting; left > 0 {
+		plan.Append(ZoneLayerItemEntityAddAction{
+			ItemID: item.ItemID(), Count: left, At: item.Position(), Expiry: item.Expiry(),
+		})
+	}
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.

@@ -16,6 +16,7 @@ import (
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygame"
 	gametest "github.com/huykingsofm/project-b/server/adapters/gatewaygame/gatewaygametest"
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygamecluster"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 	"github.com/huykingsofm/project-b/server/gateway"
@@ -266,4 +267,62 @@ func makeTooManyPoints() []*gamev1.Vec {
 		points[i] = &gamev1.Vec{X: int32(i), Y: 1}
 	}
 	return points
+}
+
+func TestAPlayerPicksUpMovesSplitsAndDeletesItemsAndIsToldEachSlot(t *testing.T) {
+	w := startARealWorld(t)
+	c := w.login(t, "An")
+	c.Send(gametest.EnterWorld(1, "An"))
+	w.settle(t)
+	view := gametest.ReceiveZoneLayerView(t, c)
+	if got := len(view.GetOwnInventory()); got != testkit.InventorySlotCount {
+		t.Fatalf("the view has %d slots of the inventory, want %d", got, testkit.InventorySlotCount)
+	}
+	layer := w.cluster.ZoneLayer(testkit.Layer1).State()
+	body, _ := layer.CharacterEntityByCharacterID(1)
+	item := layer.AddItemEntity(action.RabbitFurItemID, 5, body.Position(), 0)
+
+	slotOf := func(name string, slotIndex uint32) *gamev1.InventorySlot {
+		t.Helper()
+		return gametest.ReceiveMessage(t, c, name, func(m *gamev1.ServerMessage) bool {
+			changed := m.GetInventorySlotChanged()
+			return changed != nil && changed.GetSlotIndex() == slotIndex
+		}).GetInventorySlotChanged().GetSlot()
+	}
+	c.Send(gametest.Command(2, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_PickUp{
+		PickUp: &gamev1.PickUp{ItemEntityId: uint64(item)},
+	}}))
+	w.settle(t)
+	furs := slotOf("the slot of the pick-up", 0)
+	if furs.GetItemId() != uint32(action.RabbitFurItemID) || furs.GetCount() != 5 {
+		t.Fatalf("the first slot holds %v, want the 5 furs", furs)
+	}
+
+	c.Send(gametest.Command(3, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_MoveItem{
+		MoveItem: &gamev1.MoveItem{InventoryItemId: furs.GetInventoryItemId(), ToSlotIndex: 4},
+	}}))
+	w.settle(t)
+	if moved := slotOf("the slot of the move", 4); moved.GetInventoryItemId() !=
+		furs.GetInventoryItemId() || moved.GetCount() != 5 {
+		t.Fatalf("the slot 4 holds %v, want the stack that moved", moved)
+	}
+
+	c.Send(gametest.Command(4, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_SplitItem{
+		SplitItem: &gamev1.SplitItem{
+			InventoryItemId: furs.GetInventoryItemId(), Count: 2, ToSlotIndex: 7,
+		},
+	}}))
+	w.settle(t)
+	if split := slotOf("the slot of the split", 7); split.GetCount() != 2 ||
+		split.GetInventoryItemId() == furs.GetInventoryItemId() {
+		t.Fatalf("the slot 7 holds %v, want 2 furs in a new stack", split)
+	}
+
+	c.Send(gametest.Command(5, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_DeleteItem{
+		DeleteItem: &gamev1.DeleteItem{InventoryItemId: furs.GetInventoryItemId()},
+	}}))
+	w.settle(t)
+	if deleted := slotOf("the slot of the delete", 4); deleted.GetCount() != 0 {
+		t.Fatalf("the slot 4 holds %v after its stack was deleted, want nothing", deleted)
+	}
 }

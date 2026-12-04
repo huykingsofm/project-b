@@ -59,6 +59,9 @@ message ClientMessage {
     TakeExit take_exit = 5;
     Chat chat = 6;
     SetAuto set_auto = 7;
+    DeleteItem delete_item = 8;
+    SplitItem split_item = 9;
+    MoveItem move_item = 10;
   }
 }
 
@@ -111,6 +114,27 @@ message TakeExit {
   uint64 exit_entity_id = 1;
 }
 
+// DeleteItem deletes a whole stack of the inventory of the character: the items are lost. The client
+// asks the player first.
+message DeleteItem {
+  uint64 inventory_item_id = 1;
+}
+
+// SplitItem takes count items off a stack of the inventory, fewer than it holds, to the empty slot
+// to_slot_index, where they become a stack with a new ID.
+message SplitItem {
+  uint64 inventory_item_id = 1;
+  uint32 count = 2;
+  uint32 to_slot_index = 3;
+}
+
+// MoveItem puts a stack of the inventory in the slot to_slot_index, and what that slot holds in the
+// slot that the stack left; both keep their IDs.
+message MoveItem {
+  uint64 inventory_item_id = 1;
+  uint32 to_slot_index = 2;
+}
+
 message Chat {
   ChatScope scope = 1;
   string text = 2;
@@ -127,7 +151,6 @@ message ServerMessage {
     EntityDied entity_died = 5;
     ChatMessage chat_message = 6;
     PrivateChatMessage private_chat_message = 7;
-    CharacterItemAdded character_item_added = 8;
     ExitAdded exit_added = 9;
     PlayerJoined player_joined = 10;
     AttackStarted attack_started = 11;
@@ -137,6 +160,7 @@ message ServerMessage {
     GroupChanged group_changed = 15;
     GroupLeft group_left = 16;
     OwnChanged own_changed = 17;
+    InventorySlotChanged inventory_slot_changed = 18;
   }
 }
 
@@ -350,11 +374,20 @@ message PrivateChatMessage {
   uint64 tick = 4;
 }
 
-// CharacterItemAdded is private to the character that got the items.
-message CharacterItemAdded {
-  uint64 character_id = 1;
+// InventorySlot is a slot of the inventory of the character of the viewer: a stack of items of one
+// kind, or nothing (a count of 0). inventory_item_id names the stack, and stays when it moves to
+// another slot.
+message InventorySlot {
+  uint64 inventory_item_id = 1;
   uint32 item_id = 2;
   uint32 count = 3;
+}
+
+// InventorySlotChanged says a slot of the inventory of the character of the viewer now holds this:
+// the whole of the slot, so it says the same when it is told twice. Only the character is told.
+message InventorySlotChanged {
+  uint32 slot_index = 1;
+  InventorySlot slot = 2;
 }
 
 // PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
@@ -394,6 +427,8 @@ message ZoneLayerView {
   CharacterProgress own_progress = 7;
   // the other characters of its group in the zonelayer, in sight or not
   repeated GroupMember group_members = 8;
+  // the slots of the inventory of the character of the viewer, in order, the empty ones included
+  repeated InventorySlot own_inventory = 9;
 }
 
 // GroupMember is what a character knows of another of its group.
@@ -424,12 +459,6 @@ message Terrain {
   bytes cells = 2;
 }
 
-// WorldView is what the viewer is told of the world: the items of its own character.
-message WorldView {
-  repeated ItemStack items = 1;
-}
-
-message ItemStack {
-  uint32 item_id = 1;
-  uint32 count = 2;
-}
+// WorldView is what the viewer is told of the world: nothing yet, since what the world keeps is told
+// by its events. The inventory of the character is in the view of its zonelayer.
+message WorldView {}

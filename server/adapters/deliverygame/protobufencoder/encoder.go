@@ -70,6 +70,12 @@ func (Encoder) EncodeZoneLayerView(
 				Progress: progressOf(member.Progress),
 			})
 		}
+		message.OwnInventory = make([]*gamev1.InventorySlot, 0, len(view.OwnInventory))
+		for _, slot := range view.OwnInventory {
+			message.OwnInventory = append(message.OwnInventory, inventorySlotOf(
+				slot.InventoryItemID(), slot.ItemID(), slot.Count(),
+			))
+		}
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{Zonelayer: message}})
 }
@@ -97,13 +103,9 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 }
 
 // EncodeWorldView writes the state of the world as a game.v1.EngineView.
-func (Encoder) EncodeWorldView(_ sim.StateID, view world.WorldView) ([]byte, error) {
-	items := make([]*gamev1.ItemStack, 0, len(view.Items))
-	for _, item := range view.Items {
-		items = append(items, &gamev1.ItemStack{ItemId: uint32(item.ItemID), Count: item.Count})
-	}
+func (Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte, error) {
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_World{
-		World: &gamev1.WorldView{Items: items},
+		World: &gamev1.WorldView{},
 	}})
 }
 
@@ -173,6 +175,13 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Stats: statsOf(e.Stats), Progress: progressOf(e.Progress),
 			},
 		}}
+	case zonelayerevent.CharacterInventorySlotChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_InventorySlotChanged{
+			InventorySlotChanged: &gamev1.InventorySlotChanged{
+				SlotIndex: e.SlotIndex,
+				Slot:      inventorySlotOf(e.InventoryItemID, e.ItemID, e.Count),
+			},
+		}}
 	case zonelayerevent.StaticEntityRemoved:
 		return disappeared(e.EntityID, e.Box.Min)
 	case zonelayerevent.CharacterLeft:
@@ -217,12 +226,6 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ExitAdded{
 			ExitAdded: &gamev1.ExitAdded{
 				Exit: exitOf(e.EntityID, e.Area, e.ToZoneID, e.Arrival),
-			},
-		}}
-	case worldevent.CharacterItemAdded:
-		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_CharacterItemAdded{
-			CharacterItemAdded: &gamev1.CharacterItemAdded{
-				CharacterId: uint64(e.CharacterID), ItemId: uint32(e.ItemID), Count: e.Count,
 			},
 		}}
 	case worldevent.PlayerJoined:
@@ -274,6 +277,15 @@ func chatMessage(
 			Scope: scope, FromCharacterId: uint64(from), Text: text(words), Tick: tick,
 		},
 	}}
+}
+
+// inventorySlotOf is a slot of an inventory in the protocol.
+func inventorySlotOf(
+	inventoryItemID state.InventoryItemID, itemID state.ItemID, count uint32,
+) *gamev1.InventorySlot {
+	return &gamev1.InventorySlot{
+		InventoryItemId: uint64(inventoryItemID), ItemId: uint32(itemID), Count: count,
+	}
 }
 
 // statsOf is the stats of a character in the protocol.

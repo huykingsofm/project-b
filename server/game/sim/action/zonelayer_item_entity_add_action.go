@@ -10,10 +10,9 @@ import (
 
 // ZoneLayerItemEntityAddAction puts a stack of items on the ground of the zonelayer and sets the
 // removal of it (ZoneLayerItemEntityRemoveAction) for the end of its expiry. It is how an item
-// comes to the ground anywhere, and how it comes back when it could not be taken: the world sends
-// it when the inventory is full, and a pickup sends it to its own zonelayer when its message to the
-// world cannot be delivered. The item keeps its kind, count, position and expiry, gets a new
-// entity, and its expiry starts again.
+// comes to the ground anywhere: the loot of a monster that died, and what a pickup leaves because
+// the inventory is full, which keeps its kind, position and expiry, gets a new entity, and whose
+// expiry starts again.
 type ZoneLayerItemEntityAddAction struct {
 	ItemID state.ItemID
 	Count  uint32

@@ -28,9 +28,9 @@ func benchMessages() map[string]sim.Message {
 		"enter, a character": sim.NewActionMessage(
 			layerID, onfail.Drop{}, layer(action.ZoneLayerCharacterEnterActionID),
 		),
-		"pickup, with compensator": sim.NewActionMessage(
+		"forget, with compensator": sim.NewActionMessage(
 			worldID, onfail.Compensate{With: undo},
-			actions[action.WorldCharacterItemAddActionID].(sim.Action[*worldstate.State]),
+			actions[action.WorldCharacterForgetActionID].(sim.Action[*worldstate.State]),
 		),
 	}
 }

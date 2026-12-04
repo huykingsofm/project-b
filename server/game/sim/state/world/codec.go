@@ -39,24 +39,6 @@ func DecodeState(reader *binary.Reader, _ codec.Version) (*State, error) {
 	for _, row := range rows {
 		worldState.privateChat.Add(row)
 	}
-	if length, err = count(reader); err != nil {
-		return nil, err
-	}
-	for range length {
-		characterID := reader.Uint[state.CharacterID]()
-		slots, err := count(reader)
-		if err != nil {
-			return nil, err
-		}
-		inventory := Inventory{slots: make([]InventorySlot, 0, slots)}
-		for range slots {
-			inventory.slots = append(
-				inventory.slots,
-				InventorySlot{itemID: reader.Uint[state.ItemID](), count: reader.Uint[uint32]()},
-			)
-		}
-		worldState.inventories.Set(characterID, inventory)
-	}
 	worldState.lastCharacterID = reader.Uint[state.CharacterID]()
 	if length, err = count(reader); err != nil {
 		return nil, err

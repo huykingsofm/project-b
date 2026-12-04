@@ -189,9 +189,14 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			worldevent.CharacterItemAdded{CharacterID: 5, ItemID: 3, Count: 2},
-			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_CharacterItemAdded{
-				CharacterItemAdded: &gamev1.CharacterItemAdded{CharacterId: 5, ItemId: 3, Count: 2},
+			zonelayerevent.CharacterInventorySlotChanged{
+				CharacterID: 5, SlotIndex: 4, InventoryItemID: 9, ItemID: 3, Count: 2,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_InventorySlotChanged{
+				InventorySlotChanged: &gamev1.InventorySlotChanged{
+					SlotIndex: 4,
+					Slot:      &gamev1.InventorySlot{InventoryItemId: 9, ItemId: 3, Count: 2},
+				},
 			}},
 		},
 		{
@@ -328,15 +333,11 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		}},
 	}}}
 
-	worldBytes, err := encoder.EncodeWorldView(0, world.WorldView{
-		Items: []world.ItemStackView{{ItemID: 3, Count: 2}},
-	})
+	worldBytes, err := encoder.EncodeWorldView(0, world.WorldView{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantWorld := &gamev1.EngineView{Body: &gamev1.EngineView_World{World: &gamev1.WorldView{
-		Items: []*gamev1.ItemStack{{ItemId: 3, Count: 2}},
-	}}}
+	wantWorld := &gamev1.EngineView{Body: &gamev1.EngineView_World{World: &gamev1.WorldView{}}}
 
 	for _, c := range []struct {
 		name  string

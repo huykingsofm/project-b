@@ -395,6 +395,93 @@ func (zoneLayerState *State) RemoveItemEntity(entityID state.EntityID) (entity.I
 	return item, true
 }
 
+// AddItemToCharacter puts count items of a kind in the inventory of a character, at most stackLimit
+// in a slot, and tells the character of each slot that changed. The items fill the stacks of the
+// kind first and then the empty slots, in order. It returns how many did not fit: all of them when
+// the character is not in the zonelayer.
+func (zoneLayerState *State) AddItemToCharacter(
+	characterID state.CharacterID, itemID state.ItemID, count, stackLimit uint32,
+) uint32 {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return count
+	}
+	left, changed := character.inventory.add(itemID, count, stackLimit, nil)
+	for _, index := range changed {
+		zoneLayerState.tellInventorySlot(characterID, character.inventory, index)
+	}
+	return left
+}
+
+// DeleteCharacterInventoryItem takes the whole stack out of the inventory of a character, and tells
+// the character. It reports false when the character is not in the zonelayer or holds no such
+// stack.
+func (zoneLayerState *State) DeleteCharacterInventoryItem(
+	characterID state.CharacterID, inventoryItemID state.InventoryItemID,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return false
+	}
+	index, deleted := character.inventory.delete(inventoryItemID)
+	if deleted {
+		zoneLayerState.tellInventorySlot(characterID, character.inventory, index)
+	}
+	return deleted
+}
+
+// SplitCharacterInventoryItem takes count items off a stack of the inventory of a character, fewer
+// than it holds, to the empty slot at toSlotIndex, as a new stack with a new ID, and tells the
+// character of both slots. It reports false, and changes nothing, when the character is not in the
+// zonelayer, holds no such stack, the count is 0 or not fewer than the stack, or that slot is not
+// an empty slot.
+func (zoneLayerState *State) SplitCharacterInventoryItem(
+	characterID state.CharacterID, inventoryItemID state.InventoryItemID, count uint32,
+	toSlotIndex int,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return false
+	}
+	fromIndex, split := character.inventory.split(inventoryItemID, count, toSlotIndex)
+	if split {
+		zoneLayerState.tellInventorySlot(characterID, character.inventory, fromIndex)
+		zoneLayerState.tellInventorySlot(characterID, character.inventory, toSlotIndex)
+	}
+	return split
+}
+
+// MoveCharacterInventoryItem puts a stack of the inventory of a character in the slot at
+// toSlotIndex, and what that slot held in the slot that the stack left (a swap); both keep their
+// IDs. It tells the character of both slots. It reports false, and changes nothing, when the
+// character is not in the zonelayer, holds no such stack, or toSlotIndex is no slot or the slot of
+// the stack.
+func (zoneLayerState *State) MoveCharacterInventoryItem(
+	characterID state.CharacterID, inventoryItemID state.InventoryItemID, toSlotIndex int,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return false
+	}
+	fromIndex, moved := character.inventory.move(inventoryItemID, toSlotIndex)
+	if moved {
+		zoneLayerState.tellInventorySlot(characterID, character.inventory, fromIndex)
+		zoneLayerState.tellInventorySlot(characterID, character.inventory, toSlotIndex)
+	}
+	return moved
+}
+
+// tellInventorySlot tells a character what a slot of its inventory now holds.
+func (zoneLayerState *State) tellInventorySlot(
+	characterID state.CharacterID, inventory Inventory, index int,
+) {
+	slot, _ := inventory.Slot(index)
+	zoneLayerState.events.Add(event.CharacterInventorySlotChanged{
+		CharacterID: characterID, SlotIndex: uint32(index),
+		InventoryItemID: slot.inventoryItemID, ItemID: slot.itemID, Count: slot.count,
+	})
+}
+
 // MoveEntityAlong moves an entity through the positions that the action has found it can reach in
 // a tick, the last of which is where it ends, and turns a character body the way the action says:
 // the direction of the whole stretch that it is on, since the direction of one short step is
@@ -562,6 +649,7 @@ func (zoneLayerState *State) View(tags state.Tags) ZoneLayerView {
 			if character, ok := zoneLayerState.characters.Get(state.CharacterID(id)); ok {
 				view.ViewerSight = character.stats.SightUnits
 				view.OwnStats, view.OwnProgress = character.stats, character.progress
+				view.OwnInventory = character.inventory.Slots()
 				view.GroupMembers = zoneLayerState.groupMembersKnown(character)
 				circles = zoneLayerState.circlesOfSightOf(character)
 			}
@@ -689,6 +777,7 @@ func (zoneLayerState *State) Hash() uint64 {
 		hashAutoMode(&hasher, character.auto)
 		hasher.U64(character.orderNumber)
 		character.skills.Hash(&hasher)
+		character.inventory.Hash(&hasher)
 	}
 	for _, spawner := range zoneLayerState.spawners.All() {
 		spawner.entity.Hash(&hasher)

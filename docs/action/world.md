@@ -1,6 +1,6 @@
 # World actions
 
-State: [`state/world`](../../server/game/sim/state/world): private messages between players, inventories of characters, and the character that each player plays. Registry: `sim.ActionRegistry[*worldstate.State]`. Conventions, keys and priorities: [index](index.md).
+State: [`state/world`](../../server/game/sim/state/world): private messages between players, the character that each player plays, and the groups. Registry: `sim.ActionRegistry[*worldstate.State]`. Conventions, keys and priorities: [index](index.md).
 
 ## WorldChatPrivateSendAction
 
@@ -24,18 +24,6 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
   3. A [`ZoneLayerCharacterEnterAction`](zonelayer.md#zonelayercharacterenteraction) with the character and `At` goes to the zonelayer.
 - Example: a spawner asks for a rabbit at (900, 800): the world gives it the character 41 in the group of the spawner; the zonelayer puts it there.
 
-## WorldCharacterItemAddAction
-
-- Kind: message
-- Priority: `PriorityResolve`
-- Fields: `CharacterID`, `ItemID`, `Count`, `FromZoneLayerID`, `At`, `Expiry`
-- Config: `world.inventory.slots`, `world.inventory.stack_limit` (see [item](../entity/item.md#inventory-world))
-- Sent by: [`ZoneLayerCharacterItemPickupAction`](zonelayer.md#zonelayercharacteritempickupaction); dropped if not delivered
-- Steps:
-  1. `AddItemToCharacter`: fills the slots that hold the kind, then empty slots; the events get what was added.
-  2. What does not fit goes to `FromZoneLayerID` in a [`ZoneLayerItemEntityAddAction`](zonelayer.md#zonelayeritementityaddaction) with the same place and expiry.
-- Example: slots of 99, one holds 90 of kind 7; a stack of 20 arrives: that slot 99, an empty slot 11, nothing returns. With every slot full, all 20 return.
-
 ## WorldCharacterForgetAction
 
 - Kind: message
@@ -43,8 +31,8 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Fields: `CharacterID`
 - Sent by: [`ZoneLayerCharactersRemoveAction`](zonelayer.md#zonelayercharactersremoveaction) (dropped if not delivered), and by [`WorldPlayerJoinAction`](#worldplayerjoinaction) when its character cannot be delivered to the zone
 - Steps:
-  1. `ForgetCharacter`: the inventory and its items are forgotten, and the player that played the character is forgotten and told (`PlayerLeft`); nothing happens for a character that the world does not know.
-- Example: the guest 1 holds 4 of kind 7 and is played by the player 5; it leaves the world; the world no longer holds an inventory for 1, the player 5 has no character, and the next character that the world gives is not 1.
+  1. `ForgetCharacter`: the player that played the character is forgotten and told (`PlayerLeft`); nothing happens for a character that the world does not know. Its items left the world with its `Character`, in the zonelayer that took it out.
+- Example: the guest 1 is played by the player 5; it leaves the world; the player 5 has no character, and the next character that the world gives is not 1.
 
 ## WorldPlayerJoinAction
 

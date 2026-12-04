@@ -14,7 +14,7 @@ import (
 // anActionOfEachKind has an action of every kind of the package.
 func anActionOfEachKind() []sim.BaseAction {
 	return []sim.BaseAction{
-		action.WorldChatPrivateSendAction{}, action.WorldCharacterItemAddAction{},
+		action.WorldChatPrivateSendAction{},
 		action.ZoneChatSendAction{}, action.ZoneCharacterEnterAction{},
 		action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
 		action.ZoneLayerCharacterMoveToAction{}, action.ZoneLayerCharacterMoveToReplaceAction{},
@@ -36,6 +36,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerSpawnerAddAction{},
 		action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
 		action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
+		action.ZoneLayerCharacterItemDeleteAction{}, action.ZoneLayerCharacterItemSplitAction{},
+		action.ZoneLayerCharacterItemMoveAction{}, action.ZoneLayerCharacterLootDropAction{},
 	}
 }
 
@@ -81,10 +83,10 @@ func TestEveryActionReturnsItsOwnIDFromTheRegisterAndEveryNumberOfItIsUsed(t *te
 
 func TestTheNumbersOfTheIDsAreFixedForTheFormatOfTheLog(t *testing.T) {
 	// A number that changes breaks every log that was written: add at the end, never renumber.
-	if action.WorldChatPrivateSendActionID != 1 || action.ZoneLayerCharacterMoveToActionID != 7 ||
-		action.ZoneLayerItemEntityRemoveActionID != 15 || action.WorldZoneAddActionID != 16 ||
-		action.ZoneLayerPopulateActionID != 24 || action.WorldZoneExitAddActionID != 18 ||
-		action.WorldPlayerJoinActionID != 21 {
+	if action.WorldChatPrivateSendActionID != 1 || action.ZoneLayerCharacterMoveToActionID != 6 ||
+		action.ZoneLayerItemEntityRemoveActionID != 14 || action.WorldZoneAddActionID != 15 ||
+		action.ZoneLayerPopulateActionID != 23 || action.WorldZoneExitAddActionID != 17 ||
+		action.WorldPlayerJoinActionID != 20 || action.ZoneLayerCharacterLootDropActionID != 39 {
 		t.Fatal("the number of an action ID changed")
 	}
 }

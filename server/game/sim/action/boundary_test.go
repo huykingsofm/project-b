@@ -17,7 +17,7 @@ import (
 
 // allActions has a value of every action of the package, for the tests that look at all of them.
 var allActions = []any{
-	action.WorldChatPrivateSendAction{}, action.WorldCharacterItemAddAction{},
+	action.WorldChatPrivateSendAction{},
 	action.ZoneChatSendAction{}, action.ZoneCharacterEnterAction{},
 	action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
 	action.ZoneLayerCharacterMoveToAction{}, action.ZoneLayerCharacterMoveToReplaceAction{},
@@ -39,6 +39,8 @@ var allActions = []any{
 	action.ZoneLayerSpawnerAddAction{},
 	action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
 	action.ZoneLayerSpawnerSpawnAction{}, action.ZoneLayerCorpseEntityRemoveAction{},
+	action.ZoneLayerCharacterItemDeleteAction{}, action.ZoneLayerCharacterItemSplitAction{},
+	action.ZoneLayerCharacterItemMoveAction{}, action.ZoneLayerCharacterLootDropAction{},
 }
 
 func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {

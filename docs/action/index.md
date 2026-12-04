@@ -120,7 +120,6 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | Scope | Action | Kind |
 |---|---|---|
 | world | [WorldChatPrivateSendAction](world.md#worldchatprivatesendaction) | intent |
-| world | [WorldCharacterItemAddAction](world.md#worldcharacteritemaddaction) | message |
 | world | [WorldZoneAddAction](world.md#worldzoneaddaction) | intent |
 | world | [WorldZoneExitAddAction](world.md#worldzoneexitaddaction) | intent |
 | world | [WorldZoneSpawnerAddAction](world.md#worldzonespawneraddaction) | intent |
@@ -144,5 +143,9 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterItemPickupAction](zonelayer.md#zonelayercharacteritempickupaction) | intent |
 | zonelayer | [ZoneLayerItemEntityAddAction](zonelayer.md#zonelayeritementityaddaction) | message |
 | zonelayer | [ZoneLayerItemEntityRemoveAction](zonelayer.md#zonelayeritementityremoveaction) | made |
+| zonelayer | [ZoneLayerCharacterItemDeleteAction](zonelayer.md#zonelayercharacteritemdeleteaction) | intent |
+| zonelayer | [ZoneLayerCharacterItemSplitAction](zonelayer.md#zonelayercharacteritemsplitaction) | intent |
+| zonelayer | [ZoneLayerCharacterItemMoveAction](zonelayer.md#zonelayercharacteritemmoveaction) | intent |
+| zonelayer | [ZoneLayerCharacterLootDropAction](zonelayer.md#zonelayercharacterlootdropaction) | made |
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
 | zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |

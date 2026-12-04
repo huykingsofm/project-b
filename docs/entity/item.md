@@ -32,18 +32,38 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 ## Life of an item
 
 1. On the ground: [`ZoneLayerItemEntityAddAction`](../action/zonelayer.md#zonelayeritementityaddaction), which calls `AddItemEntity` and sets the removal; every place that puts an item on the ground goes through it.
-2. Picked up: [`ZoneLayerCharacterItemPickupAction`](../action/zonelayer.md#zonelayercharacteritempickupaction) removes it, then [`WorldCharacterItemAddAction`](../action/world.md#worldcharacteritemaddaction) puts it in the inventory.
-3. Back on the ground (inventory full, or the message was not delivered): [`ZoneLayerItemEntityAddAction`](../action/zonelayer.md#zonelayeritementityaddaction) with the same kind, count, position and expiry, a new entity ID, and the expiry starts again.
+   The loot of a monster that died comes this way ([monster](../monster.md#loot)).
+2. Picked up: [`ZoneLayerCharacterItemPickupAction`](../action/zonelayer.md#zonelayercharacteritempickupaction) takes it off the ground and puts it in the inventory of the character in the same action.
+3. What does not fit stays on the ground: [`ZoneLayerItemEntityAddAction`](../action/zonelayer.md#zonelayeritementityaddaction) with the same kind, position and expiry and the count left, a new entity ID, and the expiry starts again. When nothing fits nothing changes.
 4. Expiry ends: [`ZoneLayerItemEntityRemoveAction`](../action/zonelayer.md#zonelayeritementityremoveaction) takes it off the ground if it is still there.
 
-## Inventory (world)
+## Kinds
 
-Not an entity: held by the world state (`state/world`), per character.
+`action/item_table.go`: a name in the configuration gives an `ItemID` (`action/item_id.go`, a register that only grows) and a group, and the group chooses what the kind does (R0). Sample content (R2): [items](../../plan/en/items.md).
+
+| Group | Kinds | Items in a slot |
+|---|---|---|
+| equipment | `sword`, `robe`, `hat`, `cape`, `necklace`, `bracers`, `boots`, `belt` | 1 |
+| active skill | `dragon_flight` | 1 |
+| passive skill | `magic_focus` | 1 |
+| usable | `healing_pill` | `item.<name>.stack_limit` |
+| material | `rabbit_fur` | `item.<name>.stack_limit` |
+
+- `ItemIDByName(name)` gives the kind of a name of the configuration; a stack limit that the configuration does not give is 1, with a line in the log.
+- An item on the ground of a number that is no kind is not picked up.
+- What wearing, learning and using do is not built yet ([items](../../plan/en/items.md)).
+
+## Inventory
+
+Not an entity: held in the `Character` of the zonelayer (`zonelayer.Inventory`), and travels with it through an exit ([character](character.md)).
 
 | Config | Meaning |
 |---|---|
-| `world.inventory.slots` | slots per character |
-| `world.inventory.stack_limit` | items of one kind in a slot |
+| `player.inventory.slots` | slots of a person (40); a monster has none |
+| `item.<name>.stack_limit` | items of a usable or material kind in a slot |
+| `zonelayer.item.expiry_milliseconds` | how long the loot of a monster lies on the ground |
 
-- A slot is a stack of one kind.
-- `AddItemToCharacter` fills the slots that hold the kind first, then empty slots in order; returns what did not fit.
+- A slot is empty, or holds a stack: an `InventoryItemID`, an `ItemID` and a count. The `InventoryItemID` is counted by the character and never given again: a stack keeps it when it moves or grows, a split makes a new one. Whatever points at an item of the inventory holds this ID, not the index of a slot.
+- `AddItemToCharacter` fills the stacks of the kind first, then empty slots in order (each gets a new ID); returns what did not fit. `Inventory.RoomFor(itemID, limit)` is how many fit.
+- `DeleteCharacterInventoryItem` (a whole stack, lost), `SplitCharacterInventoryItem` (to an empty slot), `MoveCharacterInventoryItem` (a swap): [actions](../action/zonelayer.md#zonelayercharacteritemdeleteaction).
+- Each slot that changes is told to the character alone as `CharacterInventorySlotChanged`, with the whole slot; the view of the zonelayer holds the slots of the viewer (`OwnInventory`).

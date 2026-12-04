@@ -1,21 +1,18 @@
 package action_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
-	"github.com/huykingsofm/project-b/platform/sim/onfail"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 )
 
-// pickupLayerID is the ID of the engine of the zonelayers of these tests.
-const pickupLayerID sim.StateID = 77
-
 // newPickupTestLayer makes a zonelayer with characters 1 and 2 standing in the middle of tiles
-// (1,2) and (9,2) in a map 10 by 5, and an item lying in the middle of tile (2,2) It returns the
+// (1,2) and (9,2) in a map 10 by 5, and an item lying in the middle of tile (2,2). It returns the
 // layer, its registry and the entity of the item.
 func newPickupTestLayer(
 	t *testing.T,
@@ -32,21 +29,58 @@ func pickup(
 	zoneLayerState *zonelayerstate.State,
 	reg *sim.ActionRegistry[*zonelayerstate.State],
 ) {
-	action := action.ZoneLayerCharacterItemPickupAction{CharacterID: characterID,
-		ItemEntityID: item}
-	ctx := &sim.Context{Self: pickupLayerID, Tick: tick}
-	action.Apply(ctx, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
+	runTick(zoneLayerState, reg, tick, action.ZoneLayerCharacterItemPickupAction{
+		CharacterID: characterID, ItemEntityID: item,
+	})
 }
 
-func TestAnItemWithinTheRadiusIsTakenOffTheGroundAndSentToTheWorld(t *testing.T) {
+// held is how many items of the kind the character holds.
+func held(
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID, itemID state.ItemID,
+) uint32 {
+	character, _ := zoneLayerState.CharacterByID(characterID)
+	return character.Inventory().CountOf(itemID)
+}
+
+// itemsOnTheGround is every item that lies on the ground of the zonelayer.
+func itemsOnTheGround(zoneLayerState *zonelayerstate.State) []entityItem {
+	var found []entityItem
+	for _, id := range zoneLayerState.EntityIDsOfKind(state.ItemKindID) {
+		item, _ := zoneLayerState.ItemEntityByID(id)
+		found = append(found, entityItem{item.ItemID(), item.Count(), item.Position()})
+	}
+	return found
+}
+
+type entityItem struct {
+	itemID state.ItemID
+	count  uint32
+	pos    state.Vec
+}
+
+func TestAnItemWithinTheRadiusIsTakenOffTheGroundIntoTheInventory(t *testing.T) {
 	pickupTestLayer, reg, item := newPickupTestLayer(t)
+	pickupTestLayer.TakeEvents()
 	pickup(1, item, 10, pickupTestLayer, reg)
 
 	if _, ok := pickupTestLayer.EntityByID(item); ok {
 		t.Fatal("the item is still on the ground")
 	}
-	if got := len(reg.Take()); got != 1 {
-		t.Fatalf("%d messages were sent, want 1 to the world", got)
+	if got := held(pickupTestLayer, 1, 7); got != 1 {
+		t.Fatalf("the character holds %d of the item, want 1", got)
+	}
+	if got := len(reg.Take()); got != 0 {
+		t.Fatalf("%d messages were sent, want none: the inventory is in the zonelayer", got)
+	}
+	var told []zonelayerevent.CharacterInventorySlotChanged
+	for _, happened := range pickupTestLayer.TakeEvents() {
+		if changed, ok := happened.(zonelayerevent.CharacterInventorySlotChanged); ok {
+			told = append(told, changed)
+		}
+	}
+	if len(told) != 1 || told[0].CharacterID != 1 || told[0].SlotIndex != 0 ||
+		told[0].ItemID != 7 || told[0].Count != 1 || told[0].InventoryItemID == 0 {
+		t.Fatalf("the character was told %+v, want the first slot with one item 7", told)
 	}
 }
 
@@ -57,8 +91,8 @@ func TestAnItemOutsideTheRadiusStaysOnTheGround(t *testing.T) {
 	if _, ok := pickupTestLayer.ItemEntityByID(item); !ok {
 		t.Fatal("an item out of reach was taken")
 	}
-	if got := len(reg.Take()); got != 0 {
-		t.Fatalf("%d messages were sent, want none", got)
+	if got := held(pickupTestLayer, 2, 7); got != 0 {
+		t.Fatalf("the character holds %d of an item out of reach", got)
 	}
 }
 
@@ -96,89 +130,66 @@ func TestABigBodyReachesAnItemWithItsEdgeNotItsCentre(t *testing.T) {
 	}
 }
 
-func TestAStackIsPickedUpWholeAndTheWorldGetsItsCountAndWhereItCameFrom(t *testing.T) {
-	pickupTestLayer, reg, _ := newPickupTestLayer(t)
+func TestAPickupFillsTheStacksOfTheKindUpToItsLimitAndLeavesTheRestOnTheGround(t *testing.T) {
 	at := state.Vec{X: 160, Y: 160}
-	stack := pickupTestLayer.AddItemEntity(8, 5, at, 40)
-	pickup(1, stack, 10, pickupTestLayer, reg)
-	messages := reg.Take()
-	if len(messages) != 1 {
-		t.Fatalf("%d messages were sent, want 1", len(messages))
-	}
-	if _, ok := pickupTestLayer.ItemEntityByID(stack); ok {
-		t.Fatal("the stack is still on the ground")
-	}
-	toWorld := messages[0].(*sim.ActionMessage[*worldstate.State])
-	add, ok := toWorld.Actions[0].(action.WorldCharacterItemAddAction)
-	if !ok {
-		t.Fatalf("the message does not carry a WorldCharacterItemAddAction: %+v", messages[0])
-	}
-	want := action.WorldCharacterItemAddAction{
-		CharacterID: 1, ItemID: 8, Count: 5, FromZoneLayerID: pickupLayerID, At: at, Expiry: 40,
-	}
-	if add != want {
-		t.Fatalf("the message is %+v, want %+v", add, want)
-	}
-}
+	for _, c := range []struct {
+		name string
+		// what the inventory holds before: swords in all its slots but the last, and furs in it
+		furs, onTheGround   uint32
+		wantHeld            uint32
+		wantLeftOnTheGround []entityItem
+		// the stack is the same entity when nothing was taken, and a new one when some was left
+		wantSameEntity bool
+	}{
+		{"all of it fits", 90, 9, 99, nil, false},
+		{"what does not fit stays", 90, 20, 99,
+			[]entityItem{{action.RabbitFurItemID, 11, at}}, false},
+		{"nothing fits and nothing changes", 99, 5, 99,
+			[]entityItem{{action.RabbitFurItemID, 5, at}}, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			pickupTestLayer, reg, first := newPickupTestLayer(t)
+			pickupTestLayer.RemoveItemEntity(first)
+			pickupTestLayer.AddItemToCharacter(1, action.SwordItemID, testInventorySlotCount-1, 1)
+			pickupTestLayer.AddItemToCharacter(1, action.RabbitFurItemID, c.furs, 99)
+			stack := pickupTestLayer.AddItemEntity(action.RabbitFurItemID, c.onTheGround, at, 40)
 
-func TestWhenTheMessageToTheWorldIsNotDeliveredTheItemComesBackAsItWas(t *testing.T) {
-	pickupTestLayer, reg, _ := newPickupTestLayer(t)
-	at := state.Vec{X: 160, Y: 160}
-	stack := pickupTestLayer.AddItemEntity(8, 5, at, 40)
-	pickup(1, stack, 10, pickupTestLayer, reg)
-	sent := reg.Take()[0]
+			pickup(1, stack, 10, pickupTestLayer, reg)
 
-	back, ok := sent.OnFail().(onfail.Compensate)
-	if !ok {
-		t.Fatalf("a failed delivery means %T, want to compensate", sent.OnFail())
+			if got := held(pickupTestLayer, 1, action.RabbitFurItemID); got != c.wantHeld {
+				t.Fatalf("the character holds %d furs, want %d", got, c.wantHeld)
+			}
+			if got := itemsOnTheGround(pickupTestLayer); !slices.Equal(got, c.wantLeftOnTheGround) {
+				t.Fatalf("on the ground: %+v, want %+v", got, c.wantLeftOnTheGround)
+			}
+			if _, same := pickupTestLayer.ItemEntityByID(stack); same != c.wantSameEntity {
+				t.Fatalf("the stack is the same entity: %v, want %v", same, c.wantSameEntity)
+			}
+		})
 	}
-	scoped := back.With.(*sim.ActionMessage[*zonelayerstate.State])
-	put, ok := scoped.Actions[0].(action.ZoneLayerItemEntityAddAction)
-	if !ok {
-		t.Fatalf("the compensation does not carry a ZoneLayerItemEntityAddAction: %+v", back.With)
-	}
-	want := action.ZoneLayerItemEntityAddAction{ItemID: 8, Count: 5, At: at, Expiry: 40}
-	if put != want {
-		t.Fatalf("the compensation is %+v, want %+v", put, want)
-	}
-	put.Apply(&sim.Context{Tick: 12}, pickupTestLayer, reg, sim.NewPlan[*zonelayerstate.State]())
-	var found entityItem
-	for _, id := range pickupTestLayer.EntityIDs() {
-		if item, ok := pickupTestLayer.ItemEntityByID(id); ok {
-			found = entityItem{item.ItemID(), item.Count(), item.Position()}
-		}
-	}
-	if found != (entityItem{8, 5, at}) {
-		t.Fatalf("the item on the ground is %+v, want kind 8, count 5, same place", found)
-	}
-}
-
-type entityItem struct {
-	itemID state.ItemID
-	count  uint32
-	pos    state.Vec
 }
 
 func TestTwoCharactersPickingUpTheSameItemInOneTickOnlyOneGetsIt(t *testing.T) {
 	pickupTestLayer, reg, item := newPickupTestLayer(t)
 	pickupTestLayer.AddCharacterEntity(newCharacter(3, "c", 100, 1000, 0), state.Vec{X: 96, Y: 96})
-	pickup(1, item, 10, pickupTestLayer, reg)
-	pickup(3, item, 10, pickupTestLayer, reg)
+	runTick(pickupTestLayer, reg, 10,
+		action.ZoneLayerCharacterItemPickupAction{CharacterID: 1, ItemEntityID: item},
+		action.ZoneLayerCharacterItemPickupAction{CharacterID: 3, ItemEntityID: item},
+	)
 
-	if got := len(reg.Take()); got != 1 {
-		t.Fatalf("%d messages were sent, want 1: the item was given twice", got)
+	if got := held(pickupTestLayer, 1, 7) + held(pickupTestLayer, 3, 7); got != 1 {
+		t.Fatalf("%d items were handed out for one item", got)
 	}
 }
 
 func TestAnItemAlreadyTakenOrNotAnItemIsNotPickedUp(t *testing.T) {
 	pickupTestLayer, reg, item := newPickupTestLayer(t)
 	pickup(1, item, 10, pickupTestLayer, reg)
-	reg.Take()
 	pickup(1, item, 11, pickupTestLayer, reg)
 	pickup(1, state.EntityID(1), 11, pickupTestLayer, reg) // the entity of the character itself
 	pickup(1, state.EntityID(999), 11, pickupTestLayer, reg)
-	if got := len(reg.Take()); got != 0 {
-		t.Fatalf("%d messages were sent for things that cannot be picked up", got)
+	if got := held(pickupTestLayer, 1, 7); got != 1 {
+		t.Fatalf("the character holds %d, want the 1 that it picked up", got)
 	}
 }
 
@@ -189,5 +200,14 @@ func TestACharacterWithNoHealthOrNotInTheZonelayerPicksNothingUp(t *testing.T) {
 	pickup(42, item, 10, pickupTestLayer, reg)
 	if _, ok := pickupTestLayer.ItemEntityByID(item); !ok {
 		t.Fatal("an item was taken by a character that could not")
+	}
+}
+
+func TestAnItemOfAKindThatIsNoneIsNotPickedUp(t *testing.T) {
+	pickupTestLayer, reg, _ := newPickupTestLayer(t)
+	unknown := pickupTestLayer.AddItemEntity(999, 1, state.Vec{X: 160, Y: 160}, 0)
+	pickup(1, unknown, 10, pickupTestLayer, reg)
+	if _, ok := pickupTestLayer.ItemEntityByID(unknown); !ok {
+		t.Fatal("an item of no kind was taken")
 	}
 }
