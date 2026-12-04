@@ -26,7 +26,7 @@ Conventions and how to run: [index](index.md). Behavior: [monster](../monster.md
 
 ## Load benchmark
 
-`tools/loadbench` ([load](load.md)), 4 processors for the server, the rabbits seen by everyone (`-rabbit-visibility all`; `monster.rabbit.visibility` is `"all"`), the scenarios `hotspot-<people>` (the version with no monsters and the one with them) and `hotspot-<people>-spawners-<count>` (the new version only): the people stand within 250 units of the spawn point, and each spawner is at a place by chance within 650 units of it, with a radius of 150 units, 15 rabbits at most and one more every 5 s. The rabbits go after the people and hit them, and the people do not defend themselves. One run each; the ticks are the bounds of classes of a power of two, in ms.
+`tools/loadbench` ([load](load.md)), 4 processors for the server, the rabbits seen by everyone (`-rabbit-visibility all`; `monster.rabbit.stats.visibility` is `"all"`), the scenarios `hotspot-<people>` (the version with no monsters and the one with them) and `hotspot-<people>-spawners-<count>` (the new version only): the people stand within 250 units of the spawn point, and each spawner is at a place by chance within 650 units of it, with a radius of 150 units, 15 rabbits at most and one more every 5 s. The rabbits go after the people and hit them, and the people do not defend themselves. One run each; the ticks are the bounds of classes of a power of two, in ms.
 
 | People | Spawners | CPU (cores) | RSS (MB) | Tick p50 | Tick p99 | Tick longest | KB/s for a player |
 |---|---|---|---|---|---|---|---|
@@ -43,7 +43,7 @@ Conventions and how to run: [index](index.md). Behavior: [monster](../monster.md
 | 150 | 30 | 0.39 | 39 | 4.1 | 4.1 | 4.4 | 194 |
 | 150 | 50 | 0.46 | 47 | 4.1 | 8.2 | 6.1 | 290 |
 
-Rabbits seen by the ones whose sight reaches them (`monster.rabbit.visibility` `"sight"`), the same session, to compare with:
+Rabbits seen by the ones whose sight reaches them (`monster.rabbit.stats.visibility` `"sight"`), the same session, to compare with:
 
 | People | Spawners | CPU (cores) | RSS (MB) | Tick p50 | Tick p99 | Tick longest | KB/s for a player |
 |---|---|---|---|---|---|---|---|

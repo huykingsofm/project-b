@@ -183,7 +183,7 @@ The basics of the gateway and the protocol exist from phase 2; this phase comple
 
 ## Phase 9: Content before `base-v1`
 
-**Progress:** not started
+**Progress:** the tag `base-v1` was made on 2026-12-03, on the commit where the platform last changed (the owner decided it); what of this list is not built is built as content, after the tag
 
 - Monsters with a full AI state machine, spawn areas, drop tables. The choices to make first are listed in [decisions.md](decisions.md). (pending approval)
 - Items, inventory, equipment.
@@ -194,7 +194,7 @@ The basics of the gateway and the protocol exist from phase 2; this phase comple
 
 ## Phase 10: Game business (after `base-v1`)
 
-**Progress:** not started
+**Progress:** begun: the stats of a character (health, physical and magic attack and defense, critical rate and damage, accuracy, dodge, speed, sight, radius, visibility, enlightenment, luck, and the most energy, which no rule spends yet), all of them changeable while it plays; its progress (spiritual qi, cultivation level, experience, level), which no rule raises yet; what is known of a character split in three, told by three events: everyone who sees it, the characters of its group, and itself ([skill](../../docs/skill.md)); only health, physical attack and physical defense, the speed, the sight, the radius and the visibility have a rule so far
 
 The game's own business enters through the extension points of the base (R2): cultivation, quests and story, economy (a system market), sects, war and territory, large-scale abilities, seasons and closed testing, full localization. Also what was moved here from the phases before `base-v1`: the attack and defense formulas (replacing the temporary damage `1`), dodge and critical hit; death, respawn, level and experience; the regen of the owner's design; seasons and offline cultivation computed once at login (a gameplay design); the zonelayer that a zone makes when someone arrives, and the change of layer within a zone. Each group will have a plan file of its own when its turn comes.
 

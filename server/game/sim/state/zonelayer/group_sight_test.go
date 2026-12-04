@@ -17,9 +17,21 @@ func memberOf(
 	id state.CharacterID, group state.GroupID, shares bool, sight int32,
 ) zonelayer.Character {
 	character := newCharacter(id, "member", 10, 1000, 0)
-	character.SetSightUnits(sight)
+	stats := character.Stats()
+	stats.SightUnits = sight
+	character.SetStats(stats)
 	character.SetGroup(state.Group{ID: group, ShareSight: shares})
 	return character
+}
+
+// seeingFar sets how far a character that is in the zonelayer sees, and keeps its other stats.
+func seeingFar(
+	zoneLayerState *zonelayer.State, characterID state.CharacterID, sight int32,
+) {
+	character, _ := zoneLayerState.CharacterByID(characterID)
+	stats := character.Stats()
+	stats.SightUnits = sight
+	zoneLayerState.SetCharacterStats(characterID, stats)
 }
 
 // sightEvents takes the events of the state and returns the owners that were told that the entity
@@ -124,7 +136,9 @@ func TestACharacterThatSeesByItselfIsNotToldWhenItEntersAndIsToldByItsOwnOwner(t
 	)
 	zoneLayerState.TakeEvents()
 	alone := newCharacter(1, "alone", 10, 1000, 0)
-	alone.SetSightUnits(500)
+	aloneStats := alone.Stats()
+	aloneStats.SightUnits = 500
+	alone.SetStats(aloneStats)
 	zoneLayerState.AddCharacterEntity(alone, state.Vec{X: 1000, Y: 1000})
 	if entered, left := sightEvents(zoneLayerState, near); len(entered) != 0 || len(left) != 0 {
 		t.Fatalf("a character in no group was told %v, %v when it entered", entered, left)
@@ -194,11 +208,17 @@ func TestTheViewTellsHowFarACharacterSeesAndWhetherItsGroupSharesIt(t *testing.T
 	for _, view := range zoneLayerState.View(viewedBy(1)).Entities {
 		byID[view.ID] = view
 	}
-	if view := byID[sharing]; view.Sight != 500 || !view.SharesSight {
-		t.Fatalf("the first tells sight %d and sharing %v", view.Sight, view.SharesSight)
+	// the sight is not what everyone knows of a character: only whether its group shares it
+	if view := byID[sharing]; view.Stats.SightUnits != 0 || !view.SharesSight {
+		t.Fatalf("the first tells sight %d and sharing %v", view.Stats.SightUnits, view.SharesSight)
 	}
-	if view := byID[keeping]; view.Sight != 300 || view.SharesSight {
-		t.Fatalf("the second tells sight %d and sharing %v", view.Sight, view.SharesSight)
+	if view := byID[keeping]; view.Stats.SightUnits != 0 || view.SharesSight {
+		t.Fatalf(
+			"the second tells sight %d and sharing %v", view.Stats.SightUnits, view.SharesSight,
+		)
+	}
+	if own := zoneLayerState.View(viewedBy(1)).OwnStats; own.SightUnits != 500 {
+		t.Fatalf("the viewer knows it sees %d units, want 500", own.SightUnits)
 	}
 }
 
@@ -253,8 +273,8 @@ func TestACharacterThatLeavesIsToldToTheGroupThatSawItByItAloneAndToTheOnesThatS
 	zoneLayerState.AddCharacterEntity(
 		newCharacter(4, "far", 10, 1000, 0), state.Vec{X: 9000, Y: 1000},
 	)
-	zoneLayerState.SetCharacterSight(3, 500)
-	zoneLayerState.SetCharacterSight(4, 500)
+	seeingFar(zoneLayerState, 3, 500)
+	seeingFar(zoneLayerState, 4, 500)
 	zoneLayerState.TakeEvents()
 
 	if _, ok := zoneLayerState.RemoveCharacterEntityFromWorld(1); !ok {

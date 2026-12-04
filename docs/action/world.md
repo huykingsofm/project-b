@@ -52,7 +52,7 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Priority: `PriorityIntent`
 - Command: `WorldPlayerJoinCommand{PlayerID, Name}`
 - Fields: `PlayerID`, `Name`
-- Config (sample content, R2): `world.join.max_health`, `world.join.attack`, `world.join.defense`, `world.join.skills` and the numbers of each skill, `world.join.skill.<name>.<number>` ([skill](../skill.md)), `world.join.speed_per_second`, `world.join.radius`, `world.join.sight_units` (how far the character sees, in units: [sight](../sight.md)), and the ranges and the reaction of its auto mode, `world.join.auto.activity_range`, `.engage_range`, `.chase_range` and `.reaction_ticks` ([monster](../monster.md#auto-mode-of-a-person))
+- Config (sample content, R2): `player.stats.*` (the stats: [skill](../skill.md); the sight, in units, is `player.stats.sight_units`: [sight](../sight.md)), `player.skills` and the numbers of each skill, `player.skill.<name>.<number>`, and the ranges and the reaction of its auto mode, `player.auto.activity_range`, `.engage_range`, `.chase_range` and `.reaction_ticks` ([monster](../monster.md#auto-mode-of-a-person))
 - Steps:
   1. Nothing happens when the world knows no zone: there is nowhere to enter.
   2. `JoinPlayer`: the player gets the next character ID (one above the last given, never given twice), kept with its name, and is told (`PlayerJoined`). A player that has a character already gets that one, and is told again: so a player is never in the world twice.

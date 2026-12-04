@@ -24,7 +24,7 @@ func BenchmarkEncoder(b *testing.B) {
 	b.Run("EncodeEvent of a character that enters", func(b *testing.B) {
 		event := zonelayerevent.CharacterEntered{
 			EntityID: 8, CharacterID: 5, Name: "Linh", Pos: at, Radius: 400, Health: 90,
-			MaxHealth: 100,
+			Stats: state.CharacterStats{MaxHealth: 100, Radius: 400},
 		}
 		b.ReportAllocs()
 		for range b.N {
@@ -43,7 +43,7 @@ func BenchmarkEncoder(b *testing.B) {
 			view.Entities = append(view.Entities, state.EntityView{
 				ID: state.EntityID(i + 1), Kind: state.CharacterKindID, Pos: at, Radius: 400,
 				CharacterID: state.CharacterID(i + 1), Name: fmt.Sprintf("Linh %d", i),
-				Health: 90, MaxHealth: 100,
+				Health: 90, Stats: state.CharacterStats{MaxHealth: 100},
 			})
 		}
 		b.ReportAllocs()

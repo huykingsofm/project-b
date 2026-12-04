@@ -22,8 +22,8 @@ import (
 // everyAction has one action of every ID of the register, with every field set to something that is
 // not the zero value, private fields included: an action that waits in a scheduler is partly run.
 func everyAction() map[sim.ActionID]sim.BaseAction {
-	stats := state.CharacterStats{MaxHealth: 100}
-	character, err := zonelayerstate.NewCharacter(7, "Binh", stats, 250, 256)
+	stats := state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256}
+	character, err := zonelayerstate.NewCharacter(7, "Binh", stats)
 	if err != nil {
 		panic(err)
 	}
@@ -324,11 +324,16 @@ func TestTheActorOfEveryActionThatHasOneCanBeCompared(t *testing.T) {
 func aTemplate() state.CharacterTemplate {
 	return state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "Thỏ",
-		Stats: state.CharacterStats{MaxHealth: 10, Attack: 6, Defense: 2},
+		Stats: state.CharacterStats{
+			MaxHealth: 10, PhysicalAttack: 6, PhysicalDefense: 2, MagicAttack: 3, MagicDefense: 4,
+			CriticalRateBasisPoints: 500, CriticalDamageBasisPoints: 15_000, Accuracy: 7, Dodge: 8,
+			SpeedPerSecond: 120, SightUnits: 9, Radius: 16, Enlightenment: 10, Luck: 11,
+			Visibility: state.VisibleToAll,
+		},
 		Skills: state.Skills{
 			action.NewNormalAttackSkill(48, 8000, 16_000),
 		},
-		SpeedPerSecond: 120, Radius: 16, Sight: 0, CorpseTicks: 100,
+		CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,

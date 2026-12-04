@@ -20,7 +20,9 @@ func TestAZoneStateComesBackAsItWasWrittenWithItsMap(t *testing.T) {
 			Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
 			MaxAlive: 3, RefillEveryTicks: 5,
 		},
-		state.CharacterTemplate{Species: state.SpeciesRabbit, Name: "rabbit", Radius: 16},
+		state.CharacterTemplate{
+			Species: state.SpeciesRabbit, Name: "rabbit", Stats: state.CharacterStats{Radius: 16},
+		},
 		state.Group{ID: 3, ShareSight: true},
 	)
 	zoneState.SendMessage(zone.NewChatMessage(1, "hello zone", 3))

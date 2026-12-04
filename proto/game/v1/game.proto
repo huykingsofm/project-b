@@ -133,7 +133,10 @@ message ServerMessage {
     AttackStarted attack_started = 11;
     CommandResolved command_resolved = 12;
     StaticChanged static_changed = 13;
-    SightChanged sight_changed = 14;
+    PublicChanged public_changed = 14;
+    GroupChanged group_changed = 15;
+    GroupLeft group_left = 16;
+    OwnChanged own_changed = 17;
   }
 }
 
@@ -173,33 +176,88 @@ message StaticChanged {
   StaticDetail static = 2;
 }
 
-// SightChanged says how far the character of the player sees is now this many units: only the
-// player is told. What the client holds of the zonelayer changes to the area that it reaches in the
-// next state that it is given.
-message SightChanged {
-  int32 sight_units = 1;
+// PublicChanged says what everyone who sees a character knows of it is now this: the stats that are
+// public (the others are 0) and its energy. It goes to whoever sees the body. What the client holds
+// of the zonelayer changes to the area that the sight reaches in the next state that it is given.
+message PublicChanged {
+  uint64 entity_id = 1;
+  CharacterStats stats = 2;
+  int32 energy = 3;
+}
+
+// GroupChanged says what the characters of a group know of a character of it is now this: the stats
+// that its group shares (the others are 0) and its progress. It goes to the other characters of the
+// group in the zonelayer, in sight or not.
+message GroupChanged {
+  uint64 character_id = 1;
+  uint64 group_id = 2;
+  CharacterStats stats = 3;
+  CharacterProgress progress = 4;
+}
+
+// GroupLeft says a character is no longer one of the group that the viewer is in, in the zonelayer.
+message GroupLeft {
+  uint64 character_id = 1;
+}
+
+// OwnChanged says what the character of a player knows of itself is now this: all its stats and its
+// progress. It goes to the player of the character only.
+message OwnChanged {
+  CharacterStats stats = 1;
+  CharacterProgress progress = 2;
+}
+
+// CharacterProgress is how far a character has come: the spiritual qi and the experience, which the
+// game adds up, and the cultivation realms and the level that they raise.
+message CharacterProgress {
+  uint32 spiritual_qi = 1;
+  // the major realm and the minor one in it, counted from 0
+  uint32 major_realm = 2;
+  uint32 minor_realm = 3;
+  uint32 experience = 4;
+  uint32 level = 5;
+}
+
+// CharacterStats are the numbers that a character is by, and that anything can change while it
+// plays. The speed is in units a second: how far it goes in a tick of the zone is that, over the
+// ticks in a second, rounded to the nearest unit with a half up. The sight and the radius are in
+// units, the rate and the damage of a critical hit in basis points.
+message CharacterStats {
+  int32 max_health = 1;
+  int32 max_energy = 2;
+  int32 physical_attack = 3;
+  int32 magic_attack = 4;
+  int32 physical_defense = 5;
+  int32 magic_defense = 6;
+  int32 critical_rate_basis_points = 7;
+  int32 critical_damage_basis_points = 8;
+  int32 accuracy = 9;
+  int32 dodge = 10;
+  int32 speed_per_second = 11;
+  // how far the character sees, in units, from the middle of its body
+  int32 sight_units = 12;
+  // how far its body reaches from its middle, in units
+  int32 radius = 13;
+  int32 enlightenment = 14;
+  int32 luck = 15;
+  // who is told of its body: 0 the ones that see it, 1 everyone who watches the zonelayer
+  uint32 visibility = 16;
 }
 
 message CharacterDetail {
   uint64 character_id = 1;
   string name = 2;
   int32 health = 3;
-  int32 max_health = 4;
-  // how far the character goes in a tick, in units
-  int32 speed = 5;
+  int32 energy = 9;
   // what the character is: 0 a person, 1 a rabbit
-  uint32 species = 6;
+  uint32 species = 4;
   // the skills that the character owns: it can use a skill only when it owns it
-  repeated SkillDetail skills = 7;
-  // the numbers that it fights by
-  int32 attack = 8;
-  int32 defense = 9;
+  repeated SkillDetail skills = 5;
   // the group that it is in, 0 when it is in none: characters of one group are allies
-  uint64 group_id = 10;
-  // how far the character sees, in units, from the middle of its body
-  int32 sight_units = 11;
+  uint64 group_id = 6;
   // whether its group shares its sight: the characters of the group see what it sees
-  bool shares_sight = 12;
+  bool shares_sight = 7;
+  CharacterStats stats = 8;
 }
 
 message SkillDetail {
@@ -330,6 +388,19 @@ message ZoneLayerView {
   // the zonelayer. It is the area around the character that the entities are told of, so a client
   // limits how far it zooms out by it.
   int32 viewer_sight_units = 5;
+  // all that the character of the viewer knows of itself, which its entity does not say: it holds
+  // the public stats only
+  CharacterStats own_stats = 6;
+  CharacterProgress own_progress = 7;
+  // the other characters of its group in the zonelayer, in sight or not
+  repeated GroupMember group_members = 8;
+}
+
+// GroupMember is what a character knows of another of its group.
+message GroupMember {
+  uint64 character_id = 1;
+  CharacterStats stats = 2;
+  CharacterProgress progress = 3;
 }
 
 message ZoneView {

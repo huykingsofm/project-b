@@ -163,7 +163,7 @@ Each of these is part of the format of the log: it never changes, is never used 
 | 15 | `ZoneZoneLayerCreateCommand` | `Capacity`, `RegenEvery` |
 
 - A string is its length and then its bytes.
-- A character is `CharacterID`, `Name`, then `Health`, `MaxHealth`, `Radius` and `Speed` as signed integers, its stats, the count of its skills, and for each skill, in the order it was given, the number of its kind and its fields.
+- A character is `CharacterID`, `Name`, then `Health` as a signed integer, its stats (every number of `CharacterStats` as a signed integer, then the visibility), the count of its skills, and for each skill, in the order it was given, the number of its kind and its fields.
 - A skill writes the tick at which it is ready again as it is carried: a tick of an engine.
 
 ## Failures

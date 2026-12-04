@@ -16,4 +16,18 @@ type ZoneLayerView struct {
 	// no character in the zonelayer.
 	ViewerSight int32
 	Entities    []state.EntityView
+	// OwnStats and OwnProgress are all that the character of the viewer knows of itself, which the
+	// entity of its body does not say: it holds only the public stats. GroupMembers are the others
+	// of its group in the zonelayer, wherever they are.
+	OwnStats     state.CharacterStats
+	OwnProgress  state.CharacterProgress
+	GroupMembers []GroupMemberView
+}
+
+// GroupMemberView is what a character knows of another of its group: the stats that the group
+// shares (the others are 0) and its progress.
+type GroupMemberView struct {
+	CharacterID state.CharacterID
+	Stats       state.CharacterStats
+	Progress    state.CharacterProgress
 }

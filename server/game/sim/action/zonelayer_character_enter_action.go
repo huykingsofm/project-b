@@ -68,7 +68,7 @@ func (action ZoneLayerCharacterEnterAction) Apply(
 	}
 	at := action.At
 	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
-	if !tiles.FreeForBody(at, action.Character.Radius()) {
+	if !tiles.FreeForBody(at, action.Character.Stats().Radius) {
 		if action.Character.Species().IsMonster() {
 			// a monster is made at a place that was chosen for it, and is not put at the spawn
 			// point

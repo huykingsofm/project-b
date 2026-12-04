@@ -255,9 +255,9 @@ func (f *File) Check() error {
 	return nil
 }
 
-// checkTicks says what of the times and the speed of the file does not come to whole ticks and
-// whole units in the tick of the zone: a character that goes 190 units in a second cannot go a
-// whole number of units in a tick of 30 ms, and the server will not round it.
+// checkTicks says what of the times of the file does not come to whole ticks in the tick of the
+// zone. A speed is not checked: how far a character goes in a tick is rounded
+// (state.RoundedPerTick).
 func (f *File) checkTicks(number int, zone Zone) []string {
 	if zone.TickMs == 0 {
 		return []string{fmt.Sprintf("the zone %d has no tick (tickMs)", number)}
@@ -270,41 +270,7 @@ func (f *File) checkTicks(number int, zone Zone) []string {
 			number, zone.RegenEveryMs, tick,
 		))
 	}
-	speed, ok := f.number(speedName)
-	if ok && (speed*tick)%1000 != 0 {
-		problems = append(problems, fmt.Sprintf(
-			"a character goes %d units a second, which is not a whole number of units in a tick "+
-				"of %d ms of the zone %d", speed, tick, number,
-		))
-	}
-	if delta, given := f.signedNumber(terrainRoadSpeedName); ok && given &&
-		(int64(speed)+delta)*int64(tick)%1000 != 0 {
-		problems = append(problems, fmt.Sprintf(
-			"a character on a road goes %d units a second, which is not a whole number of units "+
-				"in a tick of %d ms of the zone %d", int64(speed)+delta, tick, number,
-		))
-	}
 	return problems
-}
-
-// The variables of the configuration that have to agree with the tick of a zone.
-const (
-	speedName            = "world.join.speed_per_second"
-	terrainRoadSpeedName = "terrain.road.speed_delta_per_second"
-)
-
-// signedNumber is the value of a variable of the config that is a whole number that may be below
-// 0, and whether the file gives one.
-func (f *File) signedNumber(name string) (int64, bool) {
-	raw, ok := f.Config[name]
-	if !ok {
-		return 0, false
-	}
-	var n int64
-	if err := json.Unmarshal(raw, &n); err != nil {
-		return 0, false
-	}
-	return n, true
 }
 
 // number is the value of a variable of the config that is a whole number, and whether the file
@@ -652,23 +618,15 @@ func addf(problems *[]string, format string, args ...any) {
 // speciesByName is the species that the world file names in a spawner.
 var speciesByName = map[string]state.Species{"rabbit": state.SpeciesRabbit}
 
-// monsterConfigNamesBySpecies is, for a species, the variables of the configuration that the world
-// file is checked by: how many units a second a monster goes, and how many milliseconds pass
-// between one monster that a spawner makes and the next.
-var monsterConfigNamesBySpecies = map[state.Species]struct {
-	speedPerSecond          string
-	refillEveryMilliseconds string
-}{
-	state.SpeciesRabbit: {
-		speedPerSecond:          "monster.rabbit.speed_per_second",
-		refillEveryMilliseconds: "monster.rabbit.spawner.refill_every_milliseconds",
-	},
+// spawnerRefillNamesBySpecies is, for a species, the variable of the configuration that says how
+// many milliseconds pass between one monster that a spawner makes and the next.
+var spawnerRefillNamesBySpecies = map[state.Species]string{
+	state.SpeciesRabbit: "monster.rabbit.spawner.refill_every_milliseconds",
 }
 
 // checkSpawners says what of the spawners of the file is wrong: a species that is none, a center
 // outside the map of its zone, a radius below 0, a time of the configuration that is not a whole
-// number of the ticks of the zone, and a monster that goes a number of units a second that is not a
-// whole number of units in a tick of the zone.
+// number of the ticks of the zone.
 func (f *File) checkSpawners() []string {
 	var problems []string
 	for k, spawner := range f.Spawners {
@@ -689,16 +647,11 @@ func (f *File) checkSpawners() []string {
 		if c := spawner.Center; c.X < 0 || c.Y < 0 || c.X >= width || c.Y >= height {
 			addf(&problems, "%s is outside the map", which)
 		}
-		names := monsterConfigNamesBySpecies[species]
-		speed, ok := f.number(names.speedPerSecond)
-		if ok && tick != 0 && (speed*tick)%1000 != 0 {
-			addf(&problems, "a monster of %s goes %d units a second, which is not a whole number "+
-				"of units in a tick of %d ms", which, speed, tick)
-		}
-		refill, ok := f.number(names.refillEveryMilliseconds)
+		name := spawnerRefillNamesBySpecies[species]
+		refill, ok := f.number(name)
 		if ok && tick != 0 && refill%tick != 0 {
 			addf(&problems, "%s makes a monster every %d ms (%s), which is not a whole number of "+
-				"ticks of %d ms", which, refill, names.refillEveryMilliseconds, tick)
+				"ticks of %d ms", which, refill, name, tick)
 		}
 	}
 	return problems

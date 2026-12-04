@@ -12,8 +12,7 @@ import (
 
 func playedCharacter() zonelayer.Character {
 	character, err := zonelayer.NewCharacter(
-		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100}, 250, 256,
-	)
+		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
 	if err != nil {
 		panic(err)
 	}
@@ -70,10 +69,13 @@ func TestACharacterCutOffOrWithASkillThatIsNoneIsAnErrorAndNeverAPanic(t *testin
 
 func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItself(t *testing.T) {
 	template := state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "Thỏ", SpeedPerSecond: 120, Radius: 16,
-		Stats:       state.CharacterStats{MaxHealth: 10, Attack: 5, Defense: 1},
+		Species: state.SpeciesRabbit, Name: "Thỏ",
+		Stats: state.CharacterStats{
+			MaxHealth: 10, PhysicalAttack: 5, PhysicalDefense: 1, SpeedPerSecond: 120, Radius: 16,
+			Visibility: state.VisibleToAll,
+		},
 		Skills:      state.Skills{action.NewNormalAttackSkill(48, 8000, 16_000)},
-		CorpseTicks: 100, Visibility: state.VisibleToAll,
+		CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
 			TargetKinds: state.TargetOtherGroups | state.TargetPlayers, ReactionTicks: 20,

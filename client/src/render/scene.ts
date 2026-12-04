@@ -31,6 +31,9 @@ export interface SceneOptions {
   fogMist?: number;
 }
 
+// PICK_REACH is the least distance from the body of a character, in pixels of the ground, at which a point still picks it; a body wider than that is picked within its own radius.
+const PICK_REACH = 64;
+
 export class Scene {
   private readonly camera = new Container();
   private readonly things = new Container();
@@ -130,6 +133,12 @@ export class Scene {
     this.zoom = zoomedBy(this.zoom, factor);
   }
 
+  // jumpCameraTo takes the camera to a place of the ground, in units, and leaves it there.
+  jumpCameraTo(ground: Point): void {
+    const at = this.projection.toScreen(ground.x, ground.y);
+    this.focus.jumpTo(at);
+  }
+
   // groundAt is the place of the ground that a point of the screen shows, in units.
   groundAt(screenX: number, screenY: number): Point {
     return this.projection.toGround(
@@ -144,20 +153,24 @@ export class Scene {
   }
 
   // characterAt is the character other than the player's own that is drawn at a point of the
-  // screen, if there is one.
-  characterAt(world: WorldModel, screenX: number, screenY: number): Entity | undefined {
+  // screen, if there is one: the nearest one within reach of its body. The reach of a character
+  // is its own radius, and at least PICK_REACH pixels (of the ground, before the zoom).
+  characterAt(
+    world: WorldModel, screenX: number, screenY: number,
+  ): Entity | undefined {
     const layer = world.zoneLayerOfSelf();
     if (layer === undefined) return undefined;
     const x = (screenX - this.camera.x) / this.zoom;
     const y = (screenY - this.camera.y) / this.zoom;
     let nearest: Entity | undefined;
-    let best = 32;
+    let best = Infinity;
     for (const entity of layer.entities.values()) {
       const foot = this.views.footOf(entity.id);
       if (foot === undefined || entity.character === undefined || entity.dead) continue;
       if (entity.id === layer.viewerEntityId) continue;
       const distance = Math.hypot(foot.x - x, foot.y - 28 - y);
-      if (distance < best) {
+      const reach = Math.max(PICK_REACH, entity.radius * this.projection.pixelsPerUnit);
+      if (distance < reach && distance < best) {
         best = distance;
         nearest = entity;
       }

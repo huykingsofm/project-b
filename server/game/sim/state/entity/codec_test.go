@@ -23,7 +23,7 @@ var everyKind = []state.KindID{
 func everyEntity() []state.Entity {
 	at := state.Vec{X: -300, Y: 9000}
 	return []state.Entity{
-		entity.NewCharacterEntity(aLayerEntityID(3), at, 256, 80, 100),
+		entity.NewCharacterEntity(aLayerEntityID(3), at, 256, 80, 100, 30, 50),
 		entity.NewItemEntity(aLayerEntityID(4), at, 7, 5, 90),
 		entity.NewStaticEntity(aLayerEntityID(5), state.StaticSpec{
 			TypeID: 12, Origin: state.Vec{X: 160, Y: 96}, Width: 6, Height: 2, Scale: 1120,

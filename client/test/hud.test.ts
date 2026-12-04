@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EnemyMemory } from '../src/world/enemyMemory.js';
 import { ZoneLayerModel, type Entity } from '../src/world/model.js';
+import { aProgress, aStats } from './stats.js';
 import { relationOf } from '../src/world/relation.js';
 import { arrowAngle, MAP_RECT, minimapPoint } from '../src/ui/minimapProjection.js';
 
@@ -8,8 +9,9 @@ function person(id: bigint, x: number, y: number, groupId = 0n, species = 0): En
   return {
     id, x, y, radius: 12, facing: 0, dead: false,
     character: {
-      id: id + 100n, name: `c${id}`, health: 10, maxHealth: 10, speed: 3, species,
-      attack: 1, defense: 1, groupId, sightUnits: 0, sharesSight: false, skills: [],
+      id: id + 100n, name: `c${id}`, health: 10, energy: 0, progress: aProgress(),
+      stats: aStats({ maxHealth: 10, speedPerSecond: 60, physicalAttack: 1, physicalDefense: 1 }),
+      species, groupId, sharesSight: false, skills: [],
     },
   };
 }

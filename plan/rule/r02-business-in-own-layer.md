@@ -4,9 +4,9 @@ A layer never carries the business of another layer: not in its names, comments,
 
 A word of one layer's business in another layer is a leak, to be fixed in the change that finds it, by [R6](r06-refactor.md). [R1](r01-layer-dependency.md) says who may import whom; [R2](r02-business-in-own-layer.md) says what each layer may know.
 
-## Until the tag `base-v1`
+## The tag `base-v1`
 
-The base is generic multiplayer game machinery, and the core is its first part: state, entities, actions, plan, effects, engines, zones, zonelayers; storage, network, accounts, the client and the tools join it in the later phases of the [plan](../en/phases.md). Until the base is tagged `base-v1`, the mechanisms, names and config variables of the base carry none of this game's own business (cultivation, realms, spiritual roots, sects, techniques, tribulation, talismans, territory wars). The business enters after the tag, through the extension points the base offers (effects, actions, entities, content, config variables), not by editing the base.
+The base is generic multiplayer game machinery, and the core is its first part: state, entities, actions, plan, effects, engines, zones, zonelayers; storage, network, accounts, the client and the tools join it in the later phases of the [plan](../en/phases.md). The base was tagged `base-v1` on 2026-12-03, at the commit where the platform last changed. Before the tag the mechanisms, names and config variables of the base carried none of this game's own business (cultivation, realms, spiritual roots, sects, techniques, tribulation, talismans, territory wars). Since the tag the business enters through the extension points the base offers (effects, actions, entities, content, config variables), not by editing `platform` or `shared`, which never carry it: the stats of a character (magic attack, enlightenment, luck) are such content, in `server/game`.
 
 **Examples are allowed.** Sample game content may be added to the base as an example, such as an item, a monster, a stat, a skill or an action like picking up an item. An example:
 

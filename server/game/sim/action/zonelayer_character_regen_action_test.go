@@ -11,8 +11,9 @@ import (
 
 func TestRegenHealsEveryoneAndSetsItselfAgainEveryPeriodUnlessThePeriodIsZero(t *testing.T) {
 	zoneLayerState := zonelayerstate.NewState(1, 9)
-	character, err := zonelayerstate.NewCharacter(1, "An", state.CharacterStats{MaxHealth: 100},
-		250, 256)
+	character, err := zonelayerstate.NewCharacter(
+		1, "An", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

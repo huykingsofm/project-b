@@ -29,7 +29,7 @@ func anAttackWorld(
 			}
 		}
 		zoneLayerState.AddCharacterEntity(
-			aFighter(id, state.CharacterStats{MaxHealth: 100, Attack: 5}, skills),
+			aFighter(id, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 5}, skills),
 			state.Vec{X: 820, Y: 800},
 		)
 	}
@@ -106,7 +106,7 @@ func TestTheSkillThatWasUsedIsReadyAgainAfterItsCooldownInTicksRoundedUp(t *test
 	)
 	// 120 ms is 2.4 ticks of 50 ms, which is 3
 	zoneLayerState.AddCharacterEntity(aFighter(
-		1, state.CharacterStats{MaxHealth: 100, Attack: 5},
+		1, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 5},
 		state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 120)},
 	), state.Vec{X: 820, Y: 800})
 	zoneLayerState.TakeEvents()

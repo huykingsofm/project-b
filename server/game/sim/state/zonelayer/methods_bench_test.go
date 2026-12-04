@@ -121,7 +121,7 @@ func BenchmarkMethods(b *testing.B) {
 func BenchmarkView(b *testing.B) {
 	zoneLayerState, _, _ := aPopulatedZoneLayer()
 	for _, sight := range []int32{1024, zonelayer.MaxSightUnits} {
-		zoneLayerState.SetCharacterSight(75, sight)
+		seeingFar(zoneLayerState, 75, sight)
 		tags := viewedBy(75)
 		b.Run(fmt.Sprintf("View/sight=%d", sight), func(b *testing.B) {
 			b.ReportAllocs()

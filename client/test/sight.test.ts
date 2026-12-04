@@ -5,10 +5,14 @@ import {
   EntityAppearedSchema,
   EntityDisappearedSchema,
   ServerMessageSchema,
-  SightChangedSchema,
+  GroupChangedSchema,
+  GroupLeftSchema,
+  OwnChangedSchema,
+  PublicChangedSchema,
   type ServerMessage,
 } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel } from '../src/world/model.js';
+import { aStats } from './stats.js';
 import { CELL, aStatic, character, event, ZONELAYER, zoneLayerView } from './helpers.js';
 
 const message = (body: ServerMessage['body']) => create(ServerMessageSchema, { body });
@@ -32,9 +36,44 @@ describe('what the client holds when its sight is what the server tells', () => 
     expect(layerOf(world)?.sight).toBe(1024);
 
     decoder.events(ZONELAYER, 6n, [
-      event(0, message({ case: 'sightChanged', value: create(SightChangedSchema, { sightUnits: 2000 }) })),
+      event(0, message({
+        case: 'ownChanged',
+        value: create(OwnChangedSchema, { stats: { sightUnits: 2000, radius: 30, luck: 4 }, progress: { level: 9 } }),
+      })),
+      event(0, message({
+        case: 'publicChanged',
+        value: create(PublicChangedSchema, { entityId: 11n, stats: { radius: 30, maxHealth: 80 }, energy: 5 }),
+      })),
     ]);
     expect(layerOf(world)?.sight).toBe(2000);
+    const self = layerOf(world)?.entities.get(11n);
+    expect(self?.radius).toBe(30);
+    expect(self?.character?.stats.sightUnits).toBe(2000);
+    expect(self?.character?.stats.luck).toBe(4);
+    expect(self?.character?.stats.maxHealth).toBe(80);
+    expect(self?.character?.energy).toBe(5);
+    expect(self?.character?.progress.level).toBe(9);
+  });
+
+  it('knows of a character of its group what the group shares, in sight or not, until it leaves', () => {
+    const { world, decoder } = started();
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({
+        case: 'groupChanged',
+        value: create(GroupChangedSchema, {
+          characterId: 8n, groupId: 2n, stats: { luck: 3, maxHealth: 50 }, progress: { majorRealm: 2 },
+        }),
+      })),
+    ]);
+    const layer = layerOf(world)!;
+    expect(layer.known.get(8n)?.progress.majorRealm).toBe(2);
+    expect(layer.entities.get(12n)?.character?.stats.luck).toBe(3);
+    expect(layer.entities.get(12n)?.character?.progress.majorRealm).toBe(2);
+
+    decoder.events(ZONELAYER, 7n, [
+      event(0, message({ case: 'groupLeft', value: create(GroupLeftSchema, { characterId: 8n }) })),
+    ]);
+    expect(layer.known.has(8n)).toBe(false);
   });
 
   it('builds what the static entities block again when an event changes them', () => {

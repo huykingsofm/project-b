@@ -130,13 +130,49 @@ func TestACloneOfAZonelayerHasItsOwnCellsBlocked(t *testing.T) {
 	}
 }
 
+func TestTheSpeedOfACharacterInATickIsRoundedToTheNearestUnitAndAHalfGoesUp(t *testing.T) {
+	for _, c := range []struct {
+		perSecond, tickMs uint32
+		perRoad           int32
+		wantOnFoot        int32
+		wantOnRoad        int32
+	}{
+		{190, 30, 20, 6, 6},    // 5.7 and 6.3
+		{205, 50, 0, 10, 10},   // 10.25
+		{195, 50, 0, 10, 10},   // 9.75
+		{10, 50, 0, 1, 1},      // 0.5 goes up
+		{30, 50, 0, 2, 2},      // 1.5 goes up
+		{10, 50, 40, 1, 3},     // 0.5 goes up, and 2.5 goes up on the road
+		{200, 33, 0, 7, 7},     // 6.6
+		{64000, 50, 0, 15, 15}, // a step is never as far as a cell
+	} {
+		character, err := zonelayer.NewCharacter(
+			1, "a", state.CharacterStats{SpeedPerSecond: int32(c.perSecond), Radius: 12},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		zoneLayerState := zonelayer.NewState(1, 9).WithTickMs(c.tickMs)
+		if got := zoneLayerState.SpeedPerTickWith(character, 0); got != c.wantOnFoot {
+			t.Errorf("%d a second in %d ms goes %d, want %d", c.perSecond, c.tickMs, got,
+				c.wantOnFoot)
+		}
+		if got := zoneLayerState.SpeedPerTickWith(character, c.perRoad); got != c.wantOnRoad {
+			t.Errorf("%d a second and %d on a road in %d ms goes %d, want %d", c.perSecond,
+				c.perRoad, c.tickMs, got, c.wantOnRoad)
+		}
+	}
+}
+
 func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t *testing.T) {
 	// 200 units a second
-	character, err := zonelayer.NewCharacter(1, "a", state.CharacterStats{MaxHealth: 100}, 200, 12)
+	character, err := zonelayer.NewCharacter(
+		1, "a", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 200, Radius: 12},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for elapsed, want := range map[uint32]int32{0: 200, 1000: 200, 50: 10, 25: 5, 40: 8} {
+	for elapsed, want := range map[uint32]int32{0: 200, 1000: 200, 50: 10, 25: 5, 40: 8, 33: 7} {
 		zoneLayerState := zonelayer.NewState(1, 9).WithTickMs(elapsed)
 		if got := zoneLayerState.SpeedPerTick(character); got != want {
 			t.Errorf("in a tick of %d ms the character goes %d units, want %d", elapsed, got, want)

@@ -55,15 +55,23 @@ func (Encoder) EncodeZoneLayerView(
 	for _, entityView := range view.Entities {
 		entities = append(entities, entityOf(entityView))
 	}
-	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{
-		Zonelayer: &gamev1.ZoneLayerView{
-			ZoneId:            uint64(view.ZoneID),
-			ViewerCharacterId: uint64(view.ViewerCharacterID),
-			ViewerEntityId:    uint64(view.ViewerEntityID),
-			ViewerSightUnits:  view.ViewerSight,
-			Entities:          entities,
-		},
-	}})
+	message := &gamev1.ZoneLayerView{
+		ZoneId:            uint64(view.ZoneID),
+		ViewerCharacterId: uint64(view.ViewerCharacterID),
+		ViewerEntityId:    uint64(view.ViewerEntityID),
+		ViewerSightUnits:  view.ViewerSight,
+		Entities:          entities,
+	}
+	if view.ViewerCharacterID != 0 {
+		message.OwnStats, message.OwnProgress = statsOf(view.OwnStats), progressOf(view.OwnProgress)
+		for _, member := range view.GroupMembers {
+			message.GroupMembers = append(message.GroupMembers, &gamev1.GroupMember{
+				CharacterId: uint64(member.CharacterID), Stats: statsOf(member.Stats),
+				Progress: progressOf(member.Progress),
+			})
+		}
+	}
+	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{Zonelayer: message}})
 }
 
 // EncodeZoneView writes the state of a zone as a game.v1.EngineView.
@@ -108,10 +116,10 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			Pos: vecOf(e.Pos), Radius: e.Radius, Facing: uint32(e.Facing),
 			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
-				Health: e.Health, MaxHealth: e.MaxHealth, Speed: e.Speed,
-				Species: uint32(e.Species), Skills: skillDetailsOf(e.Skills),
-				Attack: e.Attack, Defense: e.Defense, GroupId: uint64(e.Group.ID),
-				SightUnits: e.Sight, SharesSight: e.Group.IsSharing(),
+				Health: e.Health, Energy: e.Energy, Species: uint32(e.Species),
+				Skills:  skillDetailsOf(e.Skills),
+				GroupId: uint64(e.Group.ID), SharesSight: e.Group.IsSharing(),
+				Stats: statsOf(e.Stats),
 			}},
 		})
 	case zonelayerevent.CorpseAppeared:
@@ -142,9 +150,28 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return appeared(entityOf(e.Entity))
 	case zonelayerevent.EntityLeftSight:
 		return disappeared(e.EntityID, state.Vec{})
-	case zonelayerevent.CharacterSightChanged:
-		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_SightChanged{
-			SightChanged: &gamev1.SightChanged{SightUnits: e.Sight},
+	case zonelayerevent.CharacterPublicChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PublicChanged{
+			PublicChanged: &gamev1.PublicChanged{
+				EntityId: uint64(e.EntityID), Stats: statsOf(e.Stats), Energy: e.Energy,
+			},
+		}}
+	case zonelayerevent.CharacterGroupChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_GroupChanged{
+			GroupChanged: &gamev1.GroupChanged{
+				CharacterId: uint64(e.CharacterID), GroupId: uint64(e.GroupID),
+				Stats: statsOf(e.Stats), Progress: progressOf(e.Progress),
+			},
+		}}
+	case zonelayerevent.CharacterGroupLeft:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_GroupLeft{
+			GroupLeft: &gamev1.GroupLeft{CharacterId: uint64(e.CharacterID)},
+		}}
+	case zonelayerevent.CharacterOwnChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_OwnChanged{
+			OwnChanged: &gamev1.OwnChanged{
+				Stats: statsOf(e.Stats), Progress: progressOf(e.Progress),
+			},
 		}}
 	case zonelayerevent.StaticEntityRemoved:
 		return disappeared(e.EntityID, e.Box.Min)
@@ -249,6 +276,38 @@ func chatMessage(
 	}}
 }
 
+// statsOf is the stats of a character in the protocol.
+func statsOf(stats state.CharacterStats) *gamev1.CharacterStats {
+	return &gamev1.CharacterStats{
+		MaxHealth:                 stats.MaxHealth,
+		MaxEnergy:                 stats.MaxEnergy,
+		PhysicalAttack:            stats.PhysicalAttack,
+		MagicAttack:               stats.MagicAttack,
+		PhysicalDefense:           stats.PhysicalDefense,
+		MagicDefense:              stats.MagicDefense,
+		CriticalRateBasisPoints:   stats.CriticalRateBasisPoints,
+		CriticalDamageBasisPoints: stats.CriticalDamageBasisPoints,
+		Accuracy:                  stats.Accuracy,
+		Dodge:                     stats.Dodge,
+		SpeedPerSecond:            stats.SpeedPerSecond,
+		SightUnits:                stats.SightUnits,
+		Radius:                    stats.Radius,
+		Enlightenment:             stats.Enlightenment,
+		Luck:                      stats.Luck,
+		Visibility:                uint32(stats.Visibility),
+	}
+}
+
+func progressOf(progress state.CharacterProgress) *gamev1.CharacterProgress {
+	return &gamev1.CharacterProgress{
+		SpiritualQi: uint32(progress.SpiritualQi),
+		MajorRealm:  uint32(progress.MajorRealm),
+		MinorRealm:  uint32(progress.MinorRealm),
+		Experience:  uint32(progress.Experience),
+		Level:       progress.Level,
+	}
+}
+
 // entityOf is an entity of a view: the same as the one that an event tells of when it appears.
 func entityOf(view state.EntityView) *gamev1.Entity {
 	entity := &gamev1.Entity{
@@ -260,10 +319,9 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		entity.Facing = uint32(view.Facing)
 		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
-			Health: view.Health, MaxHealth: view.MaxHealth, Speed: view.Speed,
-			Species: uint32(view.Species), Skills: skillDetailsOf(view.Skills),
-			Attack: view.Attack, Defense: view.Defense, GroupId: uint64(view.Group),
-			SightUnits: view.Sight, SharesSight: view.SharesSight,
+			Health: view.Health, Energy: view.Energy, Species: uint32(view.Species),
+			Skills:  skillDetailsOf(view.Skills),
+			GroupId: uint64(view.Group), SharesSight: view.SharesSight, Stats: statsOf(view.Stats),
 		}}
 	case state.RabbitCorpseKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE

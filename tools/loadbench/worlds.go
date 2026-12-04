@@ -15,7 +15,7 @@ import (
 const (
 	benchLogTicksEvery   = 200
 	benchLayerCapacity   = 3000
-	sightVariableOfWorld = "world.join.sight_units"
+	sightVariableOfWorld = "player.stats.sight_units"
 )
 
 // makeWorld writes the world file of a version, and the files that it points to, in a directory,
@@ -36,8 +36,8 @@ func makeWorld(
 	if !withSight {
 		delete(config, sightVariableOfWorld)
 	}
-	if _, has := config["monster.rabbit.visibility"]; has {
-		config["monster.rabbit.visibility"] = rabbitVisibility
+	if _, has := config["monster.rabbit.stats.visibility"]; has {
+		config["monster.rabbit.stats.visibility"] = rabbitVisibility
 	}
 	if spawners < 0 {
 		// the version that has no monsters refuses the variables of the monsters

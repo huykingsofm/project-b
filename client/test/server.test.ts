@@ -12,6 +12,7 @@ import { CloseCode, type Transport } from '../src/net/transport.js';
 import { ChatScope } from '../src/proto/game/v1/game_pb.js';
 import { Sync } from '../src/sync/engineSync.js';
 import { WorldModel } from '../src/world/model.js';
+import { roundedPerTick } from '../src/world/collision.js';
 
 // These tests run the real server (the program of server/cmd/game) and a client made of net, sync,
 // game and world against it, as a process.
@@ -121,8 +122,11 @@ describe('the client against the real server', () => {
     an.connection.sendCommand(enterWorld('An'));
     await until('the character of An', () => myEntity(an) !== undefined);
     expect(myEntity(an)?.character?.name).toBe('An');
-    // the speed of the character is told with it, which is the speed that the world gives at joining
-    expect(myEntity(an)?.character?.speed).toBe(10);
+    // the speed of the character is told with it, which is the speed that the world gives at joining,
+    // and it goes 10 units in a tick of the zone
+    expect(
+      roundedPerTick(myEntity(an)?.character?.stats.speedPerSecond ?? 0, an.world.zoneOfSelf()?.tickMs ?? 0),
+    ).toBe(10);
     expect(an.world.zoneOfSelf()?.widthCells).toBe(40);
 
     const binh = await login('Binh');
@@ -147,7 +151,7 @@ describe('the client against the real server', () => {
     await until('the health of Binh going down', () => {
       const layer = an.world.zoneLayerOfSelf();
       const hurt = [...(layer?.entities.values() ?? [])].find((e) => e.character?.id === target);
-      return hurt?.character !== undefined && hurt.character.health < hurt.character.maxHealth;
+      return hurt?.character !== undefined && hurt.character.health < hurt.character.stats.maxHealth;
     });
 
     an.connection.sendCommand(chat(ChatScope.ZONELAYER, 'xin chào'));

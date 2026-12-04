@@ -42,15 +42,15 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 	) {
 		body := placed.(entity.CharacterEntity)
 		view.Radius = body.Radius()
-		view.Health, view.MaxHealth = body.Health(), body.MaxHealth()
+		view.Health = body.Health()
+		view.Energy = body.Energy()
 		if characterID, ok := zoneLayerState.bodies.GetByV2(body.ID()); ok {
 			view.CharacterID = characterID
 			if character, found := zoneLayerState.characters.Get(characterID); found {
 				view.Name = character.name
-				view.Attack, view.Defense = character.stats.Attack, character.stats.Defense
+				view.Stats = character.stats.Only(state.PublicStats)
 				view.Group = character.group.ID
-				view.Sight, view.SharesSight = character.sight, character.group.IsSharing()
-				view.Speed = zoneLayerState.SpeedPerTick(character)
+				view.SharesSight = character.group.IsSharing()
 				view.Species = character.species
 				view.Skills = character.skills.Clone()
 			}
@@ -134,23 +134,24 @@ func NewState(zoneID, worldID sim.StateID) *State {
 }
 
 // SpeedPerTick is how far the character moves in a tick of this zonelayer, in units: the speed
-// that it has in a second, over the ticks in a second. The world file is refused when the speed of
-// a character does not come to whole units in the tick of a zone, so there is nothing left over.
+// that it has in a second, over the ticks in a second, rounded to the nearest unit, a half up
+// (state.RoundedPerTick). It is 0 for a character that has no speed.
 func (zoneLayerState *State) SpeedPerTick(character Character) int32 {
-	return int32(int64(character.speed) * state.LengthMs(zoneLayerState.tickMs) / 1000)
+	return state.RoundedPerTick(character.stats.SpeedPerSecond, zoneLayerState.tickMs)
 }
 
 // SpeedPerTickWith is how far the character moves in a tick when the ground it stands on adds
 // `extraPerSecond` units a second to its speed (a negative number takes some away): the speed with
-// that added, over the ticks in a second, and at least 1 and less than a cell, since a step is
-// always shorter than a cell. A character that has no speed has none still.
+// that added, over the ticks in a second, rounded the same way, and at least 1 and less than a
+// cell, since a step is always shorter than a cell. A character that has no speed has none still.
 func (zoneLayerState *State) SpeedPerTickWith(character Character, extraPerSecond int32) int32 {
-	if character.speed <= 0 {
+	if character.stats.SpeedPerSecond <= 0 {
 		return 0
 	}
-	perSecond := int64(character.speed) + int64(extraPerSecond)
-	perTick := perSecond * state.LengthMs(zoneLayerState.tickMs) / 1000
-	return int32(max(1, min(perTick, int64(tilemap.CellSize)-1)))
+	perTick := state.RoundedPerTick(
+		character.stats.SpeedPerSecond+extraPerSecond, zoneLayerState.tickMs,
+	)
+	return max(1, min(perTick, tilemap.CellSize-1))
 }
 
 // TickLengthMs is how many milliseconds a tick of the zonelayer is, for what is told in time to be
@@ -201,8 +202,8 @@ func (zoneLayerState *State) CharacterByID(characterID state.CharacterID) (Chara
 		return Character{}, false
 	}
 	if body, ok := zoneLayerState.CharacterEntityByCharacterID(characterID); ok {
-		character.health, character.stats.MaxHealth, character.radius = body.Health(),
-			body.MaxHealth(), body.Radius()
+		character.health = body.Health()
+		character.energy = body.Energy()
 	}
 	return character, true
 }
@@ -310,13 +311,13 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 	zoneLayerState.lastEntityID++
 	id := state.EntityID(zoneLayerState.lastEntityID)
 	heldEntity := entity.NewCharacterEntity(
-		id, at, character.radius, character.health, character.stats.MaxHealth,
+		id, at, character.stats.Radius, character.health, character.stats.MaxHealth,
+		character.energy, character.stats.MaxEnergy,
 	).
-		SeenBy(character.visibility)
+		SeenBy(character.stats.Visibility)
 	zoneLayerState.entities.Set(heldEntity.ID(), heldEntity)
 	zoneLayerState.addToGrid(heldEntity)
-	character.health, character.stats.MaxHealth, character.radius = 0, 0,
-		0 // from here on they are the body's
+	character.health, character.energy = 0, 0 // from here on they are the body's
 	zoneLayerState.characters.Set(character.characterID, character)
 	zoneLayerState.bodies.Link(character.characterID, heldEntity.ID())
 	zoneLayerState.fileViewer(character.characterID)
@@ -326,20 +327,20 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 			EntityID: heldEntity.ID(), CharacterID: character.characterID,
 			ZoneID: zoneLayerState.zoneID, Name: character.name,
 			Pos: at, Radius: heldEntity.Radius(), Health: heldEntity.Health(),
-			MaxHealth: heldEntity.MaxHealth(),
-			Attack:    character.stats.Attack, Defense: character.stats.Defense,
-			Facing: heldEntity.Facing(), Speed: zoneLayerState.SpeedPerTick(
-				character,
-			), Sight: character.sight, Group: character.group,
+			Energy: heldEntity.Energy(),
+			Stats:  character.stats.Only(state.PublicStats),
+			Facing: heldEntity.Facing(), Group: character.group,
 			Species:    character.species,
 			Skills:     character.skills.Clone(),
 			Visibility: state.VisibilityOf(heldEntity),
 		},
 	)
+	zoneLayerState.tellKnown(character.characterID)
+	zoneLayerState.tellGroupOfNewcomer(character.characterID)
 	if character.group.IsSharing() {
 		// the group sees what this character sees; a character by itself is given its view
 		zoneLayerState.tellSightMoved(
-			character.characterID, sightCircle{}, circleAt(at, character.sight),
+			character.characterID, sightCircle{}, circleAt(at, character.stats.SightUnits),
 		)
 	}
 	return heldEntity.ID()
@@ -559,7 +560,9 @@ func (zoneLayerState *State) View(tags state.Tags) ZoneLayerView {
 		if entityID, found := zoneLayerState.bodies.GetByV1(state.CharacterID(id)); found {
 			view.ViewerCharacterID, view.ViewerEntityID = state.CharacterID(id), entityID
 			if character, ok := zoneLayerState.characters.Get(state.CharacterID(id)); ok {
-				view.ViewerSight = character.sight
+				view.ViewerSight = character.stats.SightUnits
+				view.OwnStats, view.OwnProgress = character.stats, character.progress
+				view.GroupMembers = zoneLayerState.groupMembersKnown(character)
 				circles = zoneLayerState.circlesOfSightOf(character)
 			}
 		}
@@ -677,9 +680,7 @@ func (zoneLayerState *State) Hash() uint64 {
 		hasher.U64(uint64(character.characterID))
 		hasher.String(character.name)
 		hasher.U64(uint64(character.playerID))
-		hasher.U64(uint64(uint32(character.speed)))
-		hasher.U64(uint64(uint32(character.sight)))
-		hasher.U64(uint64(character.visibility))
+		character.stats.Hash(&hasher)
 		hasher.U64(uint64(character.group.ID))
 		hasher.Bool(character.group.ShareSight)
 		hasher.U64(uint64(character.species))
@@ -806,7 +807,7 @@ func (zoneLayerState *State) ReplaceMonsterWithCorpse(
 	}
 	removeAt = tick + uint64(character.corpseTicks)
 	return zoneLayerState.AddCorpseEntity(
-		kind, at, removeAt, character.visibility,
+		kind, at, removeAt, character.stats.Visibility,
 	), removeAt, true, true
 }
 
@@ -853,7 +854,7 @@ func (zoneLayerState *State) removeCharacterEntity(
 	body, _ := zoneLayerState.entities.Get(entityID)
 	if character.group.IsSharing() {
 		zoneLayerState.tellSightMoved(
-			characterID, circleAt(body.Position(), character.sight), sightCircle{},
+			characterID, circleAt(body.Position(), character.stats.SightUnits), sightCircle{},
 		)
 	}
 	// who sees the body is worked out while its character still sees: a group may see it by that
@@ -865,6 +866,11 @@ func (zoneLayerState *State) removeCharacterEntity(
 	zoneLayerState.characters.Delete(characterID)
 	zoneLayerState.bodies.UnlinkByV1(characterID)
 	zoneLayerState.monsterGone(character.spawnerID)
+	if members := zoneLayerState.groupMembers(character.group.ID, characterID); len(members) > 0 {
+		zoneLayerState.events.Add(event.CharacterGroupLeft{
+			CharacterID: characterID, GroupID: character.group.ID, Members: members,
+		})
+	}
 	zoneLayerState.events.Add(
 		event.CharacterLeft{
 			EntityID: entityID, CharacterID: characterID,
@@ -956,7 +962,7 @@ func (zoneLayerState *State) circlesOfSightOf(character Character) []sightCircle
 		return nil
 	}
 	own, _ := zoneLayerState.entities.Get(body)
-	circles := []sightCircle{circleAt(own.Position(), character.sight)}
+	circles := []sightCircle{circleAt(own.Position(), character.stats.SightUnits)}
 	if !character.group.IsSharing() {
 		return circles
 	}
@@ -966,7 +972,7 @@ func (zoneLayerState *State) circlesOfSightOf(character Character) []sightCircle
 		}
 		if otherBody, ok := zoneLayerState.bodies.GetByV1(other.characterID); ok {
 			heldEntity, _ := zoneLayerState.entities.Get(otherBody)
-			circles = append(circles, circleAt(heldEntity.Position(), other.sight))
+			circles = append(circles, circleAt(heldEntity.Position(), other.stats.SightUnits))
 		}
 	}
 	return circles
@@ -1066,7 +1072,8 @@ func (zoneLayerState *State) tellSightChanged(before, after state.Entity) {
 	}
 	character, _ := zoneLayerState.characters.Get(bodyOf)
 	zoneLayerState.tellSightMoved(
-		bodyOf, circleAt(from, character.sight), circleAt(to, character.sight),
+		bodyOf, circleAt(from, character.stats.SightUnits),
+		circleAt(to, character.stats.SightUnits),
 	)
 }
 
@@ -1147,26 +1154,127 @@ func (zoneLayerState *State) sameSightOfCircles(box state.Rect, before, after si
 	}
 }
 
-// SetCharacterSight sets how far a character sees, in units, and tells the character. It reports
+// SetCharacterProgress gives a character other progress, and tells it and its group. It reports
 // whether the character is in the zonelayer.
-func (zoneLayerState *State) SetCharacterSight(characterID state.CharacterID, sight int32) bool {
+func (zoneLayerState *State) SetCharacterProgress(
+	characterID state.CharacterID, progress state.CharacterProgress,
+) bool {
 	character := zoneLayerState.characters.Ptr(characterID)
 	if character == nil {
 		return false
 	}
-	before := character.sight
-	character.SetSightUnits(sight)
-	zoneLayerState.fileViewer(characterID)
-	zoneLayerState.events.Add(
-		event.CharacterSightChanged{CharacterID: characterID, Sight: character.sight},
-	)
-	if bodyID, ok := zoneLayerState.bodies.GetByV1(characterID); ok {
-		body, _ := zoneLayerState.entities.Get(bodyID)
-		zoneLayerState.tellSightMoved(
-			characterID, circleAt(body.Position(), before),
-			circleAt(body.Position(), character.sight),
-		)
+	character.progress = progress
+	zoneLayerState.tellKnown(characterID)
+	return true
+}
+
+// tellKnown tells a character all that it knows of itself, and the other characters of its group
+// what they know of it.
+func (zoneLayerState *State) tellKnown(characterID state.CharacterID) {
+	character, ok := zoneLayerState.characters.Get(characterID)
+	if !ok {
+		return
 	}
+	zoneLayerState.events.Add(event.CharacterOwnChanged{
+		CharacterID: characterID, Stats: character.stats, Progress: character.progress,
+	})
+	if members := zoneLayerState.groupMembers(character.group.ID, characterID); len(members) > 0 {
+		zoneLayerState.events.Add(zoneLayerState.groupChanged(character, members))
+	}
+}
+
+// groupChanged is what the members are told of a character of their group.
+func (zoneLayerState *State) groupChanged(
+	character Character, members []state.CharacterID,
+) event.CharacterGroupChanged {
+	return event.CharacterGroupChanged{
+		CharacterID: character.characterID, GroupID: character.group.ID,
+		Stats:    character.stats.Only(character.group.SharedStats()),
+		Progress: character.progress, Members: members,
+	}
+}
+
+// tellGroupOfNewcomer tells a character that has entered what its group knows of each of the
+// others: the others are told of it by tellKnown.
+func (zoneLayerState *State) tellGroupOfNewcomer(characterID state.CharacterID) {
+	newcomer, ok := zoneLayerState.characters.Get(characterID)
+	if !ok || newcomer.group.ID == 0 {
+		return
+	}
+	for _, other := range zoneLayerState.characters.All() {
+		if other.group.ID == newcomer.group.ID && other.characterID != characterID {
+			zoneLayerState.events.Add(
+				zoneLayerState.groupChanged(other, []state.CharacterID{characterID}),
+			)
+		}
+	}
+}
+
+// groupMembers returns the characters of a group in the zonelayer, but `except`, in order. It is
+// none for the group 0, which is no group.
+func (zoneLayerState *State) groupMembers(
+	group state.GroupID, except state.CharacterID,
+) []state.CharacterID {
+	if group == 0 {
+		return nil
+	}
+	var members []state.CharacterID
+	for _, other := range zoneLayerState.characters.All() {
+		if other.group.ID == group && other.characterID != except {
+			members = append(members, other.characterID)
+		}
+	}
+	return members
+}
+
+// groupMembersKnown is what a character knows of each of the others of its group in the zonelayer.
+func (zoneLayerState *State) groupMembersKnown(character Character) []GroupMemberView {
+	var known []GroupMemberView
+	for _, other := range zoneLayerState.characters.All() {
+		if character.group.ID != 0 && other.group.ID == character.group.ID &&
+			other.characterID != character.characterID {
+			known = append(known, GroupMemberView{
+				CharacterID: other.characterID,
+				Stats:       other.stats.Only(other.group.SharedStats()),
+				Progress:    other.progress,
+			})
+		}
+	}
+	return known
+}
+
+// SetCharacterStats gives a character other stats, and tells whoever sees it. The body follows: it
+// takes the radius, the most health (the health it has is held to it) and who it is shown to, and
+// what each of the characters of a group sees is worked out again for the sight. It reports
+// whether the character is in the zonelayer. The sight is held to MaxSightUnits.
+func (zoneLayerState *State) SetCharacterStats(
+	characterID state.CharacterID, stats state.CharacterStats,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	bodyID, hasBody := zoneLayerState.bodies.GetByV1(characterID)
+	if character == nil || !hasBody {
+		return false
+	}
+	before := character.stats.SightUnits
+	character.SetStats(stats)
+	zoneLayerState.fileViewer(characterID)
+	oldBody, _ := zoneLayerState.entities.Get(bodyID)
+	body := oldBody.(entity.CharacterEntity).WithStats(character.stats)
+	zoneLayerState.dropFromGrid(oldBody)
+	zoneLayerState.entities.Set(bodyID, body)
+	zoneLayerState.addToGrid(body)
+	zoneLayerState.events.Add(event.CharacterPublicChanged{
+		CharacterID: characterID, EntityID: bodyID, At: body.Position(),
+		Stats: character.stats.Only(state.PublicStats), Energy: body.Energy(),
+		Visibility: state.MoreVisible(
+			state.VisibilityOf(oldBody), state.VisibilityOf(body),
+		),
+	})
+	zoneLayerState.tellKnown(characterID)
+	zoneLayerState.tellSightMoved(
+		characterID, circleAt(body.Position(), before),
+		circleAt(body.Position(), character.stats.SightUnits),
+	)
 	return true
 }
 
@@ -1313,7 +1421,7 @@ func (zoneLayerState *State) fileViewer(characterID state.CharacterID) {
 		return
 	}
 	zoneLayerState.viewers.Set(
-		characterID, body.Position(), character.sight, character.SightOwner().Group,
+		characterID, body.Position(), character.stats.SightUnits, character.SightOwner().Group,
 	)
 }
 

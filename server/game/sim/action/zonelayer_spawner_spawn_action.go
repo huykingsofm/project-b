@@ -78,7 +78,7 @@ func (action ZoneLayerSpawnerSpawnAction) Apply(
 	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
 	spec, template := spawner.Spec(), spawner.Template()
 	for range wanted {
-		at, found := action.place(context, tiles, spec, template.Radius)
+		at, found := action.place(context, tiles, spec, template.Stats.Radius)
 		if !found {
 			continue
 		}

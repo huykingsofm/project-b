@@ -11,17 +11,13 @@ import (
 type CharacterTemplate struct {
 	Species Species
 	Name    string
-	// Stats are the numbers that it fights by, and it has all its health when it is made; Skills
-	// are the skills that it owns when it is made
+	// Stats are the numbers that it is by (its speed, its sight, its radius and who is told of its
+	// body included), and it has all its health when it is made; Skills are the skills that it
+	// owns when it is made
 	Stats  CharacterStats
 	Skills Skills
-	// SpeedPerSecond is how far it goes in a second, Radius how far its body reaches, and Sight
-	// how far it sees, in units
-	SpeedPerSecond int32
-	Radius         int32
-	Sight          int32
-	// Visibility is who is told of its body, wherever they are: everyone, or the ones that see it
-	Visibility Visibility
+	// Progress is how far it has come when it is made
+	Progress CharacterProgress
 	// CorpseTicks is how many ticks its corpse lies where it died, 0 for none
 	CorpseTicks uint32
 	// Auto is what it does by itself; its home is the place where it is made
@@ -42,9 +38,11 @@ func DecodeCharacterTemplate(
 		return CharacterTemplate{}, err
 	}
 	t.Stats, t.Skills = stats, skills
-	t.SpeedPerSecond, t.Radius, t.Sight = reader.Int[int32](), reader.Int[int32](),
-		reader.Int[int32]()
-	t.Visibility = Visibility(reader.Uint8())
+	progress, err := DecodeCharacterProgress(reader)
+	if err != nil {
+		return CharacterTemplate{}, err
+	}
+	t.Progress = progress
 	t.CorpseTicks = reader.Uint[uint32]()
 	auto, err := DecodeAutoMode(reader, version)
 	if err != nil {
@@ -66,10 +64,7 @@ func (t CharacterTemplate) Encode(writer *binary.Writer) {
 	writer.String(t.Name)
 	t.Stats.Encode(writer)
 	t.Skills.Encode(writer)
-	writer.Varint(int64(t.SpeedPerSecond))
-	writer.Varint(int64(t.Radius))
-	writer.Varint(int64(t.Sight))
-	writer.Uint8(uint8(t.Visibility))
+	t.Progress.Encode(writer)
 	writer.Uvarint(uint64(t.CorpseTicks))
 	t.Auto.Encode(writer)
 }

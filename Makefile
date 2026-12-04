@@ -1,5 +1,10 @@
 .PHONY: ci fmt fix vet lint proto proto-check test hooks client-proto client-check client-ci
 
+# The Go packages that git tracks (the ones in the index too, so a file that is staged is checked): the
+# checks that go through the packages take these, and not ./..., so a Go file that git ignores (in
+# output/, say) is never checked.
+GO_PACKAGES := $(shell git ls-files '*.go' | xargs -n1 dirname | sort -u | sed 's|^|./|')
+
 # Everything the checks run, locally: format, go fix, vet, lint, the protocol files, and the tests with the race detector. A new
 # check is a new target added to this list. The pre-commit hook runs this (see hooks).
 ci: fmt fix vet lint proto-check test
@@ -9,14 +14,14 @@ fmt:
 
 # Fails, and prints the patch, when go fix would change a file; apply it with: go fix ./...
 fix:
-	go fix -diff ./...
+	go fix -diff $(GO_PACKAGES)
 
 vet:
-	go vet ./...
+	go vet $(GO_PACKAGES)
 
 # Lines of at most 100 columns (lll, set in .golangci.yml); a tab counts as 4.
 lint:
-	golangci-lint run ./...
+	golangci-lint run $(GO_PACKAGES)
 
 # Makes the Go code of the protocol in proto/ from the .proto files there. Run it when a .proto
 # file changes, and commit the result.
@@ -32,7 +37,7 @@ proto-check:
 		|| { echo "the Go code of proto/ is out of date: run make proto"; exit 1; }
 
 test:
-	go test -race -count=1 ./...
+	go test -race -count=1 $(GO_PACKAGES)
 
 # Makes git run .githooks/ (the pre-commit hook runs make ci). Once for each clone.
 hooks:

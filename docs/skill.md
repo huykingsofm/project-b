@@ -4,11 +4,35 @@ Each character has stats of its own (`state.CharacterStats`) and owns the skills
 
 ## Stats
 
+Every stat is a whole number, and anything can change it while the character plays (`SetCharacterStats`, [character](entity/character.md)). The speed, the sight, the radius and the visibility are stats too, and the body follows them.
+
 | Stat | Meaning |
 |---|---|
 | `MaxHealth` | how much health the character has at most, and has when it is made; the health that it has now is on its body |
-| `Attack` | what its skills scale |
-| `Defense` | taken away from the damage that hits it |
+| `MaxEnergy` | how much energy it has at most, and has when it is made, like the health: the energy it has now is on its body. No rule spends it yet |
+| `PhysicalAttack`, `MagicAttack` | what its skills scale (the damage formula reads the physical ones only for now) |
+| `PhysicalDefense`, `MagicDefense` | taken away from the damage that hits it |
+| `CriticalRateBasisPoints`, `CriticalDamageBasisPoints` | how often a hit is critical and how much more it deals; 10,000 is the whole |
+| `Accuracy`, `Dodge` | how well it hits and how well it avoids a hit |
+| `SpeedPerSecond` | how far it goes in a second, in units; a zonelayer works out how far that is in a tick, rounded to the nearest unit with a half up (`state.RoundedPerTick`) |
+| `SightUnits` | how far it sees, in units, at most `MaxSightUnits` ([sight](sight.md)) |
+| `Radius` | how far its body reaches from its middle, in units |
+| `Visibility` | who is told of its body: `VisibleInSight` or `VisibleToAll` ([sight](sight.md)) |
+| `Enlightenment`, `Luck` | no rule reads them yet |
+
+## Progress and who knows what
+
+`state.CharacterProgress` is how far a character has come: `SpiritualQi` and `Experience` (32 bits), `MajorRealm` and `MinorRealm` (the cultivation: a major realm and the minor one in it, each at most 100) and `Level` (at most 100,000,000). It is not a stat: it grows as the character plays (`SetCharacterProgress`), and no rule raises it yet.
+
+What is known of a character depends on who asks, and each kind of information has its own event (`zonelayer/event`):
+
+| Who knows | What | Event |
+|---|---|---|
+| everyone who sees its body | the public stats (`state.PublicStats`: the most health, the most energy, the radius, the visibility), the health and the energy | `CharacterEntered`, `CharacterPublicChanged`, `EntityHealthChanged` |
+| the other characters of its group in the zonelayer, in sight or not | the shared stats (`Group.SharedStats()`: the public ones, `Group.ShareStats`, and the sight when the group shares its sight) and its progress | `CharacterGroupChanged`, `CharacterGroupLeft` |
+| the character itself | all of it | `CharacterOwnChanged` |
+
+`ZoneLayerView` holds the same three: the entities with the public stats, `OwnStats` and `OwnProgress` of the viewer, and `GroupMembers`. `SetCharacterStats` and `SetCharacterProgress` tell all three.
 
 ## Skills
 
@@ -35,7 +59,7 @@ Each character has stats of its own (`state.CharacterStats`) and owns the skills
 
 ## Damage
 
-`state.DamageOf(attack, scale, defense)`:
+`state.DamageOf(attack, scale, defense)`, with the physical attack and the physical defense:
 
 1. `attack * scale / 10000` in 64 bits, the rest dropped.
 2. Less the defense.
@@ -52,11 +76,15 @@ A damage of 0 changes nothing and tells nothing.
 
 ## Configuration
 
-For each species (`world.join` for a person, `monster.rabbit` for a rabbit):
+For each species (`player` for a person, `monster.rabbit` for a rabbit; the file of each is `player_config.go`, `monster_rabbit_config.go`):
 
 | Variable | Meaning |
 |---|---|
-| `<species>.max_health`, `.attack`, `.defense` | the stats |
+| `<species>.stats.max_health`, `.max_energy`, `.physical_attack`, `.magic_attack`, `.physical_defense`, `.magic_defense`, `.critical_rate_basis_points`, `.critical_damage_basis_points`, `.accuracy`, `.dodge`, `.speed_per_second`, `.sight_units`, `.radius`, `.enlightenment`, `.luck` | the stats, each a whole number from 0 to 100,000,000 |
+| `<species>.stats.visibility` | `"sight"` or `"all"` |
+| `<species>.progress.spiritual_qi`, `.experience` | the progress when it is made, each from 0 to 4,294,967,295 |
+| `<species>.progress.major_realm`, `.minor_realm` | from 0 to 100 |
+| `<species>.progress.level` | from 0 to 100,000,000 |
 | `<species>.skills` | the names of the skills that it owns when it is made (`normal_attack`); a name that is no skill is left out and logged |
 | `<species>.skill.<name>.<number>` | the numbers of that skill for the species |
 

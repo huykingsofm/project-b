@@ -22,13 +22,12 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 | Variable | Meaning |
 |---|---|
-| `monster.rabbit.max_health`, `monster.rabbit.radius` | health and radius of the body, in units |
-| `monster.rabbit.attack`, `monster.rabbit.defense` | the other stats ([skill](skill.md)) |
+| `monster.rabbit.stats.*` | the stats of a rabbit: health, attacks, defenses, speed, sight, radius, visibility and the rest ([skill](skill.md)) |
 | `monster.rabbit.skills`, `monster.rabbit.skill.normal_attack.range_units`, `.damage_scale_basis_points`, `.cooldown_milliseconds` | the skills that it owns when it is made, and the numbers that they have for it (the normal attack: 48 units, 80 percent, 1,500 ms) |
-| `monster.rabbit.speed_per_second` | units a second; the world file is refused when it is not a whole number of units in the tick of a zone that has a spawner of rabbits |
-| `monster.rabbit.visibility` | who is told of a rabbit and of its corpse: `"sight"` for the ones whose sight reaches it, `"all"` for everyone who watches the zonelayer, wherever they are and whatever their group ([sight](sight.md)) |
+| `monster.rabbit.stats.speed_per_second` | units a second; how far that is in a tick is rounded (`state.RoundedPerTick`) |
+| `monster.rabbit.stats.visibility` | who is told of a rabbit and of its corpse: `"sight"` for the ones whose sight reaches it, `"all"` for everyone who watches the zonelayer, wherever they are and whatever their group ([sight](sight.md)) |
 | `monster.rabbit.corpse_ms` | how long the corpse lies, in milliseconds |
-| `monster.rabbit.sight_units` | how far a rabbit sees, in units: it goes after nothing beyond it ([sight](sight.md)) |
+| `monster.rabbit.stats.sight_units` | how far a rabbit sees, in units: it goes after nothing beyond it ([sight](sight.md)) |
 | `monster.rabbit.auto.patrol_range`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units |
 | `monster.rabbit.auto.reaction_ticks` | ticks between two reactions |
 | `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the characters of another group, 2 the monsters, 4 the people |
@@ -54,7 +53,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | `AUTO_KIND_OFF` | none | the mode is off |
 
 - It has no patrol range, so it stays where it was turned on (its home) and goes back there when it has no target.
-- Its ranges and its reaction are `world.join.auto.activity_range`, `.engage_range`, `.chase_range` (units) and `.reaction_ticks`.
+- Its ranges and its reaction are `player.auto.activity_range`, `.engage_range`, `.chase_range` (units) and `.reaction_ticks`.
 - It uses each skill that it owns that is ready and in reach.
 - Any command that steers the character turns the mode off.
 

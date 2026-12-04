@@ -92,7 +92,7 @@ export class CharacterViews {
     view.rig.root.alpha = entity.dead ? 0.35 : 1;
     view.name.text = detail.name;
     view.name.alpha = entity.dead ? 0.5 : 1;
-    drawBar(view.bar, detail.health, detail.maxHealth, entity.dead);
+    drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
     if (entity.hit !== undefined && entity.hit !== view.lastHit) {
       view.lastHit = entity.hit;
       if (this.effects.isFresh(entity.hit.at, now)) this.effects.damage(at.x, at.y, entity.hit.change, now);

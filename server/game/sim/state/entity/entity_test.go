@@ -9,7 +9,7 @@ import (
 )
 
 func TestEveryKindHasItsOwnIDAndNoneIsZero(t *testing.T) {
-	all := []state.Entity{entity.NewCharacterEntity(0, state.Vec{}, 0, 0, 0),
+	all := []state.Entity{entity.NewCharacterEntity(0, state.Vec{}, 0, 0, 0, 0, 0),
 		entity.NewItemEntity(0, state.Vec{}, 0, 0, 0),
 		entity.NewStaticEntity(0, state.StaticSpec{})}
 	seen := map[state.KindID]state.Entity{}
@@ -26,7 +26,7 @@ func TestEveryKindHasItsOwnIDAndNoneIsZero(t *testing.T) {
 
 func TestTheBoundingBoxComesFromThePositionAndTheRadius(t *testing.T) {
 	characterEntity := entity.NewCharacterEntity(
-		aLayerEntityID(1), state.Vec{X: 5000, Y: 4000}, 2000, 0, 0,
+		aLayerEntityID(1), state.Vec{X: 5000, Y: 4000}, 2000, 0, 0, 0, 0,
 	)
 	want := state.Rect{Min: state.Vec{X: 3000, Y: 2000}, Max: state.Vec{X: 7000, Y: 6000}}
 	if got := characterEntity.BoundingBox(); got != want {
@@ -51,9 +51,11 @@ func TestTheHashDependsOnWhatTheEntityIsMadeOf(t *testing.T) {
 		t.Fatal("the same entity hashes differently")
 	}
 	for name, b := range map[string]state.Entity{
-		"item kind":   entity.NewItemEntity(aLayerEntityID(1), state.Vec{X: 1, Y: 1}, 6, 0, 0),
-		"position":    entity.NewItemEntity(aLayerEntityID(1), state.Vec{X: 2, Y: 1}, 5, 0, 0),
-		"entity kind": entity.NewCharacterEntity(aLayerEntityID(1), state.Vec{X: 1, Y: 1}, 0, 0, 0),
+		"item kind": entity.NewItemEntity(aLayerEntityID(1), state.Vec{X: 1, Y: 1}, 6, 0, 0),
+		"position":  entity.NewItemEntity(aLayerEntityID(1), state.Vec{X: 2, Y: 1}, 5, 0, 0),
+		"entity kind": entity.NewCharacterEntity(
+			aLayerEntityID(1), state.Vec{X: 1, Y: 1}, 0, 0, 0, 0, 0,
+		),
 	} {
 		if hash(itemEntity) == hash(b) {
 			t.Fatalf("a different %s hashes the same", name)
@@ -64,7 +66,7 @@ func TestTheHashDependsOnWhatTheEntityIsMadeOf(t *testing.T) {
 func TestEveryKindCanBeMovedAndTheOriginalDoesNotChange(t *testing.T) {
 	to := state.Vec{X: 4500, Y: 4500}
 	for _, heldEntity := range []state.Entity{
-		entity.NewCharacterEntity(0, state.Vec{X: 1, Y: 1}, 0, 0, 0),
+		entity.NewCharacterEntity(0, state.Vec{X: 1, Y: 1}, 0, 0, 0, 0, 0),
 		entity.NewItemEntity(0, state.Vec{X: 1, Y: 1}, 0, 0, 0),
 	} {
 		moved := heldEntity.MovedTo(to)
@@ -79,7 +81,7 @@ func TestEveryKindCanBeMovedAndTheOriginalDoesNotChange(t *testing.T) {
 
 func TestACharacterCanBeDamagedAndHealedWithinItsHealth(t *testing.T) {
 	var damageableEntity state.DamageableEntity = entity.NewCharacterEntity(
-		0, state.Vec{}, 0, 10, 10,
+		0, state.Vec{}, 0, 10, 10, 0, 0,
 	)
 	hurt := damageableEntity.OnDamage(4)
 	if hurt.Health() != 6 || damageableEntity.Health() != 10 {
