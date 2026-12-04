@@ -1,14 +1,17 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import { tileFrame } from './tileFrame.js';
 
-// The look of the world, as the server gives it (`/world/art.json`) and the pictures that it names:
-// the tilesets of the ground, the sprites of the things that stand on it, what each type of static
-// entity is drawn with, and the layers of the ground of each zone. The client holds none of it: it
-// is the server's world that says it.
+// The look of the world, from the catalog (`/world/art.json`, plan/en/art-storage.md) and the
+// pictures of the ground that it names: the tilesets of the ground, the sprites of the things that
+// stand on it, what each type of static entity is drawn with, and the layers of the ground of each
+// zone. A picture is told by an ID whose first parts are its kind (`ground/tileset/…`,
+// `ground/sprite/…`, `minimap/…`).
 
-export interface ArtEntry {
-  kind: 'tileset' | 'sprite';
-  image: string;
+// GROUND_BRANCH is the branch of the pictures of the ground, which are loaded at the start.
+const GROUND_BRANCH = 'ground/';
+
+export interface CatalogPicture {
+  url: string;
   tileSize?: number;
   columns?: number;
   padding?: number;
@@ -18,8 +21,8 @@ export interface ArtEntry {
 
 export interface ArtType {
   name: string;
-  // sprite is the ID of the art that draws the type
-  sprite: string;
+  // sprite is the ID of the picture that draws the type, or nothing for a type that is not drawn
+  sprite?: string;
   // ground says that characters walk over it (a bridge) rather than behind or in front of it
   ground: boolean;
   // footX and footY are where the picture stands, counted from the top left corner of the
@@ -30,14 +33,18 @@ export interface ArtType {
 
 export interface ArtLayer {
   name: string;
+  // tileset is the ID of the picture of the tileset
   tileset: string;
   // cells are [x, y, index in the picture]
   cells: Array<[number, number, number]>;
 }
 
 export interface WorldArtDocument {
-  art: Record<string, ArtEntry>;
+  pictures: Record<string, CatalogPicture>;
+  // species is the ID of the atlas of each species, by its number
+  species: Record<string, string>;
   types: Record<string, ArtType>;
+  // minimap is the ID of the picture of the whole map
   zones: Record<string, { layers: ArtLayer[] | null; minimap?: string }>;
 }
 
@@ -72,9 +79,11 @@ export async function loadWorldArt(url: string): Promise<WorldArt> {
   const document = (await response.json()) as WorldArtDocument;
   const textures = new Map<string, Texture>();
   await Promise.all(
-    Object.entries(document.art).map(async ([id, entry]) => {
-      textures.set(id, await Assets.load<Texture>(entry.image));
-    }),
+    Object.entries(document.pictures)
+      .filter(([id]) => id.startsWith(GROUND_BRANCH))
+      .map(async ([id, picture]) => {
+        textures.set(id, await Assets.load<Texture>(picture.url));
+      }),
   );
   const tiles = new Map<string, Texture>();
   const textureOf = (id: string): Texture => {
@@ -82,8 +91,8 @@ export async function loadWorldArt(url: string): Promise<WorldArt> {
     if (texture === undefined) throw new Error(`the art has no picture ${id}`);
     return texture;
   };
-  const entryOf = (id: string): ArtEntry => {
-    const entry = document.art[id];
+  const entryOf = (id: string): CatalogPicture => {
+    const entry = document.pictures[id];
     if (entry === undefined) throw new Error(`the art has no ${id}`);
     return entry;
   };
@@ -103,12 +112,15 @@ export async function loadWorldArt(url: string): Promise<WorldArt> {
     },
     tileSize: (tilesetId) => entryOf(tilesetId).tileSize ?? 0,
     sprite: (id) => {
-      const entry = document.art[id];
+      const entry = document.pictures[id];
       if (entry === undefined) return undefined;
       return { texture: textureOf(id), anchorX: entry.anchorX ?? 0, anchorY: entry.anchorY ?? 0 };
     },
     type: (typeId) => document.types[String(typeId)],
     layersOf: (zoneNumber) => document.zones[String(zoneNumber)]?.layers ?? [],
-    minimapOf: (zoneNumber) => document.zones[String(zoneNumber)]?.minimap,
+    minimapOf: (zoneNumber) => {
+      const minimap = document.zones[String(zoneNumber)]?.minimap;
+      return minimap === undefined ? undefined : document.pictures[minimap]?.url;
+    },
   };
 }

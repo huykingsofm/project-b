@@ -36,6 +36,18 @@ type StaticType struct {
 	Visibility string `json:"visibility"`
 }
 
+// FootPoint is where the picture of the type stands on its rectangle, in units at its size: the
+// foot that the type says, or the middle of the rectangle.
+func (t StaticType) FootPoint() (int32, int32) {
+	if t.Foot != nil {
+		return t.Foot.X, t.Foot.Y
+	}
+	if t.Collision.isShape() {
+		return t.Collision.Width / 2, t.Collision.Depth / 2
+	}
+	return int32(t.Collision.WidthCells) * 8, int32(t.Collision.HeightCells) * 8
+}
+
 // visibility is how the entities of the type are seen: everyone sees them when it is left out, and
 // an error for a word that is neither.
 func (t StaticType) visibility() (state.Visibility, error) {
@@ -120,16 +132,4 @@ func (t StaticType) staticSpec(origin state.Vec, scale int32) (state.StaticSpec,
 		spec.Collision = append(spec.Collision, state.CellOffset{DX: cell[0], DY: cell[1]})
 	}
 	return spec, nil
-}
-
-// footPoint is where the picture of the type stands on its rectangle, in units at its size: the
-// foot that the type says, or the middle of the rectangle.
-func (t StaticType) footPoint() (int32, int32) {
-	if t.Foot != nil {
-		return t.Foot.X, t.Foot.Y
-	}
-	if t.Collision.isShape() {
-		return t.Collision.Width / 2, t.Collision.Depth / 2
-	}
-	return int32(t.Collision.WidthCells) * 8, int32(t.Collision.HeightCells) * 8
 }

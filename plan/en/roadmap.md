@@ -49,7 +49,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 |---|---|---|---|
 | 1 | The design of phase 2 | written in [proposed-designs.md](proposed-designs.md#early-playable-slice-phase-2) and [decisions.md](decisions.md#how-events-reach-clients): eight parts in order (the protocol, the ports, the delivery of the platform, the adapter of the game, the gateway, the sample slice, the client, the bot); the delivery and the choices marked (agreed) are chosen by the owner, and the others (the WebSocket library, the login, the first monster, the client, the tools) wait until the work reaches them; each change of the simulation that it needs is approved by the owner when it is made | `agreed`, the rest `pending approval` |
 | 2 | Prediction | the system that predicts what the player does, for a move, a blow, a skill and a projectile: [prediction.md](prediction.md) | `in progress`: the structure and the move are built (2026-11-30); the blow, the skill and the projectile wait |
-| 3 | Art storage | every picture in the bucket `project-b` behind the CDN, told by the configuration of the server, and the client serves only the page: [art-storage.md](art-storage.md) | `pending approval` |
+| 3 | Art storage | every picture in the bucket `project-b` behind the CDN, owned by the client through a catalog, the server telling only IDs, and the client serves only the page: [art-storage.md](art-storage.md) | `agreed` |
 
 ## Later
 

@@ -12,11 +12,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
-	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
+	"slices"
 	"strings"
 
 	"github.com/huykingsofm/project-b/platform/config"
@@ -33,6 +33,16 @@ import (
 
 // WorldID is the ID of the world engine of a cluster that Make makes: the first of its type.
 var WorldID = sim.NewStateID(state.WorldType, 1)
+
+// SpeciesNames are the names of the species that a world file may name, sorted.
+func SpeciesNames() []string { return slices.Sorted(maps.Keys(speciesByName)) }
+
+// SpeciesNumber is the number that the state and the protocol tell the species with the name by,
+// and whether there is such a species.
+func SpeciesNumber(name string) (state.Species, bool) {
+	species, ok := speciesByName[name]
+	return species, ok
+}
 
 const (
 	// stepsToMakeZones is how many ticks of the engines it takes the world to ask for the zones and
@@ -54,7 +64,7 @@ type File struct {
 	// TickMs is how long a tick of the world is, in milliseconds.
 	TickMs uint32 `json:"tickMs"`
 	// Entities is the path of the file of the types of entity, and Art the path of the file of the
-	// art (left out for a world that has none).
+	// art (left out for a world that has none), which the package worldart reads.
 	Entities string `json:"entities"`
 	Art      string `json:"art"`
 	// Zones are numbered 1, 2, ... in this order; the zonelayers in the order of their zones.
@@ -69,8 +79,6 @@ type File struct {
 	// what the paths above lead to, loaded by Load
 	cwd      string
 	entities EntitiesFile
-	art      ArtFile
-	manifest map[string]string
 	maps     []MapFile
 }
 
@@ -176,37 +184,18 @@ func decodeStrict(data []byte, into any, what string) error {
 	return nil
 }
 
-// readJSON reads the file at the path, counted from the cwd, into a value.
-func (f *File) readJSON(path, what string, into any) error {
-	data, err := os.ReadFile(filepath.Join(f.cwd, path))
-	if err != nil {
-		return fmt.Errorf("%s: %w", what, err)
-	}
-	return decodeStrict(data, into, what+" "+path)
-}
-
-// loadParts reads the file of the entities, the file of the art and the file of each map.
+// loadParts reads the file of the entities and the file of each map; the file of the art is read by
+// the package worldart.
 func (f *File) loadParts() error {
 	if f.Entities != "" {
-		if err := f.readJSON(f.Entities, "the file of the entities", &f.entities); err != nil {
+		if err := f.ReadJSON(f.Entities, "the file of the entities", &f.entities); err != nil {
 			return err
-		}
-	}
-	if f.Art != "" {
-		if err := f.readJSON(f.Art, "the file of the art", &f.art); err != nil {
-			return err
-		}
-		if f.art.BaseURL != "" && f.art.Manifest != "" {
-			what := "the manifest of the art"
-			if err := f.readJSON(f.art.Manifest, what, &f.manifest); err != nil {
-				return err
-			}
 		}
 	}
 	f.maps = make([]MapFile, len(f.Zones))
 	for i, zone := range f.Zones {
 		what := fmt.Sprintf("the map of the zone %d", i+1)
-		if err := f.readJSON(zone.Map, what, &f.maps[i]); err != nil {
+		if err := f.ReadJSON(zone.Map, what, &f.maps[i]); err != nil {
 			return err
 		}
 	}
@@ -221,6 +210,31 @@ func (f *File) ConfigDocument() map[string]string {
 		document[name] = string(bytes.TrimSpace(value))
 	}
 	return document
+}
+
+// Directory is the directory that the paths of the files of the world are counted from.
+func (f *File) Directory() string { return f.cwd }
+
+// StaticTypes are the types of the static entities, as the file of the entities says them.
+func (f *File) StaticTypes() []StaticType { return slices.Clone(f.entities.Static) }
+
+// MapArt is the art of the map of the zone with the number, counted from 1, or nil when the map has
+// none.
+func (f *File) MapArt(zoneNumber int) *MapArt {
+	if zoneNumber < 1 || zoneNumber > len(f.maps) {
+		return nil
+	}
+	return f.maps[zoneNumber-1].Art
+}
+
+// ReadJSON reads the file at the path, counted from the cwd, into a value, and refuses a field that
+// the value does not have; what names the file in an error.
+func (f *File) ReadJSON(path, what string, into any) error {
+	data, err := os.ReadFile(filepath.Join(f.cwd, path))
+	if err != nil {
+		return fmt.Errorf("%s: %w", what, err)
+	}
+	return decodeStrict(data, into, what+" "+path)
 }
 
 // Check returns an error that names what does not hold together in the world file alone: a zone
@@ -297,11 +311,10 @@ func (f *File) number(name string) (uint64, bool) {
 
 // CheckParts returns an error that names what does not hold together in the files that the world
 // file points to: a type that two entities share, a placement of a type that is not there, a
-// sprite or a tileset that is not in the art, a picture that is not a file, a tunnel to an exit
-// that is not in the map, a map that cannot be made.
+// tunnel to an exit that is not in the map, a map that cannot be made. The art is checked by the
+// package worldart.
 func (f *File) CheckParts() error {
 	problems := f.checkEntities()
-	problems = append(problems, f.checkArt()...)
 	problems = append(problems, f.checkSpawners()...)
 	for i := range f.maps {
 		problems = append(problems, f.checkMap(i)...)
@@ -350,107 +363,6 @@ func (f *File) checkEntities() []string {
 		if _, err := t.visibility(); err != nil {
 			addf(&problems, "the type %q: %v", t.Name, err)
 		}
-		if t.Art != "" && f.sprite(t.Art) == nil {
-			addf(&problems, "the type %q has the art %q, which is none", t.Name, t.Art)
-		}
-	}
-	return problems
-}
-
-func (f *File) sprite(id string) *Sprite {
-	for i := range f.art.Sprites {
-		if f.art.Sprites[i].ID == id {
-			return &f.art.Sprites[i]
-		}
-	}
-	return nil
-}
-
-func (f *File) tileset(id string) *Tileset {
-	for i := range f.art.Tilesets {
-		if f.art.Tilesets[i].ID == id {
-			return &f.art.Tilesets[i]
-		}
-	}
-	return nil
-}
-
-func (f *File) checkArt() []string {
-	var problems []string
-	problems = append(problems, f.checkBaseURL()...)
-	seen := map[string]bool{}
-	check := func(id, image string) {
-		if id == "" || seen[id] {
-			addf(&problems, "the art %q has an ID that is used", id)
-		}
-		seen[id] = true
-		if _, err := os.Stat(filepath.Join(f.cwd, image)); err != nil {
-			addf(&problems, "the picture of the art %q: %v", id, err)
-		}
-		if problem := f.checkInManifest(image); problem != "" {
-			addf(&problems, "the picture of the art %q: %s", id, problem)
-		}
-	}
-	for _, t := range f.art.Tilesets {
-		check(t.ID, t.Image)
-		if t.TileSize < 1 || t.Columns < 1 || t.Padding < 0 {
-			addf(
-				&problems, "the tileset %q has a tile of %d units and a padding of %d",
-				t.ID, t.TileSize, t.Padding,
-			)
-		}
-	}
-	for _, s := range f.art.Sprites {
-		check(s.ID, s.Image)
-	}
-	problems = append(problems, f.checkUI()...)
-	return problems
-}
-
-// checkBaseURL is what is wrong with the base URL of the art: it is not a URL with http or https
-// and a host, or it has no manifest to go with it.
-func (f *File) checkBaseURL() []string {
-	if f.art.BaseURL == "" {
-		return nil
-	}
-	var problems []string
-	base, err := url.Parse(f.art.BaseURL)
-	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
-		addf(&problems, "the base URL of the art %q is not an http or https URL", f.art.BaseURL)
-	}
-	if f.art.Manifest == "" {
-		problems = append(problems, "the art has a base URL and no manifest")
-	}
-	return problems
-}
-
-// checkInManifest says what is wrong when the art has a base URL and the manifest has no key for
-// the picture at the path, and nothing otherwise.
-func (f *File) checkInManifest(path string) string {
-	if f.art.BaseURL == "" || f.art.Manifest == "" {
-		return ""
-	}
-	if f.manifest[filepath.ToSlash(path)] == "" {
-		return fmt.Sprintf("the manifest has no key for %q", path)
-	}
-	return ""
-}
-
-// checkUI is what is wrong with the pictures that the client draws by their ID.
-func (f *File) checkUI() []string {
-	var problems []string
-	seen := map[string]bool{}
-	for _, picture := range f.art.UI {
-		if picture.ID == "" || seen[picture.ID] {
-			addf(&problems, "the picture %q for the client has an ID that is used", picture.ID)
-		}
-		seen[picture.ID] = true
-		if _, err := os.Stat(filepath.Join(f.cwd, picture.Image)); err != nil {
-			addf(&problems, "the picture %q for the client: %v", picture.ID, err)
-		}
-		if problem := f.checkInManifest(picture.Image); problem != "" {
-			addf(&problems, "the picture %q for the client: %s", picture.ID, problem)
-		}
 	}
 	return problems
 }
@@ -469,24 +381,6 @@ func (f *File) checkMap(i int) []string {
 		}
 		if _, err := t.staticSpec(state.Vec{X: p.Origin.X, Y: p.Origin.Y}, scaleOf(p)); err != nil {
 			addf(&problems, "the map of the zone %d, a %q: %v", number, p.Type, err)
-		}
-	}
-	if m.Art != nil && m.Art.Minimap != "" {
-		if _, err := os.Stat(filepath.Join(f.cwd, m.Art.Minimap)); err != nil {
-			addf(&problems, "the minimap of the zone %d: %v", number, err)
-		}
-		if problem := f.checkInManifest(m.Art.Minimap); problem != "" {
-			addf(&problems, "the minimap of the zone %d: %s", number, problem)
-		}
-	}
-	if m.Art != nil {
-		for _, layer := range m.Art.Layers {
-			if f.tileset(layer.Tileset) == nil {
-				problems = append(problems, fmt.Sprintf(
-					"the layer %q of the map of the zone %d has the tileset %q, which is none",
-					layer.Name, number, layer.Tileset,
-				))
-			}
 		}
 	}
 	return problems
@@ -719,69 +613,4 @@ func (f *File) checkSpawners() []string {
 		}
 	}
 	return problems
-}
-
-// ClientDocument is the document that the clients are given.
-func (f *File) ClientDocument() ([]byte, error) {
-	doc := ClientDocument{
-		Art: map[string]clientArt{}, Types: map[string]clientType{}, Zones: map[string]clientZone{},
-		UI: map[string]string{},
-	}
-	for _, picture := range f.art.UI {
-		doc.UI[picture.ID] = f.assetURL(picture.Image)
-	}
-	for _, t := range f.art.Tilesets {
-		doc.Art[t.ID] = clientArt{
-			Kind: "tileset", Image: f.assetURL(t.Image), TileSize: t.TileSize, Columns: t.Columns,
-			Padding: t.Padding,
-		}
-	}
-	for _, s := range f.art.Sprites {
-		doc.Art[s.ID] = clientArt{
-			Kind: "sprite", Image: f.assetURL(s.Image), AnchorX: s.AnchorX, AnchorY: s.AnchorY,
-		}
-	}
-	for _, t := range f.entities.Static {
-		footX, footY := t.footPoint()
-		doc.Types[strconv.Itoa(int(t.ID))] = clientType{
-			Name: t.Name, Sprite: t.Art, Ground: t.Ground, FootX: footX, FootY: footY,
-		}
-	}
-	for i, m := range f.maps {
-		zone := clientZone{}
-		if m.Art != nil {
-			zone.Layers = m.Art.Layers
-			if m.Art.Minimap != "" {
-				zone.Minimap = f.assetURL(m.Art.Minimap)
-			}
-		}
-		doc.Zones[strconv.Itoa(i+1)] = zone
-	}
-	return json.Marshal(doc)
-}
-
-// Asset is the file of the picture that a URL path (under AssetsURL) asks for, and whether the
-// art has such a picture: nothing else of the cwd is given.
-func (f *File) Asset(urlPath string) (string, bool) {
-	for _, t := range f.art.Tilesets {
-		if f.assetURL(t.Image) == urlPath {
-			return filepath.Join(f.cwd, t.Image), true
-		}
-	}
-	for _, s := range f.art.Sprites {
-		if f.assetURL(s.Image) == urlPath {
-			return filepath.Join(f.cwd, s.Image), true
-		}
-	}
-	for _, picture := range f.art.UI {
-		if f.assetURL(picture.Image) == urlPath {
-			return filepath.Join(f.cwd, picture.Image), true
-		}
-	}
-	for _, m := range f.maps {
-		if m.Art != nil && m.Art.Minimap != "" && f.assetURL(m.Art.Minimap) == urlPath {
-			return filepath.Join(f.cwd, m.Art.Minimap), true
-		}
-	}
-	return "", false
 }
