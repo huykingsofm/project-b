@@ -409,3 +409,140 @@ func TestTheTerrainOfAMapIsOneSetOfCellsForEachKindAndRowsMayBeFewer(t *testing.
 		}
 	}
 }
+
+const theArtWithUI = `{
+	"tilesets": [{"id": "ground", "image": "ground.png", "tileSize": 64, "columns": 8,
+		"padding": 1}],
+	"sprites": [{"id": "oak", "image": "oak.png", "anchorX": 30, "anchorY": 60}],
+	"ui": [{"id": "body.east", "image": "ui/bodies east.webp"},
+		{"id": "cursor", "image": "ui/cursor.png"}]}`
+
+// theArtInAStore is theArtWithUI with a base URL and the manifest of the keys of its pictures.
+func theArtInAStore(baseURL string) string {
+	return `{"baseUrl": "` + baseURL + `", "manifest": "manifest.json",` +
+		strings.TrimPrefix(theArtWithUI, "{")
+}
+
+const theManifest = `{"ground.png": "ground.1111.png", "oak.png": "oak.2222.png",
+	"minimap.png": "minimap.3333.png", "ui/bodies east.webp": "ui/bodies east.4444.webp",
+	"ui/cursor.png": "ui/cursor.5555.png"}`
+
+func uiFiles(art string) map[string]string {
+	files := theFiles()
+	files["art.json"] = art
+	files["ui/bodies east.webp"] = "webp"
+	files["ui/cursor.png"] = "png"
+	return files
+}
+
+func documentOf(t *testing.T, file *worldfile.File) map[string]map[string]any {
+	t.Helper()
+	bytes, err := file.ClientDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]map[string]any
+	if err := json.Unmarshal(bytes, &doc); err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+func TestThePicturesForTheClientAreToldByTheirIDAndGivenFromTheDiskWhenTheArtHasNoStore(
+	t *testing.T,
+) {
+	file, err := worldfile.Load(aWorld(t, aZone, `[]`, uiFiles(theArtWithUI)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := documentOf(t, file)
+	if doc["ui"]["body.east"] != "/world/assets/ui/bodies east.webp" ||
+		doc["ui"]["cursor"] != "/world/assets/ui/cursor.png" {
+		t.Fatalf("the pictures for the client are %v", doc["ui"])
+	}
+	if path, ok := file.Asset("/world/assets/ui/cursor.png"); !ok ||
+		!strings.HasSuffix(path, "cursor.png") {
+		t.Fatalf("Asset of a picture for the client = %q, %v", path, ok)
+	}
+}
+
+func TestWithABaseURLEveryPictureIsToldAsTheBaseURLAndItsKeyInTheManifest(t *testing.T) {
+	files := uiFiles(theArtInAStore("https://cdn.example.com/art/"))
+	files["manifest.json"] = theManifest
+	file, err := worldfile.Load(aWorld(t, aZone, `[]`, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := documentOf(t, file)
+	art, _ := doc["art"]["ground"].(map[string]any)
+	if art["image"] != "https://cdn.example.com/art/ground.1111.png" {
+		t.Fatalf("the art is %v", doc["art"])
+	}
+	if doc["ui"]["body.east"] != "https://cdn.example.com/art/ui/bodies%20east.4444.webp" {
+		t.Fatalf("the pictures for the client are %v", doc["ui"])
+	}
+	zone, _ := doc["zones"]["1"].(map[string]any)
+	if zone["minimap"] != "https://cdn.example.com/art/minimap.3333.png" {
+		t.Fatalf("the minimap is %v", zone["minimap"])
+	}
+	// the server gives nothing from its disk when the pictures are in a store
+	if _, ok := file.Asset("/world/assets/oak.png"); ok {
+		t.Fatal("the server gave a picture that the clients are told to get from the store")
+	}
+}
+
+func TestAStoreThatIsNotWholeIsRefusedWithWhatIsWrong(t *testing.T) {
+	for name, c := range map[string]struct {
+		art, manifest, want string
+	}{
+		"a base URL that is not http or https": {
+			theArtInAStore("ftp://cdn.example.com"), theManifest, "not an http or https URL",
+		},
+		"a base URL with no host": {
+			theArtInAStore("https://"), theManifest, "not an http or https URL",
+		},
+		"a manifest with no key for a picture": {
+			theArtInAStore("https://cdn.example.com"),
+			strings.Replace(theManifest, `"oak.png": "oak.2222.png",`, "", 1),
+			`the manifest has no key for "oak.png"`,
+		},
+		"a manifest with no key for a picture for the client": {
+			theArtInAStore("https://cdn.example.com"),
+			strings.Replace(theManifest, `"ui/cursor.png": "ui/cursor.5555.png"`, `"x": "y"`, 1),
+			`the manifest has no key for "ui/cursor.png"`,
+		},
+		"a manifest with no key for a minimap": {
+			theArtInAStore("https://cdn.example.com"),
+			strings.Replace(theManifest, `"minimap.png": "minimap.3333.png",`, "", 1),
+			`the manifest has no key for "minimap.png"`,
+		},
+		"a base URL and no manifest": {
+			strings.Replace(
+				theArtInAStore("https://cdn.example.com"), `"manifest": "manifest.json",`, "", 1,
+			),
+			theManifest, "a base URL and no manifest",
+		},
+	} {
+		files := uiFiles(c.art)
+		files["manifest.json"] = c.manifest
+		_, err := worldfile.Load(aWorld(t, aZone, `[]`, files))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: error %v, want one that says %q", name, err, c.want)
+		}
+	}
+}
+
+func TestPicturesForTheClientWithAnIDThatIsUsedOrNoFileAreRefused(t *testing.T) {
+	twice := strings.Replace(theArtWithUI, `"id": "cursor"`, `"id": "body.east"`, 1)
+	_, err := worldfile.Load(aWorld(t, aZone, `[]`, uiFiles(twice)))
+	if err == nil ||
+		!strings.Contains(err.Error(), `"body.east" for the client has an ID that is used`) {
+		t.Errorf("an ID that is used: error %v", err)
+	}
+	files := uiFiles(theArtWithUI)
+	delete(files, "ui/cursor.png")
+	_, err = worldfile.Load(aWorld(t, aZone, `[]`, files))
+	if err == nil || !strings.Contains(err.Error(), `the picture "cursor" for the client`) {
+		t.Errorf("a picture that is not a file: error %v", err)
+	}
+}

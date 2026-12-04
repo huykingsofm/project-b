@@ -6,7 +6,7 @@
 |---|---|
 | world file | the config, the tick of the world, the zones and the tunnels; the paths of the other files |
 | entities file | the types of the static entities, shared by the worlds that use it |
-| art file | the pictures, each with an ID: the tilesets of the ground and the sprites of the things |
+| art file | the pictures, each with an ID: the tilesets of the ground, the sprites of the things and the pictures for the client; the address they are served from, when it is not the server |
 | map file | one map: its size, spawn, walls, exits, the entities that stand on it, and its ground |
 
 ## The world file
@@ -63,8 +63,15 @@ The rule for a shape: the rectangle takes every cell it touches; the ellipse tak
 |---|---|
 | `tilesets[]` | `id`, `image` (a path counted from the `cwd`), `tileSize` (units; the tiles of the picture are as many pixels), `columns`, `padding` (pixels round each tile that copy its own edge, so that a tile drawn at a scale that is not 1 does not take in its neighbour in the picture; 0 for a picture with none) |
 | `sprites[]` | `id`, `image`, `anchorX`, `anchorY` (the point of the picture that stands on the ground, in pixels from its top left corner) |
+| `ui[]` | `id`, `image`: the pictures that the client draws by their ID and that no map or entity names (the bodies of the characters, the gear, the mist, the HUD, the cursor); the IDs of this list are used only among themselves |
+| `baseUrl` | the address that the pictures are served from, an `http` or `https` URL (a CDN in front of a store); left out, the server gives them from its disk |
+| `manifest` | the path of the manifest, needed with `baseUrl` (see below) |
 
-The server only checks that the IDs are not used twice and that the pictures are files. The clients are given the art, the types and the ground as one document (`GET /world/art.json`) and the pictures that the art names, with the minimap of each map (`GET /world/assets/<path>`): nothing else under the `cwd` is given.
+The server only checks that the IDs are not used twice and that the pictures are files. The clients are given the art, the types, the ground and the pictures for the client as one document (`GET /world/art.json`; `ui` is the URL of each picture by its ID) and, with no `baseUrl`, the pictures that the art names, with the minimap of each map (`GET /world/assets/<path>`): nothing else under the `cwd` is given.
+
+### The pictures in a store
+
+With a `baseUrl` the URL of a picture is the base URL followed by its **key**, and the server gives no picture itself. The key is in the **manifest**, a JSON object from the path of a picture (as the art and map files write it, counted from the `cwd`) to its key in the store, for example `"bodies/east.webp": "bodies/east.7f3a9c2b1d04.webp"`. A key holds the hash of the picture, so a picture that changes has a new key and a CDN may keep every key for good. The tool that puts the pictures in the store writes the manifest ([art storage](../plan/en/art-storage.md)); the server reads it when it starts and refuses the world when a base URL is not an `http` or `https` URL with a host, when there is no manifest with it, or when the manifest has no key for a picture that the world names (a tileset, a sprite, a picture for the client or the minimap of a map). The pictures, the manifest and the base URL are not a state: nothing of them is in the log, the checkpoints or the hash.
 
 ## The map file
 

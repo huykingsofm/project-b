@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -69,6 +70,7 @@ type File struct {
 	cwd      string
 	entities EntitiesFile
 	art      ArtFile
+	manifest map[string]string
 	maps     []MapFile
 }
 
@@ -193,6 +195,12 @@ func (f *File) loadParts() error {
 	if f.Art != "" {
 		if err := f.readJSON(f.Art, "the file of the art", &f.art); err != nil {
 			return err
+		}
+		if f.art.BaseURL != "" && f.art.Manifest != "" {
+			what := "the manifest of the art"
+			if err := f.readJSON(f.art.Manifest, what, &f.manifest); err != nil {
+				return err
+			}
 		}
 	}
 	f.maps = make([]MapFile, len(f.Zones))
@@ -369,6 +377,7 @@ func (f *File) tileset(id string) *Tileset {
 
 func (f *File) checkArt() []string {
 	var problems []string
+	problems = append(problems, f.checkBaseURL()...)
 	seen := map[string]bool{}
 	check := func(id, image string) {
 		if id == "" || seen[id] {
@@ -377,6 +386,9 @@ func (f *File) checkArt() []string {
 		seen[id] = true
 		if _, err := os.Stat(filepath.Join(f.cwd, image)); err != nil {
 			addf(&problems, "the picture of the art %q: %v", id, err)
+		}
+		if problem := f.checkInManifest(image); problem != "" {
+			addf(&problems, "the picture of the art %q: %s", id, problem)
 		}
 	}
 	for _, t := range f.art.Tilesets {
@@ -390,6 +402,55 @@ func (f *File) checkArt() []string {
 	}
 	for _, s := range f.art.Sprites {
 		check(s.ID, s.Image)
+	}
+	problems = append(problems, f.checkUI()...)
+	return problems
+}
+
+// checkBaseURL is what is wrong with the base URL of the art: it is not a URL with http or https
+// and a host, or it has no manifest to go with it.
+func (f *File) checkBaseURL() []string {
+	if f.art.BaseURL == "" {
+		return nil
+	}
+	var problems []string
+	base, err := url.Parse(f.art.BaseURL)
+	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
+		addf(&problems, "the base URL of the art %q is not an http or https URL", f.art.BaseURL)
+	}
+	if f.art.Manifest == "" {
+		problems = append(problems, "the art has a base URL and no manifest")
+	}
+	return problems
+}
+
+// checkInManifest says what is wrong when the art has a base URL and the manifest has no key for
+// the picture at the path, and nothing otherwise.
+func (f *File) checkInManifest(path string) string {
+	if f.art.BaseURL == "" || f.art.Manifest == "" {
+		return ""
+	}
+	if f.manifest[filepath.ToSlash(path)] == "" {
+		return fmt.Sprintf("the manifest has no key for %q", path)
+	}
+	return ""
+}
+
+// checkUI is what is wrong with the pictures that the client draws by their ID.
+func (f *File) checkUI() []string {
+	var problems []string
+	seen := map[string]bool{}
+	for _, picture := range f.art.UI {
+		if picture.ID == "" || seen[picture.ID] {
+			addf(&problems, "the picture %q for the client has an ID that is used", picture.ID)
+		}
+		seen[picture.ID] = true
+		if _, err := os.Stat(filepath.Join(f.cwd, picture.Image)); err != nil {
+			addf(&problems, "the picture %q for the client: %v", picture.ID, err)
+		}
+		if problem := f.checkInManifest(picture.Image); problem != "" {
+			addf(&problems, "the picture %q for the client: %s", picture.ID, problem)
+		}
 	}
 	return problems
 }
@@ -413,6 +474,9 @@ func (f *File) checkMap(i int) []string {
 	if m.Art != nil && m.Art.Minimap != "" {
 		if _, err := os.Stat(filepath.Join(f.cwd, m.Art.Minimap)); err != nil {
 			addf(&problems, "the minimap of the zone %d: %v", number, err)
+		}
+		if problem := f.checkInManifest(m.Art.Minimap); problem != "" {
+			addf(&problems, "the minimap of the zone %d: %s", number, problem)
 		}
 	}
 	if m.Art != nil {
@@ -661,16 +725,20 @@ func (f *File) checkSpawners() []string {
 func (f *File) ClientDocument() ([]byte, error) {
 	doc := ClientDocument{
 		Art: map[string]clientArt{}, Types: map[string]clientType{}, Zones: map[string]clientZone{},
+		UI: map[string]string{},
+	}
+	for _, picture := range f.art.UI {
+		doc.UI[picture.ID] = f.assetURL(picture.Image)
 	}
 	for _, t := range f.art.Tilesets {
 		doc.Art[t.ID] = clientArt{
-			Kind: "tileset", Image: assetURL(t.Image), TileSize: t.TileSize, Columns: t.Columns,
+			Kind: "tileset", Image: f.assetURL(t.Image), TileSize: t.TileSize, Columns: t.Columns,
 			Padding: t.Padding,
 		}
 	}
 	for _, s := range f.art.Sprites {
 		doc.Art[s.ID] = clientArt{
-			Kind: "sprite", Image: assetURL(s.Image), AnchorX: s.AnchorX, AnchorY: s.AnchorY,
+			Kind: "sprite", Image: f.assetURL(s.Image), AnchorX: s.AnchorX, AnchorY: s.AnchorY,
 		}
 	}
 	for _, t := range f.entities.Static {
@@ -684,7 +752,7 @@ func (f *File) ClientDocument() ([]byte, error) {
 		if m.Art != nil {
 			zone.Layers = m.Art.Layers
 			if m.Art.Minimap != "" {
-				zone.Minimap = assetURL(m.Art.Minimap)
+				zone.Minimap = f.assetURL(m.Art.Minimap)
 			}
 		}
 		doc.Zones[strconv.Itoa(i+1)] = zone
@@ -696,17 +764,22 @@ func (f *File) ClientDocument() ([]byte, error) {
 // art has such a picture: nothing else of the cwd is given.
 func (f *File) Asset(urlPath string) (string, bool) {
 	for _, t := range f.art.Tilesets {
-		if assetURL(t.Image) == urlPath {
+		if f.assetURL(t.Image) == urlPath {
 			return filepath.Join(f.cwd, t.Image), true
 		}
 	}
 	for _, s := range f.art.Sprites {
-		if assetURL(s.Image) == urlPath {
+		if f.assetURL(s.Image) == urlPath {
 			return filepath.Join(f.cwd, s.Image), true
 		}
 	}
+	for _, picture := range f.art.UI {
+		if f.assetURL(picture.Image) == urlPath {
+			return filepath.Join(f.cwd, picture.Image), true
+		}
+	}
 	for _, m := range f.maps {
-		if m.Art != nil && m.Art.Minimap != "" && assetURL(m.Art.Minimap) == urlPath {
+		if m.Art != nil && m.Art.Minimap != "" && f.assetURL(m.Art.Minimap) == urlPath {
 			return filepath.Join(f.cwd, m.Art.Minimap), true
 		}
 	}
