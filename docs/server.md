@@ -12,7 +12,7 @@ go run ./server/cmd/game -dir /var/lib/game -world test/world-test-small.json -a
 |---|---|---|
 | `-dir` | (required) | the directory of the event log and the checkpoints of the engines |
 | `-world` | (required) | the file that defines the world: the configuration, and the zones of a new cluster ([world file](world_file.md)) |
-| `-addr` | `:8080` | where it listens: the WebSocket is at `/ws`, `GET /healthz` answers `ok`, and the clients are given the catalog of the art at `GET /world/art.json` and its pictures at `GET /world/assets/<path>` ([world file](world_file.md#the-catalog)) |
+| `-addr` | `:8080` | where it listens: the WebSocket is at `/ws` and `GET /healthz` answers `ok`; the server gives no picture: the client reads them from the catalog ([world file](world_file.md#the-catalog)) |
 | `-tick` | `50ms` | the tick of the engines whose state says none (the coordinator), and the window in which the commands of a connection are counted, which the clients are told in `Welcome`; the world, the zones and the zonelayers have the ticks that the [world file](world_file.md) gives |
 | `-seed` | `1` | the seed of a new cluster; a cluster that is made again has to be started with the seed it was made with, or the replay refuses it |
 

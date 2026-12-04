@@ -101,19 +101,10 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	}
 }
 
-func TestOnlyThePicturesOfTheArtAreGivenAsFiles(t *testing.T) {
+func TestTheSourcesAreEveryPictureOfTheArtByID(t *testing.T) {
 	art, err := loadArt(t, theFiles())
 	if err != nil {
 		t.Fatal(err)
-	}
-	file, ok := art.FileOf("maps/1-minimap.png")
-	if !ok || !strings.HasSuffix(file, "1-minimap.png") {
-		t.Errorf("FileOf the minimap = %q, %v", file, ok)
-	}
-	for _, other := range []string{"entities.json", "../world.json", "art.json"} {
-		if _, ok := art.FileOf(other); ok {
-			t.Errorf("%s is given, and is no picture of the art", other)
-		}
 	}
 	var ids []string
 	for _, source := range art.Sources() {

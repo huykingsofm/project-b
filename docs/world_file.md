@@ -78,7 +78,7 @@ The art is read and checked by the package `worldart` (`worldart.Load(file)`), a
 | `types` | by the number of a type: `name`, `sprite` (an ID), `ground`, `footX`, `footY` |
 | `zones` | by the number of a zone (from 1): `layers` (each with `tileset` as an ID) and `minimap` (an ID) |
 
-The server gives the catalog at `GET /world/art.json`, with the pictures at `GET /world/assets/<path>`: nothing else under the `cwd` is given. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
+The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species). `tools/artpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
 
 ## The map file
 

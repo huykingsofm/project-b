@@ -174,7 +174,12 @@ func TestASecondPushPutsOnlyTheCatalogAndAChangedPictureIsAnotherKey(t *testing.
 	if err != nil || again.Uploaded != 0 || again.Present != 4 {
 		t.Fatalf("the second push put %d and found %d, %v", again.Uploaded, again.Present, err)
 	}
-	ground, _ := art.FileOf("ground.png")
+	var ground string
+	for _, source := range art.Sources() {
+		if source.ID == "ground/tileset/ground" {
+			ground = source.File
+		}
+	}
 	if err := os.WriteFile(ground, []byte("a new ground"), 0o600); err != nil {
 		t.Fatal(err)
 	}

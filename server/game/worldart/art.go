@@ -70,17 +70,6 @@ func Load(world *worldfile.File) (*Art, error) {
 // Sources are the pictures of the catalog, by their IDs in order.
 func (a *Art) Sources() []Source { return slices.Clone(a.sources) }
 
-// FileOf is the file of the picture at a path counted from the cwd of the world, and whether the
-// art has a picture there: nothing else of the cwd is given.
-func (a *Art) FileOf(picturePath string) (string, bool) {
-	for _, source := range a.sources {
-		if source.Path == picturePath {
-			return source.File, true
-		}
-	}
-	return "", false
-}
-
 // Catalog is the catalog of the art, with the URL of each picture that urlOf gives for its source.
 func (a *Art) Catalog(urlOf func(Source) string) Catalog {
 	catalog := Catalog{
