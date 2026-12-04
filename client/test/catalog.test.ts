@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { Catalog } from '../src/render/catalog.js';
+
+const catalog = new Catalog({
+  pictures: {
+    'ui/auto/on': { url: 'https://cdn.example/images/ui/auto/on.0123456789ab.webp' },
+    'ui/cursor': { url: 'https://cdn.example/images/ui/cursor.0123456789ab.png' },
+    'character/monster/rabbit': { url: 'https://cdn.example/images/character/monster/rabbit.webp' },
+    'minimap/zone-1': { url: 'https://cdn.example/images/minimap/zone-1.webp' },
+  },
+  species: { '1': 'character/monster/rabbit' },
+  types: {},
+  zones: { '1': { layers: null, minimap: 'minimap/zone-1' }, '2': { layers: null } },
+});
+
+describe('Catalog', () => {
+  it('gives the URL that the catalog tells for an ID', () => {
+    expect(catalog.url('ui/auto/on')).toBe('https://cdn.example/images/ui/auto/on.0123456789ab.webp');
+  });
+
+  it('fails with the ID when the catalog tells no picture for it', () => {
+    expect(() => catalog.url('ui/auto/off')).toThrow('ui/auto/off');
+  });
+
+  it('lists the IDs of a branch', () => {
+    expect(catalog.idsUnder('ui/').sort()).toEqual(['ui/auto/on', 'ui/cursor']);
+  });
+
+  it('tells the atlas of a species, and fails with the number of one that it has not', () => {
+    expect(catalog.atlasOfSpecies(1)).toBe('character/monster/rabbit');
+    expect(() => catalog.atlasOfSpecies(2)).toThrow('species 2');
+  });
+
+  it('tells the URL of the map of a zone, or nothing for a zone with none', () => {
+    expect(catalog.minimapOf(1)).toBe('https://cdn.example/images/minimap/zone-1.webp');
+    expect(catalog.minimapOf(2)).toBeUndefined();
+    expect(catalog.minimapOf(3)).toBeUndefined();
+  });
+});

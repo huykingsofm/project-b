@@ -1,10 +1,10 @@
 import { ColorMatrixFilter, Container, Graphics, Matrix, Sprite } from 'pixi.js';
 import type { Appearance } from './appearance.js';
-import type { Art } from './assets.js';
-import { BODY_CELL, BODY_COLUMNS, bodyRegion } from './bodyLayout.js';
+import { BODY_CELL, bodyRegion } from './bodyLayout.js';
 import type { Facing, View } from './directions.js';
 import { outlineFilter } from './outline.js';
 import { WALK_DEPTH, type Pose } from './pose.js';
+import type { WorldArt } from './worldArt.js';
 
 // A character is drawn from layers of the art, (the rig): a body of the nine views, a cape, a crown and a weapon from the sheet
 // of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
@@ -28,6 +28,18 @@ const GRIPS: Record<View, readonly [number, number]> = {
   east: [61, 54], ese: [62, 54], southeast: [64, 54], sse: [65, 57], south: [33, 58],
   north: [65, 55], nne: [65, 54], northeast: [63, 53], ene: [62, 53],
 };
+
+// BODY_PREFIX is where the atlas of the bodies of each view is in the catalog: a row for each style
+// and a column for each base. GEAR is the atlas of the gear: weapons 0 to 3, capes 4 and 5, crowns 6
+// and 7, counted along the rows.
+const BODY_PREFIX = 'character/human/body/';
+const GEAR = 'character/human/gear';
+
+// gearOf is the picture of the piece of gear with the index.
+function gearOf(art: WorldArt, index: number) {
+  const { columns } = art.atlas(GEAR);
+  return art.cell(GEAR, Math.floor(index / columns), index % columns);
+}
 
 const tints = new Map<string, ColorMatrixFilter>();
 
@@ -67,7 +79,7 @@ export class CharacterRig {
   private legLeftAt = { x: 0, y: LEGS_TOP };
   private legRightAt = { x: HALF, y: LEGS_TOP };
 
-  constructor(private readonly art: Art, private readonly look: Appearance) {
+  constructor(private readonly art: WorldArt, private readonly look: Appearance) {
     this.size = BODY_SIZE + look.realm * REALM_GROWTH;
     this.outer.scale.set(SCALE);
     this.root.addChild(this.outer);
@@ -84,17 +96,17 @@ export class CharacterRig {
     this.crown.visible = look.crown >= 0;
     this.grip.visible = look.weapon >= 0;
     if (look.cape >= 0) {
-      this.capeBehind.texture = art.gear(look.cape);
-      this.capeFront.texture = art.gear(look.cape);
+      this.capeBehind.texture = gearOf(art, look.cape);
+      this.capeFront.texture = gearOf(art, look.cape);
     }
     if (look.crown >= 0) {
-      this.crown.texture = art.gear(look.crown);
+      this.crown.texture = gearOf(art, look.crown);
       this.crown.position.set(32, -19 + (2 - look.realm) * 2);
       this.crown.width = 34;
       this.crown.height = 34;
     }
     if (look.weapon >= 0) {
-      this.weapon.texture = art.gear(look.weapon);
+      this.weapon.texture = gearOf(art, look.weapon);
       this.weapon.position.set(-9, -43);
       this.weapon.width = 42;
       this.weapon.height = 50;
@@ -169,10 +181,9 @@ export class CharacterRig {
   }
 
   private setBody(view: View): void {
-    const cell = this.look.style * BODY_COLUMNS + this.look.base;
     const place = (sprite: Sprite, x: number, y: number, width: number, height: number) => {
       const region = bodyRegion(this.size, x, y, width, height);
-      sprite.texture = this.art.bodyPart(view, cell, region.x, region.y, region.width, region.height);
+      sprite.texture = this.art.cell(BODY_PREFIX + view, this.look.style, this.look.base, region);
       sprite.width = (region.width * this.size) / BODY_CELL;
       sprite.height = (region.height * this.size) / BODY_CELL;
       return region;

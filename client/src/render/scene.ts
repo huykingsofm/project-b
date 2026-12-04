@@ -2,7 +2,6 @@ import { Container, Graphics, type Application, type Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
 import { litCircles } from '../world/sight.js';
 import { zoneNumberOf, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
-import type { Art } from './assets.js';
 import { CharacterViews } from './characterViews.js';
 import { CameraFocus } from './cameraFocus.js';
 import { Effects } from './effects.js';
@@ -52,7 +51,6 @@ export class Scene {
 
   constructor(
     private readonly app: Application,
-    art: Art,
     worldArt: WorldArt,
     magic: readonly Texture[],
     options: SceneOptions,
@@ -61,11 +59,11 @@ export class Scene {
     this.placer = new Placer(this.projection, options.tickMs, options.presentedSelf);
     this.ground = new Ground(worldArt, this.projection, this.things);
     this.effects = new Effects(magic);
-    this.views = new CharacterViews(this.things, art, this.placer, this.effects, this.projection);
+    this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection);
     this.things.sortableChildren = true;
     this.camera.addChild(this.ground.root, this.things, this.aimRing, this.effects.root);
     app.stage.addChild(this.camera);
-    this.fog = new Fog(app, this.projection);
+    this.fog = new Fog(app, this.projection, worldArt);
     this.fogDarkness = options.fogDarkness ?? 0;
     this.fogMist = options.fogMist ?? 0.6;
   }

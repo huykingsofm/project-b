@@ -1,5 +1,6 @@
 import { Sprite, Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
+import type { WorldArt } from './worldArt.js';
 
 // Mist is wisps of mist that drift over the ground that is not seen. The wisps stand on a grid of
 // the ground, one in each cell, each with a kind of picture, a place, a size, a side, a pace and a
@@ -7,30 +8,24 @@ import type { Point } from '../world/geometry.js';
 // state. They are drawn into the fog, under the lifts, so they are gone where the character sees.
 const CELL_UNITS = 260;
 
-// What the kinds are: the files, how wide the picture is drawn in units (the picture holds the
+// What the kinds are: the IDs of the pictures (`effect/mist/<id>`), how wide the picture is drawn in units (the picture holds the
 // wisp in about half of its width, with an empty margin round it), how likely a cell is to take
 // the kind, and how strong it is next to the others.
 const KINDS = [
-  { file: 'mist-streak-1', width: 560, chance: 0.2, strength: 1 },
-  { file: 'mist-streak-2', width: 560, chance: 0.2, strength: 1 },
-  { file: 'mist-streak-3', width: 560, chance: 0.2, strength: 1 },
-  { file: 'mist-tuft-1', width: 320, chance: 0.1, strength: 1 },
-  { file: 'mist-tuft-2', width: 320, chance: 0.1, strength: 1 },
-  { file: 'mist-haze', width: 1000, chance: 0.2, strength: 2.5 },
+  { id: 'streak-1', width: 560, chance: 0.2, strength: 1 },
+  { id: 'streak-2', width: 560, chance: 0.2, strength: 1 },
+  { id: 'streak-3', width: 560, chance: 0.2, strength: 1 },
+  { id: 'tuft-1', width: 320, chance: 0.1, strength: 1 },
+  { id: 'tuft-2', width: 320, chance: 0.1, strength: 1 },
+  { id: 'haze', width: 1000, chance: 0.2, strength: 2.5 },
 ] as const;
 
 export class Mist {
-  private readonly textures: (Texture | undefined)[] = [];
+  private readonly textures: Texture[];
   private readonly pool: Sprite[] = [];
 
-  constructor(folder = '/assets/fog/') {
-    KINDS.forEach((kind, index) => {
-      const image = new Image();
-      image.onload = () => {
-        this.textures[index] = Texture.from(image);
-      };
-      image.src = `${folder}${kind.file}.webp`;
-    });
+  constructor(art: WorldArt) {
+    this.textures = KINDS.map((kind) => art.texture(`effect/mist/${kind.id}`));
   }
 
   // show puts the wisps of the part of the ground that the screen shows, and returns the sprites

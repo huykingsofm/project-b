@@ -2,8 +2,8 @@ import { Application } from 'pixi.js';
 import { watchPointer } from '../input/pointer.js';
 import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
-import { loadArt } from '../render/assets.js';
-import { loadWorldArt } from '../render/worldArt.js';
+import { CATALOG_URL, loadCatalog, type Catalog } from '../render/catalog.js';
+import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
@@ -32,6 +32,7 @@ import type { Rule } from '../predict/rule.js';
 import { smoothingFor } from '../predict/smoother.js';
 import { StandRule } from '../predict/standRule.js';
 import { ZoneReady } from './zoneReady.js';
+import './page.css';
 
 // The composition root: the only place that knows every piece, and gives each what it needs.
 
@@ -39,6 +40,39 @@ const GIVEN_UP = 'The state of the world could not be followed. Reload the page 
 
 // ENTER_WAIT_MS is how long the server has to put the character in a zone and tell its map.
 const ENTER_WAIT_MS = 20_000;
+
+// PICTURES_WAIT_MS is how long each group of pictures has to load: the catalog and the pictures of
+// the HUD before the login, and those that the world is drawn with after it.
+const PICTURES_WAIT_MS = 30_000;
+const PICTURES_LOADING = 'Loading the pictures…';
+const PICTURES_NOT_LOADED = 'The pictures could not be loaded. Reload the page to try again.';
+// UI_BRANCH is the branch of the catalog of the pictures of the HUD and the cursor.
+const UI_BRANCH = 'ui/';
+
+// inTime is what the work gives, or an error when it does not give it within the time.
+async function inTime<T>(work: Promise<T>, waitMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`the pictures were not loaded in ${waitMs} ms`)), waitMs);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// loadUiPictures reads the catalog, then the pictures of the HUD and the cursor, so that the HUD is
+// whole as soon as it shows.
+async function loadUiPictures(): Promise<Catalog> {
+  const catalog = await loadCatalog(CATALOG_URL);
+  await Promise.all(catalog.idsUnder(UI_BRANCH).map(async (id) => {
+    const image = new Image();
+    image.src = catalog.url(id);
+    await image.decode();
+  }));
+  return catalog;
+}
 
 // tickOfSelf is how long a tick of the zone of the player's character is, once the server told it,
 // or nothing when it did not within the time.
@@ -59,20 +93,33 @@ async function main(): Promise<void> {
   const ui = new Ui(document.body);
   const app = new Application();
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });
-  // the cursor of the page is the one of the game, also where the canvas sets its own
-  app.renderer.events.cursorStyles.default = 'url(/assets/cursor-default.png) 6 2, default';
   document.body.prepend(app.canvas);
-  const art = await loadArt('/assets/');
-  const worldArt = await loadWorldArt('/world/art.json');
-  const minimap = new Minimap(document.body.appendChild(document.createElement('div')), worldArt,
+  ui.setStatus(PICTURES_LOADING);
+  let catalog: Catalog;
+  try {
+    catalog = await inTime(loadUiPictures(), PICTURES_WAIT_MS);
+  } catch (error) {
+    console.error(error);
+    ui.setStatus(PICTURES_NOT_LOADED);
+    return;
+  }
+  ui.setStatus('');
+  // the cursor of the page is the one of the game, also where the canvas sets its own
+  const cursor = `url(${catalog.url('ui/cursor')}) 6 2, default`;
+  document.documentElement.style.cursor = cursor;
+  app.renderer.events.cursorStyles.default = cursor;
+  const minimap = new Minimap(document.body.appendChild(document.createElement('div')), catalog,
     fogDarknessOf(window.location.search));
-  const hud = new Hud(document.body.appendChild(document.createElement('div')));
+  const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog);
   const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
 
   const login = await ui.askLogin();
   const name = login.name;
   ui.setStatus('Entering…');
+  // the pictures of the world load while the character enters
+  const worldArtLoading: Promise<WorldArt | Error> = inTime(loadWorldArt(catalog), PICTURES_WAIT_MS)
+    .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
   const socket = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
   let session: Session;
   try {
@@ -98,6 +145,12 @@ async function main(): Promise<void> {
     ui.setStatus(GIVEN_UP);
     return;
   }
+  const worldArt = await worldArtLoading;
+  if (worldArt instanceof Error) {
+    console.error(worldArt);
+    ui.setStatus(PICTURES_NOT_LOADED);
+    return;
+  }
   const { settings } = session;
   ui.limitChat(settings.maxTextBytes);
   const clock = new Clock(tickMs, () => session.connection.roundTripMs);
@@ -111,7 +164,7 @@ async function main(): Promise<void> {
   const predictor = new Predictor(session.world, clock, rules, speedPerSecondOfSelf, tickMs, {
     smoothing: smoothingFor(settings.cellUnit),
   });
-  const scene = new Scene(app, art, worldArt, magic, {
+  const scene = new Scene(app, worldArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
     fogDarkness: dimOf(window.location.search),
@@ -150,7 +203,7 @@ async function main(): Promise<void> {
     if (button === 'right') intent.goToOnMap(ground, performance.now());
     else scene.jumpCameraTo(ground);
   });
-  const autoButton = new AutoButton(document.body.appendChild(document.createElement('button')));
+  const autoButton = new AutoButton(document.body.appendChild(document.createElement('button')), catalog);
   auto = new Auto(sender, intent);
   autoButton.onClick(() => auto?.toggle());
   auto.onChange((on) => autoButton.show(on));
