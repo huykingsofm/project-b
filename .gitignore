@@ -7,3 +7,6 @@ output
 /clientdraft/*
 /.tmp/
 /.world/
+
+# the env files of the client (VITE_CATALOG_URL and the like) stay on each machine
+.env*
