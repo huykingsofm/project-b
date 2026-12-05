@@ -91,7 +91,9 @@ func benchLayer(b *testing.B) (*zonelayerstate.State, state.EntityID) {
 	cloned.AddCharacterEntity(newCharacter(2, "b", 100, 1000, 256), state.Vec{X: 2000, Y: 2500})
 	cloned.AddItemToCharacter(1, action.SwordItemID, testInventorySlotCount/2-1, 1)
 	cloned.AddItemToCharacter(1, action.RabbitFurItemID, 10, 99)
-	item := cloned.AddItemEntity(action.RabbitFurItemID, 3, state.Vec{X: 1600, Y: 2500}, 0)
+	item := cloned.AddItemEntity(
+		action.RabbitFurItemID, 3, state.Vec{X: 1600, Y: 2500}, state.Vec{X: 1600, Y: 2500}, 0,
+	)
 	return cloned, item
 }
 

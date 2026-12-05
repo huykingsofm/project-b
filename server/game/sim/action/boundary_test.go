@@ -48,6 +48,7 @@ var allActions = []any{
 	action.ZoneLayerCharacterDragonFlightTriggerAction{},
 	action.ZoneLayerProjectileEntityMoveAction{},
 	action.WorldClockSyncAction{}, action.ZoneClockSyncAction{}, action.ZoneLayerClockSyncAction{},
+	action.ZoneLayerCharacterCorpseLayAction{},
 }
 
 func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {

@@ -6,10 +6,12 @@ import (
 
 // ItemAppeared says an item is now lying on the ground at a position.
 type ItemAppeared struct {
-	EntityID   state.EntityID
-	ItemID     state.ItemID
-	Count      uint32
-	Pos        state.Vec
+	EntityID state.EntityID
+	ItemID   state.ItemID
+	Count    uint32
+	Pos      state.Vec
+	// From is where the item fell from, Pos for an item put down where it lies
+	From       state.Vec
 	Visibility state.Visibility // who is told of the entity
 }
 

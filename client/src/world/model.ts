@@ -174,6 +174,10 @@ export interface Entity {
   projectile?: Flight;
   // corpse is what a monster left where it died, for a while: what the monster was
   corpse?: { species: number };
+  // appeared, for an entity that the server made while the client looked, is the point that it came
+  // from and when it came, in milliseconds of the clock of the client: a corpse that was just laid
+  // (from its own place) falls over, and an item of loot flies from where its monster died
+  appeared?: { from: Point; at: number };
   motion?: Motion;
   // swungAt is when it last started an attack, in milliseconds of the clock of the client
   swungAt?: number;

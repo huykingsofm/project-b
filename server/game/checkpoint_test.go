@@ -232,7 +232,7 @@ func fillWithPlayers(
 		ch.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
 		at := state.Vec{X: int32(1000 + 40*i), Y: 2500}
 		l.State().AddCharacterEntity(ch, at)
-		l.State().AddItemEntity(state.ItemID(i%9+1), 3, at, 500)
+		l.State().AddItemEntity(state.ItemID(i%9+1), 3, at, at, 500)
 		l.ScheduleAt(
 			uint64(500+i),
 			action.ZoneLayerItemEntityRemoveAction{

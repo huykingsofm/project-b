@@ -34,6 +34,9 @@ interface EntityView {
 
 // CharacterViews are the drawn characters: one for each character of the zonelayer, put together from
 // the layers of the art, with its name and its health, in the pose that what it does says.
+// CORPSE_FALL_MS is how long a corpse that was just laid takes to fall over, in milliseconds.
+const CORPSE_FALL_MS = 300;
+
 export class CharacterViews {
   private readonly views = new Map<bigint, EntityView>();
   private readonly corpses = new Map<bigint, Sprite>();
@@ -94,7 +97,9 @@ export class CharacterViews {
       });
       view.rig.show(facingOf(facing), pose);
     }
-    view.rig.root.alpha = entity.dead ? 0.35 : 1;
+    // a monster that died stands for a tick, until its corpse falls in its place; a person fades
+    const fades = entity.dead && !(view.rig instanceof MonsterRig);
+    view.rig.root.alpha = fades ? 0.35 : 1;
     view.name.text = detail.name;
     view.name.alpha = entity.dead ? 0.5 : 1;
     drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
@@ -126,7 +131,7 @@ export class CharacterViews {
 
   // showCorpse draws what a monster left where it died, and makes its view when it has none: the
   // monster of its species standing, lying on its side, a stand-in for the art of a corpse that
-  // there is not yet.
+  // there is not yet. A corpse that was just laid falls over from standing in CORPSE_FALL_MS.
   showCorpse(entity: Entity, now: number): void {
     let corpse = this.corpses.get(entity.id);
     if (corpse === undefined) {
@@ -135,14 +140,16 @@ export class CharacterViews {
       corpse = new Sprite(this.art.cell(atlasId, rowOf(atlas, 'south'), columnOf(atlas, 'idle', 0)));
       corpse.anchor.set(0.5, (atlas.baseline ?? atlas.cell) / atlas.cell);
       corpse.scale.set(MONSTER_SCALE);
-      corpse.rotation = Math.PI / 2;
       corpse.tint = 0x9a9a9a;
       corpse.alpha = 0.75;
       this.things.addChild(corpse);
       this.corpses.set(entity.id, corpse);
     }
     const at = this.placer.screenOf(entity, false, now);
-    corpse.position.set(at.x, at.y - MONSTER_SCALE * 6);
+    const fallen = entity.appeared === undefined
+      ? 1 : Math.min(Math.max(now - entity.appeared.at, 0) / CORPSE_FALL_MS, 1);
+    corpse.rotation = (Math.PI / 2) * fallen;
+    corpse.position.set(at.x, at.y - MONSTER_SCALE * 6 * fallen);
     corpse.zIndex = at.y - 1;
   }
 

@@ -86,9 +86,10 @@ const ITEM_GROUPS: ReadonlyMap<ItemGroupMessage, ItemGroup> = new Map([
 ]);
 
 const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K, Body>> } = {
-  entityAppeared: ({ layer, world }, value) => {
+  entityAppeared: ({ layer, world, now }, value) => {
     const incoming = value.entity === undefined ? undefined : entityOf(value.entity);
     if (incoming === undefined) return;
+    if (value.from !== undefined) incoming.appeared = { from: { x: value.from.x, y: value.from.y }, at: now };
     giveKnown(layer, incoming);
     layer.entities.set(incoming.id, incoming);
     if (incoming.static !== undefined) refreshOccupancy(world, layer);

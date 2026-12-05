@@ -580,7 +580,9 @@ func TestAPickedUpItemLeavesTheGroundAndArrivesInTheInventoryOfTheCharacter(t *t
 	c, rec, _ := testkit.NewWorld(t, 1, 0)
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(action.RabbitFurItemID, 2, state.Vec{X: 100, Y: 170}, 0)
+		AddItemEntity(
+			action.RabbitFurItemID, 2, state.Vec{X: 100, Y: 170}, state.Vec{X: 100, Y: 170}, 0,
+		)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
@@ -606,7 +608,9 @@ func TestTwoCharactersGoingForTheSameItemAtOnceOnlyOneGetsIt(t *testing.T) {
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	testkit.Enter(t, c, testkit.Zone1, 2, "Binh")
 	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(action.SwordItemID, 1, state.Vec{X: 100, Y: 170}, 0)
+		AddItemEntity(
+			action.SwordItemID, 1, state.Vec{X: 100, Y: 170}, state.Vec{X: 100, Y: 170}, 0,
+		)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
@@ -629,7 +633,7 @@ func TestWhatDoesNotFitInTheInventoryStaysOnTheGroundUntilItsExpiryEnds(t *testi
 	// every slot but one is full of swords, which stack one to a slot
 	layer.AddItemToCharacter(1, action.SwordItemID, 19, 1)
 	at := state.Vec{X: 100, Y: 170}
-	itemID := layer.AddItemEntity(action.RabbitFurItemID, 120, at, 20)
+	itemID := layer.AddItemEntity(action.RabbitFurItemID, 120, at, at, 20)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},

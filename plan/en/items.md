@@ -115,6 +115,7 @@ The effect is the "Long kích" of `clientdraft` (`src/dragon-*.js`, the atlas `s
 ### The loot of a rabbit
 
 - When a monster dies, `ZoneLayerCharacterLootDropAction` throws, for each entry of the table of loot of its species, the random number of the engine (`sim.Context.Rand`, so a replay gives the same loot), and puts what it won on the ground around where it died, not under the corpse, with `ZoneLayerItemEntityAddAction`: `monster.rabbit.loot.<item>.chance_basis_points` and `.count`. A rabbit can drop several items or none. Every group has an entry, so every kind can drop.
+- The corpse and the loot come the tick after the death: the monster stands with no health for one tick, then its corpse is laid (and falls over on the client) and the loot is dropped; each item tells where it came from (`EntityAppeared.from`), flies to its place on the client in an arc, and is picked up on the client only once it lands, while the server allows it from the tick after it came.
 - An item on the ground lies for `zonelayer.item.expiry_milliseconds`.
 
 ### Picking up

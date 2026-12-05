@@ -60,13 +60,13 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 ## Death
 
-- A monster that dies is taken out of the zonelayer (`CharacterLeft`) and its corpse lies where it died for `CorpseTicks` (`CorpseAppeared`, `CorpseDisappeared`).
+- A monster that dies stands with no health for the rest of the tick; in the next tick ([`ZoneLayerCharacterCorpseLayAction`](action/zonelayer.md#zonelayercharactercorpselayaction)) it is taken out of the zonelayer (`CharacterLeft`) and its corpse lies where it died for `CorpseTicks` (`CorpseAppeared`, `CorpseDisappeared`).
 - The spawner counts the one that is gone and makes another when its turn comes.
 - A person that dies stays where it is.
 
 ## Loot
 
-- A monster that dies drops its loot around where it died: [`ZoneLayerCharacterLootDropAction`](action/zonelayer.md#zonelayercharacterlootdropaction), appended to the plan of the tick by the damage that killed it.
+- A monster that dies drops its loot around where it died: [`ZoneLayerCharacterLootDropAction`](action/zonelayer.md#zonelayercharacterlootdropaction), appended to the plan of the tick after it died, when its corpse is laid; each item flies from where it died to its place, on the client.
 - Each item of `<species>.loot` is thrown on its own with the random number of the engine, so a monster drops several, one or none, and a replay drops the same.
 - The items lie on the ground for `zonelayer.item.expiry_milliseconds` ([item](entity/item.md)), each on its own place: the free places of up to three square rings around where the monster died, in order, `zonelayer.loot.spread_units` apart (a place a wall or a static entity blocks is skipped); the point itself is left to the corpse, and an item that finds no free place lies there.
 - A species with no `loot` in `characterDefinitionsBySpecies` drops nothing; a person never does.

@@ -6,7 +6,11 @@ import {
   AttackStartedSchema,
   ChatScope,
   EngineViewSchema,
+  EntityAppearedSchema,
   EntityDiedSchema,
+  EntityKind,
+  EntitySchema,
+  ItemDetailSchema,
   EntityMovedSchema,
   HealthChangedSchema,
   InventorySlotChangedSchema,
@@ -151,6 +155,23 @@ describe('Decoder', () => {
     expect(entity?.character?.health).toBe(99);
     expect(entity?.hit).toEqual({ at: 1000, change: -1 });
     expect(entity?.dead).toBe(true);
+  });
+
+  it('keeps where an item came from and when, only when the server tells it', () => {
+    const { world, decoder } = started();
+    const item = (entityId: bigint) => create(EntitySchema, {
+      entityId, kind: EntityKind.ITEM, pos: create(VecSchema, { x: 30, y: 40 }), radius: 8,
+      detail: { case: 'item', value: create(ItemDetailSchema, { itemId: 4, count: 1 }) },
+    });
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'entityAppeared', value: create(EntityAppearedSchema, { entity: item(20n), from: create(VecSchema, { x: 10, y: 20 }) }) })),
+      event(1, message({ case: 'entityAppeared', value: create(EntityAppearedSchema, { entity: item(21n) }) })),
+    ]);
+
+    const entities = world.zoneLayers.get(ZONELAYER)?.entities;
+    expect(entities?.get(20n)?.appeared).toEqual({ from: { x: 10, y: 20 }, at: 1000 });
+    expect(entities?.get(21n)?.appeared).toBeUndefined();
   });
 
   it('names whoever chatted, from the characters it knows', () => {

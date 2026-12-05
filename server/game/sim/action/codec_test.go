@@ -121,7 +121,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			HitCharacterIDs: []state.CharacterID{4, 1 << 40},
 		},
 		action.ZoneLayerItemEntityAddActionID: action.ZoneLayerItemEntityAddAction{
-			ItemID: 8, Count: 5, At: at, Expiry: 40,
+			ItemID: 8, Count: 5, At: at, From: state.Vec{X: at.X - 24, Y: at.Y - 24}, Expiry: 40,
 		},
 		action.ZoneLayerItemEntityRemoveActionID: action.ZoneLayerItemEntityRemoveAction{
 			EntityID: anEntityID(12),
@@ -172,6 +172,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.ZoneLayerCorpseEntityRemoveActionID: action.ZoneLayerCorpseEntityRemoveAction{
 			EntityID: 12,
+		},
+		action.ZoneLayerCharacterCorpseLayActionID: action.ZoneLayerCharacterCorpseLayAction{
+			CharacterID: 8,
 		},
 	}
 }

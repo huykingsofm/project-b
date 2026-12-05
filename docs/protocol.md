@@ -29,7 +29,8 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 
 | Event | Message |
 |---|---|
-| `zonelayer.CharacterEntered`, `ItemAppeared`, `EntityEnteredSight` | `EntityAppeared`, with the whole entity |
+| `zonelayer.CharacterEntered`, `ItemAppeared`, `EntityEnteredSight` | `EntityAppeared`, with the whole entity; an `ItemAppeared` whose `From` is not its place (loot) also tells `from` |
+| `zonelayer.CorpseAppeared` | `EntityAppeared`, with `from` at its own place: a corpse that was just laid |
 | `zonelayer.StaticEntityAppeared` | `EntityAppeared`, with an `Entity` of the kind `STATIC` and a `StaticDetail` (type, size in cells, scale in thousandths, the cells it blocks as `dx, dy, ...`) at its origin |
 | `zonelayer.StaticEntityChanged` | `StaticChanged` (the new `StaticDetail`) |
 | `zonelayer.ProjectileAppeared` | `EntityAppeared`, with an `Entity` of the kind `PROJECTILE`, its radius and a `ProjectileDetail` (the `origin`, the point it flies `toward`, `start_units`, `range_units` and `distance_units` from the origin, `speed_per_second`: in time, not in ticks); where it is at a distance is the rule of [projectile](entity/projectile.md#the-line) |

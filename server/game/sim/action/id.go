@@ -61,4 +61,5 @@ const (
 	WorldClockSyncActionID
 	ZoneClockSyncActionID
 	ZoneLayerClockSyncActionID
+	ZoneLayerCharacterCorpseLayActionID
 )

@@ -131,3 +131,23 @@ func TestACharacterOfASpeciesWithNoLootDropsNothing(t *testing.T) {
 		t.Fatalf("a person dropped %d items", got)
 	}
 }
+
+func TestTheLootOfARabbitFallsFromWhereItDied(t *testing.T) {
+	at := state.Vec{X: 700, Y: 300}
+	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
+	zoneLayerState.PrepareOccupancy(100, 100)
+	reg := &sim.ActionRegistry[*zonelayerstate.State]{
+		StartConfig: testkit.ConfigSnapshotWith(t, lootConfiguration),
+		Stable:      testStable{zone: zonestate.NewState(9, tilemaptest.New(t, 100, 100, at, nil))},
+	}
+	plan := sim.NewPlan[*zonelayerstate.State]()
+	(action.ZoneLayerCharacterLootDropAction{Species: state.SpeciesRabbit, At: at}).Apply(
+		&sim.Context{Tick: 10, Rand: rand.New(rand.NewPCG(1, 1))}, zoneLayerState, reg, plan,
+	)
+	entry, planned := plan.Next(8)
+	added, isAdd := entry.Action().(action.ZoneLayerItemEntityAddAction)
+	if !planned || !isAdd || added.From != at || added.At == at {
+		t.Fatalf("the first item of the loot is %+v, want it to fall from %v to a place around it",
+			entry, at)
+	}
+}

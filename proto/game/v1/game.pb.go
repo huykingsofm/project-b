@@ -3032,8 +3032,14 @@ func (x *Exit) GetArrival() *Vec {
 }
 
 type EntityAppeared struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Entity        *Entity                `protobuf:"bytes,1,opt,name=entity,proto3" json:"entity,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Entity *Entity                `protobuf:"bytes,1,opt,name=entity,proto3" json:"entity,omitempty"`
+	// from is set only for an entity that was just made by something that happened at that point in
+	// the tick of the frame, for the client to show it come from there: a corpse, at its own place,
+	// where its monster just died (it falls); an item of loot, where the monster died (it flies from
+	// there to where it lies). An entity that came into sight, or an item put down where it lies, has
+	// none.
+	From          *Vec `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3071,6 +3077,13 @@ func (*EntityAppeared) Descriptor() ([]byte, []int) {
 func (x *EntityAppeared) GetEntity() *Entity {
 	if x != nil {
 		return x.Entity
+	}
+	return nil
+}
+
+func (x *EntityAppeared) GetFrom() *Vec {
+	if x != nil {
+		return x.From
 	}
 	return nil
 }
@@ -5457,9 +5470,10 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x04area\x18\x02 \x01(\v2\r.game.v1.RectR\x04area\x12\x1c\n" +
 	"\n" +
 	"to_zone_id\x18\x03 \x01(\x04R\btoZoneId\x12&\n" +
-	"\aarrival\x18\x04 \x01(\v2\f.game.v1.VecR\aarrival\"9\n" +
+	"\aarrival\x18\x04 \x01(\v2\f.game.v1.VecR\aarrival\"[\n" +
 	"\x0eEntityAppeared\x12'\n" +
-	"\x06entity\x18\x01 \x01(\v2\x0f.game.v1.EntityR\x06entity\"N\n" +
+	"\x06entity\x18\x01 \x01(\v2\x0f.game.v1.EntityR\x06entity\x12 \n" +
+	"\x04from\x18\x02 \x01(\v2\f.game.v1.VecR\x04from\"N\n" +
 	"\x11EntityDisappeared\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12\x1c\n" +
 	"\x02at\x18\x02 \x01(\v2\f.game.v1.VecR\x02at\"B\n" +
@@ -5806,43 +5820,44 @@ var file_game_v1_game_proto_depIdxs = []int32{
 	8,  // 62: game.v1.Exit.area:type_name -> game.v1.Rect
 	7,  // 63: game.v1.Exit.arrival:type_name -> game.v1.Vec
 	21, // 64: game.v1.EntityAppeared.entity:type_name -> game.v1.Entity
-	7,  // 65: game.v1.EntityDisappeared.at:type_name -> game.v1.Vec
-	7,  // 66: game.v1.EntityMoved.from:type_name -> game.v1.Vec
-	7,  // 67: game.v1.EntityMoved.path:type_name -> game.v1.Vec
-	7,  // 68: game.v1.EntityDied.at:type_name -> game.v1.Vec
-	1,  // 69: game.v1.ChatMessage.scope:type_name -> game.v1.ChatScope
-	44, // 70: game.v1.InventorySlotChanged.slot:type_name -> game.v1.InventorySlot
-	44, // 71: game.v1.EquipmentSlotChanged.slot:type_name -> game.v1.InventorySlot
-	4,  // 72: game.v1.Modifier.kind:type_name -> game.v1.ModifierKind
-	49, // 73: game.v1.ModifierAdded.modifier:type_name -> game.v1.Modifier
-	5,  // 74: game.v1.ModifierRemoved.reason:type_name -> game.v1.ModifierRemovalReason
-	32, // 75: game.v1.SkillSlot.skill:type_name -> game.v1.SkillDetail
-	57, // 76: game.v1.SkillSlotChanged.slot:type_name -> game.v1.SkillSlot
-	60, // 77: game.v1.ItemCooldownStarted.cooldown:type_name -> game.v1.ItemCooldown
-	34, // 78: game.v1.ExitAdded.exit:type_name -> game.v1.Exit
-	65, // 79: game.v1.EngineView.zonelayer:type_name -> game.v1.ZoneLayerView
-	67, // 80: game.v1.EngineView.zone:type_name -> game.v1.ZoneView
-	69, // 81: game.v1.EngineView.world:type_name -> game.v1.WorldView
-	21, // 82: game.v1.ZoneLayerView.entities:type_name -> game.v1.Entity
-	30, // 83: game.v1.ZoneLayerView.own_stats:type_name -> game.v1.CharacterStats
-	29, // 84: game.v1.ZoneLayerView.own_progress:type_name -> game.v1.CharacterProgress
-	66, // 85: game.v1.ZoneLayerView.group_members:type_name -> game.v1.GroupMember
-	44, // 86: game.v1.ZoneLayerView.own_inventory:type_name -> game.v1.InventorySlot
-	44, // 87: game.v1.ZoneLayerView.own_equipment:type_name -> game.v1.InventorySlot
-	49, // 88: game.v1.ZoneLayerView.own_modifiers:type_name -> game.v1.Modifier
-	57, // 89: game.v1.ZoneLayerView.own_skill_slots:type_name -> game.v1.SkillSlot
-	60, // 90: game.v1.ZoneLayerView.own_item_cooldowns:type_name -> game.v1.ItemCooldown
-	30, // 91: game.v1.GroupMember.stats:type_name -> game.v1.CharacterStats
-	29, // 92: game.v1.GroupMember.progress:type_name -> game.v1.CharacterProgress
-	34, // 93: game.v1.ZoneView.exits:type_name -> game.v1.Exit
-	68, // 94: game.v1.ZoneView.terrain:type_name -> game.v1.Terrain
-	70, // 95: game.v1.WorldView.item_kinds:type_name -> game.v1.ItemKind
-	6,  // 96: game.v1.ItemKind.group:type_name -> game.v1.ItemGroup
-	97, // [97:97] is the sub-list for method output_type
-	97, // [97:97] is the sub-list for method input_type
-	97, // [97:97] is the sub-list for extension type_name
-	97, // [97:97] is the sub-list for extension extendee
-	0,  // [0:97] is the sub-list for field type_name
+	7,  // 65: game.v1.EntityAppeared.from:type_name -> game.v1.Vec
+	7,  // 66: game.v1.EntityDisappeared.at:type_name -> game.v1.Vec
+	7,  // 67: game.v1.EntityMoved.from:type_name -> game.v1.Vec
+	7,  // 68: game.v1.EntityMoved.path:type_name -> game.v1.Vec
+	7,  // 69: game.v1.EntityDied.at:type_name -> game.v1.Vec
+	1,  // 70: game.v1.ChatMessage.scope:type_name -> game.v1.ChatScope
+	44, // 71: game.v1.InventorySlotChanged.slot:type_name -> game.v1.InventorySlot
+	44, // 72: game.v1.EquipmentSlotChanged.slot:type_name -> game.v1.InventorySlot
+	4,  // 73: game.v1.Modifier.kind:type_name -> game.v1.ModifierKind
+	49, // 74: game.v1.ModifierAdded.modifier:type_name -> game.v1.Modifier
+	5,  // 75: game.v1.ModifierRemoved.reason:type_name -> game.v1.ModifierRemovalReason
+	32, // 76: game.v1.SkillSlot.skill:type_name -> game.v1.SkillDetail
+	57, // 77: game.v1.SkillSlotChanged.slot:type_name -> game.v1.SkillSlot
+	60, // 78: game.v1.ItemCooldownStarted.cooldown:type_name -> game.v1.ItemCooldown
+	34, // 79: game.v1.ExitAdded.exit:type_name -> game.v1.Exit
+	65, // 80: game.v1.EngineView.zonelayer:type_name -> game.v1.ZoneLayerView
+	67, // 81: game.v1.EngineView.zone:type_name -> game.v1.ZoneView
+	69, // 82: game.v1.EngineView.world:type_name -> game.v1.WorldView
+	21, // 83: game.v1.ZoneLayerView.entities:type_name -> game.v1.Entity
+	30, // 84: game.v1.ZoneLayerView.own_stats:type_name -> game.v1.CharacterStats
+	29, // 85: game.v1.ZoneLayerView.own_progress:type_name -> game.v1.CharacterProgress
+	66, // 86: game.v1.ZoneLayerView.group_members:type_name -> game.v1.GroupMember
+	44, // 87: game.v1.ZoneLayerView.own_inventory:type_name -> game.v1.InventorySlot
+	44, // 88: game.v1.ZoneLayerView.own_equipment:type_name -> game.v1.InventorySlot
+	49, // 89: game.v1.ZoneLayerView.own_modifiers:type_name -> game.v1.Modifier
+	57, // 90: game.v1.ZoneLayerView.own_skill_slots:type_name -> game.v1.SkillSlot
+	60, // 91: game.v1.ZoneLayerView.own_item_cooldowns:type_name -> game.v1.ItemCooldown
+	30, // 92: game.v1.GroupMember.stats:type_name -> game.v1.CharacterStats
+	29, // 93: game.v1.GroupMember.progress:type_name -> game.v1.CharacterProgress
+	34, // 94: game.v1.ZoneView.exits:type_name -> game.v1.Exit
+	68, // 95: game.v1.ZoneView.terrain:type_name -> game.v1.Terrain
+	70, // 96: game.v1.WorldView.item_kinds:type_name -> game.v1.ItemKind
+	6,  // 97: game.v1.ItemKind.group:type_name -> game.v1.ItemGroup
+	98, // [98:98] is the sub-list for method output_type
+	98, // [98:98] is the sub-list for method input_type
+	98, // [98:98] is the sub-list for extension type_name
+	98, // [98:98] is the sub-list for extension extendee
+	0,  // [0:98] is the sub-list for field type_name
 }
 
 func init() { file_game_v1_game_proto_init() }

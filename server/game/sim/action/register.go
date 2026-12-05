@@ -39,6 +39,7 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeZoneLayerSpawnerAddAction),
 		codecs.RegisterAction(decodeZoneLayerSpawnerSpawnAction),
 		codecs.RegisterAction(decodeZoneLayerCorpseEntityRemoveAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterCorpseLayAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterNormalAttackTriggerAction),
 		codecs.RegisterAction(decodeWorldZoneSpawnerAddAction),
 		codecs.RegisterAction(decodeZoneSpawnerAddAction),
