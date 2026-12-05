@@ -15,6 +15,7 @@ import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
+import { OverlayPlacement, type OverlayOffset } from '../ui/overlayPlacement.js';
 import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
 import { MenuButtons } from '../ui/menuButtons.js';
@@ -308,6 +309,13 @@ async function main(): Promise<void> {
   const settingsPanel = new SettingsPanel(preferences, words, tooltip, logOut);
   document.body.append(settingsPanel.root);
   const overlays = new Overlays([hud.itemPanels, settingsPanel]);
+  // each overlay stands over the HUD in the middle, or where the player dragged it by its bar
+  const keptOffsetOf = (name: string) => ({
+    offset: preferences.overlayOffset(name),
+    keep: (offset: OverlayOffset) => preferences.setOverlayOffset(name, offset),
+  });
+  new OverlayPlacement(hud.itemPanelsRoot, hud.itemPanelBars, () => hud.top, keptOffsetOf('items'));
+  new OverlayPlacement(settingsPanel.root, [settingsPanel.bar], () => hud.top, keptOffsetOf('settings'));
   // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,
   // for the sound of one that opens or closes
   let panelsWereOpen = [false, false];

@@ -32,6 +32,8 @@ const DOUBLE_CLICK_ACTIONS: ReadonlySet<ItemAction> = new Set(['equip', 'learn',
 // the right mouse on it gives what it can be asked, and a double click does the first of them.
 export class ItemPanels {
   readonly root = element('section', 'hud-panels');
+  // bars are the bars of the titles, by which the player drags the panels together
+  readonly bars: HTMLElement[] = [];
   private readonly equipmentCells = new Map<number, HTMLElement>();
   private readonly grid = element('div', 'hud-items');
   private inventoryCells: HTMLElement[] = [];
@@ -107,7 +109,8 @@ export class ItemPanels {
     this.words.bind(() => {
       name.textContent = this.words.t('ui.equipment');
     });
-    title.append(name, this.closeButton());
+    title.append(name);
+    this.bars.push(title);
     const fitting = element('div', 'hud-fitting');
     const column = (indexes: readonly number[]) => {
       const cells = element('div', 'hud-equip-column');
@@ -162,7 +165,9 @@ export class ItemPanels {
     this.words.bind(() => {
       name.textContent = this.words.t('ui.inventory');
     });
+    // the two panels are one overlay, closed by the × of the inventory
     title.append(name, this.closeButton());
+    this.bars.push(title);
     const scroll = element('div', 'hud-scroll');
     this.grid.style.gridTemplateColumns = `repeat(${INVENTORY_COLUMNS},minmax(0,1fr))`;
     scroll.append(this.grid);

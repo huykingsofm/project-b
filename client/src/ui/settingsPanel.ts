@@ -65,6 +65,8 @@ const VOLUME_KEYS = {
 // are drawn again when the language changes.
 export class SettingsPanel {
   readonly root = element('section', 'settings-panel');
+  // bar is the bar of the title, by which the player drags the panel
+  readonly bar = element('header', 'settings-title');
   private readonly tabButtons = new Map<SettingsTab, HTMLButtonElement>();
   private readonly pages = new Map<SettingsTab, HTMLElement>();
   private readonly speed = document.createElement('input');
@@ -93,7 +95,7 @@ export class SettingsPanel {
   ) {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
-    const title = element('header', 'settings-title');
+    const title = this.bar;
     const name = element('h2', '');
     const close = element('button', 'settings-close');
     close.type = 'button';
