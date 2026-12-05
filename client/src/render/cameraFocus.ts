@@ -14,8 +14,12 @@ export const DOUBLE_PRESS_MS = 300;
 // EDGE_SHARE is how much of the screen, at each side, pushes the camera when the mouse is in it: the
 // mouse need not touch the edge, it is enough that it is in the outer part (the last 20%).
 export const EDGE_SHARE = 0.2;
-// PAN_PIXELS_PER_SECOND is how fast the camera goes when it is pushed, on the screen.
+// PAN_PIXELS_PER_SECOND is how fast the camera goes when it is pushed, on the screen, until the
+// player sets another speed (panPixelsPerSecond).
 export const PAN_PIXELS_PER_SECOND = 900;
+// PAN_SPEED is the range of the speed that the player can set, in pixels of the screen a second,
+// and the step of the slider.
+export const PAN_SPEED = { min: 300, max: 2000, step: 50 } as const;
 // RECENTER_MS is how long the camera takes to come back to the character: it goes to where the
 // character is as it comes, and stays there when it has come, so it does not follow it after.
 export const RECENTER_MS = 180;
@@ -32,6 +36,8 @@ export interface CameraSpace {
 }
 
 export class CameraFocus {
+  // panPixelsPerSecond is how fast the camera goes when it is pushed, on the screen
+  panPixelsPerSecond = PAN_PIXELS_PER_SECOND;
   private locked = true;
   private focus: Point | undefined;
   // recentering is the way back to the character that is on: where the camera was and when it began
@@ -87,7 +93,7 @@ export class CameraFocus {
     const push = this.push(space.screen);
     if (push.x !== 0 || push.y !== 0) {
       this.recentering = undefined;
-      const step = (PAN_PIXELS_PER_SECOND * elapsed) / 1000 / space.zoom;
+      const step = (this.panPixelsPerSecond * elapsed) / 1000 / space.zoom;
       focus.x += push.x * step;
       focus.y += push.y * step;
     } else if (this.recentering !== undefined) {

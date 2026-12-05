@@ -32,8 +32,9 @@ canvas { display: block; }
 .auto-menu-item { width: 100%; aspect-ratio: 1; }
 /* the menu stands in the bottom right corner, its buttons side by side; more come later */
 .menu-buttons { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 8px; }
-.menu-buttons button { width: clamp(44px, 4.5vw, 60px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
-.menu-buttons img { width: 100%; height: 100%; pointer-events: none; }
+.menu-buttons button { display: flex; flex-direction: column; align-items: center; width: clamp(44px, 4.5vw, 60px); padding: 0; border: 0; background: none; cursor: pointer; }
+.menu-buttons img { width: 100%; aspect-ratio: 1; pointer-events: none; }
+.menu-buttons kbd { font: 700 11px/1 'Segoe UI', system-ui, sans-serif; color: #fff0c5; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
 .menu-buttons button:hover { filter: brightness(1.12); }
 .minimap[hidden], .hud[hidden] { display: none; }
 .hud { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); }

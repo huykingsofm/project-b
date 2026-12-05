@@ -43,6 +43,16 @@ describe('CameraFocus', () => {
     expect(camera.isLocked).toBe(false);
   });
 
+  it('goes with the mouse at the speed that the player set', () => {
+    const camera = started();
+    camera.panPixelsPerSecond = 400;
+    camera.space(1000);
+    camera.space(1100);
+    camera.update(1200, { x: 1500, y: 1000 }, SPACE);
+    camera.pointerAt({ x: 999, y: 400 });
+    expect(camera.update(1300, { x: 1500, y: 1000 }, SPACE).x).toBeCloseTo(1000 + 400 * 0.1, 6);
+  });
+
   it('stays where it is when it is unlocked, and goes with the mouse at the edge of the screen', () => {
     const camera = started();
     camera.space(1000);

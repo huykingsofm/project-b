@@ -16,12 +16,6 @@ export interface Skill {
 // reach, or a point of the ground, which it is cast toward from where the caster is.
 export type SkillAim = 'character' | 'point';
 
-// NORMAL_ATTACK_KEY aims the normal attack, which is not in a slot.
-export const NORMAL_ATTACK_KEY = 'a';
-// SKILL_SLOT_KEYS are the keys of the slots of the skills, in order, as KeyboardEvent.key says them
-// in lower case.
-export const SKILL_SLOT_KEYS: readonly string[] = ['q', 'w', 'e', 'r', 't', 'y'];
-
 // CAST_OF_SKILL is how each kind of skill that the client can cast is cast, by the number of the
 // kind that the server tells (R0: a new kind is a new entry): what it is aimed at, and whether it is
 // made again. A kind that is not here is not cast.
@@ -30,16 +24,9 @@ const CAST_OF_SKILL: ReadonlyMap<number, { aims: SkillAim; repeats: boolean }> =
   [DRAGON_FLIGHT_SKILL_ID, { aims: 'point', repeats: false }],
 ]);
 
-// skillOfKey is the skill that a key aims: the normal attack for NORMAL_ATTACK_KEY when the
-// character owns it, or the skill in the slot of the key when it is one that is cast. Nothing for
-// any other key.
-export function skillOfKey(
-  key: string, owned: readonly SkillDetail[], slots: readonly SkillSlot[],
-): Skill | undefined {
-  const slotIndex = SKILL_SLOT_KEYS.indexOf(key);
-  const detail = key === NORMAL_ATTACK_KEY
-    ? owned.find((skill) => skill.skillId === NORMAL_ATTACK_SKILL_ID)
-    : slotIndex >= 0 ? slots[slotIndex]?.skill : undefined;
+// skillOfSlot is the skill in the slot of the skills when it is one that is cast, or nothing.
+export function skillOfSlot(slotIndex: number, slots: readonly SkillSlot[]): Skill | undefined {
+  const detail = slots[slotIndex]?.skill;
   return detail === undefined ? undefined : castableSkill(detail);
 }
 

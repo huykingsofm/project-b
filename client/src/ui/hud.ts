@@ -1,6 +1,7 @@
 import { appearanceOf } from '../render/appearance.js';
 import type { Catalog } from '../render/catalog.js';
 import type { CommandSender } from '../game/commands.js';
+import type { SlotKeys } from '../game/keyBindings.js';
 import type { CharacterDetail, ItemKind } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element } from './element.js';
@@ -64,6 +65,11 @@ export class Hud {
   // togglePanels opens the panels of the equipment and of the inventory, or closes them.
   togglePanels(): void {
     this.panels.toggle();
+  }
+
+  // showKeys writes on each slot of 1 to 6 and of Q to Y the key that the player set for it.
+  showKeys(keys: SlotKeys): void {
+    this.slots.showKeys(keys);
   }
 
   private makeStatPanel(): HTMLElement {

@@ -1,0 +1,34 @@
+/* the panel of the settings: in the middle of the screen, over the HUD, in the colours of the panels of the HUD */
+.settings-panel {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  padding: 4px; color: #fff0c5; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px;
+  background: repeating-linear-gradient(174deg,#edc27a06 0 1px,transparent 1px 7px), linear-gradient(110deg,#42281c,#261a16 58%,#3e281b);
+  border: 2px solid #bd8f53; border-radius: 13px; box-shadow: 0 0 0 2px #372016,inset 0 0 0 2px #513520,0 8px 20px #21130e95;
+}
+.settings-panel[hidden], .settings-page[hidden] { display: none; }
+.settings-title {
+  display: flex; align-items: center; min-height: 44px; padding: 0 7px 0 12px;
+  background: linear-gradient(180deg,#614026,#432a1d); border-bottom: 1px solid #a27544; border-radius: 7px 7px 1px 1px;
+}
+.settings-title h2 { margin: 0 auto 0 0; font: 700 22px 'Times New Roman', 'Noto Serif', serif; text-shadow: 0 2px #392314; }
+.settings-close { width: 30px; height: 30px; border: 1px solid #a27544; border-radius: 6px; background: #2b1c15; color: #ffe1aa; font-size: 18px; line-height: 1; cursor: pointer; }
+.settings-tabs { display: flex; gap: 6px; padding: 10px 10px 0; border-bottom: 1px solid #826047; }
+.settings-tab {
+  padding: 6px 14px; border: 1px solid #826047; border-bottom: 0; border-radius: 7px 7px 0 0;
+  background: #2b1c15; color: #d4b996; font: inherit; cursor: pointer;
+}
+.settings-tab[aria-selected='true'] { background: #4c2f22; border-color: #ba9159; color: #ffe1aa; }
+.settings-page { display: grid; gap: 10px; padding: 12px; }
+.settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 4ch; align-items: center; gap: 10px; }
+.settings-row input { width: 100%; accent-color: #bd8f53; }
+.settings-value { text-align: right; font-variant-numeric: tabular-nums; }
+.settings-note, .settings-message { margin: 0; color: #d4b996; font-size: 12px; }
+.settings-message:empty { display: none; }
+.settings-message { color: #ffb38a; }
+.settings-keys { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; gap: 4px 10px; }
+.settings-key, .settings-reset {
+  padding: 4px 10px; border: 1px solid #826047; border-radius: 6px; background: linear-gradient(#34241a,#231912);
+  color: #ffe1aa; font: inherit; cursor: pointer;
+}
+.settings-key:hover, .settings-reset:hover, .settings-tab:hover, .settings-close:hover { filter: brightness(1.15); }
+.settings-reset { justify-self: end; }
