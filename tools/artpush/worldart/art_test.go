@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
 	"github.com/huykingsofm/project-b/tools/artpush/worldart"
@@ -15,7 +16,7 @@ const configFrom = "../../../test/world-test-small.json"
 
 const aZone = `[{"map": "map.json", "tickMs": 50, "layers": 1, "capacity": 5}]`
 
-const theArt = `{
+var theArt = `{
 	"tilesets": [{"id": "ground", "image": "ground.png", "tileSize": 64, "columns": 8,
 		"padding": 1}],
 	"sprites": [{"id": "oak", "image": "oak.png", "anchorX": 30, "anchorY": 60}],
@@ -24,7 +25,14 @@ const theArt = `{
 		{"id": "character/monster/rabbit", "image": "character/monster/rabbit.webp",
 		 "atlas": {"cell": 96, "columns": 12, "baseline": 81, "rows": {"east": 0},
 		           "clips": {"idle": {"column": 0, "frames": 2},
-		                     "walk": {"column": 2, "frames": 5}}}}]}`
+		                     "walk": {"column": 2, "frames": 5}}}},
+		{"id": "ui/icon/item", "image": "ui/item.png"},
+		{"id": "effect/dragon", "image": "effect/dragon.webp",
+		 "frames": [[0, 0, 7, 22, 88, -11], [7, 0, 10, 22, 88, -11]]}],
+	"items": ` + strings.Replace(itemsArt("ui/icon/item"),
+	`"name": "sword", "icon": "ui/icon/item"`,
+	`"name": "sword", "gearCell": 0, "icon": "ui/icon/item"`, 1) + `,
+	"skills": [{"name": "dragon_flight", "icon": "ui/icon/item"}]}`
 
 const theEntities = `{"static": [
 	{"id": 1, "name": "oak", "art": "oak",
@@ -43,7 +51,17 @@ func theFiles() map[string]string {
 		"entities.json": theEntities, "art.json": theArt, "map.json": theMap,
 		"ground.png": "png", "oak.png": "png", "maps/1-minimap.png": "png",
 		"ui/cursor.png": "png", "character/monster/rabbit.webp": "webp",
+		"ui/item.png": "png", "effect/dragon.webp": "webp",
 	}
+}
+
+// itemsArt is the pictures of every kind of item, all of them the picture with the ID.
+func itemsArt(id string) string {
+	var items []string
+	for _, name := range action.ItemNames() {
+		items = append(items, `{"name": "`+name+`", "icon": "`+id+`", "ground": "`+id+`"}`)
+	}
+	return "[" + strings.Join(items, ", ") + "]"
 }
 
 func loadArt(t *testing.T, files map[string]string) (*worldart.Art, error) {
@@ -80,8 +98,12 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	if minimap := catalog.Pictures["minimap/zone-1"]; minimap.URL != "/at/maps/1-minimap.png" {
 		t.Errorf("the minimap is %+v", minimap)
 	}
-	if len(catalog.Pictures) != 5 {
-		t.Errorf("the catalog has %d pictures, want 5: %v", len(catalog.Pictures), catalog.Pictures)
+	if dragon := catalog.Pictures["effect/dragon"]; len(dragon.Frames) != 2 ||
+		dragon.Frames[1] != (worldart.Frame{7, 0, 10, 22, 88, -11}) {
+		t.Errorf("the sheet of the dragon is %+v", dragon)
+	}
+	if len(catalog.Pictures) != 7 {
+		t.Errorf("the catalog has %d pictures, want 7: %v", len(catalog.Pictures), catalog.Pictures)
 	}
 
 	rabbitNumber, _ := worldfile.SpeciesNumber("rabbit")
@@ -99,6 +121,19 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 		zone.Minimap != "minimap/zone-1" {
 		t.Errorf("the zone 1 is %+v", zone)
 	}
+	swordID, _ := action.ItemIDByName("sword")
+	sword := catalog.Items[strconv.Itoa(int(swordID))]
+	if sword.Name != "sword" || sword.Icon != "ui/icon/item" || sword.GearCell == nil ||
+		*sword.GearCell != 0 || len(catalog.Items) != len(action.ItemNames()) {
+		t.Errorf("the items are %+v", catalog.Items)
+	}
+	if hat := catalog.Items[strconv.Itoa(int(action.HatItemID))]; hat.GearCell != nil {
+		t.Errorf("the hat has the cell %d of the gear", *hat.GearCell)
+	}
+	dragonFlight := catalog.Skills[strconv.Itoa(int(action.DragonFlightSkillID))]
+	if dragonFlight.Icon != "ui/icon/item" || len(catalog.Skills) != 1 {
+		t.Errorf("the skills are %+v", catalog.Skills)
+	}
 }
 
 func TestTheSourcesAreEveryPictureOfTheArtByID(t *testing.T) {
@@ -110,8 +145,8 @@ func TestTheSourcesAreEveryPictureOfTheArtByID(t *testing.T) {
 	for _, source := range art.Sources() {
 		ids = append(ids, source.ID)
 	}
-	want := "character/monster/rabbit ground/sprite/oak ground/tileset/ground " +
-		"minimap/zone-1 ui/cursor"
+	want := "character/monster/rabbit effect/dragon ground/sprite/oak ground/tileset/ground " +
+		"minimap/zone-1 ui/cursor ui/icon/item"
 	if got := strings.Join(ids, " "); got != want {
 		t.Errorf("the sources are %s, want %s", got, want)
 	}
@@ -153,6 +188,35 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 			with("art.json", `"id": "character/monster/rabbit"`, `"id": "character/monster/hare"`),
 			`the species "rabbit" has no atlas "character/monster/rabbit"`,
 		},
+		"an item with no pictures": {
+			with("art.json", `"name": "belt"`, `"name": "belts"`),
+			`the item "belt" has no pictures`,
+		},
+		"a picture of an item that is none": {
+			with("art.json", `"ground": "ui/icon/item"`, `"ground": "ui/icon/none"`),
+			`the item "belt" has the picture "ui/icon/none", which is none`,
+		},
+		"an item that is named twice": {
+			with("art.json", `"name": "boots"`, `"name": "belt"`),
+			`the item "belt" of the art is no item or is named twice`,
+		},
+		"a cell of the gear below 0": {
+			with("art.json", `"gearCell": 0`, `"gearCell": -1`),
+			`the item "sword" has the cell -1 of the gear`,
+		},
+		"a skill that is none": {
+			with("art.json", `"dragon_flight", "icon": "ui/icon/item"}`,
+				`"fireball", "icon": "ui/icon/item"}`),
+			`the skill "fireball" of the art is no skill`,
+		},
+		"an icon of a skill that is none": {
+			with("art.json", `"icon": "ui/icon/item"}]}`, `"icon": "ui/icon/none"}]}`),
+			`the skill "dragon_flight" has the icon "ui/icon/none", which is none`,
+		},
+		"a frame of a sheet with no width": {
+			with("art.json", `[7, 0, 10, 22,`, `[7, 0, 0, 22,`),
+			`the frame 1 of the sheet "effect/dragon" is 0 by 22 pixels at (7, 0)`,
+		},
 		"a clip outside the columns of its atlas": {
 			with("art.json", `"walk": {"column": 2, "frames": 5}`,
 				`"walk": {"column": 9, "frames": 5}`),
@@ -177,7 +241,8 @@ func TestAWorldWithNoArtFileHasNoPictureAndIsNotAskedForAnAtlas(t *testing.T) {
 		t.Fatal(err)
 	}
 	catalog := art.Catalog(func(worldart.Source) string { return "" })
-	if len(catalog.Pictures) != 0 || len(catalog.Species) != 0 || len(catalog.Types) != 2 {
+	if len(catalog.Pictures) != 0 || len(catalog.Species) != 0 || len(catalog.Types) != 2 ||
+		len(catalog.Items) != 0 {
 		t.Errorf("the catalog is %+v", catalog)
 	}
 }

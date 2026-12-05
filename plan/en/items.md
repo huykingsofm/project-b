@@ -140,8 +140,8 @@ The server tells, privately to the character, the whole of each slot that change
 
 ### The pictures
 
-- The placeholder icons are taken from `clientdraft/assets/hud/ben-lieu-combat/icons/` (none is drawn) and put in `.world/configs/ui/icon/item/<name>.png`, each with its ID in the art file, and the atlas of the dragons as `effect/skill/dragon-flight`. When the owner draws an item, the file of its ID is replaced.
-- The catalog gets a table `items`, from an `ItemID` to the ID of its icon and, for the weapon, the hat and the cape, its cell of the gear, built by `tools/artpush` from the names of the items in the world file, as `species` is.
+- The placeholder icons are taken from the pictures of `clientdraft` (none is drawn): the sword, the two items that teach a skill, the pill and the fur from `assets/item-loot.zip` (the icon with the frame of its tier), the picture of an item on the ground of each group from the same, the icons of dragon flight and of the passive sample from `skill-lab/avatars` (55 and 49), the cape from its cell of the gear, and the other equipment, which has no picture there, from `assets/hud/ben-lieu-combat/icons/`. They are put in `.world/configs/ui/icon/item/<name>`, `ui/icon/item-ground/<group>` and `ui/icon/skill/<name>`, each with its ID in the art file, and the sheet of the dragons as `effect/skill/dragon-flight`, with its frames (each a rectangle of any size and where it is drawn) in the art file. When the owner draws an item, the file of its ID is replaced.
+- The art file names, for each item by the name that the configuration calls it by, its icon, its picture on the ground and, for the weapon, the hat and the cape, its cell of the gear, and, for each skill that has one, its icon. The catalog gets the tables `items` and `skills`, by `ItemID` and `SkillID`, built by `tools/artpush` from those names; in a world with an art file, an item with no pictures is refused, as a species with no atlas is.
 - They are pushed to the bucket with `tools/artpush` and checked with `-verify`; development keeps the catalog of `artpush -local`.
 
 ## Order of the work

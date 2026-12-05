@@ -36,6 +36,29 @@ func TestANameThatIsNoSkillIsSaidSo(t *testing.T) {
 	if got := action.SkillNames(); !slices.Equal(got, want) {
 		t.Fatalf("the names are %v, want %v", got, want)
 	}
+	if _, known := action.SkillIDByName("fireball"); known {
+		t.Fatal("fireball has a number")
+	}
+}
+
+func TestEverySkillAndItemIsFoundByItsName(t *testing.T) {
+	for _, name := range action.SkillNames() {
+		id, known := action.SkillIDByName(name)
+		made, _ := action.NewSkill(name, "player", testkit.ConfigSnapshot(t))
+		if !known || id != made.ID() {
+			t.Errorf("the skill %q has the number %d, %v; it is made with %d", name, id, known,
+				made.ID())
+		}
+	}
+	names := action.ItemNames()
+	if len(names) != 12 || !slices.IsSorted(names) || names[0] != "belt" {
+		t.Fatalf("the names of the items are %v", names)
+	}
+	for _, name := range names {
+		if _, known := action.ItemIDByName(name); !known {
+			t.Errorf("the item %q has no number", name)
+		}
+	}
 }
 
 func TestSkillsReadBackAsTheyWereWrittenWithTheirCooldown(t *testing.T) {

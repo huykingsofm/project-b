@@ -1,6 +1,8 @@
 package action
 
 import (
+	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/huykingsofm/project-b/platform/config"
@@ -70,6 +72,9 @@ func ItemIDByName(name string) (state.ItemID, bool) {
 	itemID, known := itemIDsByName[name]
 	return itemID, known
 }
+
+// ItemNames returns the names of the kinds of item, sorted.
+func ItemNames() []string { return slices.Sorted(maps.Keys(itemIDsByName)) }
 
 // itemStackLimitOf is how many items of the kind one slot of an inventory holds, and false for a
 // number that is no item.

@@ -75,6 +75,7 @@ func (a *Art) Catalog(urlOf func(Source) string) Catalog {
 	catalog := Catalog{
 		Pictures: map[string]CatalogPicture{}, Species: map[string]string{},
 		Types: map[string]CatalogType{}, Zones: map[string]CatalogZone{},
+		Items: a.catalogItems(), Skills: a.catalogSkills(),
 	}
 	urlByID := map[string]string{}
 	for _, source := range a.sources {
@@ -92,7 +93,9 @@ func (a *Art) Catalog(urlOf func(Source) string) Catalog {
 		}
 	}
 	for _, p := range a.file.Pictures {
-		catalog.Pictures[p.ID] = CatalogPicture{URL: urlByID[p.ID], Atlas: p.Atlas}
+		catalog.Pictures[p.ID] = CatalogPicture{
+			URL: urlByID[p.ID], Atlas: p.Atlas, Frames: p.Frames,
+		}
 	}
 	for _, name := range worldfile.SpeciesNames() {
 		if _, ok := catalog.Pictures[SpeciesAtlasID(name)]; !ok {
@@ -218,7 +221,8 @@ func (a *Art) check() []string {
 			}
 		}
 	}
-	return problems
+	problems = append(problems, a.checkItems(seen)...)
+	return append(problems, a.checkSkills(seen)...)
 }
 
 // checkPicture is what is wrong with a picture of the list of the art file: an ID under no branch,
@@ -232,6 +236,14 @@ func checkPicture(p Picture) []string {
 			"the picture %q is under none of the branches %s", p.ID,
 			strings.Join(pictureBranches, ", "),
 		))
+	}
+	for index, frame := range p.Frames {
+		if frame[0] < 0 || frame[1] < 0 || frame[2] < 1 || frame[3] < 1 {
+			problems = append(problems, fmt.Sprintf(
+				"the frame %d of the sheet %q is %d by %d pixels at (%d, %d)", index, p.ID,
+				frame[2], frame[3], frame[0], frame[1],
+			))
+		}
 	}
 	if p.Atlas == nil {
 		return problems
