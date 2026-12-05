@@ -205,7 +205,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterItemPickupCommand{CharacterID, ItemEntityID}`
 - Fields: `CharacterID`, `ItemEntityID`
-- Config: `zonelayer.pickup.radius` (units; 64 in the world file, as far as the normal attack reaches; public, so the client checks the reach as the server does); the stack limit of the kind ([item](../entity/item.md#kinds))
+- Config: `zonelayer.pickup.radius` (units; 32 in the world file, half of how far the normal attack reaches; public, so the client checks the reach as the server does); the stack limit of the kind ([item](../entity/item.md#kinds))
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.
   2. Nothing if no item entity has that ID, or its `ItemID` is no kind.
