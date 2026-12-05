@@ -12,18 +12,20 @@ export function opensTools(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'shift
   return key === 'u' && (event.ctrlKey || (event.metaKey && event.altKey));
 }
 
-// blockBrowserTools stops the menu of the right button everywhere on the page, the text fields too
-// (Ctrl+V still pastes), and the keys that open the tools of the browser. `target` is the window. It
-// returns what stops it.
-export function blockBrowserTools(target: EventTarget): () => void {
+// blockContextMenu stops the menu of the right button everywhere on the page, the text fields too
+// (Ctrl+V still pastes). `target` is the window. It returns what stops it.
+export function blockContextMenu(target: EventTarget): () => void {
   const onContextMenu = (event: Event): void => event.preventDefault();
+  target.addEventListener('contextmenu', onContextMenu);
+  return () => target.removeEventListener('contextmenu', onContextMenu);
+}
+
+// blockToolKeys stops the keys that open the tools of the browser. `target` is the window. It returns
+// what stops it.
+export function blockToolKeys(target: EventTarget): () => void {
   const onKeyDown = (event: Event): void => {
     if (opensTools(event as KeyboardEvent)) event.preventDefault();
   };
-  target.addEventListener('contextmenu', onContextMenu);
   target.addEventListener('keydown', onKeyDown);
-  return () => {
-    target.removeEventListener('contextmenu', onContextMenu);
-    target.removeEventListener('keydown', onKeyDown);
-  };
+  return () => target.removeEventListener('keydown', onKeyDown);
 }

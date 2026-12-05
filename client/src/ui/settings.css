@@ -1,24 +1,29 @@
-/* the panel of the settings: in the middle of the screen, over the HUD, in the colours of the panels of the HUD */
+/* the panel of the settings: in the middle of the screen, over the HUD, in the colours of the panels of the HUD. Its
+   size is fixed, whatever the tab: the title and the tabs stay, and a page that is longer scrolls, with the scroll bar of the bag */
 .settings-panel {
-  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20;
+  width: min(440px, calc(100vw - 32px)); height: min(460px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden;
   padding: 4px; color: #fff0c5; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px;
   background: repeating-linear-gradient(174deg,#edc27a06 0 1px,transparent 1px 7px), linear-gradient(110deg,#42281c,#261a16 58%,#3e281b);
   border: 2px solid #bd8f53; border-radius: 13px; box-shadow: 0 0 0 2px #372016,inset 0 0 0 2px #513520,0 8px 20px #21130e95;
 }
 .settings-panel[hidden], .settings-page[hidden] { display: none; }
 .settings-title {
-  display: flex; align-items: center; min-height: 44px; padding: 0 7px 0 12px;
+  flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 7px 0 12px;
   background: linear-gradient(180deg,#614026,#432a1d); border-bottom: 1px solid #a27544; border-radius: 7px 7px 1px 1px;
 }
 .settings-title h2 { margin: 0 auto 0 0; font: 700 22px 'Times New Roman', 'Noto Serif', serif; text-shadow: 0 2px #392314; }
 .settings-close { width: 30px; height: 30px; border: 1px solid #a27544; border-radius: 6px; background: #2b1c15; color: #ffe1aa; font-size: 18px; line-height: 1; cursor: pointer; }
-.settings-tabs { display: flex; gap: 6px; padding: 10px 10px 0; border-bottom: 1px solid #826047; }
+.settings-tabs { flex: none; display: flex; gap: 6px; padding: 10px 10px 0; border-bottom: 1px solid #826047; }
 .settings-tab {
   padding: 6px 14px; border: 1px solid #826047; border-bottom: 0; border-radius: 7px 7px 0 0;
   background: #2b1c15; color: #d4b996; font: inherit; cursor: pointer;
 }
 .settings-tab[aria-selected='true'] { background: #4c2f22; border-color: #ba9159; color: #ffe1aa; }
-.settings-page { display: grid; gap: 10px; padding: 12px; }
+.settings-page {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b68b52 #241914; overscroll-behavior-y: contain;
+  display: grid; align-content: start; gap: 10px; padding: 12px;
+}
 .settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 5ch; align-items: center; gap: 10px; }
 .settings-row input { width: 100%; accent-color: #bd8f53; }
 .settings-row input[type='checkbox'] { width: auto; justify-self: start; }
