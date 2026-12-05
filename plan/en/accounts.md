@@ -1,6 +1,6 @@
 # Accounts
 
-Status: `agreed` (approved by the owner on 2026-12-05). Steps 2 and 3 are built: the flags `-environment` and `-accounts-database`, `LoginTemporary` and `LoginGuest`, the store `authsqlite`, `Welcome.has_character`; the hidden engine with its actions, `Character.Elapse`, the `ReleasedCharacterSender` that hides a guest and shows it again, the link of a character, `settleWhoWasPlayed`. The client logs in as a temporary account until step 4.
+Status: `agreed` (approved by the owner on 2026-12-05). Steps 2, 3 and 4 are built: the flags `-environment` and `-accounts-database`, `LoginTemporary` and `LoginGuest`, the store `authsqlite`, `Welcome.has_character`; the hidden engine with its actions, `Character.Elapse`, the `ReleasedCharacterSender` that hides a guest, the link of a character, `settleWhoWasPlayed`; `CreateCharacter` and `JoinWorld` in place of `EnterWorld` (section 4), and the client with the token in a cookie.
 
 There are two kinds of account. A temporary account, for development only, is gone with its character when its connection closes. A guest account is kept. It has an ID and a token that its browser holds. When its connection closes, its character goes to the hidden engine and stops, with its time running on. When it logs in again, the character comes back to its zonelayer and its place.
 
@@ -64,7 +64,19 @@ CREATE TABLE account_characters (
 
 - `transport.v1.Hello.credentials`: `Temporary temporary = 3 {name}` or `Guest guest = 4 {token}`. The old `token` credential is gone.
 - `Welcome`: the `token` is gone, and `bool has_character` says whether the account has a character.
-- `EnterWorld{name, group_id}` does not change: an account that has a character comes back to it, and the name and the group are not read.
+- `EnterWorld` is gone. A player enters in two messages, and the client never decides alone that a character is made:
+
+| Message | Taken when | Refused with |
+|---|---|---|
+| `CreateCharacter{name, group_id}` | the player has no character | `REFUSAL_REASON_HAS_CHARACTER` (106); `BAD_NAME` for a wrong name |
+| `JoinWorld{}` | the player has a character | `REFUSAL_REASON_NO_CHARACTER` (107) |
+
+- The flow, for both kinds of account (a temporary account never has a character when it logs in):
+  1. `Hello` with the credentials; `Welcome.has_character` says whether the account has a character.
+  2. With none, the client sends `CreateCharacter` and waits until it is told the character: `PlayerCharacterCreated{character_id, name}`, or `WorldView.own_character_id` when it asks for the state of the world again, so that the answer is never lost. Then it sends `JoinWorld`.
+  3. With one, the client sends `JoinWorld` only.
+- `gatewaygame` decides by the directory of the delivery, which learns of a new character before the client does (the hub applies an event before it sends it on). For `JoinWorld`, when the directory knows no character of the player, the link in the accounts is deleted (`UnlinkCharacter`, the data were lost) and the answer is `NO_CHARACTER`: the client shows the form and makes a new one.
+- The world keeps its own check too: it makes no second character for a player that has one.
 
 ### 5. The hidden engine
 
@@ -78,9 +90,18 @@ CREATE TABLE account_characters (
 |---|---|---|
 | `ZoneLayerCharacterHideAction{CharacterID}` | zonelayer | takes the character out to move it (`RemoveCharacterEntityToMove`), turns its times into milliseconds (`Leave`), notes the real time (`Clock.UnixMsAt`), and sends `HiddenCharacterAddAction` with `onfail.Compensate` that puts it back; a dead character is healed whole and comes back at the spawn |
 | `HiddenCharacterAddAction` | hidden | keeps the character and emits `CharacterHidden` |
+| `HiddenCharacterRemoveAction{CharacterID}` | hidden | takes the character out for good, emits `CharacterRemoved`, and sends `WorldCharacterForgetAction`: a temporary account's character that never joined |
 | `HiddenCharacterShowAction{CharacterID}` | hidden | takes the character out and lets its time pass (`Elapse`); when the zonelayer `From` still exists and has room, sends `ZoneLayerCharacterEnterAction{At: From.Position}`; otherwise `ZoneCharacterEnterAction` to the first zone (its spawn); both with `onfail.Compensate` that hides it again |
 
-- The directory of the delivery knows which characters are hidden, from the events of the hidden engine (`CharacterHidden`, `CharacterShown`), and from its copy at the start. A hidden character has no zonelayer tag, so a command of a player to it is dropped.
+- The world makes and lets in the character of a player, each with a command of the same name:
+
+| Action | What it does |
+|---|---|
+| `WorldPlayerCharacterCreateAction{PlayerID, Name, GroupID}` | when the player has no character: a new ID, the character of the template, kept with `PlayerCharacterCreated`, and sent to the hidden engine (`HiddenCharacterAddAction`, with no zonelayer, so it comes out at the spawn of the first zone); the world forgets it again when it is not taken |
+| `WorldPlayerJoinAction{PlayerID, CharacterID}` | when the player plays that character: `HiddenCharacterShowAction` to the hidden engine; a character that is not hidden (it stands in a zonelayer) is left alone |
+
+- So a new character and one that comes back take one way into the world: out of the hidden engine.
+- The directory of the delivery knows which characters are hidden, from the events of the hidden engine (`CharacterHidden`, `CharacterShown`, `CharacterRemoved`), and from its copy at the start. A hidden character has no zonelayer tag, so a command of a player to it is dropped.
 
 ### 6. Time runs on while a character is hidden
 
@@ -97,24 +118,26 @@ CREATE TABLE account_characters (
 
 | Kind | When the claims are released |
 |---|---|
-| `temporary` | `ZoneLayerCharactersRemoveCommand`, then the account is deleted |
-| `guest` | `ZoneLayerCharacterHideCommand` |
+| `temporary` | `ZoneLayerCharactersRemoveCommand`, or `HiddenCharacterRemoveCommand` for a character that never joined; then the account is deleted |
+| `guest` | `ZoneLayerCharacterHideCommand`; nothing for a character that is hidden already |
 
 - A player with no account (deleted before the claims were released) is removed too. An account that cannot be read is taken for a guest, so a character that is kept is never lost.
 - The kind comes through a port of the adapter, `Accounts{KindOf(PlayerID), LinkCharacter(PlayerID, CharacterID)}`, which `cmd/game` joins to `auth`.
-- `PlayerJoined` of a character that is hidden, with a connection that holds its player, sends `HiddenCharacterShowCommand`.
-- `PlayerJoined` of a new character of a guest links it (`LinkCharacter`).
+- A character is shown only by `JoinWorld`. One exception mends a race: a character that the adapter asked to hide, and that is hidden while a connection holds its player again, is shown at once (its `JoinWorld` found it still in its zonelayer).
+- `PlayerCharacterCreated` links the new character (`LinkCharacter`); when no connection holds the player any more, the character is released at once.
 - At the start, `removeWhoWasPlayed` becomes `settleWhoWasPlayed`:
   - the character of a temporary account, or of an account that is gone, is removed;
   - the character of a guest that stands in a zonelayer is hidden;
+  - a hidden character of a temporary account, or of an account that is gone, is removed from the hidden engine;
   - every link of a guest's character is written again if it is missing.
 
 ### 8. The client
 
 - `net/guestToken.ts` reads the token from the cookie, or makes it and writes the cookie.
 - `Credentials` is `{temporary: name}` or `{guest: token}`.
-- With a cookie, the client logs in with `Hello.guest`. Then `Welcome.has_character` decides: it enters at once with `EnterWorld{}`, or it shows the form.
-- With no cookie, it shows the form (name and group), then makes the token.
+- With a cookie, the client logs in with `Hello.guest`. Then `Welcome.has_character` decides: it sends `JoinWorld` at once, or it shows the form and sends `CreateCharacter`.
+- With no cookie, it shows the form (name and group), then makes the token, logs in and sends `CreateCharacter`.
+- After `CreateCharacter`, it sends `JoinWorld` once it knows its character (section 4). `NO_CHARACTER` shows the form again; `HAS_CHARACTER` sends `JoinWorld`.
 - A build for development (`import.meta.env.DEV`) has a button "Temporary account" on the form. Its words are in `vi.json` and `en.json`.
 
 ## Cases
@@ -127,6 +150,9 @@ CREATE TABLE account_characters (
 | A guest used a skill with 10 s of cooldown and comes back 4 s later | 6 s are left |
 | A buff ended while the character was hidden | it is removed when the character comes back |
 | A cookie whose account is gone (the database was deleted) | a new account is made from the token; `has_character` is false, so the form shows |
+| An account whose character the world does not know (the states were deleted) | `has_character` is true, `JoinWorld` is refused with `NO_CHARACTER` and the link is deleted; the form shows |
+| `CreateCharacter` from a player that has a character | `HAS_CHARACTER`; the world would not make a second one either |
+| `CreateCharacter` and `JoinWorld` sent at once | the client waits to be told its character before `JoinWorld` |
 | `Hello.temporary` in production | 4002 |
 | A character dies and its player leaves | it is hidden, and comes back healed at the spawn |
 
@@ -137,7 +163,7 @@ CREATE TABLE account_characters (
 | 1 | This design in the plan |
 | 2 | Auth: the flags, `temporary` renamed, `authsqlite`, the guest's token, `temporary` refused outside development, `Welcome.has_character`, the protocol |
 | 3 | Game: the hidden engine and its three actions, `Character.Elapse`, the world that asks for the engine, the adapter that hides and shows, the link of a character, `settleWhoWasPlayed` |
-| 4 | Client: the token in a cookie, coming back at once, the button for a temporary account in development, the words |
+| 4 | `CreateCharacter` and `JoinWorld` in place of `EnterWorld` (the protocol, the world, `gatewaygame`, the adapter); the client: the token in a cookie, coming back at once, the button for a temporary account in development, the words |
 
 Each step is one pull request, passing `make ci` and `make client-ci`.
 
@@ -158,6 +184,9 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
   - a temporary account whose connection closes is removed with its character;
   - a server that starts again on its directory keeps the characters of the guests, hidden, and removes the temporary ones.
 - The gateway: `Hello.temporary` in production is 4002, and `has_character` is right.
+- `gatewaygame`: `CreateCharacter` with a character is `HAS_CHARACTER`; `JoinWorld` with none is `NO_CHARACTER` and deletes the link.
+- The world: a second `CreateCharacter` makes nothing; a new character goes to the hidden engine and `JoinWorld` brings it to the spawn.
+- The client: the token and its cookie; the flow with and without a cookie, `NO_CHARACTER` and `HAS_CHARACTER`.
 - In Chrome: a guest walks somewhere, closes the tab and opens it again; the server is started again; a temporary account; a skill used just before leaving.
 
 ## Choices of the owner
@@ -168,6 +197,10 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
 | Where the character is kept | in the states (checkpoints and event log); the database holds the account and its link to the character |
 | The token of a guest | made by the client, kept in a cookie that JavaScript writes, sent in `Hello`; the server keeps its hash |
 | The flow of the client | with a cookie it enters at once; with none it shows the form; a button for a temporary account in development |
+| Entering | `CreateCharacter` only when the account has no character, then `JoinWorld`; the server refuses the other; the client never decides alone that a character is made |
+| A new character | made into the hidden engine, so that `JoinWorld` is the one way in |
+| An account whose character is lost | `JoinWorld` is refused with `NO_CHARACTER` and the link is deleted |
+| `JoinWorld` after `CreateCharacter` | the client waits to be told its character |
 | Where a character comes back | its place when its zonelayer still exists and has room; the spawn of the first zone otherwise |
 | The names | `temporary` for the account that is not kept, `guest` for the one that is |
 | Development or production | the flag `-environment`, with no `.env` |

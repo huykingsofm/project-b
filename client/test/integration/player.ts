@@ -1,6 +1,7 @@
 import { fromBinary } from '@bufbuild/protobuf';
 import WebSocket from 'ws';
-import { enterWorld, moveTo } from '../../src/game/commands.js';
+import { Entering } from '../../src/app/entering.js';
+import { moveTo } from '../../src/game/commands.js';
 import { Decoder } from '../../src/game/decoder.js';
 import { settingsOf, type Settings } from '../../src/game/settings.js';
 import type { Point } from '../../src/world/geometry.js';
@@ -81,10 +82,16 @@ export class Player {
     );
     const sink = player.recording(decoder);
     const sync = new Sync(player.connection, sink);
+    const entering = new Entering(
+      { send: (message) => player.connection.sendCommand(message) }, player.world,
+      () => Promise.resolve({ name, groupId: 0n }), { entered: () => {} },
+    );
     player.connection.listen({
       frame: (frame) => {
-        sync.handle(frame);
-        if (frame.body.case === 'refusal') player.refusals.push(frame.body.value.code);
+        if (sync.handle(frame)) entering.check();
+        if (frame.body.case === 'refusal' && !entering.refused(frame.body.value.clientSeq, frame.body.value.code)) {
+          player.refusals.push(frame.body.value.code);
+        }
         if (frame.body.case === 'subscribed') {
           const engine = frame.body.value.engineId;
           player.subscriptions.set(engine, (player.subscriptions.get(engine) ?? 0) + 1);
@@ -94,7 +101,7 @@ export class Player {
         player.closedWith = info.code;
       },
     });
-    player.connection.sendCommand(enterWorld(name));
+    entering.start(player.connection.welcome.hasCharacter);
     await until(
       () => player.entity() !== undefined && player.zone() !== undefined,
       `entering the world (failures ${JSON.stringify(player.failures)}, refusals ${JSON.stringify(player.refusals)}, entity ${player.entity() !== undefined}, zone ${player.zone() !== undefined}, layers ${player.world.zoneLayers.size}, zones ${player.world.zones.size}, closed ${player.closedWith})`,

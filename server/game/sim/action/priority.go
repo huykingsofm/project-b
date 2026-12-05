@@ -4,7 +4,7 @@ package action
 // bands, so a new kind of action says in which band it runs and the rest follows:
 //
 //   - system: what an engine does whatever anyone asked for (healing over time, reading what
-//     others published);
+//     others published, a character that arrives at the hidden engine);
 //   - order: an order that replaces the orders that are about to run, so it runs before they do (a
 //     new move replaces a move that is still to run);
 //   - intent: what an engine asked for, before anything is worked out (a move, an attack);

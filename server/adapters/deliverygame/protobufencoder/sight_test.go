@@ -121,13 +121,18 @@ func newSightWorldInGroups(
 	w := &sightWorld{
 		t: t, cluster: cluster, hub: hub, directory: directory, store: store, layer: testkit.Layer1,
 	}
+	creates := make([]command.WorldPlayerCharacterCreateCommand, players)
 	for i := range players {
 		var group state.GroupID
 		if groupSize > 1 {
 			group = state.GroupID(i/groupSize + 1)
 		}
-		w.clients = append(w.clients, w.join(state.PlayerID(100+i), group))
+		w.clients = append(w.clients, w.attach(state.PlayerID(100+i)))
+		creates[i] = command.WorldPlayerCharacterCreateCommand{
+			PlayerID: state.PlayerID(100 + i), Name: "p", GroupID: group,
+		}
 	}
+	testkit.EnterPlayers(t, cluster, creates...)
 	w.run(12 + players/20)
 	for i, c := range w.clients {
 		got, _ := directory.CharacterOfPlayer(c.player)
@@ -139,9 +144,8 @@ func newSightWorldInGroups(
 	return w
 }
 
-// join opens a connection that holds the player and asks the world for its character, in the group
-// (0: none).
-func (w *sightWorld) join(player state.PlayerID, group state.GroupID) *sightClient {
+// attach opens a connection that holds the player, before the world is asked for its character.
+func (w *sightWorld) attach(player state.PlayerID) *sightClient {
 	c := &sightClient{
 		w: w, player: player, conn: w.hub.Open(), engines: map[uint64]*engineRecord{},
 		moves: map[uint64]int{},
@@ -149,11 +153,6 @@ func (w *sightWorld) join(player state.PlayerID, group state.GroupID) *sightClie
 	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(player)}
 	if err := w.hub.Takeover(c.conn, claims); err != nil {
 		w.t.Fatal(err)
-	}
-	// the queue of the world holds a few hundred: a crowd joins as the world takes them in
-	join := command.WorldPlayerJoinCommand{PlayerID: player, Name: "p", GroupID: group}
-	for !w.cluster.World.SendCommand(join) {
-		testkit.Steps(w.t, w.cluster, 1)
 	}
 	return c
 }

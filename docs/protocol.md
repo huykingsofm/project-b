@@ -20,7 +20,7 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | Part | What it does |
 |---|---|
 | `frames.AppendServerFrame(dst, frame)` | a frame of the delivery (`SubscribedFrame`, `UnsubscribedFrame`, `TickFrame`, `StateReadyFrame`, `StateRefusedFrame`) as the bytes of a `ServerFrame`; an error for another frame |
-| `protobufencoder.Encoder` | the `ClientEncoder` of the game: `EncodeEvent` (a `game.v1.ServerMessage` in an entry; no bytes for an event that a client is never told), and `EncodeZoneLayerView`, `EncodeZoneView`, `EncodeWorldView` (a `game.v1.EngineView`; the view of the world holds the kinds of item, `ItemKind`: the `ItemID`, its `ItemGroup`, the slot of the equipment it is worn in and the skill it teaches, which `cmd/game` gives the encoder from the table of the items, `action.ItemKinds()`; and the things of the content, `ContentView`, below) |
+| `protobufencoder.Encoder` | the `ClientEncoder` of the game: `EncodeEvent` (a `game.v1.ServerMessage` in an entry; no bytes for an event that a client is never told), and `EncodeZoneLayerView`, `EncodeZoneView`, `EncodeWorldView` (a `game.v1.EngineView`; the view of the world holds the character that the viewer plays, `own_character_id` (0: none), and the kinds of item, `ItemKind`: the `ItemID`, its `ItemGroup`, the slot of the equipment it is worn in and the skill it teaches, which `cmd/game` gives the encoder from the table of the items, `action.ItemKinds()`; and the things of the content, `ContentView`, below) |
 
 - The view of the world holds every thing of the content (`ContentView`, a list of `ContentThing`): its kind (`item`, `skill`, `stat`, `equipment_slot`, `damage_kind`, `realm`, `species`), its number, the name that the configuration calls it by, and its properties, each a name, a `TextValue` and whether a description shows it. A client looks up the word of a thing by `<kind>.<name>.name` and writes its description from the properties ([i18n](../plan/en/i18n.md)). `cmd/game` gives the encoder `action.ContentThings(configuration)` and `worldfile.SpeciesContentThings()` once at the start, as the configuration does not change while the server runs. A new number in the configuration is a property more, with no change of the protocol.
 - A `TextValue` is one of: `raw` (a word shown as it is), `quantity` (an amount and its unit: `flat`, `basis_points`, `milliseconds`, `units`, `units_per_second`, `health`, `count`), `thing` (a kind and a name, written as the name of that thing) and `text` (a `Text`: a key and its named parameters). `shared/text` holds the same in Go.
@@ -53,7 +53,7 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope and `sent_at_unix_ms`: when it was sent, in real time (milliseconds since 1970), which the engine works out from its clock; 0 when it has none |
 | `zone.ExitAdded` | `ExitAdded` |
 | `world.PrivateChatMessageSent` | `PrivateChatMessage`, with `sent_at_unix_ms` as for `ChatMessage` |
-| `world.PlayerJoined` | `PlayerJoined`: the character that the player plays, told to that player alone |
+| `world.PlayerCharacterCreated` | `PlayerCharacterCreated`: the character that was made for the player, told to that player alone (the answer to `CreateCharacter`, after which the client sends `JoinWorld`) |
 | `world.PlayerLeft` | none, on purpose: only the adapter is told |
 
 ## Tests and benchmarks

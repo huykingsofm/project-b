@@ -10,7 +10,7 @@ import (
 // The IDs of the events.
 const (
 	PrivateChatMessageSentID ID = iota + 1
-	PlayerJoinedID
+	PlayerCharacterCreatedID
 	PlayerLeftID
 )
 

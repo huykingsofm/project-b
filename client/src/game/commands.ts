@@ -5,7 +5,8 @@ import {
   ChatSchema,
   ClientMessageSchema,
   DeleteItemSchema,
-  EnterWorldSchema,
+  CreateCharacterSchema,
+  JoinWorldSchema,
   EquipItemSchema,
   LearnSkillSchema,
   MoveItemSchema,
@@ -36,9 +37,18 @@ export const STAND_KIND = 'stand';
 // The commands that a player gives, as the messages of game.v1. The character that acts is never
 // in them: the server knows it from the connection.
 
-export function enterWorld(name: string, groupId: bigint = 0n): ClientMessage {
+// createCharacter asks for the character of a player that has none, with the name, in the group
+// (0n: none). It stays out of the world until joinWorld.
+export function createCharacter(name: string, groupId: bigint = 0n): ClientMessage {
   return create(ClientMessageSchema, {
-    body: { case: 'enterWorld', value: create(EnterWorldSchema, { name, groupId }) },
+    body: { case: 'createCharacter', value: create(CreateCharacterSchema, { name, groupId }) },
+  });
+}
+
+// joinWorld brings the character of the player into the world.
+export function joinWorld(): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'joinWorld', value: create(JoinWorldSchema, {}) },
   });
 }
 

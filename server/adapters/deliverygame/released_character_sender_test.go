@@ -25,14 +25,16 @@ func enterCharacterWithPlayer(
 	testkit.EnterCharacter(t, w.cluster, zone, character)
 }
 
-// join makes the world give the player a character, and returns its ID: the first is 1. A
-// connection holds the player first, as one does when it has logged in: the world is not asked for
-// a character of a player that nobody holds, and the connection is taken from it by the test that
-// wants a connection of its own.
+// join makes the world give the player a character and brings it in, and returns its ID: the first
+// is 1. A connection holds the player first, as one does when it has logged in: the world is not
+// asked for a character of a player that nobody holds, and the connection is taken from it by the
+// test that wants a connection of its own.
 func join(t *testing.T, w theWorld, player state.PlayerID, name string) state.CharacterID {
 	t.Helper()
 	attachConnection(t, w, deliverygame.PlayerClaimKey(player))
-	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: player, Name: name})
+	testkit.EnterPlayers(
+		t, w.cluster, command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: name},
+	)
 	testkit.Steps(t, w.cluster, 8)
 	w.hub.WaitUntilCaughtUp()
 	characterID, ok := w.directory.CharacterOfPlayer(player)
@@ -167,7 +169,9 @@ func TestAPlayerWhoseConnectionClosesBeforeTheWorldGivesItACharacterHasNoneInThe
 	c := attachConnection(t, w, deliverygame.PlayerClaimKey(31))
 
 	// the command is given, and the connection closes before the world has answered
-	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	w.cluster.World.SendCommand(
+		command.WorldPlayerCharacterCreateCommand{PlayerID: 31, Name: "An"},
+	)
 	w.hub.Close(c)
 	waitUntilSettled(t, w)
 
@@ -180,6 +184,42 @@ func TestAPlayerWhoseConnectionClosesBeforeTheWorldGivesItACharacterHasNoneInThe
 	if _, plays := w.directory.CharacterOfPlayer(31); plays {
 		t.Fatal("the directory says that the player 31 still plays a character")
 	}
+	if got := hiddenCharacterIDs(w); len(got) != 0 {
+		t.Fatalf("the hidden engine holds %v: the player had no connection", got)
+	}
+}
+
+func TestACharacterThatNeverJoinedIsTakenOutOfTheHiddenEngineWhenItsConnectionCloses(
+	t *testing.T,
+) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	w.accounts.SetKind(31, deliverygame.AccountKindTemporary)
+	w.accounts.SetKind(32, deliverygame.AccountKindGuest)
+	connections := []*delivery.Connection{
+		attachConnection(t, w, deliverygame.PlayerClaimKey(31)),
+		attachConnection(t, w, deliverygame.PlayerClaimKey(32)),
+	}
+	for _, player := range []state.PlayerID{31, 32} {
+		w.cluster.World.SendCommand(
+			command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: "An"},
+		)
+	}
+	waitUntilSettled(t, w)
+	if got := hiddenCharacterIDs(w); !slices.Equal(got, []state.CharacterID{1, 2}) {
+		t.Fatalf("the hidden engine holds %v, want the new characters 1 and 2", got)
+	}
+
+	for _, c := range connections {
+		w.hub.Close(c)
+	}
+	waitUntilSettled(t, w)
+
+	if got := hiddenCharacterIDs(w); !slices.Equal(got, []state.CharacterID{2}) {
+		t.Fatalf("the hidden engine holds %v, want the character 2 of the guest", got)
+	}
+	if _, plays := w.directory.CharacterOfPlayer(31); plays {
+		t.Fatal("the world still gives the temporary player 31 a character")
+	}
 }
 
 func TestTheServerStartsByRemovingOrHidingEveryCharacterThatAPersonPlaysByItsAccount(
@@ -187,9 +227,18 @@ func TestTheServerStartsByRemovingOrHidingEveryCharacterThatAPersonPlaysByItsAcc
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	w.accounts.SetKind(32, deliverygame.AccountKindGuest)
+	w.accounts.SetKind(34, deliverygame.AccountKindGuest)
 	join(t, w, 31, "An")
 	join(t, w, 32, "Binh")
 	enterCharacterWithPlayer(t, w, 10, 0, testkit.Zone1)
+	// two characters were made and never joined: the temporary 3 and the guest's 4
+	for _, player := range []state.PlayerID{33, 34} {
+		attachConnection(t, w, deliverygame.PlayerClaimKey(player))
+		w.cluster.World.SendCommand(
+			command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: "Cuong"},
+		)
+		waitUntilSettled(t, w)
+	}
 
 	read := deliverygame.NewCharacterDirectory()
 	playedCharacterIDsByZoneLayer := read.LoadFromCopies(
@@ -218,8 +267,10 @@ func TestTheServerStartsByRemovingOrHidingEveryCharacterThatAPersonPlaysByItsAcc
 	if !slices.Equal(left, []state.CharacterID{10}) {
 		t.Fatalf("the zonelayers hold %v, want the character 10 that nobody plays", left)
 	}
-	if got := hiddenCharacterIDs(w); !slices.Equal(got, []state.CharacterID{2}) {
-		t.Fatalf("the hidden engine holds %v, want the character 2 of the guest", got)
+	if got := slices.Sorted(slices.Values(hiddenCharacterIDs(w))); !slices.Equal(
+		got, []state.CharacterID{2, 4},
+	) {
+		t.Fatalf("the hidden engine holds %v, want the characters 2 and 4 of the guests", got)
 	}
 	again := deliverygame.NewCharacterDirectory()
 	again.LoadFromCopies(w.store, testkit.World, nil)
@@ -259,7 +310,7 @@ func TestAGuestWhoseConnectionClosesIsHiddenAndComesBackToItsPlaceWhenItIsHeldAg
 	}
 
 	attachConnection(t, w, deliverygame.PlayerClaimKey(31))
-	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, CharacterID: 1})
 	waitUntilSettled(t, w)
 
 	if got := characterIDsIn(w, testkit.Layer1); !slices.Equal(got, []state.CharacterID{1}) {
@@ -283,7 +334,7 @@ func TestAGuestHeldAgainBeforeItIsHiddenComesBackAtOnce(t *testing.T) {
 	w.hub.Close(c)
 	w.hub.WaitUntilCaughtUp()
 	attachConnection(t, w, deliverygame.PlayerClaimKey(31))
-	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, CharacterID: 1})
 	waitUntilSettled(t, w)
 	waitUntilSettled(t, w)
 

@@ -42,7 +42,8 @@
 
 | Message | Becomes |
 |---|---|
-| `EnterWorld{name}` | `WorldPlayerJoinCommand` to the world; the name is trimmed, and is 1 to 24 characters with no control character |
+| `CreateCharacter{name, group_id}` | `WorldPlayerCharacterCreateCommand` to the world; refused with `HAS_CHARACTER` when the directory says the player plays a character; the name is trimmed, and is 1 to 24 characters with no control character |
+| `JoinWorld{}` | `WorldPlayerJoinCommand` to the world, with the character that the directory says the player plays; with none, the link of the account to a character is deleted (`Accounts.UnlinkCharacter`: the world lost it) and it is refused with `NO_CHARACTER` |
 | `MoveTo{points}` | `ZoneLayerCharacterMoveToCommand` to the zonelayer of the character; 1 to 512 points (`MaxMovePoints`), refused with `BAD_MOVE` otherwise |
 | `CastSkill`, `PickUp`, `TakeExit` | `ZoneLayerCharacterSkillCastCommand` (the skill, and the character or the point it is cast on; the normal attack is the skill 1), `ZoneLayerCharacterItemPickupCommand`, `ZoneLayerCharacterExitToCommand` to the zonelayer |
 | `Chat{scope, text}` | `ZoneLayerChatSendCommand` or `ZoneChatSendCommand`; the text is 1 to 200 bytes of UTF-8 |
@@ -51,10 +52,10 @@
 | `LearnSkill`, `UnlearnSkill`, `MoveSkillSlot` | `ZoneLayerCharacterSkillLearnCommand`, `ZoneLayerCharacterSkillUnlearnCommand`, `ZoneLayerCharacterSkillSlotMoveCommand` to the zonelayer, with the `InventoryItemID` of the stack that teaches the skill (and the slot) |
 | `UseItem`, `SetUsableItemSlot` | `ZoneLayerCharacterItemUseCommand` (the `InventoryItemID`), `ZoneLayerCharacterUsableItemSlotSetCommand` (the slot and the kind) to the zonelayer |
 
-A command that is not taken is refused with a `game.v1.RefusalReason`: `BAD_MESSAGE` (bytes that are not a message, or one that says nothing), `BAD_NAME`, `BAD_MOVE`, `BAD_TEXT`, `NOT_IN_WORLD` (the player has no character standing in a zonelayer), `BUSY` (the engine has no room). A player that enters again gets its character again, and is told with `PlayerJoined` again.
+A command that is not taken is refused with a `game.v1.RefusalReason`: `BAD_MESSAGE` (bytes that are not a message, or one that says nothing), `BAD_NAME`, `BAD_MOVE`, `BAD_TEXT`, `NOT_IN_WORLD` (the player has no character standing in a zonelayer), `BUSY` (the engine has no room), `HAS_CHARACTER`, `NO_CHARACTER`. The client makes a character only when the account has none (`Welcome.has_character`), and sends `JoinWorld` once it is told the character: the directory learns of it before the client does (the hub applies an event before it sends it on), so the `JoinWorld` finds it. `gatewaygame.New` takes the directory, the sender of the commands, the accounts (`Accounts`, the `auth.Service`) and the limits.
 
 ## Tests
 
-`gatewaytest` runs a gateway of any hub and world on a server of `httptest` (`Serve`) and has a `Client` that follows the protocol (it keeps the frames of the server, and can stop reading). `gatewaytest/toygateway` is that gateway on the toy game of the delivery, with the accounts in memory and a `World` that records the commands and refuses as it is told: it cannot be in a program with the real game, whose state types have other names. The tests of `gatewaygame` dial the real thing: the engines of the test world, the hub, the game of the delivery with the encoder of the protocol, the gateway and the accounts: a player enters, walks, is seen by another, chats, is refused, and is taken out of the world when its connection closes.
+`gatewaytest` runs a gateway of any hub and world on a server of `httptest` (`Serve`) and has a `Client` that follows the protocol (it keeps the frames of the server, and can stop reading). `gatewaytest/toygateway` is that gateway on the toy game of the delivery, with the accounts in memory and a `World` that records the commands and refuses as it is told: it cannot be in a program with the real game, whose state types have other names. The tests of `gatewaygame` dial the real thing: the engines of the test world, the hub, the game of the delivery with the encoder of the protocol, the gateway and the accounts: a player makes its character and joins, walks, is seen by another, chats, is refused (also a second `CreateCharacter` and a `JoinWorld` with no character), an account whose character the world lost is unlinked and makes another, and a player is taken out of the world when its connection closes.
 
 - Benchmarks: [gateway](benchmark/gateway.md).

@@ -110,6 +110,31 @@ func TestTheHiddenEngineKeepsACharacterOnceAndSaysSo(t *testing.T) {
 	}
 }
 
+func TestARemovedHiddenCharacterIsForgottenByTheWorld(t *testing.T) {
+	hidden := hiddenstate.NewState(hiddenTestWorldID)
+	hidden.HideCharacter(hiddenTestCharacter(t))
+	hidden.TakeEvents()
+	registry := &sim.ActionRegistry[*hiddenstate.State]{}
+
+	for range 2 {
+		(action.HiddenCharacterRemoveAction{CharacterID: 1}).Apply(
+			&sim.Context{Self: hiddenTestHiddenID}, hidden, registry,
+			sim.NewPlan[*hiddenstate.State](),
+		)
+	}
+
+	messages := registry.Take()
+	if hidden.CharacterCount() != 0 || len(messages) != 1 {
+		t.Fatalf("the engine holds %d characters and sent %d messages, want none and one",
+			hidden.CharacterCount(), len(messages))
+	}
+	message := messages[0].(*sim.ActionMessage[*worldstate.State])
+	if message.To != hiddenTestWorldID ||
+		message.Actions[0] != (action.WorldCharacterForgetAction{CharacterID: 1}) {
+		t.Fatalf("the message is %+v, want the world to forget the character 1", message)
+	}
+}
+
 func TestAShownCharacterGoesBackWithTheRealTimeThatPassedTakenOff(t *testing.T) {
 	for _, test := range []struct {
 		name            string

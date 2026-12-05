@@ -7,9 +7,12 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// HiddenCharacterAddAction keeps a character that a zonelayer took out to hide it
-// (ZoneLayerCharacterHideAction) in the hidden engine, and says so (CharacterHidden). A character
-// that it holds already is not changed.
+// HiddenCharacterAddAction keeps a character in the hidden engine, and says so (CharacterHidden):
+// one that a zonelayer took out to hide it (ZoneLayerCharacterHideAction), or a new one that the
+// world made (WorldPlayerCharacterCreateAction). A character that it holds already is not changed.
+// It runs before anything else of its tick, so that the show or the removal of a character that
+// arrives in the same tick finds it: the engine ticks slowly, and both messages often wait for
+// the same tick.
 type HiddenCharacterAddAction struct {
 	Hidden hiddenstate.HiddenCharacter
 }
@@ -27,7 +30,7 @@ func decodeHiddenCharacterAddAction(
 
 func (action HiddenCharacterAddAction) ID() sim.ActionID { return HiddenCharacterAddActionID }
 
-func (action HiddenCharacterAddAction) Priority() int16 { return PriorityResolve }
+func (action HiddenCharacterAddAction) Priority() int16 { return PrioritySystem }
 
 func (action HiddenCharacterAddAction) Actor() any { return action.Hidden.Character.CharacterID() }
 

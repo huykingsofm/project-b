@@ -51,6 +51,16 @@ func (s *CharacterCommandSender) SendHide(
 // SendShow gives the hidden engine the command to bring the character back. It says false when the
 // cluster has no hidden engine, or its queue of commands is full.
 func (s *CharacterCommandSender) SendShow(characterID state.CharacterID) bool {
+	return s.sendToHidden(command.HiddenCharacterShowCommand{CharacterID: characterID})
+}
+
+// SendHiddenRemoval gives the hidden engine the command to take the character out of the world.
+// It says false when the cluster has no hidden engine, or its queue of commands is full.
+func (s *CharacterCommandSender) SendHiddenRemoval(characterID state.CharacterID) bool {
+	return s.sendToHidden(command.HiddenCharacterRemoveCommand{CharacterID: characterID})
+}
+
+func (s *CharacterCommandSender) sendToHidden(c sim.Command[*hiddenstate.State]) bool {
 	if s.cluster == nil {
 		return false
 	}
@@ -58,7 +68,7 @@ func (s *CharacterCommandSender) SendShow(characterID state.CharacterID) bool {
 	if len(engines) == 0 {
 		return false
 	}
-	return engines[0].SendCommand(command.HiddenCharacterShowCommand{CharacterID: characterID})
+	return engines[0].SendCommand(c)
 }
 
 func (s *CharacterCommandSender) sendToZoneLayer(

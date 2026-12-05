@@ -86,3 +86,4 @@ canvas { display: block; }
 .login h1 { margin: 0; font: 600 20px var(--font-title, serif), 'Times New Roman', serif; }
 .login input, .login button { padding: 9px 10px; border-radius: 6px; border: 1px solid #fff4; background: #0009; color: inherit; font-size: 15px; }
 .login button { background: #3c6e47; cursor: pointer; }
+.login button.secondary { background: #0009; }

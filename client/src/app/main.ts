@@ -1,5 +1,7 @@
 import { Application } from 'pixi.js';
 import { watchPointer } from '../input/pointer.js';
+import type { Credentials } from '../net/connection.js';
+import { guestTokenCookie, guestTokenOf, makeGuestToken } from '../net/guestToken.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { audioElementOutput, MusicPlayer } from '../audio/musicPlayer.js';
 import { AUDIO_CATALOG_URL, AUDIO_SOUNDS, loadAudioCatalog } from '../audio/audioCatalog.js';
@@ -11,7 +13,7 @@ import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
-import { Ui } from '../ui/ui.js';
+import { Ui, type LoginChoice } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
 import { MenuButtons } from '../ui/menuButtons.js';
 import { Overlays } from '../ui/overlays.js';
@@ -28,6 +30,7 @@ import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
 import { zoneNumberOf, type WorldModel } from '../world/model.js';
 import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
+import type { CharacterChoice } from './entering.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
 import { Preferences, type KeptPreferences, type PreferenceMemory } from './preferences.js';
@@ -147,14 +150,41 @@ async function main(): Promise<void> {
   const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
 
-  const login = await ui.askLogin();
-  const name = login.name;
+  // a browser that keeps a token logs in as its guest at once; one that keeps none asks the player
+  // first, and makes the token unless the player chose a temporary account (development only)
+  const keptToken = guestTokenOf(document.cookie);
+  let firstChoice: LoginChoice | undefined;
+  let credentials: Credentials;
+  if (keptToken !== undefined) {
+    credentials = { guest: keptToken };
+  } else {
+    firstChoice = await ui.askLogin(import.meta.env.DEV);
+    if (firstChoice.temporary) {
+      credentials = { temporary: firstChoice.name };
+    } else {
+      const token = makeGuestToken();
+      document.cookie = guestTokenCookie(token, location.protocol === 'https:');
+      credentials = { guest: token };
+    }
+  }
+  // the first character that an account makes is the one that the player gave at the login; the
+  // form asks again when there is none, or when the server did not take it
+  const askCharacter = async (): Promise<CharacterChoice> => {
+    let choice = firstChoice;
+    firstChoice = undefined;
+    if (choice === undefined) {
+      ui.setStatus();
+      choice = await ui.askLogin(false);
+      ui.setStatus(() => words.t('ui.status.entering'));
+    }
+    return { name: choice.name, groupId: groupIdOf(choice.group) };
+  };
   ui.setStatus(() => words.t('ui.status.entering'));
   // the pictures of the world load while the character enters
   const worldArtLoading: Promise<WorldArt | Error> = inTime(loadWorldArt(catalog), PICTURES_WAIT_MS)
     .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
-  // and the audio with them; a game whose audio is not loaded plays with none. The player has
-  // pressed to enter, so the browser lets the page play.
+  // and the audio with them; a game whose audio is not loaded plays with none. A player who pressed
+  // to enter has let the page play; one who came back with a token may hear no music.
   const logAudio = (message: string, error: unknown) => console.error(message, error);
   const musicPlayer = new MusicPlayer(audioElementOutput(), Math.random, logAudio);
   const soundOutput = new WebAudioOutput();
@@ -171,7 +201,7 @@ async function main(): Promise<void> {
   const socket = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
   let session: Session;
   try {
-    session = await startSession(openWebSocket(socket), name, groupIdOf(login.group), () => performance.now(), {
+    session = await startSession(openWebSocket(socket), credentials, askCharacter, () => performance.now(), {
       refused: (code) => ui.setStatus(() => refusalText(words, code)),
       closed: (code) => ui.setStatus(() => words.t('ui.status.closed', { reason: closeText(words, code) })),
       failed: () => ui.setStatus(() => words.t('ui.status.given_up')),
@@ -179,7 +209,7 @@ async function main(): Promise<void> {
   } catch (error) {
     ui.setStatus(() => (error instanceof SettingsError
       ? words.t('ui.status.bad_settings', { detail: error.message })
-      : words.t('ui.status.name_not_taken')));
+      : words.t('ui.status.login_refused')));
     return;
   }
   ui.setStatus();

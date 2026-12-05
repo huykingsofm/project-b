@@ -96,6 +96,41 @@ func EnterCharacter(
 	Steps(t, c, 4)
 }
 
+// EnterPlayers makes the character of each player and brings it into the world, as a client does
+// with CreateCharacter and then JoinWorld, and returns the characters in the order of the commands.
+// It steps the cluster while the queue of the world is full, and until the world has made every
+// character; the characters stand in a zonelayer a few ticks after it returns.
+func EnterPlayers(
+	t testing.TB, c *Cluster, creates ...command.WorldPlayerCharacterCreateCommand,
+) []state.CharacterID {
+	t.Helper()
+	for _, create := range creates {
+		for !c.World.SendCommand(create) {
+			Steps(t, c, 1)
+		}
+	}
+	characterIDs := make([]state.CharacterID, len(creates))
+	for index, create := range creates {
+		for range 100 {
+			if id, made := c.World.State().CharacterOfPlayer(create.PlayerID); made {
+				characterIDs[index] = id
+				break
+			}
+			Steps(t, c, 1)
+		}
+		if characterIDs[index] == 0 {
+			t.Fatalf("the world made no character for the player %d", create.PlayerID)
+		}
+		join := command.WorldPlayerJoinCommand{
+			PlayerID: create.PlayerID, CharacterID: characterIDs[index],
+		}
+		for !c.World.SendCommand(join) {
+			Steps(t, c, 1)
+		}
+	}
+	return characterIDs
+}
+
 // WalkToTheEastExit enters a character in Zone1 and walks it to the exit.
 func WalkToTheEastExit(t *testing.T, c *Cluster, characterID state.CharacterID) {
 	t.Helper()

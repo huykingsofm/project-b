@@ -340,9 +340,9 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			worldevent.PlayerJoined{PlayerID: 7, CharacterID: 3, Name: "An"},
-			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerJoined{
-				PlayerJoined: &gamev1.PlayerJoined{CharacterId: 3, Name: "An"},
+			worldevent.PlayerCharacterCreated{PlayerID: 7, CharacterID: 3, Name: "An"},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerCharacterCreated{
+				PlayerCharacterCreated: &gamev1.PlayerCharacterCreated{CharacterId: 3, Name: "An"},
 			}},
 		},
 		{
@@ -503,11 +503,12 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		}},
 	}}}
 
-	worldBytes, err := encoder.EncodeWorldView(0, world.WorldView{})
+	worldBytes, err := encoder.EncodeWorldView(0, world.WorldView{OwnCharacterID: 7})
 	if err != nil {
 		t.Fatal(err)
 	}
 	wantWorld := &gamev1.EngineView{Body: &gamev1.EngineView_World{World: &gamev1.WorldView{
+		OwnCharacterId: 7,
 		ItemKinds: []*gamev1.ItemKind{
 			{ItemId: 1, Group: gamev1.ItemGroup_ITEM_GROUP_EQUIPMENT, EquipmentSlotIndex: 2},
 			{ItemId: 9, Group: gamev1.ItemGroup_ITEM_GROUP_ACTIVE_SKILL, SkillId: 3},

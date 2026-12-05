@@ -322,6 +322,9 @@ export class WorldModel {
   readonly itemKinds = new Map<number, ItemKind>();
   // content is every thing of the content with its properties, as the world tells it
   readonly content = new Content();
+  // ownCharacterId is the character that the player plays, as the world tells it (0n: none yet):
+  // the client brings it into the world once it is known
+  ownCharacterId = 0n;
 
   // zoneLayerOfSelf is the zonelayer where the character of the player stands: the one whose state
   // names a viewer. The character of the player is known from the state and not from the event

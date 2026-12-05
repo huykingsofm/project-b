@@ -118,29 +118,27 @@ func enter(
 	t.Helper()
 	c := gatewaytest.Dial(t, r.url)
 	c.SendTemporaryHello(name)
-	c.Send(gametest.EnterWorld(1, name))
-	joined := gametest.ReceiveMessage(t, c, "PlayerJoined", func(m *gamev1.ServerMessage) bool {
-		return m.GetPlayerJoined() != nil
-	}).GetPlayerJoined()
-	return c, joined.GetCharacterId(), gametest.ReceiveZoneLayerView(t, c)
+	created := gametest.Enter(t, c, name, func() {})
+	return c, created.GetCharacterId(), gametest.ReceiveZoneLayerView(t, c)
 }
 
-// enterAsGuest logs the guest of the token in and enters the world, and returns the client, the
-// Welcome, the character it plays, and where the character stands.
+// enterAsGuest logs the guest of the token in and enters the world, making its character when it
+// has none, and returns the client, the Welcome, the character it plays, and where it stands.
 func enterAsGuest(
 	t *testing.T, r running, token string,
 ) (*gatewaytest.Client, *transportv1.Welcome, uint64, *gamev1.Vec) {
 	t.Helper()
 	c := gatewaytest.Dial(t, r.url)
 	welcome := c.SendGuestHello(token)
-	c.Send(gametest.EnterWorld(1, "An"))
-	joined := gametest.ReceiveMessage(t, c, "PlayerJoined", func(m *gamev1.ServerMessage) bool {
-		return m.GetPlayerJoined() != nil
-	}).GetPlayerJoined()
+	if welcome.GetHasCharacter() {
+		c.Send(gametest.JoinWorld(gametest.EnterSeq))
+	} else {
+		gametest.Enter(t, c, "An", func() {})
+	}
 	view := gametest.ReceiveZoneLayerView(t, c)
 	for _, entity := range view.GetEntities() {
 		if entity.GetEntityId() == view.GetViewerEntityId() {
-			return c, welcome, joined.GetCharacterId(), entity.GetPos()
+			return c, welcome, view.GetViewerCharacterId(), entity.GetPos()
 		}
 	}
 	t.Fatalf("the zonelayer does not tell the guest its own body: %v", view)

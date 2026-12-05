@@ -9,6 +9,14 @@ import type { ChatLine } from '../world/model.js';
 
 const CHAT_LINES = 8;
 
+// LoginChoice is what a player gives at the login: a name, the group that they type, and whether
+// they chose a temporary account.
+export interface LoginChoice {
+  name: string;
+  group: string;
+  temporary: boolean;
+}
+
 export class Ui {
   private readonly status = element('div', 'status');
   private readonly chatLog = element('div', 'chat-log');
@@ -57,9 +65,10 @@ export class Ui {
     this.chat.hidden = false;
   }
 
-  // askLogin shows the login and returns the name that the player gives, and the group that they
-  // type (a number, or nothing): the game works out what group it is.
-  askLogin(): Promise<{ name: string; group: string }> {
+  // askLogin shows the login and returns the name that the player gives, the group that they type
+  // (a number, or nothing: the game works out what group it is), and whether they chose a
+  // temporary account, which a button offers when withTemporary is true.
+  askLogin(withTemporary: boolean): Promise<LoginChoice> {
     return new Promise((resolve) => {
       const form = element('form', 'login');
       const title = element('h1', '');
@@ -70,20 +79,31 @@ export class Ui {
       group.maxLength = 20;
       group.inputMode = 'numeric';
       const button = element('button', '');
+      const temporary = element('button', 'secondary');
+      temporary.type = 'button';
       this.words.bind(() => {
         title.textContent = this.words.t('ui.login.title');
         input.placeholder = this.words.t('ui.login.name');
         group.placeholder = this.words.t('ui.login.group');
         button.textContent = this.words.t('ui.login.enter');
+        temporary.textContent = this.words.t('ui.login.temporary');
       });
       form.append(title, input, group, button);
+      if (withTemporary) form.append(temporary);
+      const choose = (isTemporary: boolean) => {
+        const name = input.value.trim();
+        if (name === '') {
+          input.reportValidity();
+          return;
+        }
+        form.remove();
+        resolve({ name, group: group.value, temporary: isTemporary });
+      };
       form.addEventListener('submit', (event) => {
         event.preventDefault();
-        const name = input.value.trim();
-        if (name === '') return;
-        form.remove();
-        resolve({ name, group: group.value });
+        choose(false);
       });
+      temporary.addEventListener('click', () => choose(true));
       this.root.append(form);
       input.focus();
     });

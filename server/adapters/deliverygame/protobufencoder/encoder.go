@@ -120,9 +120,9 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 	}})
 }
 
-// EncodeWorldView writes the state of the world as a game.v1.EngineView, with the kinds of item
-// and the things of the content.
-func (encoder Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte, error) {
+// EncodeWorldView writes the state of the world as a game.v1.EngineView, with the kinds of item,
+// the things of the content, and the character of the viewer.
+func (encoder Encoder) EncodeWorldView(_ sim.StateID, view world.WorldView) ([]byte, error) {
 	kinds := make([]*gamev1.ItemKind, 0, len(encoder.ItemKinds))
 	for _, kind := range encoder.ItemKinds {
 		kinds = append(kinds, &gamev1.ItemKind{
@@ -131,7 +131,10 @@ func (encoder Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte
 		})
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_World{
-		World: &gamev1.WorldView{ItemKinds: kinds, Content: contentViewOf(encoder.ContentThings)},
+		World: &gamev1.WorldView{
+			ItemKinds: kinds, Content: contentViewOf(encoder.ContentThings),
+			OwnCharacterId: uint64(view.OwnCharacterID),
+		},
 	}})
 }
 
@@ -320,9 +323,9 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Exit: exitOf(e.EntityID, e.Area, e.ToZoneID, e.Arrival),
 			},
 		}}
-	case worldevent.PlayerJoined:
-		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerJoined{
-			PlayerJoined: &gamev1.PlayerJoined{
+	case worldevent.PlayerCharacterCreated:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerCharacterCreated{
+			PlayerCharacterCreated: &gamev1.PlayerCharacterCreated{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
 			},
 		}}

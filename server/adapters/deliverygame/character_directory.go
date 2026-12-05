@@ -129,7 +129,7 @@ func (d *CharacterDirectory) ApplyEvent(from sim.StateID, event sim.Event) []sta
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	switch e := event.(type) {
-	case worldevent.PlayerJoined:
+	case worldevent.PlayerCharacterCreated:
 		d.characters.Link(e.PlayerID, e.CharacterID)
 		return []state.PlayerID{e.PlayerID}
 	case worldevent.PlayerLeft:
@@ -156,6 +156,8 @@ func (d *CharacterDirectory) ApplyEvent(from sim.StateID, event sim.Event) []sta
 	case hiddenevent.CharacterHidden:
 		d.hidden[e.CharacterID] = struct{}{}
 	case hiddenevent.CharacterShown:
+		delete(d.hidden, e.CharacterID)
+	case hiddenevent.CharacterRemoved:
 		delete(d.hidden, e.CharacterID)
 	case zonelayerevent.EntityMoved:
 		if id, ok := d.bodies[bodyKey{from, e.EntityID}]; ok && len(e.Path) > 0 {
@@ -226,6 +228,19 @@ func (d *CharacterDirectory) PlayerOfCharacter(id state.CharacterID) (state.Play
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	return d.characters.GetByV2(id)
+}
+
+// HiddenCharacterIDs returns the characters that the hidden engine holds, in the order of their
+// IDs.
+func (d *CharacterDirectory) HiddenCharacterIDs() []state.CharacterID {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	ids := make([]state.CharacterID, 0, len(d.hidden))
+	for id := range d.hidden {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 // IsHidden reports whether the hidden engine holds the character.
