@@ -11,6 +11,7 @@ import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
 import { HUD_LABELS } from '../ui/hudLabels.js';
 import { MenuButtons } from '../ui/menuButtons.js';
+import { Overlays } from '../ui/overlays.js';
 import { SettingsPanel } from '../ui/settingsPanel.js';
 import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
@@ -214,6 +215,7 @@ async function main(): Promise<void> {
     (skillId) => intent.skillReadyAt(skillId));
   const settingsPanel = new SettingsPanel(preferences);
   document.body.append(settingsPanel.root);
+  const overlays = new Overlays([hud.itemPanels, settingsPanel]);
   const showPreferences = () => {
     scene.focus.panPixelsPerSecond = preferences.panPixelsPerSecond;
     hud.showKeys(preferences.keys.current);
@@ -223,11 +225,11 @@ async function main(): Promise<void> {
   new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, [
     {
       picture: 'ui/menu/inventory', name: HUD_LABELS.inventory, key: keyLabel(PANELS_KEY),
-      press: () => hud.togglePanels(),
+      press: () => overlays.toggle(hud.itemPanels),
     },
     {
       picture: 'ui/menu/settings', name: HUD_LABELS.settings, key: keyLabel(SETTINGS_KEY),
-      press: () => settingsPanel.toggle(),
+      press: () => overlays.toggle(settingsPanel),
     },
   ]);
   // the right button on the minimap sends the character there, the left one takes the camera there
@@ -260,8 +262,9 @@ async function main(): Promise<void> {
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
     key: (key) => {
       if (key === CAMERA_KEY) scene.focus.space(performance.now());
-      else if (key === PANELS_KEY) hud.togglePanels();
-      else if (key === SETTINGS_KEY) settingsPanel.toggle();
+      else if (key === PANELS_KEY) overlays.toggle(hud.itemPanels);
+      // Esc closes the overlay that is open, and opens the settings when none is
+      else if (key === SETTINGS_KEY && !overlays.closeOpen()) overlays.toggle(settingsPanel);
       else intent.key(key, performance.now());
     },
     shift: (held) => scene.setRunning(held),

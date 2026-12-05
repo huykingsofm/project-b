@@ -46,7 +46,7 @@ export class SettingsPanel {
     close.type = 'button';
     close.textContent = '×';
     close.setAttribute('aria-label', HUD_LABELS.close);
-    close.addEventListener('click', () => this.toggle());
+    close.addEventListener('click', () => this.close());
     title.append(name, close);
     const tabs = element('nav', 'settings-tabs');
     tabs.setAttribute('role', 'tablist');
@@ -55,24 +55,34 @@ export class SettingsPanel {
       button.type = 'button';
       button.setAttribute('role', 'tab');
       button.textContent = HUD_LABELS.settingsTabs[tab];
-      button.addEventListener('click', () => this.open(tab));
+      button.addEventListener('click', () => this.showTab(tab));
       this.tabButtons.set(tab, button);
       tabs.append(button);
     }
     this.pages.set('control', this.makeControl());
     this.pages.set('keys', this.makeKeys());
     this.root.append(title, tabs, ...this.pages.values());
-    this.open('control');
+    this.showTab('control');
   }
 
-  // toggle shows the panel, as the settings are, or hides it.
-  toggle(): void {
+  // isOpen says whether the panel is shown.
+  get isOpen(): boolean {
+    return !this.root.hidden;
+  }
+
+  // open shows the panel, as the settings are.
+  open(): void {
+    this.root.hidden = false;
+    this.refresh();
+  }
+
+  // close hides the panel, and stops waiting for a key.
+  close(): void {
     this.stopWaiting();
-    this.root.hidden = !this.root.hidden;
-    if (!this.root.hidden) this.refresh();
+    this.root.hidden = true;
   }
 
-  private open(tab: SettingsTab): void {
+  private showTab(tab: SettingsTab): void {
     this.stopWaiting();
     for (const [each, button] of this.tabButtons) {
       button.setAttribute('aria-selected', String(each === tab));

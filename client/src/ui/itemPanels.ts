@@ -56,9 +56,19 @@ export class ItemPanels {
     });
   }
 
-  // toggle shows the panels, or hides them.
-  toggle(): void {
-    this.root.hidden = !this.root.hidden;
+  // isOpen says whether the panels are shown.
+  get isOpen(): boolean {
+    return !this.root.hidden;
+  }
+
+  // open shows the panels.
+  open(): void {
+    this.root.hidden = false;
+  }
+
+  // close hides the panels, with the menu and the question of an item.
+  close(): void {
+    this.root.hidden = true;
     this.menu.hidden = true;
     this.dialog.hidden = true;
   }
@@ -302,7 +312,7 @@ export class ItemPanels {
     button.textContent = '×';
     button.title = HUD_LABELS.close;
     button.setAttribute('aria-label', HUD_LABELS.close);
-    button.addEventListener('click', () => this.toggle());
+    button.addEventListener('click', () => this.close());
     return button;
   }
 
