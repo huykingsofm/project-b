@@ -15,6 +15,9 @@ const (
 	MagicDamage
 )
 
+// damageKindNames are the names of the kinds of damage, which their words are keyed by (R0).
+var damageKindNames = map[DamageKind]string{PhysicalDamage: "physical", MagicDamage: "magic"}
+
 // damageStatsByKind is, for each kind of damage, the attack of the caster and the defense of the
 // target that it reads (R0): a new kind is a new entry.
 var damageStatsByKind = map[DamageKind]func(caster, target state.CharacterStats) (int32, int32){

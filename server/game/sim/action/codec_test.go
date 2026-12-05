@@ -372,7 +372,7 @@ func TestTheActorOfEveryActionThatHasOneCanBeCompared(t *testing.T) {
 // value.
 func aTemplate() state.CharacterTemplate {
 	return state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "Thỏ",
+		Species: state.SpeciesRabbit,
 		Stats: state.CharacterStats{
 			MaxHealth: 10, PhysicalAttack: 6, PhysicalDefense: 2, MagicAttack: 3, MagicDefense: 4,
 			CriticalRateBasisPoints: 500, CriticalDamageBasisPoints: 15_000, Accuracy: 7, Dodge: 8,

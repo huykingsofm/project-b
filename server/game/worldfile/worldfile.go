@@ -9,6 +9,7 @@ package worldfile
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,6 +30,7 @@ import (
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+	"github.com/huykingsofm/project-b/shared/text"
 )
 
 // WorldID is the ID of the world engine of a cluster that Make makes: the first of its type.
@@ -36,6 +38,21 @@ var WorldID = sim.NewStateID(state.WorldType, 1)
 
 // SpeciesNames are the names of the species that a world file may name, sorted.
 func SpeciesNames() []string { return slices.Sorted(maps.Keys(speciesByName)) }
+
+// SpeciesContentThings are the species as things of the content, by the order of their numbers,
+// which a client names in the language of its player. A species has no properties yet.
+func SpeciesContentThings() []text.ContentThing {
+	things := make([]text.ContentThing, 0, len(speciesByName))
+	for name, species := range speciesByName {
+		things = append(things, text.ContentThing{
+			Kind: "species", Number: uint32(species), Name: name,
+		})
+	}
+	slices.SortFunc(things, func(a, b text.ContentThing) int {
+		return cmp.Compare(a.Number, b.Number)
+	})
+	return things
+}
 
 // SpeciesNumber is the number that the state and the protocol tell the species with the name by,
 // and whether there is such a species.

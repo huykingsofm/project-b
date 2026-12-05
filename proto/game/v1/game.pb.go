@@ -5280,13 +5280,13 @@ func (x *Terrain) GetCells() []byte {
 	return nil
 }
 
-// WorldView is what the viewer is told of the world: nothing yet, since what the world keeps is told
-// by its events. The inventory of the character is in the view of its zonelayer.
 // WorldView is what the world tells a viewer: the kinds of item, so that the client offers only
-// what each kind can do.
+// what each kind can do, and every thing of the content with its properties, which the
+// descriptions of the client name.
 type WorldView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ItemKinds     []*ItemKind            `protobuf:"bytes,1,rep,name=item_kinds,json=itemKinds,proto3" json:"item_kinds,omitempty"`
+	Content       *ContentView           `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5328,6 +5328,525 @@ func (x *WorldView) GetItemKinds() []*ItemKind {
 	return nil
 }
 
+func (x *WorldView) GetContent() *ContentView {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+// ContentView is every thing of the content (a kind of item, a skill, a species, a stat, a slot of
+// the equipment, a kind of damage), worked out from the tables and the configuration of the
+// server. A number added to the configuration is a property added, and the protocol does not
+// change.
+type ContentView struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Things        []*ContentThing        `protobuf:"bytes,1,rep,name=things,proto3" json:"things,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContentView) Reset() {
+	*x = ContentView{}
+	mi := &file_game_v1_game_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContentView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContentView) ProtoMessage() {}
+
+func (x *ContentView) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContentView.ProtoReflect.Descriptor instead.
+func (*ContentView) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *ContentView) GetThings() []*ContentThing {
+	if x != nil {
+		return x.Things
+	}
+	return nil
+}
+
+// ContentThing is a thing of the content: its kind ("item"), its number (as the other messages
+// tell it, the ItemID of an item), the name that the configuration calls it by ("healing_pill"),
+// which its words are keyed by (item.healing_pill.name), and its properties.
+type ContentThing struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Number        uint32                 `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Properties    []*ContentProperty     `protobuf:"bytes,4,rep,name=properties,proto3" json:"properties,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContentThing) Reset() {
+	*x = ContentThing{}
+	mi := &file_game_v1_game_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContentThing) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContentThing) ProtoMessage() {}
+
+func (x *ContentThing) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContentThing.ProtoReflect.Descriptor instead.
+func (*ContentThing) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *ContentThing) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ContentThing) GetNumber() uint32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *ContentThing) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ContentThing) GetProperties() []*ContentProperty {
+	if x != nil {
+		return x.Properties
+	}
+	return nil
+}
+
+// ContentProperty is a named property of a thing ("cooldown": 3000 milliseconds), and whether a
+// description of the thing shows it as a line of its own.
+type ContentProperty struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Value         *TextValue             `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	Shown         bool                   `protobuf:"varint,3,opt,name=shown,proto3" json:"shown,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContentProperty) Reset() {
+	*x = ContentProperty{}
+	mi := &file_game_v1_game_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContentProperty) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContentProperty) ProtoMessage() {}
+
+func (x *ContentProperty) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContentProperty.ProtoReflect.Descriptor instead.
+func (*ContentProperty) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *ContentProperty) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ContentProperty) GetValue() *TextValue {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *ContentProperty) GetShown() bool {
+	if x != nil {
+		return x.Shown
+	}
+	return false
+}
+
+// Text is a word that a player reads: the key of its message and its parameters. The client writes
+// it in the language of its player; the server never writes a sentence.
+type Text struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Params        []*TextParam           `protobuf:"bytes,2,rep,name=params,proto3" json:"params,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Text) Reset() {
+	*x = Text{}
+	mi := &file_game_v1_game_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Text) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Text) ProtoMessage() {}
+
+func (x *Text) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Text.ProtoReflect.Descriptor instead.
+func (*Text) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *Text) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *Text) GetParams() []*TextParam {
+	if x != nil {
+		return x.Params
+	}
+	return nil
+}
+
+type TextParam struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Value         *TextValue             `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TextParam) Reset() {
+	*x = TextParam{}
+	mi := &file_game_v1_game_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TextParam) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TextParam) ProtoMessage() {}
+
+func (x *TextParam) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TextParam.ProtoReflect.Descriptor instead.
+func (*TextParam) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *TextParam) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TextParam) GetValue() *TextValue {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+// TextValue is the value of a parameter or of a property.
+type TextValue struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Value:
+	//
+	//	*TextValue_Raw
+	//	*TextValue_Quantity
+	//	*TextValue_Thing
+	//	*TextValue_Text
+	Value         isTextValue_Value `protobuf_oneof:"value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TextValue) Reset() {
+	*x = TextValue{}
+	mi := &file_game_v1_game_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TextValue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TextValue) ProtoMessage() {}
+
+func (x *TextValue) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TextValue.ProtoReflect.Descriptor instead.
+func (*TextValue) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *TextValue) GetValue() isTextValue_Value {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *TextValue) GetRaw() string {
+	if x != nil {
+		if x, ok := x.Value.(*TextValue_Raw); ok {
+			return x.Raw
+		}
+	}
+	return ""
+}
+
+func (x *TextValue) GetQuantity() *Quantity {
+	if x != nil {
+		if x, ok := x.Value.(*TextValue_Quantity); ok {
+			return x.Quantity
+		}
+	}
+	return nil
+}
+
+func (x *TextValue) GetThing() *TextThing {
+	if x != nil {
+		if x, ok := x.Value.(*TextValue_Thing); ok {
+			return x.Thing
+		}
+	}
+	return nil
+}
+
+func (x *TextValue) GetText() *Text {
+	if x != nil {
+		if x, ok := x.Value.(*TextValue_Text); ok {
+			return x.Text
+		}
+	}
+	return nil
+}
+
+type isTextValue_Value interface {
+	isTextValue_Value()
+}
+
+type TextValue_Raw struct {
+	// shown as it is: a name of a player, a chat
+	Raw string `protobuf:"bytes,1,opt,name=raw,proto3,oneof"`
+}
+
+type TextValue_Quantity struct {
+	Quantity *Quantity `protobuf:"bytes,2,opt,name=quantity,proto3,oneof"`
+}
+
+type TextValue_Thing struct {
+	// the name of the thing, in the language of the player
+	Thing *TextThing `protobuf:"bytes,3,opt,name=thing,proto3,oneof"`
+}
+
+type TextValue_Text struct {
+	// a Text inside, written in turn
+	Text *Text `protobuf:"bytes,4,opt,name=text,proto3,oneof"`
+}
+
+func (*TextValue_Raw) isTextValue_Value() {}
+
+func (*TextValue_Quantity) isTextValue_Value() {}
+
+func (*TextValue_Thing) isTextValue_Value() {}
+
+func (*TextValue_Text) isTextValue_Value() {}
+
+// Quantity is an amount in a unit, which the client writes in the language of its player: count,
+// flat, basis_points, permille, milliseconds, units, units_per_second, instant_unix_milliseconds.
+type Quantity struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Amount        int64                  `protobuf:"zigzag64,1,opt,name=amount,proto3" json:"amount,omitempty"`
+	Unit          string                 `protobuf:"bytes,2,opt,name=unit,proto3" json:"unit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Quantity) Reset() {
+	*x = Quantity{}
+	mi := &file_game_v1_game_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Quantity) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Quantity) ProtoMessage() {}
+
+func (x *Quantity) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Quantity.ProtoReflect.Descriptor instead.
+func (*Quantity) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *Quantity) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *Quantity) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+// TextThing is a thing of the content by its kind and its name ("item", "sword").
+type TextThing struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TextThing) Reset() {
+	*x = TextThing{}
+	mi := &file_game_v1_game_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TextThing) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TextThing) ProtoMessage() {}
+
+func (x *TextThing) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TextThing.ProtoReflect.Descriptor instead.
+func (*TextThing) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *TextThing) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *TextThing) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 // ItemKind is a kind of item: its group, the slot of the equipment that it is worn in (for
 // equipment, as in EquipmentSlotChanged) and the skill that it teaches (for an item of a skill, 0
 // otherwise).
@@ -5343,7 +5862,7 @@ type ItemKind struct {
 
 func (x *ItemKind) Reset() {
 	*x = ItemKind{}
-	mi := &file_game_v1_game_proto_msgTypes[65]
+	mi := &file_game_v1_game_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5355,7 +5874,7 @@ func (x *ItemKind) String() string {
 func (*ItemKind) ProtoMessage() {}
 
 func (x *ItemKind) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[65]
+	mi := &file_game_v1_game_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5368,7 +5887,7 @@ func (x *ItemKind) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemKind.ProtoReflect.Descriptor instead.
 func (*ItemKind) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{65}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *ItemKind) GetItemId() uint32 {
@@ -5759,10 +6278,42 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\aterrain\x18\b \x03(\v2\x10.game.v1.TerrainR\aterrain\"3\n" +
 	"\aTerrain\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\rR\x04kind\x12\x14\n" +
-	"\x05cells\x18\x02 \x01(\fR\x05cells\"=\n" +
+	"\x05cells\x18\x02 \x01(\fR\x05cells\"m\n" +
 	"\tWorldView\x120\n" +
 	"\n" +
-	"item_kinds\x18\x01 \x03(\v2\x11.game.v1.ItemKindR\titemKinds\"\x9a\x01\n" +
+	"item_kinds\x18\x01 \x03(\v2\x11.game.v1.ItemKindR\titemKinds\x12.\n" +
+	"\acontent\x18\x02 \x01(\v2\x14.game.v1.ContentViewR\acontent\"<\n" +
+	"\vContentView\x12-\n" +
+	"\x06things\x18\x01 \x03(\v2\x15.game.v1.ContentThingR\x06things\"\x88\x01\n" +
+	"\fContentThing\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x16\n" +
+	"\x06number\x18\x02 \x01(\rR\x06number\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x128\n" +
+	"\n" +
+	"properties\x18\x04 \x03(\v2\x18.game.v1.ContentPropertyR\n" +
+	"properties\"e\n" +
+	"\x0fContentProperty\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12(\n" +
+	"\x05value\x18\x02 \x01(\v2\x12.game.v1.TextValueR\x05value\x12\x14\n" +
+	"\x05shown\x18\x03 \x01(\bR\x05shown\"D\n" +
+	"\x04Text\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12*\n" +
+	"\x06params\x18\x02 \x03(\v2\x12.game.v1.TextParamR\x06params\"I\n" +
+	"\tTextParam\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12(\n" +
+	"\x05value\x18\x02 \x01(\v2\x12.game.v1.TextValueR\x05value\"\xaa\x01\n" +
+	"\tTextValue\x12\x12\n" +
+	"\x03raw\x18\x01 \x01(\tH\x00R\x03raw\x12/\n" +
+	"\bquantity\x18\x02 \x01(\v2\x11.game.v1.QuantityH\x00R\bquantity\x12*\n" +
+	"\x05thing\x18\x03 \x01(\v2\x12.game.v1.TextThingH\x00R\x05thing\x12#\n" +
+	"\x04text\x18\x04 \x01(\v2\r.game.v1.TextH\x00R\x04textB\a\n" +
+	"\x05value\"6\n" +
+	"\bQuantity\x12\x16\n" +
+	"\x06amount\x18\x01 \x01(\x12R\x06amount\x12\x12\n" +
+	"\x04unit\x18\x02 \x01(\tR\x04unit\"3\n" +
+	"\tTextThing\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x9a\x01\n" +
 	"\bItemKind\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\rR\x06itemId\x12(\n" +
 	"\x05group\x18\x02 \x01(\x0e2\x12.game.v1.ItemGroupR\x05group\x120\n" +
@@ -5824,7 +6375,7 @@ func file_game_v1_game_proto_rawDescGZIP() []byte {
 }
 
 var file_game_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
+var file_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 74)
 var file_game_v1_game_proto_goTypes = []any{
 	(EntityKind)(0),               // 0: game.v1.EntityKind
 	(ChatScope)(0),                // 1: game.v1.ChatScope
@@ -5898,7 +6449,15 @@ var file_game_v1_game_proto_goTypes = []any{
 	(*ZoneView)(nil),              // 69: game.v1.ZoneView
 	(*Terrain)(nil),               // 70: game.v1.Terrain
 	(*WorldView)(nil),             // 71: game.v1.WorldView
-	(*ItemKind)(nil),              // 72: game.v1.ItemKind
+	(*ContentView)(nil),           // 72: game.v1.ContentView
+	(*ContentThing)(nil),          // 73: game.v1.ContentThing
+	(*ContentProperty)(nil),       // 74: game.v1.ContentProperty
+	(*Text)(nil),                  // 75: game.v1.Text
+	(*TextParam)(nil),             // 76: game.v1.TextParam
+	(*TextValue)(nil),             // 77: game.v1.TextValue
+	(*Quantity)(nil),              // 78: game.v1.Quantity
+	(*TextThing)(nil),             // 79: game.v1.TextThing
+	(*ItemKind)(nil),              // 80: game.v1.ItemKind
 }
 var file_game_v1_game_proto_depIdxs = []int32{
 	7,   // 0: game.v1.Rect.min:type_name -> game.v1.Vec
@@ -6000,13 +6559,22 @@ var file_game_v1_game_proto_depIdxs = []int32{
 	29,  // 96: game.v1.GroupMember.progress:type_name -> game.v1.CharacterProgress
 	34,  // 97: game.v1.ZoneView.exits:type_name -> game.v1.Exit
 	70,  // 98: game.v1.ZoneView.terrain:type_name -> game.v1.Terrain
-	72,  // 99: game.v1.WorldView.item_kinds:type_name -> game.v1.ItemKind
-	6,   // 100: game.v1.ItemKind.group:type_name -> game.v1.ItemGroup
-	101, // [101:101] is the sub-list for method output_type
-	101, // [101:101] is the sub-list for method input_type
-	101, // [101:101] is the sub-list for extension type_name
-	101, // [101:101] is the sub-list for extension extendee
-	0,   // [0:101] is the sub-list for field type_name
+	80,  // 99: game.v1.WorldView.item_kinds:type_name -> game.v1.ItemKind
+	72,  // 100: game.v1.WorldView.content:type_name -> game.v1.ContentView
+	73,  // 101: game.v1.ContentView.things:type_name -> game.v1.ContentThing
+	74,  // 102: game.v1.ContentThing.properties:type_name -> game.v1.ContentProperty
+	77,  // 103: game.v1.ContentProperty.value:type_name -> game.v1.TextValue
+	76,  // 104: game.v1.Text.params:type_name -> game.v1.TextParam
+	77,  // 105: game.v1.TextParam.value:type_name -> game.v1.TextValue
+	78,  // 106: game.v1.TextValue.quantity:type_name -> game.v1.Quantity
+	79,  // 107: game.v1.TextValue.thing:type_name -> game.v1.TextThing
+	75,  // 108: game.v1.TextValue.text:type_name -> game.v1.Text
+	6,   // 109: game.v1.ItemKind.group:type_name -> game.v1.ItemGroup
+	110, // [110:110] is the sub-list for method output_type
+	110, // [110:110] is the sub-list for method input_type
+	110, // [110:110] is the sub-list for extension type_name
+	110, // [110:110] is the sub-list for extension extendee
+	0,   // [0:110] is the sub-list for field type_name
 }
 
 func init() { file_game_v1_game_proto_init() }
@@ -6074,13 +6642,19 @@ func file_game_v1_game_proto_init() {
 		(*EngineView_Zone)(nil),
 		(*EngineView_World)(nil),
 	}
+	file_game_v1_game_proto_msgTypes[70].OneofWrappers = []any{
+		(*TextValue_Raw)(nil),
+		(*TextValue_Quantity)(nil),
+		(*TextValue_Thing)(nil),
+		(*TextValue_Text)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_game_v1_game_proto_rawDesc), len(file_game_v1_game_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   66,
+			NumMessages:   74,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

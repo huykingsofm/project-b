@@ -18,6 +18,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/testkit"
+	"github.com/huykingsofm/project-b/shared/text"
 )
 
 var (
@@ -402,10 +403,23 @@ func TestTextThatIsNotUTF8IsWrittenWithTheReplacementCharacter(t *testing.T) {
 }
 
 func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
-	encoder := protobufencoder.Encoder{ItemKinds: []state.ItemKind{
-		{ItemID: 1, Group: state.EquipmentItemGroup, EquipmentSlot: 2},
-		{ItemID: 9, Group: state.ActiveSkillItemGroup, SkillID: 3},
-	}}
+	encoder := protobufencoder.Encoder{
+		ItemKinds: []state.ItemKind{
+			{ItemID: 1, Group: state.EquipmentItemGroup, EquipmentSlot: 2},
+			{ItemID: 9, Group: state.ActiveSkillItemGroup, SkillID: 3},
+		},
+		ContentThings: []text.ContentThing{
+			{Kind: "item", Number: 1, Name: "sword", Properties: []text.Property{
+				{Name: "physical_attack", Value: text.Quantity(-5, "flat"), Shown: true},
+				{Name: "slot", Value: text.Thing("equipment_slot", "weapon")},
+				{Name: "maker", Value: text.Raw("Ann")},
+				{Name: "note", Value: text.Nested(text.Text{Key: "note.old", Params: []text.Param{
+					{Name: "age", Value: text.Quantity(3, "count")},
+				}})},
+			}},
+			{Kind: "species", Number: 1, Name: "rabbit"},
+		},
+	}
 
 	layer, err := encoder.EncodeZoneLayerView(0, zonelayer.ZoneLayerView{
 		ZoneID: zoneID, ViewerCharacterID: 5, ViewerEntityID: 8,
@@ -498,6 +512,27 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 			{ItemId: 1, Group: gamev1.ItemGroup_ITEM_GROUP_EQUIPMENT, EquipmentSlotIndex: 2},
 			{ItemId: 9, Group: gamev1.ItemGroup_ITEM_GROUP_ACTIVE_SKILL, SkillId: 3},
 		},
+		Content: &gamev1.ContentView{Things: []*gamev1.ContentThing{
+			{Kind: "item", Number: 1, Name: "sword", Properties: []*gamev1.ContentProperty{
+				{Name: "physical_attack", Shown: true, Value: &gamev1.TextValue{
+					Value: &gamev1.TextValue_Quantity{Quantity: &gamev1.Quantity{
+						Amount: -5, Unit: "flat",
+					}},
+				}},
+				{Name: "slot", Value: &gamev1.TextValue{Value: &gamev1.TextValue_Thing{
+					Thing: &gamev1.TextThing{Kind: "equipment_slot", Name: "weapon"},
+				}}},
+				{Name: "maker", Value: &gamev1.TextValue{Value: &gamev1.TextValue_Raw{Raw: "Ann"}}},
+				{Name: "note", Value: &gamev1.TextValue{Value: &gamev1.TextValue_Text{
+					Text: &gamev1.Text{Key: "note.old", Params: []*gamev1.TextParam{
+						{Name: "age", Value: &gamev1.TextValue{Value: &gamev1.TextValue_Quantity{
+							Quantity: &gamev1.Quantity{Amount: 3, Unit: "count"},
+						}}},
+					}},
+				}}},
+			}},
+			{Kind: "species", Number: 1, Name: "rabbit"},
+		}},
 	}}}
 
 	for _, c := range []struct {
@@ -592,7 +627,7 @@ func TestTheStateOfAZonelayerTellsHowFarTheViewerSees(t *testing.T) {
 func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
 	var e protobufencoder.Encoder
 	entered := zonelayerevent.CharacterEntered{
-		EntityID: 8, CharacterID: 5, Name: "Thỏ", Species: state.SpeciesRabbit,
+		EntityID: 8, CharacterID: 5, Species: state.SpeciesRabbit,
 	}
 	got := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
 	if got.GetCharacter().GetSpecies() != uint32(state.SpeciesRabbit) {

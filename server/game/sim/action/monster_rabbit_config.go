@@ -48,14 +48,11 @@ var (
 	)
 )
 
-// monsterRabbitName is what a rabbit is called.
-const monsterRabbitName = "Thỏ"
-
 func monsterRabbitTemplateOf(
 	configuration config.ReadOnlySnapshot, tickMs uint32,
 ) state.CharacterTemplate {
 	return state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: monsterRabbitName,
+		Species:     state.SpeciesRabbit,
 		Stats:       monsterRabbitStats.statsOf(configuration),
 		Progress:    monsterRabbitProgress.progressOf(configuration),
 		CorpseTicks: uint32(monsterRabbitCorpseMilliseconds.Get(configuration)) / max(tickMs, 1),

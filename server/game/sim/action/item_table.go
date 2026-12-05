@@ -18,7 +18,7 @@ type itemKind struct {
 	group         state.ItemGroup
 	equipmentSlot int
 	skillName     string
-	use           itemUse
+	use           *itemUse
 }
 
 // itemKindsByID is every kind of item, by its number, and itemIDsByName the same by its name. A new
@@ -36,7 +36,7 @@ var (
 		DragonFlightItemID: skillKind("dragon_flight", state.ActiveSkillItemGroup),
 		MagicFocusItemID:   skillKind(magicFocusSkillName, state.PassiveSkillItemGroup),
 		HealingPillItemID: {
-			name: "healing_pill", group: state.UsableItemGroup, use: healCharacter,
+			name: "healing_pill", group: state.UsableItemGroup, use: healItemUse,
 		},
 		RabbitFurItemID: {name: "rabbit_fur", group: state.MaterialItemGroup},
 	}

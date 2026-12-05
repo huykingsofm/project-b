@@ -68,7 +68,7 @@ func (action ZoneLayerCharacterItemUseAction) Apply(
 	if zoneLayerState.ConsumeCharacterItem(
 		action.CharacterID, action.InventoryItemID, uint64(cooldown),
 	) {
-		kind.use(zoneLayerState, action.CharacterID, kind.name, configuration)
+		kind.use.apply(zoneLayerState, action.CharacterID, kind.name, configuration)
 	}
 }
 
