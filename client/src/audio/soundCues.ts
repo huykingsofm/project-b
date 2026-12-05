@@ -10,6 +10,10 @@ export const STEP_UNITS = STRIDE;
 // JUMP_UNITS is how far a character moves at once, in units, for it to be taken as a jump (an exit)
 // and not a walk: no step is heard.
 const JUMP_UNITS = 200;
+// STILL_MS is how long a character stays where it is, in milliseconds, for its next move to start a
+// walk, whose first step is heard at once: longer than a tick, between whose moves a frame can see
+// none.
+export const STILL_MS = 200;
 
 // What is remembered of an entity, to tell what changed since the last frame.
 interface EntityMemory {
@@ -17,6 +21,8 @@ interface EntityMemory {
   y: number;
   // walked is how far it walked since its last step was heard
   walked: number;
+  // movedAt is when it last moved, in milliseconds of the clock of the client
+  movedAt: number;
   swingAt: number | undefined;
   hitAt: number | undefined;
   dead: boolean;
@@ -24,8 +30,8 @@ interface EntityMemory {
   landed: boolean;
 }
 
-// SoundCues finds, frame after frame, what in the zonelayer of the player makes a sound: a step for
-// each STEP_UNITS that a character walks, the cast and the hit of a skill (the swing of a character,
+// SoundCues finds, frame after frame, what in the zonelayer of the player makes a sound: a step when
+// a character starts to walk and for each STEP_UNITS that it walks after, the cast and the hit of a skill (the swing of a character,
 // a projectile of another that is thrown, a loss of health), a death, an item that falls on the
 // ground (when it lands, after it flew from where a monster died), and, for the player alone, an
 // item that comes into the bag and one that is used. What a zonelayer holds when the player first
@@ -87,10 +93,12 @@ export class SoundCues {
     const cues: SoundCue[] = [];
     const at = { x: entity.x, y: entity.y };
     const moved = Math.hypot(entity.x - memory.x, entity.y - memory.y);
-    memory.walked = moved >= JUMP_UNITS ? 0 : memory.walked + moved;
+    const startsWalk = moved > 0 && moved < JUMP_UNITS && now - memory.movedAt >= STILL_MS;
+    memory.walked = moved >= JUMP_UNITS || startsWalk ? 0 : memory.walked + moved;
+    if (moved > 0) memory.movedAt = now;
     memory.x = entity.x;
     memory.y = entity.y;
-    if (entity.character !== undefined && memory.walked >= STEP_UNITS) {
+    if (entity.character !== undefined && (startsWalk || memory.walked >= STEP_UNITS)) {
       memory.walked %= STEP_UNITS;
       cues.push({ soundId: AUDIO_SOUNDS.step, at, own });
     }
@@ -139,7 +147,7 @@ export class SoundCues {
 // memoryOf is what is remembered of an entity as it is at the time.
 function memoryOf(entity: Entity, now: number): EntityMemory {
   return {
-    x: entity.x, y: entity.y, walked: 0, swingAt: entity.swing?.at, hitAt: entity.hit?.at,
+    x: entity.x, y: entity.y, walked: 0, movedAt: -Infinity, swingAt: entity.swing?.at, hitAt: entity.hit?.at,
     dead: entity.dead, landed: entity.item === undefined || itemLanded(entity, now),
   };
 }

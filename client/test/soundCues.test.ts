@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AUDIO_SOUNDS, AudioCatalog } from '../src/audio/audioCatalog.js';
-import { SoundCues, STEP_UNITS } from '../src/audio/soundCues.js';
+import { SoundCues, STEP_UNITS, STILL_MS } from '../src/audio/soundCues.js';
 import { ITEM_FALL_MS } from '../src/game/items.js';
 import { ZoneLayerModel, type Entity } from '../src/world/model.js';
 
@@ -44,17 +44,22 @@ describe('SoundCues', () => {
     expect(new SoundCues(aCatalog()).cuesOf(layer, NOW)).toEqual([]);
   });
 
-  it('steps once for each stretch that a character walks, and not when it jumps', () => {
+  it('steps when a character starts to walk and once for each stretch after, and not when it jumps', () => {
     const { layer, other } = aLayer();
     const cues = new SoundCues(aCatalog());
     cues.cuesOf(layer, NOW);
 
-    other.x += STEP_UNITS / 2;
-    expect(cues.cuesOf(layer, NOW)).toEqual([]);
-    other.x += STEP_UNITS / 2;
+    other.x += 1;
     expect(cues.cuesOf(layer, NOW)).toEqual([{ soundId: AUDIO_SOUNDS.step, at: { x: other.x, y: 100 }, own: false }]);
+    other.x += STEP_UNITS / 2;
+    expect(cues.cuesOf(layer, NOW + 50)).toEqual([]);
+    expect(cues.cuesOf(layer, NOW + 100)).toEqual([]);
+    other.x += STEP_UNITS / 2;
+    expect(soundsOf(cues.cuesOf(layer, NOW + 150))).toEqual([AUDIO_SOUNDS.step]);
+    other.x += STEP_UNITS / 2;
+    expect(soundsOf(cues.cuesOf(layer, NOW + 150 + STILL_MS))).toEqual([AUDIO_SOUNDS.step]);
     other.x += 1000;
-    expect(cues.cuesOf(layer, NOW)).toEqual([]);
+    expect(cues.cuesOf(layer, NOW + 200 + STILL_MS)).toEqual([]);
   });
 
   it('plays the cast and the hit of the skill, and a death, as the player own when it is the player', () => {
