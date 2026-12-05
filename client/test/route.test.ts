@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Intent, ROUTE_SHOWN_FROM_CELLS } from '../src/app/intent.js';
 import { Mover } from '../src/app/mover.js';
+import { KeyBindings } from '../src/game/keyBindings.js';
 import { Route } from '../src/app/route.js';
 import { CameraFocus } from '../src/render/cameraFocus.js';
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
@@ -83,7 +84,7 @@ function started() {
     world, sender, {
       characterAt: () => undefined, itemAt: () => undefined, groundAt: (x, y) => ({ x, y }),
       drawnSelf: () => undefined,
-    }, mover, settings,
+    }, mover, settings, new KeyBindings(),
   );
   return { intent, mover, self };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Intent } from '../src/app/intent.js';
 import { Mover } from '../src/app/mover.js';
+import { KeyBindings } from '../src/game/keyBindings.js';
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 import { aProgress, aStats } from './stats.js';
@@ -29,7 +30,7 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
 // A world with the player (entity 1) at (100, 100) and another character (entity 2) at (400, 100);
 // a click on the right of the screen is on the other character, any other click is on the ground
 // at the point of the screen itself.
-function started() {
+function started(keys = new KeyBindings()) {
   const world = new WorldModel();
   const layer = new ZoneLayerModel();
   layer.viewerCharacterId = 101n;
@@ -53,6 +54,7 @@ function started() {
     },
     new Mover(sender, { path: (_from, to) => [to] }, TICK),
     SETTINGS,
+    keys,
     { markMove: (ground) => marked.push(ground) },
   );
   return { intent, sent, self, other, layer, marked };
@@ -190,11 +192,11 @@ describe('Intent', () => {
     expect(intent.aiming).toBeUndefined();
   });
 
-  it('cancels the aim with Escape', () => {
+  it('cancels the aim with the right mouse', () => {
     const { intent } = started();
 
     intent.key('a', 0);
-    intent.key('escape', 1);
+    intent.rightClick(10, 10, 1);
 
     expect(intent.aiming).toBeUndefined();
   });
@@ -392,8 +394,8 @@ describe('Intent', () => {
       projectileStartUnits: 42, projectileSpeedPerSecond: 406,
     };
 
-    function withDragonFlight() {
-      const world = started();
+    function withDragonFlight(keys = new KeyBindings()) {
+      const world = started(keys);
       world.layer.own.skillSlots = [{ inventoryItemId: 0n, skill: undefined }, { inventoryItemId: 8n, skill: DRAGON_FLIGHT }];
       return world;
     }
@@ -411,6 +413,28 @@ describe('Intent', () => {
         case: 'castSkill',
         value: { skillId: 3, target: { case: 'targetPoint', value: { x: 300, y: 100 } } },
       });
+      expect(intent.aiming).toBeUndefined();
+    });
+
+    it('is aimed by the key that the player set for its slot, and not by the old one', () => {
+      const keys = new KeyBindings();
+      keys.bind({ row: 'skill', index: 1 }, 'z');
+      const { intent } = withDragonFlight(keys);
+
+      intent.key('w', 0);
+      expect(intent.aiming).toBeUndefined();
+      intent.key('z', 0);
+      expect(intent.aiming?.detail.rangeUnits).toBe(443);
+    });
+
+    it('is not aimed by any key while its slot has none', () => {
+      const keys = new KeyBindings();
+      keys.clear({ row: 'skill', index: 1 });
+      const { intent } = withDragonFlight(keys);
+
+      intent.key('w', 0);
+      intent.key('', 0);
+
       expect(intent.aiming).toBeUndefined();
     });
 

@@ -11,11 +11,13 @@ import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
 import { HUD_LABELS } from '../ui/hudLabels.js';
 import { MenuButtons } from '../ui/menuButtons.js';
+import { SettingsPanel } from '../ui/settingsPanel.js';
 import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
 import { groupIdOf } from '../game/commands.js';
+import { CAMERA_KEY, keyLabel, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
 import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
@@ -24,6 +26,7 @@ import type { WorldModel } from '../world/model.js';
 import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
+import { Preferences, type KeptPreferences, type PreferenceMemory } from './preferences.js';
 import { refusalText } from './refusals.js';
 import { say, startSession, type Session } from './session.js';
 import { blockBrowserTools } from '../input/browserTools.js';
@@ -49,8 +52,6 @@ const ENTER_WAIT_MS = 20_000;
 const PICTURES_WAIT_MS = 30_000;
 const PICTURES_LOADING = 'Loading the pictures…';
 const PICTURES_NOT_LOADED = 'The pictures could not be loaded. Reload the page to try again.';
-// PANELS_KEY opens the panels of the equipment and of the inventory, or closes them.
-const PANELS_KEY = 'b';
 // UI_BRANCH is the branch of the catalog of the pictures of the HUD and the cursor.
 const UI_BRANCH = 'ui/';
 
@@ -192,6 +193,7 @@ async function main(): Promise<void> {
     },
   };
   const mover = new Mover(sender, pather, tickMs, predictor);
+  const preferences = new Preferences(browserPreferenceMemory);
   const intent = new Intent(
     session.world,
     sender,
@@ -203,16 +205,30 @@ async function main(): Promise<void> {
     },
     mover,
     settings,
+    preferences.keys,
     { markMove: (ground, at) => scene.markMove(ground, at) },
     { forecast: predictor, thrower: ownProjectiles },
   );
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, sender,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
     (skillId) => intent.skillReadyAt(skillId));
-  // the settings have no panel yet, so their button does nothing
+  const settingsPanel = new SettingsPanel(preferences);
+  document.body.append(settingsPanel.root);
+  const showPreferences = () => {
+    scene.focus.panPixelsPerSecond = preferences.panPixelsPerSecond;
+    hud.showKeys(preferences.keys.current);
+  };
+  preferences.onChange(showPreferences);
+  showPreferences();
   new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, [
-    { picture: 'ui/menu/inventory', name: HUD_LABELS.inventory, press: () => hud.togglePanels() },
-    { picture: 'ui/menu/settings', name: HUD_LABELS.settings, press: () => undefined },
+    {
+      picture: 'ui/menu/inventory', name: HUD_LABELS.inventory, key: keyLabel(PANELS_KEY),
+      press: () => hud.togglePanels(),
+    },
+    {
+      picture: 'ui/menu/settings', name: HUD_LABELS.settings, key: keyLabel(SETTINGS_KEY),
+      press: () => settingsPanel.toggle(),
+    },
   ]);
   // the right button on the minimap sends the character there, the left one takes the camera there
   minimap.onPress((button, ground) => {
@@ -243,8 +259,9 @@ async function main(): Promise<void> {
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
     key: (key) => {
-      if (key === ' ') scene.focus.space(performance.now());
+      if (key === CAMERA_KEY) scene.focus.space(performance.now());
       else if (key === PANELS_KEY) hud.togglePanels();
+      else if (key === SETTINGS_KEY) settingsPanel.toggle();
       else intent.key(key, performance.now());
     },
     shift: (held) => scene.setRunning(held),
@@ -336,6 +353,30 @@ const browserModeMemory: ModeMemory = {
       window.localStorage.setItem(AUTO_MODE_KEY, name);
     } catch {
       // the browser keeps nothing: the mode is forgotten when the page closes
+    }
+  },
+};
+
+// PREFERENCES_KEY is where the browser keeps the preferences of the player: the speed of the camera
+// and the keys of the slots.
+const PREFERENCES_KEY = 'preferences';
+
+// browserPreferenceMemory keeps the preferences in the storage of the browser; a browser that keeps
+// nothing (a private window, blocked storage) forgets them, and the ones of the start are used.
+const browserPreferenceMemory: PreferenceMemory = {
+  load: () => {
+    try {
+      const kept = window.localStorage.getItem(PREFERENCES_KEY);
+      return kept === null ? undefined : JSON.parse(kept) as unknown;
+    } catch {
+      return undefined;
+    }
+  },
+  save: (preferences: KeptPreferences) => {
+    try {
+      window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+    } catch {
+      // the browser keeps nothing: the preferences are forgotten when the page closes
     }
   },
 };

@@ -1,7 +1,8 @@
 import { useItem, type CommandSender } from '../game/commands.js';
 import { nearestItem, NEAREST_ITEM_UNITS, stackToUseFromSlot } from '../game/items.js';
 import type { Settings } from '../game/settings.js';
-import { normalAttackOf, skillOfKey, type Skill } from '../game/skills.js';
+import { NORMAL_ATTACK_KEY, PICK_UP_KEY, type KeyBindings } from '../game/keyBindings.js';
+import { normalAttackOf, skillOfSlot, type Skill } from '../game/skills.js';
 import type { Point } from '../world/geometry.js';
 import { NORMAL_ATTACK_SKILL_ID, type Entity, type WorldModel } from '../world/model.js';
 import { CastOnCharacterOrder } from './castOnCharacterOrder.js';
@@ -24,11 +25,6 @@ export interface Picker {
 export interface MoveMarks {
   markMove(ground: Point, now: number): void;
 }
-
-// USABLE_ITEM_KEYS are the keys of the slots of the items that are used, in order.
-const USABLE_ITEM_KEYS: readonly string[] = ['1', '2', '3', '4', '5', '6'];
-// PICK_UP_KEY picks up the nearest item.
-const PICK_UP_KEY = 'f';
 
 // ROUTE_SHOWN_FROM_CELLS is how far from the character, in cells and in a straight line, a place that
 // is clicked on the screen has to be for the minimap to show the way there.
@@ -57,6 +53,7 @@ export class Intent {
     private readonly picker: Picker,
     private readonly mover: Mover,
     private readonly settings: Settings,
+    private readonly keys: KeyBindings,
     private readonly marks?: MoveMarks,
     prediction?: CastPrediction,
   ) {
@@ -75,25 +72,25 @@ export class Intent {
     return this.cooldowns.readyAtOf(skillId);
   }
 
-  // key starts the aim of the skill of the key, ends the aim with Escape, uses the item of a slot of
-  // the items that are used, or picks up the nearest item.
+  // key starts the aim of the normal attack or of the skill of the slot of the key, uses the item of
+  // the slot of the key, or picks up the nearest item, by the keys that the player set.
   key(key: string, now: number): void {
-    if (key === 'escape') {
-      this.aimed = undefined;
-      return;
-    }
-    const usableSlot = USABLE_ITEM_KEYS.indexOf(key);
-    if (usableSlot >= 0) {
-      this.useItemOfSlot(usableSlot, now);
-      return;
-    }
     if (key === PICK_UP_KEY) {
       this.pickUpNearest(now);
       return;
     }
-    const self = this.world.selfEntity();
-    const own = this.world.zoneLayerOfSelf()?.own;
-    const skill = skillOfKey(key, self?.character?.skills ?? [], own?.skillSlots ?? []);
+    if (key === NORMAL_ATTACK_KEY) {
+      const attack = normalAttackOf(this.world.selfEntity()?.character?.skills ?? []);
+      if (attack !== undefined) this.aimed = attack;
+      return;
+    }
+    const slot = this.keys.slotOf(key);
+    if (slot?.row === 'usable') {
+      this.useItemOfSlot(slot.index, now);
+      return;
+    }
+    if (slot?.row !== 'skill') return;
+    const skill = skillOfSlot(slot.index, this.world.zoneLayerOfSelf()?.own.skillSlots ?? []);
     if (skill !== undefined) this.aimed = skill;
   }
 

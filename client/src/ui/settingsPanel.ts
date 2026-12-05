@@ -1,0 +1,210 @@
+import {
+  DEFAULT_KEYS, keyLabel, NO_KEY, type KeyedSlot, type KeyRefusal, type SlotKeys, type SlotRow,
+} from '../game/keyBindings.js';
+import { PAN_SPEED } from '../render/cameraFocus.js';
+import { element } from './element.js';
+import { HUD_LABELS } from './hudLabels.js';
+import './settings.css';
+
+// SettingsChoices are what the panel shows and changes: how fast the camera pans and the keys of
+// the slots, each change kept by the owner.
+export interface SettingsChoices {
+  readonly panPixelsPerSecond: number;
+  readonly keys: { readonly current: SlotKeys };
+  setPanSpeed(pixelsPerSecond: number): void;
+  bindKey(slot: KeyedSlot, key: string): KeyRefusal | undefined;
+  clearKey(slot: KeyedSlot): void;
+  resetKeys(): void;
+}
+
+// SettingsTab is a tab of the panel: the control of the camera, or the keys of the slots.
+type SettingsTab = keyof typeof HUD_LABELS.settingsTabs;
+
+// SettingsPanel is the panel of the settings, in the middle of the screen, with two tabs: how fast
+// the camera pans while it is not locked, and the keys of the slots of the skills and of the items
+// that are used. A key is set by pressing its button and then the key; while it waits, no other key
+// reaches the game, and Esc stops it. A key that is fixed or that another slot has is refused, with
+// why. The × beside a key leaves its slot with none, until one is set.
+export class SettingsPanel {
+  readonly root = element('section', 'settings-panel');
+  private readonly tabButtons = new Map<SettingsTab, HTMLButtonElement>();
+  private readonly pages = new Map<SettingsTab, HTMLElement>();
+  private readonly speed = document.createElement('input');
+  private readonly speedValue = element('output', 'settings-value');
+  private readonly keyButtons = new Map<string, HTMLButtonElement>();
+  private readonly message = element('p', 'settings-message');
+  private waiting: { slot: KeyedSlot; stop: () => void } | undefined;
+
+  constructor(private readonly choices: SettingsChoices) {
+    this.root.hidden = true;
+    this.root.setAttribute('role', 'dialog');
+    this.root.setAttribute('aria-label', HUD_LABELS.settings);
+    const title = element('header', 'settings-title');
+    const name = element('h2', '');
+    name.textContent = HUD_LABELS.settings;
+    const close = element('button', 'settings-close');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', HUD_LABELS.close);
+    close.addEventListener('click', () => this.toggle());
+    title.append(name, close);
+    const tabs = element('nav', 'settings-tabs');
+    tabs.setAttribute('role', 'tablist');
+    for (const tab of Object.keys(HUD_LABELS.settingsTabs) as SettingsTab[]) {
+      const button = element('button', 'settings-tab');
+      button.type = 'button';
+      button.setAttribute('role', 'tab');
+      button.textContent = HUD_LABELS.settingsTabs[tab];
+      button.addEventListener('click', () => this.open(tab));
+      this.tabButtons.set(tab, button);
+      tabs.append(button);
+    }
+    this.pages.set('control', this.makeControl());
+    this.pages.set('keys', this.makeKeys());
+    this.root.append(title, tabs, ...this.pages.values());
+    this.open('control');
+  }
+
+  // toggle shows the panel, as the settings are, or hides it.
+  toggle(): void {
+    this.stopWaiting();
+    this.root.hidden = !this.root.hidden;
+    if (!this.root.hidden) this.refresh();
+  }
+
+  private open(tab: SettingsTab): void {
+    this.stopWaiting();
+    for (const [each, button] of this.tabButtons) {
+      button.setAttribute('aria-selected', String(each === tab));
+      const page = this.pages.get(each);
+      if (page !== undefined) page.hidden = each !== tab;
+    }
+  }
+
+  private makeControl(): HTMLElement {
+    const page = element('div', 'settings-page');
+    const label = element('label', 'settings-row');
+    const name = element('span', '');
+    name.textContent = HUD_LABELS.panSpeed;
+    this.speed.type = 'range';
+    this.speed.min = String(PAN_SPEED.min);
+    this.speed.max = String(PAN_SPEED.max);
+    this.speed.step = String(PAN_SPEED.step);
+    this.speed.addEventListener('input', () => {
+      this.choices.setPanSpeed(Number(this.speed.value));
+      this.speedValue.textContent = String(this.choices.panPixelsPerSecond);
+    });
+    label.append(name, this.speed, this.speedValue);
+    const note = element('p', 'settings-note');
+    note.textContent = HUD_LABELS.panSpeedNote;
+    page.append(label, note);
+    return page;
+  }
+
+  private makeKeys(): HTMLElement {
+    const page = element('div', 'settings-page');
+    for (const row of Object.keys(DEFAULT_KEYS) as SlotRow[]) {
+      const group = element('div', 'settings-keys');
+      DEFAULT_KEYS[row].forEach((_key, index) => {
+        const label = element('span', '');
+        label.textContent = slotName({ row, index });
+        const button = element('button', 'settings-key');
+        button.type = 'button';
+        button.addEventListener('click', () => this.waitForKey({ row, index }));
+        this.keyButtons.set(slotKey({ row, index }), button);
+        const clear = element('button', 'settings-clear');
+        clear.type = 'button';
+        clear.textContent = '×';
+        clear.title = HUD_LABELS.clearKey;
+        clear.setAttribute('aria-label', `${HUD_LABELS.clearKey}: ${slotName({ row, index })}`);
+        clear.addEventListener('click', () => {
+          this.stopWaiting();
+          this.message.textContent = '';
+          this.choices.clearKey({ row, index });
+          this.refresh();
+        });
+        group.append(label, button, clear);
+      });
+      page.append(group);
+    }
+    const reset = element('button', 'settings-reset');
+    reset.type = 'button';
+    reset.textContent = HUD_LABELS.resetKeys;
+    reset.addEventListener('click', () => {
+      this.stopWaiting();
+      this.choices.resetKeys();
+      this.message.textContent = '';
+      this.refresh();
+    });
+    page.append(this.message, reset);
+    return page;
+  }
+
+  // waitForKey takes the next key that is pressed for the slot, before the game sees it.
+  private waitForKey(slot: KeyedSlot): void {
+    this.stopWaiting();
+    this.message.textContent = '';
+    const button = this.keyButtons.get(slotKey(slot));
+    if (button !== undefined) button.textContent = HUD_LABELS.pressKey;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.repeat) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.stopWaiting();
+      const key = event.key.toLowerCase();
+      if (key === 'escape') return;
+      const refusal = this.choices.bindKey(slot, key);
+      this.message.textContent = refusal === undefined ? '' : refusalText(refusal, key);
+      this.refresh();
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    this.waiting = {
+      slot,
+      stop: () => window.removeEventListener('keydown', onKey, { capture: true }),
+    };
+  }
+
+  private stopWaiting(): void {
+    if (this.waiting === undefined) return;
+    this.waiting.stop();
+    this.waiting = undefined;
+    this.refresh();
+  }
+
+  // refresh shows the settings as they are.
+  private refresh(): void {
+    this.speed.value = String(this.choices.panPixelsPerSecond);
+    this.speedValue.textContent = String(this.choices.panPixelsPerSecond);
+    const keys = this.choices.keys.current;
+    for (const row of Object.keys(DEFAULT_KEYS) as SlotRow[]) {
+      keys[row].forEach((key, index) => {
+        const button = this.keyButtons.get(slotKey({ row, index }));
+        if (button !== undefined) button.textContent = key === NO_KEY ? HUD_LABELS.noKey : keyLabel(key);
+      });
+    }
+  }
+}
+
+function slotKey(slot: KeyedSlot): string {
+  return `${slot.row}-${slot.index}`;
+}
+
+// slotName is the name of the slot for the player: its row and its number from 1.
+function slotName(slot: KeyedSlot): string {
+  return `${HUD_LABELS.slotRows[slot.row]} ${slot.index + 1}`;
+}
+
+// REFUSAL_TEXT is what the player is told of a key that a slot cannot take, by why (R0: a new
+// reason is a new entry).
+const REFUSAL_TEXT: {
+  [Reason in KeyRefusal['reason']]: (refusal: Extract<KeyRefusal, { reason: Reason }>, key: string) => string;
+} = {
+  fixed: (_refusal, key) => HUD_LABELS.keyFixed(keyLabel(key)),
+  taken: (refusal, key) => HUD_LABELS.keyTaken(keyLabel(key), slotName(refusal.by)),
+  unusable: () => HUD_LABELS.keyUnusable,
+};
+
+function refusalText(refusal: KeyRefusal, key: string): string {
+  const text = REFUSAL_TEXT[refusal.reason] as (refusal: KeyRefusal, key: string) => string;
+  return text(refusal, key);
+}

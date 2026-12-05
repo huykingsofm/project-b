@@ -1,5 +1,6 @@
 import { moveSkillSlot, setUsableItemSlot, type CommandSender } from '../game/commands.js';
 import { countOfItem, itemReady } from '../game/items.js';
+import { DEFAULT_KEYS, keyLabel, type SlotKeys } from '../game/keyBindings.js';
 import type { Catalog } from '../render/catalog.js';
 import type { ItemKind } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
@@ -7,12 +8,8 @@ import { element, toggleData } from './element.js';
 import { HUD_LABELS } from './hudLabels.js';
 import type { ItemDrag } from './itemDrag.js';
 
-// The labels of the keys of the slots of the items that are used, and of the slots of the skills.
-const USABLE_ITEM_KEYS: readonly string[] = ['1', '2', '3', '4', '5', '6'];
-const SKILL_KEYS: readonly string[] = ['Q', 'W', 'E', 'R', 'T', 'Y'];
-
 // SlotRows are the two rows of slots of the HUD: the items that are used, on the keys 1 to 6, and
-// the skills, on the keys Q to Y. A slot of the items names a kind of item, shows how many the
+// the skills, on the keys Q to Y, or the keys that the player set, which each slot shows. A slot of the items names a kind of item, shows how many the
 // inventory holds and is dimmed while the kind cools down or none is left; a stack of the inventory
 // that is used is dropped on it to name its kind, and the right mouse empties it. A skill is dragged
 // to another slot of the skills, and is dimmed while it cools down.
@@ -31,8 +28,8 @@ export class SlotRows {
     useSlot: (slotIndex: number) => void,
     private readonly skillReadyAt: (skillId: number) => number,
   ) {
-    this.usableCells = USABLE_ITEM_KEYS.map((key, index) => {
-      const cell = slotCell(key);
+    this.usableCells = DEFAULT_KEYS.usable.map((key, index) => {
+      const cell = slotCell(keyLabel(key));
       cell.addEventListener('click', () => useSlot(index));
       cell.addEventListener('contextmenu', (event) => {
         event.preventDefault();
@@ -46,8 +43,8 @@ export class SlotRows {
       });
       return cell;
     });
-    this.skillCells = SKILL_KEYS.map((key, index) => {
-      const cell = slotCell(key);
+    this.skillCells = DEFAULT_KEYS.skill.map((key, index) => {
+      const cell = slotCell(keyLabel(key));
       cell.draggable = true;
       this.drag.watch(cell, () => {
         const slot = this.own?.skillSlots[index];
@@ -66,6 +63,16 @@ export class SlotRows {
       row.append(...cells);
       this.root.append(row);
     }
+  }
+
+  // showKeys writes on each slot the key that it has.
+  showKeys(keys: SlotKeys): void {
+    const label = (cell: HTMLElement, key: string | undefined) => {
+      const kbd = cell.querySelector('kbd');
+      if (kbd !== null) kbd.textContent = key === undefined ? '' : keyLabel(key);
+    };
+    this.usableCells.forEach((cell, index) => label(cell, keys.usable[index]));
+    this.skillCells.forEach((cell, index) => label(cell, keys.skill[index]));
   }
 
   // show puts in the slots what the character holds at the time, in milliseconds of the clock of

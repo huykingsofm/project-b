@@ -1,15 +1,17 @@
 import type { Catalog } from '../render/catalog.js';
 
 // MenuButton is a button of the menu: the ID of its picture in the catalog, the name that a screen
-// reader says, and what a click does.
+// reader says, the key that does the same, as it is written under the picture, and what a click
+// does.
 export interface MenuButton {
   picture: string;
   name: string;
+  key: string;
   press: () => void;
 }
 
 // MenuButtons is the row of square buttons at the bottom right corner, side by side, each shown by
-// its picture alone, with no text.
+// its picture with its key under it.
 export class MenuButtons {
   constructor(root: HTMLElement, catalog: Catalog, buttons: readonly MenuButton[]) {
     root.classList.add('menu-buttons');
@@ -21,7 +23,9 @@ export class MenuButtons {
       picture.alt = '';
       picture.draggable = false;
       picture.src = catalog.url(button.picture);
-      element.append(picture);
+      const key = document.createElement('kbd');
+      key.textContent = button.key;
+      element.append(picture, key);
       element.addEventListener('click', button.press);
       root.append(element);
     }
