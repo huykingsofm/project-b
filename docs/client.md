@@ -18,7 +18,7 @@ Open the address that Vite prints, give a name, and enter. Open it again in anot
 | Q to Y (or the keys set in the settings), then left mouse | casts the skill of the slot: on the point for a skill aimed at a place (dragon flight), on the character otherwise; nothing while it cools down |
 | A, then left mouse on another character | the same attack, with the circle of its range shown while A is aimed; the right mouse ends the aim; a character is picked within its own radius, but at least 64 pixels from its body, for both mouse buttons, and the highlight under the mouse uses the same reach |
 | Enter, then text, Enter | chat in the zonelayer; `/z text` chats in the zone |
-| Esc, or the settings button | opens the settings, or closes them |
+| Esc | closes the overlay that is open (the panels of the items, or the settings), and opens the settings when none is |
 
 ## The layers
 
@@ -110,7 +110,8 @@ The pictures of the HUD are under `ui/` of the catalog: the frame of the minimap
 
 ## Settings
 
-- `Esc`, or the settings button of the menu, opens the panel of the settings in the middle of the screen, or closes it (`ui/settingsPanel.ts`), with two tabs:
+- The panels of the equipment and of the inventory, and the panel of the settings, are overlays: at most one is open, and opening one closes the other (`ui/overlays.ts`). `Esc` closes the one that is open, and opens the settings when none is; `B` and the buttons of the menu open theirs, or close it when it is open.
+- The panel of the settings stands in the middle of the screen (`ui/settingsPanel.ts`), with two tabs:
   - Control: how fast the camera pans while it is not locked on the character, from 300 to 2,000 pixels of the screen a second, 900 at first (`CameraFocus.panPixelsPerSecond`).
   - Keys: the key of each slot of the skills (Q to Y at first) and of the items that are used (1 to 6 at first) (`game/keyBindings.ts`). Its button waits for the next key, which no other part of the game sees, and Esc stops the wait. A key is one sign (a letter, a digit, a mark); a fixed key (A, F, B, Space, Esc, Enter, `+`, `=`, `-`) or one that another slot has is refused, with why, and the slot keeps its key. The × beside a key leaves its slot with none (`NO_KEY`, shown as —, and nothing on the HUD), so no key reaches it until one is set. A button sets every key back to the one of the start.
 - The preferences are kept in the storage of the browser (`preferences`, `app/preferences.ts`) at each change; what is kept is checked when it is read (several slots may have no key), and keys that are not all valid, or a browser that keeps nothing, give the ones of the start.

@@ -8,6 +8,7 @@ import { element } from './element.js';
 import { HUD_LABELS } from './hudLabels.js';
 import { ItemDrag } from './itemDrag.js';
 import { ItemPanels } from './itemPanels.js';
+import type { Overlay } from './overlays.js';
 import { SlotRows } from './slotRows.js';
 import './hud.css';
 import {
@@ -62,9 +63,9 @@ export class Hud {
     root.append(stage);
   }
 
-  // togglePanels opens the panels of the equipment and of the inventory, or closes them.
-  togglePanels(): void {
-    this.panels.toggle();
+  // itemPanels are the panels of the equipment and of the inventory, an overlay.
+  get itemPanels(): Overlay {
+    return this.panels;
   }
 
   // showKeys writes on each slot of 1 to 6 and of Q to Y the key that the player set for it.

@@ -66,7 +66,7 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 		return
 	}
 	// a monster that died leaves the zonelayer, its corpse lies there for a while and its loot is
-	// dropped where it died; a person that died stays where it is
+	// dropped around where it died; a person that died stays where it is
 	corpseID, removeAt, laid, wasMonster := zoneLayerState.ReplaceMonsterWithCorpse(
 		targetBody.ID(), context.Tick,
 	)
