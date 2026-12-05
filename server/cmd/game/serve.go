@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/huykingsofm/project-b/platform/config"
@@ -143,16 +144,28 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	if err != nil {
 		return fmt.Errorf("the config of the world file: %w", err)
 	}
+	// the accounts are opened before the logs, which make the directory of the cluster
+	if err := os.MkdirAll(filepath.Dir(o.accountsDatabase), 0o755); err != nil {
+		return err
+	}
+	accountsStore, err := authsqlite.Open(o.accountsDatabase)
+	if err != nil {
+		return err
+	}
+	defer closeAccounts(accountsStore)
+	accounts := auth.New(accountsStore, auth.Options{AllowTemporary: o.allowsTemporaryAccounts()})
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	removals := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
-	remover := deliverygame.NewGuestCharacterRemover(directory, removals)
+	characterCommands := deliverygamecluster.NewCharacterCommandSender()
+	released := deliverygame.NewReleasedCharacterSender(
+		directory, characterCommands, gameAccounts{service: accounts},
+	)
 	encoder := protobufencoder.Encoder{
 		ItemKinds: action.ItemKinds(),
 		ContentThings: append(action.ContentThings(configStore.Snapshot()),
 			worldfile.SpeciesContentThings()...),
 	}
-	deliveryGame := deliverygame.NewGame(worldfile.WorldID, directory, encoder, remover)
+	deliveryGame := deliverygame.NewGame(worldfile.WorldID, directory, encoder, released)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: deliveryGame, ClaimObserver: deliveryGame, Subscriptions: deliveryGame,
 		Routes: deliveryGame, EventEncoder: deliveryGame, Views: deliveryGame,
@@ -161,7 +174,7 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	if err != nil {
 		return fmt.Errorf("the delivery cannot be made: %w", err)
 	}
-	remover.SetClaimHolders(hub)
+	released.SetClaimHolders(hub)
 
 	logs, err := openLogs(o, engine.Options{
 		Seed: o.seed, QueueSize: queueSize, Codecs: codecs, Engines: engines, Emitter: hub,
@@ -176,17 +189,11 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 		return err
 	}
 	commands := gatewaygamecluster.NewCommandSender(worldfile.WorldID)
-	removals.SetCluster(theCluster)
+	characterCommands.SetCluster(theCluster)
 	commands.SetCluster(theCluster)
-	if err := removeWhoWasPlayed(store, directory, remover); err != nil {
+	if err := settleWhoWasPlayed(store, directory, released, accounts); err != nil {
 		return err
 	}
-	accountsStore, err := authsqlite.Open(o.accountsDatabase)
-	if err != nil {
-		return err
-	}
-	defer closeAccounts(accountsStore)
-	accounts := auth.New(accountsStore, auth.Options{AllowTemporary: o.allowsTemporaryAccounts()})
 	// no connection holds a temporary account at the start, and their characters were removed above
 	if err := accounts.ForgetEveryTemporary(); err != nil {
 		return err
@@ -271,12 +278,14 @@ func runUntilDone(
 	return failure
 }
 
-// removeWhoWasPlayed reads who plays whom and where each character is from the copies of the
-// engines that a cluster made again published, and takes out of the world every character that a
-// person played: no connection holds any of them now.
-func removeWhoWasPlayed(
+// settleWhoWasPlayed reads who plays whom and where each character is from the copies of the
+// engines that a cluster made again published, and, since no connection holds any player now,
+// removes the character that a person played in a zonelayer or hides it, by the kind of its
+// account. Each player is linked to its character again in the accounts, in case the server
+// stopped before the link was written.
+func settleWhoWasPlayed(
 	store *stable.StateStore, directory *deliverygame.CharacterDirectory,
-	remover *deliverygame.GuestCharacterRemover,
+	released *deliverygame.ReleasedCharacterSender, accounts *auth.Service,
 ) error {
 	world, ok := store.LatestCopy(worldfile.WorldID).(*worldstate.State)
 	if !ok {
@@ -292,8 +301,15 @@ func removeWhoWasPlayed(
 			zoneLayerIDs = append(zoneLayerIDs, zoneLayerID)
 		}
 	}
+	for _, player := range world.PlayerIDs() {
+		character, _ := world.CharacterOfPlayer(player)
+		err := accounts.LinkCharacter(auth.PlayerID(player), auth.CharacterID(character))
+		if err != nil {
+			return err
+		}
+	}
 	played := directory.LoadFromCopies(store, worldfile.WorldID, zoneLayerIDs)
-	remover.RemovePlayedCharacters(played)
+	released.SettlePlayedCharacters(played)
 	return nil
 }
 

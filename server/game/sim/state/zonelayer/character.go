@@ -212,6 +212,25 @@ func (character Character) Encode(writer *binary.Writer) {
 	}
 }
 
+// Hash works the character into a hash, but for its health and its energy: in a zonelayer they
+// live in its body, which is hashed with the entities.
+func (character Character) Hash(hasher *sim.Hasher) {
+	hasher.U64(uint64(character.characterID))
+	hasher.String(character.name)
+	hasher.U64(uint64(character.playerID))
+	character.stats.Hash(hasher)
+	hasher.U64(uint64(character.group.ID))
+	hasher.Bool(character.group.ShareSight)
+	hasher.U64(uint64(character.species))
+	hasher.U64(uint64(character.spawnerID))
+	hasher.U64(uint64(character.corpseTicks))
+	hashAutoMode(hasher, character.auto)
+	hasher.U64(character.orderNumber)
+	character.skills.Hash(hasher)
+	character.inventory.Hash(hasher)
+	character.hashSlots(hasher)
+}
+
 // hashSlots works what the character wears, its modifiers, the slots of its skills and of the items
 // that it uses, and the cooldowns of those items into a hash.
 func (character Character) hashSlots(hasher *sim.Hasher) {
@@ -313,6 +332,16 @@ func (character *Character) Arrive(tick uint64, milliseconds uint32) {
 		return state.TickAfter(left, tick, milliseconds)
 	}
 	character.carryTimes(ticks, ticks)
+}
+
+// Elapse takes the milliseconds of real time that passed while the character was in no zonelayer
+// off the milliseconds left that Leave made: each skill and each item used is that much nearer to
+// ready, down to 0 (ready), and each modifier that ends is that much nearer to its end. A modifier
+// that ended meanwhile keeps a millisecond, as Leave does, so it ends, and is told, at the first
+// tick where the character arrives: Arrive reads 0 as a modifier that never ends.
+func (character *Character) Elapse(milliseconds uint64) {
+	less := func(left uint64) uint64 { return left - min(left, milliseconds) }
+	character.carryTimes(less, func(left uint64) uint64 { return max(less(left), 1) })
 }
 
 // carryTimes changes when each skill and each item used is ready with ofSkill and the end of each

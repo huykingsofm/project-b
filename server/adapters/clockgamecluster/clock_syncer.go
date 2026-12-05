@@ -8,15 +8,16 @@ import (
 
 	"github.com/huykingsofm/project-b/platform/runtime/cluster"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
+	hiddenstate "github.com/huykingsofm/project-b/server/game/sim/state/hidden"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/logging"
 )
 
-// ClockSyncer sends every world, zone and zonelayer of a cluster the real time, as a command, so
-// that the time is in the event log and a replay reads the same one. An engine that is made between
-// two syncs takes the clock of the engine that asked for it.
+// ClockSyncer sends every world, zone, zonelayer and hidden engine of a cluster the real time, as a
+// command, so that the time is in the event log and a replay reads the same one. An engine that is
+// made between two syncs takes the clock of the engine that asked for it.
 type ClockSyncer struct {
 	cluster *cluster.Cluster
 	now     func() time.Time
@@ -44,6 +45,11 @@ func (syncer *ClockSyncer) SyncAll() int {
 	}
 	for _, engine := range syncer.cluster.AllOfType[*zonelayerstate.State]() {
 		if !engine.SendCommand(command.ZoneLayerClockSyncCommand{UnixMs: unixMs}) {
+			missed++
+		}
+	}
+	for _, engine := range syncer.cluster.AllOfType[*hiddenstate.State]() {
+		if !engine.SendCommand(command.HiddenClockSyncCommand{UnixMs: unixMs}) {
 			missed++
 		}
 	}

@@ -7,8 +7,10 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/delivery"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame/deliverygametest"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	hiddenstate "github.com/huykingsofm/project-b/server/game/sim/state/hidden"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
@@ -90,7 +92,7 @@ func TestACharacterStaysWhenANewerConnectionTakesItsClaimsFromTheOlderOne(t *tes
 	}
 }
 
-func TestAGuestIsTakenOutOfTheWorldWhenItsConnectionCloses(t *testing.T) {
+func TestAPlayerWithNoAccountIsTakenOutOfTheWorldWhenItsConnectionCloses(t *testing.T) {
 	w := aWorldWhoseEventsGoToAHub(t)
 	join(t, w, 31, "An")
 	join(t, w, 32, "Binh")
@@ -125,7 +127,7 @@ func TestACharacterThatNoPersonPlaysStaysWhenAConnectionCloses(t *testing.T) {
 	}
 }
 
-func TestAGuestWhoseConnectionClosesWhileItTakesAnExitIsTakenOutOfTheZonelayerItArrivesIn(
+func TestAPlayerWhoseConnectionClosesWhileItTakesAnExitIsTakenOutOfTheZonelayerItArrivesIn(
 	t *testing.T,
 ) {
 	w := aWorldWhoseEventsGoToAHub(t)
@@ -180,8 +182,11 @@ func TestAPlayerWhoseConnectionClosesBeforeTheWorldGivesItACharacterHasNoneInThe
 	}
 }
 
-func TestTheServerStartsByTakingOutEveryCharacterThatAPersonPlays(t *testing.T) {
+func TestTheServerStartsByRemovingOrHidingEveryCharacterThatAPersonPlaysByItsAccount(
+	t *testing.T,
+) {
 	w := aWorldWhoseEventsGoToAHub(t)
+	w.accounts.SetKind(32, deliverygame.AccountKindGuest)
 	join(t, w, 31, "An")
 	join(t, w, 32, "Binh")
 	enterCharacterWithPlayer(t, w, 10, 0, testkit.Zone1)
@@ -201,7 +206,9 @@ func TestTheServerStartsByTakingOutEveryCharacterThatAPersonPlays(t *testing.T) 
 			playedCharacterIDsByZoneLayer,
 		)
 	}
-	w.remover.RemovePlayedCharacters(playedCharacterIDsByZoneLayer)
+	// as at the start of the server, no connection holds a player
+	w.released.SetClaimHolders(deliverygametest.NoClaimHolders{})
+	w.released.SettlePlayedCharacters(playedCharacterIDsByZoneLayer)
 	waitUntilSettled(t, w)
 
 	var left []state.CharacterID
@@ -211,4 +218,105 @@ func TestTheServerStartsByTakingOutEveryCharacterThatAPersonPlays(t *testing.T) 
 	if !slices.Equal(left, []state.CharacterID{10}) {
 		t.Fatalf("the zonelayers hold %v, want the character 10 that nobody plays", left)
 	}
+	if got := hiddenCharacterIDs(w); !slices.Equal(got, []state.CharacterID{2}) {
+		t.Fatalf("the hidden engine holds %v, want the character 2 of the guest", got)
+	}
+	again := deliverygame.NewCharacterDirectory()
+	again.LoadFromCopies(w.store, testkit.World, nil)
+	if !again.IsHidden(2) || again.IsHidden(1) {
+		t.Fatal("a directory read from the copies does not know which character is hidden")
+	}
+}
+
+func TestAGuestWhoseConnectionClosesIsHiddenAndComesBackToItsPlaceWhenItIsHeldAgain(
+	t *testing.T,
+) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	w.accounts.SetKind(31, deliverygame.AccountKindGuest)
+	join(t, w, 31, "An")
+	c := attachConnection(t, w, deliverygame.PlayerClaimKey(31))
+	w.cluster.ZoneLayer(testkit.Layer1).SendCommand(command.ZoneLayerCharacterMoveToCommand{
+		CharacterID: 1, Points: []state.Vec{testkit.Zone1SouthPoint},
+	})
+	testkit.Steps(t, w.cluster, 40)
+	waitUntilSettled(t, w)
+	at := positionIn(t, w, testkit.Layer1, 1)
+
+	w.hub.Close(c)
+	waitUntilSettled(t, w)
+
+	if got := characterIDsIn(w, testkit.Layer1); len(got) != 0 {
+		t.Fatalf("the zonelayer holds %v, want the guest hidden", got)
+	}
+	if got := hiddenCharacterIDs(w); !slices.Equal(got, []state.CharacterID{1}) {
+		t.Fatalf("the hidden engine holds %v, want the character 1", got)
+	}
+	if !w.directory.IsHidden(1) {
+		t.Fatal("the directory does not say that the character is hidden")
+	}
+	if character, linked := w.accounts.CharacterOf(31); !linked || character != 1 {
+		t.Fatalf("the account is linked to %d, %v; want the character 1", character, linked)
+	}
+
+	attachConnection(t, w, deliverygame.PlayerClaimKey(31))
+	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	waitUntilSettled(t, w)
+
+	if got := characterIDsIn(w, testkit.Layer1); !slices.Equal(got, []state.CharacterID{1}) {
+		t.Fatalf("the zonelayer holds %v, want the character 1 back", got)
+	}
+	if back := positionIn(t, w, testkit.Layer1, 1); back != at {
+		t.Fatalf("the character came back at %v, want %v where it was", back, at)
+	}
+	if w.directory.IsHidden(1) || len(hiddenCharacterIDs(w)) != 0 {
+		t.Fatal("the character is still hidden")
+	}
+}
+
+func TestAGuestHeldAgainBeforeItIsHiddenComesBackAtOnce(t *testing.T) {
+	w := aWorldWhoseEventsGoToAHub(t)
+	w.accounts.SetKind(31, deliverygame.AccountKindGuest)
+	join(t, w, 31, "An")
+	c := attachConnection(t, w, deliverygame.PlayerClaimKey(31))
+
+	// the hide is asked for, and a connection holds the player again before it is done
+	w.hub.Close(c)
+	w.hub.WaitUntilCaughtUp()
+	attachConnection(t, w, deliverygame.PlayerClaimKey(31))
+	w.cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	waitUntilSettled(t, w)
+	waitUntilSettled(t, w)
+
+	if got := characterIDsIn(w, testkit.Layer1); !slices.Equal(got, []state.CharacterID{1}) {
+		t.Fatalf("the zonelayer holds %v, want the character 1", got)
+	}
+	if len(hiddenCharacterIDs(w)) != 0 {
+		t.Fatal("the character of a player that is held stays hidden")
+	}
+}
+
+// hiddenCharacterIDs is the characters that the hidden engine holds, as it published them.
+func hiddenCharacterIDs(w theWorld) []state.CharacterID {
+	h, ok := w.store.LatestCopy(testkit.Hidden).(*hiddenstate.State)
+	if !ok {
+		return nil
+	}
+	return h.CharacterIDs()
+}
+
+// positionIn is where the body of the character is in the zonelayer, as it published it.
+func positionIn(
+	t *testing.T, w theWorld, zoneLayer sim.StateID, id state.CharacterID,
+) state.Vec {
+	t.Helper()
+	w.hub.WaitUntilCaughtUp()
+	layer, ok := w.store.LatestCopy(zoneLayer).(*zonelayerstate.State)
+	if !ok {
+		t.Fatalf("the zonelayer %v published no copy", zoneLayer)
+	}
+	body, ok := layer.CharacterEntityByCharacterID(id)
+	if !ok {
+		t.Fatalf("the zonelayer %v holds no character %d", zoneLayer, id)
+	}
+	return body.Position()
 }

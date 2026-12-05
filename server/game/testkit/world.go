@@ -14,6 +14,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	hiddenstate "github.com/huykingsofm/project-b/server/game/sim/state/hidden"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -30,6 +31,7 @@ var (
 	Layer1 = sim.NewStateID(state.ZoneLayerType, 1)
 	Layer2 = sim.NewStateID(state.ZoneLayerType, 2)
 	Layer3 = sim.NewStateID(state.ZoneLayerType, 3)
+	Hidden = sim.NewStateID(state.HiddenType, 1)
 )
 
 // EastExitPoint is the middle of the exit on the east edge of Zone1.
@@ -135,12 +137,12 @@ type Cluster struct {
 	World *engine.Engine[*worldstate.State]
 }
 
-// Make makes a world in the environment of the options, with the zones given, by the commands of
-// the game: the zones are numbered 1, 2, ... in the order given, and the zonelayers 1, 2, ... in
-// the order of their zones, and the exits are put in once every zone is there. The world is the
-// engine World. It has run until the world, the zones and the zonelayers know each other, and the
-// zones have their exits. The store is the configuration of the cluster; nil makes an
-// empty one.
+// Make makes a world in the environment of the options, with its hidden engine (Hidden) and the
+// zones given, by the commands of the game: the zones are numbered 1, 2, ... in the order given,
+// and the zonelayers 1, 2, ... in the order of their zones, and the exits are put in once every
+// zone is there. The world is the engine World. It has run until the world, the zones and the
+// zonelayers know each other, and the zones have their exits. The store is the configuration of
+// the cluster; nil makes an empty one.
 func Make(
 	t testing.TB, o engine.Options, store *config.Store, zones ...ZoneSpec,
 ) *Cluster {
@@ -175,7 +177,7 @@ func Make(
 		t.Fatalf("the world %v was not made", World)
 	}
 	c := &Cluster{Cluster: cluster, World: world}
-	var commands []sim.Command[*worldstate.State]
+	commands := []sim.Command[*worldstate.State]{command.WorldHiddenAddCommand{}}
 	for _, z := range zones {
 		add := command.WorldZoneAddCommand{Tiles: z.Tiles, Statics: z.Statics}
 		if len(z.Spawners) > 0 {
@@ -282,6 +284,12 @@ func NewWorld(
 // Zone returns the engine of a zone, or nil.
 func (c *Cluster) Zone(zoneID sim.StateID) *engine.Engine[*zonestate.State] {
 	e, _ := c.FindOfType[*zonestate.State](zoneID)
+	return e
+}
+
+// HiddenEngine returns the hidden engine of the world, or nil.
+func (c *Cluster) HiddenEngine() *engine.Engine[*hiddenstate.State] {
+	e, _ := c.FindOfType[*hiddenstate.State](Hidden)
 	return e
 }
 

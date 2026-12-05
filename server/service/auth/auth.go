@@ -77,6 +77,8 @@ type Store interface {
 	LinkCharacter(player PlayerID, character CharacterID) error
 	// CharacterOf returns the character that the player plays, if it has one.
 	CharacterOf(player PlayerID) (CharacterID, bool, error)
+	// KindOf returns the kind of the account of the player, and false when it has none.
+	KindOf(player PlayerID) (AccountKind, bool, error)
 }
 
 // Options are what the service allows.
@@ -143,6 +145,12 @@ func (s *Service) LinkCharacter(player PlayerID, character CharacterID) error {
 // CharacterOf returns the character that the player plays, if it has one.
 func (s *Service) CharacterOf(player PlayerID) (CharacterID, bool, error) {
 	return s.store.CharacterOf(player)
+}
+
+// KindOf returns the kind of the account of the player, and false when it has none: it was deleted,
+// or never made.
+func (s *Service) KindOf(player PlayerID) (AccountKind, bool, error) {
+	return s.store.KindOf(player)
 }
 
 // hashOfToken is the hash of a token of TokenLength characters of base64url that hold tokenBytes

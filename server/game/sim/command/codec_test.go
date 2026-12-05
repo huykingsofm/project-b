@@ -89,6 +89,10 @@ var examples = []sim.BaseCommand{
 	command.WorldClockSyncCommand{UnixMs: 1_800_000_000_000},
 	command.ZoneClockSyncCommand{UnixMs: 1_800_000_000_001},
 	command.ZoneLayerClockSyncCommand{UnixMs: 1_800_000_000_002},
+	command.WorldHiddenAddCommand{},
+	command.HiddenClockSyncCommand{UnixMs: 1_800_000_000_003},
+	command.ZoneLayerCharacterHideCommand{CharacterID: 1 << 40},
+	command.HiddenCharacterShowCommand{CharacterID: 1 << 40},
 	command.WorldZoneSpawnerAddCommand{
 		ZoneID: 3,
 		Place: state.SpawnerPlace{

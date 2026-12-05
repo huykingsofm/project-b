@@ -1,6 +1,6 @@
 # Accounts
 
-Status: `agreed` (approved by the owner on 2026-12-05). Step 2 is built: the flags `-environment` and `-accounts-database`, `LoginTemporary` and `LoginGuest`, the store `authsqlite`, `Welcome.has_character`; the client logs in as a temporary account until step 4.
+Status: `agreed` (approved by the owner on 2026-12-05). Steps 2 and 3 are built: the flags `-environment` and `-accounts-database`, `LoginTemporary` and `LoginGuest`, the store `authsqlite`, `Welcome.has_character`; the hidden engine with its actions, `Character.Elapse`, the `ReleasedCharacterSender` that hides a guest and shows it again, the link of a character, `settleWhoWasPlayed`. The client logs in as a temporary account until step 4.
 
 There are two kinds of account. A temporary account, for development only, is gone with its character when its connection closes. A guest account is kept. It has an ID and a token that its browser holds. When its connection closes, its character goes to the hidden engine and stops, with its time running on. When it logs in again, the character comes back to its zonelayer and its place.
 
@@ -38,8 +38,8 @@ There are two kinds of account. A temporary account, for development only, is go
 
 - `auth.Store` is the port, defined by `auth` (R1). Its methods:
   - `NewTemporaryAccount(name)`, `DeleteTemporaryAccount(id)`, `DeleteTemporaryAccounts()`
-  - `GuestAccountOfTokenHash(hash)`, `NewGuestAccount(hash)`
-  - `LinkCharacter(player, character)`, `CharacterOf(player)`
+  - `FindOrMakeGuestAccount(hash)`: one hash is one guest, also when it is asked for twice at once
+  - `LinkCharacter(player, character)`, `CharacterOf(player)`, `KindOf(player)`
 - `server/adapters/authsqlite` uses `modernc.org/sqlite` (pure Go, no cgo). Its schema is embedded and moved on by `PRAGMA user_version`, with WAL and foreign keys on.
 - `authmemory` stays as the store of the tests.
 - Postgres takes its place only when there are many players, as another adapter of the same port.
@@ -70,7 +70,8 @@ CREATE TABLE account_characters (
 
 - It is game logic, not platform (`server/game/sim/state/hidden`). It holds the characters that have a player and no connection. Each is held as `HiddenCharacter{Character, From{ZoneLayerID, Position}, HiddenAtUnixMilliseconds}`.
 - It does nothing at a tick, so it ticks at a wide period (`hidden.tick_milliseconds`, 1000 by default).
-- The world asks for it when it starts (`RequestCreateEngine`, the tag `TagHidden`) and keeps its ID, as it does for a zone.
+- The world asks for it when it starts (`WorldHiddenAddAction`, sent by the world file: `RequestCreateEngine`, the tag `TagHidden`) and keeps its ID (`HiddenID`), as it does for a zone.
+- It is sent the real time like the other engines (`HiddenClockSyncAction`).
 - The actions, each with a command of the same name (R11):
 
 | Action | Engine | What it does |
@@ -79,14 +80,14 @@ CREATE TABLE account_characters (
 | `HiddenCharacterAddAction` | hidden | keeps the character and emits `CharacterHidden` |
 | `HiddenCharacterShowAction{CharacterID}` | hidden | takes the character out and lets its time pass (`Elapse`); when the zonelayer `From` still exists and has room, sends `ZoneLayerCharacterEnterAction{At: From.Position}`; otherwise `ZoneCharacterEnterAction` to the first zone (its spawn); both with `onfail.Compensate` that hides it again |
 
-- The directory points the tag of a hidden character to the hidden engine. A command of a player to a hidden character is dropped.
+- The directory of the delivery knows which characters are hidden, from the events of the hidden engine (`CharacterHidden`, `CharacterShown`), and from its copy at the start. A hidden character has no zonelayer tag, so a command of a player to it is dropped.
 
 ### 6. Time runs on while a character is hidden
 
 - `Character.Elapse(milliseconds)` takes the real time that passed (the clock of the hidden engine at the show, less `HiddenAtUnixMilliseconds`) from the milliseconds that `Leave` left:
   - from each cooldown of a skill and of an item, down to 0 (ready);
-  - from each modifier that ends; a modifier that has ended is removed and told as `CharacterModifierRemoved{Reason: expired}` when the character enters.
-- A modifier is removed before `Arrive`, which reads 0 milliseconds as "never ends".
+  - from each modifier that ends; a modifier that has ended keeps 1 ms, as `Leave` does, so it ends at the first tick where the character enters and is told as `CharacterModifierRemoved{Reason: expired}`.
+- It is never left at 0, which `Arrive` reads as "never ends".
 - A clock that was never set (`UnixMs` 0) takes nothing off.
 - The real time goes on through a restart of the server, so this holds across one.
 
@@ -99,7 +100,8 @@ CREATE TABLE account_characters (
 | `temporary` | `ZoneLayerCharactersRemoveCommand`, then the account is deleted |
 | `guest` | `ZoneLayerCharacterHideCommand` |
 
-- The kind comes through a port of the adapter, `AccountKinds{KindOf(PlayerID)}`, which `cmd/game` joins to `auth`.
+- A player with no account (deleted before the claims were released) is removed too. An account that cannot be read is taken for a guest, so a character that is kept is never lost.
+- The kind comes through a port of the adapter, `Accounts{KindOf(PlayerID), LinkCharacter(PlayerID, CharacterID)}`, which `cmd/game` joins to `auth`.
 - `PlayerJoined` of a character that is hidden, with a connection that holds its player, sends `HiddenCharacterShowCommand`.
 - `PlayerJoined` of a new character of a guest links it (`LinkCharacter`).
 - At the start, `removeWhoWasPlayed` becomes `settleWhoWasPlayed`:
@@ -148,7 +150,7 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
   - `temporary` is refused when it is closed;
   - an ID is never given twice, also after a delete;
   - the temporary accounts are deleted at the start.
-- `Character.Elapse`: a cooldown goes down to 0 and no lower; a modifier that has time left goes down; one that ended is removed and does not become endless; a clock never set changes nothing.
+- `Character.Elapse`: a cooldown goes down to 0 and no lower; a modifier that has time left goes down; one that ended keeps 1 ms and does not become endless; a clock never set changes nothing.
 - The hidden state: R13, aliasing, and a replay keeps the hash.
 - The three actions, as a table: hidden and shown at the same place; a full zonelayer and a zonelayer that is gone give the spawn; a dead character; the cooldown and the buff above.
 - `server/game`:

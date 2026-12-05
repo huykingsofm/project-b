@@ -39,5 +39,9 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterCommand(decodeWorldClockSyncCommand),
 		codecs.RegisterCommand(decodeZoneClockSyncCommand),
 		codecs.RegisterCommand(decodeZoneLayerClockSyncCommand),
+		codecs.RegisterCommand(decodeWorldHiddenAddCommand),
+		codecs.RegisterCommand(decodeHiddenClockSyncCommand),
+		codecs.RegisterCommand(decodeZoneLayerCharacterHideCommand),
+		codecs.RegisterCommand(decodeHiddenCharacterShowCommand),
 	)
 }

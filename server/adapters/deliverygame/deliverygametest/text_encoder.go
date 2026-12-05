@@ -1,5 +1,5 @@
-// Package deliverygametest is an encoder that writes text, for the tests of what is built on the
-// game that the delivery carries.
+// Package deliverygametest is an encoder that writes text and accounts in memory, for the tests of
+// what is built on the game that the delivery carries.
 package deliverygametest
 
 import (

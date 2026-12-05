@@ -1,6 +1,6 @@
 # Actions
 
-An action is one step of the plan of an engine. Each belongs to exactly one scope of this game (the state it changes) and is a `sim.Action[S]` for the state type `S` of that scope: [world](world.md), [zone](zone.md) or [zonelayer](zonelayer.md). Code: [`server/game/sim/action`](../../server/game/sim/action); what an action is made of is in [`platform/sim`](../../platform/sim). Entities: [docs/entity](../entity/entity.md). Rules: [R11](../../plan/rule/r11-action-naming-and-files.md) (names).
+An action is one step of the plan of an engine. Each belongs to exactly one scope of this game (the state it changes) and is a `sim.Action[S]` for the state type `S` of that scope: [world](world.md), [zone](zone.md), [zonelayer](zonelayer.md) or [hidden](hidden.md). Code: [`server/game/sim/action`](../../server/game/sim/action); what an action is made of is in [`platform/sim`](../../platform/sim). Entities: [docs/entity](../entity/entity.md). Rules: [R11](../../plan/rule/r11-action-naming-and-files.md) (names).
 
 ## Naming
 
@@ -110,11 +110,14 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayers and capacity of a zone | the same, then `ZoneLayerSlots()` |
 | characters held by a zonelayer | `Get[zonelayerstate.ReadOnlyZoneLayerState](id)`, then `CharacterCount()` |
 | every zone and zonelayer | `Get[worldstate.ReadOnlyWorldState](worldID)`, then `ZoneIDs()`, `ZoneLayerIDs()` |
+| the hidden engine | the same, then `HiddenID()` (0: none yet) |
+| the zone of a zonelayer | `Get[zonelayerstate.ReadOnlyZoneLayerState](id)`, then `ZoneID()` |
 
 ## Cooldowns
 
 - A cooldown is part of the skill that has it: the tick at which the skill is ready again ([skill](../skill.md)).
 - A tick means nothing in another zonelayer, whose ticks are others and of another length: a character that takes an exit carries when each skill is ready, and when each modifier ends, as the milliseconds left (`Character.Leave`), and the zonelayer it enters turns them into its own ticks, rounded up (`Character.Arrive`), so nothing ends early ([character](../entity/character.md#equipment-and-modifiers)).
+- A character that is hidden carries them the same way, and the real time that passed while it was hidden is taken off them when it is shown (`Character.Elapse`, [hidden](hidden.md#hiddencharactershowaction)): its cooldowns and its modifiers run on in real time.
 
 ## Index
 
@@ -122,6 +125,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 |---|---|---|
 | world | [WorldChatPrivateSendAction](world.md#worldchatprivatesendaction) | intent |
 | world | [WorldClockSyncAction](world.md#worldclocksyncaction) | system |
+| world | [WorldHiddenAddAction](world.md#worldhiddenaddaction) | intent |
 | world | [WorldZoneAddAction](world.md#worldzoneaddaction) | intent |
 | world | [WorldZoneExitAddAction](world.md#worldzoneexitaddaction) | intent |
 | world | [WorldZoneSpawnerAddAction](world.md#worldzonespawneraddaction) | intent |
@@ -145,6 +149,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterRegenAction](zonelayer.md#zonelayercharacterregenaction) | system |
 | zonelayer | [ZoneLayerCharacterEnterAction](zonelayer.md#zonelayercharacterenteraction) | message |
 | zonelayer | [ZoneLayerCharacterExitToAction](zonelayer.md#zonelayercharacterexittoaction) | intent |
+| zonelayer | [ZoneLayerCharacterHideAction](zonelayer.md#zonelayercharacterhideaction) | intent |
 | zonelayer | [ZoneLayerCharacterItemPickupAction](zonelayer.md#zonelayercharacteritempickupaction) | intent |
 | zonelayer | [ZoneLayerItemEntityAddAction](zonelayer.md#zonelayeritementityaddaction) | message |
 | zonelayer | [ZoneLayerItemEntityRemoveAction](zonelayer.md#zonelayeritementityremoveaction) | made |
@@ -164,3 +169,6 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
 | zonelayer | [ZoneLayerClockSyncAction](zonelayer.md#zonelayerclocksyncaction) | system |
 | zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |
+| hidden | [HiddenCharacterAddAction](hidden.md#hiddencharacteraddaction) | message |
+| hidden | [HiddenCharacterShowAction](hidden.md#hiddencharactershowaction) | intent |
+| hidden | [HiddenClockSyncAction](hidden.md#hiddenclocksyncaction) | system |

@@ -48,6 +48,9 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerProjectileEntityMoveAction{},
 		action.WorldClockSyncAction{}, action.ZoneClockSyncAction{},
 		action.ZoneLayerClockSyncAction{}, action.ZoneLayerCharacterCorpseLayAction{},
+		action.WorldHiddenAddAction{}, action.HiddenClockSyncAction{},
+		action.ZoneLayerCharacterHideAction{}, action.HiddenCharacterAddAction{},
+		action.HiddenCharacterShowAction{},
 	}
 }
 

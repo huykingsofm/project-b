@@ -71,6 +71,26 @@ func TestStore(t *testing.T, newStore func(t *testing.T) auth.Store) {
 			t.Fatal("a player with no account has a character")
 		}
 	})
+	t.Run("an account says its kind, and a deleted one has none", func(t *testing.T) {
+		store := newStore(t)
+		temporary := must(t)(store.NewTemporaryAccount("An"))
+		guest := must(t)(store.FindOrMakeGuestAccount(auth.TokenHash{1}))
+		for player, want := range map[auth.PlayerID]auth.AccountKind{
+			temporary: auth.AccountKindTemporary, guest: auth.AccountKindGuest,
+		} {
+			if kind, ok, err := store.KindOf(player); err != nil || !ok || kind != want {
+				t.Fatalf("the kind of %d is %d, %v, %v; want %d", player, kind, ok, err, want)
+			}
+		}
+		if err := store.DeleteTemporaryAccount(temporary); err != nil {
+			t.Fatal(err)
+		}
+		for _, player := range []auth.PlayerID{temporary, 99} {
+			if _, ok, err := store.KindOf(player); err != nil || ok {
+				t.Fatalf("the player %d has an account: %v, %v", player, ok, err)
+			}
+		}
+	})
 	t.Run("the temporary accounts go with their links and the guests stay", func(t *testing.T) {
 		store := newStore(t)
 		temporary := must(t)(store.NewTemporaryAccount("An"))

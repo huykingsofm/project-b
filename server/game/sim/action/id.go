@@ -62,4 +62,9 @@ const (
 	ZoneClockSyncActionID
 	ZoneLayerClockSyncActionID
 	ZoneLayerCharacterCorpseLayActionID
+	WorldHiddenAddActionID
+	HiddenClockSyncActionID
+	ZoneLayerCharacterHideActionID
+	HiddenCharacterAddActionID
+	HiddenCharacterShowActionID
 )

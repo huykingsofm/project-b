@@ -50,6 +50,7 @@
     "player.auto.chase_range": 768,
     "player.auto.reaction_ticks": 10,
     "player.inventory.slots": 40,
+    "hidden.tick_milliseconds": 1000,
     "item.healing_pill.stack_limit": 20,
     "item.rabbit_fur.stack_limit": 99,
     "item.sword.modifiers": [{"stat": "physical_attack", "amount": 10}],

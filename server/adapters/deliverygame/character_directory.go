@@ -7,6 +7,8 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/hidden"
+	hiddenevent "github.com/huykingsofm/project-b/server/game/sim/state/hidden/event"
 	"github.com/huykingsofm/project-b/server/game/sim/state/world"
 	worldevent "github.com/huykingsofm/project-b/server/game/sim/state/world/event"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -52,6 +54,8 @@ type CharacterDirectory struct {
 	// character entered or left the zonelayer, when the entries are made again.
 	watchers   map[sim.StateID]map[state.EntityID][]state.SightOwner
 	characters stablebimap.BiMap[state.PlayerID, state.CharacterID]
+	// hidden is the characters that the hidden engine holds
+	hidden map[state.CharacterID]struct{}
 }
 
 // NewCharacterDirectory makes an empty directory.
@@ -61,11 +65,13 @@ func NewCharacterDirectory() *CharacterDirectory {
 		bodies:   map[bodyKey]state.CharacterID{},
 		viewers:  map[sim.StateID]*zonelayer.Viewers{},
 		watchers: map[sim.StateID]map[state.EntityID][]state.SightOwner{},
+		hidden:   map[state.CharacterID]struct{}{},
 	}
 }
 
-// LoadFromCopies reads who plays whom from the published copy of the world, and the characters
-// that the published copies of the zonelayers hold, which is how the directory starts after a
+// LoadFromCopies reads who plays whom from the published copy of the world, the characters that
+// the published copy of its hidden engine holds, and the characters that the published copies of
+// the zonelayers hold, which is how the directory starts after a
 // restart: the cluster has been made and has not run, so no event comes between the read and the
 // run. An engine that published no copy has nothing. It returns the characters that a person plays,
 // for each zonelayer that holds any.
@@ -78,6 +84,11 @@ func (d *CharacterDirectory) LoadFromCopies(
 		for _, playerID := range w.PlayerIDs() {
 			characterID, _ := w.CharacterOfPlayer(playerID)
 			d.characters.Link(playerID, characterID)
+		}
+		if h, ok := source.LatestCopy(w.HiddenID()).(*hidden.State); ok {
+			for _, characterID := range h.CharacterIDs() {
+				d.hidden[characterID] = struct{}{}
+			}
 		}
 	}
 	playedCharacterIDsByZoneLayer := map[sim.StateID][]state.CharacterID{}
@@ -142,6 +153,10 @@ func (d *CharacterDirectory) ApplyEvent(from sim.StateID, event sim.Event) []sta
 			d.dropPlace(e.CharacterID)
 			return d.playersOf(e.CharacterID)
 		}
+	case hiddenevent.CharacterHidden:
+		d.hidden[e.CharacterID] = struct{}{}
+	case hiddenevent.CharacterShown:
+		delete(d.hidden, e.CharacterID)
 	case zonelayerevent.EntityMoved:
 		if id, ok := d.bodies[bodyKey{from, e.EntityID}]; ok && len(e.Path) > 0 {
 			if viewer, ok := d.viewer(from, id); ok {
@@ -204,6 +219,21 @@ func (d *CharacterDirectory) CharacterOfPlayer(id state.PlayerID) (state.Charact
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	return d.characters.GetByV1(id)
+}
+
+// PlayerOfCharacter returns the player that plays the character, when one does.
+func (d *CharacterDirectory) PlayerOfCharacter(id state.CharacterID) (state.PlayerID, bool) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	return d.characters.GetByV2(id)
+}
+
+// IsHidden reports whether the hidden engine holds the character.
+func (d *CharacterDirectory) IsHidden(id state.CharacterID) bool {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	_, hidden := d.hidden[id]
+	return hidden
 }
 
 // TagsOfPlayer returns the tags of the player: who it is, and when it plays a character, which one

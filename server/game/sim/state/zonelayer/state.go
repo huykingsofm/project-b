@@ -941,20 +941,7 @@ func (zoneLayerState *State) Hash() uint64 {
 		entityID.Hash(&hasher)
 	}
 	for _, character := range zoneLayerState.characters.All() {
-		hasher.U64(uint64(character.characterID))
-		hasher.String(character.name)
-		hasher.U64(uint64(character.playerID))
-		character.stats.Hash(&hasher)
-		hasher.U64(uint64(character.group.ID))
-		hasher.Bool(character.group.ShareSight)
-		hasher.U64(uint64(character.species))
-		hasher.U64(uint64(character.spawnerID))
-		hasher.U64(uint64(character.corpseTicks))
-		hashAutoMode(&hasher, character.auto)
-		hasher.U64(character.orderNumber)
-		character.skills.Hash(&hasher)
-		character.inventory.Hash(&hasher)
-		character.hashSlots(&hasher)
+		character.Hash(&hasher)
 	}
 	for _, spawner := range zoneLayerState.spawners.All() {
 		spawner.entity.Hash(&hasher)
@@ -2028,6 +2015,8 @@ var _ ReadOnlyZoneLayerState = (*State)(nil)
 // a copy that another engine published, which it must never change (R5, R12).
 type ReadOnlyZoneLayerState interface {
 	CharacterCount() int
+	// ZoneID is the zone that the zonelayer is of.
+	ZoneID() sim.StateID
 	// CellBlocked reports whether a static entity blocks the cell.
 	CellBlocked(c tilemap.Cell) bool
 }

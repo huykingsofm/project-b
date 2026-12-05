@@ -51,6 +51,8 @@ Its fields are private too:
 | `Modifiers()` | a copy of its modifiers |
 | `SkillSlots()`, `UsableItemSlots()`, `ItemReadyAtTick(itemID)` | a copy of the slots of its skills (each the stack that taught the skill and its kind), of the kinds of item named in the slots of the items that it uses, and the tick at which it can use an item of a kind again ([item](item.md#skills-and-items-that-are-used)) |
 | `Leave(tick, ms)`, `Arrive(tick, ms)` | turn its times (when each skill and each kind of item used is ready, when each modifier ends) into the milliseconds left, and back into the ticks of the zonelayer it enters |
+| `Elapse(ms)` | takes the real time that passed while it was in no zonelayer (hidden) off the milliseconds left: a cooldown down to 0, a modifier that ended to 1 ms |
+| `Hash(hasher)` | works the character into a hash, but for its health and energy, which in a zonelayer are those of its body |
 
 `Health` of a `Character` read from the state is the one of the body; the other stats are the ones that the state keeps, and the body repeats the final ones (the radius, the most health and energy, the visibility).
 
@@ -60,6 +62,7 @@ Its fields are private too:
 - **A modifier** (`state.Modifier`) changes one stat for as long as the character has it: `ID` (counted by the character, never given again), `Source` (the `InventoryItemID` of what made it, 0 for none), `Stat` (one bit of `StatSet`), `Amount`, `Kind` (flat, or basis points), `ExpiresAtTick` (0 for never; a client is told the milliseconds left instead, in `CharacterModifierAdded` and in the view, `ModifierView`) and `Audience` (the character, its group with it, or whoever sees it: a table, `modifierAudiences`).
 - **The final stats** (`CharacterStats.Modified`): each stat, plus its flat amounts, times one plus its shares, rounded down, from 0 to the largest `int32`; the sight is held to `MaxSightUnits`. A modifier whose tick has come is left out. The damage, the speed, the sight, the radius and what each viewer is told read the final stats.
 - **Through an exit**, a tick of one zonelayer means nothing in another: `Leave` turns the ends of the modifiers and the readiness of the skills and of the items used into the milliseconds left (`state.MillisecondsLeft`), and `Arrive` back into ticks, rounded up (`state.TickAfter`). A modifier that has ended keeps 1 ms.
+- **While hidden**, the real time runs on: `Elapse` takes the milliseconds that passed (the clock of the hidden engine when it is shown, less the real time it was hidden at) off each cooldown, down to 0, and off each modifier that ends. A modifier that ended meanwhile keeps 1 ms, as `Leave` does, so it ends at the first tick where the character arrives and is told as `CharacterModifierRemoved{Reason: expired}`: `Arrive` reads 0 as a modifier that never ends ([hidden](../action/hidden.md)).
 
 ## State methods (zonelayer)
 

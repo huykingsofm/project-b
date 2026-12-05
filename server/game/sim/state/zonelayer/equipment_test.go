@@ -284,6 +284,44 @@ func TestTheTimesOfACharacterAreCarriedToTheTicksOfTheZoneLayerItEnters(t *testi
 	}
 }
 
+func TestTheRealTimeThatPassedOutsideAZoneLayerIsTakenOffTheTimesOfACharacter(t *testing.T) {
+	zoneLayerState, _ := newEquipmentTestState(t, 0)
+	for _, expiresAt := range []uint64{1200, 1140, 0} {
+		modifier := swordAttack
+		modifier.ExpiresAtTick = expiresAt
+		zoneLayerState.AddCharacterModifier(inventoryTestCharacter, modifier)
+	}
+	character, _ := zoneLayerState.CharacterByID(inventoryTestCharacter)
+	attack, _ := character.SkillByID(action.NormalAttackSkillID)
+	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(1150))
+	left, _ := zoneLayerState.RemoveCharacterEntityToMove(inventoryTestCharacter)
+	// at the tick 1100 of 50 ms: the modifiers end in 5000 ms, 2000 ms and never, the attack is
+	// ready in 2500 ms
+	left.Leave(1100, 50)
+
+	left.Elapse(3000)
+
+	var ends []uint64
+	for _, modifier := range left.Modifiers() {
+		ends = append(ends, modifier.ExpiresAtTick)
+	}
+	// the one that ended keeps a millisecond, so that it ends where it arrives
+	if want := []uint64{2000, 1, 0}; !slices.Equal(ends, want) {
+		t.Fatalf("the modifiers end in %v ms, want %v", ends, want)
+	}
+	if ready, _ := left.SkillByID(action.NormalAttackSkillID); ready.ReadyAtTick() != 0 {
+		t.Fatalf("the attack is ready in %d ms, want 0: no lower than ready", ready.ReadyAtTick())
+	}
+	left.Arrive(300, 100)
+	ends = ends[:0]
+	for _, modifier := range left.Modifiers() {
+		ends = append(ends, modifier.ExpiresAtTick)
+	}
+	if want := []uint64{320, 301, 0}; !slices.Equal(ends, want) {
+		t.Fatalf("the modifiers end at %v, want %v: the one that ended is not endless", ends, want)
+	}
+}
+
 func TestWhatACharacterWearsTravelsWithItAndComesBackAsItWasWritten(t *testing.T) {
 	zoneLayerState, ids := newEquipmentTestState(t, 2)
 	equipSword(zoneLayerState, ids[0], 0)
