@@ -117,7 +117,9 @@ The audio is read and checked by the package `tools/worldpush/worldaudio` (`worl
 |---|---|
 | `languages[]` | `code` (BCP 47: `vi`, `en`, `zh-Hans`), `file` (a path counted from the `cwd`: a JSON object of each key and its ICU message) |
 
-The words are read and checked by the package `tools/worldpush/worldtext` (`worldtext.Load(file)`); the server does not read them. A world with no text file has no words. It refuses a file that names no language, a code that is empty or twice, a key that one language has and another has not, and a thing of the content that the server tells (`ContentView`: a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a species) with no name in a language (`<kind>.<name>.name`: `item.healing_pill.name`, `stat.magic_attack.name`, `species.rabbit.name`); each refusal names the language and the keys.
+The words are read and checked by the package `tools/worldpush/worldtext` (`worldtext.Load(file)`); the server does not read them. A world with no text file has no words. It refuses a file that names no language, a code that is empty or twice, a key that one language has and another has not, and a thing of the content that the server tells (`ContentView`: a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a realm, a species) with no name in a language (`<kind>.<name>.name`: `item.healing_pill.name`, `stat.magic_attack.name`, `species.rabbit.name`); each refusal names the language and the keys.
+
+A description is `<kind>.<name>.description`, an ICU template whose parameters are the names of the properties of its thing (`"Heals {heal}."` for `item.healing_pill`); a property that a description shows and that is not a stat has a line, `property.<name>.line`, whose only parameter is `{value}` (`"Cooldown: {value}"`). `worldtext` refuses a description of no thing, a description or a line that names a parameter that its thing has not (inside a plural or a select too), a message that cannot be read, and a property that a description shows with no line in a language. A description may be left out: the client then shows the name and the lines only.
 
 `Text.Catalog(urlOf)`:
 

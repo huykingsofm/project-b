@@ -23,6 +23,14 @@ export class Content {
     return this.byKind.get(kind)?.get(number);
   }
 
+  // thingNamed is the thing of the kind and the name, or nothing for one the world did not tell.
+  thingNamed(kind: string, name: string): ContentThing | undefined {
+    for (const thing of this.byKind.get(kind)?.values() ?? []) {
+      if (thing.name === name) return thing;
+    }
+    return undefined;
+  }
+
   // nameOf is the name that the configuration calls the thing by ("sword"), or nothing.
   nameOf(kind: string, number: number): string | undefined {
     return this.thingOf(kind, number)?.name;

@@ -1,18 +1,11 @@
 {
   "ui.health": "Health",
   "ui.energy": "Mana",
-  "ui.bar": "{label} {value} / {max}",
   "ui.level": "Level {level}",
   "ui.stats.hide": "Hide stats",
   "ui.stats.show": "Show stats",
   "ui.experience": "Experience",
   "ui.spiritual_qi": "Spiritual qi",
-  "ui.realm.mortal": "Mortal",
-  "ui.realm.qi-refining": "Qi Refining",
-  "ui.realm.foundation": "Foundation Building",
-  "ui.realm.golden-core": "Golden Core",
-  "ui.realm.nascent-soul": "Nascent Soul",
-  "ui.realm.spirit-transformation": "Spirit Transformation",
   "ui.equipment": "Equipment",
   "ui.inventory": "Inventory",
   "ui.item.action.equip": "Equip",
@@ -21,7 +14,6 @@
   "ui.item.action.use": "Use",
   "ui.item.action.split": "Split",
   "ui.item.action.delete": "Delete",
-  "ui.item.learned": "{name} (learning)",
   "ui.item.delete_question": "Delete {count, number} {name}? It cannot be undone.",
   "ui.item.split_question": "How many {name} to split off?",
   "ui.confirm": "Confirm",
@@ -94,5 +86,9 @@
   "unit.units": "{value, number}",
   "unit.units_per_second": "{value, number}/s",
   "unit.health": "{value, number}",
-  "unit.instant": "{value, date, short} {value, time, short}"
+  "unit.instant": "{value, date, short} {value, time, short}",
+  "ui.describe.modifier": "{stat} {amount}",
+  "ui.describe.learned": "Learning",
+  "ui.describe.key": "Key: {key}",
+  "ui.describe.meter": "{value} / {max}"
 }

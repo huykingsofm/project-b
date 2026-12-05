@@ -1,0 +1,11 @@
+/* the one tooltip of the game, in the colours of the panels of the HUD */
+.tooltip {
+  position: fixed; z-index: 50; max-width: 280px; padding: 8px 11px; pointer-events: none;
+  color: #fff0c5; font: 13px/1.35 var(--font-text, system-ui), 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(110deg,#42281cf2,#261a16f2 58%,#3e281bf2);
+  border: 1px solid #bd8f53; border-radius: 8px; box-shadow: 0 0 0 1px #372016, 0 6px 16px #21130e95;
+}
+.tooltip[hidden] { display: none; }
+.tooltip-title { display: block; color: #ffe1aa; font: 700 15px/1.25 var(--font-title, serif), 'Times New Roman', serif; }
+.tooltip-description { margin: 4px 0 0; color: #d4b996; }
+.tooltip-lines { margin: 6px 0 0; padding: 6px 0 0; list-style: none; border-top: 1px solid #826047; font-variant-numeric: tabular-nums; }

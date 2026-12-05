@@ -11,6 +11,7 @@ import type { InventorySlot, OwnItems } from '../world/ownItems.js';
 import { element, toggleData } from './element.js';
 import type { Words } from '../i18n/words.js';
 import type { ItemDrag } from './itemDrag.js';
+import type { Tooltip } from './tooltip.js';
 
 // The slots of the equipment on each side of the panel, top to bottom, by their index on the
 // server: the weapon, the outfit, the hat and the cape on the left; the necklace, the bracers, the
@@ -43,6 +44,7 @@ export class ItemPanels {
   constructor(
     private readonly catalog: Catalog,
     private readonly words: Words,
+    private readonly tooltip: Tooltip,
     private readonly sender: CommandSender,
     private readonly drag: ItemDrag,
   ) {
@@ -128,6 +130,12 @@ export class ItemPanels {
       label.textContent = this.words.nameOf('equipment_slot', index);
     });
     cell.append(icon, label);
+    this.tooltip.attach(cell, () => {
+      const slot = this.own?.equipment[index];
+      return slot !== undefined && slot.count > 0
+        ? { of: 'thing', kind: 'item', number: slot.itemId }
+        : { of: 'thing', kind: 'equipment_slot', number: index };
+    });
     this.drag.watch(cell, () => (cell.dataset.filled === undefined ? undefined : { from: 'equipment', slotIndex: index }));
     this.drag.takeDrops(cell, (dragged) => {
       if (dragged.from !== 'inventory') return false;
@@ -170,6 +178,15 @@ export class ItemPanels {
       icon.alt = '';
       icon.draggable = false;
       cell.append(icon, element('span', 'hud-qty'));
+      this.tooltip.attach(cell, () => {
+        const own = this.own;
+        const slot = own?.inventory[index];
+        if (own === undefined || slot === undefined || slot.count === 0) return undefined;
+        return {
+          of: 'thing', kind: 'item', number: slot.itemId,
+          lines: isLearned(own, slot.inventoryItemId) ? ['ui.describe.learned'] : [],
+        };
+      });
       this.drag.watch(cell, () => {
         const slot = this.own?.inventory[index];
         return slot === undefined || slot.count === 0 ? undefined : { from: 'inventory', slot };
@@ -200,8 +217,6 @@ export class ItemPanels {
       if (filled) icon.src = this.catalog.url(this.catalog.itemArt(slot.itemId).icon);
     }
     if (count !== null) count.textContent = slot.count > 1 ? String(slot.count) : '';
-    const name = filled ? this.nameOf(slot.itemId) : '';
-    cell.title = learned ? this.words.t('ui.item.learned', { name }) : name;
   }
 
   private fillEquipmentCell(cell: HTMLElement, index: number, slot: InventorySlot | undefined): void {
@@ -212,7 +227,6 @@ export class ItemPanels {
       icon.hidden = !filled;
       if (filled) icon.src = this.catalog.url(this.catalog.itemArt(slot.itemId).icon);
     }
-    cell.title = filled ? this.nameOf(slot.itemId) : this.words.nameOf('equipment_slot', index);
   }
 
   // dropOnInventory moves a stack to the slot, or takes off what a slot of the equipment holds.
@@ -325,9 +339,9 @@ export class ItemPanels {
     button.type = 'button';
     button.textContent = '×';
     this.words.bind(() => {
-      button.title = this.words.t('ui.close');
-      button.setAttribute('aria-label', button.title);
+      button.setAttribute('aria-label', this.words.t('ui.close'));
     });
+    this.tooltip.attach(button, () => ({ of: 'word', title: 'ui.close' }));
     button.addEventListener('click', () => this.close());
     return button;
   }

@@ -70,9 +70,12 @@ canvas { display: block; }
   -webkit-text-stroke: 2.5px #1b0f08; paint-order: stroke fill;
   text-shadow: 0 1px 2px #000, 0 0 3px #000;
 }
-/* the panel lets the mouse through to the canvas, so that a click on it still moves the character; only what is pressed takes it */
+/* the panel lets the mouse through to the canvas, so that a click on it still moves the character;
+   only what is pressed or what a tooltip describes takes it */
 .hud, .hud * { pointer-events: none; }
-.hud .hud-stat-toggle, .hud .hud-panels, .hud .hud-panels *, .hud .hud-skill { pointer-events: auto; }
+.hud .hud-stat-toggle, .hud .hud-panels, .hud .hud-panels *, .hud .hud-skill,
+.hud .hud-combat, .hud .hud-combat *, .hud .hud-medal-level, .hud .hud-realm-medal, .hud .hud-realm-medal *,
+.hud .hud-resource, .hud .hud-resource * { pointer-events: auto; }
 /* the panels stand in the middle of the screen, and do not move the dock when they open */
 #game-hud .hud-stage { position: relative; }
 /* the HUD stands 36px right of the middle and 12px over the bottom, so the panels go back as much */

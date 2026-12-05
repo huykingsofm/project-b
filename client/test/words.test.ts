@@ -4,6 +4,7 @@ import { browserLanguage, LANGUAGES } from '../src/i18n/languages.js';
 import type { Text, TextValue } from '../src/i18n/text.js';
 import { UNITS } from '../src/i18n/units.js';
 import { Words } from '../src/i18n/words.js';
+import { Content } from '../src/world/content.js';
 
 // CONTENT are the words of the content of a world in each language.
 const CONTENT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -92,7 +93,9 @@ describe('the words of a player', () => {
     const warn = mock.spyOn(console, 'warn').mockImplementation(() => {});
     const en = await wordsIn('en');
     expect(en.nameOf('item', 1)).toBe('item.1.name');
-    en.knowContent({ nameOf: (kind, number) => (kind === 'item' && number === 1 ? 'sword' : undefined) });
+    const content = new Content();
+    content.set([{ kind: 'item', number: 1, name: 'sword', properties: [] }]);
+    en.knowContent(content);
     expect(en.nameOf('item', 1)).toBe('Sword');
     warn.mockRestore();
   });

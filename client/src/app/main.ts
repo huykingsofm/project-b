@@ -37,6 +37,7 @@ import { contentWordsFrom, TEXT_CATALOG_URL } from '../i18n/contentWords.js';
 import { FONTS_CATALOG_URL, loadFonts } from '../i18n/fonts.js';
 import { browserLanguage } from '../i18n/languages.js';
 import { Words } from '../i18n/words.js';
+import { Tooltip } from '../ui/tooltip.js';
 import { say, startSession, type Session } from './session.js';
 import { blockContextMenu, blockToolKeys } from '../input/browserTools.js';
 import { Clock } from '../predict/clock.js';
@@ -123,6 +124,7 @@ async function main(): Promise<void> {
     if (preferences.language !== words.language.code) void words.use(preferences.language);
   });
   const ui = new Ui(document.body, words);
+  const tooltip = new Tooltip(words);
   const app = new Application();
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });
   document.body.prepend(app.canvas);
@@ -249,10 +251,10 @@ async function main(): Promise<void> {
     { markMove: (ground, at) => scene.markMove(ground, at) },
     { forecast: predictor, thrower: ownProjectiles },
   );
-  const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, sender,
+  const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, sender,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
     (skillId) => intent.skillCooldownOf(skillId));
-  const settingsPanel = new SettingsPanel(preferences, words);
+  const settingsPanel = new SettingsPanel(preferences, words, tooltip);
   document.body.append(settingsPanel.root);
   const overlays = new Overlays([hud.itemPanels, settingsPanel]);
   // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,
@@ -271,7 +273,7 @@ async function main(): Promise<void> {
   playAtVolume();
   preferences.onChange(playAtVolume);
   showPreferences();
-  new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, words, [
+  new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, words, tooltip, [
     {
       picture: 'ui/menu/inventory', name: 'ui.inventory', key: keyLabel(PANELS_KEY),
       press: () => overlays.toggle(hud.itemPanels),
@@ -287,7 +289,7 @@ async function main(): Promise<void> {
     else scene.jumpCameraTo(ground);
   });
   const autoModes = AUTO_MODES.map((mode) => ({ name: mode.name, label: AUTO_MODE_LABELS[mode.name] ?? 'ui.auto' }));
-  const autoButton = new AutoButton(document.body.appendChild(document.createElement('div')), catalog, words, autoModes);
+  const autoButton = new AutoButton(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, autoModes);
   const playerAuto = new Auto(sender, intent, browserModeMemory);
   auto = playerAuto;
   autoButton.onClick(() => playerAuto.toggle());
@@ -300,10 +302,30 @@ async function main(): Promise<void> {
   playerAuto.onChange(showAuto);
   showAuto(false, playerAuto.mode);
   let mouse: Point | undefined;
+  // describedEntity is the character of the scene that the tooltip describes, while the pointer
+  // rests on it
+  let describedEntity: bigint | undefined;
   watchPointer(app.canvas, window, {
     hover: (x, y) => {
       mouse = x === undefined || y === undefined ? undefined : { x, y };
       scene.focus.pointerAt(mouse);
+      const entity = mouse === undefined ? undefined : scene.characterAt(session.world, mouse.x, mouse.y);
+      if (mouse !== undefined && entity !== undefined) {
+        const entityId = entity.id;
+        if (describedEntity === entityId) {
+          tooltip.move(mouse.x, mouse.y);
+          return;
+        }
+        describedEntity = entityId;
+        tooltip.show(() => {
+          const described = session.world.zoneLayerOfSelf()?.entities.get(entityId);
+          return described?.character === undefined || described.dead
+            ? undefined : { of: 'character', detail: described.character };
+        }, mouse.x, mouse.y);
+      } else if (describedEntity !== undefined) {
+        describedEntity = undefined;
+        tooltip.hide();
+      }
     },
     rightClick: (x, y) => intent.rightClick(x, y, performance.now()),
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),

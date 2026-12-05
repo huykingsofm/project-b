@@ -98,7 +98,8 @@ The pictures of the HUD are under `ui/` of the catalog: the frame of the minimap
 
 - `ui/hud.ts` shows the combat panel of the player's character (the HUD of the whole game, its pictures under `ui/` of the catalog and its styles in `ui/hud.css`): the grid of 12 stats, the portrait (`appearanceOf`) with the level, the realm and the arcs of experience and spiritual qi, the two rows of slots (`ui/slotRows.ts`), the bars of health and energy, and the panels of the equipment and the inventory (`ui/itemPanels.ts`). The numbers are worked out in `ui/hudModel.ts`; its words come from `Words` ([words](#words)).
 - The stats come from the stats that the character knows of itself (`OwnChanged`). Critical rate, critical damage, accuracy and dodge are in basis points and shown as `round(value / 100)`, with no `%`. The speed is units a second, the sight is `sightUnits / cellUnit` in cells.
-- The major realm of the server (from 0) picks one of the 6 realms of the HUD, and one beyond the last shows the last; the minor realm is written on the medal, except for the first realm.
+- The major realm of the server (from 0) picks one of the 6 realms of the HUD, and one beyond the last shows the last; the minor realm is written on the medal, except for the first realm. The name of a realm is the thing `realm` of the content with that number (mortal, qi refining, foundation, golden core, nascent soul, spirit transformation).
+- The HUD lets the mouse through to the canvas, so that a click on it still moves the character, except what is pressed (the toggle of the stats, the panels, the slots) and what a tooltip describes (the stats, the level, the realm, the bars of health and energy).
 - TODO: the arcs are filled by their number over 1,000 until the rules of the levels and realms exist.
 
 ## Items
@@ -126,7 +127,7 @@ Every word that a player reads is written by `Words` (`i18n/words.ts`) in the la
 | Part | What it holds |
 |---|---|
 | `i18n/vi.json`, `i18n/en.json` | the words of the client (`ui.*`, `refusal.*`, `close.*`, `unit.*`), ICU messages, in the bundle; the keys are the type `ClientKey`, so a wrong key fails `npm run typecheck`, and English must have every key of Vietnamese |
-| `world/configs/text/<code>.json` | the words of the content (`<kind>.<name>.name`), published by `worldpush` to `<media>/text/` and read when a language is first used (`i18n/contentWords.ts`) |
+| `world/configs/text/<code>.json` | the words of the content (`<kind>.<name>.name`, `<kind>.<name>.description`, `property.<name>.line`), published by `worldpush` to `<media>/text/` and read when a language is first used (`i18n/contentWords.ts`) |
 | `i18n/languages.ts` | the profile of each language: its code, its name in itself, its fallbacks (English falls back to Vietnamese), and the families of the fonts of its text and its titles |
 | `i18n/units.ts` | how an amount of each unit is written (`milliseconds` as seconds, `basis_points` and `permille` as a percent) |
 | `i18n/fonts.ts` | the faces of `<media>/fonts/catalog.json` given to the page; a face is read only when a character of its range is drawn |
@@ -135,6 +136,19 @@ Every word that a player reads is written by `Words` (`i18n/words.ts`) in the la
 - A key that the language has not is taken from its fallbacks, then shown as the key itself with a warning in the console, never as an empty word.
 - `bind(write)` calls `write` now and again at each change of language: every part of the interface writes its words in one, and a part that draws from the state at each frame draws again. `<html lang>` and the CSS variables `--font-text` and `--font-title` follow the language.
 - A monster has no name of its own: it is called by its species. Enter while an input method composes a word does not send a chat.
+
+### Tooltips
+
+No element has a `title` of the browser: one `Tooltip` (`ui/tooltip.ts`, styled as the panels of the HUD) shows what the pointer rests on, at once, follows it within the window, and is written again when the language changes. A part of the interface attaches a function that gives its `Subject` at the moment it is shown, or nothing to show none; a character of the scene (not the player's own) is described when the pointer is on it.
+
+`describe(words, subject)` (`ui/describe.ts`) gives a `Description` (a title, a description or none, and lines) by a table of the kind of subject:
+
+| Subject | Title | Description | Lines |
+|---|---|---|---|
+| `thing` (by kind and number or name) | its name | `<kind>.<name>.description`, its parameters the properties of the thing written as `Words.value` writes them; none when no language has it | each shown property: a stat as a modifier (`ui.describe.modifier`, "Physical attack +5"), any other by `property.<name>.line` with `{value}` |
+| `word` | a word of the client, with its parameters | none | the lines given (the key of a button) |
+| `meter` | a word of the client | none | `{value} / {max}` |
+| `character` | its name (a monster: its species) | none | its health |
 
 ## Music
 

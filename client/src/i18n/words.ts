@@ -1,7 +1,7 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import type { ClientKey, ClientWords } from './clientWords.js';
 import { languageOf, type LanguageProfile } from './languages.js';
-import type { Text, TextValue } from './text.js';
+import type { ContentThing, Text, TextValue } from './text.js';
 import { UNITS } from './units.js';
 
 // ParamValue is the value of a parameter of a message: a word, a number or an instant.
@@ -10,10 +10,11 @@ export type ParamValue = string | number | Date;
 // Params are the named parameters of a message.
 export type Params = Readonly<Record<string, ParamValue>>;
 
-// ContentNames give the name of a thing of the content by its kind and its number ("item", 1 is
-// "sword"), from the view of the world, or nothing for a thing it does not know.
-export interface ContentNames {
-  nameOf(kind: string, number: number): string | undefined;
+// ContentThings give a thing of the content, with its properties, by its kind and its number ("item",
+// 1 is the sword) or its name, from the view of the world; nothing for a thing it does not know.
+export interface ContentThings {
+  thingOf(kind: string, number: number): ContentThing | undefined;
+  thingNamed(kind: string, name: string): ContentThing | undefined;
 }
 
 // ContentWordsLoader gives the words of the content in the language of the code, by their keys; it
@@ -31,7 +32,7 @@ export class Words {
   private readonly formats = new Map<string, IntlMessageFormat>();
   private readonly warned = new Set<string>();
   private readonly listeners: Array<() => void> = [];
-  private content: ContentNames | undefined;
+  private content: ContentThings | undefined;
 
   constructor(
     private readonly clientWords: Readonly<Record<string, ClientWords>>,
@@ -63,10 +64,19 @@ export class Words {
     for (const listener of this.listeners) listener();
   }
 
-  // knowContent gives the names of the things of the content by their numbers, once the view of the
-  // world told them.
-  knowContent(content: ContentNames): void {
+  // knowContent gives the things of the content, once the view of the world told them.
+  knowContent(content: ContentThings): void {
     this.content = content;
+  }
+
+  // thingOf is the thing of the content of the kind and the number, or nothing.
+  thingOf(kind: string, number: number): ContentThing | undefined {
+    return this.content?.thingOf(kind, number);
+  }
+
+  // thingNamed is the thing of the content of the kind and the name, or nothing.
+  thingNamed(kind: string, name: string): ContentThing | undefined {
+    return this.content?.thingNamed(kind, name);
   }
 
   // bind calls write now and again after each change of language: write sets every word of a part of
@@ -83,12 +93,20 @@ export class Words {
 
   // message is the word of any key, of the client or of the content, with its parameters.
   message(key: string, params?: Params): string {
+    const found = this.find(key, params);
+    if (found !== undefined) return found;
+    this.warnOnce(`${this.profile.code} ${key}`, `no language has the word ${key}`);
+    return key;
+  }
+
+  // find is the word of the key, or nothing when no language has it: for a word that a thing may
+  // have or not (the description of a stat), with no warning.
+  find(key: string, params?: Params): string | undefined {
     for (const code of this.profile.fallbacks) {
       const message = this.clientWords[code]?.[key as ClientKey] ?? this.contentWords.get(code)?.[key];
       if (message !== undefined) return this.format(code, key, message, params);
     }
-    this.warnOnce(`${this.profile.code} ${key}`, `no language has the word ${key}`);
-    return key;
+    return undefined;
   }
 
   // thingName is the name of the thing of the content of the kind and the name ("item", "sword").
@@ -99,18 +117,20 @@ export class Words {
   // nameOf is the name of the thing of the content of the kind and the number, as the view of the
   // world tells it; the key with the number for a thing that it does not tell.
   nameOf(kind: string, number: number): string {
-    return this.thingName(kind, this.content?.nameOf(kind, number) ?? String(number));
+    return this.thingName(kind, this.thingOf(kind, number)?.name ?? String(number));
   }
 
-  // quantity is the amount in the unit, as the language writes it.
-  quantity(amount: number, unit: string): string {
+  // quantity is the amount in the unit, as the language writes it; a signed one has its + too, as a
+  // modifier that adds is written.
+  quantity(amount: number, unit: string, signed = false): string {
     const write = UNITS[unit];
+    const sign = signed && amount >= 0 ? '+' : '';
     if (write === undefined) {
       this.warnOnce(`unit ${unit}`, `no unit is called ${unit}`);
-      return String(amount);
+      return `${sign}${amount}`;
     }
     const { key, value } = write(amount);
-    return this.t(key, { value });
+    return sign + this.t(key, { value });
   }
 
   // resolve is the Text in the language of the player, its parameters written each by its kind.

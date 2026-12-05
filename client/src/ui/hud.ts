@@ -7,6 +7,7 @@ import type { CharacterDetail, ItemKind } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element } from './element.js';
 import type { Words } from '../i18n/words.js';
+import type { Tooltip } from './tooltip.js';
 import { ItemDrag } from './itemDrag.js';
 import { ItemPanels } from './itemPanels.js';
 import type { Overlay } from './overlays.js';
@@ -41,6 +42,8 @@ export class Hud {
   private readonly slots: SlotRows;
   private shown = '';
   private statsShown = true;
+  // detail is the character that the HUD shows, which the tooltips of the meters read
+  private detail: CharacterDetail | undefined;
 
   // useSlot uses the item of the slot of the items that are used with the index, as its key does;
   // skillCooldownOf is the cooldown of a skill of the kind, none when it was never cast.
@@ -48,6 +51,7 @@ export class Hud {
     private readonly root: HTMLElement,
     private readonly catalog: Catalog,
     private readonly words: Words,
+    private readonly tooltip: Tooltip,
     sender: CommandSender,
     useSlot: (slotIndex: number) => void,
     skillCooldownOf: (skillId: number) => Cooldown | undefined,
@@ -56,8 +60,8 @@ export class Hud {
     root.classList.add('hud');
     root.hidden = true;
     const drag = new ItemDrag();
-    this.panels = new ItemPanels(catalog, words, sender, drag);
-    this.slots = new SlotRows(catalog, words, sender, drag, useSlot, skillCooldownOf);
+    this.panels = new ItemPanels(catalog, words, tooltip, sender, drag);
+    this.slots = new SlotRows(catalog, tooltip, sender, drag, useSlot, skillCooldownOf);
     const stage = element('div', 'hud-stage');
     const dock = element('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
@@ -88,8 +92,8 @@ export class Hud {
       const label = element('span', 'hud-a11y');
       this.words.bind(() => {
         label.textContent = this.words.thingName('stat', HUD_STAT_NAME[id]);
-        row.title = label.textContent;
       });
+      this.tooltip.attach(row, () => ({ of: 'thing', kind: 'stat', name: HUD_STAT_NAME[id] }));
       term.append(icon, label);
       const value = document.createElement('dd');
       this.stats.set(id, value);
@@ -116,8 +120,16 @@ export class Hud {
       this.health.setAttribute('aria-label', this.words.t('ui.health'));
       this.energy.setAttribute('aria-label', this.words.t('ui.energy'));
       this.setStatsShown(this.statsShown);
-      // the words that show draws are drawn again at the next frame
-      this.shown = '';
+    });
+    const progress = () => this.detail?.progress;
+    this.tooltip.attach(this.toggle, () => ({ of: 'word', title: this.statsShown ? 'ui.stats.hide' : 'ui.stats.show' }));
+    this.tooltip.attach(this.realmMedal, () => {
+      const shown = progress();
+      return shown === undefined ? undefined : { of: 'thing', kind: 'realm', number: realmIndexOf(shown.majorRealm) };
+    });
+    this.tooltip.attach(this.level, () => {
+      const shown = progress();
+      return shown === undefined ? undefined : { of: 'word', title: 'ui.level', params: { level: shown.level } };
     });
     this.toggle.type = 'button';
     this.toggle.setAttribute('aria-controls', 'hud-stat-panel');
@@ -141,6 +153,10 @@ export class Hud {
     this.energy.setAttribute('role', 'meter');
     this.health.append(this.healthText);
     this.energy.append(this.energyText);
+    this.tooltip.attach(this.health, () => (this.detail === undefined ? undefined
+      : { of: 'meter', title: 'ui.health', value: this.detail.health, max: this.detail.stats.maxHealth }));
+    this.tooltip.attach(this.energy, () => (this.detail === undefined ? undefined
+      : { of: 'meter', title: 'ui.energy', value: this.detail.energy, max: this.detail.stats.maxEnergy }));
     resources.append(this.health, this.energy);
     skills.append(resources);
     return skills;
@@ -150,8 +166,7 @@ export class Hud {
     this.statsShown = shown;
     this.statPanel.hidden = !shown;
     this.toggle.setAttribute('aria-expanded', String(shown));
-    this.toggle.title = this.words.t(shown ? 'ui.stats.hide' : 'ui.stats.show');
-    this.toggle.setAttribute('aria-label', this.toggle.title);
+    this.toggle.setAttribute('aria-label', this.words.t(shown ? 'ui.stats.hide' : 'ui.stats.show'));
   }
 
   // show updates what is shown, and hides the panel when the player has no character. cellUnit is
@@ -163,6 +178,7 @@ export class Hud {
     own: OwnItems | undefined, kinds: ReadonlyMap<number, ItemKind>, now: number,
   ): void {
     this.root.hidden = detail === undefined;
+    this.detail = detail;
     if (detail === undefined) return;
     if (own !== undefined) {
       this.panels.show(own, kinds);
@@ -185,29 +201,22 @@ export class Hud {
     const realm = HUD_REALMS[realmIndex] ?? HUD_REALMS[0];
     this.medallion.style.setProperty('--spirit-ink', realm.ink);
     this.realmIcon.src = this.catalog.url(`ui/icon/realm/${realm.id}`);
-    this.realmMedal.title = this.words.t(`ui.realm.${realm.id}`);
     this.minorRealm.hidden = !realm.showsMinorRealm;
     this.minorRealm.textContent = String(progress.minorRealm);
     this.level.textContent = String(progress.level);
-    this.level.title = this.words.t('ui.level', { level: progress.level });
     this.experienceArc.style.setProperty('--amount', String(share(progress.experience, EXPERIENCE_ARC_FULL)));
     this.spiritArc.style.setProperty('--amount', String(share(progress.spiritualQi, SPIRITUAL_QI_ARC_FULL)));
 
-    fill(this.health, this.healthText, detail.health, stats.maxHealth,
-      this.words.t('ui.bar', { label: this.words.t('ui.health'), value: detail.health, max: stats.maxHealth }));
-    fill(this.energy, this.energyText, detail.energy, stats.maxEnergy,
-      this.words.t('ui.bar', { label: this.words.t('ui.energy'), value: detail.energy, max: stats.maxEnergy }));
+    fill(this.health, this.healthText, detail.health, stats.maxHealth);
+    fill(this.energy, this.energyText, detail.energy, stats.maxEnergy);
   }
 }
 
-// fill sets a bar to `value` of `max`, and writes the numbers on it and the tooltip in its title.
-function fill(
-  bar: HTMLElement, text: HTMLElement, value: number, max: number, title: string,
-): void {
+// fill sets a bar to `value` of `max`, and writes the numbers on it.
+function fill(bar: HTMLElement, text: HTMLElement, value: number, max: number): void {
   text.textContent = `${value} / ${max}`;
   bar.style.setProperty('--fill', `${share(value, max) * 100}%`);
   bar.setAttribute('aria-valuemin', '0');
   bar.setAttribute('aria-valuemax', String(max));
   bar.setAttribute('aria-valuenow', String(value));
-  bar.title = title;
 }

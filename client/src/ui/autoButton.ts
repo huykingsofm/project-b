@@ -1,6 +1,7 @@
 import type { ClientKey } from '../i18n/clientWords.js';
 import type { Words } from '../i18n/words.js';
 import type { Catalog } from '../render/catalog.js';
+import type { Tooltip } from './tooltip.js';
 import { element } from './element.js';
 
 // A mode as the button shows it: the name that names its pictures, `ui/auto/<name>` when the auto
@@ -24,7 +25,8 @@ export class AutoButton {
   constructor(
     private readonly root: HTMLElement,
     private readonly catalog: Catalog,
-    private readonly words: Words,
+    words: Words,
+    tooltip: Tooltip,
     modes: readonly ShownAutoMode[],
   ) {
     root.classList.add('auto-button');
@@ -34,12 +36,12 @@ export class AutoButton {
 
     faceButton.append(this.face);
     faceButton.addEventListener('click', () => this.clicked?.());
+    tooltip.attach(faceButton, () => (this.shown === undefined ? undefined : { of: 'word', title: this.shown.mode.label }));
     const opener = element('button', 'auto-opener');
     opener.textContent = '▾';
     words.bind(() => {
       faceButton.setAttribute('aria-label', words.t('ui.auto'));
       opener.setAttribute('aria-label', words.t('ui.auto.menu'));
-      if (this.shown !== undefined) this.show(this.shown.on, this.shown.mode);
     });
     opener.setAttribute('aria-haspopup', 'menu');
     opener.addEventListener('click', (event) => {
@@ -52,9 +54,9 @@ export class AutoButton {
       const item = element('button', 'auto-menu-item');
       item.setAttribute('role', 'menuitem');
       words.bind(() => {
-        item.title = words.t(mode.label);
-        item.setAttribute('aria-label', item.title);
+        item.setAttribute('aria-label', words.t(mode.label));
       });
+      tooltip.attach(item, () => ({ of: 'word', title: mode.label }));
       const picture = document.createElement('img');
       picture.alt = '';
       picture.draggable = false;
@@ -87,6 +89,5 @@ export class AutoButton {
     this.face.src = this.catalog.url(`ui/auto/${mode.name}${on ? '' : '-off'}`);
     this.face.parentElement?.setAttribute('aria-pressed', String(on));
     this.shown = { on, mode };
-    this.face.parentElement?.setAttribute('title', this.words.t(mode.label));
   }
 }
