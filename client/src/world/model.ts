@@ -220,9 +220,9 @@ export class ZoneLayerModel {
   // swingsOfOwnFromServer is true while the server attacks for the player's character (its auto
   // mode): the client did not play those swings when it sent an attack, so the event plays them
   swingsOfOwnFromServer = false;
-  // ownAttack is the last attack of the player's character that the server told: whether it hit and
-  // whether it began the cooldown of the attack; `count` goes up with each, so a reader knows a new one
-  ownAttack?: { count: number; at: number; hit: boolean; cooldown: boolean };
+  // ownAttack is the last attack of the player's character that the server told: whether it hit (a
+  // miss begins no cooldown); `count` goes up with each, so a reader knows a new one
+  ownAttack?: { count: number; at: number; hit: boolean };
   // tick is the latest tick of the zonelayer that the server told of, with or without events, and
   // tickAt the time on the clock of the client when it came
   tick = 0;

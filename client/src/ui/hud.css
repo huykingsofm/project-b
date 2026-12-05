@@ -156,6 +156,14 @@
   #game-hud .hud-skill { width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; background: #201915; }
   #game-hud .hud-skill[data-filled] { border-color: #c39957; }
   #game-hud .hud-skill img { width: 100%; height: 100%; object-fit: contain; }
+  #game-hud .hud-cooldown {
+    position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+    background: conic-gradient(transparent 0deg var(--cooldown-passed, 0deg), #0d0906b8 var(--cooldown-passed, 0deg) 360deg);
+    color: #fff4dc; font: 600 17px/1 'Segoe UI',sans-serif; font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px #000, 0 0 5px #000;
+  }
+  #game-hud .hud-cooldown[hidden] { display: none; }
+  #game-hud .hud-skill kbd, #game-hud .hud-skill .hud-qty { z-index: 1; }
   #game-hud .hud-skill kbd { position: absolute; bottom: 2px; left: 3px; padding: 1px 3px; border-radius: 3px; color: #ffefd2; background: #201912e6; font: 11px/1.15 'Segoe UI',sans-serif; }
   #game-hud .hud-skill:not([data-filled]) kbd { color: #dfc29a; }
   #game-hud .hud-item[data-learned] img, #game-hud .hud-skill[data-dimmed] img { opacity: .4; filter: grayscale(.8); }

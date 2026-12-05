@@ -85,13 +85,13 @@ func (action ZoneLayerCharacterNormalAttackTriggerAction) hit(
 	reach := int64(attack.rangeUnits)
 	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
 		// the attack is told all the same, as a miss that costs no cooldown
-		zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), false, false)
+		zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), false)
 		return
 	}
 	if attack.readyAtTick > context.Tick {
 		return
 	}
-	zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), true, true)
+	zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), true)
 	zoneLayerState.SetCharacterSkill(
 		action.CharacterID, attack.readyAfter(context.Tick, zoneLayerState.TickLengthMs()),
 	)

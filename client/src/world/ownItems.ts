@@ -1,3 +1,4 @@
+import type { Cooldown } from '../game/cooldown.js';
 import type { SkillDetail } from './model.js';
 
 // What the character of the player holds, as the server tells it to the player alone: the slots of
@@ -32,9 +33,10 @@ export class OwnItems {
   skillSlots: SkillSlot[] = [];
   // usableItemSlots are the kinds of item that the slots on 1 to 6 name, 0 for none
   usableItemSlots: number[] = [];
-  // itemReadyAt is when each kind of item can be used again, in milliseconds of the clock of the
-  // client
-  readonly itemReadyAt = new Map<number, number>();
+  // itemCooldowns are the kinds of item that cannot be used yet, and skillCooldowns the skills of
+  // the character that cannot be used yet, as the server told them
+  readonly itemCooldowns = new Map<number, Cooldown>();
+  readonly skillCooldowns = new Map<number, Cooldown>();
   // version goes up with each change, so a reader knows to look again
   version = 0;
 

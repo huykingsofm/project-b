@@ -1,5 +1,6 @@
 import { moveSkillSlot, setUsableItemSlot, type CommandSender } from '../game/commands.js';
-import { countOfItem, itemReady } from '../game/items.js';
+import { type Cooldown, cooldownLeft, cooldownPassed, secondsLeftLabel } from '../game/cooldown.js';
+import { countOfItem } from '../game/items.js';
 import { DEFAULT_KEYS, keyLabel, type SlotKeys } from '../game/keyBindings.js';
 import type { Catalog } from '../render/catalog.js';
 import type { ItemKind } from '../world/model.js';
@@ -9,10 +10,12 @@ import { HUD_LABELS } from './hudLabels.js';
 import type { ItemDrag } from './itemDrag.js';
 
 // SlotRows are the two rows of slots of the HUD: the items that are used, on the keys 1 to 6, and
-// the skills, on the keys Q to Y, or the keys that the player set, which each slot shows. A slot of the items names a kind of item, shows how many the
-// inventory holds and is dimmed while the kind cools down or none is left; a stack of the inventory
-// that is used is dropped on it to name its kind, and the right mouse empties it. A skill is dragged
-// to another slot of the skills, and is dimmed while it cools down.
+// the skills, on the keys Q to Y, or the keys that the player set, which each slot shows. A slot of
+// the items names a kind of item, shows how many the inventory holds and is dimmed when none is
+// left; a stack of the inventory that is used is dropped on it to name its kind, and the right mouse
+// empties it. A skill is dragged to another slot of the skills. While the kind or the skill of a
+// slot cools down, the slot is darkened over the part of the turn that is left, light over the
+// part that has passed, with the seconds that are left in the middle.
 export class SlotRows {
   readonly root = element('div', 'hud-slot-rows');
   private readonly usableCells: HTMLElement[];
@@ -26,7 +29,7 @@ export class SlotRows {
     private readonly sender: CommandSender,
     private readonly drag: ItemDrag,
     useSlot: (slotIndex: number) => void,
-    private readonly skillReadyAt: (skillId: number) => number,
+    private readonly skillCooldownOf: (skillId: number) => Cooldown | undefined,
   ) {
     this.usableCells = DEFAULT_KEYS.usable.map((key, index) => {
       const cell = slotCell(keyLabel(key));
@@ -80,11 +83,15 @@ export class SlotRows {
   show(own: OwnItems, kinds: ReadonlyMap<number, ItemKind>, now: number): void {
     this.own = own;
     this.kinds = kinds;
-    const ready = own.usableItemSlots.map((itemId) => itemId === 0 || itemReady(own, itemId, now));
-    const skillsReady = own.skillSlots.map(
-      (slot) => slot.skill === undefined || this.skillReadyAt(slot.skill.skillId) <= now,
-    );
-    const key = `${own.version}|${ready.join()}|${skillsReady.join()}`;
+    this.usableCells.forEach((cell, index) => {
+      const itemId = own.usableItemSlots[index] ?? 0;
+      showCooldown(cell, itemId === 0 ? undefined : own.itemCooldowns.get(itemId), now);
+    });
+    this.skillCells.forEach((cell, index) => {
+      const skill = own.skillSlots[index]?.skill;
+      showCooldown(cell, skill === undefined ? undefined : this.skillCooldownOf(skill.skillId), now);
+    });
+    const key = String(own.version);
     if (key === this.shown) return;
     this.shown = key;
     this.usableCells.forEach((cell, index) => {
@@ -96,13 +103,12 @@ export class SlotRows {
       const count = countOfItem(own, itemId);
       fillSlot(cell, this.catalog.url(this.catalog.itemArt(itemId).icon), String(count),
         HUD_LABELS.items[this.catalog.itemArt(itemId).name] ?? '');
-      toggleData(cell, 'dimmed', count === 0 || ready[index] === false);
+      toggleData(cell, 'dimmed', count === 0);
     });
     this.skillCells.forEach((cell, index) => {
       const skill = own.skillSlots[index]?.skill;
       const icon = skill === undefined ? undefined : this.catalog.skillIcon(skill.skillId);
       fillSlot(cell, icon === undefined ? undefined : this.catalog.url(icon), '', '');
-      toggleData(cell, 'dimmed', skillsReady[index] === false);
     });
   }
 }
@@ -116,7 +122,9 @@ function slotCell(key: string): HTMLElement {
   icon.hidden = true;
   const label = document.createElement('kbd');
   label.textContent = key;
-  cell.append(icon, element('span', 'hud-qty'), label);
+  const cooldown = element('span', 'hud-cooldown');
+  cooldown.hidden = true;
+  cell.append(icon, cooldown, element('span', 'hud-qty'), label);
   return cell;
 }
 
@@ -132,4 +140,17 @@ function fillSlot(cell: HTMLElement, url: string | undefined, count: string, nam
   }
   if (quantity !== null) quantity.textContent = count;
   cell.title = name;
+}
+
+// showCooldown darkens the slot over the part of the cooldown that is left at the time, from the top
+// and round, with the seconds that are left, or shows nothing of it when there is none.
+function showCooldown(cell: HTMLElement, cooldown: Cooldown | undefined, now: number): void {
+  const shade = cell.querySelector<HTMLElement>('.hud-cooldown');
+  if (shade === null) return;
+  const left = cooldownLeft(cooldown, now);
+  shade.hidden = left === 0;
+  if (left === 0) return;
+  shade.style.setProperty('--cooldown-passed', `${cooldownPassed(cooldown, now) * 360}deg`);
+  const label = secondsLeftLabel(left);
+  if (shade.textContent !== label) shade.textContent = label;
 }

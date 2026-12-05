@@ -2,6 +2,7 @@ import { useItem, type CommandSender } from '../game/commands.js';
 import { nearestItem, NEAREST_ITEM_UNITS, stackToUseFromSlot } from '../game/items.js';
 import type { Settings } from '../game/settings.js';
 import { NORMAL_ATTACK_KEY, PICK_UP_KEY, type KeyBindings } from '../game/keyBindings.js';
+import type { Cooldown } from '../game/cooldown.js';
 import { normalAttackOf, skillOfSlot, type Skill } from '../game/skills.js';
 import type { Point } from '../world/geometry.js';
 import { NORMAL_ATTACK_SKILL_ID, type Entity, type WorldModel } from '../world/model.js';
@@ -66,10 +67,9 @@ export class Intent {
     return this.aimed;
   }
 
-  // skillReadyAt is when a skill of the kind can be cast again, in milliseconds of the clock of the
-  // client: 0 when it can now.
-  skillReadyAt(skillId: number): number {
-    return this.cooldowns.readyAtOf(skillId);
+  // skillCooldownOf is the cooldown of a skill of the kind, none when it was never cast.
+  skillCooldownOf(skillId: number): Cooldown | undefined {
+    return this.cooldowns.cooldownOf(skillId);
   }
 
   // key starts the aim of the normal attack or of the skill of the slot of the key, uses the item of
@@ -145,8 +145,7 @@ export class Intent {
   update(now: number): void {
     const self = this.world.selfEntity();
     if (self !== undefined) this.mover.keepOn(self, now);
-    const attack = normalAttackOf(self?.character?.skills ?? []);
-    this.cooldowns.update(this.world.zoneLayerOfSelf(), NORMAL_ATTACK_SKILL_ID, attack?.detail.cooldownMilliseconds);
+    this.cooldowns.update(this.world.zoneLayerOfSelf());
     this.caster.update(now);
   }
 

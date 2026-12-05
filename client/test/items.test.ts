@@ -65,7 +65,7 @@ describe('stackToUseFromSlot', () => {
   it('takes from the first stack of the kind that the slot names, once the kind is ready', () => {
     const own = ownWith(stack(4n, FUR, 1), stack(3n, PILL, 2), stack(7n, PILL, 9));
     own.usableItemSlots[1] = PILL;
-    own.itemReadyAt.set(PILL, 1000);
+    own.itemCooldowns.set(PILL, { readyAt: 1000, milliseconds: 1000 });
 
     expect(stackToUseFromSlot(own, 0, 2000)).toBeUndefined();
     expect(stackToUseFromSlot(own, 1, 999)).toBeUndefined();

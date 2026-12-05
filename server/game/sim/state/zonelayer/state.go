@@ -328,14 +328,29 @@ func (zoneLayerState *State) SetAutoMode(characterID state.CharacterID, auto sta
 }
 
 // SetCharacterSkill puts usedSkill in the place of the skill of the same kind that the character
-// owns, as it is after a use. It does nothing when the character is not in the zonelayer or does
-// not own a skill of the kind.
+// owns, as it is after a use, and tells the character when the use began a cooldown: the skill is
+// ready at a later tick than before. It does nothing when the character is not in the zonelayer or
+// does not own a skill of the kind.
 func (zoneLayerState *State) SetCharacterSkill(
 	characterID state.CharacterID, usedSkill state.Skill,
 ) {
-	if character := zoneLayerState.characters.Ptr(characterID); character != nil {
-		character.skills = character.skills.Replaced(usedSkill)
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return
 	}
+	before, owned := character.skills.ByID(usedSkill.ID())
+	if !owned {
+		return
+	}
+	character.skills = character.skills.Replaced(usedSkill)
+	readyAt := usedSkill.ReadyAtTick()
+	if readyAt <= zoneLayerState.tick || before.ReadyAtTick() == readyAt {
+		return
+	}
+	zoneLayerState.events.Add(event.CharacterSkillCooldownStarted{
+		CharacterID: characterID, SkillID: usedSkill.ID(),
+		Milliseconds: state.MillisecondsLeft(readyAt, zoneLayerState.tick, zoneLayerState.tickMs),
+	})
 }
 
 // AddCharacterEntity gives a character a body at a position, and returns the entity.
@@ -666,10 +681,9 @@ func (zoneLayerState *State) ResolveCharacterCommand(
 }
 
 // StartEntityAttack turns the attacker toward the target and tells the clients that its attack
-// started, and whether it hit and whether it began the cooldown of the attack. The damage is
-// another event, when it lands.
+// started, and whether it hit. The damage is another event, when it lands.
 func (zoneLayerState *State) StartEntityAttack(
-	attackerID, targetID state.EntityID, hit, cooldown bool,
+	attackerID, targetID state.EntityID, hit bool,
 ) {
 	attacker, ok := zoneLayerState.entities.Get(attackerID)
 	target, found := zoneLayerState.entities.Get(targetID)
@@ -687,7 +701,7 @@ func (zoneLayerState *State) StartEntityAttack(
 	zoneLayerState.events.Add(event.AttackStarted{
 		AttackerID: attackerID, TargetID: targetID, Facing: body.Facing(),
 		AttackerPos: body.Position(), TargetPos: target.Position(),
-		Hit: hit, Cooldown: cooldown,
+		Hit:        hit,
 		Visibility: state.MoreVisible(state.VisibilityOf(body), state.VisibilityOf(target)),
 	})
 }
@@ -805,6 +819,9 @@ func (zoneLayerState *State) View(tags state.Tags) ZoneLayerView {
 				view.OwnSkillSlots = character.skillSlotViews()
 				view.OwnUsableItemSlots = character.UsableItemSlots()
 				view.OwnItemCooldowns = character.itemCooldownViews(
+					zoneLayerState.tick, zoneLayerState.tickMs,
+				)
+				view.OwnSkillCooldowns = character.skillCooldownViews(
 					zoneLayerState.tick, zoneLayerState.tickMs,
 				)
 				view.GroupMembers = zoneLayerState.groupMembersKnown(character)

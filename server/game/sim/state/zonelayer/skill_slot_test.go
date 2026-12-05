@@ -337,3 +337,38 @@ func TestTheViewTellsTheSlotsAndTheMillisecondsLeftOfTheCooldowns(t *testing.T) 
 		t.Fatalf("the cooldowns are %+v, want %+v", view.OwnItemCooldowns, wantCooldowns)
 	}
 }
+
+func TestAUseThatBeginsACooldownOfASkillIsToldToItsCharacterOnce(t *testing.T) {
+	zoneLayerState, _ := newSkillTestState(t, 2)
+	zoneLayerState.AdvanceTick()
+	attack := action.NewNormalAttackSkill(64, 10_000, 1_000)
+
+	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(21))
+	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(21))
+	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(1))
+
+	started := eventsOf[event.CharacterSkillCooldownStarted](takenEvents(zoneLayerState))
+	want := []event.CharacterSkillCooldownStarted{{
+		CharacterID: inventoryTestCharacter, SkillID: action.NormalAttackSkillID,
+		Milliseconds: 1_000,
+	}}
+	if !reflect.DeepEqual(started, want) {
+		t.Fatalf("the cooldowns told are %+v, want %+v", started, want)
+	}
+}
+
+func TestTheViewTellsTheMillisecondsLeftOfTheCooldownOfEachSkill(t *testing.T) {
+	zoneLayerState, _ := newSkillTestState(t, 2)
+	attack := action.NewNormalAttackSkill(64, 10_000, 1_000)
+	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(20))
+	zoneLayerState.AdvanceTick()
+
+	view := zoneLayerState.View(viewedBy(inventoryTestCharacter))
+
+	want := []zonelayer.SkillCooldownView{
+		{SkillID: action.NormalAttackSkillID, MillisecondsLeft: 950},
+	}
+	if !reflect.DeepEqual(view.OwnSkillCooldowns, want) {
+		t.Fatalf("the cooldowns are %+v, want %+v", view.OwnSkillCooldowns, want)
+	}
+}

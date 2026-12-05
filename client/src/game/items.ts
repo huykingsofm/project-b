@@ -85,7 +85,7 @@ export function stackToUseFromSlot(
 // itemReady says whether an item of the kind can be used at the time, in milliseconds of the clock
 // of the client.
 export function itemReady(own: OwnItems, itemId: number, now: number): boolean {
-  return now >= (own.itemReadyAt.get(itemId) ?? 0);
+  return now >= (own.itemCooldowns.get(itemId)?.readyAt ?? 0);
 }
 
 // inPickupReach says whether the body of the character reaches the item, as the server checks it:

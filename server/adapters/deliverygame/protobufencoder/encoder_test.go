@@ -293,6 +293,16 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
+			zonelayerevent.CharacterSkillCooldownStarted{
+				CharacterID: 5, SkillID: 3, Milliseconds: 3_000,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_SkillCooldownStarted{
+				SkillCooldownStarted: &gamev1.SkillCooldownStarted{
+					Cooldown: &gamev1.SkillCooldown{SkillId: 3, MillisecondsLeft: 3_000},
+				},
+			}},
+		},
+		{
 			zonelayerevent.CharacterModifierAdded{CharacterID: 5, Modifier: state.Modifier{
 				ID: 3, Source: 9, Stat: state.StatSpeedPerSecond, Amount: -500,
 				Kind: state.BasisPointsModifierKind, ExpiresAtTick: 70,
@@ -412,6 +422,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		},
 		OwnUsableItemSlots: []state.ItemID{0, 11},
 		OwnItemCooldowns:   []zonelayer.ItemCooldownView{{ItemID: 11, MillisecondsLeft: 950}},
+		OwnSkillCooldowns:  []zonelayer.SkillCooldownView{{SkillID: 3, MillisecondsLeft: 2_000}},
 		Entities: []state.EntityView{
 			{
 				ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 400, CharacterID: 5,
@@ -440,6 +451,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 			},
 			OwnUsableItemSlots: []uint32{0, 11},
 			OwnItemCooldowns:   []*gamev1.ItemCooldown{{ItemId: 11, MillisecondsLeft: 950}},
+			OwnSkillCooldowns:  []*gamev1.SkillCooldown{{SkillId: 3, MillisecondsLeft: 2_000}},
 			Entities: []*gamev1.Entity{
 				{
 					EntityId: 8, Kind: gamev1.EntityKind_ENTITY_KIND_CHARACTER, Pos: vec(at),

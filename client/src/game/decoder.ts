@@ -15,6 +15,7 @@ import {
   type StaticDetail as StaticDetailMessage,
   type ServerMessage,
 } from '../proto/game/v1/game_pb.js';
+import { cooldownOf } from './cooldown.js';
 import type { Event } from '../proto/transport/v1/transport_pb.js';
 import type { SyncFailure, SyncSink } from '../sync/engineSync.js';
 import { engineType, StateType } from '../world/engineId.js';
@@ -164,7 +165,6 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
         count: (layer.ownAttack?.count ?? 0) + 1,
         at: now,
         hit: value.hit,
-        cooldown: value.cooldown,
       };
     } else {
       attacker.swing = { at: now, skillId: NORMAL_ATTACK_SKILL_ID };
@@ -196,7 +196,12 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
   },
   itemCooldownStarted: ({ layer, now }, value) => {
     if (value.cooldown === undefined) return;
-    layer.own.itemReadyAt.set(value.cooldown.itemId, now + Number(value.cooldown.millisecondsLeft));
+    layer.own.itemCooldowns.set(value.cooldown.itemId, cooldownOf(now, Number(value.cooldown.millisecondsLeft)));
+    layer.own.version++;
+  },
+  skillCooldownStarted: ({ layer, now }, value) => {
+    if (value.cooldown === undefined) return;
+    layer.own.skillCooldowns.set(value.cooldown.skillId, cooldownOf(now, Number(value.cooldown.millisecondsLeft)));
     layer.own.version++;
   },
   chatMessage: ({ world, now }, value) => {
@@ -256,7 +261,10 @@ export class Decoder implements SyncSink {
     own.usableItemSlots = [...state.ownUsableItemSlots];
     const now = this.now();
     for (const cooldown of state.ownItemCooldowns) {
-      own.itemReadyAt.set(cooldown.itemId, now + Number(cooldown.millisecondsLeft));
+      own.itemCooldowns.set(cooldown.itemId, cooldownOf(now, Number(cooldown.millisecondsLeft)));
+    }
+    for (const cooldown of state.ownSkillCooldowns) {
+      own.skillCooldowns.set(cooldown.skillId, cooldownOf(now, Number(cooldown.millisecondsLeft)));
     }
     this.world.zoneLayers.set(engine, layer);
     refreshOccupancy(this.world, layer);

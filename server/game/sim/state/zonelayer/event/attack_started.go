@@ -4,10 +4,10 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 )
 
-// AttackStarted says an entity started to attack another, and which way it looks now, whether the
-// attack hit, and whether it began the cooldown of the attack. It is told when the attack is taken,
-// before the damage lands, and also when it misses: whoever can see the one that attacks, or the
-// one that is attacked, sees it start.
+// AttackStarted says an entity started to attack another, and which way it looks now, and whether
+// the attack hit (the cooldown that a hit begins is CharacterSkillCooldownStarted). It is told
+// when the attack is taken, before the damage lands, and also when it misses: whoever can see the
+// one that attacks, or the one that is attacked, sees it start.
 type AttackStarted struct {
 	AttackerID  state.EntityID
 	TargetID    state.EntityID
@@ -15,7 +15,6 @@ type AttackStarted struct {
 	AttackerPos state.Vec
 	TargetPos   state.Vec
 	Hit         bool // the target was in range, so the attack hits
-	Cooldown    bool // the attack began the cooldown of the attack of the attacker
 	// Visibility is the one of the two entities that more of the others see
 	Visibility state.Visibility
 }
