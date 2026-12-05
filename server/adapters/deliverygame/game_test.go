@@ -27,7 +27,8 @@ type theWorld struct {
 	hub       *delivery.Hub[state.Tags]
 	directory *deliverygame.CharacterDirectory
 	game      *deliverygame.Game
-	remover   *deliverygame.GuestCharacterRemover
+	released  *deliverygame.ReleasedCharacterSender
+	accounts  *deliverygametest.Accounts
 	store     *stable.StateStore
 }
 
@@ -35,10 +36,11 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	commands := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
-	remover := deliverygame.NewGuestCharacterRemover(directory, commands)
+	commands := deliverygamecluster.NewCharacterCommandSender()
+	accounts := deliverygametest.NewAccounts()
+	released := deliverygame.NewReleasedCharacterSender(directory, commands, accounts)
 	game := deliverygame.NewGame(
-		testkit.World, directory, deliverygametest.TextEncoder{}, remover,
+		testkit.World, directory, deliverygametest.TextEncoder{}, released,
 	)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
@@ -47,7 +49,7 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	if err != nil {
 		t.Fatal(err)
 	}
-	remover.SetClaimHolders(hub)
+	released.SetClaimHolders(hub)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -63,8 +65,8 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	cluster := testkit.NewCluster(t, o, 0)
 	commands.SetCluster(cluster.Cluster)
 	return theWorld{
-		cluster: cluster, hub: hub, directory: directory, game: game, remover: remover,
-		store: store,
+		cluster: cluster, hub: hub, directory: directory, game: game, released: released,
+		accounts: accounts, store: store,
 	}
 }
 
@@ -257,8 +259,9 @@ func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
 	directory := deliverygame.NewCharacterDirectory()
 	game := deliverygame.NewGame(
 		testkit.World, directory, deliverygametest.TextEncoder{},
-		deliverygame.NewGuestCharacterRemover(
-			directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
+		deliverygame.NewReleasedCharacterSender(
+			directory, deliverygamecluster.NewCharacterCommandSender(),
+			deliverygametest.NewAccounts(),
 		),
 	)
 	public := slices.Clone(game.Resolve(0, zonelayerevent.ChatMessageSent{}))
@@ -289,8 +292,9 @@ func TestAnEventOfWhatAGroupSeesGoesToTheChannelOfTheGroupOnceAndAConnectionOfIt
 	directory := deliverygame.NewCharacterDirectory()
 	game := deliverygame.NewGame(
 		testkit.World, directory, deliverygametest.TextEncoder{},
-		deliverygame.NewGuestCharacterRemover(
-			directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
+		deliverygame.NewReleasedCharacterSender(
+			directory, deliverygamecluster.NewCharacterCommandSender(),
+			deliverygametest.NewAccounts(),
 		),
 	)
 	enter := func(id state.CharacterID, x int32, group state.Group) {
@@ -344,8 +348,9 @@ func TestAGroupIsToldThatItsCharacterLeftThoughNoOtherOfItSawTheBodyAndTheDirect
 	directory := deliverygame.NewCharacterDirectory()
 	game := deliverygame.NewGame(
 		testkit.World, directory, deliverygametest.TextEncoder{},
-		deliverygame.NewGuestCharacterRemover(
-			directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
+		deliverygame.NewReleasedCharacterSender(
+			directory, deliverygamecluster.NewCharacterCommandSender(),
+			deliverygametest.NewAccounts(),
 		),
 	)
 	together := state.Group{ID: 9, ShareSight: true}

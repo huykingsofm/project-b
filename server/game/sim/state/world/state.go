@@ -24,7 +24,8 @@ const chatKeep = 1000
 // The tags that the world gives its requests for engines, which the cluster gives back with the
 // answer: what the engine that was made is.
 const (
-	TagZone byte = iota + 1 // the engine is a zone of the world
+	TagZone   byte = iota + 1 // the engine is a zone of the world
+	TagHidden                 // the engine is the hidden engine of the world
 )
 
 // PrivateChatMessage is something a player sent privately to another player. A private message is
@@ -56,7 +57,10 @@ type State struct {
 	clock state.Clock
 	// zones and ZoneLayers are every zone and every zonelayer of the world, in the order they were
 	// added: the world is where an engine learns which other engines there are.
-	zones       []sim.StateID
+	zones []sim.StateID
+	// hiddenID is the hidden engine, which holds the characters that no connection holds (0: none
+	// yet)
+	hiddenID    sim.StateID
 	privateChat ring.Ring[PrivateChatMessage]
 
 	// lastCharacterID is the highest ID of a character that the world gave to a player: the next
@@ -130,6 +134,9 @@ func (worldState *State) TakeEvents() []sim.Event { return worldState.events.Tak
 // ZoneIDs returns every zone of the world, in the order they were added. The slice is a view: do
 // not change it.
 func (worldState *State) ZoneIDs() []sim.StateID { return worldState.zones }
+
+// HiddenID returns the hidden engine of the world, and 0 when it has none yet.
+func (worldState *State) HiddenID() sim.StateID { return worldState.hiddenID }
 
 // AddZone makes the world know a zone. A zone it knows already is not added again.
 func (worldState *State) AddZone(zoneID sim.StateID) {
@@ -257,6 +264,7 @@ func (worldState *State) Encode(writer *binary.Writer) error {
 	for _, id := range worldState.zones {
 		writer.Uvarint(uint64(id))
 	}
+	writer.Uvarint(uint64(worldState.hiddenID))
 	rows := worldState.privateChat.Rows()
 	writer.Uvarint(uint64(len(rows)))
 	for _, row := range rows {
@@ -289,6 +297,7 @@ func (worldState *State) Hash() uint64 {
 	for _, id := range worldState.zones {
 		hasher.U64(uint64(id))
 	}
+	hasher.U64(uint64(worldState.hiddenID))
 	hasher.U64(uint64(worldState.privateChat.Len()))
 	hasher.U64(uint64(worldState.lastCharacterID))
 	for playerID, characterID := range worldState.characters.AllV1() {
@@ -317,8 +326,11 @@ func (worldState *State) HandleDirective(
 		)
 		return
 	}
-	if directiveResponse.Tag[0] == TagZone {
+	switch directiveResponse.Tag[0] {
+	case TagZone:
 		worldState.AddZone(directiveResponse.Engine)
+	case TagHidden:
+		worldState.hiddenID = directiveResponse.Engine
 	}
 }
 
@@ -329,6 +341,7 @@ func (worldState *State) clone() *State {
 		tickMs:      worldState.tickMs,
 		clock:       worldState.clock,
 		zones:       slices.Clone(worldState.zones),
+		hiddenID:    worldState.hiddenID,
 		privateChat: worldState.privateChat.Clone(),
 
 		lastCharacterID: worldState.lastCharacterID,
@@ -347,4 +360,5 @@ var _ sim.DirectiveHandler[*State] = (*State)(nil)
 type ReadOnlyWorldState interface {
 	Hash() uint64
 	ZoneIDs() []sim.StateID
+	HiddenID() sim.StateID
 }

@@ -93,6 +93,14 @@ func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error
 	return character, ok, nil
 }
 
+// KindOf returns the kind of the account of the player.
+func (s *Store) KindOf(player auth.PlayerID) (auth.AccountKind, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kind, ok := s.kinds[player]
+	return kind, ok, nil
+}
+
 // newAccount counts the next ID and keeps its kind; the caller holds the lock.
 func (s *Store) newAccount(kind auth.AccountKind) auth.PlayerID {
 	s.last++

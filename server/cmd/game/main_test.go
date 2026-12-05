@@ -13,6 +13,7 @@ import (
 	"time"
 
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
+	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	gametest "github.com/huykingsofm/project-b/server/adapters/gatewaygame/gatewaygametest"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/gateway/gatewaytest"
@@ -124,8 +125,66 @@ func enter(
 	return c, joined.GetCharacterId(), gametest.ReceiveZoneLayerView(t, c)
 }
 
-func TestAPlayerEntersWalksAndIsToldWhenTheServerStops(t *testing.T) {
+// enterAsGuest logs the guest of the token in and enters the world, and returns the client, the
+// Welcome, the character it plays, and where the character stands.
+func enterAsGuest(
+	t *testing.T, r running, token string,
+) (*gatewaytest.Client, *transportv1.Welcome, uint64, *gamev1.Vec) {
+	t.Helper()
+	c := gatewaytest.Dial(t, r.url)
+	welcome := c.SendGuestHello(token)
+	c.Send(gametest.EnterWorld(1, "An"))
+	joined := gametest.ReceiveMessage(t, c, "PlayerJoined", func(m *gamev1.ServerMessage) bool {
+		return m.GetPlayerJoined() != nil
+	}).GetPlayerJoined()
+	view := gametest.ReceiveZoneLayerView(t, c)
+	for _, entity := range view.GetEntities() {
+		if entity.GetEntityId() == view.GetViewerEntityId() {
+			return c, welcome, joined.GetCharacterId(), entity.GetPos()
+		}
+	}
+	t.Fatalf("the zonelayer does not tell the guest its own body: %v", view)
+	return nil, nil, 0, nil
+}
+
+// walkEast walks the character a tile east of where it stands, and returns where it stops.
+func walkEast(t *testing.T, c *gatewaytest.Client, at *gamev1.Vec) *gamev1.Vec {
+	t.Helper()
+	to := &gamev1.Vec{X: at.GetX() + 96, Y: at.GetY()}
+	c.Send(gametest.MoveTo(2, to))
+	gametest.ReceiveMessage(t, c, "EntityMoved", func(m *gamev1.ServerMessage) bool {
+		return m.GetEntityMoved() != nil
+	})
+	time.Sleep(time.Second) // 96 units at 200 units a second
+	return to
+}
+
+func TestAGuestThatLeavesAndComesBackIsWhereItWas(t *testing.T) {
 	server := start(t, t.TempDir())
+	token := gatewaytest.NewGuestToken(t)
+	c, welcome, characterID, at := enterAsGuest(t, server, token)
+	if welcome.GetHasCharacter() {
+		t.Fatal("a new guest is told that it has a character")
+	}
+	to := walkEast(t, c, at)
+	c.Close()
+	time.Sleep(500 * time.Millisecond)
+
+	_, welcome, again, back := enterAsGuest(t, server, token)
+
+	if !welcome.GetHasCharacter() || again != characterID {
+		t.Fatalf("the guest has a character: %v, %d; want %d",
+			welcome.GetHasCharacter(), again, characterID)
+	}
+	if back.GetX() != to.GetX() || back.GetY() != to.GetY() {
+		t.Fatalf("the guest came back at %v, want %v where it left", back, to)
+	}
+	server.stop(t)
+}
+
+func TestAPlayerEntersWalksAndIsToldWhenTheServerStops(t *testing.T) {
+	// a directory that is not there yet is made, with the database of the accounts in it
+	server := start(t, filepath.Join(t.TempDir(), "data"))
 	c, characterID, view := enter(t, server, "An")
 	if characterID != 1 || view.GetViewerCharacterId() != 1 {
 		t.Fatalf("the player plays %d and the zonelayer says %d, want 1",
@@ -147,19 +206,24 @@ func TestAPlayerEntersWalksAndIsToldWhenTheServerStops(t *testing.T) {
 	}
 }
 
-func TestAServerThatStartsAgainOnItsDirectoryKeepsTheWorldAndTakesOutWhoWasPlayed(t *testing.T) {
+func TestAServerThatStartsAgainOnItsDirectoryKeepsTheWorldHidesTheGuestsAndRemovesTheOthers(
+	t *testing.T,
+) {
 	dir := t.TempDir()
 	first := start(t, dir)
-	enter(t, first, "An")
+	token := gatewaytest.NewGuestToken(t)
+	guest, _, guestCharacterID, at := enterAsGuest(t, first, token)
+	to := walkEast(t, guest, at)
+	enter(t, first, "Binh")
 	first.stop(t)
 
 	second := start(t, dir)
-	// the character of the last run is taken out in the first ticks
+	// the characters of the last run are taken out in the first ticks
 	time.Sleep(500 * time.Millisecond)
-	_, characterID, view := enter(t, second, "Binh")
+	_, characterID, view := enter(t, second, "Chi")
 
-	if characterID != 2 {
-		t.Fatalf("the player got the character %d, want 2: the first is never given", characterID)
+	if characterID != 3 {
+		t.Fatalf("the player got the character %d, want 3: an ID is never given twice", characterID)
 	}
 	characters := 0
 	for _, entity := range view.GetEntities() {
@@ -169,6 +233,14 @@ func TestAServerThatStartsAgainOnItsDirectoryKeepsTheWorldAndTakesOutWhoWasPlaye
 	}
 	if characters != 1 {
 		t.Fatalf("%d characters stand in the zonelayer, want the one that entered", characters)
+	}
+	_, welcome, again, back := enterAsGuest(t, second, token)
+	if !welcome.GetHasCharacter() || again != guestCharacterID {
+		t.Fatalf("the guest has a character: %v, %d; want %d",
+			welcome.GetHasCharacter(), again, guestCharacterID)
+	}
+	if back.GetX() != to.GetX() || back.GetY() != to.GetY() {
+		t.Fatalf("the guest came back at %v, want %v where it was", back, to)
 	}
 	second.stop(t)
 }

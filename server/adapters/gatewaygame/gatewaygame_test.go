@@ -11,6 +11,7 @@ import (
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
 	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame/deliverygametest"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygame"
@@ -38,9 +39,11 @@ func startARealWorld(t *testing.T) aRealWorld {
 	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	removals := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
-	remover := deliverygame.NewGuestCharacterRemover(directory, removals)
-	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, remover)
+	characterCommands := deliverygamecluster.NewCharacterCommandSender()
+	released := deliverygame.NewReleasedCharacterSender(
+		directory, characterCommands, deliverygametest.NewAccounts(),
+	)
+	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, released)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
@@ -48,7 +51,7 @@ func startARealWorld(t *testing.T) aRealWorld {
 	if err != nil {
 		t.Fatal(err)
 	}
-	remover.SetClaimHolders(hub)
+	released.SetClaimHolders(hub)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -62,7 +65,7 @@ func startARealWorld(t *testing.T) aRealWorld {
 	o := testkit.Options(t, 7)
 	o.Emitter, o.StableStore = hub, store
 	cluster := testkit.NewCluster(t, o, 0)
-	removals.SetCluster(cluster.Cluster)
+	characterCommands.SetCluster(cluster.Cluster)
 	commands := gatewaygamecluster.NewCommandSender(testkit.World)
 	commands.SetCluster(cluster.Cluster)
 	world := gatewaygame.New(directory, commands, gatewaygame.Config{})

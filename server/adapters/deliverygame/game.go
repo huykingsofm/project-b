@@ -103,28 +103,30 @@ type Game struct {
 	worldID   sim.StateID
 	directory *CharacterDirectory
 	encoder   ClientEncoder
-	remover   *GuestCharacterRemover
+	released  *ReleasedCharacterSender
 	// keys is the list that keysOfCharacters gives again
 	keys []delivery.ChannelKey
 }
 
 // NewGame makes the game of the world with the ID, with the directory that it keeps, the encoder
-// that writes what it tells, and the remover of the characters that no connection holds.
+// that writes what it tells, and the sender that looks after the characters that no connection
+// holds.
 func NewGame(
 	worldID sim.StateID, directory *CharacterDirectory, encoder ClientEncoder,
-	remover *GuestCharacterRemover,
+	released *ReleasedCharacterSender,
 ) *Game {
-	return &Game{worldID: worldID, directory: directory, encoder: encoder, remover: remover}
+	return &Game{worldID: worldID, directory: directory, encoder: encoder, released: released}
 }
 
 // ApplyEvent takes the event into the directory, and returns the claims on the players whose tags
-// changed: the character they play, or where it is. The remover sees it after the directory does.
+// changed: the character they play, or where it is. The sender of the released characters sees it
+// after the directory does.
 func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
 	for _, id := range g.directory.ApplyEvent(from, event) {
 		changed = append(changed, PlayerClaimKey(id))
 	}
-	g.remover.ApplyEventToPendingRemovals(from, event)
+	g.released.ApplyEvent(from, event)
 	return changed
 }
 
@@ -138,10 +140,10 @@ func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 	return changed
 }
 
-// ClaimsReleased asks for the removal of the character that a person played through the connection
-// that let go of the claims.
+// ClaimsReleased removes or hides, by the kind of the account, the character that a person played
+// through the connection that let go of the claims.
 func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
-	g.remover.RemoveCharactersOfReleasedClaims(claims)
+	g.released.ReleaseCharactersOfClaims(claims)
 }
 
 // ChannelsOf says what a connection that holds the claims subscribes to: in the world, in the zone

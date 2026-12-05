@@ -38,4 +38,8 @@ const (
 	WorldClockSyncCommandID
 	ZoneClockSyncCommandID
 	ZoneLayerClockSyncCommandID
+	WorldHiddenAddCommandID
+	HiddenClockSyncCommandID
+	ZoneLayerCharacterHideCommandID
+	HiddenCharacterShowCommandID
 )

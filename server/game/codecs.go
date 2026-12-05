@@ -20,6 +20,7 @@ func NewCodecsAndEngines() (*sim.Codecs, *engine.EngineRegistry, error) {
 		engines.Register(c, worldstate.DecodeState),
 		engines.Register(c, action.DecodeZoneState),
 		engines.Register(c, action.DecodeZoneLayerState),
+		engines.Register(c, action.DecodeHiddenState),
 		onfail.Register(c),
 		action.Register(c),
 		command.Register(c),

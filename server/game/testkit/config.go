@@ -54,6 +54,7 @@ var gameValues = map[string]string{
 	"player.auto.chase_range":                                      "768",
 	"player.auto.reaction_ticks":                                   "10",
 	"player.inventory.slots":                                       "20",
+	"hidden.tick_milliseconds":                                     "1000",
 	"zonelayer.pickup.radius":                                      "128",
 	"zonelayer.item.expiry_milliseconds":                           "60000",
 	"zonelayer.loot.spread_units":                                  "24",

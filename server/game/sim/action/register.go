@@ -63,5 +63,10 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeWorldClockSyncAction),
 		codecs.RegisterAction(decodeZoneClockSyncAction),
 		codecs.RegisterAction(decodeZoneLayerClockSyncAction),
+		codecs.RegisterAction(decodeWorldHiddenAddAction),
+		codecs.RegisterAction(decodeHiddenClockSyncAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterHideAction),
+		codecs.RegisterAction(decodeHiddenCharacterAddAction),
+		codecs.RegisterAction(decodeHiddenCharacterShowAction),
 	)
 }

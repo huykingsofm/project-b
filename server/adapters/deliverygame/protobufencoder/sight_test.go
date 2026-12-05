@@ -17,6 +17,7 @@ import (
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
 	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame/deliverygametest"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
 	"github.com/huykingsofm/project-b/server/game/sim/command"
@@ -79,9 +80,11 @@ func newSightWorldInGroups(
 	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	commands := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
-	remover := deliverygame.NewGuestCharacterRemover(directory, commands)
-	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, remover)
+	commands := deliverygamecluster.NewCharacterCommandSender()
+	released := deliverygame.NewReleasedCharacterSender(
+		directory, commands, deliverygametest.NewAccounts(),
+	)
+	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, released)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
@@ -114,7 +117,7 @@ func newSightWorldInGroups(
 		TickMs:  sightTickMs,
 	})
 	commands.SetCluster(cluster.Cluster)
-	remover.SetClaimHolders(hub)
+	released.SetClaimHolders(hub)
 	w := &sightWorld{
 		t: t, cluster: cluster, hub: hub, directory: directory, store: store, layer: testkit.Layer1,
 	}

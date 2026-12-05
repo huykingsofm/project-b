@@ -189,13 +189,28 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharactersRemoveCommand{CharacterIDs}`
+- Command: `ZoneLayerCharactersRemoveCommand{CharacterIDs}`, sent by the game of the delivery for a temporary account, or a player with no account ([delivery](../delivery.md))
 - Fields: `CharacterIDs`
 - Steps:
   1. For each ID, in the order given: nothing if the character is not in the zonelayer (it may be on its way to another one).
   2. `RemoveCharacterEntityFromWorld`: the body and the character are gone, and the event says that the character left the world.
   3. Sends [`WorldCharacterForgetAction`](world.md#worldcharacterforgetaction) for the character; dropped if not delivered.
-- Example: the connection of the guest 1, who stands in the zonelayer, closes; the command comes with `{1}`; at the next tick the body is gone, `CharacterLeft` says that it left the world, its items go with its `Character`, and the world forgets who played it. The command for `{1, 7}` where 7 is in transit takes out 1 and leaves 7 alone; it is sent again to the zonelayer that 7 enters.
+- Example: the connection of the temporary account 1, who stands in the zonelayer, closes; the command comes with `{1}`; at the next tick the body is gone, `CharacterLeft` says that it left the world, its items go with its `Character`, and the world forgets who played it. The command for `{1, 7}` where 7 is in transit takes out 1 and leaves 7 alone; it is sent again to the zonelayer that 7 enters.
+
+### ZoneLayerCharacterHideAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterHideCommand{CharacterID}`, sent by the game of the delivery when the connection of a guest is gone, and at the start of the server ([delivery](../delivery.md))
+- Fields: `CharacterID`
+- Reads: the published world, for its hidden engine (`HiddenID`); `ToSelf` for the next tick while it has published nothing
+- Steps:
+  1. Nothing if the character is not in the zonelayer (it may be on its way to another one; it is asked again where it enters).
+  2. Nothing, with an error in the log, when the world has no hidden engine: the character stays.
+  3. `RemoveCharacterEntityToMove`. A character that is dead (no health) is healed whole and its place is the spawn (the position that is not a tile).
+  4. `Leave`: its times become the milliseconds left.
+  5. Sends [`HiddenCharacterAddAction`](hidden.md#hiddencharacteraddaction) to the hidden engine with the character, where it stood (`From{ZoneLayerID, Position}`) and the real time of this tick (`UnixMsAt`; 0 for a clock never set), with `onfail.Compensate` that puts it back where it stood ([`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction)).
+- Example: the connection of the guest 1, who stands at (200, 160), closes; the zonelayer takes it out (`CharacterLeft`, not out of the world) and the hidden engine holds it. When its player is back, it comes back at (200, 160).
 
 ## Item
 

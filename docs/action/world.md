@@ -32,7 +32,7 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Sent by: [`ZoneLayerCharactersRemoveAction`](zonelayer.md#zonelayercharactersremoveaction) (dropped if not delivered), and by [`WorldPlayerJoinAction`](#worldplayerjoinaction) when its character cannot be delivered to the zone
 - Steps:
   1. `ForgetCharacter`: the player that played the character is forgotten and told (`PlayerLeft`); nothing happens for a character that the world does not know. Its items left the world with its `Character`, in the zonelayer that took it out.
-- Example: the guest 1 is played by the player 5; it leaves the world; the player 5 has no character, and the next character that the world gives is not 1.
+- Example: the character 1 of a temporary account is played by the player 5; it leaves the world; the player 5 has no character, and the next character that the world gives is not 1.
 
 ## WorldPlayerJoinAction
 
@@ -56,6 +56,17 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Steps:
   1. `SyncClock`: the clock of the world is the time sent at the tick the action runs in (`state.Clock{UnixMs, Tick}`). The real time of any tick is worked out from it, in the ticks of the world (`UnixMsAt`): what a client is told of a time (R9).
 - Example: ticks of 50 ms, the time 1,800,000,000,000 at tick 100: a message sent at tick 120 is told as sent at 1,800,000,001,000.
+
+## WorldHiddenAddAction
+
+- Kind: intent
+- Priority: `PriorityResolve`
+- Command: `WorldHiddenAddCommand{}`, which the world file sends when it makes the world
+- Config: `hidden.tick_milliseconds` (the length of a tick of the hidden engine, 1 to 3,600,000)
+- Steps:
+  1. Nothing when the world has a hidden engine already.
+  2. `RequestCreateEngine` with the tag `TagHidden` and the state of a hidden engine of this world (`Context.Self`) with no character, ticking every `hidden.tick_milliseconds`, with the clock of the world. The world keeps its ID when the cluster answers (`State.HandleDirective`, `HiddenID()`), not here (R12).
+- Example: tick 1 the command; the cluster makes the hidden engine and answers; at tick 2 the world knows it, and a zonelayer that hides a character reads its ID from the published world ([hidden](hidden.md)).
 
 ## WorldZoneAddAction
 

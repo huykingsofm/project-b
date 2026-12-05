@@ -9,6 +9,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
+	hiddenstate "github.com/huykingsofm/project-b/server/game/sim/state/hidden"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -116,6 +117,21 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.ZoneLayerClockSyncActionID: action.ZoneLayerClockSyncAction{
 			UnixMs: 1_800_000_000_002,
 		},
+		action.WorldHiddenAddActionID:  action.WorldHiddenAddAction{},
+		action.HiddenClockSyncActionID: action.HiddenClockSyncAction{UnixMs: 1_800_000_000_003},
+		action.ZoneLayerCharacterHideActionID: action.ZoneLayerCharacterHideAction{
+			CharacterID: 1 << 40,
+		},
+		action.HiddenCharacterAddActionID: action.HiddenCharacterAddAction{
+			Hidden: hiddenstate.HiddenCharacter{
+				Character: character,
+				From: hiddenstate.From{
+					ZoneLayerID: sim.NewStateID(state.ZoneLayerType, 3), Position: at,
+				},
+				HiddenAtUnixMilliseconds: 1_800_000_000_004,
+			},
+		},
+		action.HiddenCharacterShowActionID: action.HiddenCharacterShowAction{CharacterID: 1 << 40},
 		action.ZoneLayerProjectileEntityMoveActionID: action.ZoneLayerProjectileEntityMoveAction{
 			EntityID: 12, CasterCharacterID: 3, DamageScaleBasisPoints: 15_000,
 			HitCharacterIDs: []state.CharacterID{4, 1 << 40},
@@ -238,16 +254,16 @@ func TestEveryActionOfThePackageIsRegisteredForItsOwnStateType(t *testing.T) {
 		_, world := decoded.(sim.Action[*worldstate.State])
 		_, zone := decoded.(sim.Action[*zonestate.State])
 		_, layer := decoded.(sim.Action[*zonelayerstate.State])
+		_, hidden := decoded.(sim.Action[*hiddenstate.State])
 		matched := 0
-		for _, included := range []bool{world, zone, layer} {
+		for _, included := range []bool{world, zone, layer, hidden} {
 			if included {
 				matched++
 			}
 		}
 		if matched != 1 {
-			t.Errorf(
-				"the action %d (%T) is an action of %v, %v and %v", id, action, world, zone, layer,
-			)
+			t.Errorf("the action %d (%T) is an action of %v, %v, %v and %v",
+				id, action, world, zone, layer, hidden)
 		}
 	}
 }
