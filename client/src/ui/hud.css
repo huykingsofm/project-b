@@ -73,7 +73,8 @@
     background: radial-gradient(ellipse at 48% 30%,#9c7749,#3e3827 65%,#252719);
     border: 2px solid #b0814d;
   }
-  #game-hud .hud-medallion-frame img { width: 100%; height: 100%; object-fit: contain; }
+  /* the portrait sits low in the round frame, its bottom cut by the edge */
+  #game-hud .hud-medallion-frame img { width: 100%; height: 100%; object-fit: contain; transform: translateY(8%); }
   #game-hud .hud-arc {
     position: absolute; inset: 0; pointer-events: none; border-radius: 50%;
     background: conic-gradient(from var(--start),var(--arc-border) 0deg 106deg,transparent 106deg);
