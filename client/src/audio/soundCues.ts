@@ -1,3 +1,4 @@
+import { itemLanded } from '../game/items.js';
 import { STRIDE } from '../render/pose.js';
 import type { Entity, ZoneLayerModel } from '../world/model.js';
 import { AUDIO_SOUNDS, type AudioCatalog } from './audioCatalog.js';
@@ -19,14 +20,16 @@ interface EntityMemory {
   swingAt: number | undefined;
   hitAt: number | undefined;
   dead: boolean;
+  // landed is whether it is not an item flying to where it lies
+  landed: boolean;
 }
 
 // SoundCues finds, frame after frame, what in the zonelayer of the player makes a sound: a step for
 // each STEP_UNITS that a character walks, the cast and the hit of a skill (the swing of a character,
 // a projectile of another that is thrown, a loss of health), a death, an item that falls on the
-// ground, and, for the player alone, an item that comes into the bag and one that is used. What a
-// zonelayer holds when the player first sees it, or that comes into sight, makes no sound, but for a
-// projectile or an item that appears.
+// ground (when it lands, after it flew from where a monster died), and, for the player alone, an
+// item that comes into the bag and one that is used. What a zonelayer holds when the player first
+// sees it, or that comes into sight, makes no sound, but for a projectile or an item that appears.
 export class SoundCues {
   private layer: ZoneLayerModel | undefined;
   private readonly memories = new Map<bigint, EntityMemory>();
@@ -36,9 +39,9 @@ export class SoundCues {
 
   constructor(private readonly catalog: AudioCatalog) {}
 
-  // cuesOf is the sounds that happened in the zonelayer since the last frame; none the first time
-  // that it is seen.
-  cuesOf(layer: ZoneLayerModel | undefined): SoundCue[] {
+  // cuesOf is the sounds that happened in the zonelayer since the last frame, at the time; none the
+  // first time that it is seen.
+  cuesOf(layer: ZoneLayerModel | undefined, now: number): SoundCue[] {
     const fresh = layer !== this.layer;
     if (fresh) {
       this.layer = layer;
@@ -51,11 +54,12 @@ export class SoundCues {
       const own = entity.id === layer.viewerEntityId;
       const memory = this.memories.get(entity.id);
       if (memory === undefined) {
-        this.memories.set(entity.id, memoryOf(entity));
-        if (!fresh) cues.push(...this.appearanceCues(layer, entity));
+        const appeared = memoryOf(entity, now);
+        this.memories.set(entity.id, appeared);
+        if (!fresh) cues.push(...this.appearanceCues(layer, entity, appeared));
         continue;
       }
-      cues.push(...this.changeCues(entity, memory, own));
+      cues.push(...this.changeCues(entity, memory, own, now));
     }
     for (const id of this.memories.keys()) {
       if (!layer.entities.has(id)) this.memories.delete(id);
@@ -66,20 +70,20 @@ export class SoundCues {
   }
 
   // appearanceCues are the sounds of an entity that the player sees for the first time: a projectile
-  // that another threw, and an item that falls on the ground.
-  private appearanceCues(layer: ZoneLayerModel, entity: Entity): SoundCue[] {
+  // that another threw, and an item that lies on the ground (one that flies is heard when it lands).
+  private appearanceCues(layer: ZoneLayerModel, entity: Entity, memory: EntityMemory): SoundCue[] {
     const at = { x: entity.x, y: entity.y };
     if (entity.projectile !== undefined) {
       const thrownByPlayer = layer.resolved.some((command) => command.entityIds.includes(entity.id));
       const cast = this.catalog.soundsOfSkill(entity.projectile.skillId).cast;
       return thrownByPlayer || cast === undefined ? [] : [{ soundId: cast, at, own: false }];
     }
-    if (entity.item !== undefined) return [{ soundId: AUDIO_SOUNDS.itemLand, at, own: false }];
+    if (entity.item !== undefined && memory.landed) return [{ soundId: AUDIO_SOUNDS.itemLand, at, own: false }];
     return [];
   }
 
   // changeCues are the sounds of what changed in an entity since the last frame, which it remembers.
-  private changeCues(entity: Entity, memory: EntityMemory, own: boolean): SoundCue[] {
+  private changeCues(entity: Entity, memory: EntityMemory, own: boolean, now: number): SoundCue[] {
     const cues: SoundCue[] = [];
     const at = { x: entity.x, y: entity.y };
     const moved = Math.hypot(entity.x - memory.x, entity.y - memory.y);
@@ -102,6 +106,10 @@ export class SoundCues {
     }
     if (entity.dead && !memory.dead) cues.push({ soundId: AUDIO_SOUNDS.death, at, own });
     memory.dead = entity.dead;
+    if (!memory.landed && itemLanded(entity, now)) {
+      memory.landed = true;
+      cues.push({ soundId: AUDIO_SOUNDS.itemLand, at, own: false });
+    }
     return cues;
   }
 
@@ -128,10 +136,10 @@ export class SoundCues {
   }
 }
 
-// memoryOf is what is remembered of an entity as it is now.
-function memoryOf(entity: Entity): EntityMemory {
+// memoryOf is what is remembered of an entity as it is at the time.
+function memoryOf(entity: Entity, now: number): EntityMemory {
   return {
     x: entity.x, y: entity.y, walked: 0, swingAt: entity.swing?.at, hitAt: entity.hit?.at,
-    dead: entity.dead,
+    dead: entity.dead, landed: entity.item === undefined || itemLanded(entity, now),
   };
 }

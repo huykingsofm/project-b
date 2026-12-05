@@ -329,7 +329,7 @@ async function main(): Promise<void> {
     if (layerOfSelf !== undefined) musicPlayer.playZone(zoneNumberOf(layerOfSelf.zoneId), now);
     musicPlayer.update(now);
     soundMixer.hearFrom(session.world.selfEntity());
-    for (const cue of soundCues?.cuesOf(layerOfSelf) ?? []) soundMixer.play(cue, now);
+    for (const cue of soundCues?.cuesOf(layerOfSelf, now) ?? []) soundMixer.play(cue, now);
     const panelsOpen = [hud.itemPanels.isOpen, settingsPanel.isOpen];
     panelsOpen.forEach((open, index) => {
       if (open === panelsWereOpen[index]) return;
