@@ -23,6 +23,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [art-storage.md](art-storage.md) | Every picture in an object store behind a CDN, owned by the client through a catalog; the server tells only IDs, the client serves only the page; done |
 | [items.md](items.md) | Items, the inventory, equipment, the skills an item teaches, usable items, the modifiers of the stats, the first projectile and the loot of a rabbit, all as samples; agreed |
 | [mailbox.md](mailbox.md) | The mailbox of a character in the world: a sender, a title, a text and items to take; the one way an item comes from the world; agreed, after the items |
+| [i18n.md](i18n.md) | Translation: every word a player reads is a key with parameters (`Text`), the numbers of a description are properties of the content, one tooltip for everything; vi and en now, ready for Japanese and Chinese; agreed |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item
