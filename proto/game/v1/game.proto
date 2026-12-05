@@ -112,7 +112,8 @@ message MoveTo {
 // CastSkill casts a skill that the character owns (the normal attack is the skill 1) on a target: a
 // character, or a point for a skill that is aimed at a place. It replaces any order the character
 // has; the server ignores it when the character does not own the skill, the skill is not cast (a
-// passive skill), or the target is out of range.
+// passive skill), or the target is out of range. Each cast is told once with a CommandResolved,
+// with the projectile that it threw, or with none when it did nothing.
 message CastSkill {
   uint32 skill_id = 1;
   oneof target {
@@ -335,6 +336,10 @@ message SkillDetail {
   int32 cooldown_milliseconds = 3;
   // whether the character casts it (CastSkill); a passive skill works by being owned
   bool castable = 4;
+  // for a skill that throws a projectile, how far from the caster it starts, in units, and how fast
+  // it flies, in units a second; 0 for a skill that throws none. It flies to range_units.
+  sint32 projectile_start_units = 5;
+  sint32 projectile_speed_per_second = 6;
 }
 
 message ItemDetail {

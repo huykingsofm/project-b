@@ -52,14 +52,14 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharacterSkillCastCommand{CharacterID, SkillID, TargetCharacterID, TargetPoint}` (`CastSkill` of the protocol; every skill that is cast goes through it, the normal attack included)
+- Command: `ZoneLayerCharacterSkillCastCommand{CharacterID, SkillID, TargetCharacterID, TargetPoint, Seq}` (`CastSkill` of the protocol; every skill that is cast goes through it, the normal attack included)
 - Fields: `CharacterID`, `SkillID`, and the target: `TargetCharacterID` (a character of the zonelayer) or `TargetPoint` (a place, for a skill that is aimed at one); the skill reads the one it is for
 - Config: none; the numbers are those of the skill that the character owns ([skill](../skill.md))
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.
-  2. Nothing if the character does not own the skill, if the skill is not cast (`Castable()` false: a passive skill), if the skill has no action for the zonelayer (it does not have `ZoneLayerAction`), or if the character has no body: no order is given and nothing is told.
+  2. Nothing if the character does not own the skill, if the skill is not cast (`Castable()` false: a passive skill), if the skill has no action for the zonelayer (it does not have `ZoneLayerAction`), or if the character has no body: no order is given, and a cast with a `Seq` is told `CommandResolved{Seq}` with no entity.
   3. `GiveOrder`: the cast is an order, so a move that the character is on ends at its next tick, whatever comes of the skill.
-  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint})`); for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), for dragon flight a [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction).
+  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint, Seq})`), which tells a cast with a `Seq` once what it made: `CommandResolved{Seq, [projectile]}`, or no entity when it made nothing; for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), for dragon flight a [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction).
 - Example: a character that owns the normal attack casts it on the character 9: order 2 is given, and one trigger action of the character on 9 is in the plan. A character that owns no skill, or casts the passive skill: no order and nothing in the plan.
 
 ### ZoneLayerCharacterNormalAttackTriggerAction

@@ -19,6 +19,7 @@ import (
 type ZoneLayerCharacterNormalAttackTriggerAction struct {
 	CharacterID state.CharacterID
 	TargetID    state.CharacterID // the character it hits
+	Seq         uint32            // the number of the cast, told once what became of it
 }
 
 // decodeZoneLayerCharacterNormalAttackTriggerAction reads what Encode wrote.
@@ -28,6 +29,7 @@ func decodeZoneLayerCharacterNormalAttackTriggerAction(
 	action := ZoneLayerCharacterNormalAttackTriggerAction{
 		CharacterID: reader.Uint[state.CharacterID](),
 		TargetID:    reader.Uint[state.CharacterID](),
+		Seq:         reader.Uint[uint32](),
 	}
 	return action, reader.Err()
 }
@@ -47,10 +49,27 @@ func (
 	return action
 }
 
-// Apply hits the target and keeps the skill, or does nothing.
+// Apply hits the target and keeps the skill, or does nothing, and tells the cast that it made
+// nothing.
 func (action ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	_ *sim.ActionRegistry[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
+) {
+	action.hit(context, zoneLayerState, plan)
+	resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
+}
+
+// Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
+func (action ZoneLayerCharacterNormalAttackTriggerAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(uint64(action.TargetID))
+	writer.Uvarint(uint64(action.Seq))
+}
+
+// hit hits the target and keeps the skill, or does nothing.
+func (action ZoneLayerCharacterNormalAttackTriggerAction) hit(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	plan *sim.Plan[*zonelayerstate.State],
 ) {
 	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
@@ -80,12 +99,6 @@ func (action ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 		CasterCharacterID: action.CharacterID, TargetCharacterID: action.TargetID,
 		Kind: PhysicalDamage, DamageScaleBasisPoints: attack.damageScaleBasisPoints,
 	})
-}
-
-// Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (action ZoneLayerCharacterNormalAttackTriggerAction) Encode(writer *binary.Writer) {
-	writer.Uvarint(uint64(action.CharacterID))
-	writer.Uvarint(uint64(action.TargetID))
 }
 
 // zoneLayerSkillReach and zoneLayerSkillReadiness are what the auto mode reads of a skill that it

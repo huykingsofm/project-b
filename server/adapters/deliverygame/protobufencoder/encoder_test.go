@@ -17,6 +17,7 @@ import (
 	zoneevent "github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
+	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
 var (
@@ -604,5 +605,19 @@ func TestTheSkillsOfACharacterAreToldToTheClientWithTheirNumbers(t *testing.T) {
 			t.Errorf("%s: the skills that are told are %v, want the normal attack of 48 and 16000",
 				name, told)
 		}
+	}
+}
+
+func TestASkillThatThrowsAProjectileIsToldWithWhereItStartsAndHowFastItFlies(t *testing.T) {
+	var e protobufencoder.Encoder
+	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(t))
+	entered := zonelayerevent.CharacterEntered{
+		EntityID: 8, CharacterID: 5, Skills: state.Skills{dragonFlight},
+	}
+	told := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity().
+		GetCharacter().GetSkills()
+	if len(told) != 1 || told[0].GetProjectileStartUnits() != 42 ||
+		told[0].GetProjectileSpeedPerSecond() != 406 || told[0].GetRangeUnits() != 443 {
+		t.Fatalf("dragon flight is told as %v, want a start of 42, 406 a second and 443", told)
 	}
 }

@@ -29,6 +29,7 @@ import { say, startSession, type Session } from './session.js';
 import { blockBrowserTools } from '../input/browserTools.js';
 import { Clock } from '../predict/clock.js';
 import { MoveRule } from '../predict/moveRule.js';
+import { OwnProjectiles } from '../predict/ownProjectiles.js';
 import { Predictor } from '../predict/predictor.js';
 import type { Rule } from '../predict/rule.js';
 import { smoothingFor } from '../predict/smoother.js';
@@ -167,6 +168,7 @@ async function main(): Promise<void> {
   const predictor = new Predictor(session.world, clock, rules, speedPerSecondOfSelf, tickMs, {
     smoothing: smoothingFor(settings.cellUnit),
   });
+  const ownProjectiles = new OwnProjectiles(tickMs, () => predictor.ackWaitMs());
   const scene = new Scene(app, worldArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
@@ -202,9 +204,11 @@ async function main(): Promise<void> {
     mover,
     settings,
     { markMove: (ground, at) => scene.markMove(ground, at) },
+    { forecast: predictor, thrower: ownProjectiles },
   );
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, sender,
-    (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()));
+    (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
+    (skillId) => intent.skillReadyAt(skillId));
   // the settings have no panel yet, so their button does nothing
   new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, [
     { picture: 'ui/menu/inventory', name: HUD_LABELS.inventory, press: () => hud.togglePanels() },
@@ -250,7 +254,15 @@ async function main(): Promise<void> {
     zoneReady.prepare(session.world);
     predictor.update(now);
     intent.update(now);
-    scene.draw(session.world, now, intent.aiming?.range);
+    // the player's own projectiles are drawn once the clock of the server is known
+    const drawnTick = predictor.drawnTick(now);
+    if (drawnTick !== undefined) ownProjectiles.update(session.world.zoneLayerOfSelf(), now, drawnTick);
+    scene.draw(session.world, now, intent.aiming?.detail.rangeUnits, {
+      own: drawnTick === undefined ? [] : ownProjectiles.drawnAt(drawnTick).map(
+        ({ projectile, distance }) => ({ key: projectile.key, flight: projectile.flight, distance }),
+      ),
+      takenOver: ownProjectiles.takenOver(),
+    });
     scene.highlight(session.world, mouse);
     const layerOfSelf = session.world.zoneLayerOfSelf();
     if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = auto?.isOn ?? false;

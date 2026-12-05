@@ -36,7 +36,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		panic(err)
 	}
 	normalAttack := action.ZoneLayerCharacterSkillCastAction{
-		CharacterID: 3, SkillID: action.NormalAttackSkillID, TargetCharacterID: 4,
+		CharacterID: 3, SkillID: action.NormalAttackSkillID, TargetCharacterID: 4, Seq: 11,
 	}
 	return map[sim.ActionID]sim.BaseAction{
 		action.WorldChatPrivateSendActionID: action.WorldChatPrivateSendAction{FromID: 1, ToID: 2,
@@ -57,7 +57,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			ZoneLayerCharacterCommandResolveAction{CharacterID: 3, Seq: 12},
 		action.ZoneLayerCharacterSkillCastActionID: normalAttack,
 		action.ZoneLayerCharacterNormalAttackTriggerActionID: action.
-			ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 3, TargetID: 4},
+			ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 3, TargetID: 4, Seq: 12},
 		action.ZoneLayerCharacterDamageActionID: action.ZoneLayerCharacterDamageAction{
 			CasterCharacterID: 1, TargetCharacterID: 2, Kind: action.MagicDamage,
 			DamageScaleBasisPoints: 8_000,
@@ -109,7 +109,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.ZoneLayerCharacterDragonFlightTriggerActionID: action.
 			ZoneLayerCharacterDragonFlightTriggerAction{
-			CharacterID: 3, TargetPoint: state.Vec{X: -40, Y: 900},
+			CharacterID: 3, TargetPoint: state.Vec{X: -40, Y: 900}, Seq: 13,
 		},
 		action.WorldClockSyncActionID: action.WorldClockSyncAction{UnixMs: 1_800_000_000_000},
 		action.ZoneClockSyncActionID:  action.ZoneClockSyncAction{UnixMs: 1_800_000_000_001},

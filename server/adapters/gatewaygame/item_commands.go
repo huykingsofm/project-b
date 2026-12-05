@@ -9,15 +9,16 @@ import (
 )
 
 // castSkillCommandOf is the command of a CastSkill: on the character, or on the point, that it
-// names.
+// names, with the number that the client gave it.
 func castSkillCommandOf(
-	characterID state.CharacterID, cast *gamev1.CastSkill,
+	characterID state.CharacterID, seq uint32, cast *gamev1.CastSkill,
 ) command.ZoneLayerCharacterSkillCastCommand {
 	point := cast.GetTargetPoint()
 	return command.ZoneLayerCharacterSkillCastCommand{
 		CharacterID: characterID, SkillID: state.SkillID(cast.GetSkillId()),
 		TargetCharacterID: state.CharacterID(cast.GetTargetCharacterId()),
 		TargetPoint:       state.Vec{X: point.GetX(), Y: point.GetY()},
+		Seq:               seq,
 	}
 }
 

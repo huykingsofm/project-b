@@ -1,52 +1,57 @@
-import { NORMAL_ATTACK_SKILL_ID, type SkillDetail } from '../world/model.js';
+import type { SkillSlot } from '../world/ownItems.js';
+import { DRAGON_FLIGHT_SKILL_ID, NORMAL_ATTACK_SKILL_ID, type SkillDetail } from '../world/model.js';
 
-// A Skill is what a key asks the character to do: the keys of the key map are the skills, and every
-// skill is made the same way, so a new one is a new entry of CLIENT_SKILLS. What a skill aims at is
-// a character or a point of the ground; its range is shown while the player aims it.
+// A Skill is a skill that the character owns, as a key aims it: the numbers that the server told of
+// it for the character, and what it aims at, a character or a point of the ground. Its range is
+// shown while the player aims it.
 export interface Skill {
-  name: string;
-  // key is the key that starts the aim, as KeyboardEvent.key says it, in lower case
-  key: string;
-  aims: 'character' | 'point';
-  // range is the radius of the circle that is shown around the character while it is aimed, in units
-  range: number;
+  detail: SkillDetail;
+  aims: SkillAim;
+  // repeats says that a cast on a character is made again each time the skill is ready, until the
+  // target dies or another order comes
+  repeats: boolean;
 }
 
-// ClientSkill is what the client knows of a kind of skill that does not depend on the character:
-// the key that aims it and what it aims at. The range is the one that the character that owns the
-// skill has.
-interface ClientSkill {
-  name: string;
-  key: string;
-  aims: 'character' | 'point';
-}
+// SkillAim is what a kind of skill is cast at: a character, which the caster goes to until it is in
+// reach, or a point of the ground, which it is cast toward from where the caster is.
+export type SkillAim = 'character' | 'point';
 
-// CLIENT_SKILLS is the kinds of skill that the client can aim, by the number of the kind that the
-// server tells. The normal attack is the first, and a special one: it aims at a character.
-const CLIENT_SKILLS: ReadonlyMap<number, ClientSkill> = new Map([
-  [NORMAL_ATTACK_SKILL_ID, { name: 'normal attack', key: 'a', aims: 'character' }],
+// NORMAL_ATTACK_KEY aims the normal attack, which is not in a slot.
+export const NORMAL_ATTACK_KEY = 'a';
+// SKILL_SLOT_KEYS are the keys of the slots of the skills, in order, as KeyboardEvent.key says them
+// in lower case.
+export const SKILL_SLOT_KEYS: readonly string[] = ['q', 'w', 'e', 'r', 't', 'y'];
+
+// CAST_OF_SKILL is how each kind of skill that the client can cast is cast, by the number of the
+// kind that the server tells (R0: a new kind is a new entry): what it is aimed at, and whether it is
+// made again. A kind that is not here is not cast.
+const CAST_OF_SKILL: ReadonlyMap<number, { aims: SkillAim; repeats: boolean }> = new Map([
+  [NORMAL_ATTACK_SKILL_ID, { aims: 'character', repeats: true }],
+  [DRAGON_FLIGHT_SKILL_ID, { aims: 'point', repeats: false }],
 ]);
 
-// skillsOf is the skills of the key map, by key, that the character owns: a character can aim only
-// the skills that it owns, each with its own range.
-export function skillsOf(owned: readonly SkillDetail[]): ReadonlyMap<string, Skill> {
-  const skills = new Map<string, Skill>();
-  for (const skill of owned) {
-    const known = CLIENT_SKILLS.get(skill.skillId);
-    if (known === undefined) continue;
-    skills.set(known.key, { ...known, range: skill.rangeUnits });
-  }
-  return skills;
+// skillOfKey is the skill that a key aims: the normal attack for NORMAL_ATTACK_KEY when the
+// character owns it, or the skill in the slot of the key when it is one that is cast. Nothing for
+// any other key.
+export function skillOfKey(
+  key: string, owned: readonly SkillDetail[], slots: readonly SkillSlot[],
+): Skill | undefined {
+  const slotIndex = SKILL_SLOT_KEYS.indexOf(key);
+  const detail = key === NORMAL_ATTACK_KEY
+    ? owned.find((skill) => skill.skillId === NORMAL_ATTACK_SKILL_ID)
+    : slotIndex >= 0 ? slots[slotIndex]?.skill : undefined;
+  return detail === undefined ? undefined : castableSkill(detail);
 }
 
-// reachOfNormalAttack is how far the normal attack of the character reaches, in units, and
-// undefined when the character does not own it.
-export function reachOfNormalAttack(owned: readonly SkillDetail[]): number | undefined {
-  return owned.find((skill) => skill.skillId === NORMAL_ATTACK_SKILL_ID)?.rangeUnits;
+// normalAttackOf is the normal attack of the character, when it owns it.
+export function normalAttackOf(owned: readonly SkillDetail[]): Skill | undefined {
+  const detail = owned.find((skill) => skill.skillId === NORMAL_ATTACK_SKILL_ID);
+  return detail === undefined ? undefined : castableSkill(detail);
 }
 
-// cooldownOfNormalAttack is how long the normal attack of the character cannot be used again after
-// it hit, in milliseconds, and undefined when the character does not own it.
-export function cooldownOfNormalAttack(owned: readonly SkillDetail[]): number | undefined {
-  return owned.find((skill) => skill.skillId === NORMAL_ATTACK_SKILL_ID)?.cooldownMilliseconds;
+// castableSkill is the skill as it is cast, or nothing for a skill that is not cast (a passive one)
+// or that the client does not know how to aim.
+function castableSkill(detail: SkillDetail): Skill | undefined {
+  const cast = CAST_OF_SKILL.get(detail.skillId);
+  return !detail.castable || cast === undefined ? undefined : { detail, ...cast };
 }

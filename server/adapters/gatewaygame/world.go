@@ -114,7 +114,7 @@ func (w *World) Command(
 	case *gamev1.ClientMessage_MoveTo:
 		return w.moveTo(characterID, tags, seq, body.MoveTo)
 	case *gamev1.ClientMessage_CastSkill:
-		return w.sendToZoneLayer(tags, castSkillCommandOf(characterID, body.CastSkill))
+		return w.sendToZoneLayer(tags, castSkillCommandOf(characterID, seq, body.CastSkill))
 	case *gamev1.ClientMessage_PickUp:
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemPickupCommand{
 			CharacterID: characterID, ItemEntityID: state.EntityID(body.PickUp.GetItemEntityId()),

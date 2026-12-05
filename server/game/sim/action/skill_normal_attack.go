@@ -88,6 +88,7 @@ func (skill NormalAttackSkill) ZoneLayerAction(
 ) sim.Action[*zonelayerstate.State] {
 	return ZoneLayerCharacterNormalAttackTriggerAction{
 		CharacterID: castContext.CasterID, TargetID: castContext.TargetCharacterID,
+		Seq: castContext.Seq,
 	}
 }
 

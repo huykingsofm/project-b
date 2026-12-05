@@ -38,19 +38,22 @@ export class Hud {
   private readonly slots: SlotRows;
   private shown = '';
 
-  // useSlot uses the item of the slot of the items that are used with the index, as its key does.
+  // useSlot uses the item of the slot of the items that are used with the index, as its key does;
+  // skillReadyAt is when a skill of the kind can be cast again, in milliseconds of the clock of the
+  // client.
   constructor(
     private readonly root: HTMLElement,
     private readonly catalog: Catalog,
     sender: CommandSender,
     useSlot: (slotIndex: number) => void,
+    skillReadyAt: (skillId: number) => number,
   ) {
     root.id = 'game-hud';
     root.classList.add('hud');
     root.hidden = true;
     const drag = new ItemDrag();
     this.panels = new ItemPanels(catalog, sender, drag);
-    this.slots = new SlotRows(catalog, sender, drag, useSlot);
+    this.slots = new SlotRows(catalog, sender, drag, useSlot, skillReadyAt);
     const stage = element('div', 'hud-stage');
     const dock = element('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
