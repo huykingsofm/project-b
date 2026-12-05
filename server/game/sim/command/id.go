@@ -35,4 +35,7 @@ const (
 	ZoneLayerCharacterSkillSlotMoveCommandID
 	ZoneLayerCharacterUsableItemSlotSetCommandID
 	ZoneLayerCharacterItemUseCommandID
+	WorldClockSyncCommandID
+	ZoneClockSyncCommandID
+	ZoneLayerClockSyncCommandID
 )

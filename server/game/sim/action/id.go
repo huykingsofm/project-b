@@ -56,4 +56,9 @@ const (
 	ZoneLayerCharacterSkillSlotMoveActionID
 	ZoneLayerCharacterUsableItemSlotSetActionID
 	ZoneLayerCharacterItemUseActionID
+	ZoneLayerCharacterDragonFlightTriggerActionID
+	ZoneLayerProjectileEntityMoveActionID
+	WorldClockSyncActionID
+	ZoneClockSyncActionID
+	ZoneLayerClockSyncActionID
 )

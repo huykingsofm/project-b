@@ -59,7 +59,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Nothing if the character is not in the zonelayer or has no health.
   2. Nothing if the character does not own the skill, if the skill is not cast (`Castable()` false: a passive skill), if the skill has no action for the zonelayer (it does not have `ZoneLayerAction`), or if the character has no body: no order is given and nothing is told.
   3. `GiveOrder`: the cast is an order, so a move that the character is on ends at its next tick, whatever comes of the skill.
-  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint})`); for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction).
+  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint})`); for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), for dragon flight a [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction).
 - Example: a character that owns the normal attack casts it on the character 9: order 2 is given, and one trigger action of the character on 9 is in the plan. A character that owns no skill, or casts the passive skill: no order and nothing in the plan.
 
 ### ZoneLayerCharacterNormalAttackTriggerAction
@@ -81,14 +81,43 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: made
 - Priority: `PriorityResolve`
-- Fields: `CasterCharacterID`, `TargetCharacterID`, `DamageScaleBasisPoints` (how much of the attack of the caster the skill asked for)
-- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), when the attack hits; found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
+- Fields: `CasterCharacterID`, `TargetCharacterID`, `Kind` (`PhysicalDamage` or `MagicDamage`: the attack and the defense that it reads), `DamageScaleBasisPoints` (how much of the attack of the caster the skill asked for)
+- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), when the attack hits (physical), and [`ZoneLayerProjectileEntityMoveAction`](#zonelayerprojectileentitymoveaction), for each character that a projectile hits (magic); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
 - Steps:
-  1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer.
-  2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`: [skill](../skill.md); nothing if it is 0.
+  1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer, or for a kind that is none.
+  2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`, the attack and the defense of the kind (`damageStatsByKind`): [skill](../skill.md#damage); nothing if it is 0.
   3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)).
   4. A monster that died is taken out of the zonelayer (`ReplaceMonsterWithCorpse`) and its corpse lies where it died, and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at, and its loot is appended to the plan of the tick ([`ZoneLayerCharacterLootDropAction`](#zonelayercharacterlootdropaction)); a person that died stays where it is and drops nothing.
 - Example: attack 10, scale 8000, defense 3: 10 * 8000 / 10000 = 8, less 3: 5 health taken; if a shield cancelled it earlier in the tick, it never runs.
+
+### ZoneLayerCharacterDragonFlightTriggerAction
+
+- Kind: made
+- Priority: `PriorityIntent`
+- Fields: `CharacterID`, `TargetPoint`
+- Created by: `DragonFlightSkill.ZoneLayerAction`, from [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) with a point
+- When busy: the skill does nothing while it is not ready
+- Steps:
+  1. Reads the dragon flight that the character owns now; nothing if it has none, has no body or no health, or the point is where the body stands (a line with no direction).
+  2. Nothing when the skill is not ready yet.
+  3. `SetCharacterSkill` with the skill ready again after its cooldown (`state.TickAfter`: in ticks, rounded up).
+  4. `AddProjectileEntity` from where the body stands toward the point, with the numbers of the skill ([skill](../skill.md#dragon-flight)).
+  5. Sets a [`ZoneLayerProjectileEntityMoveAction`](#zonelayerprojectileentitymoveaction) of the projectile for the next tick.
+- Example: a cast at tick 10 in a zonelayer of 50 ms ticks: the projectile is at 42 units from the caster, the skill is ready at tick 70 (3 s), and a second cast at tick 69 does nothing.
+
+### ZoneLayerProjectileEntityMoveAction
+
+- Kind: made, standing
+- Priority: `PriorityResolve`
+- Fields: `EntityID`, `CasterCharacterID`, `DamageScaleBasisPoints`, `HitCharacterIDs` (the characters that the projectile has hit; a copy is made by `Clone`)
+- Created by: [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction), and by itself for the next tick
+- Standing: `ToSelfAt` the next tick until the projectile reaches the end of its range; the hits are in the action, not in the state
+- Steps:
+  1. Nothing if the projectile is not in the zonelayer.
+  2. `AdvanceProjectileEntity`: a stretch further on its line.
+  3. `CharacterIDsTouchedAlong` the stretch, from where it was to where it is, both included: for each character that is not the caster and is not in `HitCharacterIDs`, in the order of the IDs, a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) of magic damage is added to the plan, and the character is kept as hit.
+  4. At the end of its range: `RemoveProjectileEntity`. Else it sets itself again for the next tick, with the hits.
+- Example: 406 units a second in ticks of 50 ms are 20 units a tick; from 42 to 443 units, 21 ticks. A character on the line at 100 units from the caster is hit in the third tick, once, and not again in the fourth though the projectile still touches it; one whose body is 46 units from the line, with a radius of 42, is not hit.
 
 ### ZoneLayerCharacterShieldGrantAction
 
@@ -416,9 +445,19 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Fields: `FromID`, `Text`
 - Sent by: [`ZoneChatSendAction`](zone.md#zonechatsendaction), once per zonelayer; dropped if not delivered
 - Steps:
-  1. `SendMessage`: kept in the chat table (last 100); the events get it with its tick.
+  1. `SendMessage`: kept in the chat table (last 100); the events get it with the real time of its tick (`UnixMsAt`, from the clock of the zonelayer; 0 when it has none).
 - Note: the sender need not be in this zonelayer (a zone message may come from another).
 - Example: tick 5 "hello zonelayer": recorded, its clients told. A zone message at tick 5 reaches zonelayers 1 and 2 at tick 6.
+
+### ZoneLayerClockSyncAction
+
+- Kind: system
+- Priority: `PrioritySystem`
+- Command: `ZoneLayerClockSyncCommand{UnixMs}`, sent by what is outside the game (`clockgamecluster.ClockSyncer`, [server](../server.md#the-real-time))
+- Fields: `UnixMs` (the real time now, in milliseconds since 1970)
+- Steps:
+  1. `SyncClock`: the clock of the zonelayer is the time sent at the tick the action runs in (`state.Clock{UnixMs, Tick}`). The real time of any tick is worked out from it, in the ticks of the zonelayer (`UnixMsAt`): what a client is told of a time (R9).
+- Example: ticks of 50 ms, the time 1,800,000,000,000 at tick 100: a message sent at tick 120 is told as sent at 1,800,000,001,000.
 
 ### ZoneLayerPopulateAction
 

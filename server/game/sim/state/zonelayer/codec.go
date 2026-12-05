@@ -19,6 +19,7 @@ func DecodeState(
 	zoneLayerState := NewState(zoneID, worldID)
 	zoneLayerState.tick = reader.Uvarint()
 	zoneLayerState.tickMs = uint32(reader.Uvarint())
+	zoneLayerState.clock = state.DecodeClock(reader, version)
 	length, err := count(reader)
 	if err != nil {
 		return nil, err
@@ -91,6 +92,7 @@ func DecodeState(
 // heldKinds are the kinds of entity that a zonelayer holds: the ones that its decode accepts.
 var heldKinds = []state.KindID{
 	state.CharacterKindID, state.ItemKindID, state.StaticKindID, state.RabbitCorpseKindID,
+	state.ProjectileKindID,
 }
 
 func count(reader *binary.Reader) (uint64, error) {

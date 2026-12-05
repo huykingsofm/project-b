@@ -17,7 +17,7 @@ func aLayerEntityID(local uint64) state.EntityID { return state.EntityID(local) 
 // everyKind is the kinds that a state could hold, all of them.
 var everyKind = []state.KindID{
 	state.CharacterKindID, state.ItemKindID, state.StaticKindID, state.ExitKindID,
-	state.RabbitCorpseKindID,
+	state.RabbitCorpseKindID, state.ProjectileKindID,
 }
 
 func everyEntity() []state.Entity {
@@ -31,6 +31,9 @@ func everyEntity() []state.Entity {
 				{DX: 0, DY: 0}, {DX: 0, DY: 1}, {DX: 5, DY: 0}, {DX: 5, DY: 1},
 			},
 		}),
+		entity.NewProjectileEntity(
+			aLayerEntityID(6), at, state.Vec{X: 100, Y: -40}, 42, 42, 443, 406, 20,
+		).Advanced(),
 	}
 }
 

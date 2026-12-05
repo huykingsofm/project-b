@@ -103,7 +103,7 @@ func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCount
 	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
 	plan := sim.NewPlan[*zonelayerstate.State]()
 	(action.ZoneLayerCharacterDamageAction{
-		CasterCharacterID: killerID, TargetCharacterID: autoMonster,
+		CasterCharacterID: killerID, TargetCharacterID: autoMonster, Kind: action.PhysicalDamage,
 		DamageScaleBasisPoints: 10_000,
 	}).Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, plan)
 	if _, held := zoneLayerState.CharacterByID(autoMonster); held {
@@ -141,7 +141,7 @@ func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 	)
 	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 940, Y: 800})
 	kill := action.ZoneLayerCharacterDamageAction{
-		CasterCharacterID: killerID, TargetCharacterID: autoPlayer,
+		CasterCharacterID: killerID, TargetCharacterID: autoPlayer, Kind: action.PhysicalDamage,
 		DamageScaleBasisPoints: 10_000,
 	}
 	plan := sim.NewPlan[*zonelayerstate.State]()

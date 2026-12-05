@@ -52,12 +52,15 @@ func (action WorldZoneAddAction) Clone() sim.Action[*worldstate.State] {
 
 // Apply asks for the zone, which is of this world.
 func (action WorldZoneAddAction) Apply(
-	context *sim.Context, _ *worldstate.State, registry *sim.ActionRegistry[*worldstate.State],
+	context *sim.Context, worldState *worldstate.State,
+	registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
 	zone := zonestate.NewState(
 		context.Self, action.Tiles,
-	).WithStatics(action.Statics).WithTickMs(action.TickMs)
+	).WithStatics(action.Statics).WithTickMs(action.TickMs).WithClock(state.Clock{
+		UnixMs: worldState.UnixMsAt(context.Tick),
+	})
 	registry.RequestCreateEngine([]byte{worldstate.TagZone}, zone)
 }
 

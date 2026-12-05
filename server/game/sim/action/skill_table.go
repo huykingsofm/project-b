@@ -50,9 +50,11 @@ var (
 	skillConstructorsByName = map[string]func(string, config.ReadOnlySnapshot) state.Skill{
 		normalAttackSkillName: newNormalAttackSkillFromConfiguration,
 		magicFocusSkillName:   newMagicFocusSkill,
+		dragonFlightSkillName: newDragonFlightSkillFromConfiguration,
 	}
 	skillDecodersByID = map[state.SkillID]func(*binary.Reader) (state.Skill, error){
 		NormalAttackSkillID: decodeNormalAttackSkill,
 		MagicFocusSkillID:   decodeMagicFocusSkill,
+		DragonFlightSkillID: decodeDragonFlightSkill,
 	}
 )

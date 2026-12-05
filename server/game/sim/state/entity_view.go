@@ -32,6 +32,9 @@ type EntityView struct {
 
 	// of a static entity: what it is made of
 	Static StaticSpec
+
+	// of a projectile: how it flies
+	Flight ProjectileFlight
 }
 
 // Look is the kinds of item that a character wears in the slots that change its look, in order, 0

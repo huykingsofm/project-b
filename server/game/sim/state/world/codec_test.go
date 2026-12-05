@@ -64,6 +64,8 @@ func TestAWorldThatHasAPlayerTwiceOrACharacterBeyondTheLastIsAnError(t *testing.
 		var writer binary.Writer
 		writer.Uvarint(0) // its tick
 		writer.Uvarint(0) // the length of its tick: not told
+		writer.Uvarint(0) // its clock: never set
+		writer.Uvarint(0)
 		writer.Uvarint(0) // no zone
 		writer.Uvarint(0) // no private message
 		writer.Uvarint(last)

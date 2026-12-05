@@ -8,7 +8,8 @@ import (
 type ChatMessageSent struct {
 	FromID state.CharacterID
 	Text   string
-	Tick   uint64
+	// SentAtUnixMs is when it was sent, in milliseconds since 1970 (0: the engine has no clock)
+	SentAtUnixMs uint64
 }
 
 func (ChatMessageSent) ID() ID { return ChatMessageSentID }

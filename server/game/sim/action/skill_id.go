@@ -11,4 +11,6 @@ const (
 	// MagicFocusSkillID is a passive skill: what it does is the modifiers of the item that taught
 	// it.
 	MagicFocusSkillID
+	// DragonFlightSkillID is a projectile cast at a point, which goes through what it hits.
+	DragonFlightSkillID
 )

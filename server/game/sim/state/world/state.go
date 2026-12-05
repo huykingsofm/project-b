@@ -52,6 +52,8 @@ type State struct {
 	tick uint64
 	// tickMs is how long a tick of the engine is, in milliseconds (0: not told)
 	tickMs uint32
+	// clock is the real time of a tick, which what is outside the game sets
+	clock state.Clock
 	// zones and ZoneLayers are every zone and every zonelayer of the world, in the order they were
 	// added: the world is where an engine learns which other engines there are.
 	zones       []sim.StateID
@@ -100,6 +102,24 @@ func (worldState *State) WithTickMs(milliseconds uint32) *State {
 	return worldState
 }
 
+// SyncClock sets the clock of the state: now, at its tick, it is unixMs milliseconds since 1970.
+func (worldState *State) SyncClock(unixMs uint64) {
+	worldState.clock = state.Clock{UnixMs: unixMs, Tick: worldState.tick}
+}
+
+// WithClock gives the state a clock, and returns it: what an engine is made with, from the clock
+// of the engine that asked for it.
+func (worldState *State) WithClock(clock state.Clock) *State {
+	worldState.clock = clock
+	return worldState
+}
+
+// UnixMsAt is the real time of a tick of the state, in milliseconds since 1970, by its clock: 0
+// when it was never set.
+func (worldState *State) UnixMsAt(tick uint64) uint64 {
+	return worldState.clock.UnixMsAt(tick, worldState.tickMs)
+}
+
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
 // engine publishes for the other engines to read.
 func (worldState *State) Clone() sim.State { return worldState.clone() }
@@ -124,7 +144,8 @@ func (worldState *State) SendPrivateMessage(privateChatMessage PrivateChatMessag
 	worldState.events.Add(
 		event.PrivateChatMessageSent{
 			FromID: privateChatMessage.fromID, ToID: privateChatMessage.toID,
-			Text: privateChatMessage.text, Tick: privateChatMessage.tick,
+			Text:         privateChatMessage.text,
+			SentAtUnixMs: worldState.UnixMsAt(privateChatMessage.tick),
 		},
 	)
 }
@@ -231,6 +252,7 @@ func (worldState *State) View(_ state.Tags) WorldView { return WorldView{} }
 func (worldState *State) Encode(writer *binary.Writer) error {
 	writer.Uvarint(worldState.tick)
 	writer.Uvarint(uint64(worldState.tickMs))
+	worldState.clock.Encode(writer)
 	writer.Uvarint(uint64(len(worldState.zones)))
 	for _, id := range worldState.zones {
 		writer.Uvarint(uint64(id))
@@ -263,6 +285,7 @@ func (worldState *State) Hash() uint64 {
 	hasher := sim.NewHasher()
 	hasher.U64(worldState.tick)
 	hasher.U64(uint64(worldState.tickMs))
+	worldState.clock.Hash(&hasher)
 	for _, id := range worldState.zones {
 		hasher.U64(uint64(id))
 	}
@@ -304,6 +327,7 @@ func (worldState *State) clone() *State {
 	return &State{
 		tick:        worldState.tick,
 		tickMs:      worldState.tickMs,
+		clock:       worldState.clock,
 		zones:       slices.Clone(worldState.zones),
 		privateChat: worldState.privateChat.Clone(),
 

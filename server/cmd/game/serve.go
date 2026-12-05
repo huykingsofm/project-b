@@ -18,6 +18,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
 	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/adapters/clockgamecluster"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
@@ -41,6 +42,9 @@ const (
 	// closeFramesTime is how long the server waits, when it stops, for the close frames to reach
 	// the clients before it stops the engines.
 	closeFramesTime = 300 * time.Millisecond
+	// clockSyncPeriod is how often the engines are sent the real time again, besides when the
+	// server starts
+	clockSyncPeriod = time.Hour
 )
 
 // logs is what the cluster writes to, and how it is made.
@@ -218,6 +222,7 @@ func runUntilDone(
 	defer stopCluster()
 	clusterResult := make(chan error, 1)
 	go func() { clusterResult <- theCluster.Run(clusterContext, o.tick) }()
+	go clockgamecluster.NewClockSyncer(theCluster, time.Now).Run(clusterContext, clockSyncPeriod)
 	httpServer := &http.Server{Handler: handler}
 	httpResult := make(chan error, 1)
 	go func() { httpResult <- httpServer.Serve(listener) }()

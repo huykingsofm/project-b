@@ -140,6 +140,13 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return appeared(entityOf(state.EntityView{ID: e.EntityID, Kind: e.Kind, Pos: e.Pos}))
 	case zonelayerevent.CorpseDisappeared:
 		return disappeared(e.EntityID, e.At)
+	case zonelayerevent.ProjectileAppeared:
+		return appeared(entityOf(state.EntityView{
+			ID: e.EntityID, Kind: state.ProjectileKindID, Pos: e.Pos, Radius: e.Radius,
+			Flight: e.Flight,
+		}))
+	case zonelayerevent.ProjectileDisappeared:
+		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemAppeared:
 		return appeared(&gamev1.Entity{
 			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_ITEM,
@@ -277,9 +284,9 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			EntityDied: &gamev1.EntityDied{EntityId: uint64(e.EntityID), At: vecOf(e.At)},
 		}}
 	case zonelayerevent.ChatMessageSent:
-		return chatMessage(gamev1.ChatScope_CHAT_SCOPE_ZONELAYER, e.FromID, e.Text, e.Tick)
+		return chatMessage(gamev1.ChatScope_CHAT_SCOPE_ZONELAYER, e.FromID, e.Text, e.SentAtUnixMs)
 	case zoneevent.ChatMessageSent:
-		return chatMessage(gamev1.ChatScope_CHAT_SCOPE_ZONE, e.FromID, e.Text, e.Tick)
+		return chatMessage(gamev1.ChatScope_CHAT_SCOPE_ZONE, e.FromID, e.Text, e.SentAtUnixMs)
 	case zoneevent.ExitAdded:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ExitAdded{
 			ExitAdded: &gamev1.ExitAdded{
@@ -296,7 +303,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PrivateChatMessage{
 			PrivateChatMessage: &gamev1.PrivateChatMessage{
 				FromPlayerId: uint64(e.FromID), ToPlayerId: uint64(e.ToID),
-				Text: text(e.Text), Tick: e.Tick,
+				Text: text(e.Text), SentAtUnixMs: e.SentAtUnixMs,
 			},
 		}}
 	}
@@ -328,11 +335,12 @@ func disappeared(id state.EntityID, at state.Vec) *gamev1.ServerMessage {
 }
 
 func chatMessage(
-	scope gamev1.ChatScope, from state.CharacterID, words string, tick uint64,
+	scope gamev1.ChatScope, from state.CharacterID, words string, sentAtUnixMs uint64,
 ) *gamev1.ServerMessage {
 	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ChatMessage{
 		ChatMessage: &gamev1.ChatMessage{
-			Scope: scope, FromCharacterId: uint64(from), Text: text(words), Tick: tick,
+			Scope: scope, FromCharacterId: uint64(from), Text: text(words),
+			SentAtUnixMs: sentAtUnixMs,
 		},
 	}}
 }
@@ -441,6 +449,13 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM
 		entity.Detail = &gamev1.Entity_Item{Item: &gamev1.ItemDetail{
 			ItemId: uint32(view.ItemID), Count: view.Count,
+		}}
+	case state.ProjectileKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_PROJECTILE
+		entity.Detail = &gamev1.Entity_Projectile{Projectile: &gamev1.ProjectileDetail{
+			Origin: vecOf(view.Flight.Origin), Toward: vecOf(view.Flight.Toward),
+			StartUnits: view.Flight.StartUnits, RangeUnits: view.Flight.RangeUnits,
+			DistanceUnits: view.Flight.DistanceUnits, SpeedPerSecond: view.Flight.SpeedPerSecond,
 		}}
 	}
 	return entity

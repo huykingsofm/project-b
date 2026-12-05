@@ -26,11 +26,12 @@ var ErrKindNotHeld = errors.New("entity: the state does not hold this kind of en
 var decoders = map[state.KindID]func(
 	r *binary.Reader, version codec.Version, skills state.SkillDecoder,
 ) (state.Entity, error){
-	state.CharacterKindID: decodeCharacterEntity,
-	state.ItemKindID:      decodeItemEntity,
-	state.StaticKindID:    decodeStaticEntity,
-	state.ExitKindID:      decodeExitEntity,
-	state.SpawnerKindID:   decodeSpawnerEntity,
+	state.CharacterKindID:  decodeCharacterEntity,
+	state.ItemKindID:       decodeItemEntity,
+	state.StaticKindID:     decodeStaticEntity,
+	state.ExitKindID:       decodeExitEntity,
+	state.SpawnerKindID:    decodeSpawnerEntity,
+	state.ProjectileKindID: decodeProjectileEntity,
 	// the corpse of each species that leaves one
 	state.RabbitCorpseKindID: decodeCorpseEntity(state.RabbitCorpseKindID),
 }

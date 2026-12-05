@@ -121,11 +121,13 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | Scope | Action | Kind |
 |---|---|---|
 | world | [WorldChatPrivateSendAction](world.md#worldchatprivatesendaction) | intent |
+| world | [WorldClockSyncAction](world.md#worldclocksyncaction) | system |
 | world | [WorldZoneAddAction](world.md#worldzoneaddaction) | intent |
 | world | [WorldZoneExitAddAction](world.md#worldzoneexitaddaction) | intent |
 | world | [WorldZoneSpawnerAddAction](world.md#worldzonespawneraddaction) | intent |
 | zone | [ZoneCharacterEnterAction](zone.md#zonecharacterenteraction) | intent |
 | zone | [ZoneChatSendAction](zone.md#zonechatsendaction) | intent |
+| zone | [ZoneClockSyncAction](zone.md#zoneclocksyncaction) | system |
 | zone | [ZoneZoneLayerCreateAction](zone.md#zonezonelayercreateaction) | intent |
 | zone | [ZoneSpawnersSendAction](zone.md#zonespawnerssendaction) | message |
 | zone | [ZoneExitAddAction](zone.md#zoneexitaddaction) | message |
@@ -137,6 +139,8 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterSkillCastAction](zonelayer.md#zonelayercharacterskillcastaction) | intent |
 | zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |
+| zonelayer | [ZoneLayerCharacterDragonFlightTriggerAction](zonelayer.md#zonelayercharacterdragonflighttriggeraction) | made |
+| zonelayer | [ZoneLayerProjectileEntityMoveAction](zonelayer.md#zonelayerprojectileentitymoveaction) | made, standing |
 | zonelayer | [ZoneLayerCharacterShieldGrantAction](zonelayer.md#zonelayercharactershieldgrantaction) | intent, standing |
 | zonelayer | [ZoneLayerCharacterRegenAction](zonelayer.md#zonelayercharacterregenaction) | system |
 | zonelayer | [ZoneLayerCharacterEnterAction](zonelayer.md#zonelayercharacterenteraction) | message |
@@ -157,4 +161,5 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterItemUseAction](zonelayer.md#zonelayercharacteritemuseaction) | intent |
 | zonelayer | [ZoneLayerCharacterLootDropAction](zonelayer.md#zonelayercharacterlootdropaction) | made |
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
+| zonelayer | [ZoneLayerClockSyncAction](zonelayer.md#zonelayerclocksyncaction) | system |
 | zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |

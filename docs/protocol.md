@@ -32,6 +32,8 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.CharacterEntered`, `ItemAppeared`, `EntityEnteredSight` | `EntityAppeared`, with the whole entity |
 | `zonelayer.StaticEntityAppeared` | `EntityAppeared`, with an `Entity` of the kind `STATIC` and a `StaticDetail` (type, size in cells, scale in thousandths, the cells it blocks as `dx, dy, ...`) at its origin |
 | `zonelayer.StaticEntityChanged` | `StaticChanged` (the new `StaticDetail`) |
+| `zonelayer.ProjectileAppeared` | `EntityAppeared`, with an `Entity` of the kind `PROJECTILE`, its radius and a `ProjectileDetail` (the `origin`, the point it flies `toward`, `start_units`, `range_units` and `distance_units` from the origin, `speed_per_second`: in time, not in ticks); where it is at a distance is the rule of [projectile](entity/projectile.md#the-line) |
+| `zonelayer.ProjectileDisappeared` | `EntityDisappeared`, at the end of its range |
 | `zonelayer.CharacterLeft`, `ItemDisappeared`, `StaticEntityRemoved`, `EntityLeftSight` | `EntityDisappeared` |
 | `zonelayer.CharacterPublicChanged` | `PublicChanged` (`entity_id`, the public `CharacterStats`, the `energy` and the `look`): told to whoever sees the body |
 | `zonelayer.CharacterGroupChanged`, `CharacterGroupLeft` | `GroupChanged` (`character_id`, `group_id`, the shared `CharacterStats`, the `CharacterProgress`), `GroupLeft`: told to the other characters of the group |
@@ -44,9 +46,9 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.CharacterItemCooldownStarted` | `ItemCooldownStarted` (an `ItemCooldown`: the `item_id` and the milliseconds left): told to the character only |
 | `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged`, `EntityDied` |
 | `zonelayer.CommandResolved` | `CommandResolved` (`seq` and the `entity_ids` that the command made): private to the character whose command it was; the tick of the frame is the tick the command took effect in |
-| `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |
+| `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope and `sent_at_unix_ms`: when it was sent, in real time (milliseconds since 1970), which the engine works out from its clock; 0 when it has none |
 | `zone.ExitAdded` | `ExitAdded` |
-| `world.PrivateChatMessageSent` | `PrivateChatMessage` |
+| `world.PrivateChatMessageSent` | `PrivateChatMessage`, with `sent_at_unix_ms` as for `ChatMessage` |
 | `world.PlayerJoined` | `PlayerJoined`: the character that the player plays, told to that player alone |
 | `world.PlayerLeft` | none, on purpose: only the adapter is told |
 

@@ -44,6 +44,10 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerCharacterSkillSlotMoveAction{},
 		action.ZoneLayerCharacterUsableItemSlotSetAction{},
 		action.ZoneLayerCharacterItemUseAction{},
+		action.ZoneLayerCharacterDragonFlightTriggerAction{},
+		action.ZoneLayerProjectileEntityMoveAction{},
+		action.WorldClockSyncAction{}, action.ZoneClockSyncAction{},
+		action.ZoneLayerClockSyncAction{},
 	}
 }
 

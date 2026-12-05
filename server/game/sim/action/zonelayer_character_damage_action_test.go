@@ -51,7 +51,8 @@ func damageOf(
 func TestADamageIsTheAttackByTheScaleAskedForLessTheDefenseOfTheTarget(t *testing.T) {
 	zoneLayerState, reg := aFightWorld()
 	hit := action.ZoneLayerCharacterDamageAction{
-		CasterCharacterID: 1, TargetCharacterID: 2, DamageScaleBasisPoints: 8_000,
+		CasterCharacterID: 1, TargetCharacterID: 2, Kind: action.PhysicalDamage,
+		DamageScaleBasisPoints: 8_000,
 	}
 	// 10 * 80 percent = 8, less the defense of 3
 	if got := damageOf(zoneLayerState, reg, hit); got != 5 {
@@ -63,10 +64,12 @@ func TestADamageDoesNothingForACasterOrATargetThatIsNotThere(t *testing.T) {
 	zoneLayerState, reg := aFightWorld()
 	for name, hit := range map[string]action.ZoneLayerCharacterDamageAction{
 		"a caster that is not there": {
-			CasterCharacterID: 7, TargetCharacterID: 2, DamageScaleBasisPoints: 8_000,
+			CasterCharacterID: 7, TargetCharacterID: 2, Kind: action.PhysicalDamage,
+			DamageScaleBasisPoints: 8_000,
 		},
 		"a target that is not there": {
-			CasterCharacterID: 1, TargetCharacterID: 7, DamageScaleBasisPoints: 8_000,
+			CasterCharacterID: 1, TargetCharacterID: 7, Kind: action.PhysicalDamage,
+			DamageScaleBasisPoints: 8_000,
 		},
 	} {
 		if got := damageOf(zoneLayerState, reg, hit); got != 0 {
@@ -93,7 +96,7 @@ func TestADefenseAsLargeAsTheDamageLeavesTheTargetUntouchedAndMakesNoEvent(t *te
 	zoneLayerState.TakeEvents()
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{}
 	hit := action.ZoneLayerCharacterDamageAction{
-		CasterCharacterID: 1, TargetCharacterID: 2,
+		CasterCharacterID: 1, TargetCharacterID: 2, Kind: action.PhysicalDamage,
 		DamageScaleBasisPoints: state.BasisPointsPerWhole,
 	}
 	if got := damageOf(zoneLayerState, reg, hit); got != 0 ||

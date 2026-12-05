@@ -59,7 +59,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.ZoneLayerCharacterNormalAttackTriggerActionID: action.
 			ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 3, TargetID: 4},
 		action.ZoneLayerCharacterDamageActionID: action.ZoneLayerCharacterDamageAction{
-			CasterCharacterID: 1, TargetCharacterID: 2, DamageScaleBasisPoints: 8_000,
+			CasterCharacterID: 1, TargetCharacterID: 2, Kind: action.MagicDamage,
+			DamageScaleBasisPoints: 8_000,
 		},
 		action.ZoneLayerCharacterShieldGrantActionID: action.ZoneLayerCharacterShieldGrantAction{
 			CharacterID: 3, Duration: 20,
@@ -105,6 +106,19 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			ZoneLayerCharacterUsableItemSlotSetAction{CharacterID: 3, SlotIndex: 5, ItemID: 11},
 		action.ZoneLayerCharacterItemUseActionID: action.ZoneLayerCharacterItemUseAction{
 			CharacterID: 3, InventoryItemID: 1 << 40,
+		},
+		action.ZoneLayerCharacterDragonFlightTriggerActionID: action.
+			ZoneLayerCharacterDragonFlightTriggerAction{
+			CharacterID: 3, TargetPoint: state.Vec{X: -40, Y: 900},
+		},
+		action.WorldClockSyncActionID: action.WorldClockSyncAction{UnixMs: 1_800_000_000_000},
+		action.ZoneClockSyncActionID:  action.ZoneClockSyncAction{UnixMs: 1_800_000_000_001},
+		action.ZoneLayerClockSyncActionID: action.ZoneLayerClockSyncAction{
+			UnixMs: 1_800_000_000_002,
+		},
+		action.ZoneLayerProjectileEntityMoveActionID: action.ZoneLayerProjectileEntityMoveAction{
+			EntityID: 12, CasterCharacterID: 3, DamageScaleBasisPoints: 15_000,
+			HitCharacterIDs: []state.CharacterID{4, 1 << 40},
 		},
 		action.ZoneLayerItemEntityAddActionID: action.ZoneLayerItemEntityAddAction{
 			ItemID: 8, Count: 5, At: at, Expiry: 40,

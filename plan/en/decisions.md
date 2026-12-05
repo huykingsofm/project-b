@@ -11,6 +11,7 @@
 | Data in the simulation | Every piece of data is a value or has a `Clone` (R13) |
 | Owner of data | A piece of data belongs to exactly one engine; remove first, then send; save after the tick ends (R12) |
 | Items of a character | In its `Character` in the zonelayer (the inventory, the equipment, the slots of skills and of usable items), so they travel with it; the world holds no inventory (2026-12-04, [items.md](items.md)) |
+| Real time in an engine | An engine has no clock of its own: what is outside the game sends each world, zone and zonelayer the real time as a command (when the server starts, new or again, and every hour), and the engine keeps it with the tick it came at (`state.Clock`); a time told to a client is worked out from it, and an engine that is made takes the clock of the one that asked for it (2026-12-05, R9, [docs/server.md](../../docs/server.md#the-real-time)) |
 | Replay | No replay of a single engine; checkpoints of the whole state of some engines at a period, offset between engines to avoid CPU peaks |
 | `seq` of messages | Left as it is |
 | Business examples | Allowed in the code as examples, to expose a design that does not fit early; a base game can change them later |

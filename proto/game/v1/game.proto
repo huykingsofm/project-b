@@ -22,6 +22,8 @@ enum EntityKind {
   ENTITY_KIND_STATIC = 3;
   // what a rabbit leaves where it died, for a while
   ENTITY_KIND_RABBIT_CORPSE = 4;
+  // a thing that a skill throws, which flies on a line until the end of its range
+  ENTITY_KIND_PROJECTILE = 5;
 }
 
 enum ChatScope {
@@ -196,7 +198,23 @@ message Entity {
     CharacterDetail character = 5;
     ItemDetail item = 6;
     StaticDetail static = 8;
+    ProjectileDetail projectile = 9;
   }
+}
+
+// ProjectileDetail is how a projectile flies: on the line from origin toward a point, starting
+// start_units from the origin and ending range_units from it, at speed_per_second units a second
+// (in time, not in ticks). distance_units is how far from the origin it is in the frame it comes in.
+// Where it is at a distance is worked out the same way by the server and the client: each
+// coordinate of origin + (toward - origin) * distance / length, rounded to the nearest unit with a
+// half up, where length is the square root of the sum of the squares of the two differences.
+message ProjectileDetail {
+  Vec origin = 1;
+  Vec toward = 2;
+  sint32 start_units = 3;
+  sint32 range_units = 4;
+  sint32 distance_units = 5;
+  sint32 speed_per_second = 6;
 }
 
 // StaticDetail is what a viewer is told of a static entity (a tree, a rock, a gate). Its position
@@ -390,14 +408,19 @@ message ChatMessage {
   ChatScope scope = 1;
   uint64 from_character_id = 2;
   string text = 3;
-  uint64 tick = 4;
+  reserved 4;
+  // when it was sent, in milliseconds since 1970 (Unix time), worked out by the engine from its
+  // clock; 0 when the engine has no clock yet
+  uint64 sent_at_unix_ms = 5;
 }
 
 message PrivateChatMessage {
   uint64 from_player_id = 1;
   uint64 to_player_id = 2;
   string text = 3;
-  uint64 tick = 4;
+  reserved 4;
+  // as in ChatMessage
+  uint64 sent_at_unix_ms = 5;
 }
 
 // InventorySlot is a slot of the inventory of the character of the viewer: a stack of items of one
