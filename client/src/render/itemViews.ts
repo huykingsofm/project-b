@@ -23,8 +23,8 @@ export class ItemViews {
   private highlighted: bigint | undefined;
 
   constructor(
-    // things is where the views are put, sorted with the characters by how far down the screen they are
-    private readonly things: Container,
+    // layer is where the views are put, over the characters, sorted by how far down the screen they are
+    private readonly layer: Container,
     private readonly art: WorldArt,
     private readonly placer: Placer,
   ) {}
@@ -36,8 +36,7 @@ export class ItemViews {
     const view = this.views.get(entity.id) ?? this.make(entity.id, detail.itemId);
     const at = this.placer.screenOf(entity, false, now);
     view.root.position.set(at.x, at.y);
-    // under whoever stands on the same line
-    view.root.zIndex = at.y - ITEM_SIZE;
+    view.root.zIndex = at.y;
     view.count.text = detail.count > 1 ? String(detail.count) : '';
   }
 
@@ -95,7 +94,7 @@ export class ItemViews {
     count.anchor.set(0, 0);
     count.position.set(ITEM_SIZE / 4, ITEM_SIZE / 6);
     root.addChild(sprite, count);
-    this.things.addChild(root);
+    this.layer.addChild(root);
     const view = { root, count };
     this.views.set(id, view);
     return view;

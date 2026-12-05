@@ -45,6 +45,8 @@ const PICK_REACH = 64;
 export class Scene {
   private readonly camera = new Container();
   private readonly things = new Container();
+  // itemsOnTheGround are drawn over the characters and the corpses, so that none hides them
+  private readonly itemsOnTheGround = new Container();
   private readonly aimRing = new Graphics();
   private readonly ground: Ground;
   private readonly effects: Effects;
@@ -71,10 +73,11 @@ export class Scene {
     this.ground = new Ground(worldArt, this.projection, this.things);
     this.effects = new Effects(magic);
     this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection);
-    this.items = new ItemViews(this.things, worldArt, this.placer);
+    this.items = new ItemViews(this.itemsOnTheGround, worldArt, this.placer);
     this.projectiles = new ProjectileViews(this.things, worldArt, this.placer, this.projection);
     this.things.sortableChildren = true;
-    this.camera.addChild(this.ground.root, this.things, this.aimRing, this.effects.root);
+    this.itemsOnTheGround.sortableChildren = true;
+    this.camera.addChild(this.ground.root, this.things, this.itemsOnTheGround, this.aimRing, this.effects.root);
     app.stage.addChild(this.camera);
     this.fog = new Fog(app, this.projection, worldArt);
     this.fogDarkness = options.fogDarkness ?? 0;

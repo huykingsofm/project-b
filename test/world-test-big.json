@@ -1,7 +1,7 @@
 {
   "cwd": "configs",
   "config": {
-    "action.max_depth": 4,
+    "action.max_depth": 8,
     "bounce.max_attempts": 3,
     "checkpoint.every_ticks": 600,
     "engine.log_tick_times_every_ticks": 6000,
