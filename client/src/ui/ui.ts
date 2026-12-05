@@ -1,9 +1,11 @@
 import { KEY_FACTOR } from '../render/zoom.js';
 import { element } from './element.js';
+import type { Words } from '../i18n/words.js';
 import type { ChatLine } from '../world/model.js';
 
 // The DOM around the canvas: the login, the line of status and the chat. It changes
 // what it shows and tells whoever listens what the player typed; it holds no state of the game.
+// Every word is drawn again when the language changes.
 
 const CHAT_LINES = 8;
 
@@ -15,9 +17,16 @@ export class Ui {
   private chatListener: ((text: string) => void) | undefined;
   private zoomListener: ((factor: number) => void) | undefined;
   private shown = 0;
+  private lines: readonly ChatLine[] = [];
+  private statusText: (() => string) | undefined;
 
-  constructor(private readonly root: HTMLElement) {
-    this.chatInput.placeholder = 'Enter to chat · /z for the zone';
+  constructor(private readonly root: HTMLElement, private readonly words: Words) {
+    words.bind(() => {
+      this.chatInput.placeholder = words.t('ui.chat.placeholder');
+      this.status.textContent = this.statusText?.() ?? '';
+      this.shown = -1;
+      this.showChat(this.lines);
+    });
     this.chat.hidden = true;
     this.chat.append(this.chatLog, this.chatInput);
     root.append(this.status, this.chat);
@@ -34,7 +43,8 @@ export class Ui {
     });
     this.chatInput.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') this.chatInput.blur();
-      if (event.key !== 'Enter') return;
+      // an Enter that ends a word of an input method (Japanese, Chinese) does not send the chat
+      if (event.key !== 'Enter' || event.isComposing) return;
       const text = this.chatInput.value.trim();
       this.chatInput.value = '';
       this.chatInput.blur();
@@ -53,17 +63,19 @@ export class Ui {
     return new Promise((resolve) => {
       const form = element('form', 'login');
       const title = element('h1', '');
-      title.textContent = 'Enter the world';
       const input = element('input', '');
-      input.placeholder = 'Your name';
       input.maxLength = 24;
       input.required = true;
       const group = element('input', '');
-      group.placeholder = 'Group (a number, or none)';
       group.maxLength = 20;
       group.inputMode = 'numeric';
       const button = element('button', '');
-      button.textContent = 'Enter';
+      this.words.bind(() => {
+        title.textContent = this.words.t('ui.login.title');
+        input.placeholder = this.words.t('ui.login.name');
+        group.placeholder = this.words.t('ui.login.group');
+        button.textContent = this.words.t('ui.login.enter');
+      });
       form.append(title, input, group, button);
       form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -92,18 +104,22 @@ export class Ui {
     else this.chatInput.maxLength = maxLength;
   }
 
-  setStatus(text: string): void {
-    this.status.textContent = text;
+  // setStatus shows the words that text writes, in the language of the moment, or none.
+  setStatus(text?: () => string): void {
+    this.statusText = text;
+    this.status.textContent = text?.() ?? '';
   }
 
   // showChat shows the last lines of the chat, and does it again only when there is a new one.
   showChat(lines: readonly ChatLine[]): void {
+    this.lines = lines;
     if (lines.length === this.shown) return;
     this.shown = lines.length;
     this.chatLog.replaceChildren(
       ...lines.slice(-CHAT_LINES).map((line) => {
         const row = element('div', line.scope === 'zone' ? 'zone' : '');
-        row.textContent = `${line.scope === 'zone' ? '[zone] ' : ''}${line.fromName}: ${line.text}`;
+        row.textContent = this.words.t(line.scope === 'zone' ? 'ui.chat.zone_line' : 'ui.chat.line',
+          { name: line.fromName, text: line.text });
         return row;
       }),
     );

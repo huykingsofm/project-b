@@ -6,21 +6,21 @@ import type { SlotKeys } from '../game/keyBindings.js';
 import type { CharacterDetail, ItemKind } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element } from './element.js';
-import { HUD_LABELS } from './hudLabels.js';
+import type { Words } from '../i18n/words.js';
 import { ItemDrag } from './itemDrag.js';
 import { ItemPanels } from './itemPanels.js';
 import type { Overlay } from './overlays.js';
 import { SlotRows } from './slotRows.js';
 import './hud.css';
 import {
-  EXPERIENCE_ARC_FULL, HUD_REALMS, HUD_STAT_ICON, HUD_STAT_ORDER, SPIRITUAL_QI_ARC_FULL,
+  EXPERIENCE_ARC_FULL, HUD_REALMS, HUD_STAT_ICON, HUD_STAT_NAME, HUD_STAT_ORDER, SPIRITUAL_QI_ARC_FULL,
   hudKey, realmIndexOf, share, statValues, type HudStatId,
 } from './hudModel.js';
 
 // Hud is the panel of the combat of the player's character: its stats, its portrait with the level,
 // the realm and the arcs of experience and spiritual qi, the slots of the items that are used and of
 // the skills, the bars of health and energy, and the panels of its equipment and inventory, which a
-// button or a key opens. It writes no word of its own: the words are in HUD_LABELS.
+// button or a key opens. Its words are the player's language (Words), drawn again when it changes.
 export class Hud {
   private readonly stats = new Map<HudStatId, HTMLElement>();
   private readonly statPanel = element('section', 'hud-combat');
@@ -40,12 +40,14 @@ export class Hud {
   private readonly panels: ItemPanels;
   private readonly slots: SlotRows;
   private shown = '';
+  private statsShown = true;
 
   // useSlot uses the item of the slot of the items that are used with the index, as its key does;
   // skillCooldownOf is the cooldown of a skill of the kind, none when it was never cast.
   constructor(
     private readonly root: HTMLElement,
     private readonly catalog: Catalog,
+    private readonly words: Words,
     sender: CommandSender,
     useSlot: (slotIndex: number) => void,
     skillCooldownOf: (skillId: number) => Cooldown | undefined,
@@ -54,8 +56,8 @@ export class Hud {
     root.classList.add('hud');
     root.hidden = true;
     const drag = new ItemDrag();
-    this.panels = new ItemPanels(catalog, sender, drag);
-    this.slots = new SlotRows(catalog, sender, drag, useSlot, skillCooldownOf);
+    this.panels = new ItemPanels(catalog, words, sender, drag);
+    this.slots = new SlotRows(catalog, words, sender, drag, useSlot, skillCooldownOf);
     const stage = element('div', 'hud-stage');
     const dock = element('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
@@ -84,11 +86,13 @@ export class Hud {
       icon.alt = '';
       icon.src = this.catalog.url(`ui/icon/stat/${HUD_STAT_ICON[id]}`);
       const label = element('span', 'hud-a11y');
-      label.textContent = HUD_LABELS.stats[id];
+      this.words.bind(() => {
+        label.textContent = this.words.thingName('stat', HUD_STAT_NAME[id]);
+        row.title = label.textContent;
+      });
       term.append(icon, label);
       const value = document.createElement('dd');
       this.stats.set(id, value);
-      row.title = HUD_LABELS.stats[id];
       row.append(term, value);
       grid.append(row);
     }
@@ -106,13 +110,19 @@ export class Hud {
     this.portrait.draggable = false;
     frame.append(this.portrait);
     for (const arc of [this.experienceArc, this.spiritArc]) arc.setAttribute('role', 'meter');
-    this.experienceArc.setAttribute('aria-label', HUD_LABELS.experience);
-    this.spiritArc.setAttribute('aria-label', HUD_LABELS.spiritualQi);
+    this.words.bind(() => {
+      this.experienceArc.setAttribute('aria-label', this.words.t('ui.experience'));
+      this.spiritArc.setAttribute('aria-label', this.words.t('ui.spiritual_qi'));
+      this.health.setAttribute('aria-label', this.words.t('ui.health'));
+      this.energy.setAttribute('aria-label', this.words.t('ui.energy'));
+      this.setStatsShown(this.statsShown);
+      // the words that show draws are drawn again at the next frame
+      this.shown = '';
+    });
     this.toggle.type = 'button';
     this.toggle.setAttribute('aria-controls', 'hud-stat-panel');
     this.toggle.append(document.createElement('i'));
     this.toggle.addEventListener('click', () => this.setStatsShown(this.statPanel.hidden === true));
-    this.setStatsShown(true);
     this.realmIcon.alt = '';
     this.realmIcon.width = this.realmIcon.height = 24;
     this.realmMedal.append(this.realmIcon, this.minorRealm);
@@ -129,8 +139,6 @@ export class Hud {
     const resources = element('div', 'hud-resources');
     this.health.setAttribute('role', 'meter');
     this.energy.setAttribute('role', 'meter');
-    this.health.setAttribute('aria-label', HUD_LABELS.health);
-    this.energy.setAttribute('aria-label', HUD_LABELS.energy);
     this.health.append(this.healthText);
     this.energy.append(this.energyText);
     resources.append(this.health, this.energy);
@@ -139,9 +147,10 @@ export class Hud {
   }
 
   private setStatsShown(shown: boolean): void {
+    this.statsShown = shown;
     this.statPanel.hidden = !shown;
     this.toggle.setAttribute('aria-expanded', String(shown));
-    this.toggle.title = shown ? HUD_LABELS.hideStats : HUD_LABELS.showStats;
+    this.toggle.title = this.words.t(shown ? 'ui.stats.hide' : 'ui.stats.show');
     this.toggle.setAttribute('aria-label', this.toggle.title);
   }
 
@@ -176,27 +185,29 @@ export class Hud {
     const realm = HUD_REALMS[realmIndex] ?? HUD_REALMS[0];
     this.medallion.style.setProperty('--spirit-ink', realm.ink);
     this.realmIcon.src = this.catalog.url(`ui/icon/realm/${realm.id}`);
-    this.realmMedal.title = HUD_LABELS.realms[realmIndex] ?? '';
+    this.realmMedal.title = this.words.t(`ui.realm.${realm.id}`);
     this.minorRealm.hidden = !realm.showsMinorRealm;
     this.minorRealm.textContent = String(progress.minorRealm);
     this.level.textContent = String(progress.level);
-    this.level.title = `${HUD_LABELS.level} ${progress.level}`;
+    this.level.title = this.words.t('ui.level', { level: progress.level });
     this.experienceArc.style.setProperty('--amount', String(share(progress.experience, EXPERIENCE_ARC_FULL)));
     this.spiritArc.style.setProperty('--amount', String(share(progress.spiritualQi, SPIRITUAL_QI_ARC_FULL)));
 
-    fill(this.health, this.healthText, detail.health, stats.maxHealth, HUD_LABELS.health);
-    fill(this.energy, this.energyText, detail.energy, stats.maxEnergy, HUD_LABELS.energy);
+    fill(this.health, this.healthText, detail.health, stats.maxHealth,
+      this.words.t('ui.bar', { label: this.words.t('ui.health'), value: detail.health, max: stats.maxHealth }));
+    fill(this.energy, this.energyText, detail.energy, stats.maxEnergy,
+      this.words.t('ui.bar', { label: this.words.t('ui.energy'), value: detail.energy, max: stats.maxEnergy }));
   }
 }
 
-// fill sets a bar to `value` of `max`, and writes the numbers on it and in its tooltip.
+// fill sets a bar to `value` of `max`, and writes the numbers on it and the tooltip in its title.
 function fill(
-  bar: HTMLElement, text: HTMLElement, value: number, max: number, label: string,
+  bar: HTMLElement, text: HTMLElement, value: number, max: number, title: string,
 ): void {
   text.textContent = `${value} / ${max}`;
   bar.style.setProperty('--fill', `${share(value, max) * 100}%`);
   bar.setAttribute('aria-valuemin', '0');
   bar.setAttribute('aria-valuemax', String(max));
   bar.setAttribute('aria-valuenow', String(value));
-  bar.title = `${label} ${value} / ${max}`;
+  bar.title = title;
 }

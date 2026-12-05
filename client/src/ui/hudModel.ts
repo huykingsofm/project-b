@@ -30,6 +30,16 @@ export const HUD_STAT_ORDER: readonly HudStatId[] = [
   'speed', 'sight', 'enlightenment', 'luck',
 ];
 
+// HUD_STAT_NAME is the name of each stat in the content of the world, which its word is keyed by
+// (`stat.<name>.name`).
+export const HUD_STAT_NAME: Readonly<Record<HudStatId, string>> = {
+  'physical-attack': 'physical_attack', 'magic-attack': 'magic_attack',
+  'physical-defense': 'physical_defense', 'magic-defense': 'magic_defense',
+  'critical-rate': 'critical_rate_basis_points', 'critical-damage': 'critical_damage_basis_points',
+  accuracy: 'accuracy', dodge: 'dodge', speed: 'speed_per_second', sight: 'sight_units',
+  enlightenment: 'enlightenment', luck: 'luck',
+};
+
 // The icon of each stat is the file of this name.
 export const HUD_STAT_ICON: Readonly<Record<HudStatId, string>> = {
   'physical-attack': 'physical-attack', 'magic-attack': 'magic-attack',

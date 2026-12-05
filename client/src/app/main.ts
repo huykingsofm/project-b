@@ -1,6 +1,5 @@
 import { Application } from 'pixi.js';
 import { watchPointer } from '../input/pointer.js';
-import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { audioElementOutput, MusicPlayer } from '../audio/musicPlayer.js';
 import { AUDIO_CATALOG_URL, AUDIO_SOUNDS, loadAudioCatalog } from '../audio/audioCatalog.js';
@@ -14,7 +13,6 @@ import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
-import { HUD_LABELS } from '../ui/hudLabels.js';
 import { MenuButtons } from '../ui/menuButtons.js';
 import { Overlays } from '../ui/overlays.js';
 import { SettingsPanel } from '../ui/settingsPanel.js';
@@ -33,7 +31,12 @@ import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
 import { Preferences, type KeptPreferences, type PreferenceMemory } from './preferences.js';
-import { refusalText } from './refusals.js';
+import { closeText, refusalText } from './refusals.js';
+import { CLIENT_WORDS, type ClientKey } from '../i18n/clientWords.js';
+import { contentWordsFrom, TEXT_CATALOG_URL } from '../i18n/contentWords.js';
+import { FONTS_CATALOG_URL, loadFonts } from '../i18n/fonts.js';
+import { browserLanguage } from '../i18n/languages.js';
+import { Words } from '../i18n/words.js';
 import { say, startSession, type Session } from './session.js';
 import { blockContextMenu, blockToolKeys } from '../input/browserTools.js';
 import { Clock } from '../predict/clock.js';
@@ -48,16 +51,15 @@ import './page.css';
 
 // The composition root: the only place that knows every piece, and gives each what it needs.
 
-const GIVEN_UP = 'The state of the world could not be followed. Reload the page to enter again.';
-
 // ENTER_WAIT_MS is how long the server has to put the character in a zone and tell its map.
 const ENTER_WAIT_MS = 20_000;
 
 // PICTURES_WAIT_MS is how long each group of pictures has to load: the catalog and the pictures of
 // the HUD before the login, and those that the world is drawn with after it.
 const PICTURES_WAIT_MS = 30_000;
-const PICTURES_LOADING = 'Loading the pictures…';
-const PICTURES_NOT_LOADED = 'The pictures could not be loaded. Reload the page to try again.';
+// WORDS_WAIT_MS is how long the words of the content of a language have to load before the game
+// goes on without them, each shown by its key until they come.
+const WORDS_WAIT_MS = 10_000;
 // UI_BRANCH is the branch of the catalog of the pictures of the HUD and the cursor.
 const UI_BRANCH = 'ui/';
 
@@ -65,7 +67,7 @@ const UI_BRANCH = 'ui/';
 async function inTime<T>(work: Promise<T>, waitMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`the pictures were not loaded in ${waitMs} ms`)), waitMs);
+    timer = setTimeout(() => reject(new Error(`the work was not done in ${waitMs} ms`)), waitMs);
   });
   try {
     return await Promise.race([work, late]);
@@ -103,32 +105,49 @@ async function main(): Promise<void> {
   // browser from a hand that slips, which `npm run dev` leaves for debugging
   blockContextMenu(window);
   if (import.meta.env.PROD) blockToolKeys(window);
-  const ui = new Ui(document.body);
+  const preferences = new Preferences(browserPreferenceMemory, browserLanguage(navigator.language));
+  const words = new Words(CLIENT_WORDS, contentWordsFrom(TEXT_CATALOG_URL), preferences.language);
+  // the page is in the language of the player, so that a character is drawn as the language draws
+  // it, and in the fonts of the language
+  words.bind(() => {
+    const root = document.documentElement;
+    root.lang = words.language.code;
+    root.style.setProperty('--font-text', `"${words.language.fonts.text}"`);
+    root.style.setProperty('--font-title', `"${words.language.fonts.title}"`);
+  });
+  loadFonts(FONTS_CATALOG_URL).catch((error: unknown) => console.error('the fonts are not loaded', error));
+  await inTime(words.use(preferences.language), WORDS_WAIT_MS)
+    .catch((error: unknown) => console.error('the words of the content are not loaded', error));
+  // a language that the player chooses changes every word at once
+  preferences.onChange(() => {
+    if (preferences.language !== words.language.code) void words.use(preferences.language);
+  });
+  const ui = new Ui(document.body, words);
   const app = new Application();
   await app.init({ resizeTo: window, background: 0x1d2b20, antialias: true });
   document.body.prepend(app.canvas);
-  ui.setStatus(PICTURES_LOADING);
+  ui.setStatus(() => words.t('ui.status.loading_pictures'));
   let catalog: Catalog;
   try {
     catalog = await inTime(loadUiPictures(), PICTURES_WAIT_MS);
   } catch (error) {
     console.error(error);
-    ui.setStatus(PICTURES_NOT_LOADED);
+    ui.setStatus(() => words.t('ui.status.pictures_not_loaded'));
     return;
   }
-  ui.setStatus('');
+  ui.setStatus();
   // the cursor of the page is the one of the game, also where the canvas sets its own
   const cursor = `url(${catalog.url('ui/cursor')}) 6 2, default`;
   document.documentElement.style.cursor = cursor;
   app.renderer.events.cursorStyles.default = cursor;
-  const minimap = new Minimap(document.body.appendChild(document.createElement('div')), catalog,
+  const minimap = new Minimap(document.body.appendChild(document.createElement('div')), catalog, words,
     fogDarknessOf(window.location.search));
   const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
 
   const login = await ui.askLogin();
   const name = login.name;
-  ui.setStatus('Entering…');
+  ui.setStatus(() => words.t('ui.status.entering'));
   // the pictures of the world load while the character enters
   const worldArtLoading: Promise<WorldArt | Error> = inTime(loadWorldArt(catalog), PICTURES_WAIT_MS)
     .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
@@ -151,31 +170,30 @@ async function main(): Promise<void> {
   let session: Session;
   try {
     session = await startSession(openWebSocket(socket), name, groupIdOf(login.group), () => performance.now(), {
-      refused: (code) => ui.setStatus(refusalText(code)),
-      closed: (code) => ui.setStatus(`${closeText(code)} Reload the page to enter again.`),
-      failed: () => ui.setStatus(GIVEN_UP),
+      refused: (code) => ui.setStatus(() => refusalText(words, code)),
+      closed: (code) => ui.setStatus(() => words.t('ui.status.closed', { reason: closeText(words, code) })),
+      failed: () => ui.setStatus(() => words.t('ui.status.given_up')),
     });
   } catch (error) {
-    ui.setStatus(
-      error instanceof SettingsError
-        ? error.message
-        : 'The server did not take the name. Reload the page to try again.',
-    );
+    ui.setStatus(() => (error instanceof SettingsError
+      ? words.t('ui.status.bad_settings', { detail: error.message })
+      : words.t('ui.status.name_not_taken')));
     return;
   }
-  ui.setStatus('');
+  ui.setStatus();
+  words.knowContent(session.world.content);
   ui.showChatBox();
 
   // the tick is the one of the zone that the character enters, which the server tells with its map
   const tickMs = await tickOfSelf(session.world, ENTER_WAIT_MS);
   if (tickMs === undefined) {
-    ui.setStatus(GIVEN_UP);
+    ui.setStatus(() => words.t('ui.status.given_up'));
     return;
   }
   const worldArt = await worldArtLoading;
   if (worldArt instanceof Error) {
     console.error(worldArt);
-    ui.setStatus(PICTURES_NOT_LOADED);
+    ui.setStatus(() => words.t('ui.status.pictures_not_loaded'));
     return;
   }
   const { settings } = session;
@@ -197,6 +215,7 @@ async function main(): Promise<void> {
     presentedSelf: () => predictor.presented(),
     fogDarkness: dimOf(window.location.search),
     fogMist: mistOf(window.location.search),
+    words,
   });
   let auto: Auto | undefined;
   const sender = {
@@ -215,7 +234,6 @@ async function main(): Promise<void> {
     },
   };
   const mover = new Mover(sender, pather, tickMs, predictor);
-  const preferences = new Preferences(browserPreferenceMemory);
   const intent = new Intent(
     session.world,
     sender,
@@ -231,10 +249,10 @@ async function main(): Promise<void> {
     { markMove: (ground, at) => scene.markMove(ground, at) },
     { forecast: predictor, thrower: ownProjectiles },
   );
-  const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, sender,
+  const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, sender,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
     (skillId) => intent.skillCooldownOf(skillId));
-  const settingsPanel = new SettingsPanel(preferences);
+  const settingsPanel = new SettingsPanel(preferences, words);
   document.body.append(settingsPanel.root);
   const overlays = new Overlays([hud.itemPanels, settingsPanel]);
   // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,
@@ -253,13 +271,13 @@ async function main(): Promise<void> {
   playAtVolume();
   preferences.onChange(playAtVolume);
   showPreferences();
-  new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, [
+  new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, words, [
     {
-      picture: 'ui/menu/inventory', name: HUD_LABELS.inventory, key: keyLabel(PANELS_KEY),
+      picture: 'ui/menu/inventory', name: 'ui.inventory', key: keyLabel(PANELS_KEY),
       press: () => overlays.toggle(hud.itemPanels),
     },
     {
-      picture: 'ui/menu/settings', name: HUD_LABELS.settings, key: keyLabel(SETTINGS_KEY),
+      picture: 'ui/menu/settings', name: 'ui.settings', key: keyLabel(SETTINGS_KEY),
       press: () => overlays.toggle(settingsPanel),
     },
   ]);
@@ -268,10 +286,8 @@ async function main(): Promise<void> {
     if (button === 'right') intent.goToOnMap(ground, performance.now());
     else scene.jumpCameraTo(ground);
   });
-  const autoModes = AUTO_MODES.map((mode) => ({ name: mode.name, label: HUD_LABELS.autoModes[mode.name] ?? '' }));
-  const autoButton = new AutoButton(
-    document.body.appendChild(document.createElement('div')), catalog, autoModes, HUD_LABELS.autoMenu,
-  );
+  const autoModes = AUTO_MODES.map((mode) => ({ name: mode.name, label: AUTO_MODE_LABELS[mode.name] ?? 'ui.auto' }));
+  const autoButton = new AutoButton(document.body.appendChild(document.createElement('div')), catalog, words, autoModes);
   const playerAuto = new Auto(sender, intent, browserModeMemory);
   auto = playerAuto;
   autoButton.onClick(() => playerAuto.toggle());
@@ -280,7 +296,7 @@ async function main(): Promise<void> {
     if (mode !== undefined) playerAuto.choose(mode);
   });
   const showAuto = (on: boolean, mode: AutoMode) =>
-    autoButton.show(on, autoModes[AUTO_MODES.indexOf(mode)] ?? { name: mode.name, label: '' });
+    autoButton.show(on, autoModes[AUTO_MODES.indexOf(mode)] ?? { name: mode.name, label: 'ui.auto' });
   playerAuto.onChange(showAuto);
   showAuto(false, playerAuto.mode);
   let mouse: Point | undefined;
@@ -377,7 +393,13 @@ function mistOf(search: string): number {
   return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.6;
 }
 
-void main();
+
+// AUTO_MODE_LABELS are the words of each mode of the auto, by its name.
+const AUTO_MODE_LABELS: Readonly<Record<string, ClientKey>> = {
+  peaceful: 'ui.auto.mode.peaceful',
+  combat: 'ui.auto.mode.combat',
+  frenzy: 'ui.auto.mode.frenzy',
+};
 
 // AUTO_MODE_KEY is where the browser keeps the name of the mode of the auto that the player picked.
 const AUTO_MODE_KEY = 'auto-mode';
@@ -401,8 +423,8 @@ const browserModeMemory: ModeMemory = {
   },
 };
 
-// PREFERENCES_KEY is where the browser keeps the preferences of the player: the speed of the camera
-// and the keys of the slots.
+// PREFERENCES_KEY is where the browser keeps the preferences of the player: the language, the speed
+// of the camera, the keys of the slots and the sound.
 const PREFERENCES_KEY = 'preferences';
 
 // browserPreferenceMemory keeps the preferences in the storage of the browser; a browser that keeps
@@ -424,3 +446,5 @@ const browserPreferenceMemory: PreferenceMemory = {
     }
   },
 };
+
+void main();

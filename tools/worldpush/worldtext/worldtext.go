@@ -1,6 +1,7 @@
 // Package worldtext reads the words of the content of a world, one file for each language, and
-// checks them: every language has every key that another has, and every kind of item, every skill
-// and every species has its name in every language. A word is an ICU message, which the client
+// checks them: every language has every key that another has, and every thing of the content that
+// the server tells (a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a
+// species) has its name in every language. A word is an ICU message, which the client
 // formats (plan/en/i18n.md); the server does not read the words.
 package worldtext
 
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
@@ -78,7 +80,11 @@ func Load(world *worldfile.File) (*Text, error) {
 		})
 		text.words = append(text.words, words)
 	}
-	problems = append(problems, text.check(file.Languages)...)
+	names, err := contentNameKeys(world)
+	if err != nil {
+		return nil, err
+	}
+	problems = append(problems, text.check(file.Languages, names)...)
 	if len(problems) > 0 {
 		return nil, errors.New("the text of the world does not hold together: " +
 			strings.Join(problems, "; "))
@@ -116,8 +122,8 @@ func (text *Text) Medium() medium.Medium {
 }
 
 // check is what is wrong with the languages: none, a code that is empty or twice, a key that one
-// language has and another has not, and a thing of the content with no name in a language.
-func (text *Text) check(languages []Language) []string {
+// language has and another has not, and a name of the content (names) that a language has not.
+func (text *Text) check(languages []Language, names []string) []string {
 	if len(languages) == 0 {
 		return []string{"the file of the text names no language"}
 	}
@@ -136,14 +142,8 @@ func (text *Text) check(languages []Language) []string {
 			every[key] = true
 		}
 	}
-	for _, name := range action.ItemNames() {
-		every[NameKey("item", name)] = true
-	}
-	for _, name := range action.SkillNames() {
-		every[NameKey("skill", name)] = true
-	}
-	for _, name := range worldfile.SpeciesNames() {
-		every[NameKey("species", name)] = true
+	for _, name := range names {
+		every[name] = true
 	}
 	for index, words := range text.words {
 		var missing []string
@@ -159,4 +159,19 @@ func (text *Text) check(languages []Language) []string {
 		}
 	}
 	return problems
+}
+
+// contentNameKeys are the keys of the names of every thing of the content that the server of the
+// world tells (`ContentView`).
+func contentNameKeys(world *worldfile.File) ([]string, error) {
+	store, err := config.NewStore(world.ConfigDocument())
+	if err != nil {
+		return nil, fmt.Errorf("the config of the world file: %w", err)
+	}
+	things := append(action.ContentThings(store.Snapshot()), worldfile.SpeciesContentThings()...)
+	keys := make([]string, 0, len(things))
+	for _, thing := range things {
+		keys = append(keys, NameKey(thing.Kind, thing.Name))
+	}
+	return keys, nil
 }

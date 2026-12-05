@@ -3,7 +3,7 @@
 .settings-panel {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20;
   width: min(440px, calc(100vw - 32px)); height: min(460px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden;
-  padding: 4px; color: #fff0c5; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px;
+  padding: 4px; color: #fff0c5; font-family: var(--font-text, system-ui), 'Segoe UI', system-ui, sans-serif; font-size: 14px;
   background: repeating-linear-gradient(174deg,#edc27a06 0 1px,transparent 1px 7px), linear-gradient(110deg,#42281c,#261a16 58%,#3e281b);
   border: 2px solid #bd8f53; border-radius: 13px; box-shadow: 0 0 0 2px #372016,inset 0 0 0 2px #513520,0 8px 20px #21130e95;
 }
@@ -12,7 +12,7 @@
   flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 7px 0 12px;
   background: linear-gradient(180deg,#614026,#432a1d); border-bottom: 1px solid #a27544; border-radius: 7px 7px 1px 1px;
 }
-.settings-title h2 { margin: 0 auto 0 0; font: 700 22px 'Times New Roman', 'Noto Serif', serif; text-shadow: 0 2px #392314; }
+.settings-title h2 { margin: 0 auto 0 0; font: 700 22px var(--font-title, serif), 'Times New Roman', serif; text-shadow: 0 2px #392314; }
 .settings-close { width: 30px; height: 30px; border: 1px solid #a27544; border-radius: 6px; background: #2b1c15; color: #ffe1aa; font-size: 18px; line-height: 1; cursor: pointer; }
 .settings-tabs { flex: none; display: flex; gap: 6px; padding: 10px 10px 0; border-bottom: 1px solid #826047; }
 .settings-tab {
@@ -39,3 +39,12 @@
 .settings-clear { height: 26px; padding: 0; border: 1px solid #826047; border-radius: 6px; background: #2b1c15; color: #d4b996; font-size: 15px; line-height: 1; cursor: pointer; }
 .settings-key:hover, .settings-clear:hover, .settings-reset:hover, .settings-tab:hover, .settings-close:hover { filter: brightness(1.15); }
 .settings-reset { justify-self: end; }
+/* the general tab: the list of the languages, each written in itself, the chosen one lit as a tab */
+.settings-heading { margin: 0; color: #d4b996; font-size: 13px; font-weight: 600; }
+.settings-languages { display: grid; gap: 6px; }
+.settings-language {
+  padding: 7px 12px; border: 1px solid #826047; border-radius: 6px; background: linear-gradient(#34241a,#231912);
+  color: #d4b996; font: inherit; text-align: left; cursor: pointer;
+}
+.settings-language[aria-checked='true'] { background: #4c2f22; border-color: #ba9159; color: #ffe1aa; }
+.settings-language:hover { filter: brightness(1.15); }

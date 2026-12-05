@@ -1,3 +1,4 @@
+import type { Words } from '../i18n/words.js';
 import type { EnemyMemory } from '../world/enemyMemory.js';
 import type { Point } from '../world/geometry.js';
 import { relationOf, type Relation } from '../world/relation.js';
@@ -34,6 +35,7 @@ export class Minimap {
   constructor(
     private readonly root: HTMLElement,
     private readonly catalog: Catalog,
+    words: Words,
     // fogDarkness is how dim what the character does not see is, from 0 (none) to 1
     private readonly fogDarkness: number = 0,
   ) {
@@ -46,7 +48,9 @@ export class Minimap {
     root.classList.add('minimap');
     root.hidden = true;
     root.setAttribute('role', 'img');
-    root.setAttribute('aria-label', 'Map of the zone');
+    words.bind(() => {
+      root.setAttribute('aria-label', words.t('ui.minimap'));
+    });
     root.append(this.canvas, frame);
     root.addEventListener('pointerdown', (event) => this.press(event));
     for (const name of Object.values(MARKERS)) {

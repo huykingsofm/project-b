@@ -1,11 +1,13 @@
+import type { ClientKey } from '../i18n/clientWords.js';
+import type { Words } from '../i18n/words.js';
 import type { Catalog } from '../render/catalog.js';
 
-// MenuButton is a button of the menu: the ID of its picture in the catalog, the name that a screen
-// reader says, the key that does the same, as it is written under the picture, and what a click
-// does.
+// MenuButton is a button of the menu: the ID of its picture in the catalog, the key of the name
+// that a screen reader says, the key that does the same, as it is written under the picture, and
+// what a click does.
 export interface MenuButton {
   picture: string;
-  name: string;
+  name: ClientKey;
   key: string;
   press: () => void;
 }
@@ -13,12 +15,15 @@ export interface MenuButton {
 // MenuButtons is the row of square buttons at the bottom right corner, side by side, each shown by
 // its picture with its key under it.
 export class MenuButtons {
-  constructor(root: HTMLElement, catalog: Catalog, buttons: readonly MenuButton[]) {
+  constructor(root: HTMLElement, catalog: Catalog, words: Words, buttons: readonly MenuButton[]) {
     root.classList.add('menu-buttons');
     for (const button of buttons) {
       const element = document.createElement('button');
       element.type = 'button';
-      element.setAttribute('aria-label', button.name);
+      words.bind(() => {
+        element.setAttribute('aria-label', words.t(button.name));
+        element.title = words.t(button.name);
+      });
       const picture = document.createElement('img');
       picture.alt = '';
       picture.draggable = false;

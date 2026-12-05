@@ -37,6 +37,13 @@ interface EntityView {
 // CORPSE_FALL_MS is how long a corpse that was just laid takes to fall over, in milliseconds.
 const CORPSE_FALL_MS = 300;
 
+// CharacterWords are what the names over the heads are written with: the name of a species in the
+// language of the player, and the family of the font of the language.
+export interface CharacterWords {
+  nameOf(kind: 'species', species: number): string;
+  readonly language: { readonly fonts: { readonly text: string } };
+}
+
 export class CharacterViews {
   private readonly views = new Map<bigint, EntityView>();
   private readonly corpses = new Map<bigint, Sprite>();
@@ -52,6 +59,7 @@ export class CharacterViews {
     private readonly placer: Placer,
     private readonly effects: Effects,
     private readonly projection: Projection,
+    private readonly words?: CharacterWords,
   ) {}
 
   // show draws a character at the time, and makes its view when it has none.
@@ -100,7 +108,11 @@ export class CharacterViews {
     // a monster that died stands for a tick, until its corpse falls in its place; a person fades
     const fades = entity.dead && !(view.rig instanceof MonsterRig);
     view.rig.root.alpha = fades ? 0.35 : 1;
-    view.name.text = detail.name;
+    // a monster has no name of its own: it is called by its species
+    view.name.text = detail.name !== '' || this.words === undefined
+      ? detail.name : this.words.nameOf('species', detail.species);
+    const font = this.words === undefined ? undefined : [this.words.language.fonts.text, 'sans-serif'];
+    if (font !== undefined && String(view.name.style.fontFamily) !== String(font)) view.name.style.fontFamily = font;
     view.name.alpha = entity.dead ? 0.5 : 1;
     drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
     if (entity.hit !== undefined && entity.hit !== view.lastHit) {

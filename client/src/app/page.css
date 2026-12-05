@@ -1,5 +1,5 @@
 /* the page around the canvas: it comes after hud.css (imported by the HUD), so what it says of the HUD wins */
-html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2b20; font-family: system-ui, sans-serif; color: #f4f1e6; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2b20; font-family: var(--font-text, system-ui), 'Segoe UI', system-ui, sans-serif; color: #f4f1e6; }
 canvas { display: block; }
 .status { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: #0008; font-size: 14px; }
 .status:empty { display: none; }
@@ -80,6 +80,6 @@ canvas { display: block; }
 #game-hud .hud-slot-rows { display: grid; gap: 4px; }
 #game-hud .hud-stage::before { display: none; }
 .login { position: fixed; inset: 0; margin: auto; width: 280px; height: fit-content; padding: 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 10px; background: #14201bee; border: 1px solid #fff3; }
-.login h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.login h1 { margin: 0; font: 600 20px var(--font-title, serif), 'Times New Roman', serif; }
 .login input, .login button { padding: 9px 10px; border-radius: 6px; border: 1px solid #fff4; background: #0009; color: inherit; font-size: 15px; }
 .login button { background: #3c6e47; cursor: pointer; }

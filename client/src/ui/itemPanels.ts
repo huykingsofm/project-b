@@ -9,7 +9,7 @@ import type { Catalog } from '../render/catalog.js';
 import type { ItemKind } from '../world/model.js';
 import type { InventorySlot, OwnItems } from '../world/ownItems.js';
 import { element, toggleData } from './element.js';
-import { HUD_LABELS } from './hudLabels.js';
+import type { Words } from '../i18n/words.js';
 import type { ItemDrag } from './itemDrag.js';
 
 // The slots of the equipment on each side of the panel, top to bottom, by their index on the
@@ -42,6 +42,7 @@ export class ItemPanels {
 
   constructor(
     private readonly catalog: Catalog,
+    private readonly words: Words,
     private readonly sender: CommandSender,
     private readonly drag: ItemDrag,
   ) {
@@ -53,6 +54,13 @@ export class ItemPanels {
     this.root.append(this.makeEquipment(), this.makeInventory(), this.menu, this.dialog);
     document.addEventListener('pointerdown', (event) => {
       if (!this.menu.contains(event.target as Node)) this.menu.hidden = true;
+    });
+    // the names in the slots are drawn again in the new language at the next frame; a menu or a
+    // question that is open closes
+    words.bind(() => {
+      this.shownVersion = -1;
+      this.menu.hidden = true;
+      this.dialog.hidden = true;
     });
   }
 
@@ -94,7 +102,9 @@ export class ItemPanels {
     const title = element('header', 'hud-title');
     const name = element('h2', '');
     name.id = 'hud-equipment-name';
-    name.textContent = HUD_LABELS.equipment;
+    this.words.bind(() => {
+      name.textContent = this.words.t('ui.equipment');
+    });
     title.append(name, this.closeButton());
     const fitting = element('div', 'hud-fitting');
     const column = (indexes: readonly number[]) => {
@@ -114,7 +124,9 @@ export class ItemPanels {
     icon.alt = '';
     icon.draggable = false;
     const label = element('span', '');
-    label.textContent = HUD_LABELS.equipmentSlots[index] ?? '';
+    this.words.bind(() => {
+      label.textContent = this.words.nameOf('equipment_slot', index);
+    });
     cell.append(icon, label);
     this.drag.watch(cell, () => (cell.dataset.filled === undefined ? undefined : { from: 'equipment', slotIndex: index }));
     this.drag.takeDrops(cell, (dragged) => {
@@ -139,7 +151,9 @@ export class ItemPanels {
     const title = element('header', 'hud-title');
     const name = element('h2', '');
     name.id = 'hud-bag-name';
-    name.textContent = HUD_LABELS.inventory;
+    this.words.bind(() => {
+      name.textContent = this.words.t('ui.inventory');
+    });
     title.append(name, this.closeButton());
     const scroll = element('div', 'hud-scroll');
     this.grid.style.gridTemplateColumns = `repeat(${INVENTORY_COLUMNS},minmax(0,1fr))`;
@@ -187,7 +201,7 @@ export class ItemPanels {
     }
     if (count !== null) count.textContent = slot.count > 1 ? String(slot.count) : '';
     const name = filled ? this.nameOf(slot.itemId) : '';
-    cell.title = learned ? `${name} (${HUD_LABELS.learned})` : name;
+    cell.title = learned ? this.words.t('ui.item.learned', { name }) : name;
   }
 
   private fillEquipmentCell(cell: HTMLElement, index: number, slot: InventorySlot | undefined): void {
@@ -198,7 +212,7 @@ export class ItemPanels {
       icon.hidden = !filled;
       if (filled) icon.src = this.catalog.url(this.catalog.itemArt(slot.itemId).icon);
     }
-    cell.title = filled ? this.nameOf(slot.itemId) : HUD_LABELS.equipmentSlots[index] ?? '';
+    cell.title = filled ? this.nameOf(slot.itemId) : this.words.nameOf('equipment_slot', index);
   }
 
   // dropOnInventory moves a stack to the slot, or takes off what a slot of the equipment holds.
@@ -235,7 +249,7 @@ export class ItemPanels {
       const button = element('button', 'hud-menu-item');
       button.type = 'button';
       button.setAttribute('role', 'menuitem');
-      button.textContent = HUD_LABELS.itemActions[action];
+      button.textContent = this.words.t(`ui.item.action.${action}`);
       button.addEventListener('click', () => {
         this.menu.hidden = true;
         this.act(index, action);
@@ -260,10 +274,10 @@ export class ItemPanels {
       learn: () => this.sender.send(learnSkill(id)),
       unlearn: () => this.sender.send(unlearnSkill(id)),
       use: () => this.sender.send(useItem(id)),
-      delete: () => this.ask(HUD_LABELS.deleteQuestion(slot.count, name), undefined, () => {
+      delete: () => this.ask(this.words.t('ui.item.delete_question', { count: slot.count, name }), undefined, () => {
         this.sender.send(deleteItem(id));
       }),
-      split: () => this.ask(HUD_LABELS.splitQuestion(name), { max: slot.count - 1 }, (count) => {
+      split: () => this.ask(this.words.t('ui.item.split_question', { name }), { max: slot.count - 1 }, (count) => {
         const to = firstEmptyInventorySlotIndex(own);
         if (to >= 0 && count !== undefined) this.sender.send(splitItem(id, count, to));
       }),
@@ -284,10 +298,10 @@ export class ItemPanels {
     input.hidden = number === undefined;
     const yes = element('button', 'hud-open');
     yes.type = 'button';
-    yes.textContent = HUD_LABELS.confirm;
+    yes.textContent = this.words.t('ui.confirm');
     const no = element('button', 'hud-open');
     no.type = 'button';
-    no.textContent = HUD_LABELS.cancel;
+    no.textContent = this.words.t('ui.cancel');
     yes.addEventListener('click', () => {
       this.dialog.hidden = true;
       if (number === undefined) {
@@ -310,13 +324,15 @@ export class ItemPanels {
     const button = element('button', 'hud-close');
     button.type = 'button';
     button.textContent = '×';
-    button.title = HUD_LABELS.close;
-    button.setAttribute('aria-label', HUD_LABELS.close);
+    this.words.bind(() => {
+      button.title = this.words.t('ui.close');
+      button.setAttribute('aria-label', button.title);
+    });
     button.addEventListener('click', () => this.close());
     return button;
   }
 
   private nameOf(itemId: number): string {
-    return HUD_LABELS.items[this.catalog.itemArt(itemId).name] ?? '';
+    return this.words.nameOf('item', itemId);
   }
 }

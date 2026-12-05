@@ -2,7 +2,7 @@ import { Container, Graphics, type Application, type Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
 import { litCircles } from '../world/sight.js';
 import { zoneNumberOf, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
-import { CharacterViews } from './characterViews.js';
+import { type CharacterWords, CharacterViews } from './characterViews.js';
 import { CameraFocus } from './cameraFocus.js';
 import { Effects } from './effects.js';
 import { Fog } from './fog.js';
@@ -30,6 +30,9 @@ export interface SceneOptions {
   fogDarkness?: number;
   // fogMist is how thick the mist is over what the character does not see, from 0 to 1
   fogMist?: number;
+  // words name a monster by its species, in the language of the player, and say the family of the
+  // font of the names over the heads; a scene with none writes the name that the server tells
+  words?: CharacterWords;
 }
 
 // ShownFlights are the projectiles the scene draws at a time: the player's own, where the prediction
@@ -72,7 +75,8 @@ export class Scene {
     this.placer = new Placer(this.projection, options.tickMs, options.presentedSelf);
     this.ground = new Ground(worldArt, this.projection, this.things);
     this.effects = new Effects(magic);
-    this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection);
+    this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection,
+      options.words);
     this.items = new ItemViews(this.itemsOnTheGround, worldArt, this.placer);
     this.projectiles = new ProjectileViews(this.things, worldArt, this.placer, this.projection);
     this.things.sortableChildren = true;
