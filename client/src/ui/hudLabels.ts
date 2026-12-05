@@ -50,7 +50,7 @@ export const HUD_LABELS = {
   },
   equipment: 'Trang bị',
   inventory: 'Túi đồ',
-  openInventory: 'Túi đồ (B)',
+  settings: 'Cài đặt',
   close: 'Đóng',
   learned: 'Đang học',
   deleteQuestion: (count: number, name: string) => `Xóa ${count} ${name}? Không lấy lại được.`,

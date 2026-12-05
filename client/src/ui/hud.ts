@@ -115,11 +115,7 @@ export class Hud {
 
   private makeSkills(): HTMLElement {
     const skills = element('section', 'hud-skills');
-    const open = element('button', 'hud-open hud-open-panels');
-    open.type = 'button';
-    open.textContent = HUD_LABELS.openInventory;
-    open.addEventListener('click', () => this.togglePanels());
-    skills.append(open, this.slots.root);
+    skills.append(this.slots.root);
     const resources = element('div', 'hud-resources');
     this.health.setAttribute('role', 'meter');
     this.energy.setAttribute('role', 'meter');

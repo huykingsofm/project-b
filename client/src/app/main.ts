@@ -9,6 +9,8 @@ import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
+import { HUD_LABELS } from '../ui/hudLabels.js';
+import { MenuButtons } from '../ui/menuButtons.js';
 import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
@@ -203,6 +205,11 @@ async function main(): Promise<void> {
   );
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, sender,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()));
+  // the settings have no panel yet, so their button does nothing
+  new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, [
+    { picture: 'ui/menu/inventory', name: HUD_LABELS.inventory, press: () => hud.togglePanels() },
+    { picture: 'ui/menu/settings', name: HUD_LABELS.settings, press: () => undefined },
+  ]);
   // the right button on the minimap sends the character there, the left one takes the camera there
   minimap.onPress((button, ground) => {
     if (button === 'right') intent.goToOnMap(ground, performance.now());

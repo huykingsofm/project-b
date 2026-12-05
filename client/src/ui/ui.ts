@@ -1,4 +1,4 @@
-import { BUTTON_FACTOR } from '../render/zoom.js';
+import { KEY_FACTOR } from '../render/zoom.js';
 import { element } from './element.js';
 import type { ChatLine } from '../world/model.js';
 
@@ -20,20 +20,12 @@ export class Ui {
     this.chatInput.placeholder = 'Enter to chat · /z for the zone';
     this.chat.hidden = true;
     this.chat.append(this.chatLog, this.chatInput);
-    const zoom = element('div', 'zoom');
-    for (const [label, factor] of [['−', 1 / BUTTON_FACTOR], ['+', BUTTON_FACTOR]] as const) {
-      const button = element('button', '');
-      button.textContent = label;
-      button.setAttribute('aria-label', factor > 1 ? 'Zoom in' : 'Zoom out');
-      button.addEventListener('click', () => this.zoomListener?.(factor));
-      zoom.append(button);
-    }
-    root.append(this.status, this.chat, zoom);
+    root.append(this.status, this.chat);
     window.addEventListener('keydown', (event) => {
       if (document.activeElement !== this.chatInput && (event.key === '+' || event.key === '=')) {
-        this.zoomListener?.(BUTTON_FACTOR);
+        this.zoomListener?.(KEY_FACTOR);
       } else if (document.activeElement !== this.chatInput && event.key === '-') {
-        this.zoomListener?.(1 / BUTTON_FACTOR);
+        this.zoomListener?.(1 / KEY_FACTOR);
       }
       if (event.key === 'Enter' && !this.chat.hidden && document.activeElement !== this.chatInput) {
         this.chatInput.focus();
