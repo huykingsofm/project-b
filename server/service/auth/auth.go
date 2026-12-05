@@ -1,9 +1,10 @@
-// Package auth is the login of the server: it says who a connection is, as a player, from the name
-// of a guest or from a token, and knows nothing of the game or of the network.
+// Package auth is the login of the server and its accounts: it says who a connection is, as a
+// player, from the name of a temporary account or from the token of a guest, and knows nothing of
+// the game or of the network (plan/en/accounts.md).
 package auth
 
 import (
-	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"strings"
@@ -11,73 +12,150 @@ import (
 	"unicode/utf8"
 )
 
-// MaxNameLength is the most characters that the name of a guest may have.
+// MaxNameLength is the most characters that the name of a temporary account may have.
 const MaxNameLength = 24
 
-// ErrBadName is returned for the name of a guest that is empty, too long or has a control
-// character.
-var ErrBadName = errors.New("auth: the name of the guest is not allowed")
+// TokenLength is the length of the token of a guest: 32 random bytes written in base64url, with
+// no padding.
+const TokenLength = 43
 
-// ErrBadToken is returned for a token that no player holds.
-var ErrBadToken = errors.New("auth: the token is not known")
+// tokenBytes is how many bytes a token holds.
+const tokenBytes = 32
 
-// PlayerID is the number of a player: a person, whatever characters it plays.
+// The kinds of account.
+const (
+	// AccountKindTemporary is an account of development, removed with its character when its
+	// connection closes.
+	AccountKindTemporary AccountKind = iota + 1
+	// AccountKindGuest is an account that is kept, known by the token that its browser holds.
+	AccountKindGuest
+)
+
+// ErrBadName is returned for the name of a temporary account that is empty, too long or has a
+// control character.
+var ErrBadName = errors.New("auth: the name is not allowed")
+
+// ErrBadToken is returned for a token of a guest that is not 32 bytes in base64url.
+var ErrBadToken = errors.New("auth: the token is not one")
+
+// ErrTemporaryClosed is returned for a temporary account when the server does not make them.
+var ErrTemporaryClosed = errors.New("auth: temporary accounts are closed")
+
+// PlayerID is the number of a player, the ID of its account: a person, whatever characters it
+// plays. An ID is never given twice.
 type PlayerID uint64
 
-// Login is who a connection is, and the token that it comes back with.
+// CharacterID is the number of a character that the game gave the player.
+type CharacterID uint64
+
+// AccountKind is what kind of account a player has.
+type AccountKind uint8
+
+// TokenHash is the SHA-256 of the token of a guest: the store keeps it and never the token.
+type TokenHash [sha256.Size]byte
+
+// Login is who a connection is.
 type Login struct {
 	Player PlayerID
-	Token  string
+	Kind   AccountKind
 }
 
-// Store is where the players and their tokens are kept. The service defines it, and a package of
-// its own implements it.
+// Store is where the accounts and the characters they play are kept. The service defines it, and
+// a package of its own implements it.
 type Store interface {
-	// NewPlayer makes a player with the name, and returns its ID.
-	NewPlayer(name string) (PlayerID, error)
-	// SaveToken says that the token belongs to the player.
-	SaveToken(token string, player PlayerID) error
-	// PlayerOfToken returns the player that the token belongs to.
-	PlayerOfToken(token string) (PlayerID, bool)
+	// NewTemporaryAccount makes a temporary account with the name, and returns its ID.
+	NewTemporaryAccount(name string) (PlayerID, error)
+	// DeleteTemporaryAccount deletes the temporary account, with its link to a character; it does
+	// nothing for an account that is gone or is not temporary.
+	DeleteTemporaryAccount(player PlayerID) error
+	// DeleteTemporaryAccounts deletes every temporary account.
+	DeleteTemporaryAccounts() error
+	// FindOrMakeGuestAccount returns the guest account of the hash of the token, and makes it
+	// when there is none; two calls with one hash at once give one account.
+	FindOrMakeGuestAccount(hash TokenHash) (PlayerID, error)
+	// LinkCharacter says that the player plays the character; a player that has a link keeps it.
+	LinkCharacter(player PlayerID, character CharacterID) error
+	// CharacterOf returns the character that the player plays, if it has one.
+	CharacterOf(player PlayerID) (CharacterID, bool, error)
 }
 
-// Service logs players in.
+// Options are what the service allows.
+type Options struct {
+	// AllowTemporary says whether temporary accounts are made: only in development.
+	AllowTemporary bool
+}
+
+// Service logs players in and keeps their accounts.
 type Service struct {
-	store Store
+	store   Store
+	options Options
 }
 
 // New makes a service on the store.
-func New(store Store) *Service { return &Service{store: store} }
+func New(store Store, options Options) *Service {
+	return &Service{store: store, options: options}
+}
 
-// LoginGuest makes a player for the guest, and a token that it comes back with. It returns
-// ErrBadName for a name that is not allowed.
-func (s *Service) LoginGuest(name string) (Login, error) {
+// LoginTemporary makes a temporary account with the name. It returns ErrTemporaryClosed when the
+// service does not make them, and ErrBadName for a name that is not allowed.
+func (s *Service) LoginTemporary(name string) (Login, error) {
+	if !s.options.AllowTemporary {
+		return Login{}, ErrTemporaryClosed
+	}
 	name = strings.TrimSpace(name)
 	if !isAllowedName(name) {
 		return Login{}, ErrBadName
 	}
-	player, err := s.store.NewPlayer(name)
+	player, err := s.store.NewTemporaryAccount(name)
 	if err != nil {
 		return Login{}, err
 	}
-	token, err := newToken()
-	if err != nil {
-		return Login{}, err
-	}
-	if err := s.store.SaveToken(token, player); err != nil {
-		return Login{}, err
-	}
-	return Login{Player: player, Token: token}, nil
+	return Login{Player: player, Kind: AccountKindTemporary}, nil
 }
 
-// LoginToken returns the player that holds the token. It returns ErrBadToken for a token that no
-// player holds.
-func (s *Service) LoginToken(token string) (Login, error) {
-	player, ok := s.store.PlayerOfToken(token)
-	if !ok {
-		return Login{}, ErrBadToken
+// LoginGuest returns the guest account of the token, and makes it for a token that no account
+// has. It returns ErrBadToken for a token that is not 32 bytes in base64url.
+func (s *Service) LoginGuest(token string) (Login, error) {
+	hash, err := hashOfToken(token)
+	if err != nil {
+		return Login{}, err
 	}
-	return Login{Player: player, Token: token}, nil
+	player, err := s.store.FindOrMakeGuestAccount(hash)
+	if err != nil {
+		return Login{}, err
+	}
+	return Login{Player: player, Kind: AccountKindGuest}, nil
+}
+
+// ForgetTemporary deletes a temporary account, once its connection is gone.
+func (s *Service) ForgetTemporary(player PlayerID) error {
+	return s.store.DeleteTemporaryAccount(player)
+}
+
+// ForgetEveryTemporary deletes every temporary account: at the start, no connection holds one.
+func (s *Service) ForgetEveryTemporary() error { return s.store.DeleteTemporaryAccounts() }
+
+// LinkCharacter says that the player plays the character.
+func (s *Service) LinkCharacter(player PlayerID, character CharacterID) error {
+	return s.store.LinkCharacter(player, character)
+}
+
+// CharacterOf returns the character that the player plays, if it has one.
+func (s *Service) CharacterOf(player PlayerID) (CharacterID, bool, error) {
+	return s.store.CharacterOf(player)
+}
+
+// hashOfToken is the hash of a token of TokenLength characters of base64url that hold tokenBytes
+// bytes, or ErrBadToken.
+func hashOfToken(token string) (TokenHash, error) {
+	if len(token) != TokenLength {
+		return TokenHash{}, ErrBadToken
+	}
+	random, err := base64.RawURLEncoding.Strict().DecodeString(token)
+	if err != nil || len(random) != tokenBytes {
+		return TokenHash{}, ErrBadToken
+	}
+	return sha256.Sum256(random), nil
 }
 
 func isAllowedName(name string) bool {
@@ -85,13 +163,4 @@ func isAllowedName(name string) bool {
 		return false
 	}
 	return !strings.ContainsFunc(name, unicode.IsControl)
-}
-
-// newToken is 16 random bytes, as text that is safe in a URL.
-func newToken() (string, error) {
-	random := make([]byte, 16)
-	if _, err := rand.Read(random); err != nil {
-		return "", err
-	}
-	return base64.RawURLEncoding.EncodeToString(random), nil
 }

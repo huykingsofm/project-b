@@ -9,7 +9,11 @@
 | `gateway.New(config, hub, accounts, world)` | makes a `Server`; the hub is a `gateway.Hub` (a `*delivery.Hub` is one), the accounts are `*auth.Service`, the world is a `gateway.World` |
 | `server.ServeHTTP(w, r)` | makes a WebSocket of the request (the library is `gws`) and serves it until it ends; mount it at a path of the server |
 | `server.Run(ctx)` | closes the connections that are silent, and when the context ends closes every connection with `CloseStopping` |
-| `auth.New(store)`, `service.LoginGuest(name)`, `service.LoginToken(token)` | a player from the name of a guest or from a token; `ErrBadName`, `ErrBadToken`; `authmemory.New()` keeps them in memory |
+| `auth.New(store, auth.Options{AllowTemporary})` | the accounts ([accounts](../plan/en/accounts.md)); the store is an `auth.Store`: `authsqlite.Open(path)` on the server, `authmemory.New()` in the tests; `authtest.TestStore` is the contract that both keep |
+| `service.LoginTemporary(name)` | a new temporary account; `ErrTemporaryClosed` when `AllowTemporary` is false, `ErrBadName` for a name that is empty, over `MaxNameLength` characters or has a control character |
+| `service.LoginGuest(token)` | the guest account of the token, made for a token that no account has; `ErrBadToken` for a token that is not 32 bytes in base64url (`TokenLength` characters, no padding); the store keeps its SHA-256 only |
+| `service.ForgetTemporary(player)`, `service.ForgetEveryTemporary()` | delete a temporary account (the gateway, when its connection closes) or all of them (the server, at the start) |
+| `service.LinkCharacter(player, character)`, `service.CharacterOf(player)` | the character that an account plays; the first link stays |
 
 ## What the game gives (`gateway.World`)
 
@@ -23,11 +27,12 @@
 | Step | What happens |
 |---|---|
 | 1 | a socket opens; the client has `HelloTimeout` to say `Hello`, or it is closed with 4000 |
-| 2 | `Hello`: another version is 4001, credentials that `auth` refuses are 4002; a good one makes the connection of the hub, takes its claims and answers `Welcome` (the version, `TickPeriod`, the token, the limits, and `Config`: the public variables of the configuration, from `gateway.Config.PublicConfig`, each by name as the text of its JSON value) |
+| 2 | `Hello`: another version is 4001; credentials that `auth` refuses are 4002 (`temporary{name}`, or `guest{token}`); a good one makes the connection of the hub, takes its claims and answers `Welcome` (the version, `TickPeriod`, `has_character` from `CharacterOf`, the limits, and `Config`: the public variables of the configuration, from `gateway.Config.PublicConfig`, each by name as the text of its JSON value) |
 | 3 | a frame that is not valid, too large, or comes before `Hello`, or a second `Hello`, is 4000 |
 | 4 | `Ping` is answered with `Pong`; `StateRequest` goes to `hub.RequestState`; a `GameCommand` is counted in the window of a tick: over `MaxCommandsPerTick` it is refused (`RefusalTooFast`, with its `seq`), and a client that is over the limit in 5 windows in a row is closed with 4004 |
 | 5 | a goroutine of the session reads what the hub gives the connection and writes each frame with `WriteAsync` (`frames.AppendServerFrame`); more than `MaxPendingFrames` frames waiting to be written is 4003 |
 | 6 | the clock of a sync: `SubscribedFrame` starts it for an engine and `StateReadyFrame`, `StateRefusedFrame` or `UnsubscribedFrame` stops it; `SyncTimeout` is 4007 |
+| 7 | when the connection of a temporary account closes, the hub releases its claims and the gateway deletes the account (`ForgetTemporary`) |
 | 7 | a connection that sends nothing for two `HeartbeatPeriod` is closed with 4008 |
 | 8 | the close of a connection that the hub closed has the code of its reason: `ErrQueueFull` 4003, `ErrReplaced` 4006, `ErrHubStopped` 4005; a close frame that the client does not answer in `CloseGrace` is followed by the close of the socket |
 

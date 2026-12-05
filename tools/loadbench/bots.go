@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/base64"
+	"encoding/binary"
 	"fmt"
 	"math/rand/v2"
 	"slices"
@@ -142,9 +144,7 @@ func (b *bot) connect() error {
 	return b.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Hello{
 		Hello: &transportv1.Hello{
 			ProtocolVersion: 1, Client: "loadbench",
-			Credentials: &transportv1.Hello_Guest{Guest: &transportv1.Guest{
-				Name: fmt.Sprintf("bot%d", b.index),
-			}},
+			Credentials: &transportv1.Hello_Guest{Guest: &transportv1.Guest{Token: guestToken()}},
 		},
 	}})
 }
@@ -336,4 +336,14 @@ func cpuList(cpus []int) string {
 		parts[i] = fmt.Sprint(c)
 	}
 	return strings.Join(parts, ",")
+}
+
+// guestToken is a new token of a guest: 32 random bytes in base64url, as a client makes it. A bot
+// needs one that no other has, not one that cannot be guessed.
+func guestToken() string {
+	random := make([]byte, 0, 32)
+	for len(random) < cap(random) {
+		random = binary.LittleEndian.AppendUint64(random, rand.Uint64())
+	}
+	return base64.RawURLEncoding.EncodeToString(random)
 }

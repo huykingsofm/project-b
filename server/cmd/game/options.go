@@ -3,7 +3,17 @@ package main
 import (
 	"errors"
 	"flag"
+	"fmt"
+	"path/filepath"
 	"time"
+)
+
+// The environments that the server runs in.
+const (
+	// environmentDevelopment makes temporary accounts too
+	environmentDevelopment = "development"
+	// environmentProduction makes guest accounts only
+	environmentProduction = "production"
 )
 
 // options is what the command line says.
@@ -19,7 +29,14 @@ type options struct {
 	tick time.Duration
 	// seed is the seed of a new cluster; a cluster that is made again keeps its own
 	seed uint64
+	// environment is development or production: only development makes temporary accounts
+	environment string
+	// accountsDatabase is the file of sqlite3 that holds the accounts
+	accountsDatabase string
 }
+
+// allowsTemporaryAccounts says whether the server makes temporary accounts.
+func (o options) allowsTemporaryAccounts() bool { return o.environment == environmentDevelopment }
 
 func parseOptions(args []string) (options, error) {
 	var o options
@@ -31,6 +48,10 @@ func parseOptions(args []string) (options, error) {
 		&o.tick, "tick", 50*time.Millisecond, "tick of engines with none, and command window",
 	)
 	flags.Uint64Var(&o.seed, "seed", 1, "seed of a new cluster")
+	flags.StringVar(&o.environment, "environment", environmentProduction,
+		"development (temporary accounts too) or production")
+	flags.StringVar(&o.accountsDatabase, "accounts-database", "",
+		"file of sqlite3 of the accounts (default <dir>/accounts.sqlite3)")
 	if err := flags.Parse(args); err != nil {
 		return options{}, err
 	}
@@ -42,6 +63,13 @@ func parseOptions(args []string) (options, error) {
 	}
 	if o.tick <= 0 {
 		return options{}, errors.New("-tick must be above 0")
+	}
+	if o.environment != environmentDevelopment && o.environment != environmentProduction {
+		return options{}, fmt.Errorf("-environment is %q: it is %s or %s", o.environment,
+			environmentDevelopment, environmentProduction)
+	}
+	if o.accountsDatabase == "" {
+		o.accountsDatabase = filepath.Join(o.dir, "accounts.sqlite3")
 	}
 	return o, nil
 }

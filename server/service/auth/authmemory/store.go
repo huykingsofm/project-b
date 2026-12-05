@@ -1,9 +1,8 @@
-// Package authmemory keeps the players and the tokens of the auth service in memory: they are gone
-// when the server stops.
+// Package authmemory keeps the accounts of the auth service in memory, for the tests: they are gone
+// when the process stops.
 package authmemory
 
 import (
-	"fmt"
 	"sync"
 
 	"github.com/huykingsofm/project-b/server/service/auth"
@@ -11,43 +10,92 @@ import (
 
 var _ auth.Store = (*Store)(nil)
 
-// Store is the players and the tokens, safe for any goroutine to use.
+// Store is the accounts, safe for any goroutine to use.
 type Store struct {
-	mu      sync.Mutex
-	last    auth.PlayerID
-	names   map[auth.PlayerID]string
-	players map[string]auth.PlayerID
+	mu         sync.Mutex
+	last       auth.PlayerID
+	kinds      map[auth.PlayerID]auth.AccountKind
+	guests     map[auth.TokenHash]auth.PlayerID
+	characters map[auth.PlayerID]auth.CharacterID
 }
 
-// New makes a store with no player.
+// New makes a store with no account.
 func New() *Store {
-	return &Store{names: map[auth.PlayerID]string{}, players: map[string]auth.PlayerID{}}
-}
-
-// NewPlayer makes a player with the name; the IDs are 1, 2, 3, and so on.
-func (s *Store) NewPlayer(name string) (auth.PlayerID, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.last++
-	s.names[s.last] = name
-	return s.last, nil
-}
-
-// SaveToken says that the token belongs to the player, which must exist.
-func (s *Store) SaveToken(token string, player auth.PlayerID) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.names[player]; !ok {
-		return fmt.Errorf("authmemory: there is no player %d", player)
+	return &Store{
+		kinds:      map[auth.PlayerID]auth.AccountKind{},
+		guests:     map[auth.TokenHash]auth.PlayerID{},
+		characters: map[auth.PlayerID]auth.CharacterID{},
 	}
-	s.players[token] = player
+}
+
+// NewTemporaryAccount makes a temporary account; the IDs are 1, 2, 3, and so on, for every kind.
+func (s *Store) NewTemporaryAccount(string) (auth.PlayerID, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.newAccount(auth.AccountKindTemporary), nil
+}
+
+// DeleteTemporaryAccount deletes the temporary account and its link.
+func (s *Store) DeleteTemporaryAccount(player auth.PlayerID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.kinds[player] == auth.AccountKindTemporary {
+		delete(s.kinds, player)
+		delete(s.characters, player)
+	}
 	return nil
 }
 
-// PlayerOfToken returns the player that the token belongs to.
-func (s *Store) PlayerOfToken(token string) (auth.PlayerID, bool) {
+// DeleteTemporaryAccounts deletes every temporary account and its link.
+func (s *Store) DeleteTemporaryAccounts() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	player, ok := s.players[token]
-	return player, ok
+	for player, kind := range s.kinds {
+		if kind == auth.AccountKindTemporary {
+			delete(s.kinds, player)
+			delete(s.characters, player)
+		}
+	}
+	return nil
+}
+
+// FindOrMakeGuestAccount returns the guest account of the hash, made when there is none.
+func (s *Store) FindOrMakeGuestAccount(hash auth.TokenHash) (auth.PlayerID, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if player, ok := s.guests[hash]; ok {
+		return player, nil
+	}
+	player := s.newAccount(auth.AccountKindGuest)
+	s.guests[hash] = player
+	return player, nil
+}
+
+// LinkCharacter says that the player, which has an account, plays the character, unless it has a
+// link already.
+func (s *Store) LinkCharacter(player auth.PlayerID, character auth.CharacterID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.kinds[player]; !ok {
+		return nil
+	}
+	if _, linked := s.characters[player]; !linked {
+		s.characters[player] = character
+	}
+	return nil
+}
+
+// CharacterOf returns the character that the player plays.
+func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	character, ok := s.characters[player]
+	return character, ok, nil
+}
+
+// newAccount counts the next ID and keeps its kind; the caller holds the lock.
+func (s *Store) newAccount(kind auth.AccountKind) auth.PlayerID {
+	s.last++
+	s.kinds[s.last] = kind
+	return s.last
 }

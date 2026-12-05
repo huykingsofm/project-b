@@ -28,7 +28,8 @@ beforeAll(async () => {
   execFileSync('go', ['build', '-o', binary, './server/cmd/game'], { cwd: root });
   server = spawn(
     binary,
-    ['-dir', path.join(directory, 'data'), '-world', path.join(root, 'test', 'world-test-small.json'), '-addr', '127.0.0.1:0'],
+    ['-dir', path.join(directory, 'data'), '-world', path.join(root, 'test', 'world-test-small.json'), '-addr', '127.0.0.1:0',
+      '-environment', 'development'],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   );
   url = await new Promise<string>((resolve, reject) => {
@@ -77,7 +78,7 @@ interface Player {
 async function login(name: string): Promise<Player> {
   const world = new WorldModel();
   const player = { world, closed: undefined, failures: [], refusals: [] } as unknown as Player;
-  player.connection = await Connection.login(nodeTransport(url), { guest: name });
+  player.connection = await Connection.login(nodeTransport(url), { temporary: name });
   const settings = settingsOf(player.connection.welcome);
   const decoder = new Decoder(
     world, () => performance.now(), { failed: (_e, f) => player.failures.push(f) }, settings.cellUnit,

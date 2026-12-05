@@ -4,9 +4,9 @@ project-b is built to cover everything an online game needs: the simulation engi
 and combat, effects, storage, network, accounts, a client, tools and content (the phases are in
 [plan/en/phases.md](plan/en/phases.md)). What exists today is the simulation core, the delivery of
 what it emits, a gateway that takes WebSockets, a login, and a server that wires them: a client that
-speaks the protocol can log in as a guest, enter the world, walk, chat and see the others. It
+speaks the protocol can log in, enter the world, walk, chat and see the others. It
 builds and its tests pass; `go run ./server/cmd/game -dir <dir> -world test/world-test-small.json` runs the server ([docs/server.md](docs/server.md)).
-There is no database yet. `client/` is a web client that shows what the server does today ([docs/client.md](docs/client.md)).
+The accounts are in a file of sqlite3. `client/` is a web client that shows what the server does today ([docs/client.md](docs/client.md)).
 
 ```
 make hooks   # once for each clone: runs make ci before every commit
@@ -54,7 +54,7 @@ server/
   cmd/game/                         the server: the flags, the wiring of every piece, and the stop
   adapters/                         what a layer needs of another, one package for each pair (deliverygame, gatewaygame, ...)
   gateway/                          the WebSocket, the login, the limits, the frames of a tick
-  service/auth/                     who a connection is: a guest, a token, a player
+  service/auth/                     who a connection is: a temporary account or a guest, as a player
   game/                             this game: the states, actions and commands
     worldfile/                      the world file: the configuration and the zones that a new cluster starts from
     sim/

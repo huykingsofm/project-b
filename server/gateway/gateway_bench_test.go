@@ -26,7 +26,7 @@ func BenchmarkTickToConnections(b *testing.B) {
 					toygateway.PlayerClaim(auth.PlayerID(i+1)), toygateway.PublicChannel,
 				)
 				clients[i] = gatewaytest.Dial(b, g.URL)
-				clients[i].SendHello("An")
+				clients[i].SendTemporaryHello("An")
 				clients[i].Receive()
 			}
 			event := toyEvent(string(bytes.Repeat([]byte("x"), 2300)))

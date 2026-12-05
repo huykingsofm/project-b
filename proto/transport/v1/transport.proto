@@ -46,13 +46,21 @@ message Hello {
   // the build of the client
   string client = 2;
   oneof credentials {
-    Guest guest = 3;
-    string token = 4;
+    Temporary temporary = 3;
+    Guest guest = 4;
   }
 }
 
-message Guest {
+// Temporary is an account of development: the server makes it only when it runs with -environment
+// development, and removes it with its character when the connection closes.
+message Temporary {
   string name = 1;
+}
+
+// Guest is an account that is kept, known by the token that its browser made and holds: 32 random
+// bytes in base64url, with no padding. A token that no account has makes one.
+message Guest {
+  string token = 1;
 }
 
 message Welcome {
@@ -60,8 +68,8 @@ message Welcome {
   // the window in which the commands of a connection are counted against the limit; the length of a
   // tick is told with the zone, since each zone has its own
   uint32 command_window_ms = 2;
-  // the token to come back with
-  string token = 3;
+  // whether the account has a character: one that has comes back to it with EnterWorld
+  bool has_character = 3;
   Limits limits = 4;
   // the values of the configuration that the client needs to act at once (the range and the
   // cooldown of an attack, the size of a cell), each by its name, as the text of its

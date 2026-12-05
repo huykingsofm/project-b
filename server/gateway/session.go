@@ -33,6 +33,7 @@ type session struct {
 
 	mu         sync.Mutex
 	conn       *delivery.Connection
+	login      auth.Login
 	closed     bool
 	helloTimer *time.Timer
 	syncTimers map[sim.StateID]*time.Timer
@@ -113,9 +114,10 @@ func (s *session) hello(hello *transportv1.Hello) {
 		s.closeWith(CloseVersion, "the version of the protocol is 1")
 		return
 	}
-	login, err := s.login(hello)
+	login, err := s.logIn(hello)
 	if err != nil {
-		if errors.Is(err, auth.ErrBadName) || errors.Is(err, auth.ErrBadToken) {
+		if errors.Is(err, auth.ErrBadName) || errors.Is(err, auth.ErrBadToken) ||
+			errors.Is(err, auth.ErrTemporaryClosed) {
 			s.closeWith(CloseCredentials, "the credentials are refused")
 		} else {
 			logging.Error("gateway: the login failed", "err", err)
@@ -123,22 +125,32 @@ func (s *session) hello(hello *transportv1.Hello) {
 		}
 		return
 	}
+	_, hasCharacter, err := s.server.accounts.CharacterOf(login.Player)
+	if err != nil {
+		logging.Error("gateway: the character of the player was not read", "err", err,
+			"player", login.Player)
+		s.forgetTemporary(login)
+		s.closeWith(CloseInternal, "the login failed")
+		return
+	}
 	s.claims = s.server.world.ClaimsOf(login.Player)
 	conn := s.server.hub.Open()
 	if err := s.server.hub.Takeover(conn, s.claims); err != nil {
 		s.server.hub.Close(conn)
+		s.forgetTemporary(login)
 		s.closeWith(closeCodeOf(err), "the claims were not taken")
 		return
 	}
-	if !s.setConnection(conn) {
+	if !s.setConnection(conn, login) {
 		s.server.hub.Close(conn)
+		s.forgetTemporary(login)
 		return
 	}
 	s.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Welcome{
 		Welcome: &transportv1.Welcome{
 			ProtocolVersion: ProtocolVersion,
 			CommandWindowMs: uint32(s.server.config.CommandWindow.Milliseconds()),
-			Token:           login.Token,
+			HasCharacter:    hasCharacter,
 			Config:          s.server.config.PublicConfig,
 			Limits: &transportv1.Limits{
 				MaxFrameBytes:      s.server.config.MaxFrameBytes,
@@ -151,14 +163,26 @@ func (s *session) hello(hello *transportv1.Hello) {
 	go s.pump(conn)
 }
 
-func (s *session) login(hello *transportv1.Hello) (auth.Login, error) {
+func (s *session) logIn(hello *transportv1.Hello) (auth.Login, error) {
 	switch {
+	case hello.GetTemporary() != nil:
+		return s.server.accounts.LoginTemporary(hello.GetTemporary().GetName())
 	case hello.GetGuest() != nil:
-		return s.server.accounts.LoginGuest(hello.GetGuest().GetName())
-	case hello.GetToken() != "":
-		return s.server.accounts.LoginToken(hello.GetToken())
+		return s.server.accounts.LoginGuest(hello.GetGuest().GetToken())
 	}
 	return auth.Login{}, auth.ErrBadToken
+}
+
+// forgetTemporary deletes the account of a temporary login, once its connection is gone: the hub
+// has released its claims, so the game removes its character.
+func (s *session) forgetTemporary(login auth.Login) {
+	if login.Kind != auth.AccountKindTemporary {
+		return
+	}
+	if err := s.server.accounts.ForgetTemporary(login.Player); err != nil {
+		logging.Error("gateway: the temporary account was not deleted", "err", err,
+			"player", login.Player)
+	}
 }
 
 func (s *session) pong(ping *transportv1.Ping) {
@@ -282,6 +306,7 @@ func (s *session) closeWith(code uint16, reason string) {
 	}
 	if conn != nil {
 		s.server.hub.Close(conn)
+		s.forgetTemporary(s.loggedIn())
 	}
 	s.socket.WriteClose(code, []byte(reason))
 	time.AfterFunc(s.server.config.CloseGrace, func() { s.socket.NetConn().Close() })
@@ -291,6 +316,7 @@ func (s *session) closeWith(code uint16, reason string) {
 func (s *session) onSocketClosed() {
 	if conn, first := s.shutdown(); first && conn != nil {
 		s.server.hub.Close(conn)
+		s.forgetTemporary(s.loggedIn())
 	}
 }
 
@@ -320,16 +346,23 @@ func (s *session) connection() *delivery.Connection {
 	return s.conn
 }
 
-// setConnection gives the session its connection, and says false when the session was closed
-// meanwhile.
-func (s *session) setConnection(conn *delivery.Connection) bool {
+// setConnection gives the session its connection and who it logged in as, and says false when the
+// session was closed meanwhile.
+func (s *session) setConnection(conn *delivery.Connection, login auth.Login) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {
 		return false
 	}
-	s.conn = conn
+	s.conn, s.login = conn, login
 	return true
+}
+
+// loggedIn is who the session logged in as, once it has its connection.
+func (s *session) loggedIn() auth.Login {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.login
 }
 
 func (s *session) startSyncClock(engine sim.StateID) {
