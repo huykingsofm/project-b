@@ -6,6 +6,7 @@ package worldart
 import (
 	"errors"
 	"fmt"
+	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,6 +25,9 @@ const (
 	MonsterBranch = "character/monster/"
 )
 
+// ImagesFolder is the folder of the bucket that the pictures are in.
+const ImagesFolder = "images/"
+
 // pictureBranches are the branches that a picture of the list of the art file may be under.
 var pictureBranches = []string{"ui/", "character/human/", MonsterBranch, "effect/"}
 
@@ -33,19 +37,11 @@ func MinimapID(zoneNumber int) string { return MinimapBranch + "zone-" + strconv
 // SpeciesAtlasID is the ID of the atlas of the species with the name.
 func SpeciesAtlasID(speciesName string) string { return MonsterBranch + speciesName }
 
-// Source is a picture of the catalog: its ID, its path counted from the cwd of the world, as the
-// files of the world write it, and its file on the disk.
-type Source struct {
-	ID   string
-	Path string
-	File string
-}
-
 // Art is the art of a world, read and checked.
 type Art struct {
 	world   *worldfile.File
 	file    ArtFile
-	sources []Source
+	sources []medium.Source
 }
 
 // Load reads the art of the world and checks it: every picture is a file, no ID is used twice, a
@@ -68,10 +64,27 @@ func Load(world *worldfile.File) (*Art, error) {
 }
 
 // Sources are the pictures of the catalog, by their IDs in order.
-func (a *Art) Sources() []Source { return slices.Clone(a.sources) }
+func (a *Art) Sources() []medium.Source { return slices.Clone(a.sources) }
+
+// Medium is the art as a medium of tools/worldpush: no picture is deleted, as a client of
+// `main` may still ask for one that the catalog no longer names, and every picture is fetched
+// by the page, as a texture of WebGL.
+func (a *Art) Medium() medium.Medium {
+	return medium.Of(medium.Row[Catalog]{
+		Folder: ImagesFolder, Sources: a.Sources(), Catalog: a.Catalog,
+		Fetches: func(catalog Catalog) []medium.Fetch {
+			var fetches []medium.Fetch
+			for id, picture := range catalog.Pictures {
+				fetches = append(fetches,
+					medium.Fetch{Name: id, URL: picture.URL, Kind: "image/", ByPage: true})
+			}
+			return fetches
+		},
+	})
+}
 
 // Catalog is the catalog of the art, with the URL of each picture that urlOf gives for its source.
-func (a *Art) Catalog(urlOf func(Source) string) Catalog {
+func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 	catalog := Catalog{
 		Pictures: map[string]CatalogPicture{}, Species: map[string]string{},
 		Types: map[string]CatalogType{}, Zones: map[string]CatalogZone{},
@@ -140,10 +153,10 @@ func (a *Art) catalogZone(number int) CatalogZone {
 }
 
 // collectSources is every picture that the art, the maps and the types name, with its ID.
-func (a *Art) collectSources() []Source {
-	var sources []Source
+func (a *Art) collectSources() []medium.Source {
+	var sources []medium.Source
 	add := func(id, picturePath string) {
-		sources = append(sources, Source{
+		sources = append(sources, medium.Source{
 			ID: id, Path: filepath.ToSlash(picturePath),
 			File: filepath.Join(a.world.Directory(), picturePath),
 		})
@@ -162,7 +175,9 @@ func (a *Art) collectSources() []Source {
 			add(MinimapID(number), art.Minimap)
 		}
 	}
-	slices.SortStableFunc(sources, func(x, y Source) int { return strings.Compare(x.ID, y.ID) })
+	slices.SortStableFunc(sources, func(x, y medium.Source) int {
+		return strings.Compare(x.ID, y.ID)
+	})
 	return sources
 }
 

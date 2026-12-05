@@ -3,11 +3,10 @@
 // skill and item by its number. The client names no song in its code, and of the sounds only the
 // ones that belong to no skill or item (AUDIO_SOUNDS).
 
-// AUDIO_CATALOG_URL is where the catalog is: the CDN of the audio in a build
-// (`VITE_AUDIO_CATALOG_URL`), and the one that `npm run dev` serves from the files on the disk
-// otherwise.
-export const AUDIO_CATALOG_URL: string =
-  import.meta.env.VITE_AUDIO_CATALOG_URL ?? '/audio/catalog.json';
+import { catalogUrlOf } from '../media/mediaUrl.js';
+
+// AUDIO_CATALOG_URL is where the catalog of the audio is, in the folder `audio/` of the media.
+export const AUDIO_CATALOG_URL: string = catalogUrlOf('audio/');
 
 // AUDIO_SOUNDS are the IDs of the sounds that the client names itself, by what they are for.
 export const AUDIO_SOUNDS = {
@@ -26,7 +25,7 @@ export interface SkillSounds {
   hit?: string;
 }
 
-// AudioCatalogDocument is the catalog as tools/audiopush writes it.
+// AudioCatalogDocument is the catalog as tools/worldpush writes it.
 export interface AudioCatalogDocument {
   songs: Record<string, { url: string }>;
   zones: Record<string, string[]>;

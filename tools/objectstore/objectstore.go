@@ -2,8 +2,8 @@
 // under a key in a folder of the bucket that holds its name and the hash of its bytes, and puts the
 // catalog of the folder last, whose URLs are those keys at the address of the CDN. It runs the
 // `aws` program for the store, so the keys to the store stay in the profile of that program and
-// never reach this code. What a catalog holds is the caller's: the pictures (tools/artpush) and the
-// audio, the songs and the sounds (tools/audiopush), each have their own folder and catalog.
+// never reach this code. What a catalog holds is the caller's: each medium of tools/worldpush (the
+// pictures, the songs and the sounds, the words, the fonts) has its own folder and catalog.
 package objectstore
 
 import (
@@ -44,7 +44,9 @@ const workers = 8
 
 // contentTypesByExtension are the content types of the extensions that the table of the system may
 // not know.
-var contentTypesByExtension = map[string]string{".ogg": "audio/ogg"}
+var contentTypesByExtension = map[string]string{
+	".ogg": "audio/ogg", ".json": "application/json", ".woff2": "font/woff2",
+}
 
 // Key is the key of the object with the name in the folder, whose file has the extension and whose
 // bytes have the sum: "ui/cursor" of a ".png" in "images/" is "images/ui/cursor.<hash>.png".

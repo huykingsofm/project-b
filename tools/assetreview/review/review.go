@@ -12,8 +12,9 @@ import (
 
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
-	"github.com/huykingsofm/project-b/tools/artpush/worldart"
-	"github.com/huykingsofm/project-b/tools/audiopush/audiofile"
+	"github.com/huykingsofm/project-b/tools/worldpush/medium"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldart"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldaudio"
 )
 
 // FilesPrefix is where the page finds the files of the cwd of the world: the URL of a picture, a
@@ -64,19 +65,19 @@ func MediaOf(world *worldfile.File) (Media, error) {
 	if err != nil {
 		return Media{}, err
 	}
-	urlOfPicture := func(source worldart.Source) string { return FilesPrefix + source.Path }
+	urlOfPicture := func(source medium.Source) string { return FilesPrefix + source.Path }
 	media := Media{
 		Art:   art.Catalog(urlOfPicture),
-		Audio: audiofile.Catalog{},
+		Audio: worldaudio.Catalog{},
 		Names: Names{Skills: map[string]string{}, Items: map[string]string{},
 			Species: map[string]string{}},
 	}
 	if world.Audio != "" {
-		audio, err := audiofile.Load(world)
+		audio, err := worldaudio.Load(world)
 		if err != nil {
 			return Media{}, err
 		}
-		media.Audio = audio.Catalog(func(source audiofile.Source) string {
+		media.Audio = audio.Catalog(func(source medium.Source) string {
 			return FilesPrefix + source.Path
 		})
 	}
@@ -107,7 +108,7 @@ type Names struct {
 // given them, with their URLs under FilesPrefix, and the names of the numbers that they are told
 // by.
 type Media struct {
-	Art   worldart.Catalog  `json:"art"`
-	Audio audiofile.Catalog `json:"audio"`
-	Names Names             `json:"names"`
+	Art   worldart.Catalog   `json:"art"`
+	Audio worldaudio.Catalog `json:"audio"`
+	Names Names              `json:"names"`
 }

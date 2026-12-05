@@ -63,13 +63,16 @@ type File struct {
 	Config map[string]json.RawMessage `json:"config"`
 	// TickMs is how long a tick of the world is, in milliseconds.
 	TickMs uint32 `json:"tickMs"`
-	// Entities is the path of the file of the types of entity, Art the path of the file of the
-	// art (left out for a world that has none), which the package worldart reads, and Audio the
-	// path of the file of the audio, the songs and the sounds (left out for a world that has none),
-	// which the package audiofile reads.
+	// Entities is the path of the file of the types of entity. The other files are the media
+	// that tools/worldpush publishes for the clients, each left out for a world that has none:
+	// Art the file of the art (the package worldart reads it), Audio the file of the songs and the
+	// sounds (worldaudio), Text the file of the words of the content in each language (worldtext)
+	// and Fonts the file of the fonts (worldfont).
 	Entities string `json:"entities"`
 	Art      string `json:"art"`
 	Audio    string `json:"audio"`
+	Text     string `json:"text"`
+	Fonts    string `json:"fonts"`
 	// Zones are numbered 1, 2, ... in this order; the zonelayers in the order of their zones.
 	Zones []Zone `json:"zones"`
 	// Tunnels join the exits of the maps of the zones, by the number of the zone and the ID of

@@ -6,14 +6,15 @@ plan/vi/
 output
 /clientdraft/*
 /.tmp/
-# the pictures and the sounds of the world are in the object store, not in Git: the rest of world/
-# (the world file, the art and audio files, the maps) is
+# the pictures, the sounds and the fonts of the world are in the object store, not in Git: the rest
+# of world/ (the world file, the art, audio, text and fonts files, the words, the maps) is in Git
 /world/**/*.webp
 /world/**/*.png
 /world/**/*.jpg
 /world/**/*.ogg
 /world/**/*.mp3
 /world/**/*.wav
+/world/**/*.woff2
 
 # the env files of the client (VITE_CATALOG_URL and the like) stay on each machine
 .env*

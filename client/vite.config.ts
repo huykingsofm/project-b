@@ -1,21 +1,17 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
-import type { Connect, Plugin } from 'vite';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // The client is served by Vite, and `/ws` goes to the server of the game, so the browser is on one
 // origin. The address of the server is GAME_SERVER, and the default is where `cmd/game` listens.
 const server = process.env.GAME_SERVER ?? 'http://127.0.0.1:8080';
 
-// `npm run dev` serves what the client reads from a CDN from the disk, as the CDN would: under each
-// prefix, the catalog that the tool wrote with `-local` and each file from the cwd of the world. The
-// pictures are under ART_PREFIX, with the catalog of `artpush -local` in ART_CATALOG; the songs and
-// the sounds under AUDIO_PREFIX, with the catalog of `audiopush -local` in AUDIO_CATALOG; both from
-// WORLD_ROOT.
-const ART_PREFIX = '/art/';
-const ART_CATALOG = resolve(process.env.ART_CATALOG ?? '../.tmp/catalog');
-const AUDIO_PREFIX = '/audio/';
-const AUDIO_CATALOG = resolve(process.env.AUDIO_CATALOG ?? '../.tmp/audio-catalog');
+// `npm run dev` serves the media of the world from the disk as the CDN would: the catalog of each
+// medium that `worldpush -local` wrote under WORLD_CATALOG, at its folder (`/images/catalog.json`),
+// and every file of the world under WORLD_PREFIX, from WORLD_ROOT (the cwd of the world).
+const WORLD_PREFIX = '/world/';
+const WORLD_CATALOG = resolve(process.env.WORLD_CATALOG ?? '../.tmp/world-catalog');
 const WORLD_ROOT = resolve(process.env.WORLD_ROOT ?? '../world/configs');
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -24,38 +20,38 @@ const CONTENT_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.ogg': 'audio/ogg',
+  '.woff2': 'font/woff2',
 };
 
-// servedFrom serves the files under the prefix: the catalog from its folder, and every other file
-// from WORLD_ROOT; a path outside its folder is not found.
-function servedFrom(prefix: string, catalogFolder: string): Connect.NextHandleFunction {
-  const fileOf = (path: string): string | undefined => {
-    const name = decodeURIComponent(path.slice(prefix.length));
-    const folder = name === 'catalog.json' ? catalogFolder : WORLD_ROOT;
-    const file = resolve(folder, name);
-    if (!file.startsWith(folder + sep) || !existsSync(file) || !statSync(file).isFile()) return undefined;
-    return file;
-  };
-  return (request, response, next) => {
-    const path = (request.url ?? '').split('?')[0] ?? '';
-    if (!path.startsWith(prefix)) return next();
-    const file = fileOf(path);
-    if (file === undefined) {
-      response.statusCode = 404;
-      response.end(`nothing at ${path}`);
-      return;
-    }
-    response.setHeader('Content-Type', CONTENT_TYPES[extname(file)] ?? 'application/octet-stream');
-    response.setHeader('Cache-Control', 'no-cache');
-    response.end(readFileSync(file));
-  };
+// fileUnder is the file at the path, counted from the folder, when it is one inside the folder.
+function fileUnder(folder: string, path: string): string | undefined {
+  const file = resolve(folder, decodeURIComponent(path));
+  if (!file.startsWith(folder + sep) || !existsSync(file) || !statSync(file).isFile()) return undefined;
+  return file;
 }
 
+// localMedia serves a catalog of WORLD_CATALOG at its path and a file of the world under
+// WORLD_PREFIX; any other path goes on to Vite.
 const localMedia: Plugin = {
   name: 'local-media',
   configureServer: (devServer) => {
-    devServer.middlewares.use(servedFrom(ART_PREFIX, ART_CATALOG));
-    devServer.middlewares.use(servedFrom(AUDIO_PREFIX, AUDIO_CATALOG));
+    devServer.middlewares.use((request, response, next) => {
+      const path = (request.url ?? '').split('?')[0] ?? '';
+      const file = path.startsWith(WORLD_PREFIX)
+        ? fileUnder(WORLD_ROOT, path.slice(WORLD_PREFIX.length))
+        : path.endsWith('/catalog.json') ? fileUnder(WORLD_CATALOG, path.slice(1)) : undefined;
+      if (file === undefined) {
+        if (path.startsWith(WORLD_PREFIX)) {
+          response.statusCode = 404;
+          response.end(`nothing at ${path}`);
+          return;
+        }
+        return next();
+      }
+      response.setHeader('Content-Type', CONTENT_TYPES[extname(file)] ?? 'application/octet-stream');
+      response.setHeader('Cache-Control', 'no-cache');
+      response.end(readFileSync(file));
+    });
   },
 };
 

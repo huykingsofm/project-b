@@ -1,12 +1,13 @@
-// Package audiofile reads the file of the audio of a world and checks it: the songs and the sounds,
-// each with an ID and its file, the playlist of each zone by its number, and the sounds of each
-// skill and item by its name. The server does not read it: the audio is the client's, as the
+// Package worldaudio reads the file of the audio of a world and checks it: the songs and the
+// sounds, each with an ID and its file, the playlist of each zone by its number, and the sounds of
+// each skill and item by its name. The server does not read it: the audio is the client's, as the
 // pictures are (see plan/en/art-storage.md).
-package audiofile
+package worldaudio
 
 import (
 	"errors"
 	"fmt"
+	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"maps"
 	"os"
 	"path/filepath"
@@ -19,6 +20,8 @@ import (
 )
 
 const (
+	// AudioFolder is the folder of the bucket that the songs and the sounds are in.
+	AudioFolder = "audio/"
 	// SongBranch is the branch of the IDs of the catalog that the songs are under: the song
 	// "moonlit-night" is "music/moonlit-night" in the catalog.
 	SongBranch = "music/"
@@ -65,14 +68,6 @@ type ItemSounds struct {
 	Use string `json:"use,omitempty"`
 }
 
-// Source is a song or a sound of the catalog: its ID in the catalog, its path counted from the cwd
-// of the world, as the file of the audio writes it, and its file on the disk.
-type Source struct {
-	ID   string
-	Path string
-	File string
-}
-
 // Catalog is everything that the client plays, as one JSON document.
 type Catalog struct {
 	// Songs are the songs by their IDs in the catalog.
@@ -95,9 +90,9 @@ type CatalogFile struct {
 // Audio is the audio of a world, read and checked.
 type Audio struct {
 	file  File
-	songs []Source
+	songs []medium.Source
 	// sounds are the sounds of the file, in its order
-	sounds []Source
+	sounds []medium.Source
 }
 
 // Load reads the audio of the world and checks it: every song and sound is a file, no ID is used
@@ -113,13 +108,13 @@ func Load(world *worldfile.File) (*Audio, error) {
 		return nil, err
 	}
 	for _, song := range audio.file.Songs {
-		audio.songs = append(audio.songs, Source{
+		audio.songs = append(audio.songs, medium.Source{
 			ID: SongBranch + song.ID, Path: song.File,
 			File: filepath.Join(world.Directory(), song.File),
 		})
 	}
 	for _, sound := range audio.file.Sounds {
-		audio.sounds = append(audio.sounds, Source{
+		audio.sounds = append(audio.sounds, medium.Source{
 			ID: SoundBranch + sound.ID, Path: sound.File,
 			File: filepath.Join(world.Directory(), sound.File),
 		})
@@ -132,12 +127,33 @@ func Load(world *worldfile.File) (*Audio, error) {
 }
 
 // Sources are the songs and then the sounds of the catalog, each in the order of the file.
-func (audio *Audio) Sources() []Source {
+func (audio *Audio) Sources() []medium.Source {
 	return slices.Concat(audio.songs, audio.sounds)
 }
 
+// Medium is the audio as a medium of tools/worldpush: the songs that the catalog no longer names
+// are deleted once it is put, as the client names no song in its code (it names sounds), and a
+// sound is fetched by the page to be decoded, while a song is played by an <audio>.
+func (audio *Audio) Medium() medium.Medium {
+	return medium.Of(medium.Row[Catalog]{
+		Folder: AudioFolder, DeletePrefix: AudioFolder + SongBranch,
+		Sources: audio.Sources(), Catalog: audio.Catalog,
+		Fetches: func(catalog Catalog) []medium.Fetch {
+			var fetches []medium.Fetch
+			for id, song := range catalog.Songs {
+				fetches = append(fetches, medium.Fetch{Name: id, URL: song.URL, Kind: "audio/"})
+			}
+			for id, sound := range catalog.Sounds {
+				fetches = append(fetches,
+					medium.Fetch{Name: id, URL: sound.URL, Kind: "audio/", ByPage: true})
+			}
+			return fetches
+		},
+	})
+}
+
 // Catalog is the catalog of the audio, with the URL of each song and sound from urlOf.
-func (audio *Audio) Catalog(urlOf func(Source) string) Catalog {
+func (audio *Audio) Catalog(urlOf func(medium.Source) string) Catalog {
 	catalog := Catalog{
 		Songs:  make(map[string]CatalogFile, len(audio.songs)),
 		Zones:  make(map[string][]string, len(audio.file.Zones)),
@@ -233,7 +249,7 @@ func soundIDOf(id string) string {
 
 // checkIDs is what is wrong with the IDs of the songs or the sounds, which are under the branch: an
 // ID that is not a name or is used twice. The IDs that it sees, with no branch, are put in seen.
-func checkIDs(kind, branch string, sources []Source, seen map[string]bool) []string {
+func checkIDs(kind, branch string, sources []medium.Source, seen map[string]bool) []string {
 	var problems []string
 	for _, source := range sources {
 		id := strings.TrimPrefix(source.ID, branch)
@@ -250,7 +266,7 @@ func checkIDs(kind, branch string, sources []Source, seen map[string]bool) []str
 }
 
 // checkFiles is the songs or the sounds whose file is not on the disk.
-func checkFiles(kind, branch string, sources []Source) []string {
+func checkFiles(kind, branch string, sources []medium.Source) []string {
 	var problems []string
 	for _, source := range sources {
 		if info, err := os.Stat(source.File); err != nil || !info.Mode().IsRegular() {

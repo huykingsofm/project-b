@@ -1,6 +1,7 @@
-package audiofile_test
+package worldaudio_test
 
 import (
+	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"slices"
 	"strconv"
 	"strings"
@@ -9,12 +10,12 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
-	"github.com/huykingsofm/project-b/tools/audiopush/audiofile"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldaudio"
 )
 
 // aWorldWithAudio writes a world of two zones with the file of the audio, the songs "music/a.ogg"
 // and "music/b.ogg" and the sound "sound/step.ogg", and reads the audio.
-func aWorldWithAudio(t *testing.T, audioFile string) (*audiofile.Audio, error) {
+func aWorldWithAudio(t *testing.T, audioFile string) (*worldaudio.Audio, error) {
 	t.Helper()
 	path := worldfiletest.Write(t, "../../../test/world-test-small.json",
 		`[{"map": "map.json", "tickMs": 50, "layers": 1, "capacity": 5},
@@ -29,7 +30,7 @@ func aWorldWithAudio(t *testing.T, audioFile string) (*audiofile.Audio, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return audiofile.Load(world)
+	return worldaudio.Load(world)
 }
 
 func TestTheAudioOfAWorldIsItsSongsAndThePlaylistOfEachZone(t *testing.T) {
@@ -43,7 +44,7 @@ func TestTheAudioOfAWorldIsItsSongsAndThePlaylistOfEachZone(t *testing.T) {
 		!strings.HasSuffix(sources[0].File, "/files/music/a.ogg") {
 		t.Fatalf("the songs are %+v", sources)
 	}
-	catalog := audio.Catalog(func(source audiofile.Source) string { return "/" + source.Path })
+	catalog := audio.Catalog(func(source medium.Source) string { return "/" + source.Path })
 	if catalog.Songs["music/b"].URL != "/music/b.ogg" ||
 		!slices.Equal(catalog.Zones["2"], []string{"music/b", "music/a"}) ||
 		len(catalog.Zones) != 1 {
@@ -101,12 +102,12 @@ func TestTheSoundsOfASkillAndAnItemAreToldByTheirNumbers(t *testing.T) {
 	if len(sources) != 1 || sources[0].ID != "sfx/step" || sources[0].Path != "sound/step.ogg" {
 		t.Fatalf("the sounds are %+v", sources)
 	}
-	catalog := audio.Catalog(func(source audiofile.Source) string { return "/" + source.Path })
+	catalog := audio.Catalog(func(source medium.Source) string { return "/" + source.Path })
 	skillID, _ := action.SkillIDByName("dragon_flight")
 	itemID, _ := action.ItemIDByName("healing_pill")
 	if catalog.Sounds["sfx/step"].URL != "/sound/step.ogg" ||
-		catalog.Skills[strconv.Itoa(int(skillID))] != (audiofile.SkillSounds{Cast: "sfx/step"}) ||
-		catalog.Items[strconv.Itoa(int(itemID))] != (audiofile.ItemSounds{Use: "sfx/step"}) {
+		catalog.Skills[strconv.Itoa(int(skillID))] != (worldaudio.SkillSounds{Cast: "sfx/step"}) ||
+		catalog.Items[strconv.Itoa(int(itemID))] != (worldaudio.ItemSounds{Use: "sfx/step"}) {
 		t.Fatalf("the catalog is %+v", catalog)
 	}
 }
