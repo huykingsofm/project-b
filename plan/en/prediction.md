@@ -1,6 +1,6 @@
 # Prediction
 
-Status: the structure and the move are built (2026-11-30): the ack, the clock, the view and the log with the move and the stand as kinds, and the easing; the blow, the skill and the projectile wait. The goal is one system that predicts whatever the player does, so that nothing the player does waits for the round trip: moving, which is built, and the blow, the skill and the projectile, which are coming. [R8](../rule/r08-player-first.md) says what it is for, and [client.md](client.md) and [move-and-attack.md](move-and-attack.md) say what is built.
+Status: the structure and the move are built (2026-11-30): the ack, the clock, the view and the log with the move and the stand as kinds, and the easing; the cooldown of a cast and the projectile are built on the client (2026-12-05): a cast starts its cooldown and its swing at once, and a projectile the player throws flies at once and is taken over by the server's (steps 4 and 5); hits under lag wait. The goal is one system that predicts whatever the player does, so that nothing the player does waits for the round trip: moving, which is built, and the blow, the skill and the projectile, which are coming. [R8](../rule/r08-player-first.md) says what it is for, and [client.md](client.md) and [move-and-attack.md](move-and-attack.md) say what is built.
 
 ## Scope
 
@@ -64,8 +64,8 @@ A layer uses the one below through an interface that the caller defines ([R1](..
 | Kind | Predicted at once | Only the server says | A mistake is mended by | Foreseen use |
 |---|---|---|---|---|
 | Move of the character | the walk, from the view at the tick of arrival | where it ended, a wall that stopped it | easing the position; a far error is a snap | built (the walk rule) |
-| Normal attack, a skill | the swing, the cast bar, the start of the cooldown, the facing | the hit, the damage, whether it was in range, the cooldown that counts | the cooldown is the server's word when it differs; the swing is not taken back | the attack is built, the swing is predicted |
-| Projectile | an entity with a temporary ID that flies by the rule `position(origin, direction, speed, tick)` | whether it hit, what it hit, when it ends | the real entity of the server **takes over** the temporary one (matched by seq): the same flight, so no jump; a refusal makes it vanish | not built |
+| Normal attack, a skill | the swing, the cast bar, the start of the cooldown, the facing | the hit, the damage, whether it was in range, the cooldown that counts | the cooldown is the server's word when it differs; the swing is not taken back | built: the swing, the facing and the cooldown at once, mended by the server's word |
+| Projectile | an entity with a temporary ID that flies by the rule `position(origin, direction, speed, tick)` | whether it hit, what it hit, when it ends | the real entity of the server **takes over** the temporary one (matched by seq): the same flight, so no jump; a cast that made nothing makes it vanish | built (dragon flight) |
 | Standing effect, a buff | the icon and the animation | the numbers it changes | removed when the server does not confirm | phase 5 |
 | What another does | nothing: it is shown a tick or two behind, between two states (interpolation), or on a rule it has told (a projectile, a patrol) | all of it | none: it is not guessed | built (the client interpolates) |
 | An item, a market, the world | nothing ([R8](../rule/r08-player-first.md): it waits for the server) | all of it | none | later |
@@ -116,8 +116,8 @@ Steps 1 to 3 are the structure and the move. Steps 4 to 6 wait until the blow, t
 | 1 | The ack and the clock: `CommandResolved`, the round trip from `Pong`, the `Clock` of the client (built) | the numbers that every kind needs | nothing |
 | 2 | The view and the log, with the move as the first kind (built: `Predictor`, `MoveRule`, `StandRule`, the scene and `Intent` use it) | the character starts at once; the way is planned from the tick of arrival; `Walking` stays as the net | 1 |
 | 3 | The smoothing of the view and the arrival bias (built: `Smoother`, `ArrivalBias`) | no snap and no step back for a difference of less than two tiles; a clock that is always off is put right | 2 |
-| 4 | The swing and the cooldown of the attack as a kind | the first thing that is not a move, with its test | 2 |
-| 5 | The projectile as a kind (a rule-driven entity, the takeover) | the case that needs the ID and the rule | 1, 2, and a projectile on the server |
+| 4 | The swing and the cooldown of the attack as a kind (built: `SkillCooldowns`, `Casting`) | the first thing that is not a move, with its test | 2 |
+| 5 | The projectile as a kind (a rule-driven entity, the takeover; built: `OwnProjectiles`, every cast carries `seq` and is answered once) | the case that needs the ID and the rule | 1, 2, and a projectile on the server |
 | 6 | Hits under lag | what the server does with a hit that was seen late | phase 4 |
 
 ## Choices of the owner

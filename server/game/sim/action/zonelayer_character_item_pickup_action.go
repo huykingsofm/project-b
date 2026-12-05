@@ -9,7 +9,8 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// the reach of a pickup: two tiles; told to the client, which walks until it is in reach
+// the reach of a pickup, in units (in the world file as far as the normal attack reaches); told to
+// the client, which walks until it is in reach
 var zoneLayerCharacterItemPickupActionRadius = config.NewVar[int](
 	"zonelayer.pickup.radius", config.Range(0, 32000), config.Public,
 )

@@ -70,6 +70,12 @@ func (DragonFlightSkill) Castable() bool { return true }
 // RangeUnits is how far from the caster the projectile flies.
 func (skill DragonFlightSkill) RangeUnits() int32 { return skill.rangeUnits }
 
+// ProjectileStartUnits is how far from the caster the projectile starts.
+func (skill DragonFlightSkill) ProjectileStartUnits() int32 { return skill.startUnits }
+
+// ProjectileSpeedPerSecond is how many units the projectile flies in a second.
+func (skill DragonFlightSkill) ProjectileSpeedPerSecond() int32 { return skill.speedPerSecond }
+
 // CooldownMilliseconds is how long after a cast it cannot be cast again.
 func (skill DragonFlightSkill) CooldownMilliseconds() int32 { return skill.cooldownMilliseconds }
 
@@ -88,6 +94,7 @@ func (skill DragonFlightSkill) ZoneLayerAction(
 ) sim.Action[*zonelayerstate.State] {
 	return ZoneLayerCharacterDragonFlightTriggerAction{
 		CharacterID: castContext.CasterID, TargetPoint: castContext.TargetPoint,
+		Seq: castContext.Seq,
 	}
 }
 

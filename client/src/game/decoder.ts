@@ -146,7 +146,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     if (entity.static !== undefined) refreshOccupancy(world, layer);
   },
   commandResolved: ({ layer, tick }, value) => {
-    layer.resolved.push({ seq: value.seq, tick });
+    layer.resolved.push({ seq: value.seq, tick, entityIds: [...value.entityIds] });
     layer.resolvedCount++;
     if (layer.resolved.length > RESOLVED_KEPT) layer.resolved.shift();
   },
@@ -371,6 +371,8 @@ function skillOf(message: SkillDetailMessage): SkillDetail {
     rangeUnits: message.rangeUnits,
     cooldownMilliseconds: message.cooldownMilliseconds,
     castable: message.castable,
+    projectileStartUnits: message.projectileStartUnits,
+    projectileSpeedPerSecond: message.projectileSpeedPerSecond,
   };
 }
 
@@ -486,6 +488,17 @@ function entityOf(message: EntityMessage): Entity | undefined {
   }
   if (message.kind === EntityKind.STATIC && message.detail.case === 'static') {
     entity.static = staticOf(message.detail.value, message.detail.value.typeId);
+    return entity;
+  }
+  if (message.kind === EntityKind.PROJECTILE && message.detail.case === 'projectile') {
+    const flight = message.detail.value;
+    entity.projectile = {
+      origin: { x: flight.origin?.x ?? 0, y: flight.origin?.y ?? 0 },
+      toward: { x: flight.toward?.x ?? 0, y: flight.toward?.y ?? 0 },
+      startUnits: flight.startUnits,
+      rangeUnits: flight.rangeUnits,
+      speedPerSecond: flight.speedPerSecond,
+    };
     return entity;
   }
   if (message.kind === EntityKind.ITEM && message.detail.case === 'item') {

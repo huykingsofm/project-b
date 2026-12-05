@@ -55,7 +55,7 @@ describe('Decoder', () => {
         maxHealth: 100, speedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640,
         radius: 12,
       }),
-      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: false }],
+      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: false, projectileStartUnits: 0, projectileSpeedPerSecond: 0 }],
     });
   });
 
@@ -260,7 +260,7 @@ describe('Decoder', () => {
     ]);
 
     expect(own.inventory).toEqual([{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 4n, itemId: 7, count: 3 }]);
-    expect(own.skillSlots[0]).toEqual({ inventoryItemId: 5n, skill: { skillId: 2, rangeUnits: 0, cooldownMilliseconds: 0, castable: true } });
+    expect(own.skillSlots[0]).toEqual({ inventoryItemId: 5n, skill: { skillId: 2, rangeUnits: 0, cooldownMilliseconds: 0, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 } });
     expect(own.usableItemSlots).toEqual([0, 7]);
     expect(own.itemReadyAt.get(7)).toBe(3500);
     expect(own.version).toBe(before + 4);

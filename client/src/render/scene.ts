@@ -10,6 +10,7 @@ import { Ground } from './ground.js';
 import { ItemViews } from './itemViews.js';
 import { Placer, type PresentedSelf } from './placer.js';
 import { Projection } from './projection.js';
+import { ProjectileViews, type ShownProjectile } from './projectileViews.js';
 import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
 import type { WorldArt } from './worldArt.js';
 
@@ -31,6 +32,13 @@ export interface SceneOptions {
   fogMist?: number;
 }
 
+// ShownFlights are the projectiles the scene draws at a time: the player's own, where the prediction
+// says, and the projectiles of the server that took them over and are not drawn again.
+export interface ShownFlights {
+  own: readonly ShownProjectile[];
+  takenOver: ReadonlySet<bigint>;
+}
+
 // PICK_REACH is the least distance from the body of a character, in pixels of the ground, at which a point still picks it; a body wider than that is picked within its own radius.
 const PICK_REACH = 64;
 
@@ -42,6 +50,7 @@ export class Scene {
   private readonly effects: Effects;
   private readonly views: CharacterViews;
   private readonly items: ItemViews;
+  private readonly projectiles: ProjectileViews;
   private readonly placer: Placer;
   private readonly fog: Fog;
   private readonly fogDarkness: number;
@@ -63,6 +72,7 @@ export class Scene {
     this.effects = new Effects(magic);
     this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection);
     this.items = new ItemViews(this.things, worldArt, this.placer);
+    this.projectiles = new ProjectileViews(this.things, worldArt, this.placer, this.projection);
     this.things.sortableChildren = true;
     this.camera.addChild(this.ground.root, this.things, this.aimRing, this.effects.root);
     app.stage.addChild(this.camera);
@@ -73,14 +83,15 @@ export class Scene {
 
   // draw shows the model at the time, in milliseconds of the clock of the client.
   // aimRange is the radius, in units, of the circle shown around the player's character, or
-  // undefined when no skill is aimed.
-  draw(world: WorldModel, now: number, aimRange?: number): void {
+  // undefined when no skill is aimed. flights are the player's own projectiles.
+  draw(world: WorldModel, now: number, aimRange?: number, flights?: ShownFlights): void {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
     if (this.ground.use(zone, zoneNumberOf(layer.zoneId))) {
       this.views.clear();
       this.items.clear();
+      this.projectiles.clear();
     }
     this.ground.showStatics(layer);
     this.camera.scale.set(this.zoom);
@@ -104,6 +115,7 @@ export class Scene {
       if (entity.character === undefined) continue;
       this.views.show(entity, entity.id === layer.viewerEntityId, now);
     }
+    this.projectiles.show(layer.entities.values(), flights?.own ?? [], flights?.takenOver ?? new Set(), now);
     this.showAim(self, aimRange, now);
     this.showFog(layer, self, now);
     this.effects.animate(now);
@@ -120,11 +132,15 @@ export class Scene {
     this.views.selfRunning = running;
   }
 
-  // highlight outlines the character that is drawn under a point of the screen (the mouse), if there is
-  // one, and takes the outline off the one that was; it is called every frame, since the camera moves.
+  // highlight outlines the character that is drawn under a point of the screen (the mouse), or else
+  // the item, as the right mouse picks them, and takes the outline off the one that was; it is called
+  // every frame, since the camera moves.
   highlight(world: WorldModel, screen: Point | undefined): void {
     const target = screen === undefined ? undefined : this.characterAt(world, screen.x, screen.y);
+    const item = screen === undefined || target !== undefined
+      ? undefined : this.itemAt(world, screen.x, screen.y);
     this.views.setHighlighted(target?.id);
+    this.items.setHighlighted(item?.id);
   }
 
   // markMove shows the mark of a move at a place of the ground.

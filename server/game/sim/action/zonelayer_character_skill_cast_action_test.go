@@ -1,12 +1,14 @@
 package action_test
 
 import (
+	"math/rand/v2"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
@@ -72,5 +74,48 @@ func TestACastOfASkillThatTheCharacterDoesNotOwnDoesNothingAndGivesNoOrder(t *te
 	}
 	if order := zoneLayerState.GiveOrder(1); order != 1 {
 		t.Fatalf("the next order is %d, want 1: no order was given", order)
+	}
+}
+
+func TestEveryCastWithANumberIsToldOnceWhatItMadeWhateverTheSkill(t *testing.T) {
+	thrown := 0
+	for _, name := range action.SkillNames() {
+		for _, ready := range []bool{true, false} {
+			skill, _ := action.NewSkill(name, "player", testkit.ConfigSnapshot(t))
+			if !ready {
+				skill = skill.WithReadyAtTick(1_000)
+			}
+			zoneLayerState, reg := aCastWorld(t, state.Skills{skill})
+			zoneLayerState.TakeEvents()
+			plan := sim.NewPlan[*zonelayerstate.State]()
+			plan.Build([]sim.Action[*zonelayerstate.State]{action.ZoneLayerCharacterSkillCastAction{
+				CharacterID: 1, SkillID: skill.ID(), TargetCharacterID: 9,
+				TargetPoint: state.Vec{X: 1_000, Y: 800}, Seq: 7,
+			}})
+			context := &sim.Context{Tick: 5, Rand: rand.New(rand.NewPCG(1, 2))}
+			for {
+				entry, ok := plan.Next(8)
+				if !ok {
+					break
+				}
+				entry.Action().Apply(context, zoneLayerState, reg, plan)
+			}
+			var told []event.CommandResolved
+			for _, happened := range zoneLayerState.TakeEvents() {
+				if resolved, ok := happened.(event.CommandResolved); ok {
+					told = append(told, resolved)
+				}
+			}
+			made := len(zoneLayerState.EntityIDsOfKind(state.ProjectileKindID))
+			thrown += made
+			if len(told) != 1 || told[0].Seq != 7 || told[0].CharacterID != 1 ||
+				len(told[0].EntityIDs) != made {
+				t.Errorf("a cast of %s (ready %v) was told %+v, want once, with the %d "+
+					"projectiles it made", name, ready, told, made)
+			}
+		}
+	}
+	if thrown != 1 {
+		t.Fatalf("%d projectiles were thrown, want 1: dragon flight when it is ready", thrown)
 	}
 }

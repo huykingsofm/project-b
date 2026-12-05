@@ -17,6 +17,7 @@ import (
 type ZoneLayerCharacterDragonFlightTriggerAction struct {
 	CharacterID state.CharacterID
 	TargetPoint state.Vec
+	Seq         uint32 // the number of the cast, told once what became of it
 }
 
 // decodeZoneLayerCharacterDragonFlightTriggerAction reads what Encode wrote.
@@ -26,6 +27,7 @@ func decodeZoneLayerCharacterDragonFlightTriggerAction(
 	action := ZoneLayerCharacterDragonFlightTriggerAction{
 		CharacterID: reader.Uint[state.CharacterID](),
 		TargetPoint: state.DecodeVec(reader, version),
+		Seq:         reader.Uint[uint32](),
 	}
 	return action, reader.Err()
 }
@@ -47,19 +49,41 @@ func (
 	return action
 }
 
-// Apply throws the projectile and keeps the skill, or does nothing.
+// Apply throws the projectile, or does nothing, and tells the cast what it made: the projectile,
+// or nothing.
 func (action ZoneLayerCharacterDragonFlightTriggerAction) Apply(
 	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State],
 	_ *sim.Plan[*zonelayerstate.State],
 ) {
+	projectileID, thrown := action.throw(context, zoneLayerState, registry)
+	if !thrown {
+		resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
+		return
+	}
+	resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq, projectileID)
+}
+
+// Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
+func (action ZoneLayerCharacterDragonFlightTriggerAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	action.TargetPoint.Encode(writer)
+	writer.Uvarint(uint64(action.Seq))
+}
+
+// throw throws the projectile and sets its flight, and reports false when it does not: the caster
+// is gone, dead, does not own dragon flight, aims at itself or waits for the cooldown.
+func (action ZoneLayerCharacterDragonFlightTriggerAction) throw(
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State],
+) (state.EntityID, bool) {
 	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
 	owned, owns := caster.SkillByID(DragonFlightSkillID)
 	skill, isDragonFlight := owned.(DragonFlightSkill)
 	body, hasBody := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
 	if !found || !owns || !isDragonFlight || !hasBody || caster.Health() <= 0 ||
 		action.TargetPoint == body.Position() || skill.readyAtTick > context.Tick {
-		return
+		return 0, false
 	}
 	zoneLayerState.SetCharacterSkill(action.CharacterID, skill.WithReadyAtTick(state.TickAfter(
 		uint64(skill.cooldownMilliseconds), context.Tick, zoneLayerState.TickMs(),
@@ -72,10 +96,5 @@ func (action ZoneLayerCharacterDragonFlightTriggerAction) Apply(
 		EntityID: projectileID, CasterCharacterID: action.CharacterID,
 		DamageScaleBasisPoints: skill.damageScaleBasisPoints,
 	})
-}
-
-// Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (action ZoneLayerCharacterDragonFlightTriggerAction) Encode(writer *binary.Writer) {
-	writer.Uvarint(uint64(action.CharacterID))
-	action.TargetPoint.Encode(writer)
+	return projectileID, true
 }

@@ -1,6 +1,7 @@
 import { Container, Sprite, Text } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
 import type { Entity } from '../world/model.js';
+import { outlineFilter } from './outline.js';
 import type { Placer } from './placer.js';
 import type { WorldArt } from './worldArt.js';
 
@@ -18,6 +19,8 @@ interface ItemView {
 // catalog, with how many there are when there is more than one.
 export class ItemViews {
   private readonly views = new Map<bigint, ItemView>();
+  // highlighted is the item whose outline is on, if any
+  private highlighted: bigint | undefined;
 
   constructor(
     // things is where the views are put, sorted with the characters by how far down the screen they are
@@ -51,6 +54,17 @@ export class ItemViews {
   // clear forgets every view, when what they were put in is made again.
   clear(): void {
     this.views.clear();
+    this.highlighted = undefined;
+  }
+
+  // setHighlighted outlines the item with the id, and no other.
+  setHighlighted(id: bigint | undefined): void {
+    if (id === this.highlighted) return;
+    const was = this.highlighted === undefined ? undefined : this.views.get(this.highlighted);
+    if (was !== undefined) was.root.filters = [];
+    this.highlighted = id;
+    const view = id === undefined ? undefined : this.views.get(id);
+    if (view !== undefined) view.root.filters = [outlineFilter()];
   }
 
   // idAt is the entity of the item that is drawn nearest to a point of the ground, in its pixels,

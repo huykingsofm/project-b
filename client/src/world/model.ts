@@ -101,6 +101,8 @@ export interface CharacterDetail {
 
 // NORMAL_ATTACK_SKILL_ID is the kind of skill that is hitting one character within reach.
 export const NORMAL_ATTACK_SKILL_ID = 1;
+// DRAGON_FLIGHT_SKILL_ID is the kind of skill that throws dragons at a point, through what they hit.
+export const DRAGON_FLIGHT_SKILL_ID = 3;
 
 // SkillDetail is a skill that a character owns, with the numbers that it has for the character.
 export interface SkillDetail {
@@ -112,6 +114,10 @@ export interface SkillDetail {
   cooldownMilliseconds: number;
   // castable is false for a passive skill, which works by being learned
   castable: boolean;
+  // for a skill that throws a projectile, how far from the caster it starts and how many units a
+  // second it flies, to rangeUnits; 0 for a skill that throws none
+  projectileStartUnits: number;
+  projectileSpeedPerSecond: number;
 }
 
 // ItemGroup is what a kind of item is for: it is worn, it teaches a skill that is cast or one that
@@ -144,6 +150,16 @@ export interface StaticDetail {
   collision: readonly number[];
 }
 
+// Flight is how a projectile flies: on the line from origin toward a point, from startUnits to
+// rangeUnits from the origin, at speedPerSecond units a second (game/flight.ts works out where).
+export interface Flight {
+  origin: Point;
+  toward: Point;
+  startUnits: number;
+  rangeUnits: number;
+  speedPerSecond: number;
+}
+
 export interface Entity {
   id: bigint;
   x: number;
@@ -155,6 +171,7 @@ export interface Entity {
   character?: CharacterDetail;
   item?: ItemDetail;
   static?: StaticDetail;
+  projectile?: Flight;
   // corpse is what a monster left where it died, for a while: what the monster was
   corpse?: { species: number };
   motion?: Motion;
@@ -226,6 +243,8 @@ export interface TrailStep {
 export interface ResolvedCommand {
   seq: number;
   tick: number;
+  // the entities that it made (a projectile), none when it made nothing
+  entityIds: readonly bigint[];
 }
 
 export class ZoneModel {

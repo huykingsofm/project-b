@@ -15,13 +15,15 @@ import (
 // does nothing more than ask the skill for its actions in the zonelayer (zoneLayerCasting) and add
 // them to the plan: what the skill does is the business of those actions. It does nothing when the
 // character is dead, is not in the zonelayer, does not own the skill, or owns one that is not cast
-// (a passive skill) or has no action in a zonelayer. A skill that also works in another scope has a
-// method for that scope and a cast of its own there (R0).
+// (a passive skill) or has no action in a zonelayer, and then tells a cast with a number that it
+// made nothing; otherwise the action of the skill tells it. A skill that also works in another
+// scope has a method for that scope and a cast of its own there (R0).
 type ZoneLayerCharacterSkillCastAction struct {
 	CharacterID       state.CharacterID
 	SkillID           state.SkillID
 	TargetCharacterID state.CharacterID
 	TargetPoint       state.Vec
+	Seq               uint32
 }
 
 // zoneLayerCasting is a skill that works in a zonelayer: the action that it adds there.
@@ -38,6 +40,7 @@ func decodeZoneLayerCharacterSkillCastAction(
 		SkillID:           reader.Uint[state.SkillID](),
 		TargetCharacterID: reader.Uint[state.CharacterID](),
 		TargetPoint:       state.DecodeVec(reader, version),
+		Seq:               reader.Uint[uint32](),
 	}
 	return action, reader.Err()
 }
@@ -62,17 +65,11 @@ func (action ZoneLayerCharacterSkillCastAction) Apply(
 	plan *sim.Plan[*zonelayerstate.State],
 ) {
 	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
-	if !found || caster.Health() <= 0 {
-		return
-	}
 	owned, owns := caster.SkillByID(action.SkillID)
-	if !owns || !owned.Castable() {
-		return
-	}
 	casting, works := owned.(zoneLayerCasting)
-	if _, hasBody := zoneLayerState.CharacterEntityByCharacterID(
-		action.CharacterID,
-	); !hasBody || !works {
+	_, hasBody := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
+	if !found || caster.Health() <= 0 || !owns || !owned.Castable() || !works || !hasBody {
+		resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
 		return
 	}
 	zoneLayerState.GiveOrder(action.CharacterID)
@@ -80,7 +77,7 @@ func (action ZoneLayerCharacterSkillCastAction) Apply(
 		casting.ZoneLayerAction(
 			CastContext{
 				CasterID: action.CharacterID, TargetCharacterID: action.TargetCharacterID,
-				TargetPoint: action.TargetPoint,
+				TargetPoint: action.TargetPoint, Seq: action.Seq,
 			},
 		),
 	)
@@ -92,4 +89,5 @@ func (action ZoneLayerCharacterSkillCastAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.SkillID))
 	writer.Uvarint(uint64(action.TargetCharacterID))
 	action.TargetPoint.Encode(writer)
+	writer.Uvarint(uint64(action.Seq))
 }

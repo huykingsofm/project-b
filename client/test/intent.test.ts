@@ -21,7 +21,7 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
     character: {
       id: id + 100n, name, health: 100, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 100, speedPerSecond: 60 }),
       species: 0, groupId: 0n, sharesSight: false, look: [],
-      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: true }],
+      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 }],
     },
   };
 }
@@ -148,7 +148,7 @@ describe('Intent', () => {
     other.x = 140;
 
     intent.key('a', 0);
-    expect(intent.aiming?.range).toBe(64);
+    expect(intent.aiming?.detail.rangeUnits).toBe(64);
     intent.leftClick(1000, 0, 10);
 
     expect(kinds(sent)).toEqual(['castSkill']);
@@ -157,11 +157,11 @@ describe('Intent', () => {
 
   it('aims and reaches as far as the normal attack of the character, whatever it is', () => {
     const { intent, sent, self, other } = started();
-    self.character!.skills = [{ skillId: 1, rangeUnits: 48, cooldownMilliseconds: 800, castable: true }];
+    self.character!.skills = [{ skillId: 1, rangeUnits: 48, cooldownMilliseconds: 800, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 }];
     other.x = 150; // 38 units from the body of the target: within 48, and an attack is sent at once
 
     intent.key('a', 0);
-    expect(intent.aiming?.range).toBe(48);
+    expect(intent.aiming?.detail.rangeUnits).toBe(48);
     intent.leftClick(1000, 0, 10);
 
     expect(kinds(sent)).toEqual(['castSkill']);
@@ -199,22 +199,45 @@ describe('Intent', () => {
     expect(intent.aiming).toBeUndefined();
   });
 
-  it('goes on its cooldown when the server says the attack began it, and not before', () => {
+  it('goes on its cooldown when it attacks, and on the one the server says when it says', () => {
     const { intent, sent, other, layer } = started();
     other.x = 140;
 
     intent.rightClick(1000, 0, 0);
-    // no word of the server yet: nothing is on cooldown, and a second click attacks again
-    intent.update(10);
     intent.rightClick(1000, 0, 20);
-    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+    expect(kinds(sent)).toEqual(['castSkill']);
 
     layer.ownAttack = { count: 1, at: 100, hit: true, cooldown: true };
     intent.update(110);
     intent.rightClick(1000, 0, 100 + ATTACK_COOLDOWN_MS - 1);
-    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+    expect(kinds(sent)).toEqual(['castSkill']);
     intent.rightClick(1000, 0, 100 + ATTACK_COOLDOWN_MS);
-    expect(kinds(sent)).toEqual(['castSkill', 'castSkill', 'castSkill']);
+    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+  });
+
+  it('attacks again each time the attack is ready, until the target dies', () => {
+    const { intent, sent, other } = started();
+    other.x = 140;
+
+    intent.rightClick(1000, 0, 0);
+    intent.update(ATTACK_COOLDOWN_MS - 1);
+    expect(kinds(sent)).toEqual(['castSkill']);
+    intent.update(ATTACK_COOLDOWN_MS);
+    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+
+    other.dead = true;
+    intent.update(3 * ATTACK_COOLDOWN_MS);
+    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+  });
+
+  it('stops attacking again when another order comes', () => {
+    const { intent, sent, other } = started();
+    other.x = 140;
+    intent.rightClick(1000, 0, 0);
+    intent.rightClick(300, 300, 10);
+    intent.update(3 * ATTACK_COOLDOWN_MS);
+
+    expect(kinds(sent).filter((kind) => kind === 'castSkill')).toEqual(['castSkill']);
   });
 
   it('does not go on cooldown for a miss', () => {
@@ -321,7 +344,7 @@ describe('Intent', () => {
       intent.rightClick(1000, 0, 70); // the other character is in range
       intent.update(5000);
 
-      expect(kinds(sent)).toEqual(['moveTo', 'castSkill']);
+      expect(kinds(sent).filter((kind) => kind === 'moveTo')).toEqual(['moveTo']);
     });
   });
   it('picks up at once an item in reach that the right mouse presses, and walks to one out of reach first', () => {
@@ -362,5 +385,51 @@ describe('Intent', () => {
     expect(sent).toHaveLength(0);
     intent.key('2', 100);
     expect(sent.at(-1)?.body).toMatchObject({ case: 'useItem', value: { inventoryItemId: 9n } });
+  });
+  describe('a skill cast at a point', () => {
+    const DRAGON_FLIGHT = {
+      skillId: 3, rangeUnits: 443, cooldownMilliseconds: 3000, castable: true,
+      projectileStartUnits: 42, projectileSpeedPerSecond: 406,
+    };
+
+    function withDragonFlight() {
+      const world = started();
+      world.layer.own.skillSlots = [{ inventoryItemId: 0n, skill: undefined }, { inventoryItemId: 8n, skill: DRAGON_FLIGHT }];
+      return world;
+    }
+
+    it('is aimed by the key of its slot and cast at the point that the left mouse presses', () => {
+      const { intent, sent } = withDragonFlight();
+      intent.key('q', 0);
+      expect(intent.aiming).toBeUndefined();
+
+      intent.key('w', 0);
+      expect(intent.aiming?.detail.rangeUnits).toBe(443);
+      intent.leftClick(300.4, 99.6, 10);
+
+      expect(sent.at(-1)?.body).toMatchObject({
+        case: 'castSkill',
+        value: { skillId: 3, target: { case: 'targetPoint', value: { x: 300, y: 100 } } },
+      });
+      expect(intent.aiming).toBeUndefined();
+    });
+
+    it('waits for its cooldown, which a cast that the server says made nothing did not start', () => {
+      const { intent, sent, layer } = withDragonFlight();
+      intent.key('w', 0);
+      intent.leftClick(300, 100, 10);
+      intent.key('w', 20);
+      intent.leftClick(300, 100, 30);
+      expect(kinds(sent)).toEqual(['castSkill']);
+      expect(intent.skillReadyAt(3)).toBe(3010);
+
+      layer.resolved.push({ seq: 1, tick: 5, entityIds: [] });
+      layer.resolvedCount++;
+      intent.update(40);
+      expect(intent.skillReadyAt(3)).toBe(0);
+      intent.key('w', 50);
+      intent.leftClick(300, 100, 60);
+      expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+    });
   });
 });

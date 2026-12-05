@@ -111,6 +111,25 @@ export class Predictor {
     return placeOf(this.log.stateAt(this.clock.arrivalTick(now) - 1));
   }
 
+  // nextArrivalTick is the tick that a command sent now is worked out to take effect in, as a
+  // command that is predicted begins in: nothing when the client does not know yet.
+  nextArrivalTick(now: number): number | undefined {
+    if (!this.clock.known) return undefined;
+    return this.clock.arrivalTick(now) + Math.round(this.bias.ticks);
+  }
+
+  // drawnTick is the tick, with a fraction, that the player's character is drawn at: what the player
+  // did is shown on it.
+  drawnTick(now: number): number | undefined {
+    return this.clock.known ? this.clock.tickAt(now) : undefined;
+  }
+
+  // ackWaitMs is how long a command may wait for the server to say that it took effect, past which
+  // it is taken for lost.
+  ackWaitMs(): number {
+    return ACK_ROUND_TRIPS * this.clock.roundTrip() + ACK_TICKS * this.tickMs + ACK_MS;
+  }
+
   // stateAt is the character at the end of a tick, with what the player did.
   stateAt(tick: number): SelfState | undefined {
     return placeOf(this.log.stateAt(tick));
@@ -192,10 +211,6 @@ export class Predictor {
   // a couple of ticks
   private biasLimit(): number {
     return Math.max(2, Math.ceil(this.clock.roundTrip() / this.tickMs) + 2);
-  }
-
-  private ackWaitMs(): number {
-    return ACK_ROUND_TRIPS * this.clock.roundTrip() + ACK_TICKS * this.tickMs + ACK_MS;
   }
 
   private ruleWorld(): RuleWorld | undefined {

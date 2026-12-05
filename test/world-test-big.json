@@ -63,7 +63,7 @@
     "item.magic_focus.modifiers": [{"stat": "magic_attack", "amount": 10}],
     "item.healing_pill.heal": 50,
     "item.healing_pill.cooldown_milliseconds": 5000,
-    "zonelayer.pickup.radius": 128,
+    "zonelayer.pickup.radius": 64,
     "zonelayer.item.expiry_milliseconds": 60000,
     "zonelayer.loot.spread_units": 24,
     "monster.rabbit.progress.spiritual_qi": 0,

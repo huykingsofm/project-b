@@ -151,10 +151,11 @@
     position: absolute; width: 9px; height: 9px; top: calc(50% - 4px); content: ''; transform: rotate(45deg); background: #d5aa67; box-shadow: 0 0 0 1px #3d291c;
   }
   #game-hud .hud-skills::before { left: -6px; } #game-hud .hud-skills::after { right: -6px; }
-  #game-hud .hud-skill-row { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; }
-  #game-hud .hud-skill { height: 47px; padding: 0; overflow: hidden; background: #201915; }
+  #game-hud .hud-slot-rows { display: grid; gap: 2px; }
+  #game-hud .hud-skill-row { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 2px; }
+  #game-hud .hud-skill { width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; background: #201915; }
   #game-hud .hud-skill[data-filled] { border-color: #c39957; }
-  #game-hud .hud-skill img { width: 100%; height: 100%; object-fit: cover; }
+  #game-hud .hud-skill img { width: 100%; height: 100%; object-fit: contain; }
   #game-hud .hud-skill kbd { position: absolute; bottom: 2px; left: 3px; padding: 1px 3px; border-radius: 3px; color: #ffefd2; background: #201912e6; font: 11px/1.15 'Segoe UI',sans-serif; }
   #game-hud .hud-skill:not([data-filled]) kbd { color: #dfc29a; }
   #game-hud .hud-item[data-learned] img, #game-hud .hud-skill[data-dimmed] img { opacity: .4; filter: grayscale(.8); }
@@ -174,7 +175,6 @@
   @media (max-width: 540px) {
     #game-hud .hud-stage { min-height: 487px; padding: 24px 13px 15px; gap: 20px; background-position: 46% center; }
     #game-hud .hud-scroll { --slot: 44px; }
-    #game-hud .hud-skill { height: 38px; }
     #game-hud .hud-skill kbd { left: 1px; bottom: 1px; padding-inline: 2px; }
   }
   @media (max-width: 700px) {

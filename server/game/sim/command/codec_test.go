@@ -56,7 +56,7 @@ var examples = []sim.BaseCommand{
 	command.ZoneChatSendCommand{FromID: 1, Text: "hello zone"},
 	command.ZoneLayerCharacterMoveToCommand{CharacterID: 1, Points: []state.Vec{{X: 608, Y: 160}}},
 	command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2, Seq: 9,
 	},
 	command.ZoneLayerCharacterSkillCastCommand{
 		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetPoint: state.Vec{X: -5, Y: 9},

@@ -15,7 +15,7 @@ const SKILL_KEYS: readonly string[] = ['Q', 'W', 'E', 'R', 'T', 'Y'];
 // the skills, on the keys Q to Y. A slot of the items names a kind of item, shows how many the
 // inventory holds and is dimmed while the kind cools down or none is left; a stack of the inventory
 // that is used is dropped on it to name its kind, and the right mouse empties it. A skill is dragged
-// to another slot of the skills.
+// to another slot of the skills, and is dimmed while it cools down.
 export class SlotRows {
   readonly root = element('div', 'hud-slot-rows');
   private readonly usableCells: HTMLElement[];
@@ -29,6 +29,7 @@ export class SlotRows {
     private readonly sender: CommandSender,
     private readonly drag: ItemDrag,
     useSlot: (slotIndex: number) => void,
+    private readonly skillReadyAt: (skillId: number) => number,
   ) {
     this.usableCells = USABLE_ITEM_KEYS.map((key, index) => {
       const cell = slotCell(key);
@@ -73,7 +74,10 @@ export class SlotRows {
     this.own = own;
     this.kinds = kinds;
     const ready = own.usableItemSlots.map((itemId) => itemId === 0 || itemReady(own, itemId, now));
-    const key = `${own.version}|${ready.join()}`;
+    const skillsReady = own.skillSlots.map(
+      (slot) => slot.skill === undefined || this.skillReadyAt(slot.skill.skillId) <= now,
+    );
+    const key = `${own.version}|${ready.join()}|${skillsReady.join()}`;
     if (key === this.shown) return;
     this.shown = key;
     this.usableCells.forEach((cell, index) => {
@@ -91,6 +95,7 @@ export class SlotRows {
       const skill = own.skillSlots[index]?.skill;
       const icon = skill === undefined ? undefined : this.catalog.skillIcon(skill.skillId);
       fillSlot(cell, icon === undefined ? undefined : this.catalog.url(icon), '', '');
+      toggleData(cell, 'dimmed', skillsReady[index] === false);
     });
   }
 }

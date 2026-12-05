@@ -1011,7 +1011,8 @@ func (x *MoveTo) GetPoints() []*Vec {
 // CastSkill casts a skill that the character owns (the normal attack is the skill 1) on a target: a
 // character, or a point for a skill that is aimed at a place. It replaces any order the character
 // has; the server ignores it when the character does not own the skill, the skill is not cast (a
-// passive skill), or the target is out of range.
+// passive skill), or the target is out of range. Each cast is told once with a CommandResolved,
+// with the projectile that it threw, or with none when it did nothing.
 type CastSkill struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	SkillId uint32                 `protobuf:"varint,1,opt,name=skill_id,json=skillId,proto3" json:"skill_id,omitempty"`
@@ -2829,9 +2830,13 @@ type SkillDetail struct {
 	// how long after a use it cannot be used again, in milliseconds
 	CooldownMilliseconds int32 `protobuf:"varint,3,opt,name=cooldown_milliseconds,json=cooldownMilliseconds,proto3" json:"cooldown_milliseconds,omitempty"`
 	// whether the character casts it (CastSkill); a passive skill works by being owned
-	Castable      bool `protobuf:"varint,4,opt,name=castable,proto3" json:"castable,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Castable bool `protobuf:"varint,4,opt,name=castable,proto3" json:"castable,omitempty"`
+	// for a skill that throws a projectile, how far from the caster it starts, in units, and how fast
+	// it flies, in units a second; 0 for a skill that throws none. It flies to range_units.
+	ProjectileStartUnits     int32 `protobuf:"zigzag32,5,opt,name=projectile_start_units,json=projectileStartUnits,proto3" json:"projectile_start_units,omitempty"`
+	ProjectileSpeedPerSecond int32 `protobuf:"zigzag32,6,opt,name=projectile_speed_per_second,json=projectileSpeedPerSecond,proto3" json:"projectile_speed_per_second,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *SkillDetail) Reset() {
@@ -2890,6 +2895,20 @@ func (x *SkillDetail) GetCastable() bool {
 		return x.Castable
 	}
 	return false
+}
+
+func (x *SkillDetail) GetProjectileStartUnits() int32 {
+	if x != nil {
+		return x.ProjectileStartUnits
+	}
+	return 0
+}
+
+func (x *SkillDetail) GetProjectileSpeedPerSecond() int32 {
+	if x != nil {
+		return x.ProjectileSpeedPerSecond
+	}
+	return 0
 }
 
 type ItemDetail struct {
@@ -5420,13 +5439,15 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\fshares_sight\x18\a \x01(\bR\vsharesSight\x12-\n" +
 	"\x05stats\x18\b \x01(\v2\x17.game.v1.CharacterStatsR\x05stats\x12\x12\n" +
 	"\x04look\x18\n" +
-	" \x03(\rR\x04look\"\x9a\x01\n" +
+	" \x03(\rR\x04look\"\x8f\x02\n" +
 	"\vSkillDetail\x12\x19\n" +
 	"\bskill_id\x18\x01 \x01(\rR\askillId\x12\x1f\n" +
 	"\vrange_units\x18\x02 \x01(\x05R\n" +
 	"rangeUnits\x123\n" +
 	"\x15cooldown_milliseconds\x18\x03 \x01(\x05R\x14cooldownMilliseconds\x12\x1a\n" +
-	"\bcastable\x18\x04 \x01(\bR\bcastable\";\n" +
+	"\bcastable\x18\x04 \x01(\bR\bcastable\x124\n" +
+	"\x16projectile_start_units\x18\x05 \x01(\x11R\x14projectileStartUnits\x12=\n" +
+	"\x1bprojectile_speed_per_second\x18\x06 \x01(\x11R\x18projectileSpeedPerSecond\";\n" +
 	"\n" +
 	"ItemDetail\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\rR\x06itemId\x12\x14\n" +

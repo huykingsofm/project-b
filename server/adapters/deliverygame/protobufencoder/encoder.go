@@ -502,10 +502,15 @@ func vecsOf(vs []state.Vec) []*gamev1.Vec {
 // player wrote may not be.
 func text(s string) string { return strings.ToValidUTF8(s, "�") }
 
-// skillWithRange and skillWithCooldown are what a client is told of the skills that have them.
+// skillWithRange, skillWithCooldown and skillWithProjectile are what a client is told of the
+// skills that have them: the numbers of a projectile are what the client predicts its flight by.
 type (
-	skillWithRange    interface{ RangeUnits() int32 }
-	skillWithCooldown interface{ CooldownMilliseconds() int32 }
+	skillWithRange      interface{ RangeUnits() int32 }
+	skillWithCooldown   interface{ CooldownMilliseconds() int32 }
+	skillWithProjectile interface {
+		ProjectileStartUnits() int32
+		ProjectileSpeedPerSecond() int32
+	}
 )
 
 // skillDetailsOf is the skills that a character owns, as the client is told them (skillDetailOf).
@@ -517,8 +522,8 @@ func skillDetailsOf(skills state.Skills) []*gamev1.SkillDetail {
 	return details
 }
 
-// skillDetailOf is a skill as the client is told it: its kind, whether it is cast, and the reach
-// and the cooldown of a skill that has them; nil for no skill.
+// skillDetailOf is a skill as the client is told it: its kind, whether it is cast, and the reach,
+// the cooldown and the projectile of a skill that has them; nil for no skill.
 func skillDetailOf(owned state.Skill) *gamev1.SkillDetail {
 	if owned == nil {
 		return nil
@@ -529,6 +534,10 @@ func skillDetailOf(owned state.Skill) *gamev1.SkillDetail {
 	}
 	if cooled, isCooled := owned.(skillWithCooldown); isCooled {
 		detail.CooldownMilliseconds = cooled.CooldownMilliseconds()
+	}
+	if throwing, throws := owned.(skillWithProjectile); throws {
+		detail.ProjectileStartUnits = throwing.ProjectileStartUnits()
+		detail.ProjectileSpeedPerSecond = throwing.ProjectileSpeedPerSecond()
 	}
 	return detail
 }

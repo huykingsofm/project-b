@@ -1,12 +1,15 @@
 import { useItem, type CommandSender } from '../game/commands.js';
-import { stackToUseFromSlot } from '../game/items.js';
+import { nearestItem, NEAREST_ITEM_UNITS, stackToUseFromSlot } from '../game/items.js';
 import type { Settings } from '../game/settings.js';
-import { skillsOf, type Skill } from '../game/skills.js';
+import { normalAttackOf, skillOfKey, type Skill } from '../game/skills.js';
 import type { Point } from '../world/geometry.js';
-import type { Entity, WorldModel } from '../world/model.js';
-import { Attacker } from './attacker.js';
-import { ItemTaker } from './itemTaker.js';
+import { NORMAL_ATTACK_SKILL_ID, type Entity, type WorldModel } from '../world/model.js';
+import { CastOnCharacterOrder } from './castOnCharacterOrder.js';
+import { Caster } from './caster.js';
+import { Casting, type CastForecast, type Thrower } from './casting.js';
 import type { Mover } from './mover.js';
+import { PickUpOrder } from './pickUpOrder.js';
+import { SkillCooldowns } from './skillCooldowns.js';
 
 // What the intent needs of the screen: which character or item is under a point, which place of the
 // ground a point shows, and where the player's character is drawn.
@@ -31,14 +34,22 @@ const PICK_UP_KEY = 'f';
 // is clicked on the screen has to be for the minimap to show the way there.
 export const ROUTE_SHOWN_FROM_CELLS = 20;
 
-// Intent turns what the player does into commands: it holds what the player is aiming, and hands a
-// click to the Mover (a place of the ground), to the Attacker (a character) or to the ItemTaker (an
-// item). A move, an attack and a pick-up replace each other, as a move and an attack do on the
-// server.
+// CastPrediction is what the intent shows of a cast before the server says what became of it: where
+// the character will be when it takes effect, and the projectile that it throws.
+export interface CastPrediction {
+  forecast: CastForecast;
+  thrower: Thrower;
+}
+
+// Intent turns what the player does into commands: it holds the skill that the player is aiming,
+// casts a skill at a point at once, and hands an order on a character or an item to the Caster
+// (the attack, which goes on until the target dies, and the pick-up) and a place of the ground to the
+// Mover. A move, a cast and a pick-up replace each other, as they do on the server.
 export class Intent {
   private aimed: Skill | undefined;
-  private readonly attacker: Attacker;
-  private readonly taker: ItemTaker;
+  private readonly cooldowns = new SkillCooldowns();
+  private readonly casting: Casting;
+  private readonly caster: Caster;
 
   constructor(
     private readonly world: WorldModel,
@@ -47,14 +58,21 @@ export class Intent {
     private readonly mover: Mover,
     private readonly settings: Settings,
     private readonly marks?: MoveMarks,
+    prediction?: CastPrediction,
   ) {
-    this.attacker = new Attacker(world, sender, mover, settings);
-    this.taker = new ItemTaker(world, sender, mover, settings);
+    this.casting = new Casting(sender, mover, this.cooldowns, prediction?.forecast, prediction?.thrower);
+    this.caster = new Caster(world, mover);
   }
 
   // aiming is the skill that the player is aiming, for the screen to show its range.
   get aiming(): Skill | undefined {
     return this.aimed;
+  }
+
+  // skillReadyAt is when a skill of the kind can be cast again, in milliseconds of the clock of the
+  // client: 0 when it can now.
+  skillReadyAt(skillId: number): number {
+    return this.cooldowns.readyAtOf(skillId);
   }
 
   // key starts the aim of the skill of the key, ends the aim with Escape, uses the item of a slot of
@@ -70,27 +88,28 @@ export class Intent {
       return;
     }
     if (key === PICK_UP_KEY) {
-      this.attacker.giveUp();
-      this.taker.takeNearest(this.picker.drawnSelf(), now);
+      this.pickUpNearest(now);
       return;
     }
-    const skill = skillsOf(this.world.selfEntity()?.character?.skills ?? []).get(key);
+    const self = this.world.selfEntity();
+    const own = this.world.zoneLayerOfSelf()?.own;
+    const skill = skillOfKey(key, self?.character?.skills ?? [], own?.skillSlots ?? []);
     if (skill !== undefined) this.aimed = skill;
   }
 
-  // rightClick goes to the point, attacks the character that is under it, or picks up the item.
+  // rightClick goes to the point, attacks the character that is under it until it dies, or picks up
+  // the item.
   rightClick(screenX: number, screenY: number, now: number): void {
     this.aimed = undefined;
     const target = this.picker.characterAt(screenX, screenY);
     if (target !== undefined) {
-      this.taker.giveUp();
-      this.attacker.attackOrChase(target, now);
+      const attack = normalAttackOf(this.world.selfEntity()?.character?.skills ?? []);
+      if (attack !== undefined) this.castOn(attack, target, now);
       return;
     }
     const item = this.picker.itemAt(screenX, screenY);
     if (item !== undefined) {
-      this.attacker.giveUp();
-      this.taker.take(item, now);
+      this.caster.start(new PickUpOrder(item.id, this.sender, this.settings), now);
       return;
     }
     this.goTo(this.picker.groundAt(screenX, screenY), now, false);
@@ -103,46 +122,35 @@ export class Intent {
     this.goTo(ground, now, true);
   }
 
-  // goTo sends the character to a place. The way is shown when the place is on the minimap's own
-  // asking, or farther than ROUTE_SHOWN_FROM_CELLS from the character.
-  private goTo(ground: Point, now: number, onMap: boolean): void {
-    this.attacker.giveUp();
-    this.taker.giveUp();
-    const self = this.world.selfEntity();
-    if (self === undefined) return;
-    const to = { x: Math.round(ground.x), y: Math.round(ground.y) };
-    const far = Math.hypot(to.x - self.x, to.y - self.y) > ROUTE_SHOWN_FROM_CELLS * this.settings.cellUnit;
-    this.marks?.markMove(to, now);
-    this.mover.goTo(self, to, now, onMap || far);
-  }
-
-  // leftClick uses the skill that is aimed on the character that is under the point; with no skill
-  // aimed it does nothing.
+  // leftClick casts the skill that is aimed: on the character that is under the point, or at the
+  // point of the ground. With no skill aimed it does nothing.
   leftClick(screenX: number, screenY: number, now: number): void {
     const skill = this.aimed;
     this.aimed = undefined;
-    if (skill === undefined || skill.aims !== 'character') return;
-    const target = this.picker.characterAt(screenX, screenY);
-    if (target !== undefined) {
-      this.taker.giveUp();
-      this.attacker.attackOrChase(target, now);
+    if (skill === undefined) return;
+    if (skill.aims === 'point') {
+      this.castAt(skill, this.picker.groundAt(screenX, screenY), now);
+      return;
     }
+    const target = this.picker.characterAt(screenX, screenY);
+    if (target !== undefined) this.castOn(skill, target, now);
   }
 
-  // cancelCourse drops the way and the chase that the player had given the character, and the aim.
+  // cancelCourse drops the way and the order that the player had given the character, and the aim.
   cancelCourse(): void {
     this.aimed = undefined;
-    this.attacker.giveUp();
-    this.taker.giveUp();
+    this.caster.giveUp();
     this.mover.forget();
   }
 
-  // update goes on with the way of the character and with a chase.
+  // update goes on with the way of the character and with its order, and takes the word of the
+  // server on the cooldowns.
   update(now: number): void {
     const self = this.world.selfEntity();
     if (self !== undefined) this.mover.keepOn(self, now);
-    this.attacker.update(now);
-    this.taker.update();
+    const attack = normalAttackOf(self?.character?.skills ?? []);
+    this.cooldowns.update(this.world.zoneLayerOfSelf(), NORMAL_ATTACK_SKILL_ID, attack?.detail.cooldownMilliseconds);
+    this.caster.update(now);
   }
 
   // useItemOfSlot uses one item of the kind that a slot of the items that are used names, from the
@@ -151,5 +159,42 @@ export class Intent {
     const own = this.world.zoneLayerOfSelf()?.own;
     const stack = own === undefined ? undefined : stackToUseFromSlot(own, slotIndex, now);
     if (stack !== undefined) this.sender.send(useItem(stack.inventoryItemId));
+  }
+
+  // castOn has the Caster cast the skill on the character: at once in reach, or there.
+  private castOn(skill: Skill, target: Entity, now: number): void {
+    this.caster.start(new CastOnCharacterOrder(target.id, skill, this.casting, this.cooldowns), now);
+  }
+
+  // castAt casts the skill at a point of the ground at once, from where the character is, when it is
+  // ready: it replaces the order that the character was on.
+  private castAt(skill: Skill, ground: Point, now: number): void {
+    const self = this.world.selfEntity();
+    if (self === undefined || !this.cooldowns.ready(skill.detail.skillId, now)) return;
+    this.caster.giveUp();
+    const point = { x: Math.round(ground.x), y: Math.round(ground.y) };
+    this.casting.cast(skill, { point }, point, self, now);
+  }
+
+  // pickUpNearest picks up the item nearest to where the character is drawn, within
+  // NEAREST_ITEM_UNITS, among the ones that the client sees.
+  private pickUpNearest(now: number): void {
+    const layer = this.world.zoneLayerOfSelf();
+    const self = this.world.selfEntity();
+    if (layer === undefined || self === undefined) return;
+    const item = nearestItem(layer.entities.values(), this.picker.drawnSelf() ?? self, NEAREST_ITEM_UNITS);
+    if (item !== undefined) this.caster.start(new PickUpOrder(item.id, this.sender, this.settings), now);
+  }
+
+  // goTo sends the character to a place. The way is shown when the place is on the minimap's own
+  // asking, or farther than ROUTE_SHOWN_FROM_CELLS from the character.
+  private goTo(ground: Point, now: number, onMap: boolean): void {
+    this.caster.giveUp();
+    const self = this.world.selfEntity();
+    if (self === undefined) return;
+    const to = { x: Math.round(ground.x), y: Math.round(ground.y) };
+    const far = Math.hypot(to.x - self.x, to.y - self.y) > ROUTE_SHOWN_FROM_CELLS * this.settings.cellUnit;
+    this.marks?.markMove(to, now);
+    this.mover.goTo(self, to, now, onMap || far);
   }
 }
