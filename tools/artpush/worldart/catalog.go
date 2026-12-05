@@ -1,18 +1,22 @@
 package worldart
 
 // Catalog is everything that the client draws, as JSON: every picture by its ID, and the tables
-// from the numbers that the server tells (a species, a type of static entity, a zone) to the IDs of
-// their pictures. A zone is told by its number, counted from 1.
+// from the numbers that the server tells (a species, a type of static entity, a zone, a kind of
+// item, a skill) to the IDs of their pictures. A zone is told by its number, counted from 1.
 type Catalog struct {
 	Pictures map[string]CatalogPicture `json:"pictures"`
 	// Species is the ID of the atlas of each species, by its number.
 	Species map[string]string      `json:"species"`
 	Types   map[string]CatalogType `json:"types"`
 	Zones   map[string]CatalogZone `json:"zones"`
+	// Items are the pictures of each kind of item, by its ItemID; Skills the icon of each skill
+	// that has one, by its SkillID.
+	Items  map[string]ItemArt  `json:"items"`
+	Skills map[string]SkillArt `json:"skills"`
 }
 
 // CatalogPicture is a picture of the catalog: its URL and how it is drawn, as its branch says (a
-// tileset, a sprite or an atlas; a picture drawn whole has its URL only).
+// tileset, a sprite, an atlas or a sheet of frames; a picture drawn whole has its URL only).
 type CatalogPicture struct {
 	URL string `json:"url"`
 
@@ -23,7 +27,8 @@ type CatalogPicture struct {
 	AnchorX int `json:"anchorX,omitempty"`
 	AnchorY int `json:"anchorY,omitempty"`
 
-	Atlas *Atlas `json:"atlas,omitempty"`
+	Atlas  *Atlas  `json:"atlas,omitempty"`
+	Frames []Frame `json:"frames,omitempty"`
 }
 
 // CatalogType is how the static entities of a type are drawn: the ID of their sprite (none for a

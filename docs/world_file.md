@@ -63,9 +63,11 @@ The rule for a shape: the rectangle takes every cell it touches; the ellipse tak
 |---|---|
 | `tilesets[]` | `id`, `image` (a path counted from the `cwd`), `tileSize` (units; the tiles of the picture are as many pixels), `columns`, `padding` (pixels round each tile that copy its own edge, so that a tile drawn at a scale that is not 1 does not take in its neighbour in the picture; 0 for a picture with none) |
 | `sprites[]` | `id`, `image`, `anchorX`, `anchorY` (the point of the picture that stands on the ground, in pixels from its top left corner) |
-| `pictures[]` | `id` (under a branch: `ui/`, `character/human/`, `character/monster/` or `effect/`), `image`, and `atlas` for a picture cut into square cells: `cell` (pixels), `columns`, and for a sheet of animations `baseline` (the line of the cell that the feet are on), `rows` (the row of each view) and `clips` (`column`, `frames` of each clip) |
+| `pictures[]` | `id` (under a branch: `ui/`, `character/human/`, `character/monster/` or `effect/`), `image`, and `atlas` for a picture cut into square cells: `cell` (pixels), `columns`, and for a sheet of animations `baseline` (the line of the cell that the feet are on), `rows` (the row of each view) and `clips` (`column`, `frames` of each clip); or `frames` for a sheet of frames of any size, each `[x, y, width, height, offsetX, offsetY]` in pixels: its rectangle in the picture, and where its top left corner is drawn from the point that it is drawn at |
+| `items[]` | for each kind of item, by the `name` that the configuration calls it by: `icon` (in the inventory and the slots), `ground` (lying on the ground), both IDs of pictures, and `gearCell` for an item that changes the look: its cell in the atlas `character/human/gear` |
+| `skills[]` | for a skill that has an icon, by its `name`: `icon`, an ID of a picture |
 
-The art is read and checked by the package `tools/artpush/worldart` (`worldart.Load(file)`), which only `tools/artpush` uses; the server and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, and, in a world with an art file, a species with no atlas `character/monster/<species>`.
+The art is read and checked by the package `tools/artpush/worldart` (`worldart.Load(file)`), which only `tools/artpush` uses; the server and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, a frame with no width or height or a negative x or y, an item or a skill that is none or is named twice, a picture of either that is none, a cell of the gear below 0, and, in a world with an art file, a species with no atlas `character/monster/<species>` and an item with no pictures (a skill may have no icon).
 
 ### The catalog
 
@@ -77,8 +79,10 @@ The art is read and checked by the package `tools/artpush/worldart` (`worldart.L
 | `species` | by the number of a species: the ID of its atlas (`1` → `character/monster/rabbit`) |
 | `types` | by the number of a type: `name`, `sprite` (an ID), `ground`, `footX`, `footY` |
 | `zones` | by the number of a zone (from 1): `layers` (each with `tileset` as an ID) and `minimap` (an ID) |
+| `items` | by the `ItemID` of a kind of item: `name`, `icon`, `ground` and `gearCell`, as in the art file |
+| `skills` | by the `SkillID` of a skill that has an icon: `name`, `icon` |
 
-The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species). `tools/artpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
+The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species, the item, the skill). `tools/artpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
 
 ## The map file
 

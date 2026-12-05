@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
 	"github.com/huykingsofm/project-b/tools/artpush/artstore"
@@ -31,7 +32,8 @@ func anArt(t *testing.T) *worldart.Art {
 				"columns": 8, "padding": 0}],
 				"pictures": [{"id": "ui/cursor", "image": "ui/the cursor.png"},
 					{"id": "character/monster/rabbit", "image": "rabbit.webp",
-					 "atlas": {"cell": 96, "columns": 12}}]}`,
+					 "atlas": {"cell": 96, "columns": 12}}],
+				"items": `+itemsArt("ui/cursor")+`}`,
 			"map.json": `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32},
 				"art": {"layers": [], "minimap": "minimap.png"}}`,
 			"ground.png": "ground", "minimap.png": "minimap", "ui/the cursor.png": "cursor",
@@ -46,6 +48,15 @@ func anArt(t *testing.T) *worldart.Art {
 		t.Fatal(err)
 	}
 	return art
+}
+
+// itemsArt is the pictures of every kind of item, all of them the picture with the ID.
+func itemsArt(id string) string {
+	var items []string
+	for _, name := range action.ItemNames() {
+		items = append(items, `{"name": "`+name+`", "icon": "`+id+`", "ground": "`+id+`"}`)
+	}
+	return "[" + strings.Join(items, ", ") + "]"
 }
 
 // aFakeAWS writes a program that stands for aws: `s3api list-objects-v2` prints the keys that the

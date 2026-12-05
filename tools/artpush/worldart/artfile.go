@@ -12,6 +12,27 @@ type ArtFile struct {
 	// Pictures are the pictures that no map and no type names (the HUD, the characters, the
 	// effects), each with an ID under one of the branches of the catalog.
 	Pictures []Picture `json:"pictures"`
+	// Items are the pictures of each kind of item, by the name that the configuration calls it by;
+	// Skills are the icons of the skills, by their names. The catalog tells both by the numbers
+	// that the server tells.
+	Items  []ItemArt  `json:"items"`
+	Skills []SkillArt `json:"skills"`
+}
+
+// ItemArt is how a kind of item is drawn: the ID of its icon (in the inventory and the slots) and
+// of the picture of it lying on the ground, and, for an item that changes the look, its cell in
+// the atlas `character/human/gear`.
+type ItemArt struct {
+	Name     string `json:"name"`
+	Icon     string `json:"icon"`
+	Ground   string `json:"ground"`
+	GearCell *int   `json:"gearCell,omitempty"`
+}
+
+// SkillArt is the ID of the icon of a skill.
+type SkillArt struct {
+	Name string `json:"name"`
+	Icon string `json:"icon"`
 }
 
 // Tileset is a picture cut into tiles TileSize units wide and high, Columns of them to a row. Each
@@ -34,13 +55,19 @@ type Sprite struct {
 	AnchorY int    `json:"anchorY"`
 }
 
-// Picture is a picture that the client draws by its ID: a picture drawn whole, or an atlas of cells
-// when Atlas is set.
+// Picture is a picture that the client draws by its ID: a picture drawn whole, an atlas of cells
+// when Atlas is set, or a sheet of frames of any size when Frames is.
 type Picture struct {
-	ID    string `json:"id"`
-	Image string `json:"image"`
-	Atlas *Atlas `json:"atlas,omitempty"`
+	ID     string  `json:"id"`
+	Image  string  `json:"image"`
+	Atlas  *Atlas  `json:"atlas,omitempty"`
+	Frames []Frame `json:"frames,omitempty"`
 }
+
+// Frame is one frame of a sheet, in pixels: [x, y, width, height] of its rectangle in the picture,
+// then [offsetX, offsetY], where its top left corner is drawn from the point that the frame is
+// drawn at.
+type Frame [6]int
 
 // Atlas is how a picture is cut into square cells: Cell pixels wide and high, Columns of them to a
 // row. A sheet of animations also says the line of the cell that the feet are on, the row of each

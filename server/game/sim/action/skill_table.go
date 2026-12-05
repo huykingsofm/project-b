@@ -29,6 +29,13 @@ func SkillNames() []string {
 	return slices.SortedFunc(maps.Keys(skillConstructorsByName), strings.Compare)
 }
 
+// SkillIDByName returns the number of the skill that the configuration calls by the name, and false
+// for a name that is no skill.
+func SkillIDByName(name string) (state.SkillID, bool) {
+	id, known := skillIDsByName[name]
+	return id, known
+}
+
 // SkillDecoder reads the skills of this game: it is what a decode of a character, a template or a
 // state is given (state.SkillDecoder).
 type SkillDecoder struct{}
@@ -44,13 +51,18 @@ func (SkillDecoder) DecodeSkill(id state.SkillID, reader *binary.Reader) (state.
 }
 
 // skillConstructorsByName is how each kind of skill is made from the configuration, by its name,
-// and skillDecodersByID how each is read back, by its number. A new kind is a new entry in each
-// (R0), with its actions in files of their own.
+// skillIDsByName its number, and skillDecodersByID how each is read back, by its number. A new
+// kind is a new entry in each (R0), with its actions in files of their own.
 var (
 	skillConstructorsByName = map[string]func(string, config.ReadOnlySnapshot) state.Skill{
 		normalAttackSkillName: newNormalAttackSkillFromConfiguration,
 		magicFocusSkillName:   newMagicFocusSkill,
 		dragonFlightSkillName: newDragonFlightSkillFromConfiguration,
+	}
+	skillIDsByName = map[string]state.SkillID{
+		normalAttackSkillName: NormalAttackSkillID,
+		magicFocusSkillName:   MagicFocusSkillID,
+		dragonFlightSkillName: DragonFlightSkillID,
 	}
 	skillDecodersByID = map[state.SkillID]func(*binary.Reader) (state.Skill, error){
 		NormalAttackSkillID: decodeNormalAttackSkill,
