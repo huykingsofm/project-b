@@ -2,7 +2,7 @@
 
 A piece of data belongs to exactly one engine, and only the goroutine of that engine ever changes it. No two engines modify the same data, and no data is modified by an action of another engine.
 
-The owner is decided by the scope the data belongs to: the fighting stats of a character belong to its zonelayer, while its items belong to the world. Another engine reads a piece of data only through the published `Clone`, and asks for a change by sending a message to the owner.
+The owner is decided by the scope the data belongs to: the fighting stats of a character, its inventory and its equipment belong to its zonelayer and travel in its `Character` when it moves to another, while which character a player plays belongs to the world. Another engine reads a piece of data only through the published `Clone`, and asks for a change by sending a message to the owner.
 
 Moving data from one engine to another follows two orders that never swap:
 
