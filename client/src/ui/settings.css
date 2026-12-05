@@ -1,5 +1,5 @@
 /* the panel of the settings: in the middle of the screen, over the HUD, in the colours of the panels of the HUD. Its
-   size is fixed, whatever the tab: the title and the tabs stay, and a page that is longer scrolls */
+   size is fixed, whatever the tab: the title and the tabs stay, and a page that is longer scrolls, with the scroll bar of the bag */
 .settings-panel {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20;
   width: min(440px, calc(100vw - 32px)); height: min(460px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden;
@@ -20,7 +20,10 @@
   background: #2b1c15; color: #d4b996; font: inherit; cursor: pointer;
 }
 .settings-tab[aria-selected='true'] { background: #4c2f22; border-color: #ba9159; color: #ffe1aa; }
-.settings-page { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 10px; padding: 12px; }
+.settings-page {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b68b52 #241914; overscroll-behavior-y: contain;
+  display: grid; align-content: start; gap: 10px; padding: 12px;
+}
 .settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 5ch; align-items: center; gap: 10px; }
 .settings-row input { width: 100%; accent-color: #bd8f53; }
 .settings-row input[type='checkbox'] { width: auto; justify-self: start; }
