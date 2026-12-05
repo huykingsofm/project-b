@@ -48,6 +48,12 @@ export class Preferences {
     return refusal;
   }
 
+  // clearKey leaves the slot with no key.
+  clearKey(slot: KeyedSlot): void {
+    this.keys.clear(slot);
+    this.changed();
+  }
+
   // resetKeys gives every slot its key of the start.
   resetKeys(): void {
     this.keys.reset();

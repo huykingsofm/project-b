@@ -112,8 +112,8 @@ The pictures of the HUD are under `ui/` of the catalog: the frame of the minimap
 
 - `Esc`, or the settings button of the menu, opens the panel of the settings in the middle of the screen, or closes it (`ui/settingsPanel.ts`), with two tabs:
   - Control: how fast the camera pans while it is not locked on the character, from 300 to 2,000 pixels of the screen a second, 900 at first (`CameraFocus.panPixelsPerSecond`).
-  - Keys: the key of each slot of the skills (Q to Y at first) and of the items that are used (1 to 6 at first) (`game/keyBindings.ts`). Its button waits for the next key, which no other part of the game sees, and Esc stops the wait. A key is one sign (a letter, a digit, a mark); a fixed key (A, F, B, Space, Esc, Enter, `+`, `=`, `-`) or one that another slot has is refused, with why, and the slot keeps its key. A button sets every key back to the one of the start.
-- The preferences are kept in the storage of the browser (`preferences`, `app/preferences.ts`) at each change; what is kept is checked when it is read, and keys that are not all valid, or a browser that keeps nothing, give the ones of the start.
+  - Keys: the key of each slot of the skills (Q to Y at first) and of the items that are used (1 to 6 at first) (`game/keyBindings.ts`). Its button waits for the next key, which no other part of the game sees, and Esc stops the wait. A key is one sign (a letter, a digit, a mark); a fixed key (A, F, B, Space, Esc, Enter, `+`, `=`, `-`) or one that another slot has is refused, with why, and the slot keeps its key. The × beside a key leaves its slot with none (`NO_KEY`, shown as —, and nothing on the HUD), so no key reaches it until one is set. A button sets every key back to the one of the start.
+- The preferences are kept in the storage of the browser (`preferences`, `app/preferences.ts`) at each change; what is kept is checked when it is read (several slots may have no key), and keys that are not all valid, or a browser that keeps nothing, give the ones of the start.
 
 ## The minimap as a way to go
 

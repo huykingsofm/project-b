@@ -44,12 +44,16 @@ export type KeyRefusal =
   | { reason: 'taken'; by: KeyedSlot }
   | { reason: 'unusable' };
 
-// KeyBindings are the keys of the slots: each slot has a key of its own, which is no fixed key.
+// NO_KEY is the key of a slot that the player left with none: no key reaches it until one is set.
+export const NO_KEY = '';
+
+// KeyBindings are the keys of the slots: each slot has a key of its own, which is no fixed key, or
+// none (NO_KEY).
 export class KeyBindings {
   private keys: Record<SlotRow, string[]>;
 
-  // the keys that were kept are taken when they are all of a usable form and different, and the
-  // keys of the start otherwise
+  // the keys that were kept are taken when they are all of a usable form or none, and different,
+  // and the keys of the start otherwise
   constructor(kept?: unknown) {
     this.keys = validKeys(kept) ?? defaultKeys();
   }
@@ -59,8 +63,9 @@ export class KeyBindings {
     return { skill: [...this.keys.skill], usable: [...this.keys.usable] };
   }
 
-  // slotOf is the slot that has the key, or nothing.
+  // slotOf is the slot that has the key, or nothing; no slot has NO_KEY.
   slotOf(key: string): KeyedSlot | undefined {
+    if (key === NO_KEY) return undefined;
     for (const row of slotRows()) {
       const index = this.keys[row].indexOf(key);
       if (index >= 0) return { row, index };
@@ -68,9 +73,9 @@ export class KeyBindings {
     return undefined;
   }
 
-  // keyOf is the key of the slot.
+  // keyOf is the key of the slot, NO_KEY when it has none.
   keyOf(slot: KeyedSlot): string {
-    return this.keys[slot.row][slot.index] ?? '';
+    return this.keys[slot.row][slot.index] ?? NO_KEY;
   }
 
   // bind gives the key to the slot, or says why it does not: a key that another slot has is refused,
@@ -86,13 +91,19 @@ export class KeyBindings {
     return undefined;
   }
 
+  // clear leaves the slot with no key.
+  clear(slot: KeyedSlot): void {
+    this.keys[slot.row][slot.index] = NO_KEY;
+  }
+
   // reset gives every slot its key of the start.
   reset(): void {
     this.keys = defaultKeys();
   }
 }
 
-// keyLabel is how a key is written to the player: a letter in upper case, Esc, Space.
+// keyLabel is how a key is written to the player: a letter in upper case, Esc, Space, and nothing
+// for NO_KEY.
 export function keyLabel(key: string): string {
   if (key === SETTINGS_KEY) return 'Esc';
   if (key === CAMERA_KEY) return 'Space';
@@ -112,8 +123,8 @@ function defaultKeys(): Record<SlotRow, string[]> {
   return { skill: [...DEFAULT_KEYS.skill], usable: [...DEFAULT_KEYS.usable] };
 }
 
-// validKeys is the keys that were kept, when each row has as many keys as its slots, of a usable
-// form, none fixed and all different; otherwise nothing.
+// validKeys is the keys that were kept, when each row has as many keys as its slots, each of a
+// usable form or NO_KEY, none fixed and all but NO_KEY different; otherwise nothing.
 function validKeys(kept: unknown): Record<SlotRow, string[]> | undefined {
   if (typeof kept !== 'object' || kept === null) return undefined;
   const keys = defaultKeys();
@@ -122,6 +133,7 @@ function validKeys(kept: unknown): Record<SlotRow, string[]> | undefined {
     const given: unknown = (kept as Record<string, unknown>)[row];
     if (!Array.isArray(given) || given.length !== DEFAULT_KEYS[row].length) return undefined;
     for (const key of given) {
+      if (key === NO_KEY) continue;
       if (typeof key !== 'string' || !isUsableKey(key) || FIXED_KEYS.has(key) || seen.has(key)) {
         return undefined;
       }

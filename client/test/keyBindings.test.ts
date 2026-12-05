@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KEYS, KeyBindings, keyLabel } from '../src/game/keyBindings.js';
+import { DEFAULT_KEYS, KeyBindings, keyLabel, NO_KEY } from '../src/game/keyBindings.js';
 
 describe('the keys of the slots', () => {
   it('start as Q to Y for the skills and 1 to 6 for the items that are used', () => {
@@ -39,6 +39,19 @@ describe('the keys of the slots', () => {
     expect(new KeyBindings().bind({ row: 'usable', index: 2 }, '3')).toBeUndefined();
   });
 
+  it('leave a slot with no key, which no key reaches, until one is set again', () => {
+    const keys = new KeyBindings();
+
+    keys.clear({ row: 'skill', index: 1 });
+
+    expect(keys.keyOf({ row: 'skill', index: 1 })).toBe(NO_KEY);
+    expect(keys.slotOf('w')).toBeUndefined();
+    expect(keys.slotOf(NO_KEY)).toBeUndefined();
+    expect(keys.bind({ row: 'skill', index: 0 }, 'w')).toBeUndefined();
+    expect(keys.bind({ row: 'skill', index: 1 }, 'z')).toBeUndefined();
+    expect(keys.slotOf('z')).toEqual({ row: 'skill', index: 1 });
+  });
+
   it('give every slot its key of the start when they are reset', () => {
     const keys = new KeyBindings();
     keys.bind({ row: 'usable', index: 0 }, 'z');
@@ -46,6 +59,12 @@ describe('the keys of the slots', () => {
     keys.reset();
 
     expect(keys.keyOf({ row: 'usable', index: 0 })).toBe('1');
+  });
+
+  it('take the keys that were kept with several slots that have none', () => {
+    const kept = { skill: ['', 'x', '', 'v', 'g', 'h'], usable: ['1', '', '3', '4', '5', '6'] };
+
+    expect(new KeyBindings(kept).current).toEqual(kept);
   });
 
   it('take the keys that were kept when they are all valid', () => {
@@ -65,6 +84,7 @@ describe('the keys of the slots', () => {
   });
 
   it('are written in upper case, with Esc and Space by name', () => {
-    expect([keyLabel('q'), keyLabel('escape'), keyLabel(' '), keyLabel('1')]).toEqual(['Q', 'Esc', 'Space', '1']);
+    expect([keyLabel('q'), keyLabel('escape'), keyLabel(' '), keyLabel('1'), keyLabel(NO_KEY)])
+      .toEqual(['Q', 'Esc', 'Space', '1', '']);
   });
 });

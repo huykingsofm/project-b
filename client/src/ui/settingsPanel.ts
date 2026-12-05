@@ -1,5 +1,5 @@
 import {
-  DEFAULT_KEYS, keyLabel, type KeyedSlot, type KeyRefusal, type SlotKeys, type SlotRow,
+  DEFAULT_KEYS, keyLabel, NO_KEY, type KeyedSlot, type KeyRefusal, type SlotKeys, type SlotRow,
 } from '../game/keyBindings.js';
 import { PAN_SPEED } from '../render/cameraFocus.js';
 import { element } from './element.js';
@@ -13,6 +13,7 @@ export interface SettingsChoices {
   readonly keys: { readonly current: SlotKeys };
   setPanSpeed(pixelsPerSecond: number): void;
   bindKey(slot: KeyedSlot, key: string): KeyRefusal | undefined;
+  clearKey(slot: KeyedSlot): void;
   resetKeys(): void;
 }
 
@@ -23,7 +24,7 @@ type SettingsTab = keyof typeof HUD_LABELS.settingsTabs;
 // the camera pans while it is not locked, and the keys of the slots of the skills and of the items
 // that are used. A key is set by pressing its button and then the key; while it waits, no other key
 // reaches the game, and Esc stops it. A key that is fixed or that another slot has is refused, with
-// why.
+// why. The × beside a key leaves its slot with none, until one is set.
 export class SettingsPanel {
   readonly root = element('section', 'settings-panel');
   private readonly tabButtons = new Map<SettingsTab, HTMLButtonElement>();
@@ -111,7 +112,18 @@ export class SettingsPanel {
         button.type = 'button';
         button.addEventListener('click', () => this.waitForKey({ row, index }));
         this.keyButtons.set(slotKey({ row, index }), button);
-        group.append(label, button);
+        const clear = element('button', 'settings-clear');
+        clear.type = 'button';
+        clear.textContent = '×';
+        clear.title = HUD_LABELS.clearKey;
+        clear.setAttribute('aria-label', `${HUD_LABELS.clearKey}: ${slotName({ row, index })}`);
+        clear.addEventListener('click', () => {
+          this.stopWaiting();
+          this.message.textContent = '';
+          this.choices.clearKey({ row, index });
+          this.refresh();
+        });
+        group.append(label, button, clear);
       });
       page.append(group);
     }
@@ -167,7 +179,7 @@ export class SettingsPanel {
     for (const row of Object.keys(DEFAULT_KEYS) as SlotRow[]) {
       keys[row].forEach((key, index) => {
         const button = this.keyButtons.get(slotKey({ row, index }));
-        if (button !== undefined) button.textContent = keyLabel(key);
+        if (button !== undefined) button.textContent = key === NO_KEY ? HUD_LABELS.noKey : keyLabel(key);
       });
     }
   }

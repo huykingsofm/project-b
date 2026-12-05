@@ -25,10 +25,11 @@
 .settings-note, .settings-message { margin: 0; color: #d4b996; font-size: 12px; }
 .settings-message:empty { display: none; }
 .settings-message { color: #ffb38a; }
-.settings-keys { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; gap: 4px 10px; }
+.settings-keys { display: grid; grid-template-columns: minmax(0, 1fr) 120px 26px; align-items: center; gap: 4px 6px; }
 .settings-key, .settings-reset {
   padding: 4px 10px; border: 1px solid #826047; border-radius: 6px; background: linear-gradient(#34241a,#231912);
   color: #ffe1aa; font: inherit; cursor: pointer;
 }
-.settings-key:hover, .settings-reset:hover, .settings-tab:hover, .settings-close:hover { filter: brightness(1.15); }
+.settings-clear { height: 26px; padding: 0; border: 1px solid #826047; border-radius: 6px; background: #2b1c15; color: #d4b996; font-size: 15px; line-height: 1; cursor: pointer; }
+.settings-key:hover, .settings-clear:hover, .settings-reset:hover, .settings-tab:hover, .settings-close:hover { filter: brightness(1.15); }
 .settings-reset { justify-self: end; }

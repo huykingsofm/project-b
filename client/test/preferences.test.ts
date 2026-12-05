@@ -26,6 +26,15 @@ describe('the preferences of the player', () => {
     });
   });
 
+  it('keep a slot that was left with no key', () => {
+    const saved: KeptPreferences[] = [];
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });
+
+    preferences.clearKey({ row: 'skill', index: 5 });
+
+    expect(saved.at(-1)?.keys.skill).toEqual(['q', 'w', 'e', 'r', 't', '']);
+  });
+
   it('keep nothing for a key that is refused', () => {
     const saved: KeptPreferences[] = [];
     const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });

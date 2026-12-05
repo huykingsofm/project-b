@@ -427,6 +427,17 @@ describe('Intent', () => {
       expect(intent.aiming?.detail.rangeUnits).toBe(443);
     });
 
+    it('is not aimed by any key while its slot has none', () => {
+      const keys = new KeyBindings();
+      keys.clear({ row: 'skill', index: 1 });
+      const { intent } = withDragonFlight(keys);
+
+      intent.key('w', 0);
+      intent.key('', 0);
+
+      expect(intent.aiming).toBeUndefined();
+    });
+
     it('waits for its cooldown, which a cast that the server says made nothing did not start', () => {
       const { intent, sent, layer } = withDragonFlight();
       intent.key('w', 0);

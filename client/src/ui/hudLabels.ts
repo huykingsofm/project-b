@@ -60,6 +60,8 @@ export const HUD_LABELS = {
   keyFixed: (key: string) => `Phím ${key} dành cho việc khác.`,
   keyUnusable: 'Chỉ dùng được phím chữ, số hoặc dấu.',
   resetKeys: 'Đặt lại mặc định',
+  clearKey: 'Bỏ phím',
+  noKey: '—',
   autoMenu: 'Chọn chế độ Auto',
   autoModes: {
     peaceful: 'Farm yên bình',
