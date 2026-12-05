@@ -22,6 +22,9 @@ type ZoneLayerView struct {
 	OwnStats     state.CharacterStats
 	OwnProgress  state.CharacterProgress
 	GroupMembers []GroupMemberView
+	// OwnInventory is the slots of the inventory of the character of the viewer, in order, the
+	// empty ones included.
+	OwnInventory []InventorySlot
 }
 
 // GroupMemberView is what a character knows of another of its group: the stats that the group

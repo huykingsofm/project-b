@@ -315,6 +315,9 @@ func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 	}
 }
 
+// testInventorySlotCount is how many slots the inventory of a character of these tests has.
+const testInventorySlotCount = 20
+
 // newCharacter is a character of the values of a test, which are never invalid.
 func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
@@ -322,11 +325,12 @@ func newCharacter(
 	stats := state.CharacterStats{
 		MaxHealth: maxHealth, PhysicalAttack: 1, SpeedPerSecond: speed, Radius: radius,
 	}
-	character, err := zonelayerstate.NewCharacter(characterID, name, stats)
+	character, err := zonelayerstate.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
+		Name: name, Stats: stats, InventorySlotCount: testInventorySlotCount,
+		Skills: state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)},
+	}, state.Group{}, 0)
 	if err != nil {
 		panic(err)
 	}
-	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole,
-		16_000)})
 	return character
 }

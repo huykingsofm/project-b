@@ -56,7 +56,7 @@ func (action ZoneLayerCharactersRemoveAction) Clone() sim.Action[*zonelayerstate
 	return action
 }
 
-// Apply takes the characters out and tells the world to forget their items.
+// Apply takes the characters out, with their items, and tells the world to forget them.
 func (action ZoneLayerCharactersRemoveAction) Apply(
 	_ *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State],

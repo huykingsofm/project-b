@@ -1,5 +1,5 @@
-// Package world holds the state of the world: the private messages between players, the items of
-// the characters, and the character that each player plays. It follows the same rules as the
+// Package world holds the state of the world: the private messages between players, the character
+// that each player plays, and the groups. It follows the same rules as the
 // state of a zonelayer: data and nothing else, changed only through its own methods, with events
 // of its own.
 package world
@@ -57,12 +57,8 @@ type State struct {
 	zones       []sim.StateID
 	privateChat ring.Ring[PrivateChatMessage]
 
-	// inventories holds the slots of every character: the items of a character belong to the world
-	// (R12).
-	inventories stablemap.Map[state.CharacterID, Inventory]
-
 	// lastCharacterID is the highest ID of a character that the world gave to a player: the next
-	// is one above, and an ID is never given twice, since the items of a character are kept by it.
+	// is one above, and an ID is never given twice.
 	// characters says who plays whom, one character for a player and one player for a character,
 	// and characterNames is the name that each of them was given.
 	lastCharacterID state.CharacterID
@@ -133,34 +129,6 @@ func (worldState *State) SendPrivateMessage(privateChatMessage PrivateChatMessag
 	)
 }
 
-// AddItemToCharacter puts count items of a kind in the inventory of a character and returns how
-// many did not fit. The inventory has slotLimit slots (made when it is first needed, and made
-// longer, never shorter, when the limit grows), and a slot holds at most stackLimit items of one
-// kind. The items fill the slots that already hold that kind first, and then the empty slots, in
-// order. The events tell the clients how many were added.
-func (worldState *State) AddItemToCharacter(
-	characterID state.CharacterID,
-	itemID state.ItemID,
-	count uint32,
-	inventorySlotLimit int,
-	stackLimit uint32,
-) uint32 {
-	inventory, _ := worldState.inventories.Get(characterID)
-	inventory = inventory.Clone()
-	for len(inventory.slots) < inventorySlotLimit {
-		inventory.slots = append(inventory.slots, InventorySlot{})
-	}
-	left := topUpInventorySlotsOfKind(inventory.slots, itemID, count, stackLimit)
-	left = fillEmptyInventorySlots(inventory.slots, itemID, left, stackLimit)
-	worldState.inventories.Set(characterID, inventory)
-	if added := count - left; added > 0 {
-		worldState.events.Add(
-			event.CharacterItemAdded{CharacterID: characterID, ItemID: itemID, Count: added},
-		)
-	}
-	return left
-}
-
 // JoinPlayer gives the player a character with the name, and tells the clients: a new ID, one above
 // the last that was given, when the player has none, and the one it has when it has. It returns
 // the ID, and whether it is a new one: the character is made only for a new one.
@@ -217,11 +185,9 @@ func (worldState *State) RegisterGroup() state.Group {
 	return group
 }
 
-// ForgetCharacter forgets a character that left the world for good: the inventory with the items
-// in it, and the player that played it, which is told. It does nothing for a character that the
-// world does not know.
+// ForgetCharacter forgets a character that left the world for good: the player that played it,
+// which is told. It does nothing for a character that the world does not know.
 func (worldState *State) ForgetCharacter(characterID state.CharacterID) {
-	worldState.inventories.Delete(characterID)
 	playerID, ok := worldState.characters.GetByV2(characterID)
 	if !ok {
 		return
@@ -255,44 +221,12 @@ func (worldState *State) PlayerOfCharacter(characterID state.CharacterID) (state
 // PrivateMessageCount is how many private messages the world keeps.
 func (worldState *State) PrivateMessageCount() int { return worldState.privateChat.Len() }
 
-// ItemsHeld is how many items of a kind a character holds, in all the slots of its inventory.
-func (worldState *State) ItemsHeld(characterID state.CharacterID, itemID state.ItemID) uint32 {
-	inventory, _ := worldState.inventories.Get(characterID)
-	var total uint32
-	for _, slot := range inventory.slots {
-		if slot.count > 0 && slot.itemID == itemID {
-			total += slot.count
-		}
-	}
-	return total
-}
-
-// InventorySlots returns the slots of the inventory of a character, in order, empty ones included.
-func (worldState *State) InventorySlots(characterID state.CharacterID) []InventorySlot {
-	inventory, _ := worldState.inventories.Get(characterID)
-	return slices.Clone(inventory.slots)
-}
-
-// View returns what a viewer with the tags may see of the world: the items of the character that
-// the tags name, and nothing of another character.
-func (worldState *State) View(tags state.Tags) WorldView {
-	var view WorldView
-	id, ok := tags.IDOfKind(state.CharacterTagKind)
-	if !ok {
-		return view
-	}
-	for _, slot := range worldState.InventorySlots(state.CharacterID(id)) {
-		if slot.Count() > 0 {
-			view.Items = append(
-				view.Items, ItemStackView{ItemID: slot.ItemID(), Count: slot.Count()},
-			)
-		}
-	}
-	return view
-}
+// View returns what a viewer with the tags may see of the world: nothing yet, since what the world
+// keeps is told by its events.
+func (worldState *State) View(_ state.Tags) WorldView { return WorldView{} }
 
 // Encode writes the data of the state: its tick, the zones and zonelayers it knows, the private
-// messages, the inventory of every character, and the last ID of a character that it gave with
+// messages, and the last ID of a character that it gave with
 // the character of each player. The events are not data (R9) and are not written.
 func (worldState *State) Encode(writer *binary.Writer) error {
 	writer.Uvarint(worldState.tick)
@@ -308,15 +242,6 @@ func (worldState *State) Encode(writer *binary.Writer) error {
 		writer.Uvarint(uint64(row.toID))
 		writer.String(row.text)
 		writer.Uvarint(row.tick)
-	}
-	writer.Uvarint(uint64(worldState.inventories.Len()))
-	for characterID, inventory := range worldState.inventories.All() {
-		writer.Uvarint(uint64(characterID))
-		writer.Uvarint(uint64(len(inventory.slots)))
-		for _, slot := range inventory.slots {
-			writer.Uvarint(uint64(slot.itemID))
-			writer.Uvarint(uint64(slot.count))
-		}
 	}
 	writer.Uvarint(uint64(worldState.lastCharacterID))
 	writer.Uvarint(uint64(worldState.characters.Len()))
@@ -342,13 +267,6 @@ func (worldState *State) Hash() uint64 {
 		hasher.U64(uint64(id))
 	}
 	hasher.U64(uint64(worldState.privateChat.Len()))
-	for characterID, inventory := range worldState.inventories.All() {
-		hasher.U64(uint64(characterID))
-		for _, inventorySlot := range inventory.slots {
-			hasher.U64(uint64(inventorySlot.itemID))
-			hasher.U64(uint64(inventorySlot.count))
-		}
-	}
 	hasher.U64(uint64(worldState.lastCharacterID))
 	for playerID, characterID := range worldState.characters.AllV1() {
 		hasher.U64(uint64(playerID))
@@ -388,7 +306,6 @@ func (worldState *State) clone() *State {
 		tickMs:      worldState.tickMs,
 		zones:       slices.Clone(worldState.zones),
 		privateChat: worldState.privateChat.Clone(),
-		inventories: worldState.inventories.CloneFunc(Inventory.Clone),
 
 		lastCharacterID: worldState.lastCharacterID,
 		characters:      worldState.characters.Clone(),
@@ -401,73 +318,9 @@ var _ ReadOnlyWorldState = (*State)(nil)
 
 var _ sim.DirectiveHandler[*State] = (*State)(nil)
 
-// Inventory is the slots of one character, in order. It holds a slice, so it has a Clone (R13).
-type Inventory struct {
-	slots []InventorySlot
-}
-
-// Clone returns a copy that shares nothing with the inventory.
-func (inventory Inventory) Clone() Inventory {
-	return Inventory{slots: slices.Clone(inventory.slots)}
-}
-
-// InventorySlot is one slot of an inventory: a stack of items of one kind. A slot with a count of 0
-// is empty.
-type InventorySlot struct {
-	itemID state.ItemID
-	count  uint32
-}
-
-// ItemID is the kind of item that the slot holds.
-func (inventorySlot InventorySlot) ItemID() state.ItemID { return inventorySlot.itemID }
-
-// Count is how many items the slot holds; 0 is an empty slot.
-func (inventorySlot InventorySlot) Count() uint32 { return inventorySlot.count }
-
 // ReadOnlyWorldState is the read methods of the state of the world: what an action may use of a
 // copy that another engine published, which it must never change (R5, R12).
 type ReadOnlyWorldState interface {
 	Hash() uint64
 	ZoneIDs() []sim.StateID
-}
-
-// topUpInventorySlotsOfKind puts items in the slots that already hold the kind, in order, up to
-// stackLimit in each, and returns how many are left.
-func topUpInventorySlotsOfKind(
-	slots []InventorySlot, itemID state.ItemID, left uint32, stackLimit uint32,
-) uint32 {
-	for index := range slots {
-		if left == 0 {
-			return 0
-		}
-		if slots[index].count == 0 || slots[index].itemID != itemID {
-			continue
-		}
-		put := min(left, stackLimit-min(slots[index].count, stackLimit))
-		slots[index].count += put
-		left -= put
-	}
-	return left
-}
-
-// fillEmptyInventorySlots puts items in the empty slots, in order, up to stackLimit in each, and
-// returns how many are left.
-func fillEmptyInventorySlots(
-	slots []InventorySlot, itemID state.ItemID, left uint32, stackLimit uint32,
-) uint32 {
-	for index := range slots {
-		if left == 0 {
-			return 0
-		}
-		if slots[index].count != 0 {
-			continue
-		}
-		put := min(left, stackLimit)
-		if put == 0 {
-			return left
-		}
-		slots[index] = InventorySlot{itemID: itemID, count: put}
-		left -= put
-	}
-	return left
 }

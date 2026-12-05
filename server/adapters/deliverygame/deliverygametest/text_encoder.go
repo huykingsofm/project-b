@@ -33,7 +33,7 @@ func (TextEncoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, er
 		view.WidthCells, view.HeightCells, len(view.Exits)), nil
 }
 
-// EncodeWorldView writes the number of stacks of items.
-func (TextEncoder) EncodeWorldView(_ sim.StateID, view world.WorldView) ([]byte, error) {
-	return fmt.Appendf(nil, "world items=%d", len(view.Items)), nil
+// EncodeWorldView writes that it is the world, which tells nothing else yet.
+func (TextEncoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte, error) {
+	return []byte("world"), nil
 }

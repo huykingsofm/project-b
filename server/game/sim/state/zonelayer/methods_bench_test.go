@@ -9,7 +9,8 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 )
 
-// aPopulatedZoneLayer holds 150 characters, each with an item on the ground by it.
+// aPopulatedZoneLayer holds 150 characters, each with an item on the ground by it and half of its
+// 40 slots full.
 func aPopulatedZoneLayer() (*zonelayer.State, state.EntityID, state.EntityID) {
 	zoneLayerState := newState()
 	var body, item state.EntityID
@@ -18,7 +19,11 @@ func aPopulatedZoneLayer() (*zonelayer.State, state.EntityID, state.EntityID) {
 		character := newCharacter(state.CharacterID(index+1), "Binh", 100, 250, 256)
 		body = zoneLayerState.AddCharacterEntity(character, at)
 		item = zoneLayerState.AddItemEntity(state.ItemID(index%9+1), 3, at, 500)
+		for kind := range newCharacterInventorySlotCount / 2 {
+			zoneLayerState.AddItemToCharacter(character.CharacterID(), state.ItemID(kind+1), 5, 99)
+		}
 	}
+	zoneLayerState.TakeEvents()
 	return zoneLayerState, body, item
 }
 
@@ -104,6 +109,37 @@ func BenchmarkMethods(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			zoneLayerState.HealAllEntities(1)
+			zoneLayerState.TakeEvents()
+		}
+	})
+	// a stack that a split can take one from at each run, for as long as a benchmark runs
+	zoneLayerState.AddItemToCharacter(75, 77, 1_000_000_000, 1_000_000_000)
+	held, _ := zoneLayerState.CharacterByID(75)
+	stacks := held.Inventory().Slots()
+	large := stacks[newCharacterInventorySlotCount/2]
+	b.Run("AddItemToCharacter", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			zoneLayerState.AddItemToCharacter(75, stacks[10].ItemID(), 1, 1<<30)
+			zoneLayerState.TakeEvents()
+		}
+	})
+	b.Run("MoveCharacterInventoryItem there and back", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			zoneLayerState.MoveCharacterInventoryItem(75, stacks[0].InventoryItemID(), 30)
+			zoneLayerState.MoveCharacterInventoryItem(75, stacks[0].InventoryItemID(), 0)
+			zoneLayerState.TakeEvents()
+		}
+	})
+	b.Run("SplitCharacterInventoryItem and DeleteCharacterInventoryItem", func(b *testing.B) {
+		b.ReportAllocs()
+		// the stack that a split makes takes the next ID of the character, which none had
+		next := large.InventoryItemID()
+		for b.Loop() {
+			next++
+			zoneLayerState.SplitCharacterInventoryItem(75, large.InventoryItemID(), 1, 30)
+			zoneLayerState.DeleteCharacterInventoryItem(75, next)
 			zoneLayerState.TakeEvents()
 		}
 	})

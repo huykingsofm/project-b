@@ -8,10 +8,9 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// WorldCharacterForgetAction forgets a character: its inventory, with the items in it, and the
-// player that played it, who is told. It is a message from a zonelayer that took the character out
-// of the world for good: the items of a character and who plays it belong to the world (R12), so
-// the world is the one that lets them go.
+// WorldCharacterForgetAction forgets a character: the player that played it, who is told. It is a
+// message from a zonelayer that took the character out of the world for good, with its items:
+// who plays a character belongs to the world (R12), so the world is the one that lets it go.
 type WorldCharacterForgetAction struct {
 	CharacterID state.CharacterID
 }

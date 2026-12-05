@@ -1,15 +1,5 @@
 package world
 
-import "github.com/huykingsofm/project-b/server/game/sim/state"
-
-// ItemStackView is a stack of items that a viewer holds.
-type ItemStackView struct {
-	ItemID state.ItemID
-	Count  uint32
-}
-
-// WorldView is what a viewer is told of the world: the items that its own character holds, and
-// nothing of what another character holds.
-type WorldView struct {
-	Items []ItemStackView
-}
+// WorldView is what a viewer is told of the world when it subscribes: nothing yet, since what the
+// world keeps is told by its events. The items of a character are in the view of its zonelayer.
+type WorldView struct{}

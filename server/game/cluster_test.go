@@ -570,11 +570,17 @@ func TestActorsRunOnTheirOwnGoroutinesWithoutWaitingForEachOther(t *testing.T) {
 	<-done
 }
 
-func TestAPickedUpItemLeavesTheGroundAndArrivesInTheInventoryInTheWorld(t *testing.T) {
+// heldIn is how many items of the kind the character holds in the zonelayer.
+func heldIn(c *testkit.Cluster, characterID state.CharacterID, itemID state.ItemID) uint32 {
+	character, _ := c.ZoneLayer(testkit.Layer1).State().CharacterByID(characterID)
+	return character.Inventory().CountOf(itemID)
+}
+
+func TestAPickedUpItemLeavesTheGroundAndArrivesInTheInventoryOfTheCharacter(t *testing.T) {
 	c, rec, _ := testkit.NewWorld(t, 1, 0)
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(7, 1, state.Vec{X: 100, Y: 170}, 0)
+		AddItemEntity(action.RabbitFurItemID, 2, state.Vec{X: 100, Y: 170}, 0)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
@@ -584,14 +590,14 @@ func TestAPickedUpItemLeavesTheGroundAndArrivesInTheInventoryInTheWorld(t *testi
 	if _, ok := c.ZoneLayer(testkit.Layer1).State().EntityByID(itemID); ok {
 		t.Fatal("the item is still on the ground")
 	}
-	if got := c.World.State().ItemsHeld(1, 7); got != 1 {
-		t.Fatalf("the character has %d of the item, want 1", got)
+	if got := heldIn(c, 1, action.RabbitFurItemID); got != 2 {
+		t.Fatalf("the character has %d of the item, want 2", got)
 	}
 	if n := rec.Count[zonelayerevent.ItemDisappeared](); n != 1 {
 		t.Fatalf("the zonelayer told %d items disappeared, want 1", n)
 	}
-	if n := rec.Count[worldevent.CharacterItemAdded](); n != 1 {
-		t.Fatalf("the world told %d items added, want 1", n)
+	if n := rec.Count[zonelayerevent.CharacterInventorySlotChanged](); n != 1 {
+		t.Fatalf("the zonelayer told %d slots changed, want 1", n)
 	}
 }
 
@@ -600,7 +606,7 @@ func TestTwoCharactersGoingForTheSameItemAtOnceOnlyOneGetsIt(t *testing.T) {
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
 	testkit.Enter(t, c, testkit.Zone1, 2, "Binh")
 	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(7, 1, state.Vec{X: 100, Y: 170}, 0)
+		AddItemEntity(action.SwordItemID, 1, state.Vec{X: 100, Y: 170}, 0)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
@@ -610,61 +616,40 @@ func TestTwoCharactersGoingForTheSameItemAtOnceOnlyOneGetsIt(t *testing.T) {
 	)
 	testkit.Steps(t, c, 4)
 
-	got := c.World.State().ItemsHeld(1, 7) + c.World.State().ItemsHeld(2, 7)
+	got := heldIn(c, 1, action.SwordItemID) + heldIn(c, 2, action.SwordItemID)
 	if got != 1 {
 		t.Fatalf("%d items were handed out for one item", got)
 	}
 }
 
-func TestAnItemThatDoesNotFitInTheInventoryComesBackToTheGroundWhereItWas(t *testing.T) {
+func TestWhatDoesNotFitInTheInventoryStaysOnTheGroundUntilItsExpiryEnds(t *testing.T) {
 	c, _, _ := testkit.NewWorld(t, 1, 0)
 	testkit.Enter(t, c, testkit.Zone1, 1, "An")
-	c.World.State().AddItemToCharacter(1, 9, 20*99, 20, 99) // every slot is full of another kind
+	layer := c.ZoneLayer(testkit.Layer1).State()
+	// every slot but one is full of swords, which stack one to a slot
+	layer.AddItemToCharacter(1, action.SwordItemID, 19, 1)
 	at := state.Vec{X: 100, Y: 170}
-	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(7, 3, at, 0)
+	itemID := layer.AddItemEntity(action.RabbitFurItemID, 120, at, 20)
 
 	c.ZoneLayer(testkit.Layer1).SendCommand(
 		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
 	)
 	testkit.Steps(t, c, 6)
 
-	if got := c.World.State().ItemsHeld(1, 7); got != 0 {
-		t.Fatalf("the character got %d items that did not fit", got)
+	if got := heldIn(c, 1, action.RabbitFurItemID); got != 99 {
+		t.Fatalf("the character got %d furs, want the 99 that one slot holds", got)
 	}
-	layer := c.ZoneLayer(testkit.Layer1).State()
-	var back []entity.ItemEntity
-	for _, id := range layer.EntityIDsOfKind(state.ItemKindID) {
-		item, _ := layer.ItemEntityByID(id)
-		back = append(back, item)
-	}
-	if len(back) != 1 || back[0].ItemID() != 7 || back[0].Count() != 3 || back[0].Position() != at {
-		t.Fatalf("on the ground: %+v, want the stack of 3 of kind 7 where it was", back)
-	}
-}
-
-func TestAnItemThatCameBackToTheGroundIsRemovedWhenItsExpiryEnds(t *testing.T) {
-	c, _, _ := testkit.NewWorld(t, 1, 0)
-	testkit.Enter(t, c, testkit.Zone1, 1, "An")
-	c.World.State().AddItemToCharacter(1, 9, 20*99, 20, 99) // every slot is full of another kind
-	itemID := c.ZoneLayer(testkit.Layer1).State().
-		AddItemEntity(7, 3, state.Vec{X: 100, Y: 170}, 20)
-	c.ZoneLayer(testkit.Layer1).SendCommand(
-		command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID},
-	)
-	testkit.Steps(t, c, 6)
-
-	layer := c.ZoneLayer(testkit.Layer1).State()
 	items := func() (found []entity.ItemEntity) {
-		for _, id := range layer.EntityIDs() {
-			if item, ok := layer.ItemEntityByID(id); ok {
-				found = append(found, item)
-			}
+		for _, id := range layer.EntityIDsOfKind(state.ItemKindID) {
+			item, _ := layer.ItemEntityByID(id)
+			found = append(found, item)
 		}
 		return found
 	}
-	if got := items(); len(got) != 1 || got[0].Expiry() != 20 {
-		t.Fatalf("on the ground: %+v, want the stack back with its expiry of 20", got)
+	back := items()
+	if len(back) != 1 || back[0].ItemID() != action.RabbitFurItemID || back[0].Count() != 21 ||
+		back[0].Position() != at || back[0].Expiry() != 20 {
+		t.Fatalf("on the ground: %+v, want the 21 furs left where they were, for 20 ticks", back)
 	}
 	testkit.Steps(t, c, 30)
 	if got := items(); len(got) != 0 {

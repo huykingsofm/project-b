@@ -49,7 +49,7 @@ func (action ZoneLayerCharacterDamageAction) Clone() sim.Action[*zonelayerstate.
 func (action ZoneLayerCharacterDamageAction) Apply(
 	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State],
-	_ *sim.Plan[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
 	caster, found := zoneLayerState.CharacterByID(action.CasterCharacterID)
 	target, targetFound := zoneLayerState.CharacterByID(action.TargetCharacterID)
@@ -64,12 +64,18 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 	if !zoneLayerState.DamageEntity(targetBody.ID(), damage) {
 		return
 	}
-	// a monster that died leaves the zonelayer, and its corpse lies there for a while; a person
-	// that died stays where it is
-	if corpseID, removeAt, laid, _ := zoneLayerState.ReplaceMonsterWithCorpse(
+	// a monster that died leaves the zonelayer, its corpse lies there for a while and its loot is
+	// dropped where it died; a person that died stays where it is
+	corpseID, removeAt, laid, wasMonster := zoneLayerState.ReplaceMonsterWithCorpse(
 		targetBody.ID(), context.Tick,
-	); laid {
+	)
+	if laid {
 		registry.ToSelfAt(removeAt, ZoneLayerCorpseEntityRemoveAction{EntityID: corpseID})
+	}
+	if wasMonster {
+		plan.Append(ZoneLayerCharacterLootDropAction{
+			Species: target.Species(), At: targetBody.Position(),
+		})
 	}
 }
 

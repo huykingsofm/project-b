@@ -271,12 +271,19 @@ func BenchmarkMoveEntityAlong(b *testing.B) {
 	}
 }
 
-// newCharacter is a character of the values of a test, which are never invalid.
+// newCharacterInventorySlotCount is how many slots the inventory of a character of newCharacter
+// has: as many as a person has.
+const newCharacterInventorySlotCount = 40
+
+// newCharacter is a character of the values of a test, which are never invalid, with an empty
+// inventory.
 func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayer.Character {
 	stats := state.CharacterStats{MaxHealth: maxHealth, SpeedPerSecond: speed, Radius: radius}
-	character, err := zonelayer.NewCharacter(characterID, name, stats)
+	character, err := zonelayer.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
+		Name: name, Stats: stats, InventorySlotCount: newCharacterInventorySlotCount,
+	}, state.Group{}, 0)
 	if err != nil {
 		panic(err)
 	}

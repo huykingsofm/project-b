@@ -31,6 +31,10 @@ type Character struct {
 	// the skills that the character owns: it can use a skill only when it owns it
 	skills state.Skills
 
+	// the items that the character holds: they belong to the zonelayer that holds the character and
+	// travel with it (R12)
+	inventory Inventory
+
 	// the group that the character is in, which the world gave it when it joined: none, or one
 	group state.Group
 
@@ -109,13 +113,19 @@ func DecodeCharacter(
 		return Character{}, err
 	}
 	character.auto = auto
+	inventory, err := DecodeInventory(reader)
+	if err != nil {
+		return Character{}, err
+	}
+	character.inventory = inventory
 	return character, reader.Err()
 }
 
-// Clone returns a copy of the character that shares nothing with it: its skills are copied,
-// because they are a list that assignment does not copy.
+// Clone returns a copy of the character that shares nothing with it: its skills and its inventory
+// are copied, because they are lists that assignment does not copy.
 func (character Character) Clone() Character {
 	character.skills = character.skills.Clone()
+	character.inventory = character.inventory.Clone()
 	return character
 }
 
@@ -135,6 +145,7 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.spawnerID))
 	writer.Uvarint(uint64(character.corpseTicks))
 	character.auto.Encode(writer)
+	character.inventory.Encode(writer)
 }
 
 // CharacterID is the ID of the character.
@@ -174,6 +185,9 @@ func (character Character) SkillByID(id state.SkillID) (state.Skill, bool) {
 // does not change the list afterwards.
 func (character *Character) SetSkills(skills state.Skills) { character.skills = skills }
 
+// Inventory returns the items that the character holds, in a copy made for the caller.
+func (character Character) Inventory() Inventory { return character.inventory.Clone() }
+
 // OrderNumber is the number of the last order that the character was given.
 func (character Character) OrderNumber() uint64 { return character.orderNumber }
 
@@ -207,6 +221,7 @@ func NewCharacterOfTemplate(
 	character.SetGroup(group)
 	character.species, character.spawnerID, character.corpseTicks, character.auto = t.Species,
 		spawnerID, t.CorpseTicks, t.Auto
+	character.inventory = NewInventory(t.InventorySlotCount)
 	return character, nil
 }
 

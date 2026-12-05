@@ -106,20 +106,25 @@ func WalkToTheEastExit(t *testing.T, c *Cluster, characterID state.CharacterID) 
 	Steps(t, c, 40) // 512 units, 15 units a tick at most
 }
 
+// InventorySlotCount is how many slots the inventory of a character of NewCharacter has.
+const InventorySlotCount = 20
+
 // NewCharacter is a character of the values of a test, which are never invalid: a physical
-// attack of 1, no defense, and the normal attack with a reach of 64 units that deals the whole
-// attack, and a cooldown of 16 seconds.
+// attack of 1, no defense, the normal attack with a reach of 64 units that deals the whole
+// attack, and a cooldown of 16 seconds, and an empty inventory of InventorySlotCount slots.
 func NewCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
 	stats := state.CharacterStats{
 		MaxHealth: maxHealth, PhysicalAttack: 1, SpeedPerSecond: speed, Radius: radius,
 	}
-	c, err := zonelayerstate.NewCharacter(characterID, name, stats)
+	c, err := zonelayerstate.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
+		Name: name, Stats: stats, InventorySlotCount: InventorySlotCount,
+		Skills: state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)},
+	}, state.Group{}, 0)
 	if err != nil {
 		panic(err)
 	}
-	c.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)})
 	return c
 }
 

@@ -18,7 +18,7 @@ The simulation core touches nothing outside: no gateway, no database, no network
 
 | State | Holds | State package |
 |---|---|---|
-| world | private messages between players, inventories, every zone and zonelayer of the world | `server/game/sim/state/world` |
+| world | private messages between players, who plays which character, the groups, every zone and zonelayer of the world | `server/game/sim/state/world` |
 | zone | the world it is in, the map, the exit entities (each says the zone it leads to), the zonelayers and capacity, zone chat | `server/game/sim/state/zone` |
 | zonelayer | the zone and the world it is in, one copy of a zone's map with its entities, their skills, chat | `server/game/sim/state/zonelayer` |
 

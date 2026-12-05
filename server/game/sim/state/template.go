@@ -22,6 +22,9 @@ type CharacterTemplate struct {
 	CorpseTicks uint32
 	// Auto is what it does by itself; its home is the place where it is made
 	Auto AutoMode
+	// InventorySlotCount is how many slots its inventory has, all empty when it is made: 0 for a
+	// character that holds no item
+	InventorySlotCount uint32
 }
 
 // DecodeCharacterTemplate reads what Encode wrote, with the decoder for the skills in it.
@@ -49,6 +52,7 @@ func DecodeCharacterTemplate(
 		return CharacterTemplate{}, err
 	}
 	t.Auto = auto
+	t.InventorySlotCount = reader.Uint[uint32]()
 	return t, reader.Err()
 }
 
@@ -67,4 +71,5 @@ func (t CharacterTemplate) Encode(writer *binary.Writer) {
 	t.Progress.Encode(writer)
 	writer.Uvarint(uint64(t.CorpseTicks))
 	t.Auto.Encode(writer)
+	writer.Uvarint(uint64(t.InventorySlotCount))
 }

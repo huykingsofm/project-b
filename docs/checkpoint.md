@@ -62,7 +62,7 @@ In this order:
 
 | State | Data written |
 |---|---|
-| world | ID, tick, every zone, the private messages, the inventory of each character |
+| world | ID, tick, every zone, the private messages, who plays which character, the groups |
 | zone | ID, world ID, tick, its entities (the exits, each with the zone it leads to), the zonelayers it knows with their capacity, what was said, the IDs it gives its entities (see [ids](ids.md)) |
 | zonelayer | IDs (zonelayer, zone, world), tick, its entities, its characters with their skills, what was said, which character has which body, the IDs it gives its entities (see [ids](ids.md)) |
 

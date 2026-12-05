@@ -12,8 +12,6 @@ import (
 
 func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 	worldState := world.NewState()
-	worldState.AddItemToCharacter(3, 7, 120, 4, 99)
-	worldState.AddItemToCharacter(4, 8, 5, 4, 99)
 	worldState.SendPrivateMessage(world.NewPrivateChatMessage(1, 2, "psst", 5))
 	for range 9 {
 		worldState.AdvanceTick()
@@ -68,7 +66,6 @@ func TestAWorldThatHasAPlayerTwiceOrACharacterBeyondTheLastIsAnError(t *testing.
 		writer.Uvarint(0) // the length of its tick: not told
 		writer.Uvarint(0) // no zone
 		writer.Uvarint(0) // no private message
-		writer.Uvarint(0) // no inventory
 		writer.Uvarint(last)
 		writer.Uvarint(uint64(len(rows)))
 		for _, row := range rows {

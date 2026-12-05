@@ -87,7 +87,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer.
   2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`: [skill](../skill.md); nothing if it is 0.
   3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)).
-  4. A monster that died is taken out of the zonelayer (`ReplaceMonsterWithCorpse`) and its corpse lies where it died, and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at; a person that died stays where it is.
+  4. A monster that died is taken out of the zonelayer (`ReplaceMonsterWithCorpse`) and its corpse lies where it died, and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at, and its loot is appended to the plan of the tick ([`ZoneLayerCharacterLootDropAction`](#zonelayercharacterlootdropaction)); a person that died stays where it is and drops nothing.
 - Example: attack 10, scale 8000, defense 3: 10 * 8000 / 10000 = 8, less 3: 5 health taken; if a shield cancelled it earlier in the tick, it never runs.
 
 ### ZoneLayerCharacterShieldGrantAction
@@ -164,7 +164,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. For each ID, in the order given: nothing if the character is not in the zonelayer (it may be on its way to another one).
   2. `RemoveCharacterEntityFromWorld`: the body and the character are gone, and the event says that the character left the world.
   3. Sends [`WorldCharacterForgetAction`](world.md#worldcharacterforgetaction) for the character; dropped if not delivered.
-- Example: the connection of the guest 1, who stands in the zonelayer, closes; the command comes with `{1}`; at the next tick the body is gone, `CharacterLeft` says that it left the world, and the world forgets its items. The command for `{1, 7}` where 7 is in transit takes out 1 and leaves 7 alone; it is sent again to the zonelayer that 7 enters.
+- Example: the connection of the guest 1, who stands in the zonelayer, closes; the command comes with `{1}`; at the next tick the body is gone, `CharacterLeft` says that it left the world, its items go with its `Character`, and the world forgets who played it. The command for `{1, 7}` where 7 is in transit takes out 1 and leaves 7 alone; it is sent again to the zonelayer that 7 enters.
 
 ## Item
 
@@ -174,27 +174,27 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterItemPickupCommand{CharacterID, ItemEntityID}`
 - Fields: `CharacterID`, `ItemEntityID`
-- Config: `zonelayer.pickup.radius` (units; 128, two tiles)
-- On failure: `onfail.Compensate`: the stack returns to the ground as it was (same kind, count, place and expiry; new entity ID; the expiry starts again) through [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction)
+- Config: `zonelayer.pickup.radius` (units; 128, two tiles); the stack limit of the kind ([item](../entity/item.md#kinds))
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.
-  2. Nothing if no item entity has that ID.
+  2. Nothing if no item entity has that ID, or its `ItemID` is no kind.
   3. Nothing if the `BoundingBox` of the character's body does not touch the item's `BoundingBox` grown by the radius on every side (a square).
-  4. `RemoveItemEntity`: the whole stack leaves the ground.
-  5. Sends [`WorldCharacterItemAddAction`](world.md#worldcharacteritemaddaction) with kind, count, place, expiry and this zonelayer.
-- Example: a stack of 3 of kind 7 at (2500, 2500), character 1 at (1500, 2500) picks it up at tick 10: gone from the ground that tick; the world adds 3 to the inventory. Character 3 going for it the same tick finds it gone.
+  4. Nothing if the inventory has no room for one of the kind (`Inventory.RoomFor`): the stack stays as it is.
+  5. `RemoveItemEntity`, then `AddItemToCharacter` with what fits: the inventory is in the `Character`, in this zonelayer, so nothing is sent.
+  6. What does not fit is appended to the plan as a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) with the same kind, place and expiry: a new entity ID, and the expiry starts again.
+- Example: a stack of 20 rabbit furs (99 a slot) at (2500, 2500); character 1 at (1500, 2500) has every slot but one full of swords and 90 furs in the last; it picks up at tick 10: 9 go in the inventory, 11 lie on the ground again as a new entity in the same tick. Character 3 going for the stack in the same tick finds it gone.
 
 ### ZoneLayerItemEntityAddAction
 
 - Kind: message
 - Priority: `PriorityResolve`
 - Fields: `ItemID`, `Count`, `At`, `Expiry` (0: the item is never removed)
-- Sent by: [`WorldCharacterItemAddAction`](world.md#worldcharacteritemaddaction) (what did not fit); [`ZoneLayerCharacterItemPickupAction`](#zonelayercharacteritempickupaction) (compensation); dropped if not delivered
+- Made by: [`ZoneLayerCharacterItemPickupAction`](#zonelayercharacteritempickupaction) (what did not fit) and [`ZoneLayerCharacterLootDropAction`](#zonelayercharacterlootdropaction), appended to the plan of the tick
 - Steps:
   1. Nothing if `Count` is 0.
   2. `AddItemEntity`.
   3. If `Expiry` is above 0, `ToSelfAt(tick + Expiry)` a [`ZoneLayerItemEntityRemoveAction`](#zonelayeritementityremoveaction) for the new entity.
-- Example: `Expiry` 30; a stack added at tick 10 is removed at tick 40. Room for 2 of a stack of 5 picked up at tick 10: the world returns 3; they are on the ground at tick 12 and removed at tick 42.
+- Example: `Expiry` 30; a stack added at tick 10 is removed at tick 40. Room for 2 of a stack of 5 picked up at tick 10: 3 are on the ground again at tick 10 and removed at tick 40.
 
 ### ZoneLayerItemEntityRemoveAction
 
@@ -205,6 +205,51 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. `RemoveItemEntity`; nothing if the item is no longer in the state (picked up; an entity ID is never used twice in a zonelayer).
 - Example: an item picked up at tick 20 has no removal effect at tick 40; the stack that came back has a new entity and its own removal.
+
+
+### ZoneLayerCharacterItemDeleteAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterItemDeleteCommand{CharacterID, InventoryItemID}`
+- Fields: `CharacterID`, `InventoryItemID`
+- Steps:
+  1. `DeleteCharacterInventoryItem`: the whole stack leaves the inventory and is lost, never put on the ground; the character is told the empty slot (`CharacterInventorySlotChanged`). Nothing if the character holds no such stack.
+- The client asks the player before it sends the command.
+- Example: the stack 4 holds 8 furs in the slot 0; it is deleted at tick 10: the slot 0 is empty, and nothing lies on the ground.
+
+### ZoneLayerCharacterItemSplitAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterItemSplitCommand{CharacterID, InventoryItemID, Count, ToSlotIndex}`
+- Fields: `CharacterID`, `InventoryItemID`, `Count`, `ToSlotIndex`
+- Steps:
+  1. `SplitCharacterInventoryItem`: `Count` items leave the stack for the empty slot `ToSlotIndex`, as a stack with a new `InventoryItemID`; the character is told both slots. Nothing if the stack is not there, `Count` is 0 or not fewer than the stack, or the slot is not empty.
+- Example: the stack 4 holds 8 furs in the slot 0; 3 are split to the slot 5: the slot 0 holds 5 (the stack 4), the slot 5 holds 3 (the stack 9, the next ID of the character).
+
+### ZoneLayerCharacterItemMoveAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `ZoneLayerCharacterItemMoveCommand{CharacterID, InventoryItemID, ToSlotIndex}`
+- Fields: `CharacterID`, `InventoryItemID`, `ToSlotIndex`
+- Steps:
+  1. `MoveCharacterInventoryItem`: the stack goes to `ToSlotIndex`, and what that slot held goes to the slot that the stack left (a swap); both keep their IDs; the character is told both slots. Nothing if the stack is not there or `ToSlotIndex` is no other slot.
+- Example: the stack 4 (furs) is in the slot 0 and the stack 5 (a sword) in the slot 1; the stack 4 moves to the slot 1: the sword is in the slot 0 and the furs in the slot 1, with their IDs.
+
+### ZoneLayerCharacterLootDropAction
+
+- Kind: made
+- Priority: `PriorityResolve`
+- Fields: `Species`, `At`
+- Made by: [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction), appended to the plan of the tick when a monster dies, with where it died
+- Config: `<species>.loot` (the names of the items), `<species>.loot.<item>.chance_basis_points` (out of 10,000), `<species>.loot.<item>.count`, `zonelayer.item.expiry_milliseconds` ([monster](../monster.md#loot))
+- Steps:
+  1. Nothing for a species with no loot.
+  2. For each name of `<species>.loot`, in order: a name that is no item is logged and left out; the random number of the engine (`sim.Context.Rand`) is thrown, and below the chance, `count` items go on the ground at `At` through a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) appended to the plan, for the expiry in ticks (rounded up).
+- A replay throws the same numbers and drops the same items.
+- Example: a rabbit dies at (700, 300) with furs at 5,000 and a pill at 2,000: the numbers are 1,234 and 7,000: 2 furs lie at (700, 300) for 60 s; no pill.
 
 ## Monster
 

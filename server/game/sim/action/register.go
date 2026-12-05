@@ -11,7 +11,6 @@ import (
 func Register(codecs *sim.Codecs) error {
 	return errs.Join(
 		codecs.RegisterAction(decodeWorldChatPrivateSendAction),
-		codecs.RegisterAction(decodeWorldCharacterItemAddAction),
 		codecs.RegisterAction(decodeZoneChatSendAction),
 		codecs.RegisterAction(decodeZoneCharacterEnterAction),
 		codecs.RegisterAction(decodeZoneLayerChatSendAction),
@@ -46,5 +45,9 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeZoneZoneLayerCreateAction),
 		codecs.RegisterAction(decodeZoneLayerSpawnersRequestAction),
 		codecs.RegisterAction(decodeZoneSpawnersSendAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterItemDeleteAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterItemSplitAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterItemMoveAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterLootDropAction),
 	)
 }

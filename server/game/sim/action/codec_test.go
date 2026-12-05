@@ -41,9 +41,6 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 	return map[sim.ActionID]sim.BaseAction{
 		action.WorldChatPrivateSendActionID: action.WorldChatPrivateSendAction{FromID: 1, ToID: 2,
 			Text: "psst"},
-		action.WorldCharacterItemAddActionID: action.WorldCharacterItemAddAction{
-			CharacterID: 3, ItemID: 8, Count: 5, FromZoneLayerID: 4, At: at, Expiry: 90,
-		},
 		action.ZoneChatSendActionID: action.ZoneChatSendAction{FromID: 3,
 			Text: "xin chào"},
 		action.ZoneCharacterEnterActionID: action.ZoneCharacterEnterAction{Character: character},
@@ -73,6 +70,18 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.ZoneLayerCharacterItemPickupActionID: action.ZoneLayerCharacterItemPickupAction{
 			CharacterID: 3, ItemEntityID: anEntityID(12),
+		},
+		action.ZoneLayerCharacterItemDeleteActionID: action.ZoneLayerCharacterItemDeleteAction{
+			CharacterID: 3, InventoryItemID: 1 << 40,
+		},
+		action.ZoneLayerCharacterItemSplitActionID: action.ZoneLayerCharacterItemSplitAction{
+			CharacterID: 3, InventoryItemID: 7, Count: 300, ToSlotIndex: 39,
+		},
+		action.ZoneLayerCharacterItemMoveActionID: action.ZoneLayerCharacterItemMoveAction{
+			CharacterID: 3, InventoryItemID: 7, ToSlotIndex: 12,
+		},
+		action.ZoneLayerCharacterLootDropActionID: action.ZoneLayerCharacterLootDropAction{
+			Species: state.SpeciesRabbit, At: at,
 		},
 		action.ZoneLayerItemEntityAddActionID: action.ZoneLayerItemEntityAddAction{
 			ItemID: 8, Count: 5, At: at, Expiry: 40,
@@ -333,7 +342,7 @@ func aTemplate() state.CharacterTemplate {
 		Skills: state.Skills{
 			action.NewNormalAttackSkill(48, 8000, 16_000),
 		},
-		CorpseTicks: 100,
+		CorpseTicks: 100, InventorySlotCount: 40,
 		Auto: state.AutoMode{
 			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,

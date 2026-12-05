@@ -156,7 +156,7 @@ func TestAConnectionThatHoldsACharacterSubscribesToItsWorldZoneAndZonelayerAndIs
 	_, states := subscribedTo(t, c)
 
 	wantStates := map[sim.StateID]string{
-		testkit.World:  "world items=0",
+		testkit.World:  "world",
 		testkit.Zone1:  "zone map=40x20 exits=1",
 		testkit.Layer1: fmt.Sprintf("zonelayer zone=%d self=1 entities=2", testkit.Zone1),
 	}
@@ -268,11 +268,13 @@ func TestAnEventGoesToTheChannelsOfItsAudience(t *testing.T) {
 	if got := game.Resolve(0, zonelayerevent.EntityMoved{}); len(got) != 0 {
 		t.Fatalf("an event for whoever sees a point that no one sees goes to %v, want none", got)
 	}
-	private := slices.Clone(game.Resolve(0, worldevent.CharacterItemAdded{CharacterID: 7}))
+	private := slices.Clone(
+		game.Resolve(0, zonelayerevent.CharacterInventorySlotChanged{CharacterID: 7}),
+	)
 	if len(private) != 1 || slices.Equal(private, public) {
 		t.Fatalf("an event for a character goes to %v, want its own channel", private)
 	}
-	other := game.Resolve(0, worldevent.CharacterItemAdded{CharacterID: 8})
+	other := game.Resolve(0, zonelayerevent.CharacterInventorySlotChanged{CharacterID: 8})
 	if slices.Equal(other, private) {
 		t.Fatal("two characters have the same channel")
 	}

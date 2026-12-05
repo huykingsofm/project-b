@@ -64,3 +64,9 @@ func (id EntityID) Encode(writer *binary.Writer) { writer.Uvarint(uint64(id)) }
 
 // ItemID names a kind of item: what a dropped item is, and what an inventory holds.
 type ItemID uint32
+
+// InventoryItemID names a stack of items in the inventory of a character: the number that the
+// character counts for itself and never gives again, from 1. A stack keeps it when it moves to
+// another slot or grows, and a split makes a new one, so whatever points at an item of the
+// inventory holds this ID and never the number of a slot, which changes. 0 is no stack.
+type InventoryItemID uint64

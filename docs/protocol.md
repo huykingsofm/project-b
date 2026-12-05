@@ -36,11 +36,12 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.CharacterPublicChanged` | `PublicChanged` (`entity_id`, the public `CharacterStats` and the `energy`): told to whoever sees the body |
 | `zonelayer.CharacterGroupChanged`, `CharacterGroupLeft` | `GroupChanged` (`character_id`, `group_id`, the shared `CharacterStats`, the `CharacterProgress`), `GroupLeft`: told to the other characters of the group |
 | `zonelayer.CharacterOwnChanged` | `OwnChanged` (all the `CharacterStats` and the `CharacterProgress`): told to the character only |
+| `zonelayer.CharacterInventorySlotChanged` | `InventorySlotChanged` (`slot_index` and the whole `InventorySlot`: `inventory_item_id`, `item_id`, `count`, a count of 0 for an empty slot): told to the character only, so the same event told twice gives the same slot |
 | `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged`, `EntityDied` |
 | `zonelayer.CommandResolved` | `CommandResolved` (`seq` and the `entity_ids` that the command made): private to the character whose command it was; the tick of the frame is the tick the command took effect in |
 | `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |
 | `zone.ExitAdded` | `ExitAdded` |
-| `world.CharacterItemAdded`, `PrivateChatMessageSent` | `CharacterItemAdded`, `PrivateChatMessage` |
+| `world.PrivateChatMessageSent` | `PrivateChatMessage` |
 | `world.PlayerJoined` | `PlayerJoined`: the character that the player plays, told to that player alone |
 | `world.PlayerLeft` | none, on purpose: only the adapter is told |
 

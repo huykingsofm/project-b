@@ -45,6 +45,7 @@ Its fields are private too:
 | `CorpseTicks()` | how many ticks the corpse of a monster lies |
 | `Auto()`, `SetAutoHome(at)` | what the character does by itself; the home is set when the body enters, and only for a character in auto mode |
 | `Group()`, `SetGroup(group)` | the group of the character |
+| `Inventory()` | a copy of its inventory: the slots, each a stack with its `InventoryItemID` or empty ([item](item.md#inventory)); the template gives the number of slots, and it travels with the character |
 
 `Health` of a `Character` read from the state is the one of the body; the other stats are the ones that the state keeps, which the body repeats.
 
@@ -65,3 +66,4 @@ Its fields are private too:
 | `GiveOrder(characterID)` | numbers a new order for the character (a move or an attack) and returns the number; 0 when it is not in the zonelayer | |
 | `DamageEntity(id, amount)` | `OnDamage` on a damageable entity | `EntityHealthChanged`, `EntityDied` at 0 |
 | `HealAllEntities(amount)` | `OnHeal` on every damageable entity above 0 health | `EntityHealthChanged` for each that changed |
+| `AddItemToCharacter`, `DeleteCharacterInventoryItem`, `SplitCharacterInventoryItem`, `MoveCharacterInventoryItem` | change the inventory of the character ([item](item.md#inventory)) | `CharacterInventorySlotChanged` for each slot that changed (private to the character) |

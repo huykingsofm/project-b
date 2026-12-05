@@ -123,6 +123,24 @@ func (w *World) Command(
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemPickupCommand{
 			CharacterID: characterID, ItemEntityID: state.EntityID(body.PickUp.GetItemEntityId()),
 		})
+	case *gamev1.ClientMessage_DeleteItem:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemDeleteCommand{
+			CharacterID:     characterID,
+			InventoryItemID: state.InventoryItemID(body.DeleteItem.GetInventoryItemId()),
+		})
+	case *gamev1.ClientMessage_SplitItem:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemSplitCommand{
+			CharacterID:     characterID,
+			InventoryItemID: state.InventoryItemID(body.SplitItem.GetInventoryItemId()),
+			Count:           body.SplitItem.GetCount(),
+			ToSlotIndex:     body.SplitItem.GetToSlotIndex(),
+		})
+	case *gamev1.ClientMessage_MoveItem:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemMoveCommand{
+			CharacterID:     characterID,
+			InventoryItemID: state.InventoryItemID(body.MoveItem.GetInventoryItemId()),
+			ToSlotIndex:     body.MoveItem.GetToSlotIndex(),
+		})
 	case *gamev1.ClientMessage_TakeExit:
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterExitToCommand{
 			CharacterID: characterID, ExitEntityID: state.EntityID(body.TakeExit.GetExitEntityId()),

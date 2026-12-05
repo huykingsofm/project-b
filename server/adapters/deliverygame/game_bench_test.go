@@ -93,9 +93,9 @@ func BenchmarkGame(b *testing.B) {
 	})
 	b.Run("Resolve an event for a character", func(b *testing.B) {
 		b.ReportAllocs()
-		added := worldevent.CharacterItemAdded{CharacterID: 1000}
+		changed := zonelayerevent.CharacterInventorySlotChanged{CharacterID: 1000, Count: 1}
 		for b.Loop() {
-			ports.Resolve(testkit.World, added)
+			ports.Resolve(testkit.Layer1, changed)
 		}
 	})
 }
