@@ -24,10 +24,10 @@
   flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b68b52 #241914; overscroll-behavior-y: contain;
   display: grid; align-content: start; gap: 10px; padding: 12px;
 }
-.settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 5ch; align-items: center; gap: 10px; }
+.settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 6ch; align-items: center; gap: 10px; }
 .settings-row input { width: 100%; accent-color: #bd8f53; }
 .settings-row input[type='checkbox'] { width: auto; justify-self: start; }
-.settings-value { text-align: right; font-variant-numeric: tabular-nums; }
+.settings-value { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .settings-note, .settings-message { margin: 0; color: #d4b996; font-size: 12px; }
 .settings-message:empty { display: none; }
 .settings-message { color: #ffb38a; }
