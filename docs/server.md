@@ -24,7 +24,11 @@ It prints `listening <address>` on the standard output when it takes connections
 2. It makes what the cluster needs before it exists: the store of the published states, the directory of the characters, the game of the delivery, the hub (the emitter of every engine), and the remover of guest characters.
 3. A `-dir` that holds the log of an engine is a cluster that ran: it is cut to the recovery line and replayed (`replay.Recover`), then handed over (`Handover`). One that holds none is a new cluster: the coordinator engine makes the world, and `worldfile.File.Make` makes the world of the file ([world file](world_file.md)). The configuration of the file is loaded first, and it must give every variable: the store, the initial configuration of the cluster and the values that `Welcome` tells the clients all come from it (a `-dir` that holds a cluster is replayed with the same file).
 4. The cluster is given to the senders of commands, and the directory is read from the copies that the engines published: who plays whom, and where each character is. Every character that a person played is asked to leave the world, since no connection holds any now.
-5. The hub, the gateway, the HTTP server and the cluster run.
+5. The hub, the gateway, the HTTP server and the cluster run, and the engines are sent the real time ([below](#the-real-time)).
+
+## The real time
+
+An engine has no clock of its own: time inside it is its tick (R9). What it tells a client of a time is real time, worked out from a clock that is sent to it: `clockgamecluster.ClockSyncer` sends every world, zone and zonelayer of the cluster the time now (`WorldClockSyncCommand`, `ZoneClockSyncCommand`, `ZoneLayerClockSyncCommand`, with `UnixMs`) when the server starts, new or made again from its logs, and every hour (`clockSyncPeriod`). The engine keeps it in its state (`state.Clock{UnixMs, Tick}`: the time and the tick it came at), so it is in the event log and a replay reads the same time; the time of a tick is the time of the clock plus the ticks since, times the length of a tick (`UnixMsAt`). An engine that is made between two syncs (a zone, a zonelayer) is made with the clock of the engine that asked for it. An engine whose queue is full misses one sync and is logged; it is sent the time again at the next. A sync may move the time by a few milliseconds, when the ticks ran a little slower or faster than the real time, and nothing smooths it.
 
 ## How it stops
 

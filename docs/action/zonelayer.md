@@ -445,9 +445,19 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Fields: `FromID`, `Text`
 - Sent by: [`ZoneChatSendAction`](zone.md#zonechatsendaction), once per zonelayer; dropped if not delivered
 - Steps:
-  1. `SendMessage`: kept in the chat table (last 100); the events get it with its tick.
+  1. `SendMessage`: kept in the chat table (last 100); the events get it with the real time of its tick (`UnixMsAt`, from the clock of the zonelayer; 0 when it has none).
 - Note: the sender need not be in this zonelayer (a zone message may come from another).
 - Example: tick 5 "hello zonelayer": recorded, its clients told. A zone message at tick 5 reaches zonelayers 1 and 2 at tick 6.
+
+### ZoneLayerClockSyncAction
+
+- Kind: system
+- Priority: `PrioritySystem`
+- Command: `ZoneLayerClockSyncCommand{UnixMs}`, sent by what is outside the game (`clockgamecluster.ClockSyncer`, [server](../server.md#the-real-time))
+- Fields: `UnixMs` (the real time now, in milliseconds since 1970)
+- Steps:
+  1. `SyncClock`: the clock of the zonelayer is the time sent at the tick the action runs in (`state.Clock{UnixMs, Tick}`). The real time of any tick is worked out from it, in the ticks of the zonelayer (`UnixMsAt`): what a client is told of a time (R9).
+- Example: ticks of 50 ms, the time 1,800,000,000,000 at tick 100: a message sent at tick 120 is told as sent at 1,800,000,001,000.
 
 ### ZoneLayerPopulateAction
 

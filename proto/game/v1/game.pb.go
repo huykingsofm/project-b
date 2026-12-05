@@ -3372,9 +3372,11 @@ type ChatMessage struct {
 	Scope           ChatScope              `protobuf:"varint,1,opt,name=scope,proto3,enum=game.v1.ChatScope" json:"scope,omitempty"`
 	FromCharacterId uint64                 `protobuf:"varint,2,opt,name=from_character_id,json=fromCharacterId,proto3" json:"from_character_id,omitempty"`
 	Text            string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
-	Tick            uint64                 `protobuf:"varint,4,opt,name=tick,proto3" json:"tick,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// when it was sent, in milliseconds since 1970 (Unix time), worked out by the engine from its
+	// clock; 0 when the engine has no clock yet
+	SentAtUnixMs  uint64 `protobuf:"varint,5,opt,name=sent_at_unix_ms,json=sentAtUnixMs,proto3" json:"sent_at_unix_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChatMessage) Reset() {
@@ -3428,19 +3430,20 @@ func (x *ChatMessage) GetText() string {
 	return ""
 }
 
-func (x *ChatMessage) GetTick() uint64 {
+func (x *ChatMessage) GetSentAtUnixMs() uint64 {
 	if x != nil {
-		return x.Tick
+		return x.SentAtUnixMs
 	}
 	return 0
 }
 
 type PrivateChatMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FromPlayerId  uint64                 `protobuf:"varint,1,opt,name=from_player_id,json=fromPlayerId,proto3" json:"from_player_id,omitempty"`
-	ToPlayerId    uint64                 `protobuf:"varint,2,opt,name=to_player_id,json=toPlayerId,proto3" json:"to_player_id,omitempty"`
-	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
-	Tick          uint64                 `protobuf:"varint,4,opt,name=tick,proto3" json:"tick,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	FromPlayerId uint64                 `protobuf:"varint,1,opt,name=from_player_id,json=fromPlayerId,proto3" json:"from_player_id,omitempty"`
+	ToPlayerId   uint64                 `protobuf:"varint,2,opt,name=to_player_id,json=toPlayerId,proto3" json:"to_player_id,omitempty"`
+	Text         string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	// as in ChatMessage
+	SentAtUnixMs  uint64 `protobuf:"varint,5,opt,name=sent_at_unix_ms,json=sentAtUnixMs,proto3" json:"sent_at_unix_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3496,9 +3499,9 @@ func (x *PrivateChatMessage) GetText() string {
 	return ""
 }
 
-func (x *PrivateChatMessage) GetTick() uint64 {
+func (x *PrivateChatMessage) GetSentAtUnixMs() uint64 {
 	if x != nil {
-		return x.Tick
+		return x.SentAtUnixMs
 	}
 	return 0
 }
@@ -5316,18 +5319,18 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\n" +
 	"EntityDied\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12\x1c\n" +
-	"\x02at\x18\x02 \x01(\v2\f.game.v1.VecR\x02at\"\x8b\x01\n" +
+	"\x02at\x18\x02 \x01(\v2\f.game.v1.VecR\x02at\"\xa4\x01\n" +
 	"\vChatMessage\x12(\n" +
 	"\x05scope\x18\x01 \x01(\x0e2\x12.game.v1.ChatScopeR\x05scope\x12*\n" +
 	"\x11from_character_id\x18\x02 \x01(\x04R\x0ffromCharacterId\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\x12\x12\n" +
-	"\x04tick\x18\x04 \x01(\x04R\x04tick\"\x84\x01\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12%\n" +
+	"\x0fsent_at_unix_ms\x18\x05 \x01(\x04R\fsentAtUnixMsJ\x04\b\x04\x10\x05\"\x9d\x01\n" +
 	"\x12PrivateChatMessage\x12$\n" +
 	"\x0efrom_player_id\x18\x01 \x01(\x04R\ffromPlayerId\x12 \n" +
 	"\fto_player_id\x18\x02 \x01(\x04R\n" +
 	"toPlayerId\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\x12\x12\n" +
-	"\x04tick\x18\x04 \x01(\x04R\x04tick\"j\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12%\n" +
+	"\x0fsent_at_unix_ms\x18\x05 \x01(\x04R\fsentAtUnixMsJ\x04\b\x04\x10\x05\"j\n" +
 	"\rInventorySlot\x12*\n" +
 	"\x11inventory_item_id\x18\x01 \x01(\x04R\x0finventoryItemId\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\rR\x06itemId\x12\x14\n" +

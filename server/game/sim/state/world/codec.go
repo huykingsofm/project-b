@@ -11,11 +11,12 @@ import (
 )
 
 // DecodeState reads what State.Encode wrote, of the data version given.
-func DecodeState(reader *binary.Reader, _ codec.Version) (*State, error) {
+func DecodeState(reader *binary.Reader, version codec.Version) (*State, error) {
 	worldState := &State{
 		tick: reader.Uvarint(), privateChat: ring.New[PrivateChatMessage](chatKeep),
 	}
 	worldState.tickMs = uint32(reader.Uvarint())
+	worldState.clock = state.DecodeClock(reader, version)
 	length, err := count(reader)
 	if err != nil {
 		return nil, err

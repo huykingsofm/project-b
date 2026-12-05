@@ -58,4 +58,7 @@ const (
 	ZoneLayerCharacterItemUseActionID
 	ZoneLayerCharacterDragonFlightTriggerActionID
 	ZoneLayerProjectileEntityMoveActionID
+	WorldClockSyncActionID
+	ZoneClockSyncActionID
+	ZoneLayerClockSyncActionID
 )

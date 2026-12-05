@@ -62,7 +62,8 @@ type State struct {
 	// Data.
 	worldID    sim.StateID
 	tick       uint64
-	tickMs     uint32 // how long a tick of the engine is, in milliseconds (0: not told)
+	tickMs     uint32      // how long a tick of the engine is, in milliseconds (0: not told)
+	clock      state.Clock // the real time of a tick, which what is outside the game sets
 	tiles      *tilemap.TileMap
 	entities   table.Table[state.EntityID, state.Entity]
 	zoneLayers stablemap.Map[sim.StateID, ZoneLayerSlot]
@@ -166,6 +167,24 @@ func (zoneState *State) WithTickMs(milliseconds uint32) *State {
 	return zoneState
 }
 
+// SyncClock sets the clock of the state: now, at its tick, it is unixMs milliseconds since 1970.
+func (zoneState *State) SyncClock(unixMs uint64) {
+	zoneState.clock = state.Clock{UnixMs: unixMs, Tick: zoneState.tick}
+}
+
+// WithClock gives the state a clock, and returns it: what an engine is made with, from the clock
+// of the engine that asked for it.
+func (zoneState *State) WithClock(clock state.Clock) *State {
+	zoneState.clock = clock
+	return zoneState
+}
+
+// UnixMsAt is the real time of a tick of the state, in milliseconds since 1970, by its clock: 0
+// when it was never set.
+func (zoneState *State) UnixMsAt(tick uint64) uint64 {
+	return zoneState.clock.UnixMsAt(tick, zoneState.tickMs)
+}
+
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
 // engine publishes for the other engines to read.
 func (zoneState *State) Clone() sim.State { return zoneState.clone() }
@@ -228,7 +247,8 @@ func (zoneState *State) SendMessage(chatMessage ChatMessage) {
 	zoneState.chat.Add(chatMessage)
 	zoneState.events.Add(
 		event.ChatMessageSent{
-			FromID: chatMessage.fromID, Text: chatMessage.text, Tick: chatMessage.tick,
+			FromID: chatMessage.fromID, Text: chatMessage.text,
+			SentAtUnixMs: zoneState.UnixMsAt(chatMessage.tick),
 		},
 	)
 }
@@ -285,6 +305,7 @@ func (zoneState *State) Encode(writer *binary.Writer) error {
 	writer.Uvarint(uint64(zoneState.worldID))
 	writer.Uvarint(zoneState.tick)
 	writer.Uvarint(uint64(zoneState.tickMs))
+	zoneState.clock.Encode(writer)
 	zoneState.tiles.Encode(writer)
 	state.EncodeStaticSpecs(writer, zoneState.statics)
 	writer.Uvarint(uint64(zoneState.entities.Len()))
@@ -315,6 +336,7 @@ func (zoneState *State) Hash() uint64 {
 	hasher.U64(uint64(zoneState.worldID))
 	hasher.U64(zoneState.tick)
 	hasher.U64(uint64(zoneState.tickMs))
+	zoneState.clock.Hash(&hasher)
 	hasher.U64(zoneState.lastEntityID)
 	for _, staticEntity := range zoneState.statics {
 		hasher.U64(uint64(staticEntity.TypeID))
@@ -339,6 +361,7 @@ func (zoneState *State) clone() *State {
 		worldID:      zoneState.worldID,
 		tick:         zoneState.tick,
 		tickMs:       zoneState.tickMs,
+		clock:        zoneState.clock,
 		tiles:        zoneState.tiles,
 		statics:      zoneState.statics,
 		entities:     zoneState.entities.Clone(),

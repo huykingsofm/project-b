@@ -21,6 +21,7 @@ func DecodeState(
 		chat: ring.New[ChatMessage](chatKeep),
 	}
 	zoneState.tickMs = uint32(reader.Uvarint())
+	zoneState.clock = state.DecodeClock(reader, version)
 	if err := reader.Err(); err != nil {
 		return nil, err
 	}

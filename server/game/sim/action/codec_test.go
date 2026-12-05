@@ -111,6 +111,11 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			ZoneLayerCharacterDragonFlightTriggerAction{
 			CharacterID: 3, TargetPoint: state.Vec{X: -40, Y: 900},
 		},
+		action.WorldClockSyncActionID: action.WorldClockSyncAction{UnixMs: 1_800_000_000_000},
+		action.ZoneClockSyncActionID:  action.ZoneClockSyncAction{UnixMs: 1_800_000_000_001},
+		action.ZoneLayerClockSyncActionID: action.ZoneLayerClockSyncAction{
+			UnixMs: 1_800_000_000_002,
+		},
 		action.ZoneLayerProjectileEntityMoveActionID: action.ZoneLayerProjectileEntityMoveAction{
 			EntityID: 12, CasterCharacterID: 3, DamageScaleBasisPoints: 15_000,
 			HitCharacterIDs: []state.CharacterID{4, 1 << 40},

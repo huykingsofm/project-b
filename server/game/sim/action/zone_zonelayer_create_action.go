@@ -2,6 +2,7 @@ package action
 
 import (
 	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec"
@@ -53,7 +54,9 @@ func (action ZoneZoneLayerCreateAction) Apply(
 		zonestate.ZoneLayerTag(action.Capacity),
 		zonelayerstate.NewState(
 			context.Self, zoneState.WorldID(),
-		).WithTickMs(zoneState.TickMs()), start...,
+		).WithTickMs(zoneState.TickMs()).WithClock(state.Clock{
+			UnixMs: zoneState.UnixMsAt(context.Tick),
+		}), start...,
 	)
 }
 

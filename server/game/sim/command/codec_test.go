@@ -86,6 +86,9 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},
 	command.ZoneZoneLayerCreateCommand{Capacity: 40, RegenEvery: 10},
+	command.WorldClockSyncCommand{UnixMs: 1_800_000_000_000},
+	command.ZoneClockSyncCommand{UnixMs: 1_800_000_000_001},
+	command.ZoneLayerClockSyncCommand{UnixMs: 1_800_000_000_002},
 	command.WorldZoneSpawnerAddCommand{
 		ZoneID: 3,
 		Place: state.SpawnerPlace{

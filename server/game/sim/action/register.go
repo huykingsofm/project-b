@@ -59,5 +59,8 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeZoneLayerCharacterItemUseAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterDragonFlightTriggerAction),
 		codecs.RegisterAction(decodeZoneLayerProjectileEntityMoveAction),
+		codecs.RegisterAction(decodeWorldClockSyncAction),
+		codecs.RegisterAction(decodeZoneClockSyncAction),
+		codecs.RegisterAction(decodeZoneLayerClockSyncAction),
 	)
 }

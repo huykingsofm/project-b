@@ -46,9 +46,9 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.CharacterItemCooldownStarted` | `ItemCooldownStarted` (an `ItemCooldown`: the `item_id` and the milliseconds left): told to the character only |
 | `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged`, `EntityDied` |
 | `zonelayer.CommandResolved` | `CommandResolved` (`seq` and the `entity_ids` that the command made): private to the character whose command it was; the tick of the frame is the tick the command took effect in |
-| `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope |
+| `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope and `sent_at_unix_ms`: when it was sent, in real time (milliseconds since 1970), which the engine works out from its clock; 0 when it has none |
 | `zone.ExitAdded` | `ExitAdded` |
-| `world.PrivateChatMessageSent` | `PrivateChatMessage` |
+| `world.PrivateChatMessageSent` | `PrivateChatMessage`, with `sent_at_unix_ms` as for `ChatMessage` |
 | `world.PlayerJoined` | `PlayerJoined`: the character that the player plays, told to that player alone |
 | `world.PlayerLeft` | none, on purpose: only the adapter is told |
 

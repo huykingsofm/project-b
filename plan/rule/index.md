@@ -44,7 +44,7 @@ The player's experience comes before security. What the player feels at once is 
 
 ### [R9. State is data, the events are a region of its own, and containers keep their order](r09-state-and-events.md)
 
-A state is data and nothing else; only its engine changes it, through its methods. It has a data region, published as a `Clone`, and an events region. Containers are `stablemap`, `ring` and `table`, never a Go `map`, so the order is fixed; time is the tick, told to a client only in real time (milliseconds), and randomness the seeded RNG.
+A state is data and nothing else; only its engine changes it, through its methods. It has a data region, published as a `Clone`, and an events region. Containers are `stablemap`, `ring` and `table`, never a Go `map`, so the order is fixed; time is the tick, told to a client only in real time (milliseconds: a duration, or an instant from the clock that the engine is sent), and randomness the seeded RNG.
 
 ### [R10. Errors: actions do not fail, nothing panics, an error is returned or logged once (hard)](r10-errors.md)
 

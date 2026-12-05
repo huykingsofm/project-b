@@ -46,6 +46,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerCharacterItemUseAction{},
 		action.ZoneLayerCharacterDragonFlightTriggerAction{},
 		action.ZoneLayerProjectileEntityMoveAction{},
+		action.WorldClockSyncAction{}, action.ZoneClockSyncAction{},
+		action.ZoneLayerClockSyncAction{},
 	}
 }
 

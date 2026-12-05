@@ -81,8 +81,8 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | `CommandResolved` | the number the client gave a command, the entities it made (private to the character whose command it was; the tick of the frame is the tick it took effect in) | `CommandResolved` |
 | `HealthChanged` | entity ID, the change, the health now | `EntityHealthChanged` |
 | `EntityDied` | entity ID, where | `EntityDied` |
-| `ChatMessage` | the scope (zonelayer or zone), the character that said it, the text, the tick | `ChatMessageSent` of a zonelayer or a zone |
-| `PrivateChatMessage` | the player who sent it, the one it is for, the text, the tick | `PrivateChatMessageSent` of the world |
+| `ChatMessage` | the scope (zonelayer or zone), the character that said it, the text, when it was sent in real time (`sent_at_unix_ms`, from the clock of the engine) | `ChatMessageSent` of a zonelayer or a zone |
+| `PrivateChatMessage` | the player who sent it, the one it is for, the text, when it was sent in real time | `PrivateChatMessageSent` of the world |
 | `InventorySlotChanged` | the index of a slot of the inventory and the whole slot: the `InventoryItemID`, the item, the count, 0 for an empty slot (private to the character) | `CharacterInventorySlotChanged` of the zonelayer |
 | `EquipmentSlotChanged` | the index of a slot of the equipment and the whole slot (private to the character) | `CharacterEquipmentSlotChanged` of the zonelayer |
 | `SkillSlotChanged` | the index of a slot of the skills and the whole slot: the stack that taught the skill and the skill (private to the character) | `CharacterSkillSlotChanged` of the zonelayer |

@@ -185,20 +185,20 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			zonelayerevent.ChatMessageSent{FromID: 5, Text: "hi", Tick: 12},
+			zonelayerevent.ChatMessageSent{FromID: 5, Text: "hi", SentAtUnixMs: 1_800_000_000_012},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ChatMessage{
 				ChatMessage: &gamev1.ChatMessage{
 					Scope: gamev1.ChatScope_CHAT_SCOPE_ZONELAYER, FromCharacterId: 5, Text: "hi",
-					Tick: 12,
+					SentAtUnixMs: 1_800_000_000_012,
 				},
 			}},
 		},
 		{
-			zoneevent.ChatMessageSent{FromID: 5, Text: "hi", Tick: 12},
+			zoneevent.ChatMessageSent{FromID: 5, Text: "hi", SentAtUnixMs: 1_800_000_000_012},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ChatMessage{
 				ChatMessage: &gamev1.ChatMessage{
 					Scope: gamev1.ChatScope_CHAT_SCOPE_ZONE, FromCharacterId: 5, Text: "hi",
-					Tick: 12,
+					SentAtUnixMs: 1_800_000_000_012,
 				},
 			}},
 		},
@@ -321,10 +321,12 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			worldevent.PrivateChatMessageSent{FromID: 7, ToID: 8, Text: "psst", Tick: 12},
+			worldevent.PrivateChatMessageSent{
+				FromID: 7, ToID: 8, Text: "psst", SentAtUnixMs: 1_800_000_000_012,
+			},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PrivateChatMessage{
 				PrivateChatMessage: &gamev1.PrivateChatMessage{
-					FromPlayerId: 7, ToPlayerId: 8, Text: "psst", Tick: 12,
+					FromPlayerId: 7, ToPlayerId: 8, Text: "psst", SentAtUnixMs: 1_800_000_000_012,
 				},
 			}},
 		},

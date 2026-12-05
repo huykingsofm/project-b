@@ -79,7 +79,8 @@ type State struct {
 	zoneID     sim.StateID
 	worldID    sim.StateID
 	tick       uint64
-	tickMs     uint32 // how long a tick of the engine is, in milliseconds (0: not told)
+	tickMs     uint32      // how long a tick of the engine is, in milliseconds (0: not told)
+	clock      state.Clock // the real time of a tick, which what is outside the game sets
 	entities   table.Table[state.EntityID, state.Entity]
 	characters stablemap.Map[state.CharacterID, Character]
 	chat       ring.Ring[ChatMessage]
@@ -195,6 +196,24 @@ func (zoneLayerState *State) TickMs() uint32 { return zoneLayerState.tickMs }
 func (zoneLayerState *State) WithTickMs(milliseconds uint32) *State {
 	zoneLayerState.tickMs = milliseconds
 	return zoneLayerState
+}
+
+// SyncClock sets the clock of the state: now, at its tick, it is unixMs milliseconds since 1970.
+func (zoneLayerState *State) SyncClock(unixMs uint64) {
+	zoneLayerState.clock = state.Clock{UnixMs: unixMs, Tick: zoneLayerState.tick}
+}
+
+// WithClock gives the state a clock, and returns it: what an engine is made with, from the clock
+// of the engine that asked for it.
+func (zoneLayerState *State) WithClock(clock state.Clock) *State {
+	zoneLayerState.clock = clock
+	return zoneLayerState
+}
+
+// UnixMsAt is the real time of a tick of the state, in milliseconds since 1970, by its clock: 0
+// when it was never set.
+func (zoneLayerState *State) UnixMsAt(tick uint64) uint64 {
+	return zoneLayerState.clock.UnixMsAt(tick, zoneLayerState.tickMs)
 }
 
 // Clone returns a copy of the data that shares nothing with the state, and has no event: what the
@@ -749,7 +768,7 @@ func (zoneLayerState *State) SendMessage(chatMessage ChatMessage) {
 	zoneLayerState.chat.Add(chatMessage)
 	zoneLayerState.events.Add(
 		event.ChatMessageSent{FromID: chatMessage.fromID, Text: chatMessage.text,
-			Tick: chatMessage.tick},
+			SentAtUnixMs: zoneLayerState.UnixMsAt(chatMessage.tick)},
 	)
 }
 
@@ -842,6 +861,7 @@ func (zoneLayerState *State) Encode(writer *binary.Writer) error {
 	writer.Uvarint(uint64(zoneLayerState.worldID))
 	writer.Uvarint(zoneLayerState.tick)
 	writer.Uvarint(uint64(zoneLayerState.tickMs))
+	zoneLayerState.clock.Encode(writer)
 	writer.Uvarint(uint64(zoneLayerState.entities.Len()))
 	for _, heldEntity := range zoneLayerState.entities.All() {
 		if err := entity.Encode(writer, heldEntity); err != nil {
@@ -888,6 +908,7 @@ func (zoneLayerState *State) Hash() uint64 {
 	hasher.U64(uint64(zoneLayerState.worldID))
 	hasher.U64(zoneLayerState.tick)
 	hasher.U64(uint64(zoneLayerState.tickMs))
+	zoneLayerState.clock.Hash(&hasher)
 	hasher.U64(zoneLayerState.lastEntityID)
 	for _, heldEntity := range zoneLayerState.entities.All() {
 		heldEntity.Hash(&hasher)
@@ -1038,6 +1059,7 @@ func (zoneLayerState *State) clone() *State {
 	return &State{
 		zoneID: zoneLayerState.zoneID, worldID: zoneLayerState.worldID, tick: zoneLayerState.tick,
 		tickMs:       zoneLayerState.tickMs,
+		clock:        zoneLayerState.clock,
 		entities:     zoneLayerState.entities.Clone(),
 		characters:   zoneLayerState.characters.Clone(),
 		chat:         zoneLayerState.chat.Clone(),

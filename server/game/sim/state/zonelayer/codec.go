@@ -19,6 +19,7 @@ func DecodeState(
 	zoneLayerState := NewState(zoneID, worldID)
 	zoneLayerState.tick = reader.Uvarint()
 	zoneLayerState.tickMs = uint32(reader.Uvarint())
+	zoneLayerState.clock = state.DecodeClock(reader, version)
 	length, err := count(reader)
 	if err != nil {
 		return nil, err

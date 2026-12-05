@@ -408,14 +408,19 @@ message ChatMessage {
   ChatScope scope = 1;
   uint64 from_character_id = 2;
   string text = 3;
-  uint64 tick = 4;
+  reserved 4;
+  // when it was sent, in milliseconds since 1970 (Unix time), worked out by the engine from its
+  // clock; 0 when the engine has no clock yet
+  uint64 sent_at_unix_ms = 5;
 }
 
 message PrivateChatMessage {
   uint64 from_player_id = 1;
   uint64 to_player_id = 2;
   string text = 3;
-  uint64 tick = 4;
+  reserved 4;
+  // as in ChatMessage
+  uint64 sent_at_unix_ms = 5;
 }
 
 // InventorySlot is a slot of the inventory of the character of the viewer: a stack of items of one

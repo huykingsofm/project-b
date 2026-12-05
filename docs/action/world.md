@@ -9,7 +9,7 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Command: `WorldChatPrivateSendCommand{FromID, ToID, Text}`
 - Fields: `FromID`, `ToID` (`PlayerID`), `Text`
 - Steps:
-  1. `SendPrivateMessage`: kept in the table of private messages (last 1000, found by sender and receiver); the events get the message with its tick.
+  1. `SendPrivateMessage`: kept in the table of private messages (last 1000, found by sender and receiver); the events get the message with the real time of its tick (`UnixMsAt`, from the clock of the world; 0 when it has none).
 - Example: tick 5, player 10 sends "psst" to player 20; the world records it at tick 5; no zone or zonelayer sees it.
 
 ## WorldCharacterCreateAction
@@ -47,6 +47,16 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
   3. A new character, with the player as its `PlayerID` and the values of the config, is sent to the first zone in a [`ZoneCharacterEnterAction`](zone.md#zonecharacterenteraction). If the message cannot be delivered the world forgets the character again ([`WorldCharacterForgetAction`](#worldcharacterforgetaction)).
 - Example: the player 5 joins as "An": the world gives the character 1 and tells the player 5; the first zone puts the character in a zonelayer. The player joins again: told again that it plays 1, and nothing else happens.
 
+## WorldClockSyncAction
+
+- Kind: system
+- Priority: `PrioritySystem`
+- Command: `WorldClockSyncCommand{UnixMs}`, sent by what is outside the game (`clockgamecluster.ClockSyncer`, [server](../server.md#the-real-time))
+- Fields: `UnixMs` (the real time now, in milliseconds since 1970)
+- Steps:
+  1. `SyncClock`: the clock of the world is the time sent at the tick the action runs in (`state.Clock{UnixMs, Tick}`). The real time of any tick is worked out from it, in the ticks of the world (`UnixMsAt`): what a client is told of a time (R9).
+- Example: ticks of 50 ms, the time 1,800,000,000,000 at tick 100: a message sent at tick 120 is told as sent at 1,800,000,001,000.
+
 ## WorldZoneAddAction
 
 - Kind: intent
@@ -54,7 +64,7 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Command: `WorldZoneAddCommand{Tiles, Statics, TickMs}`
 - Fields: `Tiles` (the map; copied with `Clone`), `Statics` (the static entities that each zonelayer of the zone starts with), `TickMs` (the length of a tick of the zone)
 - Steps:
-  1. `RequestCreateEngine` with the tag `TagZone` and a zone state of this world (`Context.Self`) on the map. The world lists the zone when the cluster answers, not here (R12): `State.HandleDirective` takes the answer.
+  1. `RequestCreateEngine` with the tag `TagZone` and a zone state of this world (`Context.Self`) on the map, with the clock of the world (the real time of this tick, at the tick 0 of the zone). The world lists the zone when the cluster answers, not here (R12): `State.HandleDirective` takes the answer.
 - Example: tick 1 the command; the cluster makes the zone and answers; at tick 2 the world lists it.
 
 ## WorldZoneSpawnerAddAction
