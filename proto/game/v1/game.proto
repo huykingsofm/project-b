@@ -684,12 +684,76 @@ message Terrain {
   bytes cells = 2;
 }
 
-// WorldView is what the viewer is told of the world: nothing yet, since what the world keeps is told
-// by its events. The inventory of the character is in the view of its zonelayer.
 // WorldView is what the world tells a viewer: the kinds of item, so that the client offers only
-// what each kind can do.
+// what each kind can do, and every thing of the content with its properties, which the
+// descriptions of the client name.
 message WorldView {
   repeated ItemKind item_kinds = 1;
+  ContentView content = 2;
+}
+
+// ContentView is every thing of the content (a kind of item, a skill, a species, a stat, a slot of
+// the equipment, a kind of damage), worked out from the tables and the configuration of the
+// server. A number added to the configuration is a property added, and the protocol does not
+// change.
+message ContentView {
+  repeated ContentThing things = 1;
+}
+
+// ContentThing is a thing of the content: its kind ("item"), its number (as the other messages
+// tell it, the ItemID of an item), the name that the configuration calls it by ("healing_pill"),
+// which its words are keyed by (item.healing_pill.name), and its properties.
+message ContentThing {
+  string kind = 1;
+  uint32 number = 2;
+  string name = 3;
+  repeated ContentProperty properties = 4;
+}
+
+// ContentProperty is a named property of a thing ("cooldown": 3000 milliseconds), and whether a
+// description of the thing shows it as a line of its own.
+message ContentProperty {
+  string name = 1;
+  TextValue value = 2;
+  bool shown = 3;
+}
+
+// Text is a word that a player reads: the key of its message and its parameters. The client writes
+// it in the language of its player; the server never writes a sentence.
+message Text {
+  string key = 1;
+  repeated TextParam params = 2;
+}
+
+message TextParam {
+  string name = 1;
+  TextValue value = 2;
+}
+
+// TextValue is the value of a parameter or of a property.
+message TextValue {
+  oneof value {
+    // shown as it is: a name of a player, a chat
+    string raw = 1;
+    Quantity quantity = 2;
+    // the name of the thing, in the language of the player
+    TextThing thing = 3;
+    // a Text inside, written in turn
+    Text text = 4;
+  }
+}
+
+// Quantity is an amount in a unit, which the client writes in the language of its player: count,
+// flat, basis_points, permille, milliseconds, units, units_per_second, instant_unix_milliseconds.
+message Quantity {
+  sint64 amount = 1;
+  string unit = 2;
+}
+
+// TextThing is a thing of the content by its kind and its name ("item", "sword").
+message TextThing {
+  string kind = 1;
+  string name = 2;
 }
 
 // ItemGroup is what a kind of item is for.

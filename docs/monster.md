@@ -15,6 +15,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 ## Species
 
 - `Character.Species()`: 0 is a person, 1 a rabbit.
+- A monster has no name (`Name()` is empty): a client names it by its species, the word `species.<name>.name` in the language of the player, from the species that the view of the world tells (`worldfile.SpeciesContentThings()`).
 - Only a monster is a target of the target `monsters`, and only a monster has a corpse.
 - A new species is an entry in `characterDefinitionsBySpecies` and in `corpseKindsBySpecies`.
 

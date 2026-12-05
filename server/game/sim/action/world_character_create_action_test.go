@@ -39,7 +39,7 @@ func TestTheWorldMakesACharacterOfATemplateWithTheNextIDAndSendsItToTheZonelayer
 				character.CharacterID(),
 			)
 		}
-		if character.Name() != "Thỏ" || character.Stats().MaxHealth != 10 ||
+		if character.Name() != "" || character.Stats().MaxHealth != 10 ||
 			character.Stats().SpeedPerSecond != 120 ||
 			character.Stats().Radius != 16 || character.Species() != state.SpeciesRabbit ||
 			character.SpawnerID() != 2 ||

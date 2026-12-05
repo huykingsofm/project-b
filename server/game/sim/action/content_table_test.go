@@ -1,0 +1,122 @@
+package action_test
+
+import (
+	"slices"
+	"strconv"
+	"testing"
+
+	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/testkit"
+	"github.com/huykingsofm/project-b/shared/text"
+)
+
+func TestEveryItemSkillStatSlotAndKindOfDamageIsAThingOfTheContent(t *testing.T) {
+	things := action.ContentThings(testkit.ConfigSnapshot(t))
+	namesOf := func(kind string) []string {
+		var names []string
+		numbers := map[uint32]bool{}
+		for _, thing := range things {
+			if thing.Kind != kind {
+				continue
+			}
+			if numbers[thing.Number] {
+				t.Errorf("two things of the kind %q have the number %d", kind, thing.Number)
+			}
+			numbers[thing.Number] = true
+			names = append(names, thing.Name)
+		}
+		slices.Sort(names)
+		return names
+	}
+	for _, c := range []struct {
+		kind string
+		want []string
+	}{
+		{"item", action.ItemNames()},
+		{"skill", action.SkillNames()},
+		{"equipment_slot", []string{
+			"belt", "boots", "bracers", "cape", "hat", "necklace", "outfit", "weapon",
+		}},
+		{"damage_kind", []string{"magic", "physical"}},
+	} {
+		if got := namesOf(c.kind); !slices.Equal(got, c.want) {
+			t.Errorf("the things of the kind %q are %v, want %v", c.kind, got, c.want)
+		}
+	}
+	if stats := namesOf("stat"); !slices.Contains(stats, "magic_attack") {
+		t.Errorf("the stats are %v, with no magic_attack", stats)
+	}
+}
+
+func TestTheThingsOfTheContentHaveThePropertiesThatTheConfigurationGivesThem(t *testing.T) {
+	configuration := testkit.ConfigSnapshotWith(t, map[string]string{
+		"item.sword.modifiers": `[{"stat":"physical_attack","amount":10}]`,
+		"item.boots.modifiers": `[{"stat":"speed_per_second","amount":500,` +
+			`"kind":"basis_points"}]`,
+		"item.magic_focus.modifiers":                       `[{"stat":"magic_attack","amount":10}]`,
+		"item.healing_pill.heal":                           "50",
+		"item.healing_pill.cooldown_milliseconds":          "5000",
+		"item.healing_pill.stack_limit":                    "20",
+		"player.skill.dragon_flight.range_units":           "400",
+		"player.skill.normal_attack.cooldown_milliseconds": "900",
+		"player.skill.normal_attack.range_units":           "64",
+	})
+	type property struct {
+		name  string
+		value string
+		shown bool
+	}
+	describe := func(value text.Value) string {
+		switch value.Kind() {
+		case text.QuantityValueKind:
+			return value.Unit() + ":" + strconv.FormatInt(value.Amount(), 10)
+		case text.ThingValueKind:
+			return value.ThingKind() + ":" + value.ThingName()
+		}
+		return "?"
+	}
+	propertiesOf := func(kind, name string) []property {
+		for _, thing := range action.ContentThings(configuration) {
+			if thing.Kind == kind && thing.Name == name {
+				var got []property
+				for _, each := range thing.Properties {
+					got = append(got, property{each.Name, describe(each.Value), each.Shown})
+				}
+				return got
+			}
+		}
+		t.Fatalf("no %s %q", kind, name)
+		return nil
+	}
+	for _, c := range []struct {
+		kind, name string
+		want       []property
+	}{
+		{"item", "sword", []property{
+			{"physical_attack", "flat:10", true}, {"slot", "equipment_slot:weapon", true},
+		}},
+		{"item", "boots", []property{
+			{"speed_per_second", "basis_points:500", true}, {"slot", "equipment_slot:boots", true},
+		}},
+		{"item", "dragon_flight", []property{{"skill", "skill:dragon_flight", true}}},
+		{"item", "healing_pill", []property{
+			{"heal", "health:50", true}, {"cooldown", "milliseconds:5000", true},
+			{"stack_limit", "count:20", false},
+		}},
+		{"skill", "magic_focus", []property{{"magic_attack", "flat:10", true}}},
+		{"skill", "normal_attack", []property{
+			{"range", "units:64", true},
+			{"scale", "basis_points:10000", false}, {"cooldown", "milliseconds:900", true},
+			{"damage", "damage_kind:physical", false},
+		}},
+	} {
+		if got := propertiesOf(c.kind, c.name); !slices.Equal(got, c.want) {
+			t.Errorf("the %s %q has %v, want %v", c.kind, c.name, got, c.want)
+		}
+	}
+	flight := propertiesOf("skill", "dragon_flight")
+	if flight[0] != (property{"range", "units:400", true}) ||
+		flight[3].value != "damage_kind:magic" {
+		t.Errorf("the dragon flight has %v", flight)
+	}
+}

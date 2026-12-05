@@ -15,6 +15,13 @@ const (
 	equipmentSlotCount
 )
 
+// equipmentSlotNames are the names of the slots by their numbers, which their words are keyed by.
+var equipmentSlotNames = [equipmentSlotCount]string{
+	weaponEquipmentSlot: "weapon", hatEquipmentSlot: "hat", capeEquipmentSlot: "cape",
+	outfitEquipmentSlot: "outfit", necklaceEquipmentSlot: "necklace",
+	bracersEquipmentSlot: "bracers", bootsEquipmentSlot: "boots", beltEquipmentSlot: "belt",
+}
+
 // publicEquipmentSlotCount is how many of the first slots change the look: the weapon, the hat and
 // the cape. The outfit changes none until it has art.
 const publicEquipmentSlotCount = capeEquipmentSlot + 1

@@ -311,3 +311,17 @@ func TestEveryPlaceThatPlayersGoToInTheVillageCanBeReachedFromTheSpawn(t *testin
 		t.Errorf("%d cells can be reached from the spawn, want at least 100000", len(reached))
 	}
 }
+
+func TestEverySpeciesIsAThingOfTheContentByItsNumber(t *testing.T) {
+	things := worldfile.SpeciesContentThings()
+	if len(things) != len(worldfile.SpeciesNames()) {
+		t.Fatalf("%d things for the species %v", len(things), worldfile.SpeciesNames())
+	}
+	for _, thing := range things {
+		number, known := worldfile.SpeciesNumber(thing.Name)
+		if thing.Kind != "species" || !known || uint32(number) != thing.Number ||
+			thing.Properties != nil {
+			t.Errorf("the species is %+v", thing)
+		}
+	}
+}

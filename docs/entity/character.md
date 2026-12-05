@@ -34,7 +34,7 @@ Its fields are private too:
 | Method | Meaning |
 |---|---|
 | `CharacterID()` | the character |
-| `Name()` | name |
+| `Name()` | the name of a person; empty for a monster, which a client names by its species |
 | `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
 | `FinalStats(tick)` | the stats that the rules read: the stats with the modifiers that have not ended by the tick ([equipment and modifiers](#equipment-and-modifiers)) |
 | `Stats()`, `SetStats(stats)` | the stats as given, without the modifiers ([skill](../skill.md)), the speed, the sight, the radius and who is told of its body among them (the template gives them; the corpse of a monster is seen as the body was); `SetStats` is for a character that is not in a zonelayer, and inside one `SetCharacterStats` sets them, makes the body follow (the radius, the most health with the health held to it, the visibility) and tells whoever sees it ([sight](../sight.md)) |

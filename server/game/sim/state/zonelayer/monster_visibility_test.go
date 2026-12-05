@@ -12,7 +12,7 @@ import (
 // aRabbitSeen is a rabbit of the species that has the visibility, made from a template.
 func aRabbitSeen(id state.CharacterID, visibility state.Visibility) zonelayer.Character {
 	character, err := zonelayer.NewCharacterOfTemplate(id, state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "Thỏ", CorpseTicks: 40,
+		Species: state.SpeciesRabbit, CorpseTicks: 40,
 		Stats: state.CharacterStats{
 			MaxHealth: 10, SpeedPerSecond: 120, Radius: 16, Visibility: visibility,
 		},

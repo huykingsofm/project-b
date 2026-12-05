@@ -69,7 +69,7 @@ func TestACharacterCutOffOrWithASkillThatIsNoneIsAnErrorAndNeverAPanic(t *testin
 
 func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItself(t *testing.T) {
 	template := state.CharacterTemplate{
-		Species: state.SpeciesRabbit, Name: "Thỏ",
+		Species: state.SpeciesRabbit,
 		Stats: state.CharacterStats{
 			MaxHealth: 10, PhysicalAttack: 5, PhysicalDefense: 1, SpeedPerSecond: 120, Radius: 16,
 			Visibility: state.VisibleToAll,

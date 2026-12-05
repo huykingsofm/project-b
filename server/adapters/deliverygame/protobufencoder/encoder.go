@@ -18,14 +18,17 @@ import (
 	zoneevent "github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
+	sharedtext "github.com/huykingsofm/project-b/shared/text"
 )
 
 var _ deliverygame.ClientEncoder = Encoder{}
 
 // Encoder is the ClientEncoder of the game that writes the protocol. ItemKinds are the kinds of
-// item that the view of the world tells; the caller does not change them afterwards.
+// item and ContentThings the things of the content with their properties, which the view of the
+// world tells; the caller does not change them afterwards.
 type Encoder struct {
-	ItemKinds []state.ItemKind
+	ItemKinds     []state.ItemKind
+	ContentThings []sharedtext.ContentThing
 }
 
 // EncodeEvent writes the event as a game.v1.ServerMessage, inside the entry of a frame of the
@@ -117,7 +120,8 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 	}})
 }
 
-// EncodeWorldView writes the state of the world as a game.v1.EngineView, with the kinds of item.
+// EncodeWorldView writes the state of the world as a game.v1.EngineView, with the kinds of item
+// and the things of the content.
 func (encoder Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte, error) {
 	kinds := make([]*gamev1.ItemKind, 0, len(encoder.ItemKinds))
 	for _, kind := range encoder.ItemKinds {
@@ -127,7 +131,7 @@ func (encoder Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte
 		})
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_World{
-		World: &gamev1.WorldView{ItemKinds: kinds},
+		World: &gamev1.WorldView{ItemKinds: kinds, Content: contentViewOf(encoder.ContentThings)},
 	}})
 }
 
@@ -585,4 +589,52 @@ func ownSlotsOf(message *gamev1.ZoneLayerView, view zonelayer.ZoneLayerView) {
 			SkillId: uint32(cooldown.SkillID), MillisecondsLeft: cooldown.MillisecondsLeft,
 		})
 	}
+}
+
+// contentViewOf is the things of the content as the protocol writes them.
+func contentViewOf(things []sharedtext.ContentThing) *gamev1.ContentView {
+	view := &gamev1.ContentView{Things: make([]*gamev1.ContentThing, 0, len(things))}
+	for _, thing := range things {
+		properties := make([]*gamev1.ContentProperty, 0, len(thing.Properties))
+		for _, property := range thing.Properties {
+			properties = append(properties, &gamev1.ContentProperty{
+				Name: property.Name, Value: textValueOf(property.Value), Shown: property.Shown,
+			})
+		}
+		view.Things = append(view.Things, &gamev1.ContentThing{
+			Kind: thing.Kind, Number: thing.Number, Name: thing.Name, Properties: properties,
+		})
+	}
+	return view
+}
+
+// textOf is a Text as the protocol writes it.
+func textOf(inside sharedtext.Text) *gamev1.Text {
+	params := make([]*gamev1.TextParam, 0, len(inside.Params))
+	for _, param := range inside.Params {
+		params = append(params, &gamev1.TextParam{
+			Name: param.Name, Value: textValueOf(param.Value),
+		})
+	}
+	return &gamev1.Text{Key: inside.Key, Params: params}
+}
+
+// textValueOf is a value of a Text or of a property as the protocol writes it, by its kind; a
+// value of no kind is an empty one.
+func textValueOf(value sharedtext.Value) *gamev1.TextValue {
+	switch value.Kind() {
+	case sharedtext.RawValueKind:
+		return &gamev1.TextValue{Value: &gamev1.TextValue_Raw{Raw: value.RawWord()}}
+	case sharedtext.QuantityValueKind:
+		return &gamev1.TextValue{Value: &gamev1.TextValue_Quantity{Quantity: &gamev1.Quantity{
+			Amount: value.Amount(), Unit: value.Unit(),
+		}}}
+	case sharedtext.ThingValueKind:
+		return &gamev1.TextValue{Value: &gamev1.TextValue_Thing{Thing: &gamev1.TextThing{
+			Kind: value.ThingKind(), Name: value.ThingName(),
+		}}}
+	case sharedtext.TextValueKind:
+		return &gamev1.TextValue{Value: &gamev1.TextValue_Text{Text: textOf(value.NestedText())}}
+	}
+	return &gamev1.TextValue{}
 }
