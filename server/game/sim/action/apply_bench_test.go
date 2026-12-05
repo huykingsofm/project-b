@@ -109,7 +109,8 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "Damage", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterDamageAction{
-				CasterCharacterID: 1, TargetCharacterID: 2, DamageScaleBasisPoints: 10_000,
+				CasterCharacterID: 1, TargetCharacterID: 2, Kind: action.PhysicalDamage,
+				DamageScaleBasisPoints: 10_000,
 			},
 		), 10)
 	benchApply(b, "Enter", layer, stable,
@@ -234,6 +235,26 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	benchApply(b, "SkillSlotMove", learned, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterSkillSlotMoveAction{
 			CharacterID: 1, InventoryItemID: focus, ToSlotIndex: 5,
+		}), 10)
+	// a copy whose character 1 has learned dragon flight, and one with a projectile thrown from it
+	// through the character 2
+	casting := layer.Clone().(*zonelayerstate.State)
+	casting.AddItemToCharacter(1, action.DragonFlightItemID, 1, 1)
+	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(b))
+	casting.LearnCharacterSkill(
+		1, benchInventoryItemID(b, casting, action.DragonFlightItemID), dragonFlight, nil,
+	)
+	benchApply(b, "DragonFlightTrigger", casting, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterDragonFlightTriggerAction{
+			CharacterID: 1, TargetPoint: state.Vec{X: 2500, Y: 2500},
+		}), 10)
+	flying := casting.Clone().(*zonelayerstate.State)
+	projectile := flying.AddProjectileEntity(
+		state.Vec{X: 1500, Y: 2500}, state.Vec{X: 2500, Y: 2500}, 42, 42, 443, 406,
+	)
+	benchApply(b, "ProjectileEntityMove", flying, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerProjectileEntityMoveAction{
+			EntityID: projectile, CasterCharacterID: 1, DamageScaleBasisPoints: 15_000,
 		}), 10)
 	benchApply(b, "ItemEntityAdd", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerItemEntityAddAction{

@@ -137,6 +137,8 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterSkillCastAction](zonelayer.md#zonelayercharacterskillcastaction) | intent |
 | zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |
+| zonelayer | [ZoneLayerCharacterDragonFlightTriggerAction](zonelayer.md#zonelayercharacterdragonflighttriggeraction) | made |
+| zonelayer | [ZoneLayerProjectileEntityMoveAction](zonelayer.md#zonelayerprojectileentitymoveaction) | made, standing |
 | zonelayer | [ZoneLayerCharacterShieldGrantAction](zonelayer.md#zonelayercharactershieldgrantaction) | intent, standing |
 | zonelayer | [ZoneLayerCharacterRegenAction](zonelayer.md#zonelayercharacterregenaction) | system |
 | zonelayer | [ZoneLayerCharacterEnterAction](zonelayer.md#zonelayercharacterenteraction) | message |

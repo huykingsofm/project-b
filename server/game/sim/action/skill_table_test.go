@@ -32,13 +32,18 @@ func TestANameThatIsNoSkillIsSaidSo(t *testing.T) {
 	if made, known := action.NewSkill("fireball", "monster.rabbit", configuration); known {
 		t.Fatalf("made %+v for a name that is no skill", made)
 	}
-	if got := action.SkillNames(); !slices.Equal(got, []string{"magic_focus", "normal_attack"}) {
-		t.Fatalf("the names are %v, want [magic_focus normal_attack]", got)
+	want := []string{"dragon_flight", "magic_focus", "normal_attack"}
+	if got := action.SkillNames(); !slices.Equal(got, want) {
+		t.Fatalf("the names are %v, want %v", got, want)
 	}
 }
 
 func TestSkillsReadBackAsTheyWereWrittenWithTheirCooldown(t *testing.T) {
-	skills := state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}
+	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(t))
+	skills := state.Skills{
+		action.NewNormalAttackSkill(48, 8_000, 1_500).WithReadyAtTick(9),
+		dragonFlight.WithReadyAtTick(7), action.MagicFocusSkill{},
+	}
 	var writer binary.Writer
 	skills.Encode(&writer)
 	reader := binary.NewReader(writer.B)

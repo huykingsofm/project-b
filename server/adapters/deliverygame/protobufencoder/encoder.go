@@ -140,6 +140,13 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return appeared(entityOf(state.EntityView{ID: e.EntityID, Kind: e.Kind, Pos: e.Pos}))
 	case zonelayerevent.CorpseDisappeared:
 		return disappeared(e.EntityID, e.At)
+	case zonelayerevent.ProjectileAppeared:
+		return appeared(entityOf(state.EntityView{
+			ID: e.EntityID, Kind: state.ProjectileKindID, Pos: e.Pos, Radius: e.Radius,
+			Flight: e.Flight,
+		}))
+	case zonelayerevent.ProjectileDisappeared:
+		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemAppeared:
 		return appeared(&gamev1.Entity{
 			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_ITEM,
@@ -441,6 +448,13 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_ITEM
 		entity.Detail = &gamev1.Entity_Item{Item: &gamev1.ItemDetail{
 			ItemId: uint32(view.ItemID), Count: view.Count,
+		}}
+	case state.ProjectileKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_PROJECTILE
+		entity.Detail = &gamev1.Entity_Projectile{Projectile: &gamev1.ProjectileDetail{
+			Origin: vecOf(view.Flight.Origin), Toward: vecOf(view.Flight.Toward),
+			StartUnits: view.Flight.StartUnits, RangeUnits: view.Flight.RangeUnits,
+			DistanceUnits: view.Flight.DistanceUnits, SpeedPerSecond: view.Flight.SpeedPerSecond,
 		}}
 	}
 	return entity

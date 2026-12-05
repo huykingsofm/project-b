@@ -65,15 +65,26 @@ func TestThePassiveSkillIsLearnedWithTheModifiersOfItsItem(t *testing.T) {
 	}
 }
 
-func TestAnItemThatTeachesNoSkillOrASkillNotBuiltTeachesNothing(t *testing.T) {
+func TestAnItemThatTeachesNoSkillTeachesNothing(t *testing.T) {
 	zoneLayerState, reg, ids := newSkillActionTestLayer(t)
 
 	runTick(zoneLayerState, reg, 10,
-		action.ZoneLayerCharacterSkillLearnAction{CharacterID: 1, InventoryItemID: ids[1]},
 		action.ZoneLayerCharacterSkillLearnAction{CharacterID: 1, InventoryItemID: ids[2]})
 
 	if learned := learnedBy(zoneLayerState); len(learned) != 0 {
 		t.Fatalf("the slots hold %v", learned)
+	}
+}
+
+func TestDragonFlightIsLearnedFromItsItem(t *testing.T) {
+	zoneLayerState, reg, ids := newSkillActionTestLayer(t)
+
+	runTick(zoneLayerState, reg, 10,
+		action.ZoneLayerCharacterSkillLearnAction{CharacterID: 1, InventoryItemID: ids[1]})
+
+	if learned := learnedBy(zoneLayerState); learned[0] != action.DragonFlightSkillID ||
+		len(learned) != 1 {
+		t.Fatalf("the slots hold %v, want dragon flight in the first", learned)
 	}
 }
 

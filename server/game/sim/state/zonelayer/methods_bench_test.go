@@ -203,6 +203,28 @@ func BenchmarkMethods(b *testing.B) {
 			zoneLayerState.TakeEvents()
 		}
 	})
+	b.Run("AddProjectileEntity, AdvanceProjectileEntity and RemoveProjectileEntity", func(
+		b *testing.B,
+	) {
+		b.ReportAllocs()
+		for b.Loop() {
+			id := zoneLayerState.AddProjectileEntity(
+				state.Vec{X: 100, Y: 100}, state.Vec{X: 900, Y: 100}, 42, 42, 443, 406,
+			)
+			zoneLayerState.AdvanceProjectileEntity(id)
+			zoneLayerState.RemoveProjectileEntity(id)
+			zoneLayerState.TakeEvents()
+		}
+	})
+	// a stretch of 20 units through the row of the characters, which the bodies near it touch
+	b.Run("CharacterIDsTouchedAlong 20 units", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			zoneLayerState.CharacterIDsTouchedAlong(
+				state.Vec{X: 2000, Y: 2500}, state.Vec{X: 9000, Y: 2500}, 42, 62, 42,
+			)
+		}
+	})
 	b.Run("SendMessage", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {

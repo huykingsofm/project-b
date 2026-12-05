@@ -66,6 +66,11 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 		view.Radius = item.Radius()
 		view.ItemID, view.Count = item.ItemID(), item.Count()
 	},
+	state.ProjectileKindID: func(_ *State, placed state.Entity, view *state.EntityView) {
+		projectile := placed.(entity.ProjectileEntity)
+		view.Radius = projectile.Radius()
+		view.Flight = projectile.Flight()
+	},
 }
 
 // State is the state of a zonelayer.
@@ -403,6 +408,102 @@ func (zoneLayerState *State) RemoveItemEntity(entityID state.EntityID) (entity.I
 	return item, true
 }
 
+// AddProjectileEntity throws a projectile: it puts it where it starts on its line and returns its
+// entity.
+func (zoneLayerState *State) AddProjectileEntity(
+	origin, toward state.Vec, radius, startUnits, rangeUnits, speedPerSecond int32,
+) state.EntityID {
+	zoneLayerState.lastEntityID++
+	id := state.EntityID(zoneLayerState.lastEntityID)
+	projectile := entity.NewProjectileEntity(
+		id, origin, toward, radius, startUnits, rangeUnits, speedPerSecond,
+		state.RoundedPerTick(speedPerSecond, zoneLayerState.tickMs),
+	)
+	zoneLayerState.entities.Set(id, projectile)
+	zoneLayerState.addToGrid(projectile)
+	zoneLayerState.events.Add(event.ProjectileAppeared{
+		EntityID: id, Pos: projectile.Position(), Radius: radius,
+		Flight: projectile.Flight(), Visibility: state.VisibilityOf(projectile),
+	})
+	return id
+}
+
+// ProjectileEntityByID is the projectile with the ID, and false when there is none.
+func (zoneLayerState *State) ProjectileEntityByID(
+	entityID state.EntityID,
+) (entity.ProjectileEntity, bool) {
+	heldEntity, ok := zoneLayerState.entities.Get(entityID)
+	if !ok {
+		return entity.ProjectileEntity{}, false
+	}
+	projectile, isProjectile := heldEntity.(entity.ProjectileEntity)
+	return projectile, isProjectile
+}
+
+// AdvanceProjectileEntity flies a projectile one tick further on its line, no further than the end
+// of its range, and returns it as it is now. It is told as a move to the new position; a projectile
+// at the end of its range does not move and is returned as it is.
+func (zoneLayerState *State) AdvanceProjectileEntity(
+	entityID state.EntityID,
+) (entity.ProjectileEntity, bool) {
+	projectile, ok := zoneLayerState.ProjectileEntityByID(entityID)
+	if !ok {
+		return entity.ProjectileEntity{}, false
+	}
+	advanced := projectile.Advanced()
+	if advanced.Position() != projectile.Position() {
+		facing, _ := state.FacingOf(projectile.Position(), advanced.Position())
+		zoneLayerState.placeMovedEntity(
+			projectile, advanced, []state.Vec{advanced.Position()}, facing,
+		)
+	}
+	return advanced, true
+}
+
+// RemoveProjectileEntity takes a projectile out. It reports whether the entity was one.
+func (zoneLayerState *State) RemoveProjectileEntity(entityID state.EntityID) bool {
+	projectile, ok := zoneLayerState.ProjectileEntityByID(entityID)
+	if !ok {
+		return false
+	}
+	zoneLayerState.entities.Delete(entityID)
+	zoneLayerState.dropFromGrid(projectile)
+	zoneLayerState.events.Add(event.ProjectileDisappeared{
+		EntityID: entityID, At: projectile.Position(), Visibility: state.VisibilityOf(projectile),
+	})
+	return true
+}
+
+// CharacterIDsTouchedAlong are the characters, by ID, whose body has health and is within `radius`
+// units of a point of the line from `origin` toward `toward`, between the distances from and to
+// from the origin, both included. The points are taken one unit apart (state.PointAlong), so the
+// client finds the same ones.
+func (zoneLayerState *State) CharacterIDsTouchedAlong(
+	origin, toward state.Vec, fromUnits, toUnits, radius int32,
+) []state.CharacterID {
+	first := state.PointAlong(origin, toward, fromUnits)
+	last := state.PointAlong(origin, toward, toUnits)
+	reach := state.RectCovering(first, last).Grown(radius)
+	radiusSquared := int64(radius) * int64(radius)
+	var touched []state.CharacterID
+	for characterID, entityID := range zoneLayerState.bodies.AllV1() {
+		heldEntity, ok := zoneLayerState.entities.Get(entityID)
+		body, isBody := heldEntity.(entity.CharacterEntity)
+		if !ok || !isBody || body.Health() <= 0 || !body.BoundingBox().Intersects(reach) {
+			continue
+		}
+		for distance := fromUnits; distance <= toUnits; distance++ {
+			point := state.PointAlong(origin, toward, distance)
+			if body.BoundingBox().DistanceSquaredFrom(point) <= radiusSquared {
+				touched = append(touched, characterID)
+				break
+			}
+		}
+	}
+	slices.Sort(touched)
+	return touched
+}
+
 // AddItemToCharacter puts count items of a kind in the inventory of a character, at most stackLimit
 // in a slot, and tells the character of each slot that changed. The items fill the stacks of the
 // kind first and then the empty slots, in order. It returns how many did not fit: all of them when
@@ -510,17 +611,25 @@ func (zoneLayerState *State) MoveEntityAlong(
 	if body, isBody := moved.(entity.CharacterEntity); isBody {
 		moved = body.FacedTo(facing)
 	}
+	zoneLayerState.placeMovedEntity(heldEntity, moved, path, facing)
+	return true
+}
+
+// placeMovedEntity puts an entity where it moved to, through the path, and tells whoever sees it.
+func (zoneLayerState *State) placeMovedEntity(
+	before, moved state.Entity, path []state.Vec, facing state.Facing,
+) {
+	entityID := moved.ID()
 	zoneLayerState.entities.Set(entityID, moved)
 	zoneLayerState.addToGrid(moved)
 	if characterID, isBody := zoneLayerState.bodies.GetByV2(entityID); isBody {
 		zoneLayerState.fileViewer(characterID)
 	}
 	zoneLayerState.events.Add(event.EntityMoved{
-		EntityID: entityID, From: from, Path: path,
-		Facing: facing, Visibility: state.VisibilityOf(heldEntity),
+		EntityID: entityID, From: before.Position(), Path: path,
+		Facing: facing, Visibility: state.VisibilityOf(before),
 	})
-	zoneLayerState.tellSightChanged(heldEntity, moved)
-	return true
+	zoneLayerState.tellSightChanged(before, moved)
 }
 
 // ResolveCharacterCommand tells the character that its command with the number seq took effect in

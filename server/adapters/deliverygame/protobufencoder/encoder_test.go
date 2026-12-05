@@ -120,6 +120,31 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
+			zonelayerevent.ProjectileAppeared{
+				EntityID: 12, Pos: at, Radius: 42, Flight: state.ProjectileFlight{
+					Origin: to, Toward: at, StartUnits: 42, RangeUnits: 443, DistanceUnits: 62,
+					SpeedPerSecond: 406,
+				},
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
+				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
+					EntityId: 12, Kind: gamev1.EntityKind_ENTITY_KIND_PROJECTILE, Pos: vec(at),
+					Radius: 42, Detail: &gamev1.Entity_Projectile{
+						Projectile: &gamev1.ProjectileDetail{
+							Origin: vec(to), Toward: vec(at), StartUnits: 42, RangeUnits: 443,
+							DistanceUnits: 62, SpeedPerSecond: 406,
+						},
+					},
+				}},
+			}},
+		},
+		{
+			zonelayerevent.ProjectileDisappeared{EntityID: 12, At: at},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
+				EntityDisappeared: &gamev1.EntityDisappeared{EntityId: 12, At: vec(at)},
+			}},
+		},
+		{
 			zonelayerevent.CharacterLeft{EntityID: 8, CharacterID: 5, At: at},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
 				EntityDisappeared: &gamev1.EntityDisappeared{EntityId: 8, At: vec(at)},

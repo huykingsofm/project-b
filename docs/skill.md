@@ -12,8 +12,8 @@ The rules read the final stats (`Character.FinalStats(tick)`): the stats with th
 |---|---|
 | `MaxHealth` | how much health the character has at most, and has when it is made; the health that it has now is on its body |
 | `MaxEnergy` | how much energy it has at most, and has when it is made, like the health: the energy it has now is on its body. No rule spends it yet |
-| `PhysicalAttack`, `MagicAttack` | what its skills scale (the damage formula reads the physical ones only for now) |
-| `PhysicalDefense`, `MagicDefense` | taken away from the damage that hits it |
+| `PhysicalAttack`, `MagicAttack` | what its skills scale, by the kind of damage ([damage](#damage)) |
+| `PhysicalDefense`, `MagicDefense` | taken away from the damage of the same kind that hits it |
 | `CriticalRateBasisPoints`, `CriticalDamageBasisPoints` | how often a hit is critical and how much more it deals; 10,000 is the whole |
 | `Accuracy`, `Dodge` | how well it hits and how well it avoids a hit |
 | `SpeedPerSecond` | how far it goes in a second, in units; a zonelayer works out how far that is in a tick, rounded to the nearest unit with a half up (`state.RoundedPerTick`) |
@@ -40,7 +40,7 @@ What is known of a character depends on who asks, and each kind of information h
 
 - A skill is a value (`state.Skill`, R13) that the character owns, one of each kind at most: `ID`, `Castable` (false for a passive skill, which works by being owned), `ReadyAtTick` and `WithReadyAtTick`, `Clone`, `Encode` and `Hash`. The package `state` knows only this small interface, `state.Skills`, `state.SkillID` and `state.SkillDecoder`, so it imports nothing of skills or actions.
 - A character can use a skill only when it owns it: the cast action does nothing for a character that does not.
-- The kinds of skill are in `action`, each with the actions that it makes (`skill_normal_attack.go`, `skill_magic_focus.go`). The number of each is in `skill_id.go` (1 is the normal attack, 2 the passive `magic_focus`, never reused) and its name in the configuration (`normal_attack`, `magic_focus`).
+- The kinds of skill are in `action`, each with the actions that it makes (`skill_normal_attack.go`, `skill_magic_focus.go`, `skill_dragon_flight.go`). The number of each is in `skill_id.go` (1 is the normal attack, 2 the passive `magic_focus`, 3 `dragon_flight`, never reused) and its name in the configuration (`normal_attack`, `magic_focus`, `dragon_flight`).
 - A character owns the skills of its species (`<species>.skills`) and the ones that it learns from an item, each in a slot of its skills ([item](entity/item.md#skills-and-items-that-are-used)); the normal attack is in no slot and is never unlearned.
 - Every skill that is cast goes through `ZoneLayerCharacterSkillCastAction` (`CastSkill` of the protocol), on a character or on a point; the skill reads the target it is for (`CastContext{CasterID, TargetCharacterID, TargetPoint}`).
 - A skill that works in an engine has a method for it, and the cast action asks for it through a small interface that the cast action defines (R1): `ZoneLayerAction(CastContext) sim.Action[*zonelayerstate.State]` for the zonelayer. A skill that moves to the zone later gets a `ZoneAction` the same way. The skill is made of ordinary actions; if the kinds show a pattern, it is refactored then.
@@ -61,9 +61,28 @@ What is known of a character depends on who asks, and each kind of information h
 - In reach and ready: told as a hit that begins the cooldown, and a damage is added to the plan ([`ZoneLayerCharacterNormalAttackTriggerAction`](action/zonelayer.md#zonelayercharacternormalattacktriggeraction)).
 - In reach and not ready: nothing is told.
 
+### Dragon flight
+
+A projectile cast at a point ([projectile](entity/projectile.md)): it starts `start_units` from the caster on the line toward the point, flies `speed_per_second` until it is `range_units` from where the caster stood, goes through every character that it passes (the caster aside), and hits each once with magic damage of the scale. The art draws two dragons; they are one projectile.
+
+| Number | Meaning |
+|---|---|
+| `range_units` | how far from the caster it flies (default 443) |
+| `start_units` | how far from the caster it starts (default 42) |
+| `radius_units` | how far from its middle it hits a body: the nearest unit of the body (default 42) |
+| `speed_per_second` | units a second, worked out in units a tick of the zonelayer, rounded with a half up (default 406) |
+| `damage_scale_basis_points` | how much of the magic attack it deals (default 15,000) |
+| `cooldown_milliseconds` | how long after a cast it cannot be cast again (default 3,000), in ticks of the zonelayer at the cast, rounded up |
+
+- A cast at the point where the caster stands, by a caster that is dead or has no body, or before the skill is ready: nothing ([`ZoneLayerCharacterDragonFlightTriggerAction`](action/zonelayer.md#zonelayercharacterdragonflighttriggeraction)).
+- Each tick the projectile flies a stretch and hits the characters whose body the stretch touches for the first time ([`ZoneLayerProjectileEntityMoveAction`](action/zonelayer.md#zonelayerprojectileentitymoveaction)); at the end of its range it is gone.
+- The default numbers come from the art of the effect (from 42 to 443 units in about a second, with a radius of 42).
+
 ## Damage
 
-`state.DamageOf(attack, scale, defense)`, with the final physical attack of the caster and the final physical defense of the target:
+A hit has a kind (`DamageKind` in `action/damage_kind.go`), which says the attack of the caster that it scales and the defense of the target that is taken away from it, a table (`damageStatsByKind`): `PhysicalDamage` (1: the physical attack and defense; the normal attack) and `MagicDamage` (2: the magic attack and defense; dragon flight). A hit of no kind does nothing.
+
+`state.DamageOf(attack, scale, defense)`, with the final attack of the caster and the final defense of the target of the kind:
 
 1. `attack * scale / 10000` in 64 bits, the rest dropped.
 2. Less the defense.

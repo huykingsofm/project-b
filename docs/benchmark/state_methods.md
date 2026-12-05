@@ -43,6 +43,8 @@ A zonelayer:
 | SetCharacterUsableItemSlot | 44.5 | 32 | 2 |
 | ConsumeCharacterItem and AddItemToCharacter | 123 | 120 | 5 |
 | HealEntity (after a DamageEntity of 1) | 241 | 208 | 6 |
+| AddProjectileEntity, AdvanceProjectileEntity and RemoveProjectileEntity | 1,367 | 760 | 17 |
+| CharacterIDsTouchedAlong (20 units through the row of 150 characters) | 3,308 | 248 | 5 |
 | View, sight 1,024 (102 entities of 300) | 44,200 | 112,200 | 178 |
 | View, sight 8,192 (all 300) | 110,200 | 258,900 | 478 |
 
@@ -71,6 +73,7 @@ A world:
 - **A change of the inventory is 76 to 200 ns:** it walks the 40 slots of one character, and each slot that changes is an event (an allocation for the value in the interface).
 - **Wearing, taking off, learning, unlearning, or a modifier that ends is 1.3 to 1.4 µs,** half of each pair: what the stats change is told as `SetCharacterStats` tells it (the body is put in the grid again, the sight is worked out again, the character, its group and whoever sees it are told), and each slot and each modifier is an event. It happens when a player asks, not at every tick.
 - **Naming a kind in a slot of the items used, or using one, is under 125 ns:** a slot and an event (with the cooldown, two); `HealEntity` is a copy of the body and an event.
+- **A projectile is 1.4 µs from its throw to its end** (three events and the grid each time); **the bodies that a stretch of 20 units touches are 3.3 µs** among 150: each body is tried against the box of the stretch, and the few in it against the points of the stretch one unit apart, until one is near enough.
 - **`SetCharacterSkill` allocates once** (24 bytes): the benchmark puts the skill in the interface at each call; the action that uses a skill does so anyway.
 - **`CharacterByID` is 95 ns:** the `Character` it copies holds the equipment and the modifiers too.
 - **`HealAllEntities` walks every entity:** 3.1 µs for 300 entities (150 characters and 150 items), about 10 ns for each, when every character is at full health, so none is changed; each that is healed adds a copy and an event.

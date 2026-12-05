@@ -32,6 +32,8 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.CharacterEntered`, `ItemAppeared`, `EntityEnteredSight` | `EntityAppeared`, with the whole entity |
 | `zonelayer.StaticEntityAppeared` | `EntityAppeared`, with an `Entity` of the kind `STATIC` and a `StaticDetail` (type, size in cells, scale in thousandths, the cells it blocks as `dx, dy, ...`) at its origin |
 | `zonelayer.StaticEntityChanged` | `StaticChanged` (the new `StaticDetail`) |
+| `zonelayer.ProjectileAppeared` | `EntityAppeared`, with an `Entity` of the kind `PROJECTILE`, its radius and a `ProjectileDetail` (the `origin`, the point it flies `toward`, `start_units`, `range_units` and `distance_units` from the origin, `speed_per_second`: in time, not in ticks); where it is at a distance is the rule of [projectile](entity/projectile.md#the-line) |
+| `zonelayer.ProjectileDisappeared` | `EntityDisappeared`, at the end of its range |
 | `zonelayer.CharacterLeft`, `ItemDisappeared`, `StaticEntityRemoved`, `EntityLeftSight` | `EntityDisappeared` |
 | `zonelayer.CharacterPublicChanged` | `PublicChanged` (`entity_id`, the public `CharacterStats`, the `energy` and the `look`): told to whoever sees the body |
 | `zonelayer.CharacterGroupChanged`, `CharacterGroupLeft` | `GroupChanged` (`character_id`, `group_id`, the shared `CharacterStats`, the `CharacterProgress`), `GroupLeft`: told to the other characters of the group |

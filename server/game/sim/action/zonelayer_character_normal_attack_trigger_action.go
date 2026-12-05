@@ -78,7 +78,7 @@ func (action ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	)
 	plan.Append(ZoneLayerCharacterDamageAction{
 		CasterCharacterID: action.CharacterID, TargetCharacterID: action.TargetID,
-		DamageScaleBasisPoints: attack.damageScaleBasisPoints,
+		Kind: PhysicalDamage, DamageScaleBasisPoints: attack.damageScaleBasisPoints,
 	})
 }
 
