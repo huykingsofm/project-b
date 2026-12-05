@@ -7,51 +7,59 @@ import { defineConfig } from 'vitest/config';
 // origin. The address of the server is GAME_SERVER, and the default is where `cmd/game` listens.
 const server = process.env.GAME_SERVER ?? 'http://127.0.0.1:8080';
 
-// `npm run dev` serves the pictures on the disk under ART_PREFIX, as a CDN would: the catalog that
-// `artpush -local` wrote in ART_CATALOG, and each picture from ART_ROOT, the cwd of the world.
+// `npm run dev` serves what the client reads from a CDN from the disk, as the CDN would: under each
+// prefix, the catalog that the tool wrote with `-local` and each file from the cwd of the world. The
+// pictures are under ART_PREFIX, with the catalog of `artpush -local` in ART_CATALOG; the songs under
+// MUSIC_PREFIX, with the catalog of `musicpush -local` in MUSIC_CATALOG; both from WORLD_ROOT.
 const ART_PREFIX = '/art/';
 const ART_CATALOG = resolve(process.env.ART_CATALOG ?? '../.tmp/catalog');
-const ART_ROOT = resolve(process.env.ART_ROOT ?? '../.world/configs');
+const MUSIC_PREFIX = '/music/';
+const MUSIC_CATALOG = resolve(process.env.MUSIC_CATALOG ?? '../.tmp/music-catalog');
+const WORLD_ROOT = resolve(process.env.WORLD_ROOT ?? '../.world/configs');
 
 const CONTENT_TYPES: Record<string, string> = {
   '.json': 'application/json',
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
+  '.ogg': 'audio/ogg',
 };
 
-// fileOfArt is the file that a path under ART_PREFIX is, or nothing for one outside its folder.
-function fileOfArt(path: string): string | undefined {
-  const name = decodeURIComponent(path.slice(ART_PREFIX.length));
-  const folder = name === 'catalog.json' ? ART_CATALOG : ART_ROOT;
-  const file = resolve(folder, name);
-  if (!file.startsWith(folder + sep) || !existsSync(file) || !statSync(file).isFile()) return undefined;
-  return file;
+// servedFrom serves the files under the prefix: the catalog from its folder, and every other file
+// from WORLD_ROOT; a path outside its folder is not found.
+function servedFrom(prefix: string, catalogFolder: string): Connect.NextHandleFunction {
+  const fileOf = (path: string): string | undefined => {
+    const name = decodeURIComponent(path.slice(prefix.length));
+    const folder = name === 'catalog.json' ? catalogFolder : WORLD_ROOT;
+    const file = resolve(folder, name);
+    if (!file.startsWith(folder + sep) || !existsSync(file) || !statSync(file).isFile()) return undefined;
+    return file;
+  };
+  return (request, response, next) => {
+    const path = (request.url ?? '').split('?')[0] ?? '';
+    if (!path.startsWith(prefix)) return next();
+    const file = fileOf(path);
+    if (file === undefined) {
+      response.statusCode = 404;
+      response.end(`nothing at ${path}`);
+      return;
+    }
+    response.setHeader('Content-Type', CONTENT_TYPES[extname(file)] ?? 'application/octet-stream');
+    response.setHeader('Cache-Control', 'no-cache');
+    response.end(readFileSync(file));
+  };
 }
 
-const serveArt: Connect.NextHandleFunction = (request, response, next) => {
-  const path = (request.url ?? '').split('?')[0] ?? '';
-  if (!path.startsWith(ART_PREFIX)) return next();
-  const file = fileOfArt(path);
-  if (file === undefined) {
-    response.statusCode = 404;
-    response.end(`no art at ${path}`);
-    return;
-  }
-  response.setHeader('Content-Type', CONTENT_TYPES[extname(file)] ?? 'application/octet-stream');
-  response.setHeader('Cache-Control', 'no-cache');
-  response.end(readFileSync(file));
-};
-
-const localArt: Plugin = {
-  name: 'local-art',
+const localMedia: Plugin = {
+  name: 'local-media',
   configureServer: (devServer) => {
-    devServer.middlewares.use(serveArt);
+    devServer.middlewares.use(servedFrom(ART_PREFIX, ART_CATALOG));
+    devServer.middlewares.use(servedFrom(MUSIC_PREFIX, MUSIC_CATALOG));
   },
 };
 
 export default defineConfig({
-  plugins: [localArt],
+  plugins: [localMedia],
   server: {
     proxy: {
       '/ws': { target: server, ws: true, changeOrigin: true },

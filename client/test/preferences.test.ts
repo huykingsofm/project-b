@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Preferences, type KeptPreferences } from '../src/app/preferences.js';
+import { DEFAULT_SOUND, Preferences, type KeptPreferences } from '../src/app/preferences.js';
 import { PAN_PIXELS_PER_SECOND, PAN_SPEED } from '../src/render/cameraFocus.js';
 
 describe('the preferences of the player', () => {
@@ -23,6 +23,7 @@ describe('the preferences of the player', () => {
     expect(saved.at(-1)).toEqual({
       panPixelsPerSecond: 1200,
       keys: { skill: ['q', 'w', 'e', 'r', 't', 'y'], usable: ['z', '2', '3', '4', '5', '6'] },
+      sound: DEFAULT_SOUND,
     });
   });
 
@@ -62,5 +63,29 @@ describe('the preferences of the player', () => {
 
     expect(preferences.panPixelsPerSecond).toBe(600);
     expect(preferences.keys.slotOf('z')).toEqual({ row: 'skill', index: 0 });
+  });
+
+  it('start with the sound of the start, and keep a change of it', () => {
+    const saved: KeptPreferences[] = [];
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });
+
+    expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 0.6, muted: false });
+
+    preferences.setSound({ masterVolume: 0.5, musicVolume: 1, muted: true });
+
+    expect(saved.at(-1)?.sound).toEqual({ masterVolume: 0.5, musicVolume: 1, muted: true });
+  });
+
+  it('take the sound of the start for each value that was kept wrong, and hold a volume from 0 to 1', () => {
+    const preferences = new Preferences({
+      load: () => ({ sound: { masterVolume: 'loud', musicVolume: 3, muted: 1 } }),
+      save: () => undefined,
+    });
+
+    expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 1, muted: false });
+
+    preferences.setSound({ masterVolume: -1, musicVolume: Number.NaN, muted: true });
+
+    expect(preferences.sound).toEqual({ masterVolume: 0, musicVolume: 0.6, muted: true });
   });
 });

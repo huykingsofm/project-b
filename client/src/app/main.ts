@@ -2,6 +2,8 @@ import { Application } from 'pixi.js';
 import { watchPointer } from '../input/pointer.js';
 import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
+import { audioElementOutput, MusicPlayer } from '../audio/musicPlayer.js';
+import { loadMusicCatalog, MUSIC_CATALOG_URL } from '../audio/musicCatalog.js';
 import { CATALOG_URL, loadCatalog, type Catalog } from '../render/catalog.js';
 import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
@@ -23,7 +25,7 @@ import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
-import type { WorldModel } from '../world/model.js';
+import { zoneNumberOf, type WorldModel } from '../world/model.js';
 import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
@@ -126,6 +128,15 @@ async function main(): Promise<void> {
   // the pictures of the world load while the character enters
   const worldArtLoading: Promise<WorldArt | Error> = inTime(loadWorldArt(catalog), PICTURES_WAIT_MS)
     .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+  // and the music with them; a game whose music is not loaded plays with none. The player has
+  // pressed to enter, so the browser lets the page play.
+  const musicPlayer = new MusicPlayer(
+    audioElementOutput(), Math.random, (message, error) => console.error(message, error),
+  );
+  inTime(loadMusicCatalog(MUSIC_CATALOG_URL), PICTURES_WAIT_MS).then(
+    (music) => musicPlayer.useSongs((zoneNumber) => music.songsOfZone(zoneNumber)),
+    (error: unknown) => console.error('the music is not loaded, and the game plays with none', error),
+  );
   const socket = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
   let session: Session;
   try {
@@ -221,6 +232,12 @@ async function main(): Promise<void> {
     hud.showKeys(preferences.keys.current);
   };
   preferences.onChange(showPreferences);
+  const playAtVolume = () => {
+    const { masterVolume, musicVolume, muted } = preferences.sound;
+    musicPlayer.setVolume(masterVolume * musicVolume, muted);
+  };
+  playAtVolume();
+  preferences.onChange(playAtVolume);
   showPreferences();
   new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, [
     {
@@ -296,6 +313,8 @@ async function main(): Promise<void> {
     });
     scene.highlight(session.world, mouse);
     const layerOfSelf = session.world.zoneLayerOfSelf();
+    if (layerOfSelf !== undefined) musicPlayer.playZone(zoneNumberOf(layerOfSelf.zoneId), now);
+    musicPlayer.update(now);
     if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = auto?.isOn ?? false;
     enemies.update(layerOfSelf);
     const selfZone = session.world.zoneOfSelf();

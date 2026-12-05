@@ -72,4 +72,5 @@ run-server:
 
 run-client:
 	go run ./tools/artpush -world .world/world-1.json -local .tmp/catalog
+	go run ./tools/musicpush -world .world/world-1.json -local .tmp/music-catalog
 	cd client && npm ci && npx vite --host 127.0.0.1 --port 5173

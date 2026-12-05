@@ -1,36 +1,49 @@
 import {
   DEFAULT_KEYS, keyLabel, NO_KEY, type KeyedSlot, type KeyRefusal, type SlotKeys, type SlotRow,
 } from '../game/keyBindings.js';
+import type { SoundPreferences } from '../app/preferences.js';
 import { PAN_SPEED } from '../render/cameraFocus.js';
 import { element } from './element.js';
 import { HUD_LABELS } from './hudLabels.js';
 import './settings.css';
 
-// SettingsChoices are what the panel shows and changes: how fast the camera pans and the keys of
-// the slots, each change kept by the owner.
+// SettingsChoices are what the panel shows and changes: how fast the camera pans, the keys of the
+// slots and the sound, each change kept by the owner.
 export interface SettingsChoices {
   readonly panPixelsPerSecond: number;
   readonly keys: { readonly current: SlotKeys };
+  readonly sound: SoundPreferences;
   setPanSpeed(pixelsPerSecond: number): void;
+  setSound(sound: SoundPreferences): void;
   bindKey(slot: KeyedSlot, key: string): KeyRefusal | undefined;
   clearKey(slot: KeyedSlot): void;
   resetKeys(): void;
 }
 
-// SettingsTab is a tab of the panel: the control of the camera, or the keys of the slots.
+// SettingsTab is a tab of the panel: the control of the camera, the keys of the slots, or the sound.
 type SettingsTab = keyof typeof HUD_LABELS.settingsTabs;
 
-// SettingsPanel is the panel of the settings, in the middle of the screen, with two tabs: how fast
-// the camera pans while it is not locked, and the keys of the slots of the skills and of the items
-// that are used. A key is set by pressing its button and then the key; while it waits, no other key
-// reaches the game, and Esc stops it. A key that is fixed or that another slot has is refused, with
-// why. The × beside a key leaves its slot with none, until one is set.
+// SettingsPanel is the panel of the settings, in the middle of the screen, with three tabs: how fast
+// the camera pans while it is not locked, the keys of the slots of the skills and of the items that
+// are used, and the sound (the volume of all of it, of the music, and the mute), heard at once. A
+// key is set by pressing its button and then the key; while it waits, no other key reaches the game,
+// and Esc stops it. A key that is fixed or that another slot has is refused, with why. The × beside
+// a key leaves its slot with none, until one is set.
 export class SettingsPanel {
   readonly root = element('section', 'settings-panel');
   private readonly tabButtons = new Map<SettingsTab, HTMLButtonElement>();
   private readonly pages = new Map<SettingsTab, HTMLElement>();
   private readonly speed = document.createElement('input');
   private readonly speedValue = element('output', 'settings-value');
+  private readonly volumes = {
+    masterVolume: document.createElement('input'),
+    musicVolume: document.createElement('input'),
+  };
+  private readonly volumeValues = {
+    masterVolume: element('output', 'settings-value'),
+    musicVolume: element('output', 'settings-value'),
+  };
+  private readonly mute = document.createElement('input');
   private readonly keyButtons = new Map<string, HTMLButtonElement>();
   private readonly message = element('p', 'settings-message');
   private waiting: { slot: KeyedSlot; stop: () => void } | undefined;
@@ -61,6 +74,7 @@ export class SettingsPanel {
     }
     this.pages.set('control', this.makeControl());
     this.pages.set('keys', this.makeKeys());
+    this.pages.set('sound', this.makeSound());
     this.root.append(title, tabs, ...this.pages.values());
     this.showTab('control');
   }
@@ -150,6 +164,36 @@ export class SettingsPanel {
     return page;
   }
 
+  private makeSound(): HTMLElement {
+    const page = element('div', 'settings-page');
+    for (const volume of Object.keys(this.volumes) as Array<keyof typeof this.volumes>) {
+      const label = element('label', 'settings-row');
+      const name = element('span', '');
+      name.textContent = HUD_LABELS[volume];
+      const input = this.volumes[volume];
+      input.type = 'range';
+      input.min = '0';
+      input.max = '100';
+      input.step = '1';
+      input.addEventListener('input', () => {
+        this.choices.setSound({ ...this.choices.sound, [volume]: Number(input.value) / 100 });
+        this.refresh();
+      });
+      label.append(name, input, this.volumeValues[volume]);
+      page.append(label);
+    }
+    const label = element('label', 'settings-row');
+    const name = element('span', '');
+    name.textContent = HUD_LABELS.mute;
+    this.mute.type = 'checkbox';
+    this.mute.addEventListener('change', () => {
+      this.choices.setSound({ ...this.choices.sound, muted: this.mute.checked });
+    });
+    label.append(name, this.mute);
+    page.append(label);
+    return page;
+  }
+
   // waitForKey takes the next key that is pressed for the slot, before the game sees it.
   private waitForKey(slot: KeyedSlot): void {
     this.stopWaiting();
@@ -185,6 +229,13 @@ export class SettingsPanel {
   private refresh(): void {
     this.speed.value = String(this.choices.panPixelsPerSecond);
     this.speedValue.textContent = String(this.choices.panPixelsPerSecond);
+    const sound = this.choices.sound;
+    for (const volume of Object.keys(this.volumes) as Array<keyof typeof this.volumes>) {
+      const percent = Math.round(sound[volume] * 100);
+      this.volumes[volume].value = String(percent);
+      this.volumeValues[volume].textContent = `${percent} %`;
+    }
+    this.mute.checked = sound.muted;
     const keys = this.choices.keys.current;
     for (const row of Object.keys(DEFAULT_KEYS) as SlotRow[]) {
       keys[row].forEach((key, index) => {
