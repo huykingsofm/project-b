@@ -65,12 +65,13 @@ func dropLoot(
 	return itemsOnTheGround(zoneLayerState)
 }
 
-func TestARabbitDropsEachItemOfItsLootByItsChanceWhereItDied(t *testing.T) {
+func TestARabbitDropsEachItemOfItsLootByItsChanceAroundWhereItDied(t *testing.T) {
 	at := state.Vec{X: 700, Y: 300}
+	firstPlace := state.Vec{X: 676, Y: 276}
 	pills := 0
 	for seed := range uint64(40) {
 		dropped := dropLoot(t, seed, at, lootConfiguration, nil)
-		if !slices.Contains(dropped, entityItem{action.RabbitFurItemID, 2, at}) {
+		if !slices.Contains(dropped, entityItem{action.RabbitFurItemID, 2, firstPlace}) {
 			t.Fatalf("seed %d dropped %+v, want the 2 furs that always drop", seed, dropped)
 		}
 		for _, item := range dropped {
@@ -105,16 +106,16 @@ func TestTheItemsOfOneDeathLieApartOnTheRingAroundWhereItDiedAndSkipAWall(t *tes
 	// the cell (41, 17) holds (656, 276), the first place of the ring around (680, 300)
 	got := dropLoot(t, 1, state.Vec{X: 680, Y: 300}, everyItem, tilemaptest.Block(41, 17, 1, 1))
 	want := []entityItem{
-		{action.RabbitFurItemID, 2, state.Vec{X: 680, Y: 300}},
-		{action.SwordItemID, 1, state.Vec{X: 680, Y: 276}},
-		{action.HealingPillItemID, 1, state.Vec{X: 704, Y: 276}},
+		{action.RabbitFurItemID, 2, state.Vec{X: 680, Y: 276}},
+		{action.SwordItemID, 1, state.Vec{X: 704, Y: 276}},
+		{action.HealingPillItemID, 1, state.Vec{X: 704, Y: 300}},
 	}
 	order := func(a, b entityItem) int { return int(a.itemID) - int(b.itemID) }
 	slices.SortFunc(got, order)
 	slices.SortFunc(want, order)
 	if !slices.Equal(got, want) {
-		t.Fatalf("the loot lies at %+v, want %+v: the first where the rabbit died, the next on "+
-			"the ring around it 24 units apart, past the wall", got, want)
+		t.Fatalf("the loot lies at %+v, want %+v: on the ring around where the rabbit died, "+
+			"24 units apart, past the wall, and not where it died", got, want)
 	}
 }
 

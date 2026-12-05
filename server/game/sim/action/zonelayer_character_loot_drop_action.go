@@ -25,12 +25,12 @@ var zoneLayerLootSpreadUnits = config.NewVar[int](
 const lootChanceWholeBasisPoints = 10_000
 
 // lootSpreadRings is how many rings of places around the point of the death the items may take;
-// an item that finds none of them free lies on the point itself.
+// an item that finds none of them free lies on the point itself, under the corpse.
 const lootSpreadRings = 3
 
 // lootSpreadOffsets are the places that the items of one death take, in order, in steps of the
-// spread: the point of the death, then each square ring around it, from its top left corner round
-// clockwise.
+// spread: each square ring around the point of the death, from its top left corner round
+// clockwise; not the point itself, where the corpse lies over it.
 var lootSpreadOffsets = lootSpreadOffsetsOf(lootSpreadRings)
 
 // ZoneLayerCharacterLootDropAction is what a monster of a species drops where it died. For each
@@ -38,8 +38,8 @@ var lootSpreadOffsets = lootSpreadOffsetsOf(lootSpreadRings)
 // of the engine, so a replay drops the same, and puts `<species>.loot.<item>.count` items on the
 // ground (ZoneLayerItemEntityAddAction) with the chance `<species>.loot.<item>.chance_basis_points`
 // out of 10,000. A monster drops several items, one, or none. The items lie on the ground for
-// `zonelayer.item.expiry_milliseconds`, each on its own place: the first where the monster died,
-// the next on the free places of the rings around it, `zonelayer.loot.spread_units` apart.
+// `zonelayer.item.expiry_milliseconds`, each on its own place: the free places of the rings around
+// where the monster died, `zonelayer.loot.spread_units` apart, and not where its corpse lies.
 type ZoneLayerCharacterLootDropAction struct {
 	Species state.Species
 	At      state.Vec
@@ -140,10 +140,10 @@ func (places *lootPlaces) next() state.Vec {
 	return places.at
 }
 
-// lootSpreadOffsetsOf is the point, then each square ring up to `rings` around it, from its top
-// left corner round clockwise, in steps.
+// lootSpreadOffsetsOf is each square ring up to `rings` around the point, from its top left corner
+// round clockwise, in steps.
 func lootSpreadOffsetsOf(rings int32) []state.Vec {
-	offsets := []state.Vec{{}}
+	var offsets []state.Vec
 	for ring := int32(1); ring <= rings; ring++ {
 		for x := -ring; x < ring; x++ {
 			offsets = append(offsets, state.Vec{X: x, Y: -ring})
