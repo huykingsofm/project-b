@@ -1,6 +1,6 @@
 # The files of a world
 
-`server/game/worldfile`. A world is made of JSON files that a new cluster starts from; the server is given the first, the **world file**, with `-world` ([server](server.md)), and it points to the others. Nothing of a world is in the code as a default, and a field that is not in a table below is an error. The files of the tests are in `test/`; the world that is played, with its pictures, is in `.world/`, which Git does not track.
+`server/game/worldfile`. A world is made of JSON files that a new cluster starts from; the server is given the first, the **world file**, with `-world` ([server](server.md)), and it points to the others. Nothing of a world is in the code as a default, and a field that is not in a table below is an error. The files of the tests are in `test/`; the world that is played is in `world/`, in Git but for its pictures and sounds, which are in the object store and which Git ignores by their extension (`.webp`, `.png`, `.jpg`, `.ogg`, `.mp3`, `.wav`). `make review` (`tools/assetreview`) serves, at `127.0.0.1:5180` only, a page of every picture, song and sound of `world/world-1.json`, each with its key in the catalog, what in the game uses it and its file; it reads the world again on each reload.
 
 | File | What it is |
 |---|---|
@@ -139,4 +139,4 @@ A shape collision is made at the `scale` of a placement; the rectangle starts at
 
 ## Examples
 
-`test/world-test-small.json` has two zones of 40 by 20 cells with a tunnel between them, on the entities of `test/configs/`. `test/world-test-big.json` is world 1, 400 by 400 cells with 230 static entities, without its ground. The world that is played is kept in `.world/` (outside Git): its walls are the water, each prop is a static entity of one of 34 types, and its ground and pictures are in the art.
+`test/world-test-small.json` has two zones of 40 by 20 cells with a tunnel between them, on the entities of `test/configs/`. `test/world-test-big.json` is world 1, 400 by 400 cells with 230 static entities, without its ground. The world that is played is kept in `world/`: its walls are the water, each prop is a static entity of one of 34 types, and its ground and pictures are in the art.

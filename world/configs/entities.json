@@ -1,0 +1,348 @@
+{
+  "static": [
+    {
+      "id": 1,
+      "name": "barrel-pair",
+      "collision": {
+        "shape": "ellipse",
+        "width": 64,
+        "depth": 30
+      },
+      "art": "barrel-pair"
+    },
+    {
+      "id": 2,
+      "name": "bench",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "bench"
+    },
+    {
+      "id": 3,
+      "name": "blossom",
+      "collision": {
+        "shape": "ellipse",
+        "width": 50,
+        "depth": 29
+      },
+      "art": "blossom"
+    },
+    {
+      "id": 4,
+      "name": "bridge-1-1",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "ground": true,
+      "art": "bridge-1-1"
+    },
+    {
+      "id": 5,
+      "name": "bridge-1-2",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "ground": true,
+      "art": "bridge-1-2"
+    },
+    {
+      "id": 6,
+      "name": "bridge-2-1",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "ground": true,
+      "art": "bridge-2-1"
+    },
+    {
+      "id": 7,
+      "name": "bridge-2-2",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "ground": true,
+      "art": "bridge-2-2"
+    },
+    {
+      "id": 8,
+      "name": "cave",
+      "collision": {
+        "shape": "ellipse",
+        "width": 66,
+        "depth": 33
+      },
+      "art": "cave"
+    },
+    {
+      "id": 9,
+      "name": "cottage-simple",
+      "collision": {
+        "shape": "rect",
+        "width": 292,
+        "depth": 91
+      },
+      "art": "cottage-simple"
+    },
+    {
+      "id": 10,
+      "name": "crate-stack",
+      "collision": {
+        "shape": "ellipse",
+        "width": 63,
+        "depth": 30
+      },
+      "art": "crate-stack"
+    },
+    {
+      "id": 11,
+      "name": "drying-rack",
+      "collision": {
+        "shape": "ellipse",
+        "width": 72,
+        "depth": 31
+      },
+      "art": "drying-rack"
+    },
+    {
+      "id": 12,
+      "name": "fence",
+      "collision": {
+        "shape": "ellipse",
+        "width": 73,
+        "depth": 31
+      },
+      "art": "fence"
+    },
+    {
+      "id": 13,
+      "name": "field-bundle",
+      "collision": {
+        "shape": "ellipse",
+        "width": 52,
+        "depth": 25
+      },
+      "art": "field-bundle"
+    },
+    {
+      "id": 14,
+      "name": "gold-tree",
+      "collision": {
+        "shape": "ellipse",
+        "width": 62,
+        "depth": 46
+      },
+      "art": "gold-tree"
+    },
+    {
+      "id": 15,
+      "name": "hall",
+      "collision": {
+        "shape": "rect",
+        "width": 154,
+        "depth": 62
+      },
+      "art": "hall"
+    },
+    {
+      "id": 16,
+      "name": "haystack",
+      "collision": {
+        "shape": "ellipse",
+        "width": 63,
+        "depth": 30
+      },
+      "art": "haystack"
+    },
+    {
+      "id": 17,
+      "name": "inn",
+      "collision": {
+        "shape": "rect",
+        "width": 163,
+        "depth": 73
+      },
+      "art": "inn"
+    },
+    {
+      "id": 18,
+      "name": "lantern",
+      "collision": {
+        "shape": "ellipse",
+        "width": 57,
+        "depth": 48
+      },
+      "art": "lantern"
+    },
+    {
+      "id": 19,
+      "name": "maple",
+      "collision": {
+        "shape": "ellipse",
+        "width": 52,
+        "depth": 33
+      },
+      "art": "maple"
+    },
+    {
+      "id": 20,
+      "name": "market-cart",
+      "collision": {
+        "shape": "ellipse",
+        "width": 73,
+        "depth": 27
+      },
+      "art": "market-cart"
+    },
+    {
+      "id": 21,
+      "name": "notice",
+      "collision": {
+        "shape": "ellipse",
+        "width": 208,
+        "depth": 63
+      },
+      "art": "notice"
+    },
+    {
+      "id": 22,
+      "name": "oak",
+      "collision": {
+        "shape": "ellipse",
+        "width": 62,
+        "depth": 40
+      },
+      "art": "oak"
+    },
+    {
+      "id": 23,
+      "name": "pine",
+      "collision": {
+        "shape": "ellipse",
+        "width": 35,
+        "depth": 26
+      },
+      "art": "pine"
+    },
+    {
+      "id": 24,
+      "name": "produce-table",
+      "collision": {
+        "shape": "ellipse",
+        "width": 68,
+        "depth": 29
+      },
+      "art": "produce-table"
+    },
+    {
+      "id": 25,
+      "name": "ridge-shelf",
+      "collision": {
+        "shape": "ellipse",
+        "width": 72,
+        "depth": 24
+      },
+      "art": "ridge-shelf"
+    },
+    {
+      "id": 26,
+      "name": "ridge-spur",
+      "collision": {
+        "shape": "ellipse",
+        "width": 67,
+        "depth": 26
+      },
+      "art": "ridge-spur"
+    },
+    {
+      "id": 27,
+      "name": "rocks",
+      "collision": {
+        "shape": "ellipse",
+        "width": 120,
+        "depth": 62
+      },
+      "art": "rocks"
+    },
+    {
+      "id": 28,
+      "name": "stall-cream",
+      "collision": {
+        "shape": "ellipse",
+        "width": 78,
+        "depth": 27
+      },
+      "art": "stall-cream"
+    },
+    {
+      "id": 29,
+      "name": "stall-jade",
+      "collision": {
+        "shape": "ellipse",
+        "width": 78,
+        "depth": 27
+      },
+      "art": "stall-jade"
+    },
+    {
+      "id": 30,
+      "name": "stall-rust",
+      "collision": {
+        "shape": "ellipse",
+        "width": 78,
+        "depth": 27
+      },
+      "art": "stall-rust"
+    },
+    {
+      "id": 31,
+      "name": "waypost",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "waypost"
+    },
+    {
+      "id": 32,
+      "name": "well",
+      "collision": {
+        "shape": "ellipse",
+        "width": 154,
+        "depth": 110
+      },
+      "art": "well"
+    },
+    {
+      "id": 33,
+      "name": "willow",
+      "collision": {
+        "shape": "ellipse",
+        "width": 62,
+        "depth": 45
+      },
+      "art": "willow"
+    },
+    {
+      "id": 34,
+      "name": "yard-pond",
+      "collision": {
+        "shape": "ellipse",
+        "width": 131,
+        "depth": 100
+      },
+      "art": "yard-pond"
+    }
+  ]
+}

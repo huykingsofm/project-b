@@ -3,7 +3,7 @@
 // world, which Git does not track. It runs the program ffmpeg to encode them. It prints the sounds
 // as the file of the audio of a world lists them, for the author to copy there.
 //
-//	sfxgen -out .world/configs/sound
+//	sfxgen -out world/configs/sound
 package main
 
 import (
@@ -27,7 +27,7 @@ func main() {
 
 func run(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("sfxgen", flag.ContinueOnError)
-	directory := flags.String("out", ".world/configs/sound",
+	directory := flags.String("out", "world/configs/sound",
 		"the directory the sounds are written to")
 	program := flags.String("ffmpeg", "ffmpeg", "the ffmpeg program, which encodes them")
 	listed := flags.String("listed-under", "sound", "the path of the directory, counted from the "+

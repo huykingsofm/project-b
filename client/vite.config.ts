@@ -16,7 +16,7 @@ const ART_PREFIX = '/art/';
 const ART_CATALOG = resolve(process.env.ART_CATALOG ?? '../.tmp/catalog');
 const AUDIO_PREFIX = '/audio/';
 const AUDIO_CATALOG = resolve(process.env.AUDIO_CATALOG ?? '../.tmp/audio-catalog');
-const WORLD_ROOT = resolve(process.env.WORLD_ROOT ?? '../.world/configs');
+const WORLD_ROOT = resolve(process.env.WORLD_ROOT ?? '../world/configs');
 
 const CONTENT_TYPES: Record<string, string> = {
   '.json': 'application/json',

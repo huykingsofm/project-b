@@ -1,0 +1,119 @@
+{
+  "songs": [
+    {
+      "id": "moonlit-night",
+      "file": "music/moonlit-night.ogg"
+    },
+    {
+      "id": "ancient-style-love",
+      "file": "music/ancient-style-love.ogg"
+    },
+    {
+      "id": "bamboo-flute-and-guzheng",
+      "file": "music/bamboo-flute-and-guzheng.ogg"
+    },
+    {
+      "id": "by-the-quiet-water",
+      "file": "music/by-the-quiet-water.ogg"
+    },
+    {
+      "id": "guzheng-ancient-asia",
+      "file": "music/guzheng-ancient-asia.ogg"
+    },
+    {
+      "id": "guzheng-zen-healing",
+      "file": "music/guzheng-zen-healing.ogg"
+    },
+    {
+      "id": "happy-love-guzheng",
+      "file": "music/happy-love-guzheng.ogg"
+    },
+    {
+      "id": "mountain-spring",
+      "file": "music/mountain-spring.ogg"
+    },
+    {
+      "id": "mountain-spring-short",
+      "file": "music/mountain-spring-short.ogg"
+    },
+    {
+      "id": "relaxing-music",
+      "file": "music/relaxing-music.ogg"
+    }
+  ],
+  "zones": {
+    "1": [
+      "moonlit-night",
+      "ancient-style-love",
+      "bamboo-flute-and-guzheng",
+      "by-the-quiet-water",
+      "guzheng-ancient-asia",
+      "guzheng-zen-healing",
+      "happy-love-guzheng",
+      "mountain-spring",
+      "mountain-spring-short",
+      "relaxing-music"
+    ]
+  },
+  "sounds": [
+    {
+      "id": "step",
+      "file": "sound/step.ogg"
+    },
+    {
+      "id": "swing",
+      "file": "sound/swing.ogg"
+    },
+    {
+      "id": "hit",
+      "file": "sound/hit.ogg"
+    },
+    {
+      "id": "death",
+      "file": "sound/death.ogg"
+    },
+    {
+      "id": "pickup",
+      "file": "sound/pickup.ogg"
+    },
+    {
+      "id": "item-land",
+      "file": "sound/item-land.ogg"
+    },
+    {
+      "id": "dragon-flight-cast",
+      "file": "sound/dragon-flight-cast.ogg"
+    },
+    {
+      "id": "dragon-flight-hit",
+      "file": "sound/dragon-flight-hit.ogg"
+    },
+    {
+      "id": "drink",
+      "file": "sound/drink.ogg"
+    },
+    {
+      "id": "ui-open",
+      "file": "sound/ui-open.ogg"
+    },
+    {
+      "id": "ui-close",
+      "file": "sound/ui-close.ogg"
+    }
+  ],
+  "skills": {
+    "normal_attack": {
+      "cast": "swing",
+      "hit": "hit"
+    },
+    "dragon_flight": {
+      "cast": "dragon-flight-cast",
+      "hit": "dragon-flight-hit"
+    }
+  },
+  "items": {
+    "healing_pill": {
+      "use": "drink"
+    }
+  }
+}
