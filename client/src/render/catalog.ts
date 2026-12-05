@@ -4,9 +4,10 @@
 // (`ui/…`, `character/human/…`, `character/monster/<species>`, `effect/…`, `ground/tileset/…`,
 // `ground/sprite/…`, `minimap/zone-<n>`). The client holds no path of a picture, only these IDs.
 
-// CATALOG_URL is where the catalog is: the CDN of the pictures in a build (`VITE_CATALOG_URL`), and
-// the one that `npm run dev` serves from the pictures on the disk otherwise.
-export const CATALOG_URL: string = import.meta.env.VITE_CATALOG_URL ?? '/art/catalog.json';
+import { catalogUrlOf } from '../media/mediaUrl.js';
+
+// CATALOG_URL is where the catalog of the pictures is, in the folder `images/` of the media.
+export const CATALOG_URL: string = catalogUrlOf('images/');
 
 // Atlas is how a picture is cut into square cells: cell pixels wide and high, columns of them to a
 // row. A sheet of animations also says the line of the cell that the feet are on, the row of each

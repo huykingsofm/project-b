@@ -71,8 +71,7 @@ run-server:
 	go run ./server/cmd/game -dir ./.tmp/world-1 -world world/world-1.json -addr 127.0.0.1:8080
 
 run-client:
-	go run ./tools/artpush -world world/world-1.json -local .tmp/catalog
-	go run ./tools/audiopush -world world/world-1.json -local .tmp/audio-catalog
+	go run ./tools/worldpush -world world/world-1.json -local .tmp/world-catalog
 	cd client && npm ci && npx vite --host 127.0.0.1 --port 5173
 
 # Serves, on this machine only, a page that shows every picture, song and sound of the world with

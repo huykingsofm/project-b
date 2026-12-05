@@ -1,13 +1,15 @@
 # The files of a world
 
-`server/game/worldfile`. A world is made of JSON files that a new cluster starts from; the server is given the first, the **world file**, with `-world` ([server](server.md)), and it points to the others. Nothing of a world is in the code as a default, and a field that is not in a table below is an error. The files of the tests are in `test/`; the world that is played is in `world/`, in Git but for its pictures and sounds, which are in the object store and which Git ignores by their extension (`.webp`, `.png`, `.jpg`, `.ogg`, `.mp3`, `.wav`). `make review` (`tools/assetreview`) serves, at `127.0.0.1:5180` only, a page of every picture, song and sound of `world/world-1.json`, each with its key in the catalog, what in the game uses it and its file; it reads the world again on each reload.
+`server/game/worldfile`. A world is made of JSON files that a new cluster starts from; the server is given the first, the **world file**, with `-world` ([server](server.md)), and it points to the others. Nothing of a world is in the code as a default, and a field that is not in a table below is an error. The files of the tests are in `test/`; the world that is played is in `world/`, in Git but for its pictures and sounds, which are in the object store and which Git ignores by their extension (`.webp`, `.png`, `.jpg`, `.ogg`, `.mp3`, `.wav`, `.woff2`). `make review` (`tools/assetreview`) serves, at `127.0.0.1:5180` only, a page of every picture, song and sound of `world/world-1.json`, each with its key in the catalog, what in the game uses it and its file; it reads the world again on each reload.
 
 | File | What it is |
 |---|---|
 | world file | the config, the tick of the world, the zones and the tunnels; the paths of the other files |
 | entities file | the types of the static entities, shared by the worlds that use it |
-| art file | the pictures, each with an ID: the tilesets of the ground, the sprites of the things, and the pictures that no map names (the HUD, the characters, the effects); read by the package `tools/artpush/worldart`, not by the server |
-| audio file | the songs and the sounds, each with an ID, the playlist of each zone, and the sounds of each skill and item; read by the package `tools/audiopush/audiofile`, not by the server |
+| art file | the pictures, each with an ID: the tilesets of the ground, the sprites of the things, and the pictures that no map names (the HUD, the characters, the effects); read by the package `tools/worldpush/worldart`, not by the server |
+| audio file | the songs and the sounds, each with an ID, the playlist of each zone, and the sounds of each skill and item; read by the package `tools/worldpush/worldaudio`, not by the server |
+| text file | the languages of the words of the content, each with the file of its words (by key, an ICU message each); read by the package `tools/worldpush/worldtext`, not by the server |
+| fonts file | the faces of the fonts, each a WOFF2 file with its family, style, weight and range of characters; read by the package `tools/worldpush/worldfont`, not by the server |
 | map file | one map: its size, spawn, walls, exits, the entities that stand on it, and its ground |
 
 ## The world file
@@ -17,7 +19,7 @@
 | `cwd` | the directory the paths below are counted from, itself counted from the directory of the world file unless it is absolute (the directory of the world file when left out); worlds that use the same `cwd` share their entities, art and maps |
 | `config` | the JSON value of every variable of the [configuration](config.md), by name; the variable that is `Fixed` (`world.cell_unit`) must have the value that the program is built with |
 | `tickMs` | how long a tick of the world engine is, in milliseconds |
-| `entities`, `art`, `audio` | the paths of the entities file, the art file and the audio file (`art` and `audio` may be left out) |
+| `entities`, `art`, `audio`, `text`, `fonts` | the paths of the entities file, the art file, the audio file, the text file and the fonts file (all but `entities` may be left out) |
 | `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never) |
 | `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
@@ -68,7 +70,7 @@ The rule for a shape: the rectangle takes every cell it touches; the ellipse tak
 | `items[]` | for each kind of item, by the `name` that the configuration calls it by: `icon` (in the inventory and the slots), `ground` (lying on the ground), both IDs of pictures, and `gearCell` for an item that changes the look: its cell in the atlas `character/human/gear` |
 | `skills[]` | for a skill that has an icon, by its `name`: `icon`, an ID of a picture |
 
-The art is read and checked by the package `tools/artpush/worldart` (`worldart.Load(file)`), which only `tools/artpush` uses; the server and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, a frame with no width or height or a negative x or y, an item or a skill that is none or is named twice, a picture of either that is none, a cell of the gear below 0, and, in a world with an art file, a species with no atlas `character/monster/<species>` and an item with no pictures (a skill may have no icon).
+The art is read and checked by the package `tools/worldpush/worldart` (`worldart.Load(file)`), which only `tools/worldpush` uses; the server and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, a frame with no width or height or a negative x or y, an item or a skill that is none or is named twice, a picture of either that is none, a cell of the gear below 0, and, in a world with an art file, a species with no atlas `character/monster/<species>` and an item with no pictures (a skill may have no icon).
 
 ### The catalog
 
@@ -83,7 +85,7 @@ The art is read and checked by the package `tools/artpush/worldart` (`worldart.L
 | `items` | by the `ItemID` of a kind of item: `name`, `icon`, `ground` and `gearCell`, as in the art file |
 | `skills` | by the `SkillID` of a skill that has an icon: `name`, `icon` |
 
-The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species, the item, the skill). `tools/artpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
+The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species, the item, the skill). `tools/worldpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
 
 ## The audio file
 
@@ -95,7 +97,7 @@ The server does not read the art and gives no picture: it tells the clients only
 | `skills` | by the name of a skill (`normal_attack`, `dragon_flight`): `cast` and `hit`, the IDs of its sounds when it is cast and when it hits; either may be left out, and a skill that is not listed is silent |
 | `items` | by the name of an item (`healing_pill`): `use`, the ID of its sound when it is used |
 
-The audio is read and checked by the package `tools/audiopush/audiofile` (`audiofile.Load(file)`), which only `tools/audiopush` uses; the server does not read it. It refuses a world with no audio file, a song or a sound that is not a file, an ID used twice or with a `/`, a playlist that names a song that is none or one song twice, a zone that is not a zone of the world, a skill or an item that is none, and a sound of a skill or an item that is none. Each refusal names what is wrong.
+The audio is read and checked by the package `tools/worldpush/worldaudio` (`worldaudio.Load(file)`), which only `tools/worldpush` uses; the server does not read it. It refuses a world with no audio file, a song or a sound that is not a file, an ID used twice or with a `/`, a playlist that names a song that is none or one song twice, a zone that is not a zone of the world, a skill or an item that is none, and a sound of a skill or an item that is none. Each refusal names what is wrong.
 
 `Audio.Catalog(urlOf)` is everything that the client plays, as one JSON document ([art storage](../plan/en/art-storage.md)):
 
@@ -107,7 +109,33 @@ The audio is read and checked by the package `tools/audiopush/audiofile` (`audio
 | `skills` | by the number of a skill: `cast` and `hit`, the IDs of its sounds (`sfx/<id>`) |
 | `items` | by the number of an item: `use`, the ID of its sound (`sfx/<id>`) |
 
-`tools/audiopush` puts the songs, the sounds and the catalog in the store, or writes the catalog on the disk for development (`-local`). The sounds are made by `tools/sfxgen` ([client](client.md#sound-effects)). The songs, the sounds and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
+`tools/worldpush` puts the songs, the sounds and the catalog in the store, or writes the catalog on the disk for development (`-local`). The sounds are made by `tools/sfxgen` ([client](client.md#sound-effects)). The songs, the sounds and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
+
+## The text file
+
+| Key | Meaning |
+|---|---|
+| `languages[]` | `code` (BCP 47: `vi`, `en`, `zh-Hans`), `file` (a path counted from the `cwd`: a JSON object of each key and its ICU message) |
+
+The words are read and checked by the package `tools/worldpush/worldtext` (`worldtext.Load(file)`); the server does not read them. A world with no text file has no words. It refuses a file that names no language, a code that is empty or twice, a key that one language has and another has not, and a kind of item, a skill or a species with no name in a language (`<kind>.<name>.name`: `item.healing_pill.name`, `skill.dragon_flight.name`, `species.rabbit.name`); each refusal names the language and the keys.
+
+`Text.Catalog(urlOf)`:
+
+| Key | Value |
+|---|---|
+| `languages` | by the code of a language: `url`, its file of words |
+
+## The fonts file
+
+| Key | Meaning |
+|---|---|
+| `faces[]` | `id` (its name in the store), `family` (`Noto Sans`), `style` (`normal`), `weight` (`400`, or a range `100 900`), `unicodeRange` (as CSS writes it), `file` (a `.woff2`, counted from the `cwd`) |
+
+The fonts are read and checked by the package `tools/worldpush/worldfont` (`worldfont.Load(file)`); the server does not read them. A world with no fonts file has none. It refuses an ID that is empty or twice, a face with no family, style or weight, and a file that is not there or not WOFF2.
+
+`Fonts.Catalog(urlOf)` is `faces[]`, in the order of the file: `family`, `style`, `weight`, `unicodeRange` and `url`, what a `@font-face` of CSS says.
+
+`tools/worldpush` puts the words, the fonts and their catalogs in the store as it puts the pictures and the audio, each medium in its folder (`text/`, `fonts/`), or writes the catalogs on the disk for development (`-local`). They are not a state: nothing of them is in the log, the checkpoints or the hash.
 
 ## The map file
 

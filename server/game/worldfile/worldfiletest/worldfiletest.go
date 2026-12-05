@@ -5,17 +5,22 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 )
 
+// mediaFiles are the files of the media that the world file names when the files hold one: the
+// file "art.json" is named by the key "art".
+var mediaFiles = []string{"art", "audio", "text", "fonts"}
+
 // Write writes the files of a world to a directory and returns the path of its world file: the
 // world file with the config of the world file at configFrom, the zones and the tunnels, and the
 // files that it points to, given by name and content and counted from its cwd. The world file
-// points to "entities.json", and to "art.json" and "audio.json" when the files have them. The entry
-// named "spawners" is not a file: it is the list of spawners of the world file (none when it is
-// left out).
+// points to "entities.json", and to the file of each medium that the files have ("art.json",
+// "audio.json", "text.json", "fonts.json"). The entry named "spawners" is not a file: it is the
+// list of spawners of the world file (none when it is left out).
 func Write(
 	t testing.TB, configFrom string, zones string, tunnels string, files map[string]string,
 ) string {
@@ -33,16 +38,14 @@ func Write(
 	if !hasSpawners {
 		spawners = `[]`
 	}
-	art := ""
-	if _, hasArt := files["art.json"]; hasArt {
-		art = `"art": "art.json",`
-	}
-	audio := ""
-	if _, hasAudio := files["audio.json"]; hasAudio {
-		audio = `"audio": "audio.json",`
+	var media strings.Builder
+	for _, name := range mediaFiles {
+		if _, has := files[name+".json"]; has {
+			media.WriteString(`"` + name + `": "` + name + `.json", `)
+		}
 	}
 	world := `{"cwd": "files", "config": ` + string(config) + `, "tickMs": 50,
-		"entities": "entities.json", ` + art + audio + ` "zones": ` + zones + `,
+		"entities": "entities.json", ` + media.String() + ` "zones": ` + zones + `,
 		"tunnels": ` + tunnels + `, "spawners": ` + spawners + `}`
 	for name, content := range files {
 		if name == "spawners" {

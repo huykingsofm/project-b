@@ -1,6 +1,7 @@
 package worldart_test
 
 import (
+	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"strconv"
 	"strings"
 	"testing"
@@ -8,7 +9,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
-	"github.com/huykingsofm/project-b/tools/artpush/worldart"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldart"
 )
 
 // configFrom is the small world file of the repository, whose config the worlds of the tests take.
@@ -78,7 +79,7 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	if err != nil {
 		t.Fatal(err)
 	}
-	catalog := art.Catalog(func(source worldart.Source) string { return "/at/" + source.Path })
+	catalog := art.Catalog(func(source medium.Source) string { return "/at/" + source.Path })
 
 	ground := catalog.Pictures["ground/tileset/ground"]
 	if ground.URL != "/at/ground.png" || ground.TileSize != 64 || ground.Padding != 1 {
@@ -240,7 +241,7 @@ func TestAWorldWithNoArtFileHasNoPictureAndIsNotAskedForAnAtlas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	catalog := art.Catalog(func(worldart.Source) string { return "" })
+	catalog := art.Catalog(func(medium.Source) string { return "" })
 	if len(catalog.Pictures) != 0 || len(catalog.Species) != 0 || len(catalog.Types) != 2 ||
 		len(catalog.Items) != 0 {
 		t.Errorf("the catalog is %+v", catalog)
