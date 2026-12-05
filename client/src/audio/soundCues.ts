@@ -4,8 +4,8 @@ import { AUDIO_SOUNDS, type AudioCatalog } from './audioCatalog.js';
 import type { SoundCue } from './soundMixer.js';
 
 // STEP_UNITS is how far, in units of the ground, a character walks between two steps that are heard:
-// both feet of a turn of the walk that is drawn.
-export const STEP_UNITS = STRIDE / 2;
+// one for each turn of the walk that is drawn, on the same foot, so that a walk is heard calm.
+export const STEP_UNITS = STRIDE;
 // JUMP_UNITS is how far a character moves at once, in units, for it to be taken as a jump (an exit)
 // and not a walk: no step is heard.
 const JUMP_UNITS = 200;
