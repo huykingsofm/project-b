@@ -5,25 +5,23 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/testkit"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"github.com/huykingsofm/project-b/tools/worldpush/worldtext"
 )
 
-// namesOfTheContent are the names of every kind of item, skill and species as JSON lines, each
-// written by the function.
-func namesOfTheContent(write func(key string) string) string {
+// namesOfTheContent are the names of every thing of the content as JSON lines, each written by the
+// function.
+func namesOfTheContent(t *testing.T, write func(key string) string) string {
 	var lines []string
-	add := func(kind string, names []string) {
-		for _, name := range names {
-			key := worldtext.NameKey(kind, name)
-			lines = append(lines, `"`+key+`": "`+write(key)+`"`)
-		}
+	things := append(action.ContentThings(testkit.ConfigSnapshot(t)),
+		worldfile.SpeciesContentThings()...)
+	for _, thing := range things {
+		key := worldtext.NameKey(thing.Kind, thing.Name)
+		lines = append(lines, `"`+key+`": "`+write(key)+`"`)
 	}
-	add("item", action.ItemNames())
-	add("skill", action.SkillNames())
-	add("species", worldfile.SpeciesNames())
 	return strings.Join(lines, ", ")
 }
 
@@ -41,8 +39,8 @@ func load(t *testing.T, vi, en string) (*worldtext.Text, error) {
 			"map.json":      `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32}}`,
 			"text.json": `{"languages": [{"code": "vi", "file": "text/vi.json"},
 				{"code": "en", "file": "text/en.json"}]}`,
-			"text/vi.json": `{` + namesOfTheContent(named("tên")) + vi + `}`,
-			"text/en.json": `{` + namesOfTheContent(named("name")) + en + `}`,
+			"text/vi.json": `{` + namesOfTheContent(t, named("tên")) + vi + `}`,
+			"text/en.json": `{` + namesOfTheContent(t, named("name")) + en + `}`,
 		})
 	world, err := worldfile.Load(path)
 	if err != nil {

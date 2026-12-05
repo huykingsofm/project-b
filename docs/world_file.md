@@ -117,7 +117,7 @@ The audio is read and checked by the package `tools/worldpush/worldaudio` (`worl
 |---|---|
 | `languages[]` | `code` (BCP 47: `vi`, `en`, `zh-Hans`), `file` (a path counted from the `cwd`: a JSON object of each key and its ICU message) |
 
-The words are read and checked by the package `tools/worldpush/worldtext` (`worldtext.Load(file)`); the server does not read them. A world with no text file has no words. It refuses a file that names no language, a code that is empty or twice, a key that one language has and another has not, and a kind of item, a skill or a species with no name in a language (`<kind>.<name>.name`: `item.healing_pill.name`, `skill.dragon_flight.name`, `species.rabbit.name`); each refusal names the language and the keys.
+The words are read and checked by the package `tools/worldpush/worldtext` (`worldtext.Load(file)`); the server does not read them. A world with no text file has no words. It refuses a file that names no language, a code that is empty or twice, a key that one language has and another has not, and a thing of the content that the server tells (`ContentView`: a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a species) with no name in a language (`<kind>.<name>.name`: `item.healing_pill.name`, `stat.magic_attack.name`, `species.rabbit.name`); each refusal names the language and the keys.
 
 `Text.Catalog(urlOf)`:
 

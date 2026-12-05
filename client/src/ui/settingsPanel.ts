@@ -4,15 +4,19 @@ import {
 import type { SoundPreferences } from '../app/preferences.js';
 import { PAN_SPEED } from '../render/cameraFocus.js';
 import { element } from './element.js';
-import { HUD_LABELS } from './hudLabels.js';
+import type { ClientKey } from '../i18n/clientWords.js';
+import { LANGUAGES } from '../i18n/languages.js';
+import type { Words } from '../i18n/words.js';
 import './settings.css';
 
-// SettingsChoices are what the panel shows and changes: how fast the camera pans, the keys of the
-// slots and the sound, each change kept by the owner.
+// SettingsChoices are what the panel shows and changes: the language, how fast the camera pans, the
+// keys of the slots and the sound, each change kept by the owner.
 export interface SettingsChoices {
+  readonly language: string;
   readonly panPixelsPerSecond: number;
   readonly keys: { readonly current: SlotKeys };
   readonly sound: SoundPreferences;
+  setLanguage(code: string): void;
   setPanSpeed(pixelsPerSecond: number): void;
   setSound(sound: SoundPreferences): void;
   bindKey(slot: KeyedSlot, key: string): KeyRefusal | undefined;
@@ -20,16 +24,41 @@ export interface SettingsChoices {
   resetKeys(): void;
 }
 
-// SettingsTab is a tab of the panel: the control of the camera, the keys of the slots, or the sound.
-type SettingsTab = keyof typeof HUD_LABELS.settingsTabs;
+// SETTINGS_TABS are the tabs of the panel, in order: the general ones (the language), the control
+// of the camera, the keys of the slots, and the sound.
+const SETTINGS_TABS = ['general', 'control', 'keys', 'sound'] as const;
 
-// SettingsPanel is the panel of the settings, in the middle of the screen, with three tabs: how fast
-// the camera pans while it is not locked, the keys of the slots of the skills and of the items that
-// are used, and the sound (the volume of all of it, of the music, of the sound effects, and the
-// mute), heard at once. A
-// key is set by pressing its button and then the key; while it waits, no other key reaches the game,
-// and Esc stops it. A key that is fixed or that another slot has is refused, with why. The × beside
-// a key leaves its slot with none, until one is set.
+// SettingsTab is a tab of the panel.
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+// RefusalText writes why a slot does not take a key, shown as its label.
+type RefusalText<Refusal extends KeyRefusal> = (
+  words: Words, refusal: Refusal, key: string, slotName: (slot: KeyedSlot) => string,
+) => string;
+
+// REFUSAL_TEXT is what the player is told of a key that a slot cannot take, by why (R0: a new
+// reason is a new entry).
+const REFUSAL_TEXT: { [Reason in KeyRefusal['reason']]: RefusalText<Extract<KeyRefusal, { reason: Reason }>> } = {
+  fixed: (words, _refusal, key) => words.t('ui.keys.fixed', { key }),
+  taken: (words, refusal, key, slotName) => words.t('ui.keys.taken', { key, slot: slotName(refusal.by) }),
+  unusable: (words) => words.t('ui.keys.unusable'),
+};
+
+// VOLUME_KEYS are the words of each volume of the sound.
+const VOLUME_KEYS = {
+  masterVolume: 'ui.settings.master_volume',
+  musicVolume: 'ui.settings.music_volume',
+  soundEffectsVolume: 'ui.settings.sound_effects_volume',
+} as const satisfies Record<string, ClientKey>;
+
+// SettingsPanel is the panel of the settings, in the middle of the screen, with four tabs: the
+// language, each written in itself, which changes every word at once; how fast the camera pans while
+// it is not locked; the keys of the slots of the skills and of the items that are used; and the
+// sound (the volume of all of it, of the music, of the sound effects, and the mute), heard at once.
+// A key is set by pressing its button and then the key; while it waits, no other key reaches the
+// game, and Esc stops it. A key that is fixed or that another slot has is refused, with why. The ×
+// beside a key leaves its slot with none, until one is set. Its words, the names of the tabs too,
+// are drawn again when the language changes.
 export class SettingsPanel {
   readonly root = element('section', 'settings-panel');
   private readonly tabButtons = new Map<SettingsTab, HTMLButtonElement>();
@@ -47,39 +76,46 @@ export class SettingsPanel {
     soundEffectsVolume: element('output', 'settings-value'),
   };
   private readonly mute = document.createElement('input');
+  private readonly languageButtons = new Map<string, HTMLButtonElement>();
   private readonly keyButtons = new Map<string, HTMLButtonElement>();
   private readonly message = element('p', 'settings-message');
   private waiting: { slot: KeyedSlot; stop: () => void } | undefined;
 
-  constructor(private readonly choices: SettingsChoices) {
+  constructor(private readonly choices: SettingsChoices, private readonly words: Words) {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-label', HUD_LABELS.settings);
     const title = element('header', 'settings-title');
     const name = element('h2', '');
-    name.textContent = HUD_LABELS.settings;
     const close = element('button', 'settings-close');
     close.type = 'button';
     close.textContent = '×';
-    close.setAttribute('aria-label', HUD_LABELS.close);
     close.addEventListener('click', () => this.close());
     title.append(name, close);
     const tabs = element('nav', 'settings-tabs');
     tabs.setAttribute('role', 'tablist');
-    for (const tab of Object.keys(HUD_LABELS.settingsTabs) as SettingsTab[]) {
+    for (const tab of SETTINGS_TABS) {
       const button = element('button', 'settings-tab');
       button.type = 'button';
       button.setAttribute('role', 'tab');
-      button.textContent = HUD_LABELS.settingsTabs[tab];
+      words.bind(() => {
+        button.textContent = words.t(`ui.settings.tab.${tab}`);
+      });
       button.addEventListener('click', () => this.showTab(tab));
       this.tabButtons.set(tab, button);
       tabs.append(button);
     }
+    words.bind(() => {
+      name.textContent = words.t('ui.settings');
+      this.root.setAttribute('aria-label', name.textContent);
+      close.setAttribute('aria-label', words.t('ui.close'));
+      this.refresh();
+    });
+    this.pages.set('general', this.makeGeneral());
     this.pages.set('control', this.makeControl());
     this.pages.set('keys', this.makeKeys());
     this.pages.set('sound', this.makeSound());
     this.root.append(title, tabs, ...this.pages.values());
-    this.showTab('control');
+    this.showTab('general');
   }
 
   // isOpen says whether the panel is shown.
@@ -108,11 +144,36 @@ export class SettingsPanel {
     }
   }
 
+  private makeGeneral(): HTMLElement {
+    const page = element('div', 'settings-page');
+    const name = element('h3', 'settings-heading');
+    const list = element('div', 'settings-languages');
+    this.words.bind(() => {
+      name.textContent = this.words.t('ui.settings.language');
+      list.setAttribute('aria-label', name.textContent);
+    });
+    list.setAttribute('role', 'radiogroup');
+    for (const language of LANGUAGES) {
+      const button = element('button', 'settings-language');
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      button.lang = language.code;
+      button.textContent = language.nativeName;
+      button.addEventListener('click', () => {
+        this.choices.setLanguage(language.code);
+        this.refresh();
+      });
+      this.languageButtons.set(language.code, button);
+      list.append(button);
+    }
+    page.append(name, list);
+    return page;
+  }
+
   private makeControl(): HTMLElement {
     const page = element('div', 'settings-page');
     const label = element('label', 'settings-row');
     const name = element('span', '');
-    name.textContent = HUD_LABELS.panSpeed;
     this.speed.type = 'range';
     this.speed.min = String(PAN_SPEED.min);
     this.speed.max = String(PAN_SPEED.max);
@@ -123,7 +184,10 @@ export class SettingsPanel {
     });
     label.append(name, this.speed, this.speedValue);
     const note = element('p', 'settings-note');
-    note.textContent = HUD_LABELS.panSpeedNote;
+    this.words.bind(() => {
+      name.textContent = this.words.t('ui.settings.pan_speed');
+      note.textContent = this.words.t('ui.settings.pan_speed_note');
+    });
     page.append(label, note);
     return page;
   }
@@ -134,7 +198,6 @@ export class SettingsPanel {
       const group = element('div', 'settings-keys');
       DEFAULT_KEYS[row].forEach((_key, index) => {
         const label = element('span', '');
-        label.textContent = slotName({ row, index });
         const button = element('button', 'settings-key');
         button.type = 'button';
         button.addEventListener('click', () => this.waitForKey({ row, index }));
@@ -142,8 +205,11 @@ export class SettingsPanel {
         const clear = element('button', 'settings-clear');
         clear.type = 'button';
         clear.textContent = '×';
-        clear.title = HUD_LABELS.clearKey;
-        clear.setAttribute('aria-label', `${HUD_LABELS.clearKey}: ${slotName({ row, index })}`);
+        this.words.bind(() => {
+          label.textContent = this.slotName({ row, index });
+          clear.title = this.words.t('ui.keys.clear');
+          clear.setAttribute('aria-label', this.words.t('ui.keys.clear_of', { slot: label.textContent }));
+        });
         clear.addEventListener('click', () => {
           this.stopWaiting();
           this.message.textContent = '';
@@ -156,7 +222,9 @@ export class SettingsPanel {
     }
     const reset = element('button', 'settings-reset');
     reset.type = 'button';
-    reset.textContent = HUD_LABELS.resetKeys;
+    this.words.bind(() => {
+      reset.textContent = this.words.t('ui.keys.reset');
+    });
     reset.addEventListener('click', () => {
       this.stopWaiting();
       this.choices.resetKeys();
@@ -172,7 +240,9 @@ export class SettingsPanel {
     for (const volume of Object.keys(this.volumes) as Array<keyof typeof this.volumes>) {
       const label = element('label', 'settings-row');
       const name = element('span', '');
-      name.textContent = HUD_LABELS[volume];
+      this.words.bind(() => {
+        name.textContent = this.words.t(VOLUME_KEYS[volume]);
+      });
       const input = this.volumes[volume];
       input.type = 'range';
       input.min = '0';
@@ -187,7 +257,9 @@ export class SettingsPanel {
     }
     const label = element('label', 'settings-row');
     const name = element('span', '');
-    name.textContent = HUD_LABELS.mute;
+    this.words.bind(() => {
+      name.textContent = this.words.t('ui.settings.mute');
+    });
     this.mute.type = 'checkbox';
     this.mute.addEventListener('change', () => {
       this.choices.setSound({ ...this.choices.sound, muted: this.mute.checked });
@@ -202,7 +274,7 @@ export class SettingsPanel {
     this.stopWaiting();
     this.message.textContent = '';
     const button = this.keyButtons.get(slotKey(slot));
-    if (button !== undefined) button.textContent = HUD_LABELS.pressKey;
+    if (button !== undefined) button.textContent = this.words.t('ui.keys.press');
     const onKey = (event: KeyboardEvent): void => {
       if (event.repeat) return;
       event.preventDefault();
@@ -211,7 +283,7 @@ export class SettingsPanel {
       const key = event.key.toLowerCase();
       if (key === 'escape') return;
       const refusal = this.choices.bindKey(slot, key);
-      this.message.textContent = refusal === undefined ? '' : refusalText(refusal, key);
+      this.message.textContent = refusal === undefined ? '' : this.refusalText(refusal, key);
       this.refresh();
     };
     window.addEventListener('keydown', onKey, { capture: true });
@@ -219,6 +291,17 @@ export class SettingsPanel {
       slot,
       stop: () => window.removeEventListener('keydown', onKey, { capture: true }),
     };
+  }
+
+  // slotName is the name of the slot for the player: its row and its number from 1.
+  private slotName(slot: KeyedSlot): string {
+    return this.words.t(`ui.slot_row.${slot.row}`, { number: slot.index + 1 });
+  }
+
+  // refusalText says why the slot does not take the key.
+  private refusalText(refusal: KeyRefusal, key: string): string {
+    const text = REFUSAL_TEXT[refusal.reason] as RefusalText<KeyRefusal>;
+    return text(this.words, refusal, keyLabel(key), (slot) => this.slotName(slot));
   }
 
   private stopWaiting(): void {
@@ -230,6 +313,9 @@ export class SettingsPanel {
 
   // refresh shows the settings as they are.
   private refresh(): void {
+    for (const [code, button] of this.languageButtons) {
+      button.setAttribute('aria-checked', String(code === this.choices.language));
+    }
     this.speed.value = String(this.choices.panPixelsPerSecond);
     this.speedValue.textContent = String(this.choices.panPixelsPerSecond);
     const sound = this.choices.sound;
@@ -243,7 +329,7 @@ export class SettingsPanel {
     for (const row of Object.keys(DEFAULT_KEYS) as SlotRow[]) {
       keys[row].forEach((key, index) => {
         const button = this.keyButtons.get(slotKey({ row, index }));
-        if (button !== undefined) button.textContent = key === NO_KEY ? HUD_LABELS.noKey : keyLabel(key);
+        if (button !== undefined) button.textContent = key === NO_KEY ? this.words.t('ui.keys.none') : keyLabel(key);
       });
     }
   }
@@ -251,24 +337,4 @@ export class SettingsPanel {
 
 function slotKey(slot: KeyedSlot): string {
   return `${slot.row}-${slot.index}`;
-}
-
-// slotName is the name of the slot for the player: its row and its number from 1.
-function slotName(slot: KeyedSlot): string {
-  return `${HUD_LABELS.slotRows[slot.row]} ${slot.index + 1}`;
-}
-
-// REFUSAL_TEXT is what the player is told of a key that a slot cannot take, by why (R0: a new
-// reason is a new entry).
-const REFUSAL_TEXT: {
-  [Reason in KeyRefusal['reason']]: (refusal: Extract<KeyRefusal, { reason: Reason }>, key: string) => string;
-} = {
-  fixed: (_refusal, key) => HUD_LABELS.keyFixed(keyLabel(key)),
-  taken: (refusal, key) => HUD_LABELS.keyTaken(keyLabel(key), slotName(refusal.by)),
-  unusable: () => HUD_LABELS.keyUnusable,
-};
-
-function refusalText(refusal: KeyRefusal, key: string): string {
-  const text = REFUSAL_TEXT[refusal.reason] as (refusal: KeyRefusal, key: string) => string;
-  return text(refusal, key);
 }

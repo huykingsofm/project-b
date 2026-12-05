@@ -26,6 +26,15 @@ import {
   SkillSlotSchema,
   UsableItemSlotChangedSchema,
   WorldViewSchema,
+  ContentViewSchema,
+  ContentThingSchema,
+  ContentPropertySchema,
+  QuantitySchema,
+  TextParamSchema,
+  TextSchema,
+  TextThingSchema,
+  TextValueSchema,
+  type TextValue,
   ServerMessageSchema,
   VecSchema,
   ZoneViewSchema,
@@ -259,6 +268,61 @@ describe('Decoder', () => {
 
     expect(world.itemKinds.get(1)).toEqual({ itemId: 1, group: 'equipment', equipmentSlotIndex: 2, skillId: 0 });
     expect(world.itemKinds.get(9)).toEqual({ itemId: 9, group: 'activeSkill', equipmentSlotIndex: 0, skillId: 3 });
+  });
+
+  it('keeps every thing of the content with its properties, each value by its kind', () => {
+    const { world, decoder } = started();
+    const value = (body: TextValue['value']) => create(TextValueSchema, { value: body });
+    const view = create(EngineViewSchema, {
+      body: {
+        case: 'world',
+        value: create(WorldViewSchema, {
+          content: create(ContentViewSchema, {
+            things: [
+              create(ContentThingSchema, {
+                kind: 'item', number: 1, name: 'sword',
+                properties: [
+                  create(ContentPropertySchema, {
+                    name: 'physical_attack', shown: true,
+                    value: value({ case: 'quantity', value: create(QuantitySchema, { amount: -5n, unit: 'flat' }) }),
+                  }),
+                  create(ContentPropertySchema, {
+                    name: 'slot',
+                    value: value({ case: 'thing', value: create(TextThingSchema, { kind: 'equipment_slot', name: 'weapon' }) }),
+                  }),
+                  create(ContentPropertySchema, { name: 'maker', value: value({ case: 'raw', value: 'Ann' }) }),
+                  create(ContentPropertySchema, {
+                    name: 'note',
+                    value: value({
+                      case: 'text',
+                      value: create(TextSchema, {
+                        key: 'note.old',
+                        params: [create(TextParamSchema, { name: 'by', value: value({ case: 'raw', value: 'Bo' }) })],
+                      }),
+                    }),
+                  }),
+                ],
+              }),
+              create(ContentThingSchema, { kind: 'species', number: 1, name: 'rabbit' }),
+            ],
+          }),
+        }),
+      },
+    });
+
+    decoder.state(WORLD, 1n, 1n, toBinary(EngineViewSchema, view));
+
+    expect(world.content.nameOf('species', 1)).toBe('rabbit');
+    expect(world.content.nameOf('species', 2)).toBeUndefined();
+    expect(world.content.thingOf('item', 1)?.properties).toEqual([
+      { name: 'physical_attack', shown: true, value: { kind: 'quantity', amount: -5, unit: 'flat' } },
+      { name: 'slot', shown: false, value: { kind: 'thing', thingKind: 'equipment_slot', name: 'weapon' } },
+      { name: 'maker', shown: false, value: { kind: 'raw', word: 'Ann' } },
+      {
+        name: 'note', shown: false,
+        value: { kind: 'text', text: { key: 'note.old', params: [{ name: 'by', value: { kind: 'raw', word: 'Bo' } }] } },
+      },
+    ]);
   });
 
   it('puts in each slot of the viewer what the server tells it holds, and counts each change', () => {

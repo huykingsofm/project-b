@@ -96,7 +96,7 @@ The pictures of the HUD are under `ui/` of the catalog: the frame of the minimap
 
 ## The HUD of the combat
 
-- `ui/hud.ts` shows the combat panel of the player's character (the HUD of the whole game, its pictures under `ui/` of the catalog and its styles in `ui/hud.css`): the grid of 12 stats, the portrait (`appearanceOf`) with the level, the realm and the arcs of experience and spiritual qi, the two rows of slots (`ui/slotRows.ts`), the bars of health and energy, and the panels of the equipment and the inventory (`ui/itemPanels.ts`). The numbers are worked out in `ui/hudModel.ts`; every word shown is in `ui/hudLabels.ts`, the one file to translate.
+- `ui/hud.ts` shows the combat panel of the player's character (the HUD of the whole game, its pictures under `ui/` of the catalog and its styles in `ui/hud.css`): the grid of 12 stats, the portrait (`appearanceOf`) with the level, the realm and the arcs of experience and spiritual qi, the two rows of slots (`ui/slotRows.ts`), the bars of health and energy, and the panels of the equipment and the inventory (`ui/itemPanels.ts`). The numbers are worked out in `ui/hudModel.ts`; its words come from `Words` ([words](#words)).
 - The stats come from the stats that the character knows of itself (`OwnChanged`). Critical rate, critical damage, accuracy and dodge are in basis points and shown as `round(value / 100)`, with no `%`. The speed is units a second, the sight is `sightUnits / cellUnit` in cells.
 - The major realm of the server (from 0) picks one of the 6 realms of the HUD, and one beyond the last shows the last; the minor realm is written on the medal, except for the first realm.
 - TODO: the arcs are filled by their number over 1,000 until the rules of the levels and realms exist.
@@ -112,11 +112,29 @@ The pictures of the HUD are under `ui/` of the catalog: the frame of the minimap
 ## Settings
 
 - The panels of the equipment and of the inventory, and the panel of the settings, are overlays: at most one is open, and opening one closes the other (`ui/overlays.ts`). `Esc` closes the one that is open, and opens the settings when none is; `B` and the buttons of the menu open theirs, or close it when it is open.
-- The panel of the settings stands in the middle of the screen (`ui/settingsPanel.ts`), with three tabs:
+- The panel of the settings stands in the middle of the screen (`ui/settingsPanel.ts`), with four tabs:
+  - General: the languages, each written in itself ("Tiếng Việt", "English"); a choice changes every word at once, with no reload, the names of the tabs too.
   - Control: how fast the camera pans while it is not locked on the character, from 300 to 2,000 pixels of the screen a second, 900 at first (`CameraFocus.panPixelsPerSecond`).
   - Keys: the key of each slot of the skills (Q to Y at first) and of the items that are used (1 to 6 at first) (`game/keyBindings.ts`). Its button waits for the next key, which no other part of the game sees, and Esc stops the wait. A key is one sign (a letter, a digit, a mark); a fixed key (A, F, B, Space, Esc, Enter, `+`, `=`, `-`) or one that another slot has is refused, with why, and the slot keeps its key. The × beside a key leaves its slot with none (`NO_KEY`, shown as —, and nothing on the HUD), so no key reaches it until one is set. A button sets every key back to the one of the start.
   - Sound: the volume of all of the game (80 % at first), of the music (60 % at first) and of the sound effects (70 % at first), from 0 to 100 %, and a box that mutes it. The music and the sound effects are each heard at the product of the volume of all and their own, at once.
-- The preferences are kept in the storage of the browser (`preferences`, `app/preferences.ts`) at each change; what is kept is checked when it is read (several slots may have no key), and keys that are not all valid, a volume or a mute that is not one, or a browser that keeps nothing, give the ones of the start.
+- The preferences are kept in the storage of the browser (`preferences`, `app/preferences.ts`) at each change; what is kept is checked when it is read (several slots may have no key), and keys that are not all valid, a volume or a mute that is not one, a language that is none of the list, or a browser that keeps nothing, give the ones of the start. The language of the start is the one of the browser: Vietnamese when `navigator.language` starts with `vi`, else English.
+
+## Words
+
+Every word that a player reads is written by `Words` (`i18n/words.ts`) in the language of the player ([translation](../plan/en/i18n.md)).
+
+| Part | What it holds |
+|---|---|
+| `i18n/vi.json`, `i18n/en.json` | the words of the client (`ui.*`, `refusal.*`, `close.*`, `unit.*`), ICU messages, in the bundle; the keys are the type `ClientKey`, so a wrong key fails `npm run typecheck`, and English must have every key of Vietnamese |
+| `world/configs/text/<code>.json` | the words of the content (`<kind>.<name>.name`), published by `worldpush` to `<media>/text/` and read when a language is first used (`i18n/contentWords.ts`) |
+| `i18n/languages.ts` | the profile of each language: its code, its name in itself, its fallbacks (English falls back to Vietnamese), and the families of the fonts of its text and its titles |
+| `i18n/units.ts` | how an amount of each unit is written (`milliseconds` as seconds, `basis_points` and `permille` as a percent) |
+| `i18n/fonts.ts` | the faces of `<media>/fonts/catalog.json` given to the page; a face is read only when a character of its range is drawn |
+
+- `t(key, params)` is a word of the client, `message(key, params)` any word, `nameOf(kind, number)` the name of a thing that the view of the world tells (`world/content.ts`), and `resolve(text)` a `Text` with each value written by its kind (a raw word as it is, a quantity in its unit, a thing by its name, a `Text` inside in turn).
+- A key that the language has not is taken from its fallbacks, then shown as the key itself with a warning in the console, never as an empty word.
+- `bind(write)` calls `write` now and again at each change of language: every part of the interface writes its words in one, and a part that draws from the state at each frame draws again. `<html lang>` and the CSS variables `--font-text` and `--font-title` follow the language.
+- A monster has no name of its own: it is called by its species. Enter while an input method composes a word does not send a chat.
 
 ## Music
 

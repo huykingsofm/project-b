@@ -1,4 +1,5 @@
 import { KeyBindings, type KeyedSlot, type KeyRefusal, type SlotKeys } from '../game/keyBindings.js';
+import { isLanguage } from '../i18n/languages.js';
 import { PAN_PIXELS_PER_SECOND, PAN_SPEED } from '../render/cameraFocus.js';
 
 // SoundPreferences are how loud the game is: the volume of all of it, of the music and of the sound
@@ -18,6 +19,7 @@ export const DEFAULT_SOUND: Readonly<SoundPreferences> = {
 
 // KeptPreferences are the preferences as the browser keeps them.
 export interface KeptPreferences {
+  language: string;
   panPixelsPerSecond: number;
   keys: SlotKeys;
   sound: SoundPreferences;
@@ -30,23 +32,38 @@ export interface PreferenceMemory {
   save(preferences: KeptPreferences): void;
 }
 
-// Preferences are what the player sets for this browser: how fast the camera pans while it is not
-// locked on the character, the keys of the slots, and the sound. Each change is kept at once and
-// told.
+// Preferences are what the player sets for this browser: the language, how fast the camera pans
+// while it is not locked on the character, the keys of the slots, and the sound. Each change is kept
+// at once and told.
 export class Preferences {
   readonly keys: KeyBindings;
+  private chosenLanguage: string;
   private pan: number;
   private soundPreferences: SoundPreferences;
   private readonly listeners: Array<() => void> = [];
 
-  constructor(private readonly memory: PreferenceMemory) {
+  // firstLanguage is the language of a player who has chosen none (languages.ts).
+  constructor(private readonly memory: PreferenceMemory, firstLanguage: string) {
     const kept = memory.load();
     const fields = typeof kept === 'object' && kept !== null ? kept as Record<string, unknown> : {};
+    this.chosenLanguage = isLanguage(fields['language']) ? fields['language'] : firstLanguage;
     this.keys = new KeyBindings(fields['keys']);
     this.pan = typeof fields['panPixelsPerSecond'] === 'number'
       ? panSpeedWithin(fields['panPixelsPerSecond'])
       : PAN_PIXELS_PER_SECOND;
     this.soundPreferences = soundOf(fields['sound']);
+  }
+
+  // language is the code of the language of every word.
+  get language(): string {
+    return this.chosenLanguage;
+  }
+
+  // setLanguage chooses the language of the code; a code that is no language changes nothing.
+  setLanguage(code: string): void {
+    if (!isLanguage(code) || code === this.chosenLanguage) return;
+    this.chosenLanguage = code;
+    this.changed();
   }
 
   // panPixelsPerSecond is how fast the camera pans, in pixels of the screen a second.
@@ -96,7 +113,9 @@ export class Preferences {
   }
 
   private changed(): void {
-    this.memory.save({ panPixelsPerSecond: this.pan, keys: this.keys.current, sound: this.sound });
+    this.memory.save({
+      language: this.chosenLanguage, panPixelsPerSecond: this.pan, keys: this.keys.current, sound: this.sound,
+    });
     for (const listener of this.listeners) listener();
   }
 }

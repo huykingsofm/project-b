@@ -1,3 +1,4 @@
+import { Content } from './content.js';
 import type { Point } from './geometry.js';
 import type { Occupancy } from './occupancy.js';
 import { OwnItems } from './ownItems.js';
@@ -319,6 +320,8 @@ export class WorldModel {
   readonly chat: ChatLine[] = [];
   // itemKinds are the kinds of item, by their numbers, as the world tells them
   readonly itemKinds = new Map<number, ItemKind>();
+  // content is every thing of the content with its properties, as the world tells it
+  readonly content = new Content();
 
   // zoneLayerOfSelf is the zonelayer where the character of the player stands: the one whose state
   // names a viewer. The character of the player is known from the state and not from the event

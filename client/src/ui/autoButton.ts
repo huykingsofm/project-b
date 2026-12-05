@@ -1,11 +1,13 @@
+import type { ClientKey } from '../i18n/clientWords.js';
+import type { Words } from '../i18n/words.js';
 import type { Catalog } from '../render/catalog.js';
 import { element } from './element.js';
 
 // A mode as the button shows it: the name that names its pictures, `ui/auto/<name>` when the auto
-// is on and `ui/auto/<name>-off` when it is off, and its label.
+// is on and `ui/auto/<name>-off` when it is off, and the key of its label.
 export interface ShownAutoMode {
   readonly name: string;
-  readonly label: string;
+  readonly label: ClientKey;
 }
 
 // AutoButton is the square button at the middle of the right edge: its face shows the picture of
@@ -17,23 +19,28 @@ export class AutoButton {
   private readonly menu = element('div', 'auto-menu');
   private clicked: (() => void) | undefined;
   private chosen: ((index: number) => void) | undefined;
+  private shown: { on: boolean; mode: ShownAutoMode } | undefined;
 
   constructor(
     private readonly root: HTMLElement,
     private readonly catalog: Catalog,
+    private readonly words: Words,
     modes: readonly ShownAutoMode[],
-    menuLabel: string,
   ) {
     root.classList.add('auto-button');
     this.face.alt = '';
     this.face.draggable = false;
     const faceButton = element('button', 'auto-face');
-    faceButton.setAttribute('aria-label', 'Auto');
+
     faceButton.append(this.face);
     faceButton.addEventListener('click', () => this.clicked?.());
     const opener = element('button', 'auto-opener');
     opener.textContent = '▾';
-    opener.setAttribute('aria-label', menuLabel);
+    words.bind(() => {
+      faceButton.setAttribute('aria-label', words.t('ui.auto'));
+      opener.setAttribute('aria-label', words.t('ui.auto.menu'));
+      if (this.shown !== undefined) this.show(this.shown.on, this.shown.mode);
+    });
     opener.setAttribute('aria-haspopup', 'menu');
     opener.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -44,8 +51,10 @@ export class AutoButton {
     modes.forEach((mode, index) => {
       const item = element('button', 'auto-menu-item');
       item.setAttribute('role', 'menuitem');
-      item.title = mode.label;
-      item.setAttribute('aria-label', mode.label);
+      words.bind(() => {
+        item.title = words.t(mode.label);
+        item.setAttribute('aria-label', item.title);
+      });
       const picture = document.createElement('img');
       picture.alt = '';
       picture.draggable = false;
@@ -77,6 +86,7 @@ export class AutoButton {
   show(on: boolean, mode: ShownAutoMode): void {
     this.face.src = this.catalog.url(`ui/auto/${mode.name}${on ? '' : '-off'}`);
     this.face.parentElement?.setAttribute('aria-pressed', String(on));
-    this.face.parentElement?.setAttribute('title', mode.label);
+    this.shown = { on, mode };
+    this.face.parentElement?.setAttribute('title', this.words.t(mode.label));
   }
 }

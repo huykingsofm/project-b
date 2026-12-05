@@ -4,7 +4,7 @@ import { PAN_PIXELS_PER_SECOND, PAN_SPEED } from '../src/render/cameraFocus.js';
 
 describe('the preferences of the player', () => {
   it('start with the speed of the camera and the keys of the start when nothing was kept', () => {
-    const preferences = new Preferences({ load: () => undefined, save: () => undefined });
+    const preferences = new Preferences({ load: () => undefined, save: () => undefined }, 'vi');
 
     expect(preferences.panPixelsPerSecond).toBe(PAN_PIXELS_PER_SECOND);
     expect(preferences.keys.keyOf({ row: 'skill', index: 0 })).toBe('q');
@@ -13,7 +13,7 @@ describe('the preferences of the player', () => {
   it('keep each change at once and tell it', () => {
     const saved: KeptPreferences[] = [];
     let told = 0;
-    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) }, 'vi');
     preferences.onChange(() => told++);
 
     preferences.setPanSpeed(1200);
@@ -21,6 +21,7 @@ describe('the preferences of the player', () => {
 
     expect(told).toBe(2);
     expect(saved.at(-1)).toEqual({
+      language: 'vi',
       panPixelsPerSecond: 1200,
       keys: { skill: ['q', 'w', 'e', 'r', 't', 'y'], usable: ['z', '2', '3', '4', '5', '6'] },
       sound: DEFAULT_SOUND,
@@ -29,7 +30,7 @@ describe('the preferences of the player', () => {
 
   it('keep a slot that was left with no key', () => {
     const saved: KeptPreferences[] = [];
-    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) }, 'vi');
 
     preferences.clearKey({ row: 'skill', index: 5 });
 
@@ -38,7 +39,7 @@ describe('the preferences of the player', () => {
 
   it('keep nothing for a key that is refused', () => {
     const saved: KeptPreferences[] = [];
-    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) }, 'vi');
 
     expect(preferences.bindKey({ row: 'usable', index: 0 }, 'q')).toMatchObject({ reason: 'taken' });
 
@@ -46,7 +47,7 @@ describe('the preferences of the player', () => {
   });
 
   it('hold the speed of the camera in its range', () => {
-    const preferences = new Preferences({ load: () => undefined, save: () => undefined });
+    const preferences = new Preferences({ load: () => undefined, save: () => undefined }, 'vi');
 
     preferences.setPanSpeed(10);
     expect(preferences.panPixelsPerSecond).toBe(PAN_SPEED.min);
@@ -59,7 +60,7 @@ describe('the preferences of the player', () => {
       panPixelsPerSecond: 600,
       keys: { skill: ['z', 'x', 'c', 'v', 'g', 'h'], usable: ['1', '2', '3', '4', '5', '6'] },
     };
-    const preferences = new Preferences({ load: () => kept, save: () => undefined });
+    const preferences = new Preferences({ load: () => kept, save: () => undefined }, 'vi');
 
     expect(preferences.panPixelsPerSecond).toBe(600);
     expect(preferences.keys.slotOf('z')).toEqual({ row: 'skill', index: 0 });
@@ -67,7 +68,7 @@ describe('the preferences of the player', () => {
 
   it('start with the sound of the start, and keep a change of it', () => {
     const saved: KeptPreferences[] = [];
-    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) }, 'vi');
 
     expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 0.6, soundEffectsVolume: 0.7, muted: false });
 
@@ -80,12 +81,23 @@ describe('the preferences of the player', () => {
     const preferences = new Preferences({
       load: () => ({ sound: { masterVolume: 'loud', musicVolume: 3, soundEffectsVolume: 'x', muted: 1 } }),
       save: () => undefined,
-    });
+    }, 'vi');
 
     expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 1, soundEffectsVolume: 0.7, muted: false });
 
     preferences.setSound({ masterVolume: -1, musicVolume: Number.NaN, soundEffectsVolume: 2, muted: true });
 
     expect(preferences.sound).toEqual({ masterVolume: 0, musicVolume: 0.6, soundEffectsVolume: 1, muted: true });
+  });
+
+  it('keep the language that the player chose, and start from the first one when none was kept', () => {
+    const saved: KeptPreferences[] = [];
+    const preferences = new Preferences({ load: () => ({ language: 'xx' }), save: (kept) => saved.push(kept) }, 'en');
+    expect(preferences.language).toBe('en');
+    preferences.setLanguage('vi');
+    preferences.setLanguage('xx');
+    expect(preferences.language).toBe('vi');
+    expect(saved.map((kept) => kept.language)).toEqual(['vi']);
+    expect(new Preferences({ load: () => ({ language: 'vi' }), save: () => undefined }, 'en').language).toBe('vi');
   });
 });

@@ -191,6 +191,8 @@
   "entities": "entities.json",
   "art": "art.json",
   "audio": "audio.json",
+  "text": "text/text.json",
+  "fonts": "fonts/fonts.json",
   "zones": [
     {
       "map": "maps/1.json",

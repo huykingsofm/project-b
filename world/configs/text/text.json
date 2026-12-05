@@ -1,0 +1,12 @@
+{
+  "languages": [
+    {
+      "code": "vi",
+      "file": "text/vi.json"
+    },
+    {
+      "code": "en",
+      "file": "text/en.json"
+    }
+  ]
+}

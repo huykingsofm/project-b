@@ -15,6 +15,8 @@ import {
   type StaticDetail as StaticDetailMessage,
   type ServerMessage,
 } from '../proto/game/v1/game_pb.js';
+import type { Text, TextValue } from '../i18n/text.js';
+import type { Text as ProtoText, TextValue as ProtoTextValue } from '../proto/game/v1/game_pb.js';
 import { cooldownOf } from './cooldown.js';
 import type { Event } from '../proto/transport/v1/transport_pb.js';
 import type { SyncFailure, SyncSink } from '../sync/engineSync.js';
@@ -294,8 +296,14 @@ export class Decoder implements SyncSink {
     }
   }
 
-  // takeWorld keeps the kinds of item that the world tells.
+  // takeWorld keeps the kinds of item and the things of the content that the world tells.
   takeWorld(state: WorldView): void {
+    this.world.content.set((state.content?.things ?? []).map((thing) => ({
+      kind: thing.kind, number: thing.number, name: thing.name,
+      properties: thing.properties.map((property) => ({
+        name: property.name, value: textValueOf(property.value), shown: property.shown,
+      })),
+    })));
     this.world.itemKinds.clear();
     for (const kind of state.itemKinds) {
       const group = ITEM_GROUPS.get(kind.group);
@@ -517,4 +525,27 @@ function entityOf(message: EntityMessage): Entity | undefined {
     return entity;
   }
   return undefined;
+}
+
+// textValueOf is a value of a Text or of a property as the client holds it; a value of no kind is
+// an empty word.
+function textValueOf(value: ProtoTextValue | undefined): TextValue {
+  const body = value?.value;
+  switch (body?.case) {
+    case 'raw':
+      return { kind: 'raw', word: body.value };
+    case 'quantity':
+      return { kind: 'quantity', amount: Number(body.value.amount), unit: body.value.unit };
+    case 'thing':
+      return { kind: 'thing', thingKind: body.value.kind, name: body.value.name };
+    case 'text':
+      return { kind: 'text', text: textOf(body.value) };
+    default:
+      return { kind: 'raw', word: '' };
+  }
+}
+
+// textOf is a Text as the client holds it.
+function textOf(text: ProtoText): Text {
+  return { key: text.key, params: text.params.map((param) => ({ name: param.name, value: textValueOf(param.value) })) };
 }

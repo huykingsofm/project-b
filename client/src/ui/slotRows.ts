@@ -6,7 +6,7 @@ import type { Catalog } from '../render/catalog.js';
 import type { ItemKind } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element, toggleData } from './element.js';
-import { HUD_LABELS } from './hudLabels.js';
+import type { Words } from '../i18n/words.js';
 import type { ItemDrag } from './itemDrag.js';
 
 // SlotRows are the two rows of slots of the HUD: the items that are used, on the keys 1 to 6, and
@@ -26,6 +26,7 @@ export class SlotRows {
 
   constructor(
     private readonly catalog: Catalog,
+    private readonly words: Words,
     private readonly sender: CommandSender,
     private readonly drag: ItemDrag,
     useSlot: (slotIndex: number) => void,
@@ -60,6 +61,10 @@ export class SlotRows {
         return true;
       });
       return cell;
+    });
+    // the names in the slots are drawn again in the new language at the next frame
+    words.bind(() => {
+      this.shown = '';
     });
     for (const cells of [this.usableCells, this.skillCells]) {
       const row = element('div', 'hud-skill-row');
@@ -102,13 +107,14 @@ export class SlotRows {
       }
       const count = countOfItem(own, itemId);
       fillSlot(cell, this.catalog.url(this.catalog.itemArt(itemId).icon), String(count),
-        HUD_LABELS.items[this.catalog.itemArt(itemId).name] ?? '');
+        this.words.nameOf('item', itemId));
       toggleData(cell, 'dimmed', count === 0);
     });
     this.skillCells.forEach((cell, index) => {
       const skill = own.skillSlots[index]?.skill;
       const icon = skill === undefined ? undefined : this.catalog.skillIcon(skill.skillId);
-      fillSlot(cell, icon === undefined ? undefined : this.catalog.url(icon), '', '');
+      fillSlot(cell, icon === undefined ? undefined : this.catalog.url(icon), '',
+        skill === undefined ? '' : this.words.nameOf('skill', skill.skillId));
     });
   }
 }
