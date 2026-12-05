@@ -1,16 +1,20 @@
 import { KeyBindings, type KeyedSlot, type KeyRefusal, type SlotKeys } from '../game/keyBindings.js';
 import { PAN_PIXELS_PER_SECOND, PAN_SPEED } from '../render/cameraFocus.js';
 
-// SoundPreferences are how loud the game is: the volume of all of it and of the music, each from 0
-// to 1 (what is heard is the product), and whether it is muted.
+// SoundPreferences are how loud the game is: the volume of all of it, of the music and of the sound
+// effects, each from 0 to 1 (what is heard is the product of all and of its own), and whether it is
+// muted.
 export interface SoundPreferences {
   masterVolume: number;
   musicVolume: number;
+  soundEffectsVolume: number;
   muted: boolean;
 }
 
 // DEFAULT_SOUND is the sound of the start.
-export const DEFAULT_SOUND: Readonly<SoundPreferences> = { masterVolume: 0.8, musicVolume: 0.6, muted: false };
+export const DEFAULT_SOUND: Readonly<SoundPreferences> = {
+  masterVolume: 0.8, musicVolume: 0.6, soundEffectsVolume: 0.7, muted: false,
+};
 
 // KeptPreferences are the preferences as the browser keeps them.
 export interface KeptPreferences {
@@ -110,6 +114,7 @@ function soundOf(kept: unknown): SoundPreferences {
   return {
     masterVolume: volumeOf(fields['masterVolume'], DEFAULT_SOUND.masterVolume),
     musicVolume: volumeOf(fields['musicVolume'], DEFAULT_SOUND.musicVolume),
+    soundEffectsVolume: volumeOf(fields['soundEffectsVolume'], DEFAULT_SOUND.soundEffectsVolume),
     muted: typeof fields['muted'] === 'boolean' ? fields['muted'] : DEFAULT_SOUND.muted,
   };
 }

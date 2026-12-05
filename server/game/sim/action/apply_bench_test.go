@@ -211,7 +211,7 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	holding.AddItemToCharacter(1, action.MagicFocusItemID, 1, 1)
 	holding.AddItemToCharacter(1, action.HealingPillItemID, 5, 20)
 	body, _ := holding.CharacterEntityByCharacterID(1)
-	holding.DamageEntity(body.ID(), 50)
+	holding.DamageEntity(body.ID(), 50, 0)
 	focus := benchInventoryItemID(b, holding, action.MagicFocusItemID)
 	benchApply(b, "SkillLearn", holding, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterSkillLearnAction{
@@ -252,7 +252,7 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		}), 10)
 	flying := casting.Clone().(*zonelayerstate.State)
 	projectile := flying.AddProjectileEntity(
-		state.Vec{X: 1500, Y: 2500}, state.Vec{X: 2500, Y: 2500}, 42, 42, 443, 406,
+		3, state.Vec{X: 1500, Y: 2500}, state.Vec{X: 2500, Y: 2500}, 42, 42, 443, 406,
 	)
 	benchApply(b, "ProjectileEntityMove", flying, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerProjectileEntityMoveAction{

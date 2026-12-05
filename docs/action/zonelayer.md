@@ -81,12 +81,12 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: made
 - Priority: `PriorityResolve`
-- Fields: `CasterCharacterID`, `TargetCharacterID`, `Kind` (`PhysicalDamage` or `MagicDamage`: the attack and the defense that it reads), `DamageScaleBasisPoints` (how much of the attack of the caster the skill asked for)
-- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), when the attack hits (physical), and [`ZoneLayerProjectileEntityMoveAction`](#zonelayerprojectileentitymoveaction), for each character that a projectile hits (magic); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
+- Fields: `CasterCharacterID`, `TargetCharacterID`, `SkillID` (the skill whose hit it is, told with the loss of health), `Kind` (`PhysicalDamage` or `MagicDamage`: the attack and the defense that it reads), `DamageScaleBasisPoints` (how much of the attack of the caster the skill asked for)
+- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), when the attack hits (physical, the normal attack), and [`ZoneLayerProjectileEntityMoveAction`](#zonelayerprojectileentitymoveaction), for each character that a projectile hits (magic, the skill of the projectile); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
 - Steps:
   1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer, or for a kind that is none.
   2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`, the attack and the defense of the kind (`damageStatsByKind`): [skill](../skill.md#damage); nothing if it is 0.
-  3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)).
+  3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)), with the skill.
   4. A monster that died stands with no health for the rest of the tick, and `DamageEntity` does nothing more to it, and a [`ZoneLayerCharacterCorpseLayAction`](#zonelayercharactercorpselayaction) is set for the next tick, which lays its corpse and drops its loot; a person that died stays where it is and drops nothing.
 - Example: attack 10, scale 8000, defense 3: 10 * 8000 / 10000 = 8, less 3: 5 health taken; if a shield cancelled it earlier in the tick, it never runs.
 
@@ -101,7 +101,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Reads the dragon flight that the character owns now; nothing if it has none, has no body or no health, or the point is where the body stands (a line with no direction).
   2. Nothing when the skill is not ready yet.
   3. `SetCharacterSkill` with the skill ready again after its cooldown (`state.TickAfter`: in ticks, rounded up).
-  4. `AddProjectileEntity` from where the body stands toward the point, with the numbers of the skill ([skill](../skill.md#dragon-flight)).
+  4. `AddProjectileEntity` of the dragon flight from where the body stands toward the point, with the numbers of the skill ([skill](../skill.md#dragon-flight)).
   5. Sets a [`ZoneLayerProjectileEntityMoveAction`](#zonelayerprojectileentitymoveaction) of the projectile for the next tick.
 - Example: a cast at tick 10 in a zonelayer of 50 ms ticks: the projectile is at 42 units from the caster, the skill is ready at tick 70 (3 s), and a second cast at tick 69 does nothing.
 
@@ -115,7 +115,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. Nothing if the projectile is not in the zonelayer.
   2. `AdvanceProjectileEntity`: a stretch further on its line.
-  3. `CharacterIDsTouchedAlong` the stretch, from where it was to where it is, both included: for each character that is not the caster and is not in `HitCharacterIDs`, in the order of the IDs, a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) of magic damage is added to the plan, and the character is kept as hit.
+  3. `CharacterIDsTouchedAlong` the stretch, from where it was to where it is, both included: for each character that is not the caster and is not in `HitCharacterIDs`, in the order of the IDs, a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) of magic damage, of the skill of the projectile, is added to the plan, and the character is kept as hit.
   4. At the end of its range: `RemoveProjectileEntity`. Else it sets itself again for the next tick, with the hits.
 - Example: 406 units a second in ticks of 50 ms are 20 units a tick; from 42 to 443 units, 21 ticks. A character on the line at 100 units from the caster is hit in the third tick, once, and not again in the fourth though the projectile still touches it; one whose body is 46 units from the line, with a radius of 42, is not hit.
 

@@ -7,7 +7,7 @@
 | world file | the config, the tick of the world, the zones and the tunnels; the paths of the other files |
 | entities file | the types of the static entities, shared by the worlds that use it |
 | art file | the pictures, each with an ID: the tilesets of the ground, the sprites of the things, and the pictures that no map names (the HUD, the characters, the effects); read by the package `tools/artpush/worldart`, not by the server |
-| music file | the songs, each with an ID, and the playlist of each zone; read by the package `tools/musicpush/musicfile`, not by the server |
+| audio file | the songs and the sounds, each with an ID, the playlist of each zone, and the sounds of each skill and item; read by the package `tools/audiopush/audiofile`, not by the server |
 | map file | one map: its size, spawn, walls, exits, the entities that stand on it, and its ground |
 
 ## The world file
@@ -17,7 +17,7 @@
 | `cwd` | the directory the paths below are counted from, itself counted from the directory of the world file unless it is absolute (the directory of the world file when left out); worlds that use the same `cwd` share their entities, art and maps |
 | `config` | the JSON value of every variable of the [configuration](config.md), by name; the variable that is `Fixed` (`world.cell_unit`) must have the value that the program is built with |
 | `tickMs` | how long a tick of the world engine is, in milliseconds |
-| `entities`, `art`, `music` | the paths of the entities file, the art file and the music file (`art` and `music` may be left out) |
+| `entities`, `art`, `audio` | the paths of the entities file, the art file and the audio file (`art` and `audio` may be left out) |
 | `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never) |
 | `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
@@ -85,23 +85,29 @@ The art is read and checked by the package `tools/artpush/worldart` (`worldart.L
 
 The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species, the item, the skill). `tools/artpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
 
-## The music file
+## The audio file
 
 | Key | Meaning |
 |---|---|
 | `songs[]` | `id` (a name with no `/`), `file` (a path counted from the `cwd`) |
 | `zones` | by the number of a zone (from 1, as a string): the IDs of the songs of its playlist; a zone that is not listed is silent |
+| `sounds[]` | the sound effects: `id` (a name with no `/`), `file` (a path counted from the `cwd`) |
+| `skills` | by the name of a skill (`normal_attack`, `dragon_flight`): `cast` and `hit`, the IDs of its sounds when it is cast and when it hits; either may be left out, and a skill that is not listed is silent |
+| `items` | by the name of an item (`healing_pill`): `use`, the ID of its sound when it is used |
 
-The music is read and checked by the package `tools/musicpush/musicfile` (`musicfile.Load(file)`), which only `tools/musicpush` uses; the server does not read it. It refuses a world with no music file, a song that is not a file, an ID used twice or with a `/`, a playlist that names a song that is none or one song twice, and a zone that is not a zone of the world. Each refusal names the song or the zone.
+The audio is read and checked by the package `tools/audiopush/audiofile` (`audiofile.Load(file)`), which only `tools/audiopush` uses; the server does not read it. It refuses a world with no audio file, a song or a sound that is not a file, an ID used twice or with a `/`, a playlist that names a song that is none or one song twice, a zone that is not a zone of the world, a skill or an item that is none, and a sound of a skill or an item that is none. Each refusal names what is wrong.
 
-`Music.Catalog(urlOf)` is everything that the client plays, as one JSON document ([art storage](../plan/en/art-storage.md)):
+`Audio.Catalog(urlOf)` is everything that the client plays, as one JSON document ([art storage](../plan/en/art-storage.md)):
 
 | Key | Value |
 |---|---|
 | `songs` | by ID, `music/<id>`: `url` |
 | `zones` | by the number of a zone: the IDs of its songs (`music/<id>`), in the order of the file |
+| `sounds` | by ID, `sfx/<id>`: `url` |
+| `skills` | by the number of a skill: `cast` and `hit`, the IDs of its sounds (`sfx/<id>`) |
+| `items` | by the number of an item: `use`, the ID of its sound (`sfx/<id>`) |
 
-`tools/musicpush` puts the songs and the catalog in the store, or writes the catalog of the songs on the disk for development (`-local`). The songs and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
+`tools/audiopush` puts the songs, the sounds and the catalog in the store, or writes the catalog on the disk for development (`-local`). The sounds are made by `tools/sfxgen` ([client](client.md#sound-effects)). The songs, the sounds and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
 
 ## The map file
 

@@ -7,6 +7,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 )
 
 // aFighter is a character with the stats and the skills given, a body of radius 24.
@@ -58,6 +59,23 @@ func TestADamageIsTheAttackByTheScaleAskedForLessTheDefenseOfTheTarget(t *testin
 	if got := damageOf(zoneLayerState, reg, hit); got != 5 {
 		t.Fatalf("the damage is %d, want 5", got)
 	}
+}
+
+func TestWhoeverSeesTheTargetIsToldTheSkillWhoseHitItWas(t *testing.T) {
+	zoneLayerState, reg := aFightWorld()
+	damageOf(zoneLayerState, reg, action.ZoneLayerCharacterDamageAction{
+		CasterCharacterID: 1, TargetCharacterID: 2, SkillID: action.NormalAttackSkillID,
+		Kind: action.PhysicalDamage, DamageScaleBasisPoints: 8_000,
+	})
+	for _, told := range zoneLayerState.TakeEvents() {
+		if changed, ok := told.(zonelayerevent.EntityHealthChanged); ok {
+			if changed.SkillID != action.NormalAttackSkillID || changed.Change != -5 {
+				t.Fatalf("the hit is told as %+v, want 5 by the normal attack", changed)
+			}
+			return
+		}
+	}
+	t.Fatal("the hit was not told")
 }
 
 func TestADamageDoesNothingForACasterOrATargetThatIsNotThere(t *testing.T) {

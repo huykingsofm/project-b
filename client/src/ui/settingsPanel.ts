@@ -25,7 +25,8 @@ type SettingsTab = keyof typeof HUD_LABELS.settingsTabs;
 
 // SettingsPanel is the panel of the settings, in the middle of the screen, with three tabs: how fast
 // the camera pans while it is not locked, the keys of the slots of the skills and of the items that
-// are used, and the sound (the volume of all of it, of the music, and the mute), heard at once. A
+// are used, and the sound (the volume of all of it, of the music, of the sound effects, and the
+// mute), heard at once. A
 // key is set by pressing its button and then the key; while it waits, no other key reaches the game,
 // and Esc stops it. A key that is fixed or that another slot has is refused, with why. The × beside
 // a key leaves its slot with none, until one is set.
@@ -38,10 +39,12 @@ export class SettingsPanel {
   private readonly volumes = {
     masterVolume: document.createElement('input'),
     musicVolume: document.createElement('input'),
+    soundEffectsVolume: document.createElement('input'),
   };
   private readonly volumeValues = {
     masterVolume: element('output', 'settings-value'),
     musicVolume: element('output', 'settings-value'),
+    soundEffectsVolume: element('output', 'settings-value'),
   };
   private readonly mute = document.createElement('input');
   private readonly keyButtons = new Map<string, HTMLButtonElement>();

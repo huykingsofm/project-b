@@ -32,7 +32,7 @@ func everyEntity() []state.Entity {
 			},
 		}),
 		entity.NewProjectileEntity(
-			aLayerEntityID(6), at, state.Vec{X: 100, Y: -40}, 42, 42, 443, 406, 20,
+			aLayerEntityID(6), 3, at, state.Vec{X: 100, Y: -40}, 42, 42, 443, 406, 20,
 		).Advanced(),
 	}
 }

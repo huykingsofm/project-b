@@ -429,15 +429,16 @@ func (zoneLayerState *State) RemoveItemEntity(entityID state.EntityID) (entity.I
 	return item, true
 }
 
-// AddProjectileEntity throws a projectile: it puts it where it starts on its line and returns its
-// entity.
+// AddProjectileEntity throws a projectile of the skill: it puts it where it starts on its line and
+// returns its entity.
 func (zoneLayerState *State) AddProjectileEntity(
-	origin, toward state.Vec, radius, startUnits, rangeUnits, speedPerSecond int32,
+	skillID state.SkillID, origin, toward state.Vec,
+	radius, startUnits, rangeUnits, speedPerSecond int32,
 ) state.EntityID {
 	zoneLayerState.lastEntityID++
 	id := state.EntityID(zoneLayerState.lastEntityID)
 	projectile := entity.NewProjectileEntity(
-		id, origin, toward, radius, startUnits, rangeUnits, speedPerSecond,
+		id, skillID, origin, toward, radius, startUnits, rangeUnits, speedPerSecond,
 		state.RoundedPerTick(speedPerSecond, zoneLayerState.tickMs),
 	)
 	zoneLayerState.entities.Set(id, projectile)
@@ -703,9 +704,11 @@ func (zoneLayerState *State) GiveOrder(characterID state.CharacterID) uint64 {
 	return character.orderNumber
 }
 
-// DamageEntity takes health from an entity that can be damaged, never below zero, and reports
-// whether it died.
-func (zoneLayerState *State) DamageEntity(entityID state.EntityID, amount int32) bool {
+// DamageEntity takes health from an entity that can be damaged by the skill, never below zero, and
+// reports whether it died.
+func (zoneLayerState *State) DamageEntity(
+	entityID state.EntityID, amount int32, skillID state.SkillID,
+) bool {
 	heldEntity, ok := zoneLayerState.entities.Get(entityID)
 	if !ok || amount <= 0 {
 		return false
@@ -721,6 +724,7 @@ func (zoneLayerState *State) DamageEntity(entityID state.EntityID, amount int32)
 			EntityID:   entityID,
 			Change:     after.Health() - damageableEntity.Health(),
 			Health:     after.Health(),
+			SkillID:    skillID,
 			At:         heldEntity.Position(),
 			Visibility: state.VisibilityOf(heldEntity),
 		},

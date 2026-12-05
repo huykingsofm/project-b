@@ -216,6 +216,8 @@ message ProjectileDetail {
   sint32 range_units = 4;
   sint32 distance_units = 5;
   sint32 speed_per_second = 6;
+  // the skill that threw it, for the client to play its sounds
+  uint32 skill_id = 7;
 }
 
 // StaticDetail is what a viewer is told of a static entity (a tree, a rock, a gate). Its position
@@ -408,6 +410,9 @@ message HealthChanged {
   int32 change = 2;
   // the health now
   int32 health = 3;
+  // the skill whose hit took the health, for the client to play its sound; 0 for a change that no
+  // skill made (a heal)
+  uint32 skill_id = 4;
 }
 
 message EntityDied {

@@ -35,6 +35,7 @@ describe('the flights of the server', () => {
         startUnits: v.startUnits,
         rangeUnits: v.rangeUnits,
         speedPerSecond: v.speedPerSecond,
+        skillId: 3,
       };
       const positions: Array<[number, number]> = [];
       for (let tick = 0; ; tick++) {

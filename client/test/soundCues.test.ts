@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { AUDIO_SOUNDS, AudioCatalog } from '../src/audio/audioCatalog.js';
+import { SoundCues, STEP_UNITS } from '../src/audio/soundCues.js';
+import { ZoneLayerModel, type Entity } from '../src/world/model.js';
+
+const SWORD = 1;
+const PILL = 11;
+
+function aCatalog(): AudioCatalog {
+  const sounds = Object.fromEntries(
+    [...Object.values(AUDIO_SOUNDS), 'sfx/swing', 'sfx/hit', 'sfx/flight', 'sfx/drink']
+      .map((soundId) => [soundId, { url: `/${soundId}.ogg` }]),
+  );
+  return new AudioCatalog({
+    songs: {}, zones: {}, sounds,
+    skills: { 1: { cast: 'sfx/swing', hit: 'sfx/hit' }, 3: { cast: 'sfx/flight' } },
+    items: { [PILL]: { use: 'sfx/drink' } },
+  });
+}
+
+// aLayer is a zonelayer whose viewer is the entity 1, at (100, 100), beside the entity 2.
+function aLayer(): { layer: ZoneLayerModel; self: Entity; other: Entity } {
+  const layer = new ZoneLayerModel();
+  layer.viewerEntityId = 1n;
+  const self: Entity = { id: 1n, x: 100, y: 100, radius: 12, facing: 0, dead: false };
+  const other: Entity = { id: 2n, x: 300, y: 100, radius: 12, facing: 0, dead: false };
+  for (const entity of [self, other]) {
+    entity.character = {} as Entity['character'];
+    layer.entities.set(entity.id, entity);
+  }
+  return { layer, self, other };
+}
+
+const soundsOf = (cues: { soundId: string }[]) => cues.map((cue) => cue.soundId);
+
+describe('SoundCues', () => {
+  it('makes no sound of what a zonelayer holds when it is first seen', () => {
+    const { layer, other } = aLayer();
+    other.dead = true;
+    other.swing = { at: 5, skillId: 1 };
+
+    expect(new SoundCues(aCatalog()).cuesOf(layer)).toEqual([]);
+  });
+
+  it('steps once for each stretch that a character walks, and not when it jumps', () => {
+    const { layer, other } = aLayer();
+    const cues = new SoundCues(aCatalog());
+    cues.cuesOf(layer);
+
+    other.x += STEP_UNITS / 2;
+    expect(cues.cuesOf(layer)).toEqual([]);
+    other.x += STEP_UNITS / 2;
+    expect(cues.cuesOf(layer)).toEqual([{ soundId: AUDIO_SOUNDS.step, at: { x: other.x, y: 100 }, own: false }]);
+    other.x += 1000;
+    expect(cues.cuesOf(layer)).toEqual([]);
+  });
+
+  it('plays the cast and the hit of the skill, and a death, as the player own when it is the player', () => {
+    const { layer, self, other } = aLayer();
+    const cues = new SoundCues(aCatalog());
+    cues.cuesOf(layer);
+
+    self.swing = { at: 10, skillId: 1 };
+    other.hit = { at: 10, change: -5, skillId: 1 };
+    other.dead = true;
+    const heard = cues.cuesOf(layer);
+
+    expect(heard.map((cue) => [cue.soundId, cue.own])).toEqual([
+      ['sfx/swing', true], ['sfx/hit', false], [AUDIO_SOUNDS.death, false],
+    ]);
+    expect(cues.cuesOf(layer)).toEqual([]);
+    other.hit = { at: 20, change: 5, skillId: 0 };
+    expect(cues.cuesOf(layer)).toEqual([]);
+  });
+
+  it('plays the cast of a projectile that another threw, and not of one that the player threw', () => {
+    const { layer } = aLayer();
+    const cues = new SoundCues(aCatalog());
+    cues.cuesOf(layer);
+    const flight = { origin: { x: 0, y: 0 }, toward: { x: 1, y: 0 }, startUnits: 0, rangeUnits: 400, speedPerSecond: 400, skillId: 3 };
+    layer.resolved.push({ seq: 1, tick: 1, entityIds: [9n] });
+    layer.entities.set(8n, { id: 8n, x: 300, y: 100, radius: 42, facing: 0, dead: false, projectile: flight });
+    layer.entities.set(9n, { id: 9n, x: 100, y: 100, radius: 42, facing: 0, dead: false, projectile: flight });
+    layer.entities.set(10n, { id: 10n, x: 120, y: 100, radius: 8, facing: 0, dead: false, item: { itemId: SWORD, count: 1 } });
+
+    expect(soundsOf(cues.cuesOf(layer))).toEqual(['sfx/flight', AUDIO_SOUNDS.itemLand]);
+  });
+
+  it('plays a pickup when an item comes into the bag, and the sound of an item that is used', () => {
+    const { layer } = aLayer();
+    const cues = new SoundCues(aCatalog());
+    layer.own.inventory = [{ inventoryItemId: 1n, itemId: PILL, count: 2 }, { inventoryItemId: 0n, itemId: 0, count: 0 }];
+    cues.cuesOf(layer);
+
+    layer.own.inventory = [{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 1n, itemId: PILL, count: 2 }];
+    expect(cues.cuesOf(layer)).toEqual([]);
+    layer.own.inventory = [{ inventoryItemId: 1n, itemId: PILL, count: 3 }, { inventoryItemId: 0n, itemId: 0, count: 0 }];
+    expect(soundsOf(cues.cuesOf(layer))).toEqual([AUDIO_SOUNDS.pickup]);
+    layer.own.inventory = [{ inventoryItemId: 1n, itemId: PILL, count: 2 }, { inventoryItemId: 0n, itemId: 0, count: 0 }];
+    layer.own.itemReadyAt.set(PILL, 5000);
+    expect(soundsOf(cues.cuesOf(layer))).toEqual(['sfx/drink']);
+    expect(cues.cuesOf(layer)).toEqual([]);
+  });
+});

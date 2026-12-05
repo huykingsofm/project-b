@@ -89,8 +89,8 @@ func (action ZoneLayerCharacterDragonFlightTriggerAction) throw(
 		uint64(skill.cooldownMilliseconds), context.Tick, zoneLayerState.TickMs(),
 	)))
 	projectileID := zoneLayerState.AddProjectileEntity(
-		body.Position(), action.TargetPoint, skill.radiusUnits, skill.startUnits,
-		skill.rangeUnits, skill.speedPerSecond,
+		DragonFlightSkillID, body.Position(), action.TargetPoint,
+		skill.radiusUnits, skill.startUnits, skill.rangeUnits, skill.speedPerSecond,
 	)
 	registry.ToSelfAt(context.Tick+1, ZoneLayerProjectileEntityMoveAction{
 		EntityID: projectileID, CasterCharacterID: action.CharacterID,

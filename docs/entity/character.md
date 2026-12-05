@@ -76,7 +76,7 @@ Its fields are private too:
 | `StartEntityAttack(attackerID, targetID, hit, cooldown)` | turns the attacker toward the target | `AttackStarted` (the attacker, the target, the facing, whether it hit, whether it began the cooldown) |
 | `SetCharacterSkill(characterID, skill)` | puts the skill, as it is after a use, in the place of the one of its kind | |
 | `GiveOrder(characterID)` | numbers a new order for the character (a move or an attack) and returns the number; 0 when it is not in the zonelayer | |
-| `DamageEntity(id, amount)` | `OnDamage` on a damageable entity | `EntityHealthChanged`, `EntityDied` at 0 |
+| `DamageEntity(id, amount, skillID)` | `OnDamage` on a damageable entity, by the hit of the skill | `EntityHealthChanged` (with the skill; a heal has none), `EntityDied` at 0 |
 | `HealAllEntities(amount)` | `HealEntity` on every entity | `EntityHealthChanged` for each that changed |
 | `HealEntity(id, amount)` | `OnHeal` on a damageable entity above 0 health that has less than its most; false and nothing otherwise | `EntityHealthChanged` |
 | `AddItemToCharacter`, `DeleteCharacterInventoryItem`, `SplitCharacterInventoryItem`, `MoveCharacterInventoryItem` | change the inventory of the character ([item](item.md#inventory)) | `CharacterInventorySlotChanged` for each slot that changed (private to the character) |

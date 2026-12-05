@@ -135,7 +135,7 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			zonelayerevent.ProjectileAppeared{
 				EntityID: 12, Pos: at, Radius: 42, Flight: state.ProjectileFlight{
 					Origin: to, Toward: at, StartUnits: 42, RangeUnits: 443, DistanceUnits: 62,
-					SpeedPerSecond: 406,
+					SpeedPerSecond: 406, SkillID: 3,
 				},
 			},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
@@ -144,7 +144,7 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 					Radius: 42, Detail: &gamev1.Entity_Projectile{
 						Projectile: &gamev1.ProjectileDetail{
 							Origin: vec(to), Toward: vec(at), StartUnits: 42, RangeUnits: 443,
-							DistanceUnits: 62, SpeedPerSecond: 406,
+							DistanceUnits: 62, SpeedPerSecond: 406, SkillId: 3,
 						},
 					},
 				}},
@@ -185,9 +185,11 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			zonelayerevent.EntityHealthChanged{EntityID: 8, Change: -10, Health: 80},
+			zonelayerevent.EntityHealthChanged{EntityID: 8, Change: -10, Health: 80, SkillID: 3},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_HealthChanged{
-				HealthChanged: &gamev1.HealthChanged{EntityId: 8, Change: -10, Health: 80},
+				HealthChanged: &gamev1.HealthChanged{
+					EntityId: 8, Change: -10, Health: 80, SkillId: 3,
+				},
 			}},
 		},
 		{

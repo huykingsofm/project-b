@@ -69,23 +69,23 @@ describe('the preferences of the player', () => {
     const saved: KeptPreferences[] = [];
     const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) });
 
-    expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 0.6, muted: false });
+    expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 0.6, soundEffectsVolume: 0.7, muted: false });
 
-    preferences.setSound({ masterVolume: 0.5, musicVolume: 1, muted: true });
+    preferences.setSound({ masterVolume: 0.5, musicVolume: 1, soundEffectsVolume: 0.2, muted: true });
 
-    expect(saved.at(-1)?.sound).toEqual({ masterVolume: 0.5, musicVolume: 1, muted: true });
+    expect(saved.at(-1)?.sound).toEqual({ masterVolume: 0.5, musicVolume: 1, soundEffectsVolume: 0.2, muted: true });
   });
 
   it('take the sound of the start for each value that was kept wrong, and hold a volume from 0 to 1', () => {
     const preferences = new Preferences({
-      load: () => ({ sound: { masterVolume: 'loud', musicVolume: 3, muted: 1 } }),
+      load: () => ({ sound: { masterVolume: 'loud', musicVolume: 3, soundEffectsVolume: 'x', muted: 1 } }),
       save: () => undefined,
     });
 
-    expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 1, muted: false });
+    expect(preferences.sound).toEqual({ masterVolume: 0.8, musicVolume: 1, soundEffectsVolume: 0.7, muted: false });
 
-    preferences.setSound({ masterVolume: -1, musicVolume: Number.NaN, muted: true });
+    preferences.setSound({ masterVolume: -1, musicVolume: Number.NaN, soundEffectsVolume: 2, muted: true });
 
-    expect(preferences.sound).toEqual({ masterVolume: 0, musicVolume: 0.6, muted: true });
+    expect(preferences.sound).toEqual({ masterVolume: 0, musicVolume: 0.6, soundEffectsVolume: 1, muted: true });
   });
 });
