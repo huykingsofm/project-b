@@ -329,3 +329,37 @@ func TestAChangeOfWhatIsWornAfterCloneDoesNotChangeTheCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A client is told a time in real time: how many milliseconds are left of a modifier, never a tick.
+func TestTheEndOfAModifierIsToldAsTheMillisecondsLeft(t *testing.T) {
+	zoneLayerState, _ := newEquipmentTestState(t, 0)
+	zoneLayerState.WithTickMs(50)
+	ending := swordAttack
+	ending.ExpiresAtTick = 40
+	zoneLayerState.AddCharacterModifier(inventoryTestCharacter, ending)
+	zoneLayerState.AddCharacterModifier(inventoryTestCharacter, swordAttack)
+
+	added := eventsOf[event.CharacterModifierAdded](takenEvents(zoneLayerState))
+	if len(added) != 2 || added[0].MillisecondsLeft != 2_000 || added[1].MillisecondsLeft != 0 {
+		t.Fatalf("told %+v, want 2,000 ms left and 0 for never", added)
+	}
+	left := func() []uint64 {
+		var all []uint64
+		for _, owned := range zoneLayerState.View(viewedBy(inventoryTestCharacter)).OwnModifiers {
+			all = append(all, owned.MillisecondsLeft)
+		}
+		return all
+	}
+	for range 10 {
+		zoneLayerState.AdvanceTick()
+	}
+	if got := left(); !slices.Equal(got, []uint64{1_500, 0}) {
+		t.Fatalf("the view tells %v, want 1,500 and 0", got)
+	}
+	for range 30 {
+		zoneLayerState.AdvanceTick()
+	}
+	if got := left(); !slices.Equal(got, []uint64{1, 0}) {
+		t.Fatalf("the view tells %v, want 1 for one that ended and is not removed yet", got)
+	}
+}

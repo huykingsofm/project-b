@@ -81,7 +81,10 @@ describe('Intent', () => {
 
     intent.rightClick(1000, 0, 5000);
 
-    expect(sent[0]?.body).toMatchObject({ case: 'attack', value: { targetCharacterId: 102n } });
+    expect(sent[0]?.body).toMatchObject({
+      case: 'castSkill',
+      value: { skillId: 1, target: { case: 'targetCharacterId', value: 102n } },
+    });
     expect(self.swungAt).toBe(5000);
     expect(self.facing).toBe(0);
   });
@@ -98,9 +101,9 @@ describe('Intent', () => {
     self.x = to.x; // the server brought the character there
     intent.update(300);
 
-    expect(kinds(sent)).toEqual(['moveTo', 'attack']);
+    expect(kinds(sent)).toEqual(['moveTo', 'castSkill']);
     intent.update(350);
-    expect(kinds(sent)).toEqual(['moveTo', 'attack']);
+    expect(kinds(sent)).toEqual(['moveTo', 'castSkill']);
   });
 
   it('sends the destination again when the chased character has gone far', () => {
@@ -137,7 +140,7 @@ describe('Intent', () => {
     expect(intent.aiming?.range).toBe(64);
     intent.leftClick(1000, 0, 10);
 
-    expect(kinds(sent)).toEqual(['attack']);
+    expect(kinds(sent)).toEqual(['castSkill']);
     expect(intent.aiming).toBeUndefined();
   });
 
@@ -150,7 +153,7 @@ describe('Intent', () => {
     expect(intent.aiming?.range).toBe(48);
     intent.leftClick(1000, 0, 10);
 
-    expect(kinds(sent)).toEqual(['attack']);
+    expect(kinds(sent)).toEqual(['castSkill']);
   });
 
   it('cannot aim or send the normal attack when the character does not own it', () => {
@@ -193,14 +196,14 @@ describe('Intent', () => {
     // no word of the server yet: nothing is on cooldown, and a second click attacks again
     intent.update(10);
     intent.rightClick(1000, 0, 20);
-    expect(kinds(sent)).toEqual(['attack', 'attack']);
+    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
 
     layer.ownAttack = { count: 1, at: 100, hit: true, cooldown: true };
     intent.update(110);
     intent.rightClick(1000, 0, 100 + ATTACK_COOLDOWN_MS - 1);
-    expect(kinds(sent)).toEqual(['attack', 'attack']);
+    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
     intent.rightClick(1000, 0, 100 + ATTACK_COOLDOWN_MS);
-    expect(kinds(sent)).toEqual(['attack', 'attack', 'attack']);
+    expect(kinds(sent)).toEqual(['castSkill', 'castSkill', 'castSkill']);
   });
 
   it('does not go on cooldown for a miss', () => {
@@ -212,7 +215,7 @@ describe('Intent', () => {
     intent.update(110);
     intent.rightClick(1000, 0, 120);
 
-    expect(kinds(sent)).toEqual(['attack', 'attack']);
+    expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
   });
 
   describe('a character that stops before its destination', () => {
@@ -307,7 +310,7 @@ describe('Intent', () => {
       intent.rightClick(1000, 0, 70); // the other character is in range
       intent.update(5000);
 
-      expect(kinds(sent)).toEqual(['moveTo', 'attack']);
+      expect(kinds(sent)).toEqual(['moveTo', 'castSkill']);
     });
   });
 });

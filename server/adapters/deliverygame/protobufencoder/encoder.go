@@ -82,9 +82,12 @@ func (Encoder) EncodeZoneLayerView(
 				slot.InventoryItemID(), slot.ItemID(), slot.Count(),
 			))
 		}
-		for _, modifier := range view.OwnModifiers {
-			message.OwnModifiers = append(message.OwnModifiers, modifierOf(modifier))
+		for _, owned := range view.OwnModifiers {
+			message.OwnModifiers = append(
+				message.OwnModifiers, modifierOf(owned.Modifier, owned.MillisecondsLeft),
+			)
 		}
+		ownSlotsOf(message, view)
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{Zonelayer: message}})
 }
@@ -203,10 +206,31 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Slot:      inventorySlotOf(e.InventoryItemID, e.ItemID, count),
 			},
 		}}
+	case zonelayerevent.CharacterSkillSlotChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_SkillSlotChanged{
+			SkillSlotChanged: &gamev1.SkillSlotChanged{
+				SlotIndex: e.SlotIndex, Slot: &gamev1.SkillSlot{
+					InventoryItemId: uint64(e.InventoryItemID), Skill: skillDetailOf(e.Skill),
+				},
+			},
+		}}
+	case zonelayerevent.CharacterUsableItemSlotChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_UsableItemSlotChanged{
+			UsableItemSlotChanged: &gamev1.UsableItemSlotChanged{
+				SlotIndex: e.SlotIndex, ItemId: uint32(e.ItemID),
+			},
+		}}
+	case zonelayerevent.CharacterItemCooldownStarted:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ItemCooldownStarted{
+			ItemCooldownStarted: &gamev1.ItemCooldownStarted{Cooldown: &gamev1.ItemCooldown{
+				ItemId: uint32(e.ItemID), MillisecondsLeft: e.Milliseconds,
+			}},
+		}}
 	case zonelayerevent.CharacterModifierAdded:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierAdded{
 			ModifierAdded: &gamev1.ModifierAdded{
-				CharacterId: uint64(e.CharacterID), Modifier: modifierOf(e.Modifier),
+				CharacterId: uint64(e.CharacterID),
+				Modifier:    modifierOf(e.Modifier, e.MillisecondsLeft),
 			},
 		}}
 	case zonelayerevent.CharacterModifierRemoved:
@@ -349,12 +373,12 @@ var (
 	}
 )
 
-// modifierOf is a modifier in the protocol.
-func modifierOf(modifier state.Modifier) *gamev1.Modifier {
+// modifierOf is a modifier in the protocol, with the milliseconds left before it ends.
+func modifierOf(modifier state.Modifier, millisecondsLeft uint64) *gamev1.Modifier {
 	return &gamev1.Modifier{
 		ModifierId: uint64(modifier.ID), SourceInventoryItemId: uint64(modifier.Source),
 		Stat: uint32(modifier.Stat), Amount: modifier.Amount, Kind: modifierKinds[modifier.Kind],
-		ExpiresAtTick: modifier.ExpiresAtTick,
+		MillisecondsLeft: millisecondsLeft,
 	}
 }
 
@@ -459,19 +483,45 @@ type (
 	skillWithCooldown interface{ CooldownMilliseconds() int32 }
 )
 
-// skillDetailsOf is the skills that a character owns, as the client is told them: the reach and
-// the cooldown of the ones that have them.
+// skillDetailsOf is the skills that a character owns, as the client is told them (skillDetailOf).
 func skillDetailsOf(skills state.Skills) []*gamev1.SkillDetail {
 	details := make([]*gamev1.SkillDetail, 0, len(skills))
 	for _, owned := range skills {
-		detail := &gamev1.SkillDetail{SkillId: uint32(owned.ID())}
-		if ranged, isRanged := owned.(skillWithRange); isRanged {
-			detail.RangeUnits = ranged.RangeUnits()
-		}
-		if cooled, isCooled := owned.(skillWithCooldown); isCooled {
-			detail.CooldownMilliseconds = cooled.CooldownMilliseconds()
-		}
-		details = append(details, detail)
+		details = append(details, skillDetailOf(owned))
 	}
 	return details
+}
+
+// skillDetailOf is a skill as the client is told it: its kind, whether it is cast, and the reach
+// and the cooldown of a skill that has them; nil for no skill.
+func skillDetailOf(owned state.Skill) *gamev1.SkillDetail {
+	if owned == nil {
+		return nil
+	}
+	detail := &gamev1.SkillDetail{SkillId: uint32(owned.ID()), Castable: owned.Castable()}
+	if ranged, isRanged := owned.(skillWithRange); isRanged {
+		detail.RangeUnits = ranged.RangeUnits()
+	}
+	if cooled, isCooled := owned.(skillWithCooldown); isCooled {
+		detail.CooldownMilliseconds = cooled.CooldownMilliseconds()
+	}
+	return detail
+}
+
+// ownSlotsOf adds to a view the slots of the skills and of the items that the character of the
+// viewer uses, and the kinds of item that it cannot use yet.
+func ownSlotsOf(message *gamev1.ZoneLayerView, view zonelayer.ZoneLayerView) {
+	for _, slot := range view.OwnSkillSlots {
+		message.OwnSkillSlots = append(message.OwnSkillSlots, &gamev1.SkillSlot{
+			InventoryItemId: uint64(slot.InventoryItemID), Skill: skillDetailOf(slot.Skill),
+		})
+	}
+	for _, itemID := range view.OwnUsableItemSlots {
+		message.OwnUsableItemSlots = append(message.OwnUsableItemSlots, uint32(itemID))
+	}
+	for _, cooldown := range view.OwnItemCooldowns {
+		message.OwnItemCooldowns = append(message.OwnItemCooldowns, &gamev1.ItemCooldown{
+			ItemId: uint32(cooldown.ItemID), MillisecondsLeft: cooldown.MillisecondsLeft,
+		})
+	}
 }

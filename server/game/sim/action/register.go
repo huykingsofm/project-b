@@ -52,5 +52,10 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeZoneLayerCharacterItemEquipAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterItemUnequipAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterModifierExpireAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterSkillLearnAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterSkillUnlearnAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterSkillSlotMoveAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterUsableItemSlotSetAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterItemUseAction),
 	)
 }

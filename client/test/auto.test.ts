@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Auto } from '../src/app/auto.js';
-import { attack, chat, moveTo } from '../src/game/commands.js';
+import { castSkill, chat, moveTo } from '../src/game/commands.js';
 import { AutoKind, ChatScope, type ClientMessage } from '../src/proto/game/v1/game_pb.js';
+import { NORMAL_ATTACK_SKILL_ID } from '../src/world/model.js';
 
 function started() {
   const sent: ClientMessage[] = [];
@@ -40,7 +41,7 @@ describe('Auto', () => {
     auto.noticeOrder(chat(ChatScope.ZONELAYER, 'hi'));
     expect(auto.isOn).toBe(true);
 
-    for (const order of [moveTo([{ x: 1, y: 2 }]), attack(5n)]) {
+    for (const order of [moveTo([{ x: 1, y: 2 }]), castSkill(NORMAL_ATTACK_SKILL_ID, { characterId: 5n })]) {
       auto.toggle();
       if (!auto.isOn) auto.toggle();
       auto.noticeOrder(order);

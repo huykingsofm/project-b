@@ -19,12 +19,12 @@ Conventions and how to run: [index](index.md). Behavior: [checkpoint](../checkpo
 
 | Benchmark | ns/op | B/op | allocs/op | Size written |
 |---|---|---|---|---|
-| TakeCheckpointZoneLayer | 56,400 | 139,100 | 510 | |
-| EncodeCheckpointZoneLayer | 47,600 | 63,000 | 18 | 15.7 KB |
-| RestoreZoneLayer | 311,000 | 378,000 | 1,372 | |
-| CloneZoneLayer | 51,100 | 126,300 | 350 | |
-| HashZoneLayerWithWhatItWaitsFor | 29,500 | 14,500 | 308 | |
-| HashZoneLayerState | 27,100 | 14,400 | 301 | |
+| TakeCheckpointZoneLayer | 66,500 | 155,500 | 510 | |
+| EncodeCheckpointZoneLayer | 53,000 | 63,000 | 18 | 16.2 KB |
+| RestoreZoneLayer | 348,000 | 443,300 | 1,372 | |
+| CloneZoneLayer | 56,100 | 142,700 | 350 | |
+| HashZoneLayerWithWhatItWaitsFor | 33,400 | 14,500 | 308 | |
+| HashZoneLayerState | 30,100 | 14,400 | 301 | |
 | TakeCheckpointWorld | 128,000 | 427,000 | 42 | |
 | EncodeCheckpointWorld | 135,000 | 293,700 | 24 | 50.4 KB |
 | RestoreWorld | 724,000 | 895,400 | 3,186 | |

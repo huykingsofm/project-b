@@ -63,6 +63,9 @@ func decodeNormalAttackSkill(reader *binary.Reader) (state.Skill, error) {
 
 func (NormalAttackSkill) ID() state.SkillID { return NormalAttackSkillID }
 
+// Castable is true: a character casts the attack on a target.
+func (NormalAttackSkill) Castable() bool { return true }
+
 // RangeUnits is how far the attack reaches, from the middle of the caster to the nearest unit of
 // the body of the target.
 func (skill NormalAttackSkill) RangeUnits() int32 { return skill.rangeUnits }
@@ -84,7 +87,7 @@ func (skill NormalAttackSkill) ZoneLayerAction(
 	castContext CastContext,
 ) sim.Action[*zonelayerstate.State] {
 	return ZoneLayerCharacterNormalAttackTriggerAction{
-		CharacterID: castContext.CasterID, TargetID: castContext.TargetID,
+		CharacterID: castContext.CasterID, TargetID: castContext.TargetCharacterID,
 	}
 }
 

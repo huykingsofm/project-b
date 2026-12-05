@@ -1,9 +1,9 @@
-import { attack, type CommandSender } from '../game/commands.js';
+import { castSkill, type CommandSender } from '../game/commands.js';
 import { inAttackRange, nearestPointInAttackRange } from '../game/combat.js';
 import { facingOfMove } from '../game/facing.js';
 import { cooldownOfNormalAttack, reachOfNormalAttack } from '../game/skills.js';
 import type { Settings } from '../game/settings.js';
-import type { Entity, WorldModel } from '../world/model.js';
+import { NORMAL_ATTACK_SKILL_ID, type Entity, type WorldModel } from '../world/model.js';
 import type { Mover } from './mover.js';
 
 // How far a target that is chased has to go before the destination is sent again, and how soon it
@@ -105,7 +105,9 @@ export class Attacker {
   // swing sends the attack and plays it on the character at once, turned to the target.
   private swing(self: Entity, target: Entity, now: number): void {
     if (target.character === undefined) return;
-    const seq = this.sender.send(attack(target.character.id));
+    const seq = this.sender.send(
+      castSkill(NORMAL_ATTACK_SKILL_ID, { characterId: target.character.id }),
+    );
     this.mover.stopped(seq, now);
     const facing = facingOfMove(target.x - self.x, target.y - self.y);
     if (facing !== undefined) self.facing = facing;

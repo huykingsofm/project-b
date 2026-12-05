@@ -21,7 +21,7 @@ func TestEveryOrderThatControlsTheCharacterTurnsItsAutoModeOffFirst(t *testing.T
 			CharacterID: character, Points: []state.Vec{{X: 10, Y: 10}},
 		},
 		"a skill": command.ZoneLayerCharacterSkillCastCommand{
-			CharacterID: character, TargetID: 2, SkillID: action.NormalAttackSkillID,
+			CharacterID: character, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 		},
 		"a pick up": command.ZoneLayerCharacterItemPickupCommand{CharacterID: character},
 		"an exit":   command.ZoneLayerCharacterExitToCommand{CharacterID: character},

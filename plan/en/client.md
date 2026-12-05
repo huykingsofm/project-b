@@ -11,7 +11,7 @@ The demo draws the art that the owner made, which is kept outside the repository
 | a login as a guest, then entering the world | `Hello`, `EnterWorld`, `PlayerJoined` |
 | the map of the zone, the character of the player and of the others, each in its direction | the states and events of the zonelayer, the zone and the world |
 | going to a point by the right mouse | `MoveTo`; `EntityMoved` |
-| the normal attack on another character (the right mouse, or A and the left mouse), with its health bar | `Attack`; `AttackStarted`, `HealthChanged`, `EntityDied` |
+| the normal attack on another character (the right mouse, or A and the left mouse), with its health bar | `CastSkill` (the skill 1 on the character); `AttackStarted`, `HealthChanged`, `EntityDied` |
 | chat in the zonelayer and in the zone | `Chat`; `ChatMessage` |
 | the refusals of the server, as a line of text | `Refusal`, `RefusalReason` |
 

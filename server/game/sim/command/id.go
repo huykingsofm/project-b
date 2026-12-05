@@ -30,4 +30,9 @@ const (
 	ZoneLayerCharacterItemMoveCommandID
 	ZoneLayerCharacterItemEquipCommandID
 	ZoneLayerCharacterItemUnequipCommandID
+	ZoneLayerCharacterSkillLearnCommandID
+	ZoneLayerCharacterSkillUnlearnCommandID
+	ZoneLayerCharacterSkillSlotMoveCommandID
+	ZoneLayerCharacterUsableItemSlotSetCommandID
+	ZoneLayerCharacterItemUseCommandID
 )

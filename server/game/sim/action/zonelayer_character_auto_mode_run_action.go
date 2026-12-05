@@ -119,7 +119,7 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 				context, zoneLayerState, action.CharacterID, focus, skill.ID(),
 			) {
 				plan.Append(ZoneLayerCharacterSkillCastAction{
-					CharacterID: action.CharacterID, TargetID: focus, SkillID: skill.ID(),
+					CharacterID: action.CharacterID, SkillID: skill.ID(), TargetCharacterID: focus,
 				})
 				cast = true
 			}

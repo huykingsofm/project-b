@@ -80,7 +80,7 @@ func RunScenarioKeeping(
 	)
 	l.SendCommand(
 		s.Via(command.ZoneLayerCharacterSkillCastCommand{
-			CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+			CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 		}),
 	)
 	l.SendCommand(

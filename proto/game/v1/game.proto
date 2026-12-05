@@ -54,7 +54,7 @@ message ClientMessage {
   oneof body {
     EnterWorld enter_world = 1;
     MoveTo move_to = 2;
-    Attack attack = 3;
+    CastSkill cast_skill = 3;
     PickUp pick_up = 4;
     TakeExit take_exit = 5;
     Chat chat = 6;
@@ -64,6 +64,11 @@ message ClientMessage {
     MoveItem move_item = 10;
     EquipItem equip_item = 11;
     UnequipItem unequip_item = 12;
+    LearnSkill learn_skill = 13;
+    UnlearnSkill unlearn_skill = 14;
+    MoveSkillSlot move_skill_slot = 15;
+    SetUsableItemSlot set_usable_item_slot = 16;
+    UseItem use_item = 17;
   }
 }
 
@@ -102,10 +107,16 @@ message MoveTo {
   repeated Vec points = 1;
 }
 
-// Attack is the normal attack on a character. It replaces any order the character has, and the
-// server ignores it when the target is out of range.
-message Attack {
-  uint64 target_character_id = 1;
+// CastSkill casts a skill that the character owns (the normal attack is the skill 1) on a target: a
+// character, or a point for a skill that is aimed at a place. It replaces any order the character
+// has; the server ignores it when the character does not own the skill, the skill is not cast (a
+// passive skill), or the target is out of range.
+message CastSkill {
+  uint32 skill_id = 1;
+  oneof target {
+    uint64 target_character_id = 2;
+    Vec target_point = 3;
+  }
 }
 
 message PickUp {
@@ -166,6 +177,9 @@ message ServerMessage {
     EquipmentSlotChanged equipment_slot_changed = 19;
     ModifierAdded modifier_added = 20;
     ModifierRemoved modifier_removed = 21;
+    SkillSlotChanged skill_slot_changed = 22;
+    UsableItemSlotChanged usable_item_slot_changed = 23;
+    ItemCooldownStarted item_cooldown_started = 24;
   }
 }
 
@@ -301,6 +315,8 @@ message SkillDetail {
   int32 range_units = 2;
   // how long after a use it cannot be used again, in milliseconds
   int32 cooldown_milliseconds = 3;
+  // whether the character casts it (CastSkill); a passive skill works by being owned
+  bool castable = 4;
 }
 
 message ItemDetail {
@@ -441,8 +457,9 @@ message Modifier {
   uint32 stat = 3;
   sint32 amount = 4;
   ModifierKind kind = 5;
-  // the tick of the zonelayer at which it ends, 0 for never
-  uint64 expires_at_tick = 6;
+  // how many milliseconds are left before it ends, 0 for never: a time is told to a client in real
+  // time, never as a tick of an engine
+  uint64 milliseconds_left = 6;
 }
 
 // ModifierAdded says a character was given a modifier. Who is told depends on the modifier: the
@@ -467,6 +484,72 @@ message ModifierRemoved {
   uint64 character_id = 1;
   uint64 modifier_id = 2;
   ModifierRemovalReason reason = 3;
+}
+
+// LearnSkill learns the skill that a stack of the inventory teaches: the skill goes to the first
+// empty slot of the skills, and the stack stays in the inventory, where it cannot be deleted until
+// the skill is unlearned. The server refuses it when no slot is empty, the stack already taught a
+// skill, or the character owns a skill of the kind.
+message LearnSkill {
+  uint64 inventory_item_id = 1;
+}
+
+// UnlearnSkill takes away the skill that a stack taught, from whichever slot it is in.
+message UnlearnSkill {
+  uint64 inventory_item_id = 1;
+}
+
+// MoveSkillSlot puts the skill that a stack taught in another slot of the skills, and what that slot
+// held in the slot that the skill left.
+message MoveSkillSlot {
+  uint64 inventory_item_id = 1;
+  uint32 to_slot_index = 2;
+}
+
+// SetUsableItemSlot names a kind of item that is used in a slot of those items (1 to 6), or none
+// with an item_id of 0. The items stay in the inventory.
+message SetUsableItemSlot {
+  uint32 slot_index = 1;
+  uint32 item_id = 2;
+}
+
+// UseItem uses one item of a stack of the inventory: the server refuses it when the item is not one
+// that is used or the kind is not ready yet.
+message UseItem {
+  uint64 inventory_item_id = 1;
+}
+
+// SkillSlot is a slot of the skills of a character: the stack that taught the skill, and the skill;
+// an empty slot has no skill and the ID 0.
+message SkillSlot {
+  uint64 inventory_item_id = 1;
+  SkillDetail skill = 2;
+}
+
+// SkillSlotChanged says a slot of the skills of the character of the viewer now holds this: the
+// whole of the slot, so it says the same when it is told twice. Only the character is told.
+message SkillSlotChanged {
+  uint32 slot_index = 1;
+  SkillSlot slot = 2;
+}
+
+// UsableItemSlotChanged says a slot of the items that the character of the viewer uses now names
+// this kind of item, 0 for none. Only the character is told.
+message UsableItemSlotChanged {
+  uint32 slot_index = 1;
+  uint32 item_id = 2;
+}
+
+// ItemCooldown is a kind of item that the character of the viewer cannot use for the milliseconds.
+message ItemCooldown {
+  uint32 item_id = 1;
+  uint64 milliseconds_left = 2;
+}
+
+// ItemCooldownStarted says the character of the viewer used an item of a kind and cannot use one
+// again for the milliseconds. Only the character is told.
+message ItemCooldownStarted {
+  ItemCooldown cooldown = 1;
 }
 
 // PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
@@ -512,6 +595,11 @@ message ZoneLayerView {
   // modifiers
   repeated InventorySlot own_equipment = 10;
   repeated Modifier own_modifiers = 11;
+  // the slots of its skills (Q to Y), the kinds of item that its slots of the items that it uses
+  // name (1 to 6, 0 for none), and the kinds of item that it cannot use yet, each in order
+  repeated SkillSlot own_skill_slots = 12;
+  repeated uint32 own_usable_item_slots = 13;
+  repeated ItemCooldown own_item_cooldowns = 14;
 }
 
 // GroupMember is what a character knows of another of its group.

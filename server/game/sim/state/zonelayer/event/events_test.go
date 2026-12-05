@@ -24,6 +24,9 @@ var allEvents = []event.Event{
 	event.CharacterEquipmentSlotChanged{},
 	event.CharacterModifierAdded{},
 	event.CharacterModifierRemoved{},
+	event.CharacterSkillSlotChanged{},
+	event.CharacterUsableItemSlotChanged{},
+	event.CharacterItemCooldownStarted{},
 }
 
 func TestEveryEventHasItsOwnIDAndNoneIsZero(t *testing.T) {

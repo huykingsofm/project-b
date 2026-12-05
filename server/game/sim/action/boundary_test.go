@@ -42,7 +42,9 @@ var allActions = []any{
 	action.ZoneLayerCharacterItemDeleteAction{}, action.ZoneLayerCharacterItemSplitAction{},
 	action.ZoneLayerCharacterItemMoveAction{}, action.ZoneLayerCharacterLootDropAction{},
 	action.ZoneLayerCharacterItemEquipAction{}, action.ZoneLayerCharacterItemUnequipAction{},
-	action.ZoneLayerCharacterModifierExpireAction{},
+	action.ZoneLayerCharacterModifierExpireAction{}, action.ZoneLayerCharacterSkillLearnAction{},
+	action.ZoneLayerCharacterSkillUnlearnAction{}, action.ZoneLayerCharacterSkillSlotMoveAction{},
+	action.ZoneLayerCharacterUsableItemSlotSetAction{}, action.ZoneLayerCharacterItemUseAction{},
 }
 
 func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {

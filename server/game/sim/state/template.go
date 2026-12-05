@@ -30,6 +30,10 @@ type CharacterTemplate struct {
 	// slots that change its look
 	EquipmentSlotCount       uint32
 	PublicEquipmentSlotCount uint32
+	// SkillSlotCount is how many slots of skills it has, which a stack of its inventory fills when
+	// it teaches a skill, and UsableItemSlotCount how many slots name a kind of item that it uses
+	SkillSlotCount      uint32
+	UsableItemSlotCount uint32
 }
 
 // DecodeCharacterTemplate reads what Encode wrote, with the decoder for the skills in it.
@@ -60,6 +64,8 @@ func DecodeCharacterTemplate(
 	t.InventorySlotCount = reader.Uint[uint32]()
 	t.EquipmentSlotCount = reader.Uint[uint32]()
 	t.PublicEquipmentSlotCount = reader.Uint[uint32]()
+	t.SkillSlotCount = reader.Uint[uint32]()
+	t.UsableItemSlotCount = reader.Uint[uint32]()
 	return t, reader.Err()
 }
 
@@ -81,4 +87,6 @@ func (t CharacterTemplate) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(t.InventorySlotCount))
 	writer.Uvarint(uint64(t.EquipmentSlotCount))
 	writer.Uvarint(uint64(t.PublicEquipmentSlotCount))
+	writer.Uvarint(uint64(t.SkillSlotCount))
+	writer.Uvarint(uint64(t.UsableItemSlotCount))
 }

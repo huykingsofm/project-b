@@ -56,7 +56,10 @@ var examples = []sim.BaseCommand{
 	command.ZoneChatSendCommand{FromID: 1, Text: "hello zone"},
 	command.ZoneLayerCharacterMoveToCommand{CharacterID: 1, Points: []state.Vec{{X: 608, Y: 160}}},
 	command.ZoneLayerCharacterSkillCastCommand{
-		CharacterID: 1, TargetID: 2, SkillID: action.NormalAttackSkillID,
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
+	},
+	command.ZoneLayerCharacterSkillCastCommand{
+		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetPoint: state.Vec{X: -5, Y: 9},
 	},
 	command.ZoneLayerCharacterAutoModeSetCommand{
 		CharacterID: 1, TargetKinds: state.AutoTargetsAggressive,
@@ -72,6 +75,13 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharacterItemMoveCommand{CharacterID: 2, InventoryItemID: 7, ToSlotIndex: 3},
 	command.ZoneLayerCharacterItemEquipCommand{CharacterID: 2, InventoryItemID: 1 << 40},
 	command.ZoneLayerCharacterItemUnequipCommand{CharacterID: 2, SlotIndex: 7},
+	command.ZoneLayerCharacterSkillLearnCommand{CharacterID: 2, InventoryItemID: 1 << 40},
+	command.ZoneLayerCharacterSkillUnlearnCommand{CharacterID: 2, InventoryItemID: 1 << 40},
+	command.ZoneLayerCharacterSkillSlotMoveCommand{
+		CharacterID: 2, InventoryItemID: 9, ToSlotIndex: 5,
+	},
+	command.ZoneLayerCharacterUsableItemSlotSetCommand{CharacterID: 2, SlotIndex: 5, ItemID: 11},
+	command.ZoneLayerCharacterItemUseCommand{CharacterID: 2, InventoryItemID: 1 << 40},
 	command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{3, 1 << 40, 9}},
 	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},

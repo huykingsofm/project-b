@@ -33,6 +33,13 @@ var (
 	)
 )
 
+// A person has a slot of skills for each of the keys Q to Y, and a slot of the items that it uses
+// for each of the keys 1 to 6.
+const (
+	playerSkillSlotCount      = 6
+	playerUsableItemSlotCount = 6
+)
+
 func playerTemplateOf(configuration config.ReadOnlySnapshot, _ uint32) state.CharacterTemplate {
 	return state.CharacterTemplate{
 		Species:                  state.SpeciesPerson,
@@ -41,6 +48,8 @@ func playerTemplateOf(configuration config.ReadOnlySnapshot, _ uint32) state.Cha
 		InventorySlotCount:       uint32(playerInventorySlots.Get(configuration)),
 		EquipmentSlotCount:       equipmentSlotCount,
 		PublicEquipmentSlotCount: publicEquipmentSlotCount,
+		SkillSlotCount:           playerSkillSlotCount,
+		UsableItemSlotCount:      playerUsableItemSlotCount,
 		Auto: state.AutoMode{
 			ActivityRange: int32(playerAutoActivityRange.Get(configuration)),
 			EngageRange:   int32(playerAutoEngageRange.Get(configuration)),

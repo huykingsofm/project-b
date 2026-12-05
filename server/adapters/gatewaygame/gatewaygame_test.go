@@ -378,3 +378,53 @@ func TestAPlayerWearsAndTakesOffASwordAndIsToldTheSlotAndTheModifier(t *testing.
 		t.Fatalf("the modifier removed is %v, want %d", removed, added.GetModifierId())
 	}
 }
+
+func TestAPlayerLearnsAPassiveSkillAndUsesAPillAndIsToldTheSlotsAndTheCooldown(t *testing.T) {
+	w := startARealWorld(t)
+	c := w.login(t, "An")
+	c.Send(gametest.EnterWorld(1, "An"))
+	w.settle(t)
+	if view := gametest.ReceiveZoneLayerView(t, c); len(view.GetOwnSkillSlots()) != 6 ||
+		len(view.GetOwnUsableItemSlots()) != 6 {
+		t.Fatalf("the view has %d slots of skills and %d of items used, want 6 and 6",
+			len(view.GetOwnSkillSlots()), len(view.GetOwnUsableItemSlots()))
+	}
+	layer := w.cluster.ZoneLayer(testkit.Layer1).State()
+	body, _ := layer.CharacterEntityByCharacterID(1)
+	focusItem := layer.AddItemEntity(action.MagicFocusItemID, 1, body.Position(), 0)
+	pillItem := layer.AddItemEntity(action.HealingPillItemID, 2, body.Position(), 0)
+	for seq, item := range []state.EntityID{focusItem, pillItem} {
+		c.Send(gametest.Command(uint32(seq+2), &gamev1.ClientMessage{
+			Body: &gamev1.ClientMessage_PickUp{PickUp: &gamev1.PickUp{ItemEntityId: uint64(item)}},
+		}))
+		w.settle(t)
+	}
+	holder, _ := w.cluster.ZoneLayer(testkit.Layer1).State().CharacterByID(1)
+	slots := holder.Inventory().Slots()
+	focus, pills := slots[0].InventoryItemID(), slots[1].InventoryItemID()
+
+	c.Send(gametest.Command(4, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_LearnSkill{
+		LearnSkill: &gamev1.LearnSkill{InventoryItemId: uint64(focus)},
+	}}))
+	w.settle(t)
+	learned := gametest.ReceiveMessage(t, c, "the slot of the skill",
+		func(m *gamev1.ServerMessage) bool { return m.GetSkillSlotChanged() != nil },
+	).GetSkillSlotChanged()
+	if learned.GetSlotIndex() != 0 || learned.GetSlot().GetInventoryItemId() != uint64(focus) ||
+		learned.GetSlot().GetSkill().GetSkillId() != uint32(action.MagicFocusSkillID) ||
+		learned.GetSlot().GetSkill().GetCastable() {
+		t.Fatalf("the slot told is %v, want the passive skill in the first", learned)
+	}
+
+	c.Send(gametest.Command(5, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_UseItem{
+		UseItem: &gamev1.UseItem{InventoryItemId: uint64(pills)},
+	}}))
+	w.settle(t)
+	cooldown := gametest.ReceiveMessage(t, c, "the cooldown of the pill",
+		func(m *gamev1.ServerMessage) bool { return m.GetItemCooldownStarted() != nil },
+	).GetItemCooldownStarted().GetCooldown()
+	if cooldown.GetItemId() != uint32(action.HealingPillItemID) ||
+		cooldown.GetMillisecondsLeft() != 5_000 {
+		t.Fatalf("the cooldown told is %v, want 5 s of the pill", cooldown)
+	}
+}

@@ -33,9 +33,10 @@ func castBy(
 	skillID state.SkillID,
 ) *sim.Plan[*zonelayerstate.State] {
 	plan := sim.NewPlan[*zonelayerstate.State]()
-	action.ZoneLayerCharacterSkillCastAction{CharacterID: 1, TargetID: 9, SkillID: skillID}.Apply(
-		&sim.Context{Tick: 5}, zoneLayerState, reg, plan,
-	)
+	cast := action.ZoneLayerCharacterSkillCastAction{
+		CharacterID: 1, SkillID: skillID, TargetCharacterID: 9,
+	}
+	cast.Apply(&sim.Context{Tick: 5}, zoneLayerState, reg, plan)
 	return plan
 }
 
