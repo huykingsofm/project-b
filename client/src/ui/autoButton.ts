@@ -1,29 +1,82 @@
 import type { Catalog } from '../render/catalog.js';
+import { element } from './element.js';
 
-// AutoButton is the square button at the middle of the right edge that turns the auto mode on and
-// off, with the picture of each state. It writes nothing but the picture.
+// A mode as the button shows it: the name that names its pictures, `ui/auto/<name>` when the auto
+// is on and `ui/auto/<name>-off` when it is off, and its label.
+export interface ShownAutoMode {
+  readonly name: string;
+  readonly label: string;
+}
+
+// AutoButton is the square button at the middle of the right edge: its face shows the picture of
+// the mode, on or off, and turns the auto on and off; the ▾ in its corner opens a menu down the
+// button with the picture of each mode, in order, and a pick closes it. It writes nothing but the
+// pictures and the ▾.
 export class AutoButton {
-  private readonly picture = document.createElement('img');
+  private readonly face = document.createElement('img');
+  private readonly menu = element('div', 'auto-menu');
   private clicked: (() => void) | undefined;
+  private chosen: ((index: number) => void) | undefined;
 
-  constructor(private readonly root: HTMLElement, private readonly catalog: Catalog) {
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly catalog: Catalog,
+    modes: readonly ShownAutoMode[],
+    menuLabel: string,
+  ) {
     root.classList.add('auto-button');
-    this.picture.alt = '';
-    this.picture.draggable = false;
-    root.setAttribute('role', 'button');
-    root.setAttribute('aria-label', 'Auto');
-    root.append(this.picture);
-    root.addEventListener('click', () => this.clicked?.());
-    this.show(false);
+    this.face.alt = '';
+    this.face.draggable = false;
+    const faceButton = element('button', 'auto-face');
+    faceButton.setAttribute('aria-label', 'Auto');
+    faceButton.append(this.face);
+    faceButton.addEventListener('click', () => this.clicked?.());
+    const opener = element('button', 'auto-opener');
+    opener.textContent = '▾';
+    opener.setAttribute('aria-label', menuLabel);
+    opener.setAttribute('aria-haspopup', 'menu');
+    opener.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.menu.hidden = !this.menu.hidden;
+    });
+    this.menu.hidden = true;
+    this.menu.setAttribute('role', 'menu');
+    modes.forEach((mode, index) => {
+      const item = element('button', 'auto-menu-item');
+      item.setAttribute('role', 'menuitem');
+      item.title = mode.label;
+      item.setAttribute('aria-label', mode.label);
+      const picture = document.createElement('img');
+      picture.alt = '';
+      picture.draggable = false;
+      picture.src = catalog.url(`ui/auto/${mode.name}`);
+      item.append(picture);
+      item.addEventListener('click', () => {
+        this.menu.hidden = true;
+        this.chosen?.(index);
+      });
+      this.menu.append(item);
+    });
+    root.append(faceButton, opener, this.menu);
+    document.addEventListener('click', (event) => {
+      if (!root.contains(event.target as Node)) this.menu.hidden = true;
+    });
   }
 
+  // onClick is told when the face is pressed.
   onClick(listener: () => void): void {
     this.clicked = listener;
   }
 
+  // onChoose is told the index of the mode picked in the menu.
+  onChoose(listener: (index: number) => void): void {
+    this.chosen = listener;
+  }
+
   // show puts the picture of the mode, on or off.
-  show(on: boolean): void {
-    this.picture.src = this.catalog.url(on ? 'ui/auto/on' : 'ui/auto/off');
-    this.root.setAttribute('aria-pressed', String(on));
+  show(on: boolean, mode: ShownAutoMode): void {
+    this.face.src = this.catalog.url(`ui/auto/${mode.name}${on ? '' : '-off'}`);
+    this.face.parentElement?.setAttribute('aria-pressed', String(on));
+    this.face.parentElement?.setAttribute('title', mode.label);
   }
 }
