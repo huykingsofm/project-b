@@ -1,0 +1,113 @@
+// Package review serves a page that shows the media of a world as the game has them now: every
+// picture, song and sound with its key in the catalog and what in the game uses it. The world is
+// read again each time the page asks, so a change to a file of the world is seen on a reload.
+package review
+
+import (
+	"embed"
+	"encoding/json"
+	"io/fs"
+	"net/http"
+	"strconv"
+
+	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/worldfile"
+	"github.com/huykingsofm/project-b/tools/artpush/worldart"
+	"github.com/huykingsofm/project-b/tools/audiopush/audiofile"
+)
+
+// FilesPrefix is where the page finds the files of the cwd of the world: the URL of a picture, a
+// song or a sound in the catalogs that the page is given.
+const FilesPrefix = "/files/"
+
+//go:embed page
+var page embed.FS
+
+// Handler serves the page at "/", the media of the world file at the path at "/media.json", and
+// the files of the cwd of the world under FilesPrefix. A world that does not hold together is
+// answered with what is wrong with it.
+func Handler(worldPath string) http.Handler {
+	files, _ := fs.Sub(page, "page")
+	mux := http.NewServeMux()
+	mux.Handle("GET /", http.FileServerFS(files))
+	mux.HandleFunc("GET /media.json", func(writer http.ResponseWriter, _ *http.Request) {
+		world, err := worldfile.Load(worldPath)
+		if err != nil {
+			http.Error(writer, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		media, err := MediaOf(world)
+		if err != nil {
+			http.Error(writer, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writer.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(writer).Encode(media)
+	})
+	mux.HandleFunc("GET "+FilesPrefix, func(writer http.ResponseWriter, request *http.Request) {
+		world, err := worldfile.Load(worldPath)
+		if err != nil {
+			http.Error(writer, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writer.Header().Set("Cache-Control", "no-store")
+		http.StripPrefix(FilesPrefix, http.FileServer(http.Dir(world.Directory()))).
+			ServeHTTP(writer, request)
+	})
+	return mux
+}
+
+// MediaOf reads the art and the audio of the world, checked as the tools that publish them check
+// them. A world with no file of audio has no song and no sound.
+func MediaOf(world *worldfile.File) (Media, error) {
+	art, err := worldart.Load(world)
+	if err != nil {
+		return Media{}, err
+	}
+	urlOfPicture := func(source worldart.Source) string { return FilesPrefix + source.Path }
+	media := Media{
+		Art:   art.Catalog(urlOfPicture),
+		Audio: audiofile.Catalog{},
+		Names: Names{Skills: map[string]string{}, Items: map[string]string{},
+			Species: map[string]string{}},
+	}
+	if world.Audio != "" {
+		audio, err := audiofile.Load(world)
+		if err != nil {
+			return Media{}, err
+		}
+		media.Audio = audio.Catalog(func(source audiofile.Source) string {
+			return FilesPrefix + source.Path
+		})
+	}
+	for _, name := range action.SkillNames() {
+		skillID, _ := action.SkillIDByName(name)
+		media.Names.Skills[strconv.Itoa(int(skillID))] = name
+	}
+	for _, name := range action.ItemNames() {
+		itemID, _ := action.ItemIDByName(name)
+		media.Names.Items[strconv.Itoa(int(itemID))] = name
+	}
+	for _, name := range worldfile.SpeciesNames() {
+		number, _ := worldfile.SpeciesNumber(name)
+		media.Names.Species[strconv.Itoa(int(number))] = name
+	}
+	return media, nil
+}
+
+// Names are the names that the configuration calls each skill, kind of item and species by, by
+// the number that the catalogs tell it by.
+type Names struct {
+	Skills  map[string]string `json:"skills"`
+	Items   map[string]string `json:"items"`
+	Species map[string]string `json:"species"`
+}
+
+// Media is what the page is given: the catalogs of the art and of the audio, as the client is
+// given them, with their URLs under FilesPrefix, and the names of the numbers that they are told
+// by.
+type Media struct {
+	Art   worldart.Catalog  `json:"art"`
+	Audio audiofile.Catalog `json:"audio"`
+	Names Names             `json:"names"`
+}

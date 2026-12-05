@@ -76,7 +76,7 @@ export class CharacterViews {
       view.facing = entity.facing;
     }
     const facing = view.facing;
-    const castAge = entity.swungAt === undefined ? undefined : now - entity.swungAt;
+    const castAge = entity.swing === undefined ? undefined : now - entity.swing.at;
     const phase = Number(detail.id % 7n) / 7;
     const worn = detail.look.join(',');
     if (view.rig instanceof CharacterRig && worn !== view.worn) {

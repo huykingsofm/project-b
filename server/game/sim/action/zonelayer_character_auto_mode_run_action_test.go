@@ -194,7 +194,7 @@ func TestAnAutoCharacterThatIsDeadSetsNothingAgain(t *testing.T) {
 		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
 	rabbit, _ := zoneLayerState.CharacterEntityByCharacterID(autoMonster)
-	zoneLayerState.DamageEntity(rabbit.ID(), 100)
+	zoneLayerState.DamageEntity(rabbit.ID(), 100, 0)
 	runAuto(zoneLayerState, reg, 100)
 	if again := reg.TakeSelf(); len(again) != 0 {
 		t.Fatalf("a dead rabbit set %d actions", len(again))

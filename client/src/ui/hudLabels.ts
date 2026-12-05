@@ -54,6 +54,7 @@ export const HUD_LABELS = {
   settingsTabs: { control: 'Điều khiển', keys: 'Phím tắt', sound: 'Âm thanh' },
   masterVolume: 'Âm lượng tổng',
   musicVolume: 'Nhạc nền',
+  soundEffectsVolume: 'Hiệu ứng âm thanh',
   mute: 'Tắt tiếng',
   panSpeed: 'Tốc độ lia màn hình',
   panSpeedNote: 'Khi camera không khóa theo nhân vật (bấm Space hai lần để mở khóa).',

@@ -21,10 +21,11 @@ func PointAlong(from, toward Vec, distance int32) Vec {
 
 // ProjectileFlight is what a viewer is told of how a projectile flies: the line, from Origin toward
 // Toward, where it starts and ends on it and how far it is now, as distances from the origin, and
-// its speed in units a second (in time, not in ticks, R9). The client works out where it is from
-// it as the server does (PointAlong).
+// its speed in units a second (in time, not in ticks, R9), and the skill that threw it. The client
+// works out where it is from it as the server does (PointAlong).
 type ProjectileFlight struct {
 	Origin, Toward                        Vec
 	StartUnits, RangeUnits, DistanceUnits int32
 	SpeedPerSecond                        int32
+	SkillID                               SkillID
 }

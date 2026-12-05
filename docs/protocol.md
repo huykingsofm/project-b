@@ -33,7 +33,7 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.CorpseAppeared` | `EntityAppeared`, with `from` at its own place: a corpse that was just laid |
 | `zonelayer.StaticEntityAppeared` | `EntityAppeared`, with an `Entity` of the kind `STATIC` and a `StaticDetail` (type, size in cells, scale in thousandths, the cells it blocks as `dx, dy, ...`) at its origin |
 | `zonelayer.StaticEntityChanged` | `StaticChanged` (the new `StaticDetail`) |
-| `zonelayer.ProjectileAppeared` | `EntityAppeared`, with an `Entity` of the kind `PROJECTILE`, its radius and a `ProjectileDetail` (the `origin`, the point it flies `toward`, `start_units`, `range_units` and `distance_units` from the origin, `speed_per_second`: in time, not in ticks); where it is at a distance is the rule of [projectile](entity/projectile.md#the-line) |
+| `zonelayer.ProjectileAppeared` | `EntityAppeared`, with an `Entity` of the kind `PROJECTILE`, its radius and a `ProjectileDetail` (the `origin`, the point it flies `toward`, `start_units`, `range_units` and `distance_units` from the origin, `speed_per_second`: in time, not in ticks, and the `skill_id` that threw it); where it is at a distance is the rule of [projectile](entity/projectile.md#the-line) |
 | `zonelayer.ProjectileDisappeared` | `EntityDisappeared`, at the end of its range |
 | `zonelayer.CharacterLeft`, `ItemDisappeared`, `StaticEntityRemoved`, `EntityLeftSight` | `EntityDisappeared` |
 | `zonelayer.CharacterPublicChanged` | `PublicChanged` (`entity_id`, the public `CharacterStats`, the `energy` and the `look`): told to whoever sees the body |
@@ -45,7 +45,7 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.CharacterSkillSlotChanged` | `SkillSlotChanged` (`slot_index` and the whole `SkillSlot`: the `inventory_item_id` of the stack that taught the skill and its `SkillDetail`, none for an empty slot; a `SkillDetail` of a skill that throws a projectile also has `projectile_start_units` and `projectile_speed_per_second`, so the client flies its own throw at once): told to the character only |
 | `zonelayer.CharacterUsableItemSlotChanged` | `UsableItemSlotChanged` (`slot_index`, `item_id`, 0 for none): told to the character only |
 | `zonelayer.CharacterItemCooldownStarted` | `ItemCooldownStarted` (an `ItemCooldown`: the `item_id` and the milliseconds left): told to the character only |
-| `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged`, `EntityDied` |
+| `zonelayer.EntityMoved`, `AttackStarted`, `EntityHealthChanged`, `EntityDied` | `EntityMoved` (`from` and `path`: the positions of one tick, the last is where it is), `AttackStarted`, `HealthChanged` (with the `skill_id` whose hit took the health, 0 for a heal), `EntityDied` |
 | `zonelayer.CommandResolved` | `CommandResolved` (`seq` and the `entity_ids` that the command made): private to the character whose command it was; the tick of the frame is the tick the command took effect in; a `CastSkill` with a `seq` is answered once, with the projectile it threw or with no entity when it made nothing |
 | `zonelayer.ChatMessageSent`, `zone.ChatMessageSent` | `ChatMessage`, with its scope and `sent_at_unix_ms`: when it was sent, in real time (milliseconds since 1970), which the engine works out from its clock; 0 when it has none |
 | `zone.ExitAdded` | `ExitAdded` |

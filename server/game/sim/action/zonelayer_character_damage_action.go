@@ -17,8 +17,10 @@ import (
 // or the target is not in the zonelayer, and for a kind of damage that is none.
 type ZoneLayerCharacterDamageAction struct {
 	CasterCharacterID, TargetCharacterID state.CharacterID
-	Kind                                 DamageKind
-	DamageScaleBasisPoints               int32
+	// SkillID is the skill whose hit it is, which whoever sees the target is told
+	SkillID                state.SkillID
+	Kind                   DamageKind
+	DamageScaleBasisPoints int32
 }
 
 // decodeZoneLayerCharacterDamageAction reads what Encode wrote.
@@ -28,6 +30,7 @@ func decodeZoneLayerCharacterDamageAction(
 	action := ZoneLayerCharacterDamageAction{
 		CasterCharacterID:      reader.Uint[state.CharacterID](),
 		TargetCharacterID:      reader.Uint[state.CharacterID](),
+		SkillID:                reader.Uint[state.SkillID](),
 		Kind:                   reader.Uint[DamageKind](),
 		DamageScaleBasisPoints: reader.Int[int32](),
 	}
@@ -62,7 +65,7 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 	}
 	attack, defense := statsOf(caster.FinalStats(context.Tick), target.FinalStats(context.Tick))
 	damage := state.DamageOf(attack, action.DamageScaleBasisPoints, defense)
-	if !zoneLayerState.DamageEntity(targetBody.ID(), damage) {
+	if !zoneLayerState.DamageEntity(targetBody.ID(), damage, action.SkillID) {
 		return
 	}
 	// a monster that died stands with no health for this tick, and is replaced by its corpse, with
@@ -77,6 +80,7 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 func (action ZoneLayerCharacterDamageAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.CasterCharacterID))
 	writer.Uvarint(uint64(action.TargetCharacterID))
+	writer.Uvarint(uint64(action.SkillID))
 	writer.Uvarint(uint64(action.Kind))
 	writer.Varint(int64(action.DamageScaleBasisPoints))
 }

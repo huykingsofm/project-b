@@ -158,6 +158,8 @@ export interface Flight {
   startUnits: number;
   rangeUnits: number;
   speedPerSecond: number;
+  // skillId is the skill that threw it
+  skillId: number;
 }
 
 export interface Entity {
@@ -179,14 +181,15 @@ export interface Entity {
   // (from its own place) falls over, and an item of loot flies from where its monster died
   appeared?: { from: Point; at: number };
   motion?: Motion;
-  // swungAt is when it last started an attack, in milliseconds of the clock of the client
-  swungAt?: number;
+  // swing is when it last started to cast a skill, in milliseconds of the clock of the client, and
+  // the skill
+  swing?: { at: number; skillId: number };
   // struckAt is when an attack last hit it, in milliseconds of the clock of the client, for the
   // effect of the hit to show
   struckAt?: number;
   dead: boolean;
   // hit is the last damage or heal that it got, for an effect to show
-  hit?: { at: number; change: number };
+  hit?: { at: number; change: number; skillId: number };
 }
 
 export interface Exit {

@@ -293,6 +293,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_HealthChanged{
 			HealthChanged: &gamev1.HealthChanged{
 				EntityId: uint64(e.EntityID), Change: e.Change, Health: e.Health,
+				SkillId: uint32(e.SkillID),
 			},
 		}}
 	case zonelayerevent.EntityDied:
@@ -480,6 +481,7 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 			Origin: vecOf(view.Flight.Origin), Toward: vecOf(view.Flight.Toward),
 			StartUnits: view.Flight.StartUnits, RangeUnits: view.Flight.RangeUnits,
 			DistanceUnits: view.Flight.DistanceUnits, SpeedPerSecond: view.Flight.SpeedPerSecond,
+			SkillId: uint32(view.Flight.SkillID),
 		}}
 	}
 	return entity

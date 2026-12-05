@@ -3,7 +3,7 @@
 // catalog of the folder last, whose URLs are those keys at the address of the CDN. It runs the
 // `aws` program for the store, so the keys to the store stay in the profile of that program and
 // never reach this code. What a catalog holds is the caller's: the pictures (tools/artpush) and the
-// music (tools/musicpush) each have their own folder and catalog.
+// audio, the songs and the sounds (tools/audiopush), each have their own folder and catalog.
 package objectstore
 
 import (

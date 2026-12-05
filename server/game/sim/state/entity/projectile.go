@@ -16,6 +16,9 @@ type ProjectileEntity struct {
 	pos      state.Vec
 	rad      int32
 
+	// the skill that threw it
+	skillID state.SkillID
+
 	// the line it flies on, from where it starts to where it ends, as distances from the origin
 	origin, toward         state.Vec
 	startUnits, rangeUnits int32
@@ -31,12 +34,13 @@ type ProjectileEntity struct {
 // NewProjectileEntity makes a projectile that starts startUnits from the origin on the line toward
 // the point, and flies unitsPerTick a tick until it is rangeUnits from the origin.
 func NewProjectileEntity(
-	id state.EntityID, origin, toward state.Vec, radius, startUnits, rangeUnits, speedPerSecond,
-	unitsPerTick int32,
+	id state.EntityID, skillID state.SkillID, origin, toward state.Vec,
+	radius, startUnits, rangeUnits, speedPerSecond, unitsPerTick int32,
 ) ProjectileEntity {
 	return ProjectileEntity{
 		entityID: id, pos: state.PointAlong(origin, toward, startUnits), rad: radius,
-		origin: origin, toward: toward, startUnits: startUnits, rangeUnits: rangeUnits,
+		skillID: skillID,
+		origin:  origin, toward: toward, startUnits: startUnits, rangeUnits: rangeUnits,
 		speedPerSecond: speedPerSecond, unitsPerTick: unitsPerTick,
 	}
 }
@@ -67,6 +71,7 @@ func (projectile ProjectileEntity) Flight() state.ProjectileFlight {
 		Origin: projectile.origin, Toward: projectile.toward,
 		StartUnits: projectile.startUnits, RangeUnits: projectile.rangeUnits,
 		DistanceUnits: projectile.DistanceUnits(), SpeedPerSecond: projectile.speedPerSecond,
+		SkillID: projectile.skillID,
 	}
 }
 
@@ -98,6 +103,7 @@ func (projectile ProjectileEntity) Advanced() ProjectileEntity {
 
 func (projectile ProjectileEntity) Hash(hasher *sim.Hasher) {
 	state.HashEntity(hasher, projectile)
+	hasher.U64(uint64(projectile.skillID))
 	hasher.U64(uint64(uint32(projectile.origin.X)))
 	hasher.U64(uint64(uint32(projectile.origin.Y)))
 	hasher.U64(uint64(uint32(projectile.toward.X)))
@@ -113,6 +119,7 @@ func (projectile ProjectileEntity) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(projectile.entityID))
 	projectile.pos.Encode(writer)
 	writer.Varint(int64(projectile.rad))
+	writer.Uvarint(uint64(projectile.skillID))
 	projectile.origin.Encode(writer)
 	projectile.toward.Encode(writer)
 	writer.Varint(int64(projectile.startUnits))
@@ -129,6 +136,7 @@ func decodeProjectileEntity(
 		entityID:       state.EntityID(reader.Uvarint()),
 		pos:            state.DecodeVec(reader, version),
 		rad:            reader.Int[int32](),
+		skillID:        reader.Uint[state.SkillID](),
 		origin:         state.DecodeVec(reader, version),
 		toward:         state.DecodeVec(reader, version),
 		startUnits:     reader.Int[int32](),

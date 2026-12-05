@@ -9,13 +9,14 @@ const server = process.env.GAME_SERVER ?? 'http://127.0.0.1:8080';
 
 // `npm run dev` serves what the client reads from a CDN from the disk, as the CDN would: under each
 // prefix, the catalog that the tool wrote with `-local` and each file from the cwd of the world. The
-// pictures are under ART_PREFIX, with the catalog of `artpush -local` in ART_CATALOG; the songs under
-// MUSIC_PREFIX, with the catalog of `musicpush -local` in MUSIC_CATALOG; both from WORLD_ROOT.
+// pictures are under ART_PREFIX, with the catalog of `artpush -local` in ART_CATALOG; the songs and
+// the sounds under AUDIO_PREFIX, with the catalog of `audiopush -local` in AUDIO_CATALOG; both from
+// WORLD_ROOT.
 const ART_PREFIX = '/art/';
 const ART_CATALOG = resolve(process.env.ART_CATALOG ?? '../.tmp/catalog');
-const MUSIC_PREFIX = '/music/';
-const MUSIC_CATALOG = resolve(process.env.MUSIC_CATALOG ?? '../.tmp/music-catalog');
-const WORLD_ROOT = resolve(process.env.WORLD_ROOT ?? '../.world/configs');
+const AUDIO_PREFIX = '/audio/';
+const AUDIO_CATALOG = resolve(process.env.AUDIO_CATALOG ?? '../.tmp/audio-catalog');
+const WORLD_ROOT = resolve(process.env.WORLD_ROOT ?? '../world/configs');
 
 const CONTENT_TYPES: Record<string, string> = {
   '.json': 'application/json',
@@ -54,7 +55,7 @@ const localMedia: Plugin = {
   name: 'local-media',
   configureServer: (devServer) => {
     devServer.middlewares.use(servedFrom(ART_PREFIX, ART_CATALOG));
-    devServer.middlewares.use(servedFrom(MUSIC_PREFIX, MUSIC_CATALOG));
+    devServer.middlewares.use(servedFrom(AUDIO_PREFIX, AUDIO_CATALOG));
   },
 };
 

@@ -101,7 +101,7 @@ func BenchmarkMethods(b *testing.B) {
 	b.Run("DamageEntity", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			zoneLayerState.DamageEntity(body, 0)
+			zoneLayerState.DamageEntity(body, 0, 0)
 			zoneLayerState.TakeEvents()
 		}
 	})
@@ -198,7 +198,7 @@ func BenchmarkMethods(b *testing.B) {
 	b.Run("HealEntity", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			zoneLayerState.DamageEntity(body, 1)
+			zoneLayerState.DamageEntity(body, 1, 0)
 			zoneLayerState.HealEntity(body, 1)
 			zoneLayerState.TakeEvents()
 		}
@@ -209,7 +209,7 @@ func BenchmarkMethods(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			id := zoneLayerState.AddProjectileEntity(
-				state.Vec{X: 100, Y: 100}, state.Vec{X: 900, Y: 100}, 42, 42, 443, 406,
+				3, state.Vec{X: 100, Y: 100}, state.Vec{X: 900, Y: 100}, 42, 42, 443, 406,
 			)
 			zoneLayerState.AdvanceProjectileEntity(id)
 			zoneLayerState.RemoveProjectileEntity(id)

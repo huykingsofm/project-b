@@ -40,7 +40,7 @@ export class Casting {
     this.cooldowns.started(detail.skillId, seq, now, detail.cooldownMilliseconds, throws);
     const facing = facingOfMove(toward.x - self.x, toward.y - self.y);
     if (facing !== undefined) self.facing = facing;
-    self.swungAt = now;
+    self.swing = { at: now, skillId: detail.skillId };
     const thrownAtTick = this.forecast?.nextArrivalTick(now);
     if (!throws || this.thrower === undefined || thrownAtTick === undefined) return;
     const origin = this.forecast?.startOfNext(now) ?? self;
@@ -48,6 +48,7 @@ export class Casting {
       origin: { x: origin.x, y: origin.y },
       toward: { x: toward.x, y: toward.y },
       startUnits: detail.projectileStartUnits,
+      skillId: detail.skillId,
       rangeUnits: detail.rangeUnits,
       speedPerSecond: detail.projectileSpeedPerSecond,
     }, thrownAtTick, now);

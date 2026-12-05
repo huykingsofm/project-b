@@ -7,6 +7,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
@@ -91,6 +92,23 @@ func TestDragonFlightHitsEachCharacterThatItPassesOnceWithMagicDamage(t *testing
 	// 401 units at 20 units a tick (406 a second in ticks of 50 ms, rounded): 21 ticks of flight
 	if last != 31 {
 		t.Fatalf("the projectile was taken out at the tick %d, want 31", last)
+	}
+	hits := 0
+	for _, told := range zoneLayerState.TakeEvents() {
+		switch told := told.(type) {
+		case zonelayerevent.ProjectileAppeared:
+			if told.Flight.SkillID != action.DragonFlightSkillID {
+				t.Fatalf("the projectile is told as one of the skill %d", told.Flight.SkillID)
+			}
+		case zonelayerevent.EntityHealthChanged:
+			hits++
+			if told.SkillID != action.DragonFlightSkillID {
+				t.Fatalf("a hit of the dragon flight is told as one of the skill %d", told.SkillID)
+			}
+		}
+	}
+	if hits != 2 {
+		t.Fatalf("%d hits were told, want 2", hits)
 	}
 }
 

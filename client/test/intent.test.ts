@@ -98,7 +98,7 @@ describe('Intent', () => {
       case: 'castSkill',
       value: { skillId: 1, target: { case: 'targetCharacterId', value: 102n } },
     });
-    expect(self.swungAt).toBe(5000);
+    expect(self.swing?.at).toBe(5000);
     expect(self.facing).toBe(0);
   });
 

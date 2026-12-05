@@ -86,7 +86,8 @@ func (action ZoneLayerProjectileEntityMoveAction) Apply(
 		hits = append(hits, characterID)
 		plan.Append(ZoneLayerCharacterDamageAction{
 			CasterCharacterID: action.CasterCharacterID, TargetCharacterID: characterID,
-			Kind: MagicDamage, DamageScaleBasisPoints: action.DamageScaleBasisPoints,
+			SkillID: before.Flight().SkillID, Kind: MagicDamage,
+			DamageScaleBasisPoints: action.DamageScaleBasisPoints,
 		})
 	}
 	if after.Spent() {

@@ -207,7 +207,7 @@ func TestAnItemAlreadyTakenOrNotAnItemIsNotPickedUp(t *testing.T) {
 
 func TestACharacterWithNoHealthOrNotInTheZonelayerPicksNothingUp(t *testing.T) {
 	pickupTestLayer, reg, item := newPickupTestLayer(t)
-	pickupTestLayer.DamageEntity(state.EntityID(1), 1000)
+	pickupTestLayer.DamageEntity(state.EntityID(1), 1000, 0)
 	pickup(1, item, 10, pickupTestLayer, reg)
 	pickup(42, item, 10, pickupTestLayer, reg)
 	if _, ok := pickupTestLayer.ItemEntityByID(item); !ok {

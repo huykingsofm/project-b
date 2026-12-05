@@ -18,7 +18,7 @@ func TestRegenHealsEveryoneAndSetsItselfAgainEveryPeriodUnlessThePeriodIsZero(t 
 		t.Fatal(err)
 	}
 	body := zoneLayerState.AddCharacterEntity(character, state.Vec{X: 2048, Y: 2048})
-	zoneLayerState.DamageEntity(body, 30)
+	zoneLayerState.DamageEntity(body, 30, 0)
 	health := func() int32 {
 		character,
 			_ := zoneLayerState.CharacterByID(1)

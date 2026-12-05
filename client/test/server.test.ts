@@ -147,7 +147,7 @@ describe('the client against the real server', () => {
     an.connection.sendCommand(castSkill(NORMAL_ATTACK_SKILL_ID, { characterId: target }));
     await until('An swinging, as Binh sees it', () => {
       const layer = binh.world.zoneLayerOfSelf();
-      return [...(layer?.entities.values() ?? [])].some((e) => e.character?.name === 'An' && e.swungAt !== undefined);
+      return [...(layer?.entities.values() ?? [])].some((e) => e.character?.name === 'An' && e.swing !== undefined);
     });
     await until('the health of Binh going down', () => {
       const layer = an.world.zoneLayerOfSelf();

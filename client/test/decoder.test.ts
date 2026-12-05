@@ -89,7 +89,7 @@ describe('Decoder', () => {
       event(1, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 12n, targetEntityId: 11n, facing: 12 }) })),
     ]);
     expect(layer?.entities.get(12n)?.facing).toBe(12);
-    expect(layer?.entities.get(12n)?.swungAt).toBe(1010);
+    expect(layer?.entities.get(12n)?.swing?.at).toBe(1010);
   });
 
   it('keeps what the server says of the attack of the viewer, and marks the target that is hit', () => {
@@ -118,7 +118,7 @@ describe('Decoder', () => {
       event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0 }) })),
     ]);
 
-    expect(layer?.entities.get(11n)?.swungAt).toBe(1000);
+    expect(layer?.entities.get(11n)?.swing?.at).toBe(1000);
   });
 
   it('marks no target for an attack that missed', () => {
@@ -140,7 +140,7 @@ describe('Decoder', () => {
 
     const self = world.zoneLayers.get(ZONELAYER)?.entities.get(11n);
     expect(self?.facing).toBe(0);
-    expect(self?.swungAt).toBeUndefined();
+    expect(self?.swing?.at).toBeUndefined();
   });
 
   it('keeps the health that it is told, and what hit the entity, and marks a death', () => {
@@ -153,7 +153,7 @@ describe('Decoder', () => {
 
     const entity = world.zoneLayers.get(ZONELAYER)?.entities.get(12n);
     expect(entity?.character?.health).toBe(99);
-    expect(entity?.hit).toEqual({ at: 1000, change: -1 });
+    expect(entity?.hit).toEqual({ at: 1000, change: -1, skillId: 0 });
     expect(entity?.dead).toBe(true);
   });
 

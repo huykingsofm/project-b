@@ -59,8 +59,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.ZoneLayerCharacterNormalAttackTriggerActionID: action.
 			ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 3, TargetID: 4, Seq: 12},
 		action.ZoneLayerCharacterDamageActionID: action.ZoneLayerCharacterDamageAction{
-			CasterCharacterID: 1, TargetCharacterID: 2, Kind: action.MagicDamage,
-			DamageScaleBasisPoints: 8_000,
+			CasterCharacterID: 1, TargetCharacterID: 2, SkillID: action.DragonFlightSkillID,
+			Kind: action.MagicDamage, DamageScaleBasisPoints: 8_000,
 		},
 		action.ZoneLayerCharacterShieldGrantActionID: action.ZoneLayerCharacterShieldGrantAction{
 			CharacterID: 3, Duration: 20,

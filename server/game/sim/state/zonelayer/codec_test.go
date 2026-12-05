@@ -28,7 +28,7 @@ func aStateWithEverything(t testing.TB) *zonelayer.State {
 	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: 2*tile + 3, Y: 2 * tile}
 	zoneLayerState.MoveEntityAlong(body.ID(), []state.Vec{to}, 0)
-	zoneLayerState.DamageEntity(body.ID(), 30)
+	zoneLayerState.DamageEntity(body.ID(), 30, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "xin chào", 4))
 	for range 12 {
 		zoneLayerState.AdvanceTick()

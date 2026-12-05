@@ -1,0 +1,902 @@
+{
+  "tilesets": [
+    {
+      "id": "terrain-1",
+      "image": "1/terrain.webp",
+      "tileSize": 64,
+      "columns": 64,
+      "padding": 1
+    }
+  ],
+  "sprites": [
+    {
+      "id": "barrel-pair",
+      "image": "1/props/barrel-pair.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "bench",
+      "image": "1/props/bench.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "blossom",
+      "image": "1/props/blossom.webp",
+      "anchorX": 86,
+      "anchorY": 131
+    },
+    {
+      "id": "bridge-1-1",
+      "image": "1/props/bridge-1-1.webp",
+      "anchorX": 54,
+      "anchorY": 145
+    },
+    {
+      "id": "bridge-1-2",
+      "image": "1/props/bridge-1-2.webp",
+      "anchorX": 62,
+      "anchorY": 177
+    },
+    {
+      "id": "bridge-2-1",
+      "image": "1/props/bridge-2-1.webp",
+      "anchorX": 52,
+      "anchorY": 134
+    },
+    {
+      "id": "bridge-2-2",
+      "image": "1/props/bridge-2-2.webp",
+      "anchorX": 58,
+      "anchorY": 123
+    },
+    {
+      "id": "cave",
+      "image": "1/props/cave.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "cottage-simple",
+      "image": "1/props/cottage-simple.webp",
+      "anchorX": 192,
+      "anchorY": 268
+    },
+    {
+      "id": "crate-stack",
+      "image": "1/props/crate-stack.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "drying-rack",
+      "image": "1/props/drying-rack.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "fence",
+      "image": "1/props/fence.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "field-bundle",
+      "image": "1/props/field-bundle.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "gold-tree",
+      "image": "1/props/gold-tree.webp",
+      "anchorX": 110,
+      "anchorY": 183
+    },
+    {
+      "id": "hall",
+      "image": "1/props/hall.webp",
+      "anchorX": 110,
+      "anchorY": 171
+    },
+    {
+      "id": "haystack",
+      "image": "1/props/haystack.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "inn",
+      "image": "1/props/inn.webp",
+      "anchorX": 110,
+      "anchorY": 163
+    },
+    {
+      "id": "lantern",
+      "image": "1/props/lantern.webp",
+      "anchorX": 53,
+      "anchorY": 153
+    },
+    {
+      "id": "maple",
+      "image": "1/props/maple.webp",
+      "anchorX": 86,
+      "anchorY": 147
+    },
+    {
+      "id": "market-cart",
+      "image": "1/props/market-cart.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "notice",
+      "image": "1/props/notice.webp",
+      "anchorX": 176,
+      "anchorY": 273
+    },
+    {
+      "id": "oak",
+      "image": "1/props/oak.webp",
+      "anchorX": 86,
+      "anchorY": 150
+    },
+    {
+      "id": "pine",
+      "image": "1/props/pine.webp",
+      "anchorX": 70,
+      "anchorY": 158
+    },
+    {
+      "id": "produce-table",
+      "image": "1/props/produce-table.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "ridge-shelf",
+      "image": "1/props/ridge-shelf.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "ridge-spur",
+      "image": "1/props/ridge-spur.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "rocks",
+      "image": "1/props/rocks.webp",
+      "anchorX": 86,
+      "anchorY": 141
+    },
+    {
+      "id": "stall-cream",
+      "image": "1/props/stall-cream.webp",
+      "anchorX": 64,
+      "anchorY": 93
+    },
+    {
+      "id": "stall-jade",
+      "image": "1/props/stall-jade.webp",
+      "anchorX": 64,
+      "anchorY": 93
+    },
+    {
+      "id": "stall-rust",
+      "image": "1/props/stall-rust.webp",
+      "anchorX": 64,
+      "anchorY": 93
+    },
+    {
+      "id": "waypost",
+      "image": "1/props/waypost.webp",
+      "anchorX": 64,
+      "anchorY": 58
+    },
+    {
+      "id": "well",
+      "image": "1/props/well.webp",
+      "anchorX": 143,
+      "anchorY": 263
+    },
+    {
+      "id": "willow",
+      "image": "1/props/willow.webp",
+      "anchorX": 110,
+      "anchorY": 179
+    },
+    {
+      "id": "yard-pond",
+      "image": "1/props/yard-pond.webp",
+      "anchorX": 96,
+      "anchorY": 77
+    }
+  ],
+  "pictures": [
+    {
+      "id": "character/human/body/east",
+      "image": "character/human/body/east.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/ene",
+      "image": "character/human/body/ene.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/ese",
+      "image": "character/human/body/ese.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/nne",
+      "image": "character/human/body/nne.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/north",
+      "image": "character/human/body/north.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/northeast",
+      "image": "character/human/body/northeast.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/south",
+      "image": "character/human/body/south.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/southeast",
+      "image": "character/human/body/southeast.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/body/sse",
+      "image": "character/human/body/sse.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 5
+      }
+    },
+    {
+      "id": "character/human/gear",
+      "image": "character/human/gear.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 4
+      }
+    },
+    {
+      "id": "character/monster/rabbit",
+      "image": "character/monster/rabbit.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 12,
+        "baseline": 81,
+        "rows": {
+          "east": 0,
+          "ese": 1,
+          "southeast": 2,
+          "sse": 3,
+          "south": 4,
+          "ene": 5,
+          "northeast": 6,
+          "nne": 7,
+          "north": 8
+        },
+        "clips": {
+          "idle": {
+            "column": 0,
+            "frames": 2
+          },
+          "walk": {
+            "column": 2,
+            "frames": 5
+          },
+          "attack": {
+            "column": 7,
+            "frames": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "effect/mist/haze",
+      "image": "effect/mist/haze.webp"
+    },
+    {
+      "id": "effect/mist/streak-1",
+      "image": "effect/mist/streak-1.webp"
+    },
+    {
+      "id": "effect/mist/streak-2",
+      "image": "effect/mist/streak-2.webp"
+    },
+    {
+      "id": "effect/mist/streak-3",
+      "image": "effect/mist/streak-3.webp"
+    },
+    {
+      "id": "effect/mist/tuft-1",
+      "image": "effect/mist/tuft-1.webp"
+    },
+    {
+      "id": "effect/mist/tuft-2",
+      "image": "effect/mist/tuft-2.webp"
+    },
+    {
+      "id": "ui/auto/peaceful",
+      "image": "ui/auto/peaceful.webp"
+    },
+    {
+      "id": "ui/auto/peaceful-off",
+      "image": "ui/auto/peaceful-off.webp"
+    },
+    {
+      "id": "ui/auto/combat",
+      "image": "ui/auto/combat.webp"
+    },
+    {
+      "id": "ui/auto/combat-off",
+      "image": "ui/auto/combat-off.webp"
+    },
+    {
+      "id": "ui/auto/frenzy",
+      "image": "ui/auto/frenzy.webp"
+    },
+    {
+      "id": "ui/auto/frenzy-off",
+      "image": "ui/auto/frenzy-off.webp"
+    },
+    {
+      "id": "ui/cursor",
+      "image": "ui/cursor.png"
+    },
+    {
+      "id": "ui/icon/realm/foundation",
+      "image": "ui/icon/realm/foundation.webp"
+    },
+    {
+      "id": "ui/icon/realm/golden-core",
+      "image": "ui/icon/realm/golden-core.webp"
+    },
+    {
+      "id": "ui/icon/realm/mortal",
+      "image": "ui/icon/realm/mortal.webp"
+    },
+    {
+      "id": "ui/icon/realm/nascent-soul",
+      "image": "ui/icon/realm/nascent-soul.webp"
+    },
+    {
+      "id": "ui/icon/realm/qi-refining",
+      "image": "ui/icon/realm/qi-refining.webp"
+    },
+    {
+      "id": "ui/icon/realm/spirit-transformation",
+      "image": "ui/icon/realm/spirit-transformation.webp"
+    },
+    {
+      "id": "ui/icon/stat/accuracy",
+      "image": "ui/icon/stat/accuracy.webp"
+    },
+    {
+      "id": "ui/icon/stat/critical-chance",
+      "image": "ui/icon/stat/critical-chance.webp"
+    },
+    {
+      "id": "ui/icon/stat/critical-damage",
+      "image": "ui/icon/stat/critical-damage.webp"
+    },
+    {
+      "id": "ui/icon/stat/dodge",
+      "image": "ui/icon/stat/dodge.webp"
+    },
+    {
+      "id": "ui/icon/stat/insight",
+      "image": "ui/icon/stat/insight.webp"
+    },
+    {
+      "id": "ui/icon/stat/luck",
+      "image": "ui/icon/stat/luck.webp"
+    },
+    {
+      "id": "ui/icon/stat/magic-attack",
+      "image": "ui/icon/stat/magic-attack.webp"
+    },
+    {
+      "id": "ui/icon/stat/physical-attack",
+      "image": "ui/icon/stat/physical-attack.webp"
+    },
+    {
+      "id": "ui/icon/stat/physical-defense",
+      "image": "ui/icon/stat/physical-defense.webp"
+    },
+    {
+      "id": "ui/icon/stat/speed",
+      "image": "ui/icon/stat/speed.webp"
+    },
+    {
+      "id": "ui/icon/stat/spell-defense",
+      "image": "ui/icon/stat/spell-defense.webp"
+    },
+    {
+      "id": "ui/icon/stat/vision-range",
+      "image": "ui/icon/stat/vision-range.webp"
+    },
+    {
+      "id": "ui/marker/ally",
+      "image": "ui/marker/ally.webp"
+    },
+    {
+      "id": "ui/marker/enemy",
+      "image": "ui/marker/enemy.webp"
+    },
+    {
+      "id": "ui/marker/monster",
+      "image": "ui/marker/monster.webp"
+    },
+    {
+      "id": "ui/marker/self",
+      "image": "ui/marker/self.webp"
+    },
+    {
+      "id": "ui/menu/inventory",
+      "image": "ui/menu/inventory.webp"
+    },
+    {
+      "id": "ui/menu/settings",
+      "image": "ui/menu/settings.webp"
+    },
+    {
+      "id": "ui/minimap/frame",
+      "image": "ui/minimap/frame.webp"
+    },
+    {
+      "id": "ui/portrait/style-0-base-0",
+      "image": "ui/portrait/style-0-base-0.webp"
+    },
+    {
+      "id": "ui/portrait/style-0-base-1",
+      "image": "ui/portrait/style-0-base-1.webp"
+    },
+    {
+      "id": "ui/portrait/style-0-base-2",
+      "image": "ui/portrait/style-0-base-2.webp"
+    },
+    {
+      "id": "ui/portrait/style-0-base-3",
+      "image": "ui/portrait/style-0-base-3.webp"
+    },
+    {
+      "id": "ui/portrait/style-0-base-4",
+      "image": "ui/portrait/style-0-base-4.webp"
+    },
+    {
+      "id": "ui/portrait/style-1-base-0",
+      "image": "ui/portrait/style-1-base-0.webp"
+    },
+    {
+      "id": "ui/portrait/style-1-base-1",
+      "image": "ui/portrait/style-1-base-1.webp"
+    },
+    {
+      "id": "ui/portrait/style-1-base-2",
+      "image": "ui/portrait/style-1-base-2.webp"
+    },
+    {
+      "id": "ui/portrait/style-1-base-3",
+      "image": "ui/portrait/style-1-base-3.webp"
+    },
+    {
+      "id": "ui/portrait/style-1-base-4",
+      "image": "ui/portrait/style-1-base-4.webp"
+    },
+    {
+      "id": "ui/portrait/style-2-base-0",
+      "image": "ui/portrait/style-2-base-0.webp"
+    },
+    {
+      "id": "ui/portrait/style-2-base-1",
+      "image": "ui/portrait/style-2-base-1.webp"
+    },
+    {
+      "id": "ui/portrait/style-2-base-2",
+      "image": "ui/portrait/style-2-base-2.webp"
+    },
+    {
+      "id": "ui/portrait/style-2-base-3",
+      "image": "ui/portrait/style-2-base-3.webp"
+    },
+    {
+      "id": "ui/portrait/style-2-base-4",
+      "image": "ui/portrait/style-2-base-4.webp"
+    },
+    {
+      "id": "ui/portrait/style-3-base-0",
+      "image": "ui/portrait/style-3-base-0.webp"
+    },
+    {
+      "id": "ui/portrait/style-3-base-1",
+      "image": "ui/portrait/style-3-base-1.webp"
+    },
+    {
+      "id": "ui/portrait/style-3-base-2",
+      "image": "ui/portrait/style-3-base-2.webp"
+    },
+    {
+      "id": "ui/portrait/style-3-base-3",
+      "image": "ui/portrait/style-3-base-3.webp"
+    },
+    {
+      "id": "ui/portrait/style-3-base-4",
+      "image": "ui/portrait/style-3-base-4.webp"
+    },
+    {
+      "id": "ui/icon/item/belt",
+      "image": "ui/icon/item/belt.png"
+    },
+    {
+      "id": "ui/icon/item/boots",
+      "image": "ui/icon/item/boots.png"
+    },
+    {
+      "id": "ui/icon/item/bracers",
+      "image": "ui/icon/item/bracers.png"
+    },
+    {
+      "id": "ui/icon/item/cape",
+      "image": "ui/icon/item/cape.webp"
+    },
+    {
+      "id": "ui/icon/item/dragon-flight",
+      "image": "ui/icon/item/dragon-flight.webp"
+    },
+    {
+      "id": "ui/icon/item/hat",
+      "image": "ui/icon/item/hat.png"
+    },
+    {
+      "id": "ui/icon/item/healing-pill",
+      "image": "ui/icon/item/healing-pill.webp"
+    },
+    {
+      "id": "ui/icon/item/magic-focus",
+      "image": "ui/icon/item/magic-focus.webp"
+    },
+    {
+      "id": "ui/icon/item/necklace",
+      "image": "ui/icon/item/necklace.png"
+    },
+    {
+      "id": "ui/icon/item/rabbit-fur",
+      "image": "ui/icon/item/rabbit-fur.webp"
+    },
+    {
+      "id": "ui/icon/item/robe",
+      "image": "ui/icon/item/robe.png"
+    },
+    {
+      "id": "ui/icon/item/sword",
+      "image": "ui/icon/item/sword.webp"
+    },
+    {
+      "id": "ui/icon/item-ground/equipment",
+      "image": "ui/icon/item-ground/equipment.webp"
+    },
+    {
+      "id": "ui/icon/item-ground/active-skill",
+      "image": "ui/icon/item-ground/active-skill.webp"
+    },
+    {
+      "id": "ui/icon/item-ground/passive-skill",
+      "image": "ui/icon/item-ground/passive-skill.webp"
+    },
+    {
+      "id": "ui/icon/item-ground/usable",
+      "image": "ui/icon/item-ground/usable.webp"
+    },
+    {
+      "id": "ui/icon/item-ground/material",
+      "image": "ui/icon/item-ground/material.webp"
+    },
+    {
+      "id": "ui/icon/skill/dragon-flight",
+      "image": "ui/icon/skill/dragon-flight.png"
+    },
+    {
+      "id": "ui/icon/skill/magic-focus",
+      "image": "ui/icon/skill/magic-focus.png"
+    },
+    {
+      "id": "effect/skill/dragon-flight",
+      "image": "effect/skill/dragon-flight.webp",
+      "frames": [
+        [1254, 1212, 7, 22, 88, -11],
+        [1265, 1212, 10, 22, 88, -11],
+        [1520, 1084, 13, 24, 88, -12],
+        [1515, 1151, 17, 28, 88, -14],
+        [682, 1212, 20, 32, 88, -16],
+        [509, 1212, 24, 36, 88, -18],
+        [1507, 568, 27, 44, 88, -22],
+        [1399, 1151, 30, 48, 88, -24],
+        [1114, 1151, 34, 50, 88, -25],
+        [814, 1151, 37, 52, 88, -26],
+        [535, 1151, 41, 54, 88, -27],
+        [1489, 945, 44, 56, 88, -28],
+        [1486, 647, 47, 58, 88, -29],
+        [1473, 1015, 51, 56, 88, -28],
+        [219, 1151, 54, 56, 88, -28],
+        [277, 1151, 57, 56, 88, -28],
+        [580, 1151, 61, 54, 88, -27],
+        [645, 1151, 64, 54, 88, -27],
+        [855, 1151, 68, 52, 88, -26],
+        [1152, 1151, 71, 50, 88, -25],
+        [1227, 1151, 74, 50, 88, -25],
+        [1433, 1151, 78, 48, 88, -24],
+        [2, 1212, 81, 48, 88, -25],
+        [927, 1151, 85, 51, 88, -28],
+        [338, 1151, 88, 56, 88, -29],
+        [1104, 1084, 92, 59, 88, -31],
+        [659, 1084, 95, 60, 88, -32],
+        [1200, 1084, 98, 59, 88, -32],
+        [1414, 1084, 102, 57, 88, -31],
+        [2, 1151, 105, 57, 88, -32],
+        [1302, 1084, 108, 58, 88, -32],
+        [758, 1084, 112, 60, 88, -33],
+        [874, 1084, 115, 60, 88, -33],
+        [536, 1084, 119, 61, 88, -33],
+        [145, 1084, 122, 62, 88, -33],
+        [271, 1084, 125, 62, 88, -33],
+        [1200, 1015, 129, 63, 88, -33],
+        [400, 1084, 132, 62, 88, -32],
+        [1333, 1015, 136, 63, 88, -32],
+        [2, 1084, 139, 63, 88, -32],
+        [550, 1015, 142, 64, 88, -33],
+        [696, 1015, 146, 64, 88, -33],
+        [1211, 945, 149, 65, 88, -33],
+        [1094, 874, 153, 66, 88, -34],
+        [2, 874, 156, 67, 88, -34],
+        [162, 874, 159, 67, 88, -34],
+        [325, 874, 163, 67, 88, -34],
+        [1251, 874, 166, 66, 88, -33],
+        [846, 1015, 170, 64, 88, -31],
+        [2, 1015, 173, 65, 88, -32],
+        [1020, 1015, 176, 64, 88, -32],
+        [179, 1015, 180, 65, 88, -33],
+        [363, 1015, 183, 65, 88, -32],
+        [2, 945, 186, 66, 88, -33],
+        [492, 874, 190, 67, 88, -33],
+        [686, 874, 193, 67, 88, -32],
+        [192, 945, 197, 66, 88, -31],
+        [393, 945, 200, 66, 88, -30],
+        [597, 945, 203, 66, 88, -30],
+        [883, 874, 207, 67, 88, -30],
+        [1032, 800, 210, 68, 88, -31],
+        [223, 800, 214, 69, 88, -31],
+        [441, 800, 217, 69, 88, -31],
+        [662, 800, 217, 69, 91, -31],
+        [1193, 724, 217, 70, 95, -31],
+        [2, 800, 217, 70, 98, -31],
+        [443, 724, 217, 71, 101, -32],
+        [664, 724, 217, 71, 105, -32],
+        [1106, 647, 217, 72, 108, -32],
+        [2, 724, 216, 72, 112, -32],
+        [222, 724, 217, 72, 115, -32],
+        [1124, 568, 217, 73, 118, -33],
+        [2, 647, 216, 73, 122, -33],
+        [222, 647, 217, 73, 125, -33],
+        [443, 647, 217, 73, 128, -33],
+        [664, 647, 217, 73, 132, -33],
+        [885, 647, 217, 73, 135, -33],
+        [178, 568, 216, 74, 139, -33],
+        [398, 568, 217, 74, 142, -33],
+        [2, 489, 217, 75, 145, -34],
+        [223, 489, 216, 75, 149, -34],
+        [443, 489, 217, 75, 152, -34],
+        [1314, 248, 216, 76, 156, -35],
+        [2, 329, 216, 76, 159, -35],
+        [222, 329, 217, 76, 162, -35],
+        [443, 329, 216, 76, 166, -35],
+        [1317, 166, 216, 77, 169, -35],
+        [2, 248, 217, 77, 172, -35],
+        [223, 248, 216, 77, 176, -35],
+        [443, 248, 216, 77, 179, -35],
+        [2, 2, 215, 78, 183, -36],
+        [221, 2, 216, 78, 186, -36],
+        [441, 2, 216, 78, 189, -36],
+        [661, 2, 215, 78, 193, -36],
+        [880, 2, 216, 78, 196, -36],
+        [1100, 2, 215, 78, 200, -36],
+        [2, 84, 216, 78, 203, -36],
+        [222, 84, 216, 78, 206, -36],
+        [1319, 2, 215, 78, 210, -36],
+        [442, 84, 216, 78, 213, -36],
+        [662, 84, 215, 78, 217, -36],
+        [881, 84, 215, 78, 220, -36],
+        [1100, 84, 216, 78, 223, -36],
+        [2, 166, 215, 78, 227, -36],
+        [221, 166, 215, 78, 230, -36],
+        [440, 166, 215, 78, 234, -36],
+        [659, 166, 215, 78, 237, -36],
+        [878, 166, 216, 78, 240, -36],
+        [1098, 166, 215, 78, 244, -36],
+        [663, 248, 215, 77, 247, -35],
+        [663, 329, 215, 76, 251, -35],
+        [882, 329, 215, 76, 254, -35],
+        [1101, 329, 216, 76, 257, -35],
+        [882, 248, 215, 77, 261, -36],
+        [2, 409, 215, 76, 264, -36],
+        [1320, 84, 214, 77, 267, -37],
+        [1321, 329, 212, 76, 271, -37],
+        [1101, 248, 209, 77, 274, -38],
+        [221, 409, 204, 76, 278, -38],
+        [429, 409, 201, 76, 281, -39],
+        [634, 409, 199, 76, 284, -39],
+        [837, 409, 195, 76, 288, -40],
+        [1036, 409, 192, 76, 291, -40],
+        [664, 489, 189, 75, 294, -40],
+        [857, 489, 185, 75, 298, -40],
+        [1232, 409, 182, 76, 301, -41],
+        [1046, 489, 178, 75, 305, -41],
+        [1228, 489, 175, 75, 308, -41],
+        [2, 568, 172, 75, 311, -41],
+        [619, 568, 167, 74, 315, -41],
+        [790, 568, 164, 74, 318, -41],
+        [958, 568, 162, 74, 321, -41],
+        [1345, 568, 158, 73, 325, -41],
+        [1327, 647, 155, 72, 328, -40],
+        [885, 724, 152, 71, 331, -40],
+        [1041, 724, 148, 71, 335, -40],
+        [883, 800, 145, 69, 338, -40],
+        [1246, 800, 142, 68, 341, -40],
+        [1392, 800, 138, 66, 345, -39],
+        [804, 945, 135, 66, 348, -39],
+        [943, 945, 132, 66, 351, -39],
+        [1079, 945, 128, 66, 355, -38],
+        [1407, 489, 125, 66, 358, -38],
+        [1364, 945, 121, 65, 362, -37],
+        [1414, 724, 118, 64, 365, -35],
+        [1418, 409, 114, 63, 369, -34],
+        [1421, 874, 111, 61, 372, -33],
+        [993, 1084, 107, 60, 376, -32],
+        [111, 1151, 104, 57, 379, -30],
+        [430, 1151, 101, 55, 382, -29],
+        [713, 1151, 97, 53, 386, -27],
+        [1016, 1151, 94, 51, 389, -26],
+        [1305, 1151, 90, 50, 393, -26],
+        [87, 1212, 87, 48, 396, -25],
+        [178, 1212, 84, 46, 399, -24],
+        [266, 1212, 80, 44, 403, -24],
+        [350, 1212, 77, 41, 406, -23],
+        [431, 1212, 74, 39, 409, -22],
+        [537, 1212, 70, 36, 413, -21],
+        [611, 1212, 67, 33, 416, -20],
+        [706, 1212, 63, 32, 420, -19],
+        [773, 1212, 60, 30, 423, -17],
+        [837, 1212, 57, 26, 426, -13],
+        [898, 1212, 52, 24, 430, -12],
+        [954, 1212, 49, 24, 433, -12],
+        [1007, 1212, 46, 24, 436, -12],
+        [1057, 1212, 42, 24, 440, -12],
+        [1103, 1212, 39, 24, 443, -12],
+        [1146, 1212, 35, 24, 447, -12],
+        [1185, 1212, 32, 24, 450, -12],
+        [1221, 1212, 29, 24, 453, -12],
+        [1279, 1212, 25, 22, 457, -11],
+        [1308, 1212, 22, 22, 460, -11],
+        [1334, 1212, 18, 22, 464, -11],
+        [1356, 1212, 15, 22, 467, -11],
+        [1375, 1212, 12, 21, 470, -10],
+        [1391, 1212, 8, 20, 474, -10],
+        [1528, 1015, 5, 19, 477, -10],
+        [1403, 1212, 1, 18, 481, -9],
+        [1408, 1212, 1, 1, -154, -122]
+      ]
+    }
+  ],
+  "items": [
+    {
+      "name": "sword",
+      "icon": "ui/icon/item/sword",
+      "ground": "ui/icon/item-ground/equipment",
+      "gearCell": 0
+    },
+    {
+      "name": "robe",
+      "icon": "ui/icon/item/robe",
+      "ground": "ui/icon/item-ground/equipment"
+    },
+    {
+      "name": "hat",
+      "icon": "ui/icon/item/hat",
+      "ground": "ui/icon/item-ground/equipment",
+      "gearCell": 6
+    },
+    {
+      "name": "cape",
+      "icon": "ui/icon/item/cape",
+      "ground": "ui/icon/item-ground/equipment",
+      "gearCell": 4
+    },
+    {
+      "name": "necklace",
+      "icon": "ui/icon/item/necklace",
+      "ground": "ui/icon/item-ground/equipment"
+    },
+    {
+      "name": "bracers",
+      "icon": "ui/icon/item/bracers",
+      "ground": "ui/icon/item-ground/equipment"
+    },
+    {
+      "name": "boots",
+      "icon": "ui/icon/item/boots",
+      "ground": "ui/icon/item-ground/equipment"
+    },
+    {
+      "name": "belt",
+      "icon": "ui/icon/item/belt",
+      "ground": "ui/icon/item-ground/equipment"
+    },
+    {
+      "name": "dragon_flight",
+      "icon": "ui/icon/item/dragon-flight",
+      "ground": "ui/icon/item-ground/active-skill"
+    },
+    {
+      "name": "magic_focus",
+      "icon": "ui/icon/item/magic-focus",
+      "ground": "ui/icon/item-ground/passive-skill"
+    },
+    {
+      "name": "healing_pill",
+      "icon": "ui/icon/item/healing-pill",
+      "ground": "ui/icon/item-ground/usable"
+    },
+    {
+      "name": "rabbit_fur",
+      "icon": "ui/icon/item/rabbit-fur",
+      "ground": "ui/icon/item-ground/material"
+    }
+  ],
+  "skills": [
+    {
+      "name": "dragon_flight",
+      "icon": "ui/icon/skill/dragon-flight"
+    },
+    {
+      "name": "magic_focus",
+      "icon": "ui/icon/skill/magic-focus"
+    }
+  ]
+}

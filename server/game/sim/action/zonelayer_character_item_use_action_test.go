@@ -13,14 +13,14 @@ func TestAPillHealsUpToTheMostHealthAndWaitsItsCooldown(t *testing.T) {
 	zoneLayerState.WithTickMs(50)
 	zoneLayerState.AddItemToCharacter(1, action.HealingPillItemID, 3, 20)
 	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
-	zoneLayerState.DamageEntity(body.ID(), 30)
+	zoneLayerState.DamageEntity(body.ID(), 30, 0)
 	character, _ := zoneLayerState.CharacterByID(1)
 	pills := character.Inventory().Slots()[0].InventoryItemID()
 	use := action.ZoneLayerCharacterItemUseAction{CharacterID: 1, InventoryItemID: pills}
 
 	// 5,000 ms at 50 ms a tick, from the tick 0 of the state: ready again at the tick 100
 	runTick(zoneLayerState, reg, 10, use)
-	zoneLayerState.DamageEntity(body.ID(), 30)
+	zoneLayerState.DamageEntity(body.ID(), 30, 0)
 	runTick(zoneLayerState, reg, 11, use)
 
 	healed, _ := zoneLayerState.CharacterByID(1)
@@ -47,7 +47,7 @@ func TestWhatIsNotUsedOrByTheDeadIsNotUsed(t *testing.T) {
 
 	runTick(zoneLayerState, reg, 10,
 		action.ZoneLayerCharacterItemUseAction{CharacterID: 1, InventoryItemID: furs})
-	zoneLayerState.DamageEntity(body.ID(), character.Health())
+	zoneLayerState.DamageEntity(body.ID(), character.Health(), 0)
 	runTick(zoneLayerState, reg, 11,
 		action.ZoneLayerCharacterItemUseAction{CharacterID: 1, InventoryItemID: pill})
 

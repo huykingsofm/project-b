@@ -88,7 +88,7 @@ func makeFlightVector(random *rand.Rand) flightVector {
 	speedPerSecond := 50 + random.Int32N(1_000)
 	tickMs := []uint32{20, 33, 45, 50, 100}[random.IntN(5)]
 	projectile := entity.NewProjectileEntity(
-		0, origin, toward, 42, startUnits, rangeUnits, speedPerSecond,
+		0, 3, origin, toward, 42, startUnits, rangeUnits, speedPerSecond,
 		state.RoundedPerTick(speedPerSecond, tickMs),
 	)
 	vector := flightVector{

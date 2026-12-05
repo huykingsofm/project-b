@@ -3,7 +3,10 @@ import { watchPointer } from '../input/pointer.js';
 import { closeText } from '../net/transport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { audioElementOutput, MusicPlayer } from '../audio/musicPlayer.js';
-import { loadMusicCatalog, MUSIC_CATALOG_URL } from '../audio/musicCatalog.js';
+import { AUDIO_CATALOG_URL, AUDIO_SOUNDS, loadAudioCatalog } from '../audio/audioCatalog.js';
+import { SoundCues } from '../audio/soundCues.js';
+import { SoundMixer } from '../audio/soundMixer.js';
+import { WebAudioOutput } from '../audio/webAudioOutput.js';
 import { CATALOG_URL, loadCatalog, type Catalog } from '../render/catalog.js';
 import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
@@ -128,14 +131,20 @@ async function main(): Promise<void> {
   // the pictures of the world load while the character enters
   const worldArtLoading: Promise<WorldArt | Error> = inTime(loadWorldArt(catalog), PICTURES_WAIT_MS)
     .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
-  // and the music with them; a game whose music is not loaded plays with none. The player has
+  // and the audio with them; a game whose audio is not loaded plays with none. The player has
   // pressed to enter, so the browser lets the page play.
-  const musicPlayer = new MusicPlayer(
-    audioElementOutput(), Math.random, (message, error) => console.error(message, error),
-  );
-  inTime(loadMusicCatalog(MUSIC_CATALOG_URL), PICTURES_WAIT_MS).then(
-    (music) => musicPlayer.useSongs((zoneNumber) => music.songsOfZone(zoneNumber)),
-    (error: unknown) => console.error('the music is not loaded, and the game plays with none', error),
+  const logAudio = (message: string, error: unknown) => console.error(message, error);
+  const musicPlayer = new MusicPlayer(audioElementOutput(), Math.random, logAudio);
+  const soundOutput = new WebAudioOutput();
+  const soundMixer = new SoundMixer(soundOutput, Math.random);
+  let soundCues: SoundCues | undefined;
+  inTime(loadAudioCatalog(AUDIO_CATALOG_URL), PICTURES_WAIT_MS).then(
+    (audio) => {
+      musicPlayer.useSongs((zoneNumber) => audio.songsOfZone(zoneNumber));
+      soundCues = new SoundCues(audio);
+      void soundOutput.load(audio.soundUrls(), logAudio);
+    },
+    (error: unknown) => console.error('the audio is not loaded, and the game plays with none', error),
   );
   const socket = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
   let session: Session;
@@ -227,14 +236,18 @@ async function main(): Promise<void> {
   const settingsPanel = new SettingsPanel(preferences);
   document.body.append(settingsPanel.root);
   const overlays = new Overlays([hud.itemPanels, settingsPanel]);
+  // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,
+  // for the sound of one that opens or closes
+  let panelsWereOpen = [false, false];
   const showPreferences = () => {
     scene.focus.panPixelsPerSecond = preferences.panPixelsPerSecond;
     hud.showKeys(preferences.keys.current);
   };
   preferences.onChange(showPreferences);
   const playAtVolume = () => {
-    const { masterVolume, musicVolume, muted } = preferences.sound;
+    const { masterVolume, musicVolume, soundEffectsVolume, muted } = preferences.sound;
     musicPlayer.setVolume(masterVolume * musicVolume, muted);
+    soundMixer.setVolume(masterVolume * soundEffectsVolume, muted);
   };
   playAtVolume();
   preferences.onChange(playAtVolume);
@@ -315,6 +328,14 @@ async function main(): Promise<void> {
     const layerOfSelf = session.world.zoneLayerOfSelf();
     if (layerOfSelf !== undefined) musicPlayer.playZone(zoneNumberOf(layerOfSelf.zoneId), now);
     musicPlayer.update(now);
+    soundMixer.hearFrom(session.world.selfEntity());
+    for (const cue of soundCues?.cuesOf(layerOfSelf, now) ?? []) soundMixer.play(cue, now);
+    const panelsOpen = [hud.itemPanels.isOpen, settingsPanel.isOpen];
+    panelsOpen.forEach((open, index) => {
+      if (open === panelsWereOpen[index]) return;
+      soundMixer.play({ soundId: open ? AUDIO_SOUNDS.panelOpen : AUDIO_SOUNDS.panelClose, own: true }, now);
+    });
+    panelsWereOpen = panelsOpen;
     if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = auto?.isOn ?? false;
     enemies.update(layerOfSelf);
     const selfZone = session.world.zoneOfSelf();

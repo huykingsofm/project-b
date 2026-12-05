@@ -7,6 +7,7 @@ const ACK_WAIT_MS = 500;
 // a flight east from (100, 100), from 40 to 440 units, 20 units a tick
 const FLIGHT: Flight = {
   origin: { x: 100, y: 100 }, toward: { x: 600, y: 100 }, startUnits: 40, rangeUnits: 440, speedPerSecond: 400,
+  skillId: 3,
 };
 
 function resolve(layer: ZoneLayerModel, seq: number, tick: number, entityIds: bigint[]): void {

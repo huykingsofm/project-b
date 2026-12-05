@@ -23,6 +23,7 @@ import {
   EMPTY_INVENTORY_SLOT, EMPTY_SKILL_SLOT, type InventorySlot, type SkillSlot,
 } from '../world/ownItems.js';
 import {
+  NORMAL_ATTACK_SKILL_ID,
   ZoneLayerModel,
   ZoneModel,
   type CharacterProgress,
@@ -158,7 +159,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     if (attacker.id === layer.viewerEntityId) {
       // the client of the attacker played the swing when it sent the attack, unless the server is
       // the one that attacks for it
-      if (layer.swingsOfOwnFromServer) attacker.swungAt = now;
+      if (layer.swingsOfOwnFromServer) attacker.swing = { at: now, skillId: NORMAL_ATTACK_SKILL_ID };
       layer.ownAttack = {
         count: (layer.ownAttack?.count ?? 0) + 1,
         at: now,
@@ -166,7 +167,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
         cooldown: value.cooldown,
       };
     } else {
-      attacker.swungAt = now;
+      attacker.swing = { at: now, skillId: NORMAL_ATTACK_SKILL_ID };
     }
     const target = layer.entities.get(value.targetEntityId);
     if (value.hit && target !== undefined) target.struckAt = now;
@@ -175,7 +176,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     const entity = layer.entities.get(value.entityId);
     if (entity?.character === undefined) return;
     entity.character.health = value.health;
-    entity.hit = { at: now, change: value.change };
+    entity.hit = { at: now, change: value.change, skillId: value.skillId };
   },
   entityDied: ({ layer }, value) => {
     const entity = layer.entities.get(value.entityId);
@@ -497,6 +498,7 @@ function entityOf(message: EntityMessage): Entity | undefined {
       origin: { x: flight.origin?.x ?? 0, y: flight.origin?.y ?? 0 },
       toward: { x: flight.toward?.x ?? 0, y: flight.toward?.y ?? 0 },
       startUnits: flight.startUnits,
+      skillId: flight.skillId,
       rangeUnits: flight.rangeUnits,
       speedPerSecond: flight.speedPerSecond,
     };

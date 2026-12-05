@@ -1996,8 +1996,10 @@ type ProjectileDetail struct {
 	RangeUnits     int32                  `protobuf:"zigzag32,4,opt,name=range_units,json=rangeUnits,proto3" json:"range_units,omitempty"`
 	DistanceUnits  int32                  `protobuf:"zigzag32,5,opt,name=distance_units,json=distanceUnits,proto3" json:"distance_units,omitempty"`
 	SpeedPerSecond int32                  `protobuf:"zigzag32,6,opt,name=speed_per_second,json=speedPerSecond,proto3" json:"speed_per_second,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// the skill that threw it, for the client to play its sounds
+	SkillId       uint32 `protobuf:"varint,7,opt,name=skill_id,json=skillId,proto3" json:"skill_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProjectileDetail) Reset() {
@@ -2068,6 +2070,13 @@ func (x *ProjectileDetail) GetDistanceUnits() int32 {
 func (x *ProjectileDetail) GetSpeedPerSecond() int32 {
 	if x != nil {
 		return x.SpeedPerSecond
+	}
+	return 0
+}
+
+func (x *ProjectileDetail) GetSkillId() uint32 {
+	if x != nil {
+		return x.SkillId
 	}
 	return 0
 }
@@ -3355,7 +3364,10 @@ type HealthChanged struct {
 	// negative for damage
 	Change int32 `protobuf:"varint,2,opt,name=change,proto3" json:"change,omitempty"`
 	// the health now
-	Health        int32 `protobuf:"varint,3,opt,name=health,proto3" json:"health,omitempty"`
+	Health int32 `protobuf:"varint,3,opt,name=health,proto3" json:"health,omitempty"`
+	// the skill whose hit took the health, for the client to play its sound; 0 for a change that no
+	// skill made (a heal)
+	SkillId       uint32 `protobuf:"varint,4,opt,name=skill_id,json=skillId,proto3" json:"skill_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3407,6 +3419,13 @@ func (x *HealthChanged) GetChange() int32 {
 func (x *HealthChanged) GetHealth() int32 {
 	if x != nil {
 		return x.Health
+	}
+	return 0
+}
+
+func (x *HealthChanged) GetSkillId() uint32 {
+	if x != nil {
+		return x.SkillId
 	}
 	return 0
 }
@@ -5372,7 +5391,7 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\n" +
 	"projectile\x18\t \x01(\v2\x19.game.v1.ProjectileDetailH\x00R\n" +
 	"projectileB\b\n" +
-	"\x06detail\"\xf1\x01\n" +
+	"\x06detail\"\x8c\x02\n" +
 	"\x10ProjectileDetail\x12$\n" +
 	"\x06origin\x18\x01 \x01(\v2\f.game.v1.VecR\x06origin\x12$\n" +
 	"\x06toward\x18\x02 \x01(\v2\f.game.v1.VecR\x06toward\x12\x1f\n" +
@@ -5381,7 +5400,8 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\vrange_units\x18\x04 \x01(\x11R\n" +
 	"rangeUnits\x12%\n" +
 	"\x0edistance_units\x18\x05 \x01(\x11R\rdistanceUnits\x12(\n" +
-	"\x10speed_per_second\x18\x06 \x01(\x11R\x0espeedPerSecond\"\xb0\x01\n" +
+	"\x10speed_per_second\x18\x06 \x01(\x11R\x0espeedPerSecond\x12\x19\n" +
+	"\bskill_id\x18\a \x01(\rR\askillId\"\xb0\x01\n" +
 	"\fStaticDetail\x12\x17\n" +
 	"\atype_id\x18\x01 \x01(\rR\x06typeId\x12\x1f\n" +
 	"\vwidth_cells\x18\x02 \x01(\rR\n" +
@@ -5491,11 +5511,12 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x10target_entity_id\x18\x02 \x01(\x04R\x0etargetEntityId\x12\x16\n" +
 	"\x06facing\x18\x03 \x01(\rR\x06facing\x12\x10\n" +
 	"\x03hit\x18\x04 \x01(\bR\x03hit\x12\x1a\n" +
-	"\bcooldown\x18\x05 \x01(\bR\bcooldown\"\\\n" +
+	"\bcooldown\x18\x05 \x01(\bR\bcooldown\"w\n" +
 	"\rHealthChanged\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12\x16\n" +
 	"\x06change\x18\x02 \x01(\x05R\x06change\x12\x16\n" +
-	"\x06health\x18\x03 \x01(\x05R\x06health\"G\n" +
+	"\x06health\x18\x03 \x01(\x05R\x06health\x12\x19\n" +
+	"\bskill_id\x18\x04 \x01(\rR\askillId\"G\n" +
 	"\n" +
 	"EntityDied\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12\x1c\n" +

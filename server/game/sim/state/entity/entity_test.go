@@ -12,7 +12,7 @@ func TestEveryKindHasItsOwnIDAndNoneIsZero(t *testing.T) {
 	all := []state.Entity{entity.NewCharacterEntity(0, state.Vec{}, 0, 0, 0, 0, 0),
 		entity.NewItemEntity(0, state.Vec{}, 0, 0, 0),
 		entity.NewStaticEntity(0, state.StaticSpec{}),
-		entity.NewProjectileEntity(0, state.Vec{}, state.Vec{X: 1}, 0, 0, 0, 0, 0)}
+		entity.NewProjectileEntity(0, 3, state.Vec{}, state.Vec{X: 1}, 0, 0, 0, 0, 0)}
 	seen := map[state.KindID]state.Entity{}
 	for _, event := range all {
 		if event.KindID() == 0 {

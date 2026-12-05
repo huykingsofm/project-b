@@ -175,7 +175,7 @@ func TestTheHealthOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 	zoneLayerState := newState()
 	id := zoneLayerState.AddCharacterEntity(newCharacter(1, "a", 10, 1000, 0),
 		state.Vec{X: 1500, Y: 1500})
-	if died := zoneLayerState.DamageEntity(id, 4); died {
+	if died := zoneLayerState.DamageEntity(id, 4, 0); died {
 		t.Fatal("4 damage killed a character with 10 health")
 	}
 	if character, _ := zoneLayerState.CharacterByID(1); character.Health() != 6 ||
@@ -186,7 +186,7 @@ func TestTheHealthOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 	if character, _ := zoneLayerState.CharacterByID(1); character.Health() != 10 {
 		t.Fatalf("health after a heal = %d, want 10", character.Health())
 	}
-	zoneLayerState.DamageEntity(id, 3)
+	zoneLayerState.DamageEntity(id, 3, 0)
 	out, _ := zoneLayerState.RemoveCharacterEntityToMove(1)
 	if out.Health() != 7 || out.Stats().MaxHealth != 10 {
 		t.Fatalf(
@@ -206,7 +206,7 @@ func TestOnlyADamageableEntityLosesHealth(t *testing.T) {
 	item := zoneLayerState.AddItemEntity(
 		7, 1, state.Vec{X: 3500, Y: 3500}, state.Vec{X: 3500, Y: 3500}, 0,
 	)
-	if zoneLayerState.DamageEntity(item, 5) {
+	if zoneLayerState.DamageEntity(item, 5, 0) {
 		t.Fatal("an item that cannot be damaged died")
 	}
 	if _, ok := zoneLayerState.ItemEntityByID(item); !ok {
@@ -228,7 +228,7 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 	copied := zoneLayerState.Clone().(*zonelayer.State)
 
 	zoneLayerState.SetCharacterSkill(1, action.NewNormalAttackSkill(64, 10_000, 99))
-	zoneLayerState.DamageEntity(state.EntityID(1), 3)
+	zoneLayerState.DamageEntity(state.EntityID(1), 3, 0)
 	zoneLayerState.AddItemEntity(8, 1, state.Vec{X: 4500, Y: 4500}, state.Vec{X: 4500, Y: 4500}, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "again", 0))
 	if copied.Hash() != before || copied.ChatMessageCount() != chatBefore {
@@ -535,7 +535,7 @@ func TestNewStatsOfACharacterInAZonelayerChangeItsBodyAndAreToldToWhoSeeIt(t *te
 		newCharacter(1, "a", 100, 1000, 12), state.Vec{X: 2000, Y: 2000},
 	)
 	character, _ := zoneLayerState.CharacterByID(1)
-	zoneLayerState.DamageEntity(id, 20)
+	zoneLayerState.DamageEntity(id, 20, 0)
 	zoneLayerState.TakeEvents()
 	stats := character.Stats()
 	stats.MaxHealth, stats.Radius, stats.Visibility = 50, 40, state.VisibleToAll
