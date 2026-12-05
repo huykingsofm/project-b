@@ -48,7 +48,6 @@ export class Minimap {
     root.setAttribute('role', 'img');
     root.setAttribute('aria-label', 'Map of the zone');
     root.append(this.canvas, frame);
-    root.addEventListener('contextmenu', (event) => event.preventDefault());
     root.addEventListener('pointerdown', (event) => this.press(event));
     for (const name of Object.values(MARKERS)) {
       const image = new Image();

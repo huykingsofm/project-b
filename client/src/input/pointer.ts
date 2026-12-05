@@ -20,7 +20,6 @@ export function watchPointer(
   target: Window,
   handlers: PointerHandlers,
 ): () => void {
-  const onContextMenu = (event: Event): void => event.preventDefault();
   const onPointerMove = (event: PointerEvent): void => handlers.hover(event.offsetX, event.offsetY);
   const onPointerLeave = (): void => handlers.hover(undefined, undefined);
   const onPointerDown = (event: PointerEvent): void => {
@@ -38,7 +37,6 @@ export function watchPointer(
     if (event.key === 'Shift') handlers.shift(false);
   };
   const onBlur = (): void => handlers.shift(false);
-  canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', onPointerLeave);
@@ -46,7 +44,6 @@ export function watchPointer(
   target.addEventListener('keyup', onKeyUp);
   target.addEventListener('blur', onBlur);
   return () => {
-    canvas.removeEventListener('contextmenu', onContextMenu);
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerleave', onPointerLeave);

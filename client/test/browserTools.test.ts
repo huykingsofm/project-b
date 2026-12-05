@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockBrowserTools, opensTools } from '../src/input/browserTools.js';
+import { blockContextMenu, blockToolKeys, opensTools } from '../src/input/browserTools.js';
 
 const press = (key: string, held: Partial<Record<'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey', boolean>> = {}) =>
   ({ key, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...held });
@@ -23,22 +23,35 @@ describe('opensTools', () => {
   });
 });
 
-describe('blockBrowserTools', () => {
+describe('blocking the browser', () => {
   const event = (type: string, extra: object = {}): Event => Object.assign(new Event(type, { cancelable: true }), extra);
 
-  it('cancels the menu of the right button and the keys of the tools, and stops when it is told to', () => {
+  it('cancels the menu of the right button, and no key, and stops when it is told to', () => {
     const target = new EventTarget();
-    const stop = blockBrowserTools(target);
+    const stop = blockContextMenu(target);
     const menu = event('contextmenu');
     const f12 = event('keydown', press('F12'));
-    const paste = event('keydown', press('v', { ctrlKey: true }));
     target.dispatchEvent(menu);
+    target.dispatchEvent(f12);
+
+    expect([menu.defaultPrevented, f12.defaultPrevented]).toEqual([true, false]);
+    stop();
+    const after = event('contextmenu');
+    target.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
+  it('cancels the keys of the tools and not the others, and stops when it is told to', () => {
+    const target = new EventTarget();
+    const stop = blockToolKeys(target);
+    const f12 = event('keydown', press('F12'));
+    const paste = event('keydown', press('v', { ctrlKey: true }));
     target.dispatchEvent(f12);
     target.dispatchEvent(paste);
 
-    expect([menu.defaultPrevented, f12.defaultPrevented, paste.defaultPrevented]).toEqual([true, true, false]);
+    expect([f12.defaultPrevented, paste.defaultPrevented]).toEqual([true, false]);
     stop();
-    const after = event('contextmenu');
+    const after = event('keydown', press('F12'));
     target.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(false);
   });
