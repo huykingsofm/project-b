@@ -232,7 +232,7 @@ async function main(): Promise<void> {
   );
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, sender,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
-    (skillId) => intent.skillReadyAt(skillId));
+    (skillId) => intent.skillCooldownOf(skillId));
   const settingsPanel = new SettingsPanel(preferences);
   document.body.append(settingsPanel.root);
   const overlays = new Overlays([hud.itemPanels, settingsPanel]);

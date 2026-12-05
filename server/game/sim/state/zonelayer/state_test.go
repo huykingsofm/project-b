@@ -134,14 +134,14 @@ func TestAnAttackTurnsTheAttackerToTheTargetAndIsTold(t *testing.T) {
 	attacker, _ := zoneLayerState.CharacterEntityByCharacterID(1)
 	zoneLayerState.TakeEvents()
 
-	zoneLayerState.StartEntityAttack(attacker.ID(), target, true, true)
+	zoneLayerState.StartEntityAttack(attacker.ID(), target, true)
 
 	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
 	events := zoneLayerState.TakeEvents()
 	started, ok := events[0].(event.AttackStarted)
 	if len(events) != 1 || !ok || started.AttackerID != attacker.ID() ||
 		started.TargetID != target || started.Facing != 8 || body.Facing() != 8 ||
-		!started.Hit || !started.Cooldown {
+		!started.Hit {
 		t.Fatalf("events = %+v and the attacker looks %d, want one attack that faces west (8)",
 			events, body.Facing())
 	}

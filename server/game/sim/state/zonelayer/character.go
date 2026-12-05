@@ -412,6 +412,20 @@ func (character Character) itemCooldownViews(
 	return views
 }
 
+// skillCooldownViews is how many milliseconds are left of each skill that the character owns and
+// cannot use yet at the tick, in ticks of `milliseconds`.
+func (character Character) skillCooldownViews(
+	tick uint64, milliseconds uint32,
+) []SkillCooldownView {
+	var views []SkillCooldownView
+	for _, skill := range character.skills {
+		if left := state.MillisecondsLeft(skill.ReadyAtTick(), tick, milliseconds); left > 0 {
+			views = append(views, SkillCooldownView{SkillID: skill.ID(), MillisecondsLeft: left})
+		}
+	}
+	return views
+}
+
 // teaches reports whether the stack taught a skill that the character has in a slot.
 func (character Character) teaches(id state.InventoryItemID) bool {
 	_, found := character.skillSlotIndexOf(id)

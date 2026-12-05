@@ -16,7 +16,7 @@ import {
   InventorySlotChangedSchema,
   InventorySlotSchema,
   ItemCooldownSchema,
-  ItemCooldownStartedSchema,
+  ItemCooldownStartedSchema, SkillCooldownSchema, SkillCooldownStartedSchema,
   ItemGroup,
   ItemKindSchema,
   PublicChangedSchema,
@@ -98,15 +98,15 @@ describe('Decoder', () => {
     tick(5);
 
     decoder.events(ZONELAYER, 6n, [
-      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0, hit: true, cooldown: true }) })),
+      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0, hit: true }) })),
     ]);
-    expect(layer?.ownAttack).toEqual({ count: 1, at: 1005, hit: true, cooldown: true });
+    expect(layer?.ownAttack).toEqual({ count: 1, at: 1005, hit: true });
     expect(layer?.entities.get(12n)?.struckAt).toBe(1005);
 
     decoder.events(ZONELAYER, 7n, [
-      event(1, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0, hit: false, cooldown: false }) })),
+      event(1, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 11n, targetEntityId: 12n, facing: 0, hit: false }) })),
     ]);
-    expect(layer?.ownAttack).toMatchObject({ count: 2, hit: false, cooldown: false });
+    expect(layer?.ownAttack).toMatchObject({ count: 2, hit: false });
   });
 
   it('plays the swing of the viewer when the server attacks for it', () => {
@@ -125,7 +125,7 @@ describe('Decoder', () => {
     const { world, decoder } = started();
 
     decoder.events(ZONELAYER, 6n, [
-      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 12n, targetEntityId: 11n, facing: 8, hit: false, cooldown: false }) })),
+      event(0, message({ case: 'attackStarted', value: create(AttackStartedSchema, { attackerEntityId: 12n, targetEntityId: 11n, facing: 8, hit: false }) })),
     ]);
 
     expect(world.zoneLayers.get(ZONELAYER)?.entities.get(11n)?.struckAt).toBeUndefined();
@@ -278,13 +278,15 @@ describe('Decoder', () => {
       event(2, message({ case: 'usableItemSlotChanged', value: create(UsableItemSlotChangedSchema, { slotIndex: 1, itemId: 7 }) })),
       event(3, message({ case: 'itemCooldownStarted', value: create(ItemCooldownStartedSchema, { cooldown: create(ItemCooldownSchema, { itemId: 7, millisecondsLeft: 2000n }) }) })),
       event(4, message({ case: 'inventorySlotChanged', value: create(InventorySlotChangedSchema, { slotIndex: 9, slot: create(InventorySlotSchema, { inventoryItemId: 6n, itemId: 7, count: 1 }) }) })),
+      event(5, message({ case: 'skillCooldownStarted', value: create(SkillCooldownStartedSchema, { cooldown: create(SkillCooldownSchema, { skillId: 3, millisecondsLeft: 3000n }) }) })),
     ]);
 
     expect(own.inventory).toEqual([{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 4n, itemId: 7, count: 3 }]);
     expect(own.skillSlots[0]).toEqual({ inventoryItemId: 5n, skill: { skillId: 2, rangeUnits: 0, cooldownMilliseconds: 0, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 } });
     expect(own.usableItemSlots).toEqual([0, 7]);
-    expect(own.itemReadyAt.get(7)).toBe(3500);
-    expect(own.version).toBe(before + 4);
+    expect(own.itemCooldowns.get(7)).toEqual({ readyAt: 3500, milliseconds: 2000 });
+    expect(own.skillCooldowns.get(3)).toEqual({ readyAt: 4500, milliseconds: 3000 });
+    expect(own.version).toBe(before + 5);
   });
 
   it('keeps what a character wears, from what everyone is told of it', () => {

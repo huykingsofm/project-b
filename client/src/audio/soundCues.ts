@@ -125,7 +125,7 @@ export class SoundCues {
     const cameIn = [...counts].some(([itemId, count]) => count > (this.ownCounts.get(itemId) ?? 0));
     if (!fresh && cameIn) cues.push({ soundId: AUDIO_SOUNDS.pickup, at, own: true });
     this.ownCounts = counts;
-    for (const [itemId, readyAt] of layer.own.itemReadyAt) {
+    for (const [itemId, { readyAt }] of layer.own.itemCooldowns) {
       const before = this.ownReadyAt.get(itemId);
       this.ownReadyAt.set(itemId, readyAt);
       if (fresh || (before !== undefined && readyAt <= before)) continue;

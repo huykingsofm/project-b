@@ -249,6 +249,12 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				ItemId: uint32(e.ItemID), MillisecondsLeft: e.Milliseconds,
 			}},
 		}}
+	case zonelayerevent.CharacterSkillCooldownStarted:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_SkillCooldownStarted{
+			SkillCooldownStarted: &gamev1.SkillCooldownStarted{Cooldown: &gamev1.SkillCooldown{
+				SkillId: uint32(e.SkillID), MillisecondsLeft: e.Milliseconds,
+			}},
+		}}
 	case zonelayerevent.CharacterModifierAdded:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierAdded{
 			ModifierAdded: &gamev1.ModifierAdded{
@@ -286,7 +292,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_AttackStarted{
 			AttackStarted: &gamev1.AttackStarted{
 				AttackerEntityId: uint64(e.AttackerID), TargetEntityId: uint64(e.TargetID),
-				Facing: uint32(e.Facing), Hit: e.Hit, Cooldown: e.Cooldown,
+				Facing: uint32(e.Facing), Hit: e.Hit,
 			},
 		}}
 	case zonelayerevent.EntityHealthChanged:
@@ -572,6 +578,11 @@ func ownSlotsOf(message *gamev1.ZoneLayerView, view zonelayer.ZoneLayerView) {
 	for _, cooldown := range view.OwnItemCooldowns {
 		message.OwnItemCooldowns = append(message.OwnItemCooldowns, &gamev1.ItemCooldown{
 			ItemId: uint32(cooldown.ItemID), MillisecondsLeft: cooldown.MillisecondsLeft,
+		})
+	}
+	for _, cooldown := range view.OwnSkillCooldowns {
+		message.OwnSkillCooldowns = append(message.OwnSkillCooldowns, &gamev1.SkillCooldown{
+			SkillId: uint32(cooldown.SkillID), MillisecondsLeft: cooldown.MillisecondsLeft,
 		})
 	}
 }

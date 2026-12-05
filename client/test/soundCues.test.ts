@@ -114,7 +114,7 @@ describe('SoundCues', () => {
     layer.own.inventory = [{ inventoryItemId: 1n, itemId: PILL, count: 3 }, { inventoryItemId: 0n, itemId: 0, count: 0 }];
     expect(soundsOf(cues.cuesOf(layer, NOW))).toEqual([AUDIO_SOUNDS.pickup]);
     layer.own.inventory = [{ inventoryItemId: 1n, itemId: PILL, count: 2 }, { inventoryItemId: 0n, itemId: 0, count: 0 }];
-    layer.own.itemReadyAt.set(PILL, 5000);
+    layer.own.itemCooldowns.set(PILL, { readyAt: 5000, milliseconds: 4000 });
     expect(soundsOf(cues.cuesOf(layer, NOW))).toEqual(['sfx/drink']);
     expect(cues.cuesOf(layer, NOW)).toEqual([]);
   });

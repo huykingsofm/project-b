@@ -3,7 +3,7 @@ import { Intent } from '../src/app/intent.js';
 import { Mover } from '../src/app/mover.js';
 import { KeyBindings } from '../src/game/keyBindings.js';
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
-import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
+import { NORMAL_ATTACK_SKILL_ID, WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 import { aProgress, aStats } from './stats.js';
 
 const TICK = 50;
@@ -201,7 +201,7 @@ describe('Intent', () => {
     expect(intent.aiming).toBeUndefined();
   });
 
-  it('goes on its cooldown when it attacks, and on the one the server says when it says', () => {
+  it('goes on its cooldown when it attacks, and on the one the server tells when it tells one', () => {
     const { intent, sent, other, layer } = started();
     other.x = 140;
 
@@ -209,7 +209,7 @@ describe('Intent', () => {
     intent.rightClick(1000, 0, 20);
     expect(kinds(sent)).toEqual(['castSkill']);
 
-    layer.ownAttack = { count: 1, at: 100, hit: true, cooldown: true };
+    layer.own.skillCooldowns.set(NORMAL_ATTACK_SKILL_ID, { readyAt: 100 + ATTACK_COOLDOWN_MS, milliseconds: ATTACK_COOLDOWN_MS });
     intent.update(110);
     intent.rightClick(1000, 0, 100 + ATTACK_COOLDOWN_MS - 1);
     expect(kinds(sent)).toEqual(['castSkill']);
@@ -247,7 +247,7 @@ describe('Intent', () => {
     other.x = 140;
     intent.rightClick(1000, 0, 0);
 
-    layer.ownAttack = { count: 1, at: 100, hit: false, cooldown: false };
+    layer.ownAttack = { count: 1, at: 100, hit: false };
     intent.update(110);
     intent.rightClick(1000, 0, 120);
 
@@ -380,7 +380,7 @@ describe('Intent', () => {
     const { intent, sent, layer } = started();
     layer.own.inventory = [{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 9n, itemId: PILL, count: 2 }];
     layer.own.usableItemSlots = [0, PILL];
-    layer.own.itemReadyAt.set(PILL, 100);
+    layer.own.itemCooldowns.set(PILL, { readyAt: 100, milliseconds: 100 });
 
     intent.key('1', 200);
     intent.key('2', 50);
@@ -445,12 +445,12 @@ describe('Intent', () => {
       intent.key('w', 20);
       intent.leftClick(300, 100, 30);
       expect(kinds(sent)).toEqual(['castSkill']);
-      expect(intent.skillReadyAt(3)).toBe(3010);
+      expect(intent.skillCooldownOf(3)?.readyAt).toBe(3010);
 
       layer.resolved.push({ seq: 1, tick: 5, entityIds: [] });
       layer.resolvedCount++;
       intent.update(40);
-      expect(intent.skillReadyAt(3)).toBe(0);
+      expect(intent.skillCooldownOf(3)).toBeUndefined();
       intent.key('w', 50);
       intent.leftClick(300, 100, 60);
       expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);

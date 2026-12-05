@@ -72,9 +72,9 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Steps:
   1. Reads the normal attack that the character owns now (not a copy from the cast); nothing if it has none.
   2. Nothing when the target is not in the zonelayer or has no health.
-  3. A miss (`StartEntityAttack` with `hit` and `cooldown` false) when the body of the target is farther than the range from the middle of the attacker; no cooldown.
+  3. A miss (`StartEntityAttack` with `hit` false) when the body of the target is farther than the range from the middle of the attacker; no cooldown.
   4. Nothing when the skill is not ready yet (its tick is after this one).
-  5. Else `StartEntityAttack` with both true, `SetCharacterSkill` with the skill that is ready again after its cooldown (in ticks, rounded up), and a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) added to the plan.
+  5. Else `StartEntityAttack` with `hit` true, `SetCharacterSkill` with the skill that is ready again after its cooldown (in ticks, rounded up), and a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) added to the plan.
 - Example: a normal attack with a cooldown of 800 ms in a zonelayer of 50 ms ticks: tick 10 hits a target 38 units away and the skill is ready at tick 26, `AttackStarted`, the damage lands in the same tick. Tick 12: nothing. Tick 26: hits again. A target 100 units away: `AttackStarted` with `hit` and `cooldown` false, no damage and no cooldown, and the move of the attacker is over.
 
 ### ZoneLayerCharacterDamageAction

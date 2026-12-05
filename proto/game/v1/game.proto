@@ -183,6 +183,7 @@ message ServerMessage {
     SkillSlotChanged skill_slot_changed = 22;
     UsableItemSlotChanged usable_item_slot_changed = 23;
     ItemCooldownStarted item_cooldown_started = 24;
+    SkillCooldownStarted skill_cooldown_started = 25;
   }
 }
 
@@ -398,10 +399,9 @@ message AttackStarted {
   uint64 target_entity_id = 2;
   // the way the attacker looks now
   uint32 facing = 3;
-  // the target was in range, so the attack hits
+  // the target was in range, so the attack hits (the cooldown that a hit begins is told to the
+  // attacker in SkillCooldownStarted)
   bool hit = 4;
-  // the attack began the cooldown of the attack of the attacker
-  bool cooldown = 5;
 }
 
 message HealthChanged {
@@ -591,6 +591,20 @@ message ItemCooldownStarted {
   ItemCooldown cooldown = 1;
 }
 
+// SkillCooldown is a skill of the character of the viewer that it cannot use yet, and how many
+// milliseconds are left.
+message SkillCooldown {
+  uint32 skill_id = 1;
+  uint64 milliseconds_left = 2;
+}
+
+// SkillCooldownStarted says a skill of the character of the viewer was used, however it was cast
+// (by the player, by the auto mode), and cannot be used again for the milliseconds. Only the
+// character is told.
+message SkillCooldownStarted {
+  SkillCooldown cooldown = 1;
+}
+
 // PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
 // to that player alone, also when it asked to enter again.
 message PlayerJoined {
@@ -639,6 +653,7 @@ message ZoneLayerView {
   repeated SkillSlot own_skill_slots = 12;
   repeated uint32 own_usable_item_slots = 13;
   repeated ItemCooldown own_item_cooldowns = 14;
+  repeated SkillCooldown own_skill_cooldowns = 15;
 }
 
 // GroupMember is what a character knows of another of its group.

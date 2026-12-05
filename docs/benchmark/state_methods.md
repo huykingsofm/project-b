@@ -25,7 +25,7 @@ A zonelayer:
 | DamageEntity | 9.5 | 0 | 0 |
 | ItemEntityByID | 16.3 | 0 | 0 |
 | CharacterEntityByCharacterID | 27.2 | 0 | 0 |
-| SetCharacterSkill | 28.7 | 24 | 1 |
+| SetCharacterSkill | 24.0 | 24 | 1 |
 | SendMessage | 43.1 | 48 | 2 |
 | AddItemToCharacter (to a stack of the kind) | 76.0 | 56 | 3 |
 | CharacterByID | 94.9 | 0 | 0 |

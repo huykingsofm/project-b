@@ -75,3 +75,10 @@ type ItemCooldownView struct {
 	ItemID           state.ItemID
 	MillisecondsLeft uint64
 }
+
+// SkillCooldownView is what the character of a viewer is told of a skill that it owns and cannot
+// use yet: how many milliseconds are left.
+type SkillCooldownView struct {
+	SkillID          state.SkillID
+	MillisecondsLeft uint64
+}

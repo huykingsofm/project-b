@@ -36,6 +36,22 @@ func (event CharacterUsableItemSlotChanged) Audience() state.Audience {
 	return state.AudienceCharacters(event.CharacterID)
 }
 
+// CharacterSkillCooldownStarted says a skill of a character was used and cannot be used again for
+// the milliseconds, however it was cast (by the player, by the auto mode). Only the character is
+// told.
+type CharacterSkillCooldownStarted struct {
+	CharacterID  state.CharacterID
+	SkillID      state.SkillID
+	Milliseconds uint64
+}
+
+func (CharacterSkillCooldownStarted) ID() ID { return CharacterSkillCooldownStartedID }
+
+// Audience is the character.
+func (event CharacterSkillCooldownStarted) Audience() state.Audience {
+	return state.AudienceCharacters(event.CharacterID)
+}
+
 // CharacterItemCooldownStarted says a character used an item of a kind and cannot use one again
 // for the milliseconds. Only the character is told.
 type CharacterItemCooldownStarted struct {

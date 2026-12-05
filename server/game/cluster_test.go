@@ -219,6 +219,17 @@ func TestAnAttackOutOfRangeIsToldAsAMissAndOneInRangeAsAHitThatBeginsTheCooldown
 		}
 		return told
 	}
+	cooldowns := func() (told []zonelayerevent.CharacterSkillCooldownStarted) {
+		for _, call := range rec.Calls() {
+			for _, e := range call.Events {
+				if started, ok := e.(zonelayerevent.CharacterSkillCooldownStarted); ok &&
+					started.CharacterID == 1 && started.SkillID == action.NormalAttackSkillID {
+					told = append(told, started)
+				}
+			}
+		}
+		return told
+	}
 
 	// Binh goes 128 units south of An: out of the range of a tile
 	l.SendCommand(command.ZoneLayerCharacterMoveToCommand{
@@ -230,7 +241,7 @@ func TestAnAttackOutOfRangeIsToldAsAMissAndOneInRangeAsAHitThatBeginsTheCooldown
 	})
 	testkit.Steps(t, c, 3)
 	missed := attacks()
-	if health() != 100 || len(missed) != 1 || missed[0].Hit || missed[0].Cooldown {
+	if health() != 100 || len(missed) != 1 || missed[0].Hit || len(cooldowns()) != 0 {
 		t.Fatalf("an attack out of range: health %d, told %+v, want a miss with no cooldown",
 			health(), missed)
 	}
@@ -245,7 +256,8 @@ func TestAnAttackOutOfRangeIsToldAsAMissAndOneInRangeAsAHitThatBeginsTheCooldown
 	})
 	testkit.Steps(t, c, 3)
 	told := attacks()
-	if health() != 99 || len(told) != 2 || !told[1].Hit || !told[1].Cooldown {
+	if health() != 99 || len(told) != 2 || !told[1].Hit ||
+		len(cooldowns()) != 1 || cooldowns()[0].Milliseconds == 0 {
 		t.Fatalf("an attack in range: health %d, told %+v, want a hit that begins the cooldown",
 			health(), told)
 	}

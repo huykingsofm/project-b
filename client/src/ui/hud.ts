@@ -1,3 +1,4 @@
+import type { Cooldown } from '../game/cooldown.js';
 import { appearanceOf } from '../render/appearance.js';
 import type { Catalog } from '../render/catalog.js';
 import type { CommandSender } from '../game/commands.js';
@@ -41,21 +42,20 @@ export class Hud {
   private shown = '';
 
   // useSlot uses the item of the slot of the items that are used with the index, as its key does;
-  // skillReadyAt is when a skill of the kind can be cast again, in milliseconds of the clock of the
-  // client.
+  // skillCooldownOf is the cooldown of a skill of the kind, none when it was never cast.
   constructor(
     private readonly root: HTMLElement,
     private readonly catalog: Catalog,
     sender: CommandSender,
     useSlot: (slotIndex: number) => void,
-    skillReadyAt: (skillId: number) => number,
+    skillCooldownOf: (skillId: number) => Cooldown | undefined,
   ) {
     root.id = 'game-hud';
     root.classList.add('hud');
     root.hidden = true;
     const drag = new ItemDrag();
     this.panels = new ItemPanels(catalog, sender, drag);
-    this.slots = new SlotRows(catalog, sender, drag, useSlot, skillReadyAt);
+    this.slots = new SlotRows(catalog, sender, drag, useSlot, skillCooldownOf);
     const stage = element('div', 'hud-stage');
     const dock = element('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
