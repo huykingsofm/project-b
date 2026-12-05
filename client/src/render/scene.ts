@@ -132,11 +132,15 @@ export class Scene {
     this.views.selfRunning = running;
   }
 
-  // highlight outlines the character that is drawn under a point of the screen (the mouse), if there is
-  // one, and takes the outline off the one that was; it is called every frame, since the camera moves.
+  // highlight outlines the character that is drawn under a point of the screen (the mouse), or else
+  // the item, as the right mouse picks them, and takes the outline off the one that was; it is called
+  // every frame, since the camera moves.
   highlight(world: WorldModel, screen: Point | undefined): void {
     const target = screen === undefined ? undefined : this.characterAt(world, screen.x, screen.y);
+    const item = screen === undefined || target !== undefined
+      ? undefined : this.itemAt(world, screen.x, screen.y);
     this.views.setHighlighted(target?.id);
+    this.items.setHighlighted(item?.id);
   }
 
   // markMove shows the mark of a move at a place of the ground.
