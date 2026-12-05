@@ -7,6 +7,7 @@ import { element } from './element.js';
 import type { ClientKey } from '../i18n/clientWords.js';
 import { LANGUAGES } from '../i18n/languages.js';
 import type { Words } from '../i18n/words.js';
+import type { Tooltip } from './tooltip.js';
 import './settings.css';
 
 // SettingsChoices are what the panel shows and changes: the language, how fast the camera pans, the
@@ -81,7 +82,11 @@ export class SettingsPanel {
   private readonly message = element('p', 'settings-message');
   private waiting: { slot: KeyedSlot; stop: () => void } | undefined;
 
-  constructor(private readonly choices: SettingsChoices, private readonly words: Words) {
+  constructor(
+    private readonly choices: SettingsChoices,
+    private readonly words: Words,
+    private readonly tooltip: Tooltip,
+  ) {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
     const title = element('header', 'settings-title');
@@ -90,6 +95,7 @@ export class SettingsPanel {
     close.type = 'button';
     close.textContent = '×';
     close.addEventListener('click', () => this.close());
+    tooltip.attach(close, () => ({ of: 'word', title: 'ui.close' }));
     title.append(name, close);
     const tabs = element('nav', 'settings-tabs');
     tabs.setAttribute('role', 'tablist');
@@ -207,9 +213,9 @@ export class SettingsPanel {
         clear.textContent = '×';
         this.words.bind(() => {
           label.textContent = this.slotName({ row, index });
-          clear.title = this.words.t('ui.keys.clear');
           clear.setAttribute('aria-label', this.words.t('ui.keys.clear_of', { slot: label.textContent }));
         });
+        this.tooltip.attach(clear, () => ({ of: 'word', title: 'ui.keys.clear' }));
         clear.addEventListener('click', () => {
           this.stopWaiting();
           this.message.textContent = '';

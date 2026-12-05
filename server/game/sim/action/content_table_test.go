@@ -38,6 +38,10 @@ func TestEveryItemSkillStatSlotAndKindOfDamageIsAThingOfTheContent(t *testing.T)
 			"belt", "boots", "bracers", "cape", "hat", "necklace", "outfit", "weapon",
 		}},
 		{"damage_kind", []string{"magic", "physical"}},
+		{"realm", []string{
+			"foundation", "golden_core", "mortal", "nascent_soul", "qi_refining",
+			"spirit_transformation",
+		}},
 	} {
 		if got := namesOf(c.kind); !slices.Equal(got, c.want) {
 			t.Errorf("the things of the kind %q are %v, want %v", c.kind, got, c.want)

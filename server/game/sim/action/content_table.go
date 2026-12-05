@@ -17,6 +17,7 @@ const (
 	statContentKind          = "stat"
 	equipmentSlotContentKind = "equipment_slot"
 	damageContentKind        = "damage_kind"
+	realmContentKind         = "realm"
 )
 
 // The units of the quantities of the properties, which a client writes in the language of its
@@ -44,7 +45,13 @@ const playerConfigPrefix = "player"
 // with how its things are made from the configuration. A new kind is a row (R0).
 var contentKinds = []func(configuration config.ReadOnlySnapshot) []text.ContentThing{
 	itemContentThings, skillContentThings, statContentThings, equipmentSlotContentThings,
-	damageContentThings,
+	damageContentThings, realmContentThings,
+}
+
+// realmNames are the names of the major realms, by their numbers from 0: sample content (R2). A
+// realm past the last is shown as the last.
+var realmNames = []string{
+	"mortal", "qi_refining", "foundation", "golden_core", "nascent_soul", "spirit_transformation",
 }
 
 // itemPropertiesByGroup are the properties of a kind of item of each group (R0). The modifiers of
@@ -188,6 +195,16 @@ func usableItemProperties(kind itemKind, configuration config.ReadOnlySnapshot) 
 func stackLimitProperty(kind itemKind, configuration config.ReadOnlySnapshot) text.Property {
 	limit := configuredItemStackLimit(kind.name, configuration)
 	return hiddenProperty("stack_limit", text.Quantity(int64(limit), countUnit))
+}
+
+func realmContentThings(config.ReadOnlySnapshot) []text.ContentThing {
+	things := make([]text.ContentThing, 0, len(realmNames))
+	for number, name := range realmNames {
+		things = append(things, text.ContentThing{
+			Kind: realmContentKind, Number: uint32(number), Name: name,
+		})
+	}
+	return things
 }
 
 // skillItemProperties are the properties of an item that teaches a skill: the skill.

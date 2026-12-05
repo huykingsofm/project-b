@@ -6,8 +6,8 @@ import type { Catalog } from '../render/catalog.js';
 import type { ItemKind } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element, toggleData } from './element.js';
-import type { Words } from '../i18n/words.js';
 import type { ItemDrag } from './itemDrag.js';
+import type { Tooltip } from './tooltip.js';
 
 // SlotRows are the two rows of slots of the HUD: the items that are used, on the keys 1 to 6, and
 // the skills, on the keys Q to Y, or the keys that the player set, which each slot shows. A slot of
@@ -26,7 +26,7 @@ export class SlotRows {
 
   constructor(
     private readonly catalog: Catalog,
-    private readonly words: Words,
+    tooltip: Tooltip,
     private readonly sender: CommandSender,
     private readonly drag: ItemDrag,
     useSlot: (slotIndex: number) => void,
@@ -34,6 +34,10 @@ export class SlotRows {
   ) {
     this.usableCells = DEFAULT_KEYS.usable.map((key, index) => {
       const cell = slotCell(keyLabel(key));
+      tooltip.attach(cell, () => {
+        const itemId = this.own?.usableItemSlots[index] ?? 0;
+        return itemId === 0 ? undefined : { of: 'thing', kind: 'item', number: itemId };
+      });
       cell.addEventListener('click', () => useSlot(index));
       cell.addEventListener('contextmenu', (event) => {
         event.preventDefault();
@@ -49,6 +53,10 @@ export class SlotRows {
     });
     this.skillCells = DEFAULT_KEYS.skill.map((key, index) => {
       const cell = slotCell(keyLabel(key));
+      tooltip.attach(cell, () => {
+        const skill = this.own?.skillSlots[index]?.skill;
+        return skill === undefined ? undefined : { of: 'thing', kind: 'skill', number: skill.skillId };
+      });
       cell.draggable = true;
       this.drag.watch(cell, () => {
         const slot = this.own?.skillSlots[index];
@@ -61,10 +69,6 @@ export class SlotRows {
         return true;
       });
       return cell;
-    });
-    // the names in the slots are drawn again in the new language at the next frame
-    words.bind(() => {
-      this.shown = '';
     });
     for (const cells of [this.usableCells, this.skillCells]) {
       const row = element('div', 'hud-skill-row');
@@ -102,19 +106,17 @@ export class SlotRows {
     this.usableCells.forEach((cell, index) => {
       const itemId = own.usableItemSlots[index] ?? 0;
       if (itemId === 0) {
-        fillSlot(cell, undefined, '', '');
+        fillSlot(cell, undefined, '');
         return;
       }
       const count = countOfItem(own, itemId);
-      fillSlot(cell, this.catalog.url(this.catalog.itemArt(itemId).icon), String(count),
-        this.words.nameOf('item', itemId));
+      fillSlot(cell, this.catalog.url(this.catalog.itemArt(itemId).icon), String(count));
       toggleData(cell, 'dimmed', count === 0);
     });
     this.skillCells.forEach((cell, index) => {
       const skill = own.skillSlots[index]?.skill;
       const icon = skill === undefined ? undefined : this.catalog.skillIcon(skill.skillId);
-      fillSlot(cell, icon === undefined ? undefined : this.catalog.url(icon), '',
-        skill === undefined ? '' : this.words.nameOf('skill', skill.skillId));
+      fillSlot(cell, icon === undefined ? undefined : this.catalog.url(icon), '');
     });
   }
 }
@@ -134,8 +136,8 @@ function slotCell(key: string): HTMLElement {
   return cell;
 }
 
-// fillSlot shows the picture in the slot with the count and the name, or empties it with no picture.
-function fillSlot(cell: HTMLElement, url: string | undefined, count: string, name: string): void {
+// fillSlot shows the picture in the slot with the count, or empties it with no picture.
+function fillSlot(cell: HTMLElement, url: string | undefined, count: string): void {
   const icon = cell.querySelector('img');
   const quantity = cell.querySelector('.hud-qty');
   toggleData(cell, 'filled', url !== undefined);
@@ -145,7 +147,6 @@ function fillSlot(cell: HTMLElement, url: string | undefined, count: string, nam
     if (url !== undefined) icon.src = url;
   }
   if (quantity !== null) quantity.textContent = count;
-  cell.title = name;
 }
 
 // showCooldown darkens the slot over the part of the cooldown that is left at the time, from the top

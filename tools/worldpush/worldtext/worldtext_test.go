@@ -1,6 +1,8 @@
 package worldtext_test
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,15 +14,32 @@ import (
 	"github.com/huykingsofm/project-b/tools/worldpush/worldtext"
 )
 
-// namesOfTheContent are the names of every thing of the content as JSON lines, each written by the
-// function.
+// namesOfTheContent are the names of every thing of the content, each written by the function,
+// and the line of every property that a description shows but a stat, each "{value}", as JSON
+// lines.
 func namesOfTheContent(t *testing.T, write func(key string) string) string {
 	var lines []string
 	things := append(action.ContentThings(testkit.ConfigSnapshot(t)),
 		worldfile.SpeciesContentThings()...)
+	lineKeys := map[string]bool{}
+	stats := map[string]bool{}
+	for _, thing := range things {
+		if thing.Kind == "stat" {
+			stats[thing.Name] = true
+		}
+	}
 	for _, thing := range things {
 		key := worldtext.NameKey(thing.Kind, thing.Name)
 		lines = append(lines, `"`+key+`": "`+write(key)+`"`)
+		for _, property := range thing.Properties {
+			if !property.Shown || stats[property.Name] {
+				continue
+			}
+			lineKeys[worldtext.PropertyLineKey(property.Name)] = true
+		}
+	}
+	for _, key := range slices.Sorted(maps.Keys(lineKeys)) {
+		lines = append(lines, `"`+key+`": "{value}"`)
 	}
 	return strings.Join(lines, ", ")
 }
@@ -82,5 +101,59 @@ func TestAKeyThatALanguageHasNotOrANameOfTheContentThatIsMissingIsRefused(t *tes
 	want := worldtext.NameKey("species", "rabbit")
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("the error is %v, want one that names %s", err, want)
+	}
+}
+
+func TestADescriptionNamesOnlyThePropertiesOfItsThingAndALineOnlyItsValue(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		words string
+		want  string
+	}{
+		{"a property and a plural", `, "skill.dragon_flight.description": ` +
+			`"{scale} {range, plural, one {# {damage}} other {# {speed}}}"`, ""},
+		{"no property", `, "skill.dragon_flight.description": "{heal}"`,
+			"skill.dragon_flight.description, which names {heal}"},
+		{"inside a plural", `, "item.healing_pill.description": "{n, plural, other {{scale}}}"`,
+			"names {n}"},
+		{"no thing", `, "item.jade_ring.description": "A ring."`,
+			"item.jade_ring.description, which is of no thing"},
+		{"a line", `, "property.cooldown.line": "{value} {heal}"`,
+			"property.cooldown.line, which names {heal}"},
+		{"not closed", `, "skill.dragon_flight.description": "{scale"`, "cannot be read"},
+	} {
+		// the vi words hold the same keys, so that no key is missing in a language
+		_, err := load(t, c.words, c.words)
+		if c.want == "" && err != nil {
+			t.Errorf("%s: %v", c.name, err)
+		}
+		if c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
+			t.Errorf("%s: the error is %v, want one with %q", c.name, err, c.want)
+		}
+	}
+}
+
+func TestAPropertyThatADescriptionShowsHasItsLineInEveryLanguage(t *testing.T) {
+	path := worldfiletest.Write(t, "../../../test/world-test-small.json",
+		`[{"map": "map.json", "tickMs": 50, "layers": 1, "capacity": 5}]`, `[]`,
+		map[string]string{
+			"entities.json": `{"static": []}`,
+			"map.json":      `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32}}`,
+			"text.json":     `{"languages": [{"code": "vi", "file": "text/vi.json"}]}`,
+			"text/vi.json":  `{}`,
+		})
+	world, err := worldfile.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = worldtext.Load(world)
+	wants := []string{worldtext.PropertyLineKey("cooldown"), worldtext.NameKey("realm", "mortal")}
+	for _, want := range wants {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("the error is %v, want one that names %s", err, want)
+		}
+	}
+	if err != nil && strings.Contains(err.Error(), worldtext.PropertyLineKey("physical_attack")) {
+		t.Errorf("a stat needs no line: %v", err)
 	}
 }

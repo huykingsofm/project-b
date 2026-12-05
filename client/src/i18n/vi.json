@@ -1,18 +1,11 @@
 {
   "ui.health": "Máu",
   "ui.energy": "Mana",
-  "ui.bar": "{label} {value} / {max}",
   "ui.level": "Cấp {level}",
   "ui.stats.hide": "Ẩn chỉ số",
   "ui.stats.show": "Hiện chỉ số",
   "ui.experience": "Kinh nghiệm",
   "ui.spiritual_qi": "Linh khí",
-  "ui.realm.mortal": "Phàm nhân",
-  "ui.realm.qi-refining": "Luyện Khí",
-  "ui.realm.foundation": "Trúc Cơ",
-  "ui.realm.golden-core": "Kim Đan",
-  "ui.realm.nascent-soul": "Nguyên Anh",
-  "ui.realm.spirit-transformation": "Hóa Thần",
   "ui.equipment": "Trang bị",
   "ui.inventory": "Túi đồ",
   "ui.item.action.equip": "Mặc",
@@ -21,7 +14,6 @@
   "ui.item.action.use": "Dùng",
   "ui.item.action.split": "Tách",
   "ui.item.action.delete": "Xóa",
-  "ui.item.learned": "{name} (đang học)",
   "ui.item.delete_question": "Xóa {count} {name}? Không lấy lại được.",
   "ui.item.split_question": "Tách bao nhiêu {name}?",
   "ui.confirm": "Đồng ý",
@@ -94,5 +86,9 @@
   "unit.units": "{value, number}",
   "unit.units_per_second": "{value, number}/giây",
   "unit.health": "{value, number}",
-  "unit.instant": "{value, date, short} {value, time, short}"
+  "unit.instant": "{value, date, short} {value, time, short}",
+  "ui.describe.modifier": "{stat} {amount}",
+  "ui.describe.learned": "Đang học",
+  "ui.describe.key": "Phím: {key}",
+  "ui.describe.meter": "{value} / {max}"
 }

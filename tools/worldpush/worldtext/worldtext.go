@@ -1,13 +1,17 @@
 // Package worldtext reads the words of the content of a world, one file for each language, and
-// checks them: every language has every key that another has, and every thing of the content that
-// the server tells (a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a
-// species) has its name in every language. A word is an ICU message, which the client
-// formats (plan/en/i18n.md); the server does not read the words.
+// checks them: every language has every key that another has; every thing of the content that the
+// server tells (a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a
+// realm, a species) has its name in every language, and every property that a description shows
+// has its line (`property.<name>.line`, a stat being written by its name); a description
+// (`<kind>.<name>.description`) names only properties of its thing, and a line only `{value}`. A
+// word is an ICU message, which the client formats (plan/en/i18n.md); the server does not read the
+// words.
 package worldtext
 
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,11 +19,20 @@ import (
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
+	sharedtext "github.com/huykingsofm/project-b/shared/text"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 )
 
 // TextFolder is the folder of the bucket that the words are in.
 const TextFolder = "text/"
+
+// DescriptionKey is the key of the description of a thing of the content, a template over its
+// properties: "item.healing_pill.description".
+func DescriptionKey(kind, name string) string { return kind + "." + name + ".description" }
+
+// PropertyLineKey is the key of the line that shows a property of a thing ("cooldown" makes
+// "property.cooldown.line"), whose message is given the value of the property as `{value}`.
+func PropertyLineKey(property string) string { return "property." + property + ".line" }
 
 // NameKey is the key of the name of a thing of the content: the kind of the thing ("item") and its
 // name in the configuration ("healing_pill") make "item.healing_pill.name".
@@ -80,11 +93,12 @@ func Load(world *worldfile.File) (*Text, error) {
 		})
 		text.words = append(text.words, words)
 	}
-	names, err := contentNameKeys(world)
+	things, err := contentThingsOf(world)
 	if err != nil {
 		return nil, err
 	}
-	problems = append(problems, text.check(file.Languages, names)...)
+	problems = append(problems, text.check(file.Languages, requiredKeys(things))...)
+	problems = append(problems, text.checkTemplates(things)...)
 	if len(problems) > 0 {
 		return nil, errors.New("the text of the world does not hold together: " +
 			strings.Join(problems, "; "))
@@ -122,7 +136,8 @@ func (text *Text) Medium() medium.Medium {
 }
 
 // check is what is wrong with the languages: none, a code that is empty or twice, a key that one
-// language has and another has not, and a name of the content (names) that a language has not.
+// language has and another has not, and a key that the content needs (names) that a language has
+// not.
 func (text *Text) check(languages []Language, names []string) []string {
 	if len(languages) == 0 {
 		return []string{"the file of the text names no language"}
@@ -161,17 +176,82 @@ func (text *Text) check(languages []Language, names []string) []string {
 	return problems
 }
 
-// contentNameKeys are the keys of the names of every thing of the content that the server of the
-// world tells (`ContentView`).
-func contentNameKeys(world *worldfile.File) ([]string, error) {
+// checkTemplates is what is wrong with the messages of the descriptions and of the lines of the
+// properties in each language: one that cannot be read, a description of a thing that the content
+// does not have, or a parameter that is no property of its thing (no `value` of its line).
+func (text *Text) checkTemplates(things []sharedtext.ContentThing) []string {
+	allowed := map[string][]string{}
+	for _, thing := range things {
+		names := make([]string, 0, len(thing.Properties))
+		for _, property := range thing.Properties {
+			names = append(names, property.Name)
+			allowed[PropertyLineKey(property.Name)] = []string{"value"}
+		}
+		allowed[DescriptionKey(thing.Kind, thing.Name)] = names
+	}
+	var problems []string
+	for index, words := range text.words {
+		code := text.sources[index].ID
+		for _, key := range slices.Sorted(maps.Keys(words)) {
+			if !strings.HasSuffix(key, ".description") && !strings.HasPrefix(key, "property.") {
+				continue
+			}
+			for _, problem := range templateProblems(key, words[key], allowed) {
+				problems = append(problems, fmt.Sprintf("the language %q has %s", code, problem))
+			}
+		}
+	}
+	return problems
+}
+
+// contentThingsOf are the things of the content that the server of the world tells
+// (`ContentView`), with their properties from the configuration of the world.
+func contentThingsOf(world *worldfile.File) ([]sharedtext.ContentThing, error) {
 	store, err := config.NewStore(world.ConfigDocument())
 	if err != nil {
 		return nil, fmt.Errorf("the config of the world file: %w", err)
 	}
-	things := append(action.ContentThings(store.Snapshot()), worldfile.SpeciesContentThings()...)
-	keys := make([]string, 0, len(things))
+	return append(action.ContentThings(store.Snapshot()), worldfile.SpeciesContentThings()...), nil
+}
+
+// requiredKeys are the keys that every language has: the name of each thing, and the line of each
+// property that a description shows, but a stat, which is written by its name.
+func requiredKeys(things []sharedtext.ContentThing) []string {
+	stats := map[string]bool{}
+	for _, thing := range things {
+		if thing.Kind == "stat" {
+			stats[thing.Name] = true
+		}
+	}
+	var keys []string
 	for _, thing := range things {
 		keys = append(keys, NameKey(thing.Kind, thing.Name))
+		for _, property := range thing.Properties {
+			if property.Shown && !stats[property.Name] {
+				keys = append(keys, PropertyLineKey(property.Name))
+			}
+		}
 	}
-	return keys, nil
+	return keys
+}
+
+// templateProblems are what is wrong with the template of the key: of no thing or property, not
+// read, or naming a parameter that is not allowed; each starts with the key.
+func templateProblems(key, message string, allowed map[string][]string) []string {
+	properties, known := allowed[key]
+	if !known {
+		return []string{key + ", which is of no thing or property of the content"}
+	}
+	arguments, err := messageArguments(message)
+	if err != nil {
+		return []string{fmt.Sprintf("%s, which cannot be read: %v", key, err)}
+	}
+	var problems []string
+	for _, argument := range arguments {
+		if !slices.Contains(properties, argument) {
+			problems = append(problems,
+				fmt.Sprintf("%s, which names {%s}, not one of %v", key, argument, properties))
+		}
+	}
+	return problems
 }
