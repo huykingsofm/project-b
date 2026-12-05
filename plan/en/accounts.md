@@ -139,6 +139,7 @@ CREATE TABLE account_characters (
 - With no cookie, it shows the form (name and group), then makes the token, logs in and sends `CreateCharacter`.
 - After `CreateCharacter`, it sends `JoinWorld` once it knows its character (section 4). `NO_CHARACTER` shows the form again; `HAS_CHARACTER` sends `JoinWorld`.
 - A build for development (`import.meta.env.DEV`) has a button "Temporary account" on the form. Its words are in `vi.json` and `en.json`.
+- The General tab of the settings (Esc) ends with a red button "Log out" with its icon (an SVG in the code), which asks first. It closes the connection, so the character of a guest is hidden, writes the cookie `logged_out`, and loads the page again. The token is kept. While `logged_out` is there, the page does not enter at once: the form leads with "Continue", which goes on with the kept guest and deletes `logged_out`, and offers a new guest (name and group), which asks first, since the character of the kept one is lost for good, and then replaces the token.
 
 ## Cases
 

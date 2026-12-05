@@ -1,4 +1,5 @@
 import { KEY_FACTOR } from '../render/zoom.js';
+import { askToConfirm } from './confirmQuestion.js';
 import { element } from './element.js';
 import type { Words } from '../i18n/words.js';
 import type { ChatLine } from '../world/model.js';
@@ -9,12 +10,17 @@ import type { ChatLine } from '../world/model.js';
 
 const CHAT_LINES = 8;
 
-// LoginChoice is what a player gives at the login: a name, the group that they type, and whether
-// they chose a temporary account.
-export interface LoginChoice {
-  name: string;
-  group: string;
-  temporary: boolean;
+// LoginChoice is what a player chose at the login: to go on with the guest that the browser keeps
+// (continue), or a name and the group that they typed for a new guest or a temporary account.
+export type LoginChoice =
+  | { kind: 'continue' }
+  | { kind: 'guest' | 'temporary'; name: string; group: string };
+
+// LoginOptions say what the login offers besides a new guest: a temporary account (development
+// only), and going on with the guest that the browser keeps, after the player logged out.
+export interface LoginOptions {
+  withTemporary: boolean;
+  keptGuest: boolean;
 }
 
 export class Ui {
@@ -65,47 +71,67 @@ export class Ui {
     this.chat.hidden = false;
   }
 
-  // askLogin shows the login and returns the name that the player gives, the group that they type
-  // (a number, or nothing: the game works out what group it is), and whether they chose a
-  // temporary account, which a button offers when withTemporary is true.
-  askLogin(withTemporary: boolean): Promise<LoginChoice> {
+  // askLogin shows the login and returns what the player chose: the name that they give, the group
+  // that they type (a number, or nothing: the game works out what group it is), and the kind of
+  // account. With a kept guest, the form leads with going on with it, and a new guest is made only
+  // once the player confirms that the character of the kept one is lost for good.
+  askLogin(options: LoginOptions): Promise<LoginChoice> {
     return new Promise((resolve) => {
       const form = element('form', 'login');
       const title = element('h1', '');
+      const goOn = element('button', '');
+      goOn.type = 'button';
+      const note = element('p', 'login-note');
       const input = element('input', '');
       input.maxLength = 24;
       input.required = true;
       const group = element('input', '');
       group.maxLength = 20;
       group.inputMode = 'numeric';
-      const button = element('button', '');
+      const button = element('button', options.keptGuest ? 'secondary' : '');
       const temporary = element('button', 'secondary');
       temporary.type = 'button';
       this.words.bind(() => {
         title.textContent = this.words.t('ui.login.title');
+        goOn.textContent = this.words.t('ui.login.continue');
+        note.textContent = this.words.t('ui.login.new_guest_note');
         input.placeholder = this.words.t('ui.login.name');
         group.placeholder = this.words.t('ui.login.group');
-        button.textContent = this.words.t('ui.login.enter');
+        button.textContent = this.words.t(options.keptGuest ? 'ui.login.new_guest' : 'ui.login.enter');
         temporary.textContent = this.words.t('ui.login.temporary');
       });
-      form.append(title, input, group, button);
-      if (withTemporary) form.append(temporary);
-      const choose = (isTemporary: boolean) => {
+      form.append(title);
+      if (options.keptGuest) form.append(goOn, note);
+      form.append(input, group, button);
+      if (options.withTemporary) form.append(temporary);
+      let asking = false;
+      const choose = async (kind: 'guest' | 'temporary') => {
         const name = input.value.trim();
         if (name === '') {
           input.reportValidity();
           return;
         }
+        if (kind === 'guest' && options.keptGuest) {
+          if (asking) return;
+          asking = true;
+          const confirmed = await askToConfirm(form, this.words, 'ui.login.new_guest_question', 'secondary');
+          asking = false;
+          if (!confirmed) return;
+        }
         form.remove();
-        resolve({ name, group: group.value, temporary: isTemporary });
+        resolve({ kind, name, group: group.value });
       };
       form.addEventListener('submit', (event) => {
         event.preventDefault();
-        choose(false);
+        void choose('guest');
       });
-      temporary.addEventListener('click', () => choose(true));
+      temporary.addEventListener('click', () => void choose('temporary'));
+      goOn.addEventListener('click', () => {
+        form.remove();
+        resolve({ kind: 'continue' });
+      });
       this.root.append(form);
-      input.focus();
+      (options.keptGuest ? goOn : input).focus();
     });
   }
 

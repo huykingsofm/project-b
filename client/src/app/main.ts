@@ -1,7 +1,9 @@
 import { Application } from 'pixi.js';
 import { watchPointer } from '../input/pointer.js';
 import type { Credentials } from '../net/connection.js';
-import { guestTokenCookie, guestTokenOf, makeGuestToken } from '../net/guestToken.js';
+import {
+  guestTokenCookie, guestTokenOf, isLoggedOut, loggedOutCookie, makeGuestToken,
+} from '../net/guestToken.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { audioElementOutput, MusicPlayer } from '../audio/musicPlayer.js';
 import { AUDIO_CATALOG_URL, AUDIO_SOUNDS, loadAudioCatalog } from '../audio/audioCatalog.js';
@@ -13,7 +15,7 @@ import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
-import { Ui, type LoginChoice } from '../ui/ui.js';
+import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
 import { MenuButtons } from '../ui/menuButtons.js';
 import { Overlays } from '../ui/overlays.js';
@@ -150,20 +152,30 @@ async function main(): Promise<void> {
   const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
 
-  // a browser that keeps a token logs in as its guest at once; one that keeps none asks the player
-  // first, and makes the token unless the player chose a temporary account (development only)
+  // a browser that keeps a token logs in as its guest at once, unless the player logged out; then,
+  // and in a browser that keeps none, the player is asked first. A new guest makes a new token, in
+  // place of the one that was kept; a temporary account (development only) touches no cookie.
+  const secureCookies = location.protocol === 'https:';
   const keptToken = guestTokenOf(document.cookie);
-  let firstChoice: LoginChoice | undefined;
+  let firstChoice: { name: string; group: string } | undefined;
   let credentials: Credentials;
-  if (keptToken !== undefined) {
+  if (keptToken !== undefined && !isLoggedOut(document.cookie)) {
     credentials = { guest: keptToken };
   } else {
-    firstChoice = await ui.askLogin(import.meta.env.DEV);
-    if (firstChoice.temporary) {
-      credentials = { temporary: firstChoice.name };
+    const choice = await ui.askLogin({
+      withTemporary: import.meta.env.DEV, keptGuest: keptToken !== undefined,
+    });
+    if (choice.kind === 'continue' && keptToken !== undefined) {
+      document.cookie = loggedOutCookie(false, secureCookies);
+      credentials = { guest: keptToken };
+    } else if (choice.kind === 'temporary') {
+      firstChoice = choice;
+      credentials = { temporary: choice.name };
     } else {
+      firstChoice = choice.kind === 'guest' ? choice : undefined;
       const token = makeGuestToken();
-      document.cookie = guestTokenCookie(token, location.protocol === 'https:');
+      document.cookie = guestTokenCookie(token, secureCookies);
+      document.cookie = loggedOutCookie(false, secureCookies);
       credentials = { guest: token };
     }
   }
@@ -174,7 +186,9 @@ async function main(): Promise<void> {
     firstChoice = undefined;
     if (choice === undefined) {
       ui.setStatus();
-      choice = await ui.askLogin(false);
+      const asked = await ui.askLogin({ withTemporary: false, keptGuest: false });
+      // a form with no kept guest is never answered with continue
+      choice = asked.kind === 'continue' ? { name: '', group: '' } : asked;
       ui.setStatus(() => words.t('ui.status.entering'));
     }
     return { name: choice.name, groupId: groupIdOf(choice.group) };
@@ -284,7 +298,14 @@ async function main(): Promise<void> {
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, sender,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
     (skillId) => intent.skillCooldownOf(skillId));
-  const settingsPanel = new SettingsPanel(preferences, words, tooltip);
+  // logging out closes the connection, which hides a guest's character, and loads the page again,
+  // which asks the player first since the cookie says that they logged out
+  const logOut = () => {
+    document.cookie = loggedOutCookie(true, secureCookies);
+    session.connection.close();
+    location.reload();
+  };
+  const settingsPanel = new SettingsPanel(preferences, words, tooltip, logOut);
   document.body.append(settingsPanel.root);
   const overlays = new Overlays([hud.itemPanels, settingsPanel]);
   // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,

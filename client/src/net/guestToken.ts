@@ -42,3 +42,21 @@ export function guestTokenCookie(token: string, secure: boolean): string {
   const cookie = `${GUEST_TOKEN_COOKIE}=${token}; Path=/; Max-Age=${GUEST_TOKEN_MAX_AGE_SECONDS}; SameSite=Strict`;
   return secure ? `${cookie}; Secure` : cookie;
 }
+
+// LOGGED_OUT_COOKIE is the name of the cookie that says the player logged out: the token is kept,
+// and the page asks whether to go on with its guest or make a new one, instead of entering at once.
+export const LOGGED_OUT_COOKIE = 'logged_out';
+
+// isLoggedOut says whether the cookies of the page (document.cookie) say that the player logged out.
+export function isLoggedOut(cookies: string): boolean {
+  return cookies.split(';').some((cookie) => cookie.trim() === `${LOGGED_OUT_COOKIE}=1`);
+}
+
+// loggedOutCookie is what is written to document.cookie to say that the player logged out, kept as
+// long as the token, or that they did not, which deletes the cookie.
+export function loggedOutCookie(loggedOut: boolean, secure: boolean): string {
+  const cookie = loggedOut
+    ? `${LOGGED_OUT_COOKIE}=1; Path=/; Max-Age=${GUEST_TOKEN_MAX_AGE_SECONDS}; SameSite=Strict`
+    : `${LOGGED_OUT_COOKIE}=; Path=/; Max-Age=0; SameSite=Strict`;
+  return secure ? `${cookie}; Secure` : cookie;
+}

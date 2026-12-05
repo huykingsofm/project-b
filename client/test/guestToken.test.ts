@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   GUEST_TOKEN_COOKIE,
+  GUEST_TOKEN_MAX_AGE_SECONDS,
   guestTokenCookie,
   guestTokenOf,
+  isLoggedOut,
+  LOGGED_OUT_COOKIE,
+  loggedOutCookie,
   makeGuestToken,
 } from '../src/net/guestToken.js';
 
@@ -31,5 +35,20 @@ describe('the token of a guest', () => {
     expect(guestTokenCookie(token, true)).toBe(
       `${GUEST_TOKEN_COOKIE}=${token}; Path=/; Max-Age=34560000; SameSite=Strict; Secure`,
     );
+  });
+});
+
+describe('the cookie of a log out', () => {
+  it('is read among the other cookies, and only when it says 1', () => {
+    expect(isLoggedOut(`a=b; ${LOGGED_OUT_COOKIE}=1; guest_token=x`)).toBe(true);
+    expect(isLoggedOut(`${LOGGED_OUT_COOKIE}=`)).toBe(false);
+    expect(isLoggedOut('a=b')).toBe(false);
+  });
+
+  it('is kept as long as the token when the player logs out, and deleted when they come back', () => {
+    expect(loggedOutCookie(true, false)).toBe(
+      `${LOGGED_OUT_COOKIE}=1; Path=/; Max-Age=${GUEST_TOKEN_MAX_AGE_SECONDS}; SameSite=Strict`,
+    );
+    expect(loggedOutCookie(false, true)).toBe(`${LOGGED_OUT_COOKIE}=; Path=/; Max-Age=0; SameSite=Strict; Secure`);
   });
 });

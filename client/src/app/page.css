@@ -87,3 +87,6 @@ canvas { display: block; }
 .login input, .login button { padding: 9px 10px; border-radius: 6px; border: 1px solid #fff4; background: #0009; color: inherit; font-size: 15px; }
 .login button { background: #3c6e47; cursor: pointer; }
 .login button.secondary { background: #0009; }
+.login-note { margin: 4px 0 0; font-size: 13px; opacity: 0.8; }
+.login .confirm-question p { margin: 0 0 8px; font-size: 14px; }
+.login .confirm-buttons button { flex: 1; }

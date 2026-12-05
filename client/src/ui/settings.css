@@ -48,3 +48,14 @@
 }
 .settings-language[aria-checked='true'] { background: #4c2f22; border-color: #ba9159; color: #ffe1aa; }
 .settings-language:hover { filter: brightness(1.15); }
+/* the log out at the end of the general tab: red, with its icon, and the question that it asks in its place */
+.settings-log-out-box { display: grid; justify-items: start; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px solid #826047; }
+.settings-log-out {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid #d0644d; border-radius: 6px;
+  background: linear-gradient(#a8352a,#741f18); color: #ffe6dc; font: inherit; font-weight: 600; cursor: pointer;
+}
+.settings-log-out[hidden] { display: none; }
+.settings-log-out svg { width: 18px; height: 18px; flex: none; }
+.settings-log-out:hover { filter: brightness(1.15); }
+.settings-log-out-box .confirm-question p { margin: 0 0 8px; }
+.confirm-buttons { display: flex; gap: 8px; }
