@@ -27,3 +27,20 @@ func RoundedPerTick(perSecond int32, milliseconds uint32) int32 {
 	}
 	return int32((int64(perSecond)*LengthMs(milliseconds) + 500) / 1000)
 }
+
+// MillisecondsLeft is how many milliseconds are left from the tick to atTick, in ticks of
+// `milliseconds`: 0 when atTick has come. It is what a time that is kept as a tick of one engine is
+// carried as to another (Character.Leave).
+func MillisecondsLeft(atTick, tick uint64, milliseconds uint32) uint64 {
+	if atTick <= tick {
+		return 0
+	}
+	return (atTick - tick) * uint64(LengthMs(milliseconds))
+}
+
+// TickAfter is the first tick, from the tick, by which `left` milliseconds have passed in ticks of
+// `milliseconds`: rounded up, so a time that is carried never ends early (Character.Arrive).
+func TickAfter(left, tick uint64, milliseconds uint32) uint64 {
+	length := uint64(LengthMs(milliseconds))
+	return tick + (left+length-1)/length
+}

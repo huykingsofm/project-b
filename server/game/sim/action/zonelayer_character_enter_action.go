@@ -14,6 +14,10 @@ import (
 // (ZoneLayerCharacterExitToAction), and a character that is put back after it could not go, all
 // arrive this way.
 //
+// Its times (when its skills are ready, the ends of its modifiers) come as the milliseconds left
+// (zonelayer.Character.Leave) and become ticks of this zonelayer, and it sets the end of each
+// modifier that ends (ZoneLayerCharacterModifierExpireAction).
+//
 // It needs the map, to see whether the body fits at the position and where the spawn point is, and
 // reads it from the state of the zone. The character is in the message and nowhere else, so when
 // the zone has not published its state yet the action tries again in the next tick.
@@ -66,9 +70,14 @@ func (action ZoneLayerCharacterEnterAction) Apply(
 		registry.ToSelf(action)
 		return
 	}
+	// the state changes the skills of the character it is given, and the action is shared with
+	// the message that holds it: the state is given a copy, whose times, carried as the
+	// milliseconds left, become ticks of this zonelayer
+	character := action.Character.Clone()
+	character.Arrive(context.Tick, zoneLayerState.TickMs())
 	at := action.At
 	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
-	if !tiles.FreeForBody(at, action.Character.Stats().Radius) {
+	if !tiles.FreeForBody(at, character.FinalStats(context.Tick).Radius) {
 		if action.Character.Species().IsMonster() {
 			// a monster is made at a place that was chosen for it, and is not put at the spawn
 			// point
@@ -77,11 +86,15 @@ func (action ZoneLayerCharacterEnterAction) Apply(
 		}
 		at = tiles.SpawnPosition()
 	}
-	// the state changes the skills of the character it is given, and the action is shared with
-	// the message that holds it: the state is given a copy
-	character := action.Character.Clone()
 	character.SetAutoHome(at)
 	zoneLayerState.AddCharacterEntity(character, at)
+	for _, modifier := range character.Modifiers() {
+		if modifier.ExpiresAtTick != 0 {
+			registry.ToSelfAt(modifier.ExpiresAtTick, ZoneLayerCharacterModifierExpireAction{
+				CharacterID: character.CharacterID(), ModifierID: modifier.ID,
+			})
+		}
+	}
 	if auto := character.Auto(); auto.Enabled && auto.ReactionTicks > 0 {
 		// the characters that were made together do not all react in the same tick
 		first := 1 + uint64(character.CharacterID())%uint64(auto.ReactionTicks)

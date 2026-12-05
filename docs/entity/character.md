@@ -36,9 +36,10 @@ Its fields are private too:
 | `CharacterID()` | the character |
 | `Name()` | name |
 | `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
-| `Stats()`, `SetStats(stats)` | the stats ([skill](../skill.md)), the speed, the sight, the radius and who is told of its body among them (the template gives them; the corpse of a monster is seen as the body was); `SetStats` is for a character that is not in a zonelayer, and inside one `SetCharacterStats` sets them, makes the body follow (the radius, the most health with the health held to it, the visibility) and tells whoever sees it ([sight](../sight.md)) |
+| `FinalStats(tick)` | the stats that the rules read: the stats with the modifiers that have not ended by the tick ([equipment and modifiers](#equipment-and-modifiers)) |
+| `Stats()`, `SetStats(stats)` | the stats as given, without the modifiers ([skill](../skill.md)), the speed, the sight, the radius and who is told of its body among them (the template gives them; the corpse of a monster is seen as the body was); `SetStats` is for a character that is not in a zonelayer, and inside one `SetCharacterStats` sets them, makes the body follow (the radius, the most health with the health held to it, the visibility) and tells whoever sees it ([sight](../sight.md)) |
 | `OrderNumber()` | the number of the last order the character was given (a move or an attack); an order that goes on over many ticks ends when the number is no longer its own |
-| `Health()`, `MaxHealth()` | health and most health; the radius, not negative (`NewCharacter` returns an error otherwise), is `Stats().Radius` |
+| `Health()` | health; the most health is `Stats().MaxHealth`; the radius, not negative (`NewCharacter` returns an error otherwise), is `Stats().Radius` |
 | `Skills()`, `SkillByID(id)`, `SetSkills(skills)` | the skills that it owns, each with what it remembers (its cooldown): a character uses only those |
 | `Species()` | what the character is: a person or a monster ([monster](../monster.md)) |
 | `SpawnerID()` | the spawner that made the monster, 0 for a person |
@@ -46,8 +47,18 @@ Its fields are private too:
 | `Auto()`, `SetAutoHome(at)` | what the character does by itself; the home is set when the body enters, and only for a character in auto mode |
 | `Group()`, `SetGroup(group)` | the group of the character |
 | `Inventory()` | a copy of its inventory: the slots, each a stack with its `InventoryItemID` or empty ([item](item.md#inventory)); the template gives the number of slots, and it travels with the character |
+| `Equipment()`, `Look()` | a copy of the slots of its equipment; the kinds of item in the first of them, which everyone who sees it is told (`state.Look`) |
+| `Modifiers()` | a copy of its modifiers |
+| `Leave(tick, ms)`, `Arrive(tick, ms)` | turn its times (when each skill is ready, when each modifier ends) into the milliseconds left, and back into the ticks of the zonelayer it enters |
 
-`Health` of a `Character` read from the state is the one of the body; the other stats are the ones that the state keeps, which the body repeats.
+`Health` of a `Character` read from the state is the one of the body; the other stats are the ones that the state keeps, and the body repeats the final ones (the radius, the most health and energy, the visibility).
+
+## Equipment and modifiers
+
+- **Equipment:** the template gives the number of slots (`EquipmentSlotCount`, 8 for a person) and how many of the first change the look (`PublicEquipmentSlotCount`, 3: the weapon, the hat, the cape; the slots are in `action/equipment_slot.go`). A slot holds a stack of the inventory with its `InventoryItemID`, or nothing.
+- **A modifier** (`state.Modifier`) changes one stat for as long as the character has it: `ID` (counted by the character, never given again), `Source` (the `InventoryItemID` of what made it, 0 for none), `Stat` (one bit of `StatSet`), `Amount`, `Kind` (flat, or basis points), `ExpiresAtTick` (0 for never) and `Audience` (the character, its group with it, or whoever sees it: a table, `modifierAudiences`).
+- **The final stats** (`CharacterStats.Modified`): each stat, plus its flat amounts, times one plus its shares, rounded down, from 0 to the largest `int32`; the sight is held to `MaxSightUnits`. A modifier whose tick has come is left out. The damage, the speed, the sight, the radius and what each viewer is told read the final stats.
+- **Through an exit**, a tick of one zonelayer means nothing in another: `Leave` turns the ends of the modifiers and the readiness of the skills into the milliseconds left (`state.MillisecondsLeft`), and `Arrive` back into ticks, rounded up (`state.TickAfter`). A modifier that has ended keeps 1 ms.
 
 ## State methods (zonelayer)
 
@@ -67,3 +78,7 @@ Its fields are private too:
 | `DamageEntity(id, amount)` | `OnDamage` on a damageable entity | `EntityHealthChanged`, `EntityDied` at 0 |
 | `HealAllEntities(amount)` | `OnHeal` on every damageable entity above 0 health | `EntityHealthChanged` for each that changed |
 | `AddItemToCharacter`, `DeleteCharacterInventoryItem`, `SplitCharacterInventoryItem`, `MoveCharacterInventoryItem` | change the inventory of the character ([item](item.md#inventory)) | `CharacterInventorySlotChanged` for each slot that changed (private to the character) |
+| `EquipCharacterItem(characterID, id, slotIndex, modifiers)` | puts the stack in the slot of equipment with its modifiers (their IDs and source set here), and what the slot held in the slot of the inventory it left, without its modifiers; false and nothing for no such stack or slot | `CharacterInventorySlotChanged`, `CharacterEquipmentSlotChanged` (private), `CharacterModifierRemoved` and `CharacterModifierAdded`, and the stats as `SetCharacterStats` tells them, with the look |
+| `UnequipCharacterItem(characterID, slotIndex)` | puts what the slot holds in the first empty slot of the inventory and removes its modifiers; false and nothing for an empty slot or a full inventory | the same |
+| `AddCharacterModifier(characterID, modifier)` | gives a modifier with the next ID, and returns it; the caller sets the action that ends it | `CharacterModifierAdded`, and the stats |
+| `ExpireCharacterModifier(characterID, id)` | removes a modifier that has ended by the tick; false and nothing otherwise | `CharacterModifierRemoved` (expired), and the stats |

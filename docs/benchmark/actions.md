@@ -19,30 +19,33 @@ Conventions and how to run: [index](index.md). Behavior: [actions](../action/ind
 
 ## Results
 
-A zonelayer (the copy: 2,267 ns, 4,048 B, 46 allocations):
+A zonelayer (the copy: 2,416 ns, 4,432 B, 48 allocations):
 
 | Action | ns/op with the copy | ns/op without it | B/op | allocs/op |
 |---|---|---|---|---|
-| Damage | 2,741 | 474 | 4,272 | 50 |
-| Enter | 4,661 | 2,394 | 7,192 | 75 |
-| ExitTo | 2,499 | 232 | 4,176 | 47 |
-| CharactersRemove | 4,047 | 1,780 | 4,624 | 59 |
-| ItemPickup | 3,372 | 1,105 | 4,736 | 56 |
-| Move | 2,675 | 408 | 4,240 | 48 |
-| MoveReplace | 2,454 | 187 | 4,176 | 47 |
-| CommandResolve | 2,587 | 320 | 4,240 | 49 |
-| SkillCast | 2,666 | 399 | 4,224 | 50 |
-| NormalAttackTrigger | 2,752 | 485 | 4,288 | 50 |
-| Regen | 2,473 | 206 | 4,200 | 48 |
-| ShieldGrant | 2,481 | 214 | 4,232 | 49 |
-| SpawnersRequest | 2,490 | 223 | 4,296 | 51 |
-| ChatSend | 2,492 | 225 | 4,256 | 50 |
-| ItemDelete | 2,486 | 219 | 4,224 | 49 |
-| ItemSplit | 2,555 | 288 | 4,288 | 51 |
-| ItemMove | 2,547 | 280 | 4,288 | 51 |
-| LootDrop | 3,187 | 920 | 4,568 | 58 |
-| ItemEntityAdd | 3,185 | 918 | 4,960 | 61 |
-| ItemEntityRemove | 2,850 | 583 | 4,312 | 51 |
+| Damage | 2,931 | 515 | 4,656 | 52 |
+| Enter | 5,036 | 2,620 | 8,000 | 79 |
+| ExitTo | 2,659 | 243 | 4,560 | 49 |
+| CharactersRemove | 4,230 | 1,814 | 5,008 | 61 |
+| ItemPickup | 3,516 | 1,100 | 5,120 | 58 |
+| Move | 2,898 | 482 | 4,624 | 50 |
+| MoveReplace | 2,679 | 263 | 4,560 | 49 |
+| CommandResolve | 2,688 | 272 | 4,624 | 51 |
+| SkillCast | 2,986 | 570 | 4,608 | 52 |
+| NormalAttackTrigger | 3,094 | 678 | 4,672 | 52 |
+| Regen | 2,675 | 259 | 4,584 | 50 |
+| ShieldGrant | 2,671 | 255 | 4,616 | 51 |
+| SpawnersRequest | 2,610 | 194 | 4,680 | 53 |
+| ChatSend | 2,641 | 225 | 4,640 | 52 |
+| ItemDelete | 2,663 | 247 | 4,608 | 51 |
+| ItemSplit | 2,741 | 325 | 4,672 | 53 |
+| ItemMove | 2,712 | 296 | 4,672 | 53 |
+| LootDrop | 3,352 | 936 | 4,952 | 60 |
+| ItemEquip | 5,302 | 2,886 | 5,964 | 70 |
+| ItemUnequip | 4,094 | 1,678 | 5,456 | 64 |
+| ModifierExpire | 3,947 | 1,531 | 5,264 | 61 |
+| ItemEntityAdd | 3,292 | 876 | 5,344 | 63 |
+| ItemEntityRemove | 2,979 | 563 | 4,696 | 53 |
 
 A zone (the copy: 271 ns, 504 B, 5 allocations):
 
@@ -65,7 +68,7 @@ The world (the copy: 140 ns, 304 B, 2 allocations):
 
 ## Reading
 
-- **An action costs 0.1 to 1.1 µs** by itself, against the 45 ms of a tick: a tick of 1,000 actions is under 1 ms. The ones that read other engines (`ExitTo`, `Enter`) and that work out where the character can stand (`Move`, `NormalAttackTrigger`, `ItemPickup`) are the dearest, with `LootDrop`, which reads its configuration by name.
+- **An action costs 0.2 to 2.9 µs** by itself, against the 45 ms of a tick: a tick of 1,000 actions is under 3 ms. The ones that read other engines (`ExitTo`, `Enter`) and that work out where the character can stand (`Move`, `NormalAttackTrigger`, `ItemPickup`) are the dearest, with `LootDrop`, which reads its configuration by name, and `ItemEquip`, `ItemUnequip` and `ModifierExpire` (1.5 to 2.9 µs), which tell the stats that change as `SetCharacterStats` does and read the modifiers of an item by name. `ItemUnequip` and `ModifierExpire` run on a copy whose character wears a sword and has a modifier that ends.
 - **The allocations are the registry and what it sends:** each message and each action sent is a value in an interface, so `Send` of one action is 3 to 6 allocations. `Regen` and `Damage`, which send nothing, allocate the least.
 - **`PlayerJoin` makes the character and writes it in the message to the zone:** 1.7 µs. The inventory is made when the character is made, in the zonelayer, from the number of slots of its template.
 - **The number without the copy is a difference of two numbers** of 1 to 2 µs each: it is good to some 50 ns, and a smaller difference says nothing.

@@ -326,7 +326,7 @@ func TestAZoneLayerHealsEveryCharacterEveryPeriod(t *testing.T) {
 	before, _ := c.ZoneLayer(testkit.Layer1).State().CharacterByID(1)
 	testkit.Steps(t, c, 100)
 	after, _ := c.ZoneLayer(testkit.Layer1).State().CharacterByID(1)
-	if after.Health() <= before.Health() || after.Health() > after.MaxHealth() {
+	if after.Health() <= before.Health() || after.Health() > after.Stats().MaxHealth {
 		t.Fatalf("health went from %d to %d, want it to rise", before.Health(), after.Health())
 	}
 }

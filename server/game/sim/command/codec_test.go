@@ -70,6 +70,8 @@ var examples = []sim.BaseCommand{
 		CharacterID: 2, InventoryItemID: 7, Count: 300, ToSlotIndex: 39,
 	},
 	command.ZoneLayerCharacterItemMoveCommand{CharacterID: 2, InventoryItemID: 7, ToSlotIndex: 3},
+	command.ZoneLayerCharacterItemEquipCommand{CharacterID: 2, InventoryItemID: 1 << 40},
+	command.ZoneLayerCharacterItemUnequipCommand{CharacterID: 2, SlotIndex: 7},
 	command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{3, 1 << 40, 9}},
 	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},

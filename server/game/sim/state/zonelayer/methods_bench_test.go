@@ -143,6 +143,31 @@ func BenchmarkMethods(b *testing.B) {
 			zoneLayerState.TakeEvents()
 		}
 	})
+	worn := stacks[1].InventoryItemID()
+	sword := []state.Modifier{{
+		Stat: state.StatPhysicalAttack, Amount: 10, Kind: state.FlatModifierKind,
+		Audience: state.OwnModifierAudience,
+	}}
+	b.Run("EquipCharacterItem and UnequipCharacterItem", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			zoneLayerState.EquipCharacterItem(75, worn, 0, sword)
+			zoneLayerState.UnequipCharacterItem(75, 0)
+			zoneLayerState.TakeEvents()
+		}
+	})
+	b.Run("AddCharacterModifier and ExpireCharacterModifier", func(b *testing.B) {
+		b.ReportAllocs()
+		// a modifier that ends at the tick of the zonelayer, which is past 0 (never)
+		zoneLayerState.AdvanceTick()
+		ending := sword[0]
+		ending.ExpiresAtTick = zoneLayerState.Tick()
+		for b.Loop() {
+			id, _ := zoneLayerState.AddCharacterModifier(75, ending)
+			zoneLayerState.ExpireCharacterModifier(75, id)
+			zoneLayerState.TakeEvents()
+		}
+	})
 	b.Run("SendMessage", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {

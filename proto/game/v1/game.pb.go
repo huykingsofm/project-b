@@ -261,6 +261,110 @@ func (AutoKind) EnumDescriptor() ([]byte, []int) {
 	return file_game_v1_game_proto_rawDescGZIP(), []int{3}
 }
 
+// ModifierKind is how a modifier changes its stat.
+type ModifierKind int32
+
+const (
+	ModifierKind_MODIFIER_KIND_UNSPECIFIED ModifierKind = 0
+	// by its amount
+	ModifierKind_MODIFIER_KIND_FLAT ModifierKind = 1
+	// by a share of the stat, in basis points (10,000 is the whole)
+	ModifierKind_MODIFIER_KIND_BASIS_POINTS ModifierKind = 2
+)
+
+// Enum value maps for ModifierKind.
+var (
+	ModifierKind_name = map[int32]string{
+		0: "MODIFIER_KIND_UNSPECIFIED",
+		1: "MODIFIER_KIND_FLAT",
+		2: "MODIFIER_KIND_BASIS_POINTS",
+	}
+	ModifierKind_value = map[string]int32{
+		"MODIFIER_KIND_UNSPECIFIED":  0,
+		"MODIFIER_KIND_FLAT":         1,
+		"MODIFIER_KIND_BASIS_POINTS": 2,
+	}
+)
+
+func (x ModifierKind) Enum() *ModifierKind {
+	p := new(ModifierKind)
+	*p = x
+	return p
+}
+
+func (x ModifierKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModifierKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_game_v1_game_proto_enumTypes[4].Descriptor()
+}
+
+func (ModifierKind) Type() protoreflect.EnumType {
+	return &file_game_v1_game_proto_enumTypes[4]
+}
+
+func (x ModifierKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModifierKind.Descriptor instead.
+func (ModifierKind) EnumDescriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{4}
+}
+
+// ModifierRemovalReason is why a modifier was removed.
+type ModifierRemovalReason int32
+
+const (
+	ModifierRemovalReason_MODIFIER_REMOVAL_REASON_UNSPECIFIED ModifierRemovalReason = 0
+	// it ended at its tick
+	ModifierRemovalReason_MODIFIER_REMOVAL_REASON_EXPIRED ModifierRemovalReason = 1
+	// what made it took it away: an item taken off
+	ModifierRemovalReason_MODIFIER_REMOVAL_REASON_REMOVED_BY_SOURCE ModifierRemovalReason = 2
+)
+
+// Enum value maps for ModifierRemovalReason.
+var (
+	ModifierRemovalReason_name = map[int32]string{
+		0: "MODIFIER_REMOVAL_REASON_UNSPECIFIED",
+		1: "MODIFIER_REMOVAL_REASON_EXPIRED",
+		2: "MODIFIER_REMOVAL_REASON_REMOVED_BY_SOURCE",
+	}
+	ModifierRemovalReason_value = map[string]int32{
+		"MODIFIER_REMOVAL_REASON_UNSPECIFIED":       0,
+		"MODIFIER_REMOVAL_REASON_EXPIRED":           1,
+		"MODIFIER_REMOVAL_REASON_REMOVED_BY_SOURCE": 2,
+	}
+)
+
+func (x ModifierRemovalReason) Enum() *ModifierRemovalReason {
+	p := new(ModifierRemovalReason)
+	*p = x
+	return p
+}
+
+func (x ModifierRemovalReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModifierRemovalReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_game_v1_game_proto_enumTypes[5].Descriptor()
+}
+
+func (ModifierRemovalReason) Type() protoreflect.EnumType {
+	return &file_game_v1_game_proto_enumTypes[5]
+}
+
+func (x ModifierRemovalReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModifierRemovalReason.Descriptor instead.
+func (ModifierRemovalReason) EnumDescriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{5}
+}
+
 type Vec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	X             int32                  `protobuf:"zigzag32,1,opt,name=x,proto3" json:"x,omitempty"`
@@ -381,6 +485,8 @@ type ClientMessage struct {
 	//	*ClientMessage_DeleteItem
 	//	*ClientMessage_SplitItem
 	//	*ClientMessage_MoveItem
+	//	*ClientMessage_EquipItem
+	//	*ClientMessage_UnequipItem
 	Body          isClientMessage_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -513,6 +619,24 @@ func (x *ClientMessage) GetMoveItem() *MoveItem {
 	return nil
 }
 
+func (x *ClientMessage) GetEquipItem() *EquipItem {
+	if x != nil {
+		if x, ok := x.Body.(*ClientMessage_EquipItem); ok {
+			return x.EquipItem
+		}
+	}
+	return nil
+}
+
+func (x *ClientMessage) GetUnequipItem() *UnequipItem {
+	if x != nil {
+		if x, ok := x.Body.(*ClientMessage_UnequipItem); ok {
+			return x.UnequipItem
+		}
+	}
+	return nil
+}
+
 type isClientMessage_Body interface {
 	isClientMessage_Body()
 }
@@ -557,6 +681,14 @@ type ClientMessage_MoveItem struct {
 	MoveItem *MoveItem `protobuf:"bytes,10,opt,name=move_item,json=moveItem,proto3,oneof"`
 }
 
+type ClientMessage_EquipItem struct {
+	EquipItem *EquipItem `protobuf:"bytes,11,opt,name=equip_item,json=equipItem,proto3,oneof"`
+}
+
+type ClientMessage_UnequipItem struct {
+	UnequipItem *UnequipItem `protobuf:"bytes,12,opt,name=unequip_item,json=unequipItem,proto3,oneof"`
+}
+
 func (*ClientMessage_EnterWorld) isClientMessage_Body() {}
 
 func (*ClientMessage_MoveTo) isClientMessage_Body() {}
@@ -576,6 +708,10 @@ func (*ClientMessage_DeleteItem) isClientMessage_Body() {}
 func (*ClientMessage_SplitItem) isClientMessage_Body() {}
 
 func (*ClientMessage_MoveItem) isClientMessage_Body() {}
+
+func (*ClientMessage_EquipItem) isClientMessage_Body() {}
+
+func (*ClientMessage_UnequipItem) isClientMessage_Body() {}
 
 // SetAuto turns the auto mode of the character on for the kind, or off.
 type SetAuto struct {
@@ -1095,6 +1231,9 @@ type ServerMessage struct {
 	//	*ServerMessage_GroupLeft
 	//	*ServerMessage_OwnChanged
 	//	*ServerMessage_InventorySlotChanged
+	//	*ServerMessage_EquipmentSlotChanged
+	//	*ServerMessage_ModifierAdded
+	//	*ServerMessage_ModifierRemoved
 	Body          isServerMessage_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1290,6 +1429,33 @@ func (x *ServerMessage) GetInventorySlotChanged() *InventorySlotChanged {
 	return nil
 }
 
+func (x *ServerMessage) GetEquipmentSlotChanged() *EquipmentSlotChanged {
+	if x != nil {
+		if x, ok := x.Body.(*ServerMessage_EquipmentSlotChanged); ok {
+			return x.EquipmentSlotChanged
+		}
+	}
+	return nil
+}
+
+func (x *ServerMessage) GetModifierAdded() *ModifierAdded {
+	if x != nil {
+		if x, ok := x.Body.(*ServerMessage_ModifierAdded); ok {
+			return x.ModifierAdded
+		}
+	}
+	return nil
+}
+
+func (x *ServerMessage) GetModifierRemoved() *ModifierRemoved {
+	if x != nil {
+		if x, ok := x.Body.(*ServerMessage_ModifierRemoved); ok {
+			return x.ModifierRemoved
+		}
+	}
+	return nil
+}
+
 type isServerMessage_Body interface {
 	isServerMessage_Body()
 }
@@ -1362,6 +1528,18 @@ type ServerMessage_InventorySlotChanged struct {
 	InventorySlotChanged *InventorySlotChanged `protobuf:"bytes,18,opt,name=inventory_slot_changed,json=inventorySlotChanged,proto3,oneof"`
 }
 
+type ServerMessage_EquipmentSlotChanged struct {
+	EquipmentSlotChanged *EquipmentSlotChanged `protobuf:"bytes,19,opt,name=equipment_slot_changed,json=equipmentSlotChanged,proto3,oneof"`
+}
+
+type ServerMessage_ModifierAdded struct {
+	ModifierAdded *ModifierAdded `protobuf:"bytes,20,opt,name=modifier_added,json=modifierAdded,proto3,oneof"`
+}
+
+type ServerMessage_ModifierRemoved struct {
+	ModifierRemoved *ModifierRemoved `protobuf:"bytes,21,opt,name=modifier_removed,json=modifierRemoved,proto3,oneof"`
+}
+
 func (*ServerMessage_EntityAppeared) isServerMessage_Body() {}
 
 func (*ServerMessage_EntityDisappeared) isServerMessage_Body() {}
@@ -1395,6 +1573,12 @@ func (*ServerMessage_GroupLeft) isServerMessage_Body() {}
 func (*ServerMessage_OwnChanged) isServerMessage_Body() {}
 
 func (*ServerMessage_InventorySlotChanged) isServerMessage_Body() {}
+
+func (*ServerMessage_EquipmentSlotChanged) isServerMessage_Body() {}
+
+func (*ServerMessage_ModifierAdded) isServerMessage_Body() {}
+
+func (*ServerMessage_ModifierRemoved) isServerMessage_Body() {}
 
 // Entity is an entity that stands in a zonelayer, with all that a viewer is told of it.
 type Entity struct {
@@ -1676,10 +1860,12 @@ func (x *StaticChanged) GetStatic() *StaticDetail {
 // public (the others are 0) and its energy. It goes to whoever sees the body. What the client holds
 // of the zonelayer changes to the area that the sight reaches in the next state that it is given.
 type PublicChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EntityId      uint64                 `protobuf:"varint,1,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
-	Stats         *CharacterStats        `protobuf:"bytes,2,opt,name=stats,proto3" json:"stats,omitempty"`
-	Energy        int32                  `protobuf:"varint,3,opt,name=energy,proto3" json:"energy,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	EntityId uint64                 `protobuf:"varint,1,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	Stats    *CharacterStats        `protobuf:"bytes,2,opt,name=stats,proto3" json:"stats,omitempty"`
+	Energy   int32                  `protobuf:"varint,3,opt,name=energy,proto3" json:"energy,omitempty"`
+	// what it wears that everyone is told of, as in CharacterDetail
+	Look          []uint32 `protobuf:"varint,4,rep,packed,name=look,proto3" json:"look,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1733,6 +1919,13 @@ func (x *PublicChanged) GetEnergy() int32 {
 		return x.Energy
 	}
 	return 0
+}
+
+func (x *PublicChanged) GetLook() []uint32 {
+	if x != nil {
+		return x.Look
+	}
+	return nil
 }
 
 // GroupChanged says what the characters of a group know of a character of it is now this: the stats
@@ -2168,8 +2361,11 @@ type CharacterDetail struct {
 	// the group that it is in, 0 when it is in none: characters of one group are allies
 	GroupId uint64 `protobuf:"varint,6,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	// whether its group shares its sight: the characters of the group see what it sees
-	SharesSight   bool            `protobuf:"varint,7,opt,name=shares_sight,json=sharesSight,proto3" json:"shares_sight,omitempty"`
-	Stats         *CharacterStats `protobuf:"bytes,8,opt,name=stats,proto3" json:"stats,omitempty"`
+	SharesSight bool            `protobuf:"varint,7,opt,name=shares_sight,json=sharesSight,proto3" json:"shares_sight,omitempty"`
+	Stats       *CharacterStats `protobuf:"bytes,8,opt,name=stats,proto3" json:"stats,omitempty"`
+	// the kinds of item that it wears in the slots that change its look, in order: the weapon, the
+	// hat and the cape; 0 for an empty slot, and none for a character that wears nothing
+	Look          []uint32 `protobuf:"varint,10,rep,packed,name=look,proto3" json:"look,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2263,6 +2459,13 @@ func (x *CharacterDetail) GetSharesSight() bool {
 func (x *CharacterDetail) GetStats() *CharacterStats {
 	if x != nil {
 		return x.Stats
+	}
+	return nil
+}
+
+func (x *CharacterDetail) GetLook() []uint32 {
+	if x != nil {
+		return x.Look
 	}
 	return nil
 }
@@ -3122,6 +3325,360 @@ func (x *InventorySlotChanged) GetSlot() *InventorySlot {
 	return nil
 }
 
+// EquipItem puts on a stack of the inventory, in the slot of equipment of its kind; what the slot
+// held goes to the slot of the inventory that the item left.
+type EquipItem struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	InventoryItemId uint64                 `protobuf:"varint,1,opt,name=inventory_item_id,json=inventoryItemId,proto3" json:"inventory_item_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *EquipItem) Reset() {
+	*x = EquipItem{}
+	mi := &file_game_v1_game_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EquipItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EquipItem) ProtoMessage() {}
+
+func (x *EquipItem) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EquipItem.ProtoReflect.Descriptor instead.
+func (*EquipItem) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *EquipItem) GetInventoryItemId() uint64 {
+	if x != nil {
+		return x.InventoryItemId
+	}
+	return 0
+}
+
+// UnequipItem takes off what the character wears in a slot of equipment, to the first empty slot of
+// its inventory; the server refuses it when the inventory has none.
+type UnequipItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SlotIndex     uint32                 `protobuf:"varint,1,opt,name=slot_index,json=slotIndex,proto3" json:"slot_index,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnequipItem) Reset() {
+	*x = UnequipItem{}
+	mi := &file_game_v1_game_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnequipItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnequipItem) ProtoMessage() {}
+
+func (x *UnequipItem) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnequipItem.ProtoReflect.Descriptor instead.
+func (*UnequipItem) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *UnequipItem) GetSlotIndex() uint32 {
+	if x != nil {
+		return x.SlotIndex
+	}
+	return 0
+}
+
+// EquipmentSlotChanged says a slot of the equipment of the character of the viewer now holds this:
+// the whole of the slot (an empty one has a count of 0). The slots are, in order: the weapon, the
+// hat, the cape, the outfit, the necklace, the bracers, the boots and the belt. Only the character
+// is told.
+type EquipmentSlotChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SlotIndex     uint32                 `protobuf:"varint,1,opt,name=slot_index,json=slotIndex,proto3" json:"slot_index,omitempty"`
+	Slot          *InventorySlot         `protobuf:"bytes,2,opt,name=slot,proto3" json:"slot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EquipmentSlotChanged) Reset() {
+	*x = EquipmentSlotChanged{}
+	mi := &file_game_v1_game_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EquipmentSlotChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EquipmentSlotChanged) ProtoMessage() {}
+
+func (x *EquipmentSlotChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EquipmentSlotChanged.ProtoReflect.Descriptor instead.
+func (*EquipmentSlotChanged) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *EquipmentSlotChanged) GetSlotIndex() uint32 {
+	if x != nil {
+		return x.SlotIndex
+	}
+	return 0
+}
+
+func (x *EquipmentSlotChanged) GetSlot() *InventorySlot {
+	if x != nil {
+		return x.Slot
+	}
+	return nil
+}
+
+// Modifier changes one stat of a character for as long as it has it. The final stats are the stats,
+// plus the flat amounts, times one plus the shares, rounded down.
+type Modifier struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ModifierId uint64                 `protobuf:"varint,1,opt,name=modifier_id,json=modifierId,proto3" json:"modifier_id,omitempty"`
+	// the stack that made it (an item that is worn), 0 for none
+	SourceInventoryItemId uint64 `protobuf:"varint,2,opt,name=source_inventory_item_id,json=sourceInventoryItemId,proto3" json:"source_inventory_item_id,omitempty"`
+	// the bit of the stat, as in the stats a character tells of itself: 1 the most health, 2 the most
+	// energy, 4 the physical attack, and so on in the order of CharacterStats
+	Stat   uint32       `protobuf:"varint,3,opt,name=stat,proto3" json:"stat,omitempty"`
+	Amount int32        `protobuf:"zigzag32,4,opt,name=amount,proto3" json:"amount,omitempty"`
+	Kind   ModifierKind `protobuf:"varint,5,opt,name=kind,proto3,enum=game.v1.ModifierKind" json:"kind,omitempty"`
+	// the tick of the zonelayer at which it ends, 0 for never
+	ExpiresAtTick uint64 `protobuf:"varint,6,opt,name=expires_at_tick,json=expiresAtTick,proto3" json:"expires_at_tick,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Modifier) Reset() {
+	*x = Modifier{}
+	mi := &file_game_v1_game_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Modifier) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Modifier) ProtoMessage() {}
+
+func (x *Modifier) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Modifier.ProtoReflect.Descriptor instead.
+func (*Modifier) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *Modifier) GetModifierId() uint64 {
+	if x != nil {
+		return x.ModifierId
+	}
+	return 0
+}
+
+func (x *Modifier) GetSourceInventoryItemId() uint64 {
+	if x != nil {
+		return x.SourceInventoryItemId
+	}
+	return 0
+}
+
+func (x *Modifier) GetStat() uint32 {
+	if x != nil {
+		return x.Stat
+	}
+	return 0
+}
+
+func (x *Modifier) GetAmount() int32 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *Modifier) GetKind() ModifierKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ModifierKind_MODIFIER_KIND_UNSPECIFIED
+}
+
+func (x *Modifier) GetExpiresAtTick() uint64 {
+	if x != nil {
+		return x.ExpiresAtTick
+	}
+	return 0
+}
+
+// ModifierAdded says a character was given a modifier. Who is told depends on the modifier: the
+// modifiers of the equipment are told to the character alone.
+type ModifierAdded struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CharacterId   uint64                 `protobuf:"varint,1,opt,name=character_id,json=characterId,proto3" json:"character_id,omitempty"`
+	Modifier      *Modifier              `protobuf:"bytes,2,opt,name=modifier,proto3" json:"modifier,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModifierAdded) Reset() {
+	*x = ModifierAdded{}
+	mi := &file_game_v1_game_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModifierAdded) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModifierAdded) ProtoMessage() {}
+
+func (x *ModifierAdded) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModifierAdded.ProtoReflect.Descriptor instead.
+func (*ModifierAdded) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *ModifierAdded) GetCharacterId() uint64 {
+	if x != nil {
+		return x.CharacterId
+	}
+	return 0
+}
+
+func (x *ModifierAdded) GetModifier() *Modifier {
+	if x != nil {
+		return x.Modifier
+	}
+	return nil
+}
+
+// ModifierRemoved says a modifier of a character was removed, and why; told to whom ModifierAdded
+// was.
+type ModifierRemoved struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CharacterId   uint64                 `protobuf:"varint,1,opt,name=character_id,json=characterId,proto3" json:"character_id,omitempty"`
+	ModifierId    uint64                 `protobuf:"varint,2,opt,name=modifier_id,json=modifierId,proto3" json:"modifier_id,omitempty"`
+	Reason        ModifierRemovalReason  `protobuf:"varint,3,opt,name=reason,proto3,enum=game.v1.ModifierRemovalReason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModifierRemoved) Reset() {
+	*x = ModifierRemoved{}
+	mi := &file_game_v1_game_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModifierRemoved) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModifierRemoved) ProtoMessage() {}
+
+func (x *ModifierRemoved) ProtoReflect() protoreflect.Message {
+	mi := &file_game_v1_game_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModifierRemoved.ProtoReflect.Descriptor instead.
+func (*ModifierRemoved) Descriptor() ([]byte, []int) {
+	return file_game_v1_game_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *ModifierRemoved) GetCharacterId() uint64 {
+	if x != nil {
+		return x.CharacterId
+	}
+	return 0
+}
+
+func (x *ModifierRemoved) GetModifierId() uint64 {
+	if x != nil {
+		return x.ModifierId
+	}
+	return 0
+}
+
+func (x *ModifierRemoved) GetReason() ModifierRemovalReason {
+	if x != nil {
+		return x.Reason
+	}
+	return ModifierRemovalReason_MODIFIER_REMOVAL_REASON_UNSPECIFIED
+}
+
 // PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
 // to that player alone, also when it asked to enter again.
 type PlayerJoined struct {
@@ -3134,7 +3691,7 @@ type PlayerJoined struct {
 
 func (x *PlayerJoined) Reset() {
 	*x = PlayerJoined{}
-	mi := &file_game_v1_game_proto_msgTypes[38]
+	mi := &file_game_v1_game_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3146,7 +3703,7 @@ func (x *PlayerJoined) String() string {
 func (*PlayerJoined) ProtoMessage() {}
 
 func (x *PlayerJoined) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[38]
+	mi := &file_game_v1_game_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3159,7 +3716,7 @@ func (x *PlayerJoined) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerJoined.ProtoReflect.Descriptor instead.
 func (*PlayerJoined) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{38}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *PlayerJoined) GetCharacterId() uint64 {
@@ -3185,7 +3742,7 @@ type ExitAdded struct {
 
 func (x *ExitAdded) Reset() {
 	*x = ExitAdded{}
-	mi := &file_game_v1_game_proto_msgTypes[39]
+	mi := &file_game_v1_game_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3197,7 +3754,7 @@ func (x *ExitAdded) String() string {
 func (*ExitAdded) ProtoMessage() {}
 
 func (x *ExitAdded) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[39]
+	mi := &file_game_v1_game_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3210,7 +3767,7 @@ func (x *ExitAdded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExitAdded.ProtoReflect.Descriptor instead.
 func (*ExitAdded) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{39}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ExitAdded) GetExit() *Exit {
@@ -3236,7 +3793,7 @@ type EngineView struct {
 
 func (x *EngineView) Reset() {
 	*x = EngineView{}
-	mi := &file_game_v1_game_proto_msgTypes[40]
+	mi := &file_game_v1_game_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3248,7 +3805,7 @@ func (x *EngineView) String() string {
 func (*EngineView) ProtoMessage() {}
 
 func (x *EngineView) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[40]
+	mi := &file_game_v1_game_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3261,7 +3818,7 @@ func (x *EngineView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EngineView.ProtoReflect.Descriptor instead.
 func (*EngineView) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{40}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *EngineView) GetBody() isEngineView_Body {
@@ -3338,14 +3895,18 @@ type ZoneLayerView struct {
 	// the other characters of its group in the zonelayer, in sight or not
 	GroupMembers []*GroupMember `protobuf:"bytes,8,rep,name=group_members,json=groupMembers,proto3" json:"group_members,omitempty"`
 	// the slots of the inventory of the character of the viewer, in order, the empty ones included
-	OwnInventory  []*InventorySlot `protobuf:"bytes,9,rep,name=own_inventory,json=ownInventory,proto3" json:"own_inventory,omitempty"`
+	OwnInventory []*InventorySlot `protobuf:"bytes,9,rep,name=own_inventory,json=ownInventory,proto3" json:"own_inventory,omitempty"`
+	// the slots of its equipment, in order, the empty ones included (EquipmentSlotChanged), and its
+	// modifiers
+	OwnEquipment  []*InventorySlot `protobuf:"bytes,10,rep,name=own_equipment,json=ownEquipment,proto3" json:"own_equipment,omitempty"`
+	OwnModifiers  []*Modifier      `protobuf:"bytes,11,rep,name=own_modifiers,json=ownModifiers,proto3" json:"own_modifiers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ZoneLayerView) Reset() {
 	*x = ZoneLayerView{}
-	mi := &file_game_v1_game_proto_msgTypes[41]
+	mi := &file_game_v1_game_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3357,7 +3918,7 @@ func (x *ZoneLayerView) String() string {
 func (*ZoneLayerView) ProtoMessage() {}
 
 func (x *ZoneLayerView) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[41]
+	mi := &file_game_v1_game_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3370,7 +3931,7 @@ func (x *ZoneLayerView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZoneLayerView.ProtoReflect.Descriptor instead.
 func (*ZoneLayerView) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{41}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ZoneLayerView) GetZoneId() uint64 {
@@ -3436,6 +3997,20 @@ func (x *ZoneLayerView) GetOwnInventory() []*InventorySlot {
 	return nil
 }
 
+func (x *ZoneLayerView) GetOwnEquipment() []*InventorySlot {
+	if x != nil {
+		return x.OwnEquipment
+	}
+	return nil
+}
+
+func (x *ZoneLayerView) GetOwnModifiers() []*Modifier {
+	if x != nil {
+		return x.OwnModifiers
+	}
+	return nil
+}
+
 // GroupMember is what a character knows of another of its group.
 type GroupMember struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3448,7 +4023,7 @@ type GroupMember struct {
 
 func (x *GroupMember) Reset() {
 	*x = GroupMember{}
-	mi := &file_game_v1_game_proto_msgTypes[42]
+	mi := &file_game_v1_game_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3460,7 +4035,7 @@ func (x *GroupMember) String() string {
 func (*GroupMember) ProtoMessage() {}
 
 func (x *GroupMember) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[42]
+	mi := &file_game_v1_game_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3473,7 +4048,7 @@ func (x *GroupMember) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupMember.ProtoReflect.Descriptor instead.
 func (*GroupMember) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{42}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GroupMember) GetCharacterId() uint64 {
@@ -3515,7 +4090,7 @@ type ZoneView struct {
 
 func (x *ZoneView) Reset() {
 	*x = ZoneView{}
-	mi := &file_game_v1_game_proto_msgTypes[43]
+	mi := &file_game_v1_game_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3527,7 +4102,7 @@ func (x *ZoneView) String() string {
 func (*ZoneView) ProtoMessage() {}
 
 func (x *ZoneView) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[43]
+	mi := &file_game_v1_game_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3540,7 +4115,7 @@ func (x *ZoneView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZoneView.ProtoReflect.Descriptor instead.
 func (*ZoneView) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{43}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ZoneView) GetWidthCells() uint32 {
@@ -3598,7 +4173,7 @@ type Terrain struct {
 
 func (x *Terrain) Reset() {
 	*x = Terrain{}
-	mi := &file_game_v1_game_proto_msgTypes[44]
+	mi := &file_game_v1_game_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3610,7 +4185,7 @@ func (x *Terrain) String() string {
 func (*Terrain) ProtoMessage() {}
 
 func (x *Terrain) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[44]
+	mi := &file_game_v1_game_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3623,7 +4198,7 @@ func (x *Terrain) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Terrain.ProtoReflect.Descriptor instead.
 func (*Terrain) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{44}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *Terrain) GetKind() uint32 {
@@ -3650,7 +4225,7 @@ type WorldView struct {
 
 func (x *WorldView) Reset() {
 	*x = WorldView{}
-	mi := &file_game_v1_game_proto_msgTypes[45]
+	mi := &file_game_v1_game_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3662,7 +4237,7 @@ func (x *WorldView) String() string {
 func (*WorldView) ProtoMessage() {}
 
 func (x *WorldView) ProtoReflect() protoreflect.Message {
-	mi := &file_game_v1_game_proto_msgTypes[45]
+	mi := &file_game_v1_game_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3675,7 +4250,7 @@ func (x *WorldView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorldView.ProtoReflect.Descriptor instead.
 func (*WorldView) Descriptor() ([]byte, []int) {
-	return file_game_v1_game_proto_rawDescGZIP(), []int{45}
+	return file_game_v1_game_proto_rawDescGZIP(), []int{51}
 }
 
 var File_game_v1_game_proto protoreflect.FileDescriptor
@@ -3688,7 +4263,7 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x01y\x18\x02 \x01(\x11R\x01y\"F\n" +
 	"\x04Rect\x12\x1e\n" +
 	"\x03min\x18\x01 \x01(\v2\f.game.v1.VecR\x03min\x12\x1e\n" +
-	"\x03max\x18\x02 \x01(\v2\f.game.v1.VecR\x03max\"\xf7\x03\n" +
+	"\x03max\x18\x02 \x01(\v2\f.game.v1.VecR\x03max\"\xe7\x04\n" +
 	"\rClientMessage\x126\n" +
 	"\venter_world\x18\x01 \x01(\v2\x13.game.v1.EnterWorldH\x00R\n" +
 	"enterWorld\x12*\n" +
@@ -3703,7 +4278,10 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\n" +
 	"split_item\x18\t \x01(\v2\x12.game.v1.SplitItemH\x00R\tsplitItem\x120\n" +
 	"\tmove_item\x18\n" +
-	" \x01(\v2\x11.game.v1.MoveItemH\x00R\bmoveItemB\x06\n" +
+	" \x01(\v2\x11.game.v1.MoveItemH\x00R\bmoveItem\x123\n" +
+	"\n" +
+	"equip_item\x18\v \x01(\v2\x12.game.v1.EquipItemH\x00R\tequipItem\x129\n" +
+	"\funequip_item\x18\f \x01(\v2\x14.game.v1.UnequipItemH\x00R\vunequipItemB\x06\n" +
 	"\x04body\"0\n" +
 	"\aSetAuto\x12%\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x11.game.v1.AutoKindR\x04kind\";\n" +
@@ -3731,7 +4309,8 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\rto_slot_index\x18\x02 \x01(\rR\vtoSlotIndex\"D\n" +
 	"\x04Chat\x12(\n" +
 	"\x05scope\x18\x01 \x01(\x0e2\x12.game.v1.ChatScopeR\x05scope\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"\xe7\b\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xc6\n" +
+	"\n" +
 	"\rServerMessage\x12B\n" +
 	"\x0fentity_appeared\x18\x01 \x01(\v2\x17.game.v1.EntityAppearedH\x00R\x0eentityAppeared\x12K\n" +
 	"\x12entity_disappeared\x18\x02 \x01(\v2\x1a.game.v1.EntityDisappearedH\x00R\x11entityDisappeared\x129\n" +
@@ -3754,7 +4333,10 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"group_left\x18\x10 \x01(\v2\x12.game.v1.GroupLeftH\x00R\tgroupLeft\x126\n" +
 	"\vown_changed\x18\x11 \x01(\v2\x13.game.v1.OwnChangedH\x00R\n" +
 	"ownChanged\x12U\n" +
-	"\x16inventory_slot_changed\x18\x12 \x01(\v2\x1d.game.v1.InventorySlotChangedH\x00R\x14inventorySlotChangedB\x06\n" +
+	"\x16inventory_slot_changed\x18\x12 \x01(\v2\x1d.game.v1.InventorySlotChangedH\x00R\x14inventorySlotChanged\x12U\n" +
+	"\x16equipment_slot_changed\x18\x13 \x01(\v2\x1d.game.v1.EquipmentSlotChangedH\x00R\x14equipmentSlotChanged\x12?\n" +
+	"\x0emodifier_added\x18\x14 \x01(\v2\x16.game.v1.ModifierAddedH\x00R\rmodifierAdded\x12E\n" +
+	"\x10modifier_removed\x18\x15 \x01(\v2\x18.game.v1.ModifierRemovedH\x00R\x0fmodifierRemovedB\x06\n" +
 	"\x04body\"\xbe\x02\n" +
 	"\x06Entity\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12'\n" +
@@ -3775,11 +4357,12 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x0escale_permille\x18\x05 \x01(\rR\rscalePermille\"[\n" +
 	"\rStaticChanged\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12-\n" +
-	"\x06static\x18\x02 \x01(\v2\x15.game.v1.StaticDetailR\x06static\"s\n" +
+	"\x06static\x18\x02 \x01(\v2\x15.game.v1.StaticDetailR\x06static\"\x87\x01\n" +
 	"\rPublicChanged\x12\x1b\n" +
 	"\tentity_id\x18\x01 \x01(\x04R\bentityId\x12-\n" +
 	"\x05stats\x18\x02 \x01(\v2\x17.game.v1.CharacterStatsR\x05stats\x12\x16\n" +
-	"\x06energy\x18\x03 \x01(\x05R\x06energy\"\xb3\x01\n" +
+	"\x06energy\x18\x03 \x01(\x05R\x06energy\x12\x12\n" +
+	"\x04look\x18\x04 \x03(\rR\x04look\"\xb3\x01\n" +
 	"\fGroupChanged\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x19\n" +
 	"\bgroup_id\x18\x02 \x01(\x04R\agroupId\x12-\n" +
@@ -3823,7 +4406,7 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x04luck\x18\x0f \x01(\x05R\x04luck\x12\x1e\n" +
 	"\n" +
 	"visibility\x18\x10 \x01(\rR\n" +
-	"visibility\"\xad\x02\n" +
+	"visibility\"\xc1\x02\n" +
 	"\x0fCharacterDetail\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
@@ -3833,7 +4416,9 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x06skills\x18\x05 \x03(\v2\x14.game.v1.SkillDetailR\x06skills\x12\x19\n" +
 	"\bgroup_id\x18\x06 \x01(\x04R\agroupId\x12!\n" +
 	"\fshares_sight\x18\a \x01(\bR\vsharesSight\x12-\n" +
-	"\x05stats\x18\b \x01(\v2\x17.game.v1.CharacterStatsR\x05stats\"~\n" +
+	"\x05stats\x18\b \x01(\v2\x17.game.v1.CharacterStatsR\x05stats\x12\x12\n" +
+	"\x04look\x18\n" +
+	" \x03(\rR\x04look\"~\n" +
 	"\vSkillDetail\x12\x19\n" +
 	"\bskill_id\x18\x01 \x01(\rR\askillId\x12\x1f\n" +
 	"\vrange_units\x18\x02 \x01(\x05R\n" +
@@ -3895,7 +4480,32 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x14InventorySlotChanged\x12\x1d\n" +
 	"\n" +
 	"slot_index\x18\x01 \x01(\rR\tslotIndex\x12*\n" +
-	"\x04slot\x18\x02 \x01(\v2\x16.game.v1.InventorySlotR\x04slot\"E\n" +
+	"\x04slot\x18\x02 \x01(\v2\x16.game.v1.InventorySlotR\x04slot\"7\n" +
+	"\tEquipItem\x12*\n" +
+	"\x11inventory_item_id\x18\x01 \x01(\x04R\x0finventoryItemId\",\n" +
+	"\vUnequipItem\x12\x1d\n" +
+	"\n" +
+	"slot_index\x18\x01 \x01(\rR\tslotIndex\"a\n" +
+	"\x14EquipmentSlotChanged\x12\x1d\n" +
+	"\n" +
+	"slot_index\x18\x01 \x01(\rR\tslotIndex\x12*\n" +
+	"\x04slot\x18\x02 \x01(\v2\x16.game.v1.InventorySlotR\x04slot\"\xe3\x01\n" +
+	"\bModifier\x12\x1f\n" +
+	"\vmodifier_id\x18\x01 \x01(\x04R\n" +
+	"modifierId\x127\n" +
+	"\x18source_inventory_item_id\x18\x02 \x01(\x04R\x15sourceInventoryItemId\x12\x12\n" +
+	"\x04stat\x18\x03 \x01(\rR\x04stat\x12\x16\n" +
+	"\x06amount\x18\x04 \x01(\x11R\x06amount\x12)\n" +
+	"\x04kind\x18\x05 \x01(\x0e2\x15.game.v1.ModifierKindR\x04kind\x12&\n" +
+	"\x0fexpires_at_tick\x18\x06 \x01(\x04R\rexpiresAtTick\"a\n" +
+	"\rModifierAdded\x12!\n" +
+	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12-\n" +
+	"\bmodifier\x18\x02 \x01(\v2\x11.game.v1.ModifierR\bmodifier\"\x8d\x01\n" +
+	"\x0fModifierRemoved\x12!\n" +
+	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x1f\n" +
+	"\vmodifier_id\x18\x02 \x01(\x04R\n" +
+	"modifierId\x126\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x1e.game.v1.ModifierRemovalReasonR\x06reason\"E\n" +
 	"\fPlayerJoined\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\".\n" +
@@ -3906,7 +4516,7 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\tzonelayer\x18\x01 \x01(\v2\x16.game.v1.ZoneLayerViewH\x00R\tzonelayer\x12'\n" +
 	"\x04zone\x18\x02 \x01(\v2\x11.game.v1.ZoneViewH\x00R\x04zone\x12*\n" +
 	"\x05world\x18\x03 \x01(\v2\x12.game.v1.WorldViewH\x00R\x05worldB\x06\n" +
-	"\x04body\"\xca\x03\n" +
+	"\x04body\"\xbf\x04\n" +
 	"\rZoneLayerView\x12\x17\n" +
 	"\azone_id\x18\x01 \x01(\x04R\x06zoneId\x12.\n" +
 	"\x13viewer_character_id\x18\x02 \x01(\x04R\x11viewerCharacterId\x12(\n" +
@@ -3916,7 +4526,10 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\town_stats\x18\x06 \x01(\v2\x17.game.v1.CharacterStatsR\bownStats\x12=\n" +
 	"\fown_progress\x18\a \x01(\v2\x1a.game.v1.CharacterProgressR\vownProgress\x129\n" +
 	"\rgroup_members\x18\b \x03(\v2\x14.game.v1.GroupMemberR\fgroupMembers\x12;\n" +
-	"\rown_inventory\x18\t \x03(\v2\x16.game.v1.InventorySlotR\fownInventory\"\x97\x01\n" +
+	"\rown_inventory\x18\t \x03(\v2\x16.game.v1.InventorySlotR\fownInventory\x12;\n" +
+	"\rown_equipment\x18\n" +
+	" \x03(\v2\x16.game.v1.InventorySlotR\fownEquipment\x126\n" +
+	"\rown_modifiers\x18\v \x03(\v2\x11.game.v1.ModifierR\fownModifiers\"\x97\x01\n" +
 	"\vGroupMember\x12!\n" +
 	"\fcharacter_id\x18\x01 \x01(\x04R\vcharacterId\x12-\n" +
 	"\x05stats\x18\x02 \x01(\v2\x17.game.v1.CharacterStatsR\x05stats\x126\n" +
@@ -3957,7 +4570,15 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\rAUTO_KIND_OFF\x10\x01\x12\x14\n" +
 	"\x10AUTO_KIND_NORMAL\x10\x02\x12\x14\n" +
 	"\x10AUTO_KIND_COMBAT\x10\x03\x12\x18\n" +
-	"\x14AUTO_KIND_AGGRESSIVE\x10\x04B\x8c\x01\n" +
+	"\x14AUTO_KIND_AGGRESSIVE\x10\x04*e\n" +
+	"\fModifierKind\x12\x1d\n" +
+	"\x19MODIFIER_KIND_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12MODIFIER_KIND_FLAT\x10\x01\x12\x1e\n" +
+	"\x1aMODIFIER_KIND_BASIS_POINTS\x10\x02*\x94\x01\n" +
+	"\x15ModifierRemovalReason\x12'\n" +
+	"#MODIFIER_REMOVAL_REASON_UNSPECIFIED\x10\x00\x12#\n" +
+	"\x1fMODIFIER_REMOVAL_REASON_EXPIRED\x10\x01\x12-\n" +
+	")MODIFIER_REMOVAL_REASON_REMOVED_BY_SOURCE\x10\x02B\x8c\x01\n" +
 	"\vcom.game.v1B\tGameProtoP\x01Z5github.com/huykingsofm/project-b/proto/game/v1;gamev1\xa2\x02\x03GXX\xaa\x02\aGame.V1\xca\x02\aGame\\V1\xe2\x02\x13Game\\V1\\GPBMetadata\xea\x02\bGame::V1b\x06proto3"
 
 var (
@@ -3972,133 +4593,152 @@ func file_game_v1_game_proto_rawDescGZIP() []byte {
 	return file_game_v1_game_proto_rawDescData
 }
 
-var file_game_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_game_v1_game_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
 var file_game_v1_game_proto_goTypes = []any{
 	(EntityKind)(0),              // 0: game.v1.EntityKind
 	(ChatScope)(0),               // 1: game.v1.ChatScope
 	(RefusalReason)(0),           // 2: game.v1.RefusalReason
 	(AutoKind)(0),                // 3: game.v1.AutoKind
-	(*Vec)(nil),                  // 4: game.v1.Vec
-	(*Rect)(nil),                 // 5: game.v1.Rect
-	(*ClientMessage)(nil),        // 6: game.v1.ClientMessage
-	(*SetAuto)(nil),              // 7: game.v1.SetAuto
-	(*EnterWorld)(nil),           // 8: game.v1.EnterWorld
-	(*MoveTo)(nil),               // 9: game.v1.MoveTo
-	(*Attack)(nil),               // 10: game.v1.Attack
-	(*PickUp)(nil),               // 11: game.v1.PickUp
-	(*TakeExit)(nil),             // 12: game.v1.TakeExit
-	(*DeleteItem)(nil),           // 13: game.v1.DeleteItem
-	(*SplitItem)(nil),            // 14: game.v1.SplitItem
-	(*MoveItem)(nil),             // 15: game.v1.MoveItem
-	(*Chat)(nil),                 // 16: game.v1.Chat
-	(*ServerMessage)(nil),        // 17: game.v1.ServerMessage
-	(*Entity)(nil),               // 18: game.v1.Entity
-	(*StaticDetail)(nil),         // 19: game.v1.StaticDetail
-	(*StaticChanged)(nil),        // 20: game.v1.StaticChanged
-	(*PublicChanged)(nil),        // 21: game.v1.PublicChanged
-	(*GroupChanged)(nil),         // 22: game.v1.GroupChanged
-	(*GroupLeft)(nil),            // 23: game.v1.GroupLeft
-	(*OwnChanged)(nil),           // 24: game.v1.OwnChanged
-	(*CharacterProgress)(nil),    // 25: game.v1.CharacterProgress
-	(*CharacterStats)(nil),       // 26: game.v1.CharacterStats
-	(*CharacterDetail)(nil),      // 27: game.v1.CharacterDetail
-	(*SkillDetail)(nil),          // 28: game.v1.SkillDetail
-	(*ItemDetail)(nil),           // 29: game.v1.ItemDetail
-	(*Exit)(nil),                 // 30: game.v1.Exit
-	(*EntityAppeared)(nil),       // 31: game.v1.EntityAppeared
-	(*EntityDisappeared)(nil),    // 32: game.v1.EntityDisappeared
-	(*CommandResolved)(nil),      // 33: game.v1.CommandResolved
-	(*EntityMoved)(nil),          // 34: game.v1.EntityMoved
-	(*AttackStarted)(nil),        // 35: game.v1.AttackStarted
-	(*HealthChanged)(nil),        // 36: game.v1.HealthChanged
-	(*EntityDied)(nil),           // 37: game.v1.EntityDied
-	(*ChatMessage)(nil),          // 38: game.v1.ChatMessage
-	(*PrivateChatMessage)(nil),   // 39: game.v1.PrivateChatMessage
-	(*InventorySlot)(nil),        // 40: game.v1.InventorySlot
-	(*InventorySlotChanged)(nil), // 41: game.v1.InventorySlotChanged
-	(*PlayerJoined)(nil),         // 42: game.v1.PlayerJoined
-	(*ExitAdded)(nil),            // 43: game.v1.ExitAdded
-	(*EngineView)(nil),           // 44: game.v1.EngineView
-	(*ZoneLayerView)(nil),        // 45: game.v1.ZoneLayerView
-	(*GroupMember)(nil),          // 46: game.v1.GroupMember
-	(*ZoneView)(nil),             // 47: game.v1.ZoneView
-	(*Terrain)(nil),              // 48: game.v1.Terrain
-	(*WorldView)(nil),            // 49: game.v1.WorldView
+	(ModifierKind)(0),            // 4: game.v1.ModifierKind
+	(ModifierRemovalReason)(0),   // 5: game.v1.ModifierRemovalReason
+	(*Vec)(nil),                  // 6: game.v1.Vec
+	(*Rect)(nil),                 // 7: game.v1.Rect
+	(*ClientMessage)(nil),        // 8: game.v1.ClientMessage
+	(*SetAuto)(nil),              // 9: game.v1.SetAuto
+	(*EnterWorld)(nil),           // 10: game.v1.EnterWorld
+	(*MoveTo)(nil),               // 11: game.v1.MoveTo
+	(*Attack)(nil),               // 12: game.v1.Attack
+	(*PickUp)(nil),               // 13: game.v1.PickUp
+	(*TakeExit)(nil),             // 14: game.v1.TakeExit
+	(*DeleteItem)(nil),           // 15: game.v1.DeleteItem
+	(*SplitItem)(nil),            // 16: game.v1.SplitItem
+	(*MoveItem)(nil),             // 17: game.v1.MoveItem
+	(*Chat)(nil),                 // 18: game.v1.Chat
+	(*ServerMessage)(nil),        // 19: game.v1.ServerMessage
+	(*Entity)(nil),               // 20: game.v1.Entity
+	(*StaticDetail)(nil),         // 21: game.v1.StaticDetail
+	(*StaticChanged)(nil),        // 22: game.v1.StaticChanged
+	(*PublicChanged)(nil),        // 23: game.v1.PublicChanged
+	(*GroupChanged)(nil),         // 24: game.v1.GroupChanged
+	(*GroupLeft)(nil),            // 25: game.v1.GroupLeft
+	(*OwnChanged)(nil),           // 26: game.v1.OwnChanged
+	(*CharacterProgress)(nil),    // 27: game.v1.CharacterProgress
+	(*CharacterStats)(nil),       // 28: game.v1.CharacterStats
+	(*CharacterDetail)(nil),      // 29: game.v1.CharacterDetail
+	(*SkillDetail)(nil),          // 30: game.v1.SkillDetail
+	(*ItemDetail)(nil),           // 31: game.v1.ItemDetail
+	(*Exit)(nil),                 // 32: game.v1.Exit
+	(*EntityAppeared)(nil),       // 33: game.v1.EntityAppeared
+	(*EntityDisappeared)(nil),    // 34: game.v1.EntityDisappeared
+	(*CommandResolved)(nil),      // 35: game.v1.CommandResolved
+	(*EntityMoved)(nil),          // 36: game.v1.EntityMoved
+	(*AttackStarted)(nil),        // 37: game.v1.AttackStarted
+	(*HealthChanged)(nil),        // 38: game.v1.HealthChanged
+	(*EntityDied)(nil),           // 39: game.v1.EntityDied
+	(*ChatMessage)(nil),          // 40: game.v1.ChatMessage
+	(*PrivateChatMessage)(nil),   // 41: game.v1.PrivateChatMessage
+	(*InventorySlot)(nil),        // 42: game.v1.InventorySlot
+	(*InventorySlotChanged)(nil), // 43: game.v1.InventorySlotChanged
+	(*EquipItem)(nil),            // 44: game.v1.EquipItem
+	(*UnequipItem)(nil),          // 45: game.v1.UnequipItem
+	(*EquipmentSlotChanged)(nil), // 46: game.v1.EquipmentSlotChanged
+	(*Modifier)(nil),             // 47: game.v1.Modifier
+	(*ModifierAdded)(nil),        // 48: game.v1.ModifierAdded
+	(*ModifierRemoved)(nil),      // 49: game.v1.ModifierRemoved
+	(*PlayerJoined)(nil),         // 50: game.v1.PlayerJoined
+	(*ExitAdded)(nil),            // 51: game.v1.ExitAdded
+	(*EngineView)(nil),           // 52: game.v1.EngineView
+	(*ZoneLayerView)(nil),        // 53: game.v1.ZoneLayerView
+	(*GroupMember)(nil),          // 54: game.v1.GroupMember
+	(*ZoneView)(nil),             // 55: game.v1.ZoneView
+	(*Terrain)(nil),              // 56: game.v1.Terrain
+	(*WorldView)(nil),            // 57: game.v1.WorldView
 }
 var file_game_v1_game_proto_depIdxs = []int32{
-	4,  // 0: game.v1.Rect.min:type_name -> game.v1.Vec
-	4,  // 1: game.v1.Rect.max:type_name -> game.v1.Vec
-	8,  // 2: game.v1.ClientMessage.enter_world:type_name -> game.v1.EnterWorld
-	9,  // 3: game.v1.ClientMessage.move_to:type_name -> game.v1.MoveTo
-	10, // 4: game.v1.ClientMessage.attack:type_name -> game.v1.Attack
-	11, // 5: game.v1.ClientMessage.pick_up:type_name -> game.v1.PickUp
-	12, // 6: game.v1.ClientMessage.take_exit:type_name -> game.v1.TakeExit
-	16, // 7: game.v1.ClientMessage.chat:type_name -> game.v1.Chat
-	7,  // 8: game.v1.ClientMessage.set_auto:type_name -> game.v1.SetAuto
-	13, // 9: game.v1.ClientMessage.delete_item:type_name -> game.v1.DeleteItem
-	14, // 10: game.v1.ClientMessage.split_item:type_name -> game.v1.SplitItem
-	15, // 11: game.v1.ClientMessage.move_item:type_name -> game.v1.MoveItem
-	3,  // 12: game.v1.SetAuto.kind:type_name -> game.v1.AutoKind
-	4,  // 13: game.v1.MoveTo.points:type_name -> game.v1.Vec
-	1,  // 14: game.v1.Chat.scope:type_name -> game.v1.ChatScope
-	31, // 15: game.v1.ServerMessage.entity_appeared:type_name -> game.v1.EntityAppeared
-	32, // 16: game.v1.ServerMessage.entity_disappeared:type_name -> game.v1.EntityDisappeared
-	34, // 17: game.v1.ServerMessage.entity_moved:type_name -> game.v1.EntityMoved
-	36, // 18: game.v1.ServerMessage.health_changed:type_name -> game.v1.HealthChanged
-	37, // 19: game.v1.ServerMessage.entity_died:type_name -> game.v1.EntityDied
-	38, // 20: game.v1.ServerMessage.chat_message:type_name -> game.v1.ChatMessage
-	39, // 21: game.v1.ServerMessage.private_chat_message:type_name -> game.v1.PrivateChatMessage
-	43, // 22: game.v1.ServerMessage.exit_added:type_name -> game.v1.ExitAdded
-	42, // 23: game.v1.ServerMessage.player_joined:type_name -> game.v1.PlayerJoined
-	35, // 24: game.v1.ServerMessage.attack_started:type_name -> game.v1.AttackStarted
-	33, // 25: game.v1.ServerMessage.command_resolved:type_name -> game.v1.CommandResolved
-	20, // 26: game.v1.ServerMessage.static_changed:type_name -> game.v1.StaticChanged
-	21, // 27: game.v1.ServerMessage.public_changed:type_name -> game.v1.PublicChanged
-	22, // 28: game.v1.ServerMessage.group_changed:type_name -> game.v1.GroupChanged
-	23, // 29: game.v1.ServerMessage.group_left:type_name -> game.v1.GroupLeft
-	24, // 30: game.v1.ServerMessage.own_changed:type_name -> game.v1.OwnChanged
-	41, // 31: game.v1.ServerMessage.inventory_slot_changed:type_name -> game.v1.InventorySlotChanged
-	0,  // 32: game.v1.Entity.kind:type_name -> game.v1.EntityKind
-	4,  // 33: game.v1.Entity.pos:type_name -> game.v1.Vec
-	27, // 34: game.v1.Entity.character:type_name -> game.v1.CharacterDetail
-	29, // 35: game.v1.Entity.item:type_name -> game.v1.ItemDetail
-	19, // 36: game.v1.Entity.static:type_name -> game.v1.StaticDetail
-	19, // 37: game.v1.StaticChanged.static:type_name -> game.v1.StaticDetail
-	26, // 38: game.v1.PublicChanged.stats:type_name -> game.v1.CharacterStats
-	26, // 39: game.v1.GroupChanged.stats:type_name -> game.v1.CharacterStats
-	25, // 40: game.v1.GroupChanged.progress:type_name -> game.v1.CharacterProgress
-	26, // 41: game.v1.OwnChanged.stats:type_name -> game.v1.CharacterStats
-	25, // 42: game.v1.OwnChanged.progress:type_name -> game.v1.CharacterProgress
-	28, // 43: game.v1.CharacterDetail.skills:type_name -> game.v1.SkillDetail
-	26, // 44: game.v1.CharacterDetail.stats:type_name -> game.v1.CharacterStats
-	5,  // 45: game.v1.Exit.area:type_name -> game.v1.Rect
-	4,  // 46: game.v1.Exit.arrival:type_name -> game.v1.Vec
-	18, // 47: game.v1.EntityAppeared.entity:type_name -> game.v1.Entity
-	4,  // 48: game.v1.EntityDisappeared.at:type_name -> game.v1.Vec
-	4,  // 49: game.v1.EntityMoved.from:type_name -> game.v1.Vec
-	4,  // 50: game.v1.EntityMoved.path:type_name -> game.v1.Vec
-	4,  // 51: game.v1.EntityDied.at:type_name -> game.v1.Vec
-	1,  // 52: game.v1.ChatMessage.scope:type_name -> game.v1.ChatScope
-	40, // 53: game.v1.InventorySlotChanged.slot:type_name -> game.v1.InventorySlot
-	30, // 54: game.v1.ExitAdded.exit:type_name -> game.v1.Exit
-	45, // 55: game.v1.EngineView.zonelayer:type_name -> game.v1.ZoneLayerView
-	47, // 56: game.v1.EngineView.zone:type_name -> game.v1.ZoneView
-	49, // 57: game.v1.EngineView.world:type_name -> game.v1.WorldView
-	18, // 58: game.v1.ZoneLayerView.entities:type_name -> game.v1.Entity
-	26, // 59: game.v1.ZoneLayerView.own_stats:type_name -> game.v1.CharacterStats
-	25, // 60: game.v1.ZoneLayerView.own_progress:type_name -> game.v1.CharacterProgress
-	46, // 61: game.v1.ZoneLayerView.group_members:type_name -> game.v1.GroupMember
-	40, // 62: game.v1.ZoneLayerView.own_inventory:type_name -> game.v1.InventorySlot
-	26, // 63: game.v1.GroupMember.stats:type_name -> game.v1.CharacterStats
-	25, // 64: game.v1.GroupMember.progress:type_name -> game.v1.CharacterProgress
-	30, // 65: game.v1.ZoneView.exits:type_name -> game.v1.Exit
-	48, // 66: game.v1.ZoneView.terrain:type_name -> game.v1.Terrain
-	67, // [67:67] is the sub-list for method output_type
-	67, // [67:67] is the sub-list for method input_type
-	67, // [67:67] is the sub-list for extension type_name
-	67, // [67:67] is the sub-list for extension extendee
-	0,  // [0:67] is the sub-list for field type_name
+	6,  // 0: game.v1.Rect.min:type_name -> game.v1.Vec
+	6,  // 1: game.v1.Rect.max:type_name -> game.v1.Vec
+	10, // 2: game.v1.ClientMessage.enter_world:type_name -> game.v1.EnterWorld
+	11, // 3: game.v1.ClientMessage.move_to:type_name -> game.v1.MoveTo
+	12, // 4: game.v1.ClientMessage.attack:type_name -> game.v1.Attack
+	13, // 5: game.v1.ClientMessage.pick_up:type_name -> game.v1.PickUp
+	14, // 6: game.v1.ClientMessage.take_exit:type_name -> game.v1.TakeExit
+	18, // 7: game.v1.ClientMessage.chat:type_name -> game.v1.Chat
+	9,  // 8: game.v1.ClientMessage.set_auto:type_name -> game.v1.SetAuto
+	15, // 9: game.v1.ClientMessage.delete_item:type_name -> game.v1.DeleteItem
+	16, // 10: game.v1.ClientMessage.split_item:type_name -> game.v1.SplitItem
+	17, // 11: game.v1.ClientMessage.move_item:type_name -> game.v1.MoveItem
+	44, // 12: game.v1.ClientMessage.equip_item:type_name -> game.v1.EquipItem
+	45, // 13: game.v1.ClientMessage.unequip_item:type_name -> game.v1.UnequipItem
+	3,  // 14: game.v1.SetAuto.kind:type_name -> game.v1.AutoKind
+	6,  // 15: game.v1.MoveTo.points:type_name -> game.v1.Vec
+	1,  // 16: game.v1.Chat.scope:type_name -> game.v1.ChatScope
+	33, // 17: game.v1.ServerMessage.entity_appeared:type_name -> game.v1.EntityAppeared
+	34, // 18: game.v1.ServerMessage.entity_disappeared:type_name -> game.v1.EntityDisappeared
+	36, // 19: game.v1.ServerMessage.entity_moved:type_name -> game.v1.EntityMoved
+	38, // 20: game.v1.ServerMessage.health_changed:type_name -> game.v1.HealthChanged
+	39, // 21: game.v1.ServerMessage.entity_died:type_name -> game.v1.EntityDied
+	40, // 22: game.v1.ServerMessage.chat_message:type_name -> game.v1.ChatMessage
+	41, // 23: game.v1.ServerMessage.private_chat_message:type_name -> game.v1.PrivateChatMessage
+	51, // 24: game.v1.ServerMessage.exit_added:type_name -> game.v1.ExitAdded
+	50, // 25: game.v1.ServerMessage.player_joined:type_name -> game.v1.PlayerJoined
+	37, // 26: game.v1.ServerMessage.attack_started:type_name -> game.v1.AttackStarted
+	35, // 27: game.v1.ServerMessage.command_resolved:type_name -> game.v1.CommandResolved
+	22, // 28: game.v1.ServerMessage.static_changed:type_name -> game.v1.StaticChanged
+	23, // 29: game.v1.ServerMessage.public_changed:type_name -> game.v1.PublicChanged
+	24, // 30: game.v1.ServerMessage.group_changed:type_name -> game.v1.GroupChanged
+	25, // 31: game.v1.ServerMessage.group_left:type_name -> game.v1.GroupLeft
+	26, // 32: game.v1.ServerMessage.own_changed:type_name -> game.v1.OwnChanged
+	43, // 33: game.v1.ServerMessage.inventory_slot_changed:type_name -> game.v1.InventorySlotChanged
+	46, // 34: game.v1.ServerMessage.equipment_slot_changed:type_name -> game.v1.EquipmentSlotChanged
+	48, // 35: game.v1.ServerMessage.modifier_added:type_name -> game.v1.ModifierAdded
+	49, // 36: game.v1.ServerMessage.modifier_removed:type_name -> game.v1.ModifierRemoved
+	0,  // 37: game.v1.Entity.kind:type_name -> game.v1.EntityKind
+	6,  // 38: game.v1.Entity.pos:type_name -> game.v1.Vec
+	29, // 39: game.v1.Entity.character:type_name -> game.v1.CharacterDetail
+	31, // 40: game.v1.Entity.item:type_name -> game.v1.ItemDetail
+	21, // 41: game.v1.Entity.static:type_name -> game.v1.StaticDetail
+	21, // 42: game.v1.StaticChanged.static:type_name -> game.v1.StaticDetail
+	28, // 43: game.v1.PublicChanged.stats:type_name -> game.v1.CharacterStats
+	28, // 44: game.v1.GroupChanged.stats:type_name -> game.v1.CharacterStats
+	27, // 45: game.v1.GroupChanged.progress:type_name -> game.v1.CharacterProgress
+	28, // 46: game.v1.OwnChanged.stats:type_name -> game.v1.CharacterStats
+	27, // 47: game.v1.OwnChanged.progress:type_name -> game.v1.CharacterProgress
+	30, // 48: game.v1.CharacterDetail.skills:type_name -> game.v1.SkillDetail
+	28, // 49: game.v1.CharacterDetail.stats:type_name -> game.v1.CharacterStats
+	7,  // 50: game.v1.Exit.area:type_name -> game.v1.Rect
+	6,  // 51: game.v1.Exit.arrival:type_name -> game.v1.Vec
+	20, // 52: game.v1.EntityAppeared.entity:type_name -> game.v1.Entity
+	6,  // 53: game.v1.EntityDisappeared.at:type_name -> game.v1.Vec
+	6,  // 54: game.v1.EntityMoved.from:type_name -> game.v1.Vec
+	6,  // 55: game.v1.EntityMoved.path:type_name -> game.v1.Vec
+	6,  // 56: game.v1.EntityDied.at:type_name -> game.v1.Vec
+	1,  // 57: game.v1.ChatMessage.scope:type_name -> game.v1.ChatScope
+	42, // 58: game.v1.InventorySlotChanged.slot:type_name -> game.v1.InventorySlot
+	42, // 59: game.v1.EquipmentSlotChanged.slot:type_name -> game.v1.InventorySlot
+	4,  // 60: game.v1.Modifier.kind:type_name -> game.v1.ModifierKind
+	47, // 61: game.v1.ModifierAdded.modifier:type_name -> game.v1.Modifier
+	5,  // 62: game.v1.ModifierRemoved.reason:type_name -> game.v1.ModifierRemovalReason
+	32, // 63: game.v1.ExitAdded.exit:type_name -> game.v1.Exit
+	53, // 64: game.v1.EngineView.zonelayer:type_name -> game.v1.ZoneLayerView
+	55, // 65: game.v1.EngineView.zone:type_name -> game.v1.ZoneView
+	57, // 66: game.v1.EngineView.world:type_name -> game.v1.WorldView
+	20, // 67: game.v1.ZoneLayerView.entities:type_name -> game.v1.Entity
+	28, // 68: game.v1.ZoneLayerView.own_stats:type_name -> game.v1.CharacterStats
+	27, // 69: game.v1.ZoneLayerView.own_progress:type_name -> game.v1.CharacterProgress
+	54, // 70: game.v1.ZoneLayerView.group_members:type_name -> game.v1.GroupMember
+	42, // 71: game.v1.ZoneLayerView.own_inventory:type_name -> game.v1.InventorySlot
+	42, // 72: game.v1.ZoneLayerView.own_equipment:type_name -> game.v1.InventorySlot
+	47, // 73: game.v1.ZoneLayerView.own_modifiers:type_name -> game.v1.Modifier
+	28, // 74: game.v1.GroupMember.stats:type_name -> game.v1.CharacterStats
+	27, // 75: game.v1.GroupMember.progress:type_name -> game.v1.CharacterProgress
+	32, // 76: game.v1.ZoneView.exits:type_name -> game.v1.Exit
+	56, // 77: game.v1.ZoneView.terrain:type_name -> game.v1.Terrain
+	78, // [78:78] is the sub-list for method output_type
+	78, // [78:78] is the sub-list for method input_type
+	78, // [78:78] is the sub-list for extension type_name
+	78, // [78:78] is the sub-list for extension extendee
+	0,  // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_game_v1_game_proto_init() }
@@ -4117,6 +4757,8 @@ func file_game_v1_game_proto_init() {
 		(*ClientMessage_DeleteItem)(nil),
 		(*ClientMessage_SplitItem)(nil),
 		(*ClientMessage_MoveItem)(nil),
+		(*ClientMessage_EquipItem)(nil),
+		(*ClientMessage_UnequipItem)(nil),
 	}
 	file_game_v1_game_proto_msgTypes[13].OneofWrappers = []any{
 		(*ServerMessage_EntityAppeared)(nil),
@@ -4136,13 +4778,16 @@ func file_game_v1_game_proto_init() {
 		(*ServerMessage_GroupLeft)(nil),
 		(*ServerMessage_OwnChanged)(nil),
 		(*ServerMessage_InventorySlotChanged)(nil),
+		(*ServerMessage_EquipmentSlotChanged)(nil),
+		(*ServerMessage_ModifierAdded)(nil),
+		(*ServerMessage_ModifierRemoved)(nil),
 	}
 	file_game_v1_game_proto_msgTypes[14].OneofWrappers = []any{
 		(*Entity_Character)(nil),
 		(*Entity_Item)(nil),
 		(*Entity_Static)(nil),
 	}
-	file_game_v1_game_proto_msgTypes[40].OneofWrappers = []any{
+	file_game_v1_game_proto_msgTypes[46].OneofWrappers = []any{
 		(*EngineView_Zonelayer)(nil),
 		(*EngineView_Zone)(nil),
 		(*EngineView_World)(nil),
@@ -4152,8 +4797,8 @@ func file_game_v1_game_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_game_v1_game_proto_rawDesc), len(file_game_v1_game_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   46,
+			NumEnums:      6,
+			NumMessages:   52,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

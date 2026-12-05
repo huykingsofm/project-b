@@ -51,7 +51,21 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 
 - `ItemIDByName(name)` gives the kind of a name of the configuration; a stack limit that the configuration does not give is 1, with a line in the log.
 - An item on the ground of a number that is no kind is not picked up.
-- What wearing, learning and using do is not built yet ([items](../../plan/en/items.md)).
+- What learning and using do is not built yet ([items](../../plan/en/items.md)).
+
+## Equipment
+
+| Slot | Number | Kind of the sample | Seen by everyone |
+|---|---|---|---|
+| weapon | 0 | `sword` | yes |
+| hat | 1 | `hat` | yes |
+| cape | 2 | `cape` | yes |
+| outfit | 3 | `robe` | no, until it has art |
+| necklace, bracers, boots, belt | 4 to 7 | `necklace`, `bracers`, `boots`, `belt` | no |
+
+- `item.<name>.modifiers`: a list of `{"stat": "<a stat of player.stats>", "amount": <a whole number>, "kind": "flat" | "basis_points"}` (`flat` when left out). A list that is not valid, or none, gives no modifier, with a line in the log.
+- Wearing and taking off: [actions](../action/zonelayer.md#zonelayercharacteritemequipaction), [character](character.md#equipment-and-modifiers). A worn item is not in the inventory, so it cannot be deleted, split or moved.
+- The sample numbers (the world files): the sword 10 physical attack, the robe 10 physical defense, the hat 5 magic defense, the cape 5 dodge, the necklace 5 magic attack, the bracers 5 accuracy, the boots 5 percent of the speed (500 basis points), the belt 50 most health.
 
 ## Inventory
 

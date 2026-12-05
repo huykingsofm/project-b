@@ -141,6 +141,15 @@ func (w *World) Command(
 			InventoryItemID: state.InventoryItemID(body.MoveItem.GetInventoryItemId()),
 			ToSlotIndex:     body.MoveItem.GetToSlotIndex(),
 		})
+	case *gamev1.ClientMessage_EquipItem:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemEquipCommand{
+			CharacterID:     characterID,
+			InventoryItemID: state.InventoryItemID(body.EquipItem.GetInventoryItemId()),
+		})
+	case *gamev1.ClientMessage_UnequipItem:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemUnequipCommand{
+			CharacterID: characterID, SlotIndex: body.UnequipItem.GetSlotIndex(),
+		})
 	case *gamev1.ClientMessage_TakeExit:
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterExitToCommand{
 			CharacterID: characterID, ExitEntityID: state.EntityID(body.TakeExit.GetExitEntityId()),

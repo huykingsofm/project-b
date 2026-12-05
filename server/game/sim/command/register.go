@@ -29,5 +29,7 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterCommand(decodeZoneLayerCharacterItemDeleteCommand),
 		codecs.RegisterCommand(decodeZoneLayerCharacterItemSplitCommand),
 		codecs.RegisterCommand(decodeZoneLayerCharacterItemMoveCommand),
+		codecs.RegisterCommand(decodeZoneLayerCharacterItemEquipCommand),
+		codecs.RegisterCommand(decodeZoneLayerCharacterItemUnequipCommand),
 	)
 }

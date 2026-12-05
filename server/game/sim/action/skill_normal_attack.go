@@ -73,6 +73,12 @@ func (skill NormalAttackSkill) CooldownMilliseconds() int32 { return skill.coold
 // ReadyAtTick is the first tick at which the attack can be used.
 func (skill NormalAttackSkill) ReadyAtTick() uint64 { return skill.readyAtTick }
 
+// WithReadyAtTick is the attack ready again at the tick.
+func (skill NormalAttackSkill) WithReadyAtTick(tick uint64) state.Skill {
+	skill.readyAtTick = tick
+	return skill
+}
+
 // ZoneLayerAction is the action that the skill adds to a zonelayer: the attack itself.
 func (skill NormalAttackSkill) ZoneLayerAction(
 	castContext CastContext,

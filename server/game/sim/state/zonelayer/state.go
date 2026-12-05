@@ -48,7 +48,8 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 			view.CharacterID = characterID
 			if character, found := zoneLayerState.characters.Get(characterID); found {
 				view.Name = character.name
-				view.Stats = character.stats.Only(state.PublicStats)
+				view.Stats = zoneLayerState.statsOf(character).Only(state.PublicStats)
+				view.Look = character.Look()
 				view.Group = character.group.ID
 				view.SharesSight = character.group.IsSharing()
 				view.Species = character.species
@@ -133,11 +134,19 @@ func NewState(zoneID, worldID sim.StateID) *State {
 	return zoneLayerState
 }
 
+// statsOf is the stats of a character that the rules read now: with its modifiers
+// (Character.FinalStats).
+func (zoneLayerState *State) statsOf(character Character) state.CharacterStats {
+	return character.FinalStats(zoneLayerState.tick)
+}
+
 // SpeedPerTick is how far the character moves in a tick of this zonelayer, in units: the speed
 // that it has in a second, over the ticks in a second, rounded to the nearest unit, a half up
 // (state.RoundedPerTick). It is 0 for a character that has no speed.
 func (zoneLayerState *State) SpeedPerTick(character Character) int32 {
-	return state.RoundedPerTick(character.stats.SpeedPerSecond, zoneLayerState.tickMs)
+	return state.RoundedPerTick(
+		zoneLayerState.statsOf(character).SpeedPerSecond, zoneLayerState.tickMs,
+	)
 }
 
 // SpeedPerTickWith is how far the character moves in a tick when the ground it stands on adds
@@ -145,12 +154,11 @@ func (zoneLayerState *State) SpeedPerTick(character Character) int32 {
 // that added, over the ticks in a second, rounded the same way, and at least 1 and less than a
 // cell, since a step is always shorter than a cell. A character that has no speed has none still.
 func (zoneLayerState *State) SpeedPerTickWith(character Character, extraPerSecond int32) int32 {
-	if character.stats.SpeedPerSecond <= 0 {
+	speed := zoneLayerState.statsOf(character).SpeedPerSecond
+	if speed <= 0 {
 		return 0
 	}
-	perTick := state.RoundedPerTick(
-		character.stats.SpeedPerSecond+extraPerSecond, zoneLayerState.tickMs,
-	)
+	perTick := state.RoundedPerTick(speed+extraPerSecond, zoneLayerState.tickMs)
 	return max(1, min(perTick, tilemap.CellSize-1))
 }
 
@@ -310,11 +318,11 @@ func (zoneLayerState *State) SetCharacterSkill(
 func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Vec) state.EntityID {
 	zoneLayerState.lastEntityID++
 	id := state.EntityID(zoneLayerState.lastEntityID)
+	stats := zoneLayerState.statsOf(character)
 	heldEntity := entity.NewCharacterEntity(
-		id, at, character.stats.Radius, character.health, character.stats.MaxHealth,
-		character.energy, character.stats.MaxEnergy,
+		id, at, stats.Radius, character.health, stats.MaxHealth, character.energy, stats.MaxEnergy,
 	).
-		SeenBy(character.stats.Visibility)
+		SeenBy(stats.Visibility)
 	zoneLayerState.entities.Set(heldEntity.ID(), heldEntity)
 	zoneLayerState.addToGrid(heldEntity)
 	character.health, character.energy = 0, 0 // from here on they are the body's
@@ -328,7 +336,7 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 			ZoneID: zoneLayerState.zoneID, Name: character.name,
 			Pos: at, Radius: heldEntity.Radius(), Health: heldEntity.Health(),
 			Energy: heldEntity.Energy(),
-			Stats:  character.stats.Only(state.PublicStats),
+			Stats:  stats.Only(state.PublicStats), Look: character.Look(),
 			Facing: heldEntity.Facing(), Group: character.group,
 			Species:    character.species,
 			Skills:     character.skills.Clone(),
@@ -340,7 +348,7 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 	if character.group.IsSharing() {
 		// the group sees what this character sees; a character by itself is given its view
 		zoneLayerState.tellSightMoved(
-			character.characterID, sightCircle{}, circleAt(at, character.stats.SightUnits),
+			character.characterID, sightCircle{}, circleAt(at, stats.SightUnits),
 		)
 	}
 	return heldEntity.ID()
@@ -647,9 +655,12 @@ func (zoneLayerState *State) View(tags state.Tags) ZoneLayerView {
 		if entityID, found := zoneLayerState.bodies.GetByV1(state.CharacterID(id)); found {
 			view.ViewerCharacterID, view.ViewerEntityID = state.CharacterID(id), entityID
 			if character, ok := zoneLayerState.characters.Get(state.CharacterID(id)); ok {
-				view.ViewerSight = character.stats.SightUnits
-				view.OwnStats, view.OwnProgress = character.stats, character.progress
+				stats := zoneLayerState.statsOf(character)
+				view.ViewerSight = stats.SightUnits
+				view.OwnStats, view.OwnProgress = stats, character.progress
 				view.OwnInventory = character.inventory.Slots()
+				view.OwnEquipment = character.Equipment()
+				view.OwnModifiers = character.Modifiers()
 				view.GroupMembers = zoneLayerState.groupMembersKnown(character)
 				circles = zoneLayerState.circlesOfSightOf(character)
 			}
@@ -778,6 +789,7 @@ func (zoneLayerState *State) Hash() uint64 {
 		hasher.U64(character.orderNumber)
 		character.skills.Hash(&hasher)
 		character.inventory.Hash(&hasher)
+		character.hashEquipmentAndModifiers(&hasher)
 	}
 	for _, spawner := range zoneLayerState.spawners.All() {
 		spawner.entity.Hash(&hasher)
@@ -896,7 +908,7 @@ func (zoneLayerState *State) ReplaceMonsterWithCorpse(
 	}
 	removeAt = tick + uint64(character.corpseTicks)
 	return zoneLayerState.AddCorpseEntity(
-		kind, at, removeAt, character.stats.Visibility,
+		kind, at, removeAt, zoneLayerState.statsOf(character).Visibility,
 	), removeAt, true, true
 }
 
@@ -943,7 +955,8 @@ func (zoneLayerState *State) removeCharacterEntity(
 	body, _ := zoneLayerState.entities.Get(entityID)
 	if character.group.IsSharing() {
 		zoneLayerState.tellSightMoved(
-			characterID, circleAt(body.Position(), character.stats.SightUnits), sightCircle{},
+			characterID, circleAt(body.Position(), zoneLayerState.statsOf(character).SightUnits),
+			sightCircle{},
 		)
 	}
 	// who sees the body is worked out while its character still sees: a group may see it by that
@@ -1051,7 +1064,7 @@ func (zoneLayerState *State) circlesOfSightOf(character Character) []sightCircle
 		return nil
 	}
 	own, _ := zoneLayerState.entities.Get(body)
-	circles := []sightCircle{circleAt(own.Position(), character.stats.SightUnits)}
+	circles := []sightCircle{circleAt(own.Position(), zoneLayerState.statsOf(character).SightUnits)}
 	if !character.group.IsSharing() {
 		return circles
 	}
@@ -1061,7 +1074,9 @@ func (zoneLayerState *State) circlesOfSightOf(character Character) []sightCircle
 		}
 		if otherBody, ok := zoneLayerState.bodies.GetByV1(other.characterID); ok {
 			heldEntity, _ := zoneLayerState.entities.Get(otherBody)
-			circles = append(circles, circleAt(heldEntity.Position(), other.stats.SightUnits))
+			circles = append(circles, circleAt(
+				heldEntity.Position(), zoneLayerState.statsOf(other).SightUnits,
+			))
 		}
 	}
 	return circles
@@ -1161,8 +1176,8 @@ func (zoneLayerState *State) tellSightChanged(before, after state.Entity) {
 	}
 	character, _ := zoneLayerState.characters.Get(bodyOf)
 	zoneLayerState.tellSightMoved(
-		bodyOf, circleAt(from, character.stats.SightUnits),
-		circleAt(to, character.stats.SightUnits),
+		bodyOf, circleAt(from, zoneLayerState.statsOf(character).SightUnits),
+		circleAt(to, zoneLayerState.statsOf(character).SightUnits),
 	)
 }
 
@@ -1265,7 +1280,8 @@ func (zoneLayerState *State) tellKnown(characterID state.CharacterID) {
 		return
 	}
 	zoneLayerState.events.Add(event.CharacterOwnChanged{
-		CharacterID: characterID, Stats: character.stats, Progress: character.progress,
+		CharacterID: characterID, Stats: zoneLayerState.statsOf(character),
+		Progress: character.progress,
 	})
 	if members := zoneLayerState.groupMembers(character.group.ID, characterID); len(members) > 0 {
 		zoneLayerState.events.Add(zoneLayerState.groupChanged(character, members))
@@ -1278,7 +1294,7 @@ func (zoneLayerState *State) groupChanged(
 ) event.CharacterGroupChanged {
 	return event.CharacterGroupChanged{
 		CharacterID: character.characterID, GroupID: character.group.ID,
-		Stats:    character.stats.Only(character.group.SharedStats()),
+		Stats:    zoneLayerState.statsOf(character).Only(character.group.SharedStats()),
 		Progress: character.progress, Members: members,
 	}
 }
@@ -1324,7 +1340,7 @@ func (zoneLayerState *State) groupMembersKnown(character Character) []GroupMembe
 			other.characterID != character.characterID {
 			known = append(known, GroupMemberView{
 				CharacterID: other.characterID,
-				Stats:       other.stats.Only(other.group.SharedStats()),
+				Stats:       zoneLayerState.statsOf(other).Only(other.group.SharedStats()),
 				Progress:    other.progress,
 			})
 		}
@@ -1332,39 +1348,239 @@ func (zoneLayerState *State) groupMembersKnown(character Character) []GroupMembe
 	return known
 }
 
-// SetCharacterStats gives a character other stats, and tells whoever sees it. The body follows: it
-// takes the radius, the most health (the health it has is held to it) and who it is shown to, and
-// what each of the characters of a group sees is worked out again for the sight. It reports
-// whether the character is in the zonelayer. The sight is held to MaxSightUnits.
+// SetCharacterStats gives a character other stats, and tells whoever sees it (tellStatsChanged).
+// It reports whether the character is in the zonelayer. The sight is held to MaxSightUnits.
 func (zoneLayerState *State) SetCharacterStats(
 	characterID state.CharacterID, stats state.CharacterStats,
 ) bool {
 	character := zoneLayerState.characters.Ptr(characterID)
-	bodyID, hasBody := zoneLayerState.bodies.GetByV1(characterID)
-	if character == nil || !hasBody {
+	if _, hasBody := zoneLayerState.bodies.GetByV1(characterID); character == nil || !hasBody {
 		return false
 	}
-	before := character.stats.SightUnits
+	before := zoneLayerState.statsOf(*character)
 	character.SetStats(stats)
+	zoneLayerState.tellStatsChanged(characterID, before)
+	return true
+}
+
+// tellStatsChanged makes the body of a character follow its final stats, which were `before`, and
+// tells whoever sees it: the body takes the radius, the most health (the health it has is held to
+// it) and who it is shown to, and what each of the characters of a group sees is worked out again
+// for the sight. Everyone who sees the body is told its public stats and its look.
+func (zoneLayerState *State) tellStatsChanged(
+	characterID state.CharacterID, before state.CharacterStats,
+) {
+	character, _ := zoneLayerState.characters.Get(characterID)
+	bodyID, _ := zoneLayerState.bodies.GetByV1(characterID)
+	stats := zoneLayerState.statsOf(character)
 	zoneLayerState.fileViewer(characterID)
 	oldBody, _ := zoneLayerState.entities.Get(bodyID)
-	body := oldBody.(entity.CharacterEntity).WithStats(character.stats)
+	body := oldBody.(entity.CharacterEntity).WithStats(stats)
 	zoneLayerState.dropFromGrid(oldBody)
 	zoneLayerState.entities.Set(bodyID, body)
 	zoneLayerState.addToGrid(body)
 	zoneLayerState.events.Add(event.CharacterPublicChanged{
 		CharacterID: characterID, EntityID: bodyID, At: body.Position(),
-		Stats: character.stats.Only(state.PublicStats), Energy: body.Energy(),
+		Stats: stats.Only(state.PublicStats), Energy: body.Energy(), Look: character.Look(),
 		Visibility: state.MoreVisible(
 			state.VisibilityOf(oldBody), state.VisibilityOf(body),
 		),
 	})
 	zoneLayerState.tellKnown(characterID)
 	zoneLayerState.tellSightMoved(
-		characterID, circleAt(body.Position(), before),
-		circleAt(body.Position(), character.stats.SightUnits),
+		characterID, circleAt(body.Position(), before.SightUnits),
+		circleAt(body.Position(), stats.SightUnits),
 	)
+}
+
+// EquipCharacterItem puts a stack of the inventory of a character in its slot of equipment at
+// slotIndex, with the modifiers that it gives (their IDs and their source are set here), and what
+// the slot held in the slot of the inventory that the stack left, without its modifiers (a swap).
+// It tells the character the two slots, the modifiers, and its stats, and everyone who sees it its
+// look. It reports false, and changes nothing, when the character holds no such stack or slotIndex
+// is no slot of its equipment.
+func (zoneLayerState *State) EquipCharacterItem(
+	characterID state.CharacterID, id state.InventoryItemID, slotIndex int,
+	modifiers []state.Modifier,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil || slotIndex < 0 || slotIndex >= len(character.equipment) {
+		return false
+	}
+	fromIndex, found := character.inventory.SlotIndexOf(id)
+	if !found {
+		return false
+	}
+	before := zoneLayerState.statsOf(*character)
+	worn := character.equipment[slotIndex]
+	character.equipment[slotIndex] = character.inventory.slots[fromIndex]
+	character.inventory.slots[fromIndex] = worn
+	zoneLayerState.tellInventorySlot(characterID, character.inventory, fromIndex)
+	zoneLayerState.tellEquipmentSlot(characterID, slotIndex)
+	if !worn.IsEmpty() {
+		zoneLayerState.removeModifiersOf(characterID, worn.inventoryItemID)
+	}
+	for _, modifier := range modifiers {
+		modifier.Source = id
+		zoneLayerState.addModifier(characterID, modifier)
+	}
+	zoneLayerState.tellStatsChanged(characterID, before)
 	return true
+}
+
+// UnequipCharacterItem puts what a character wears in the slot of equipment at slotIndex in the
+// first empty slot of its inventory, and removes its modifiers. It tells as EquipCharacterItem. It
+// reports false, and changes nothing, when the slot is no slot or is empty, or the inventory has no
+// empty slot.
+func (zoneLayerState *State) UnequipCharacterItem(
+	characterID state.CharacterID, slotIndex int,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil || slotIndex < 0 || slotIndex >= len(character.equipment) ||
+		character.equipment[slotIndex].IsEmpty() {
+		return false
+	}
+	toIndex, found := character.inventory.firstEmptySlotIndex()
+	if !found {
+		return false
+	}
+	before := zoneLayerState.statsOf(*character)
+	worn := character.equipment[slotIndex]
+	character.inventory.slots[toIndex] = worn
+	character.equipment[slotIndex] = InventorySlot{}
+	zoneLayerState.tellInventorySlot(characterID, character.inventory, toIndex)
+	zoneLayerState.tellEquipmentSlot(characterID, slotIndex)
+	zoneLayerState.removeModifiersOf(characterID, worn.inventoryItemID)
+	zoneLayerState.tellStatsChanged(characterID, before)
+	return true
+}
+
+// AddCharacterModifier gives a character a modifier, with an ID of its own, which it returns, and
+// tells who the modifier says and the stats that changed. The caller sets the action that ends it,
+// when it ends. It reports false when the character is not in the zonelayer.
+func (zoneLayerState *State) AddCharacterModifier(
+	characterID state.CharacterID, modifier state.Modifier,
+) (state.ModifierID, bool) {
+	character, ok := zoneLayerState.characters.Get(characterID)
+	if !ok {
+		return 0, false
+	}
+	before := zoneLayerState.statsOf(character)
+	id := zoneLayerState.addModifier(characterID, modifier)
+	zoneLayerState.tellStatsChanged(characterID, before)
+	return id, true
+}
+
+// ExpireCharacterModifier removes a modifier of a character that has ended by this tick, and tells
+// as AddCharacterModifier. It reports false, and changes nothing, when the character has no such
+// modifier or it has not ended: an action that was set to end it in a zonelayer that the character
+// left, and came back to, finds it ends later.
+func (zoneLayerState *State) ExpireCharacterModifier(
+	characterID state.CharacterID, id state.ModifierID,
+) bool {
+	character, ok := zoneLayerState.characters.Get(characterID)
+	if !ok {
+		return false
+	}
+	index := slices.IndexFunc(character.modifiers, func(modifier state.Modifier) bool {
+		return modifier.ID == id
+	})
+	if index < 0 || !character.modifiers[index].HasEndedAt(zoneLayerState.tick) {
+		return false
+	}
+	before := zoneLayerState.statsOf(character)
+	zoneLayerState.removeModifiers(characterID, func(modifier state.Modifier) bool {
+		return modifier.ID == id
+	}, event.ModifierExpired)
+	zoneLayerState.tellStatsChanged(characterID, before)
+	return true
+}
+
+// addModifier gives a character a modifier with the next ID, tells who it says, and returns the ID.
+func (zoneLayerState *State) addModifier(
+	characterID state.CharacterID, modifier state.Modifier,
+) state.ModifierID {
+	character := zoneLayerState.characters.Ptr(characterID)
+	character.lastModifierID++
+	modifier.ID = character.lastModifierID
+	character.modifiers = append(character.modifiers, modifier)
+	zoneLayerState.events.Add(event.CharacterModifierAdded{
+		CharacterID: characterID, Modifier: modifier,
+		Told: zoneLayerState.modifierAudienceOf(*character, modifier),
+	})
+	return modifier.ID
+}
+
+// removeModifiersOf removes the modifiers that a stack made.
+func (zoneLayerState *State) removeModifiersOf(
+	characterID state.CharacterID, source state.InventoryItemID,
+) {
+	zoneLayerState.removeModifiers(characterID, func(modifier state.Modifier) bool {
+		return modifier.Source == source
+	}, event.ModifierRemovedBySource)
+}
+
+// removeModifiers removes the modifiers of a character that match, and tells who each says why.
+func (zoneLayerState *State) removeModifiers(
+	characterID state.CharacterID, matches func(state.Modifier) bool,
+	reason event.ModifierRemovalReason,
+) {
+	character := zoneLayerState.characters.Ptr(characterID)
+	kept := character.modifiers[:0]
+	for _, modifier := range character.modifiers {
+		if !matches(modifier) {
+			kept = append(kept, modifier)
+			continue
+		}
+		zoneLayerState.events.Add(event.CharacterModifierRemoved{
+			CharacterID: characterID, ModifierID: modifier.ID, Reason: reason,
+			Told: zoneLayerState.modifierAudienceOf(*character, modifier),
+		})
+	}
+	clear(character.modifiers[len(kept):])
+	character.modifiers = kept
+}
+
+// modifierAudienceOf is who is told of a modifier of a character, by its audience (R0): one that
+// is none is told to the character alone.
+func (zoneLayerState *State) modifierAudienceOf(
+	character Character, modifier state.Modifier,
+) state.Audience {
+	if audienceOf, known := modifierAudiences[modifier.Audience]; known {
+		return audienceOf(zoneLayerState, character)
+	}
+	return state.AudienceCharacters(character.characterID)
+}
+
+// modifierAudiences is who each audience of a modifier is: the character, the character and the
+// others of its group in the zonelayer, or whoever sees its body.
+var modifierAudiences = map[state.ModifierAudience]func(*State, Character) state.Audience{
+	state.OwnModifierAudience: func(_ *State, character Character) state.Audience {
+		return state.AudienceCharacters(character.characterID)
+	},
+	state.GroupModifierAudience: func(
+		zoneLayerState *State, character Character,
+	) state.Audience {
+		members := zoneLayerState.groupMembers(character.group.ID, character.characterID)
+		return state.AudienceCharacters(append(members, character.characterID)...)
+	},
+	state.PublicModifierAudience: func(
+		zoneLayerState *State, character Character,
+	) state.Audience {
+		bodyID, _ := zoneLayerState.bodies.GetByV1(character.characterID)
+		body, _ := zoneLayerState.entities.Get(bodyID)
+		return state.AudienceSeenBy(state.VisibilityOf(body), body.Position())
+	},
+}
+
+// tellEquipmentSlot tells a character what a slot of its equipment holds.
+func (zoneLayerState *State) tellEquipmentSlot(characterID state.CharacterID, index int) {
+	character, _ := zoneLayerState.characters.Get(characterID)
+	slot := character.equipment[index]
+	zoneLayerState.events.Add(event.CharacterEquipmentSlotChanged{
+		CharacterID: characterID, SlotIndex: uint32(index),
+		InventoryItemID: slot.inventoryItemID, ItemID: slot.itemID,
+	})
 }
 
 // PrepareOccupancy tells the zonelayer how big the map is, in cells, so that it can keep which
@@ -1510,7 +1726,8 @@ func (zoneLayerState *State) fileViewer(characterID state.CharacterID) {
 		return
 	}
 	zoneLayerState.viewers.Set(
-		characterID, body.Position(), character.stats.SightUnits, character.SightOwner().Group,
+		characterID, body.Position(), zoneLayerState.statsOf(character).SightUnits,
+		character.SightOwner().Group,
 	)
 }
 

@@ -15,6 +15,11 @@ type SkillID uint32
 // is ready again, is in it.
 type Skill interface {
 	ID() SkillID
+	// ReadyAtTick is the first tick at which the skill can be used again, 0 for at once; outside a
+	// zonelayer it is the milliseconds that are left (the zonelayer/Character Leave and Arrive)
+	ReadyAtTick() uint64
+	// WithReadyAtTick is the skill ready again at the tick.
+	WithReadyAtTick(tick uint64) Skill
 	Clone() Skill
 	// Encode writes the fields of the skill, not its ID: Skills.Encode writes the ID first.
 	Encode(w *binary.Writer)

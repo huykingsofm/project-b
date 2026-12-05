@@ -20,24 +20,26 @@ const (
 )
 
 // itemKind is what the game knows of a kind of item: the name that the configuration calls it by
-// (`item.<name>.*`, `monster.rabbit.loot.<name>.*`) and its group.
+// (`item.<name>.*`, `monster.rabbit.loot.<name>.*`), its group, and for equipment the slot it is
+// worn in (equipment_slot.go).
 type itemKind struct {
-	name  string
-	group itemGroup
+	name          string
+	group         itemGroup
+	equipmentSlot int
 }
 
 // itemKindsByID is every kind of item, by its number, and itemIDsByName the same by its name. A new
 // kind is a new entry (R0), with a number of its own (item_id.go).
 var (
 	itemKindsByID = map[state.ItemID]itemKind{
-		SwordItemID:        {name: "sword", group: equipmentItemGroup},
-		RobeItemID:         {name: "robe", group: equipmentItemGroup},
-		HatItemID:          {name: "hat", group: equipmentItemGroup},
-		CapeItemID:         {name: "cape", group: equipmentItemGroup},
-		NecklaceItemID:     {name: "necklace", group: equipmentItemGroup},
-		BracersItemID:      {name: "bracers", group: equipmentItemGroup},
-		BootsItemID:        {name: "boots", group: equipmentItemGroup},
-		BeltItemID:         {name: "belt", group: equipmentItemGroup},
+		SwordItemID:        equipmentKind("sword", weaponEquipmentSlot),
+		RobeItemID:         equipmentKind("robe", outfitEquipmentSlot),
+		HatItemID:          equipmentKind("hat", hatEquipmentSlot),
+		CapeItemID:         equipmentKind("cape", capeEquipmentSlot),
+		NecklaceItemID:     equipmentKind("necklace", necklaceEquipmentSlot),
+		BracersItemID:      equipmentKind("bracers", bracersEquipmentSlot),
+		BootsItemID:        equipmentKind("boots", bootsEquipmentSlot),
+		BeltItemID:         equipmentKind("belt", beltEquipmentSlot),
 		DragonFlightItemID: {name: "dragon_flight", group: activeSkillItemGroup},
 		MagicFocusItemID:   {name: "magic_focus", group: passiveSkillItemGroup},
 		HealingPillItemID:  {name: "healing_pill", group: usableItemGroup},
@@ -74,6 +76,11 @@ func itemStackLimitOf(itemID state.ItemID, configuration config.ReadOnlySnapshot
 		return 0, false
 	}
 	return stackLimitByItemGroup[kind.group](kind.name, configuration), true
+}
+
+// equipmentKind is a kind of equipment, worn in the slot.
+func equipmentKind(name string, slot int) itemKind {
+	return itemKind{name: name, group: equipmentItemGroup, equipmentSlot: slot}
 }
 
 func oneItemInAStack(string, config.ReadOnlySnapshot) uint32 { return 1 }

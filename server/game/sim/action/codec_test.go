@@ -83,6 +83,14 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.ZoneLayerCharacterLootDropActionID: action.ZoneLayerCharacterLootDropAction{
 			Species: state.SpeciesRabbit, At: at,
 		},
+		action.ZoneLayerCharacterItemEquipActionID: action.ZoneLayerCharacterItemEquipAction{
+			CharacterID: 3, InventoryItemID: 1 << 40,
+		},
+		action.ZoneLayerCharacterItemUnequipActionID: action.ZoneLayerCharacterItemUnequipAction{
+			CharacterID: 3, SlotIndex: 7,
+		},
+		action.ZoneLayerCharacterModifierExpireActionID: action.
+			ZoneLayerCharacterModifierExpireAction{CharacterID: 3, ModifierID: 1 << 33},
 		action.ZoneLayerItemEntityAddActionID: action.ZoneLayerItemEntityAddAction{
 			ItemID: 8, Count: 5, At: at, Expiry: 40,
 		},

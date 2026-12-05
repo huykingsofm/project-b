@@ -7,6 +7,12 @@ import (
 	"github.com/huykingsofm/project-b/platform/config/configtest"
 )
 
+// the modifiers of the sword and of the boots of a test world
+const (
+	testSwordModifiers = `[{"stat": "physical_attack", "amount": 10}]`
+	testBootsModifiers = `[{"stat": "speed_per_second", "amount": 500, "kind": "basis_points"}]`
+)
+
 // gameValues is the value of every variable of the game, as a test world has them.
 var gameValues = map[string]string{
 	"world.cell_unit":                                              "16",
@@ -46,6 +52,8 @@ var gameValues = map[string]string{
 	"monster.rabbit.loot":                                          "[]",
 	"item.healing_pill.stack_limit":                                "20",
 	"item.rabbit_fur.stack_limit":                                  "99",
+	"item.sword.modifiers":                                         testSwordModifiers,
+	"item.boots.modifiers":                                         testBootsModifiers,
 	"monster.rabbit.stats.physical_attack":                         "6",
 	"monster.rabbit.stats.physical_defense":                        "0",
 	"monster.rabbit.skills":                                        `["normal_attack"]`,

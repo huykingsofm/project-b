@@ -25,6 +25,10 @@ type ZoneLayerView struct {
 	// OwnInventory is the slots of the inventory of the character of the viewer, in order, the
 	// empty ones included.
 	OwnInventory []InventorySlot
+	// OwnEquipment is the slots of its equipment in order, the empty ones included, and
+	// OwnModifiers its modifiers.
+	OwnEquipment []InventorySlot
+	OwnModifiers []state.Modifier
 }
 
 // GroupMemberView is what a character knows of another of its group: the stats that the group

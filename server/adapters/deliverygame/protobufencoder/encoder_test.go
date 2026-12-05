@@ -200,6 +200,61 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
+			zonelayerevent.CharacterEquipmentSlotChanged{
+				CharacterID: 5, SlotIndex: 2, InventoryItemID: 9, ItemID: 4,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EquipmentSlotChanged{
+				EquipmentSlotChanged: &gamev1.EquipmentSlotChanged{
+					SlotIndex: 2,
+					Slot:      &gamev1.InventorySlot{InventoryItemId: 9, ItemId: 4, Count: 1},
+				},
+			}},
+		},
+		{
+			zonelayerevent.CharacterEquipmentSlotChanged{CharacterID: 5, SlotIndex: 2},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EquipmentSlotChanged{
+				EquipmentSlotChanged: &gamev1.EquipmentSlotChanged{
+					SlotIndex: 2, Slot: &gamev1.InventorySlot{},
+				},
+			}},
+		},
+		{
+			zonelayerevent.CharacterModifierAdded{CharacterID: 5, Modifier: state.Modifier{
+				ID: 3, Source: 9, Stat: state.StatSpeedPerSecond, Amount: -500,
+				Kind: state.BasisPointsModifierKind, ExpiresAtTick: 70,
+			}},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierAdded{
+				ModifierAdded: &gamev1.ModifierAdded{CharacterId: 5, Modifier: &gamev1.Modifier{
+					ModifierId: 3, SourceInventoryItemId: 9,
+					Stat:   uint32(state.StatSpeedPerSecond),
+					Amount: -500, Kind: gamev1.ModifierKind_MODIFIER_KIND_BASIS_POINTS,
+					ExpiresAtTick: 70,
+				}},
+			}},
+		},
+		{
+			zonelayerevent.CharacterModifierRemoved{
+				CharacterID: 5, ModifierID: 3, Reason: zonelayerevent.ModifierExpired,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierRemoved{
+				ModifierRemoved: &gamev1.ModifierRemoved{
+					CharacterId: 5, ModifierId: 3,
+					Reason: gamev1.ModifierRemovalReason_MODIFIER_REMOVAL_REASON_EXPIRED,
+				},
+			}},
+		},
+		{
+			zonelayerevent.CharacterPublicChanged{
+				EntityID: 8, Energy: 4, Look: state.Look{1, 0, 4},
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PublicChanged{
+				PublicChanged: &gamev1.PublicChanged{
+					EntityId: 8, Stats: &gamev1.CharacterStats{}, Energy: 4,
+					Look: []uint32{1, 0, 4},
+				},
+			}},
+		},
+		{
 			worldevent.PlayerJoined{PlayerID: 7, CharacterID: 3, Name: "An"},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerJoined{
 				PlayerJoined: &gamev1.PlayerJoined{CharacterId: 3, Name: "An"},

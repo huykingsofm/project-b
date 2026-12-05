@@ -98,7 +98,7 @@ func (d *CharacterDirectory) LoadFromCopies(
 			var sight int32
 			var group state.GroupID
 			if c, ok := layer.CharacterByID(characterID); ok {
-				sight = c.Stats().SightUnits
+				sight = c.FinalStats(layer.Tick()).SightUnits
 				group = c.SightOwner().Group
 			}
 			d.setPlace(characterID, place{zone: layer.ZoneID(), zoneLayer: id}, at, sight, group)

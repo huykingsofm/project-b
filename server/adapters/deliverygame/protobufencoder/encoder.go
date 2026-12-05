@@ -76,6 +76,15 @@ func (Encoder) EncodeZoneLayerView(
 				slot.InventoryItemID(), slot.ItemID(), slot.Count(),
 			))
 		}
+		message.OwnEquipment = make([]*gamev1.InventorySlot, 0, len(view.OwnEquipment))
+		for _, slot := range view.OwnEquipment {
+			message.OwnEquipment = append(message.OwnEquipment, inventorySlotOf(
+				slot.InventoryItemID(), slot.ItemID(), slot.Count(),
+			))
+		}
+		for _, modifier := range view.OwnModifiers {
+			message.OwnModifiers = append(message.OwnModifiers, modifierOf(modifier))
+		}
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_Zonelayer{Zonelayer: message}})
 }
@@ -121,7 +130,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Health: e.Health, Energy: e.Energy, Species: uint32(e.Species),
 				Skills:  skillDetailsOf(e.Skills),
 				GroupId: uint64(e.Group.ID), SharesSight: e.Group.IsSharing(),
-				Stats: statsOf(e.Stats),
+				Stats: statsOf(e.Stats), Look: lookOf(e.Look),
 			}},
 		})
 	case zonelayerevent.CorpseAppeared:
@@ -156,6 +165,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PublicChanged{
 			PublicChanged: &gamev1.PublicChanged{
 				EntityId: uint64(e.EntityID), Stats: statsOf(e.Stats), Energy: e.Energy,
+				Look: lookOf(e.Look),
 			},
 		}}
 	case zonelayerevent.CharacterGroupChanged:
@@ -180,6 +190,30 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			InventorySlotChanged: &gamev1.InventorySlotChanged{
 				SlotIndex: e.SlotIndex,
 				Slot:      inventorySlotOf(e.InventoryItemID, e.ItemID, e.Count),
+			},
+		}}
+	case zonelayerevent.CharacterEquipmentSlotChanged:
+		count := uint32(0)
+		if e.InventoryItemID != 0 {
+			count = 1
+		}
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EquipmentSlotChanged{
+			EquipmentSlotChanged: &gamev1.EquipmentSlotChanged{
+				SlotIndex: e.SlotIndex,
+				Slot:      inventorySlotOf(e.InventoryItemID, e.ItemID, count),
+			},
+		}}
+	case zonelayerevent.CharacterModifierAdded:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierAdded{
+			ModifierAdded: &gamev1.ModifierAdded{
+				CharacterId: uint64(e.CharacterID), Modifier: modifierOf(e.Modifier),
+			},
+		}}
+	case zonelayerevent.CharacterModifierRemoved:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierRemoved{
+			ModifierRemoved: &gamev1.ModifierRemoved{
+				CharacterId: uint64(e.CharacterID), ModifierId: uint64(e.ModifierID),
+				Reason: modifierRemovalReasons[e.Reason],
 			},
 		}}
 	case zonelayerevent.StaticEntityRemoved:
@@ -288,6 +322,42 @@ func inventorySlotOf(
 	}
 }
 
+// lookOf is what a character wears that everyone is told of, in the protocol.
+func lookOf(look state.Look) []uint32 {
+	if len(look) == 0 {
+		return nil
+	}
+	itemIDs := make([]uint32, len(look))
+	for index, itemID := range look {
+		itemIDs[index] = uint32(itemID)
+	}
+	return itemIDs
+}
+
+// modifierKinds and modifierRemovalReasons are the kinds of modifier and the reasons of a removal
+// in the protocol.
+var (
+	modifierKinds = map[state.ModifierKind]gamev1.ModifierKind{
+		state.FlatModifierKind:        gamev1.ModifierKind_MODIFIER_KIND_FLAT,
+		state.BasisPointsModifierKind: gamev1.ModifierKind_MODIFIER_KIND_BASIS_POINTS,
+	}
+	modifierRemovalReasons = map[zonelayerevent.ModifierRemovalReason]gamev1.ModifierRemovalReason{
+		zonelayerevent.ModifierExpired: gamev1.
+			ModifierRemovalReason_MODIFIER_REMOVAL_REASON_EXPIRED,
+		zonelayerevent.ModifierRemovedBySource: gamev1.
+			ModifierRemovalReason_MODIFIER_REMOVAL_REASON_REMOVED_BY_SOURCE,
+	}
+)
+
+// modifierOf is a modifier in the protocol.
+func modifierOf(modifier state.Modifier) *gamev1.Modifier {
+	return &gamev1.Modifier{
+		ModifierId: uint64(modifier.ID), SourceInventoryItemId: uint64(modifier.Source),
+		Stat: uint32(modifier.Stat), Amount: modifier.Amount, Kind: modifierKinds[modifier.Kind],
+		ExpiresAtTick: modifier.ExpiresAtTick,
+	}
+}
+
 // statsOf is the stats of a character in the protocol.
 func statsOf(stats state.CharacterStats) *gamev1.CharacterStats {
 	return &gamev1.CharacterStats{
@@ -334,6 +404,7 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 			Health: view.Health, Energy: view.Energy, Species: uint32(view.Species),
 			Skills:  skillDetailsOf(view.Skills),
 			GroupId: uint64(view.Group), SharesSight: view.SharesSight, Stats: statsOf(view.Stats),
+			Look: lookOf(view.Look),
 		}}
 	case state.RabbitCorpseKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE

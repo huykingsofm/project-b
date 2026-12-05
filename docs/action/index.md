@@ -114,6 +114,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 ## Cooldowns
 
 - A cooldown is part of the skill that has it: the tick at which the skill is ready again ([skill](../skill.md)).
+- A tick means nothing in another zonelayer, whose ticks are others and of another length: a character that takes an exit carries when each skill is ready, and when each modifier ends, as the milliseconds left (`Character.Leave`), and the zonelayer it enters turns them into its own ticks, rounded up (`Character.Arrive`), so nothing ends early ([character](../entity/character.md#equipment-and-modifiers)).
 
 ## Index
 
@@ -146,6 +147,9 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterItemDeleteAction](zonelayer.md#zonelayercharacteritemdeleteaction) | intent |
 | zonelayer | [ZoneLayerCharacterItemSplitAction](zonelayer.md#zonelayercharacteritemsplitaction) | intent |
 | zonelayer | [ZoneLayerCharacterItemMoveAction](zonelayer.md#zonelayercharacteritemmoveaction) | intent |
+| zonelayer | [ZoneLayerCharacterItemEquipAction](zonelayer.md#zonelayercharacteritemequipaction) | intent |
+| zonelayer | [ZoneLayerCharacterItemUnequipAction](zonelayer.md#zonelayercharacteritemunequipaction) | intent |
+| zonelayer | [ZoneLayerCharacterModifierExpireAction](zonelayer.md#zonelayercharactermodifierexpireaction) | system |
 | zonelayer | [ZoneLayerCharacterLootDropAction](zonelayer.md#zonelayercharacterlootdropaction) | made |
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
 | zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |

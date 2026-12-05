@@ -88,6 +88,8 @@ func (action ZoneLayerCharacterExitToAction) Apply(
 			continue
 		}
 		character, _ := zoneLayerState.RemoveCharacterEntityToMove(action.CharacterID)
+		// its times are ticks of this zonelayer: it carries them as the milliseconds left
+		character.Leave(context.Tick, zoneLayerState.TickMs())
 		// If the message cannot be delivered the character is put back where it was, by the same
 		// action that puts it anywhere.
 		selfID, back := context.Self, body.Position()
