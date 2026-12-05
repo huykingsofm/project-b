@@ -1,6 +1,7 @@
 package action_test
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -8,7 +9,10 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
@@ -26,13 +30,20 @@ var lootConfiguration = map[string]string{
 	"zonelayer.item.expiry_milliseconds":                   "1000",
 }
 
-// dropLoot runs the loot of a rabbit that died at the point, with the random numbers of the seed,
-// in a zonelayer whose tick is 50 milliseconds, and returns what lies on the ground.
-func dropLoot(t *testing.T, seed uint64, at state.Vec) []entityItem {
+// dropLoot runs the loot of a rabbit of the configuration that died at the point, with the random
+// numbers of the seed, in a zonelayer whose tick is 50 milliseconds, on a map of 100 by 100 cells
+// with the walls, and returns what lies on the ground.
+func dropLoot(
+	t *testing.T, seed uint64, at state.Vec, configuration map[string]string, walls []tilemap.Cell,
+) []entityItem {
 	t.Helper()
 	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
+	zoneLayerState.PrepareOccupancy(100, 100)
 	reg := &sim.ActionRegistry[*zonelayerstate.State]{
-		StartConfig: testkit.ConfigSnapshotWith(t, lootConfiguration),
+		StartConfig: testkit.ConfigSnapshotWith(t, configuration),
+		Stable: testStable{zone: zonestate.NewState(
+			9, tilemaptest.New(t, 100, 100, state.Vec{X: 96, Y: 96}, walls),
+		)},
 	}
 	plan := sim.NewPlan[*zonelayerstate.State]()
 	plan.Build([]sim.Action[*zonelayerstate.State]{
@@ -58,7 +69,7 @@ func TestARabbitDropsEachItemOfItsLootByItsChanceWhereItDied(t *testing.T) {
 	at := state.Vec{X: 700, Y: 300}
 	pills := 0
 	for seed := range uint64(40) {
-		dropped := dropLoot(t, seed, at)
+		dropped := dropLoot(t, seed, at, lootConfiguration, nil)
 		if !slices.Contains(dropped, entityItem{action.RabbitFurItemID, 2, at}) {
 			t.Fatalf("seed %d dropped %+v, want the 2 furs that always drop", seed, dropped)
 		}
@@ -80,11 +91,30 @@ func TestARabbitDropsEachItemOfItsLootByItsChanceWhereItDied(t *testing.T) {
 func TestTheSameRandomNumbersDropTheSameLoot(t *testing.T) {
 	at := state.Vec{X: 700, Y: 300}
 	for seed := range uint64(10) {
-		if first, again := dropLoot(t, seed, at), dropLoot(t, seed, at); !slices.Equal(
-			first, again,
-		) {
+		first := dropLoot(t, seed, at, lootConfiguration, nil)
+		if again := dropLoot(t, seed, at, lootConfiguration, nil); !slices.Equal(first, again) {
 			t.Fatalf("seed %d dropped %+v and then %+v", seed, first, again)
 		}
+	}
+}
+
+func TestTheItemsOfOneDeathLieApartOnTheRingAroundWhereItDiedAndSkipAWall(t *testing.T) {
+	everyItem := maps.Clone(lootConfiguration)
+	everyItem["monster.rabbit.loot.sword.chance_basis_points"] = "10000"
+	everyItem["monster.rabbit.loot.healing_pill.chance_basis_points"] = "10000"
+	// the cell (41, 17) holds (656, 276), the first place of the ring around (680, 300)
+	got := dropLoot(t, 1, state.Vec{X: 680, Y: 300}, everyItem, tilemaptest.Block(41, 17, 1, 1))
+	want := []entityItem{
+		{action.RabbitFurItemID, 2, state.Vec{X: 680, Y: 300}},
+		{action.SwordItemID, 1, state.Vec{X: 680, Y: 276}},
+		{action.HealingPillItemID, 1, state.Vec{X: 704, Y: 276}},
+	}
+	order := func(a, b entityItem) int { return int(a.itemID) - int(b.itemID) }
+	slices.SortFunc(got, order)
+	slices.SortFunc(want, order)
+	if !slices.Equal(got, want) {
+		t.Fatalf("the loot lies at %+v, want %+v: the first where the rabbit died, the next on "+
+			"the ring around it 24 units apart, past the wall", got, want)
 	}
 }
 

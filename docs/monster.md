@@ -68,7 +68,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 - A monster that dies drops its loot where it died: [`ZoneLayerCharacterLootDropAction`](action/zonelayer.md#zonelayercharacterlootdropaction), appended to the plan of the tick by the damage that killed it.
 - Each item of `<species>.loot` is thrown on its own with the random number of the engine, so a monster drops several, one or none, and a replay drops the same.
-- The items lie on the ground for `zonelayer.item.expiry_milliseconds` ([item](entity/item.md)).
+- The items lie on the ground for `zonelayer.item.expiry_milliseconds` ([item](entity/item.md)), each on its own place: the first where the monster died, the next on the free places of up to three square rings around it, `zonelayer.loot.spread_units` apart (a place a wall or a static entity blocks is skipped); one that finds no free place lies where the monster died.
 - A species with no `loot` in `characterDefinitionsBySpecies` drops nothing; a person never does.
 
 ## Not built

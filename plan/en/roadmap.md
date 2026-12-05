@@ -51,6 +51,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 2 | Prediction | the system that predicts what the player does, for a move, a blow, a skill and a projectile: [prediction.md](prediction.md) | `in progress`: the structure and the move are built (2026-11-30); the blow, the skill and the projectile wait |
 | 3 | Art storage | every picture in the bucket `project-b` behind the CDN, owned by the client through a catalog, the server telling only IDs, and the client serves only the page: [art-storage.md](art-storage.md) | `done` |
 | 4 | Items | the sample items: a table of kinds, the inventory, equipment and the slots in the `Character`, the modifiers and the final stats, the skills an item teaches, usable items, dragon flight as a predicted projectile, the loot of a rabbit, the pictures as placeholders in the bucket: [items.md](items.md) | `agreed` |
+| 5 | The mailbox | the mailbox of a character in the world, the one way an item comes from the world (a limited item bought, a draw, a letter, a new season): [mailbox.md](mailbox.md) | `agreed` |
 
 ## Later
 

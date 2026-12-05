@@ -72,7 +72,9 @@ func openLogs(o options, options engine.Options) (*logs, error) {
 		logging.Info("the cluster is made again from its logs",
 			"dir", o.dir, "engines", len(engines))
 		if l.result, err = replay.Recover(o.dir, l.options); err != nil {
-			return nil, fmt.Errorf("the cluster cannot be made again from its replay: %w", err)
+			return nil, fmt.Errorf("the cluster cannot be made again from its replay, a log of "+
+				"another build is not replayed: remove %s (make cleanup removes ./.tmp): %w",
+				o.dir, err)
 		}
 	} else {
 		logging.Info("a new cluster is made", "dir", o.dir)
@@ -94,7 +96,8 @@ func (l *logs) makeCluster(
 	if l.result != nil {
 		c, err := l.result.Handover(env, configStore)
 		if err != nil {
-			return nil, fmt.Errorf("the cluster cannot go on from its replay: %w", err)
+			return nil, fmt.Errorf("the cluster cannot go on from its replay: remove %s (make "+
+				"cleanup removes ./.tmp): %w", l.dir, err)
 		}
 		return c, nil
 	}

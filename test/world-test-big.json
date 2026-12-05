@@ -65,6 +65,7 @@
     "item.healing_pill.cooldown_milliseconds": 5000,
     "zonelayer.pickup.radius": 128,
     "zonelayer.item.expiry_milliseconds": 60000,
+    "zonelayer.loot.spread_units": 24,
     "monster.rabbit.progress.spiritual_qi": 0,
     "monster.rabbit.progress.major_realm": 0,
     "monster.rabbit.progress.minor_realm": 0,

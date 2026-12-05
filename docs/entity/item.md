@@ -84,6 +84,7 @@ Not an entity: held in the `Character` of the zonelayer (`zonelayer.Inventory`),
 | `player.inventory.slots` | slots of a person (40); a monster has none |
 | `item.<name>.stack_limit` | items of a usable or material kind in a slot |
 | `zonelayer.item.expiry_milliseconds` | how long the loot of a monster lies on the ground |
+| `zonelayer.loot.spread_units` | how far apart the items of one death lie (24) |
 
 - A slot is empty, or holds a stack: an `InventoryItemID`, an `ItemID` and a count. The `InventoryItemID` is counted by the character and never given again: a stack keeps it when it moves or grows, a split makes a new one. Whatever points at an item of the inventory holds this ID, not the index of a slot.
 - `AddItemToCharacter` fills the stacks of the kind first, then empty slots in order (each gets a new ID); returns what did not fit. `Inventory.RoomFor(itemID, limit)` is how many fit.

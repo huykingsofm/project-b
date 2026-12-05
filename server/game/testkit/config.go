@@ -56,6 +56,7 @@ var gameValues = map[string]string{
 	"player.inventory.slots":                                       "20",
 	"zonelayer.pickup.radius":                                      "128",
 	"zonelayer.item.expiry_milliseconds":                           "60000",
+	"zonelayer.loot.spread_units":                                  "24",
 	"monster.rabbit.loot":                                          "[]",
 	"item.healing_pill.stack_limit":                                "20",
 	"item.rabbit_fur.stack_limit":                                  "99",
