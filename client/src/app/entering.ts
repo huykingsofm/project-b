@@ -2,10 +2,12 @@ import { createCharacter, joinWorld, type CommandSender } from '../game/commands
 import { RefusalReason } from '../proto/game/v1/game_pb.js';
 import type { WorldModel } from '../world/model.js';
 
-// CharacterChoice is what a player gives for a new character: its name, and its group (0n: none).
+// CharacterChoice is what a player gives for a new character: its name, its group (0n: none) and
+// its look.
 export interface CharacterChoice {
   name: string;
   groupId: bigint;
+  lookId: number;
 }
 
 // EnteringWorld is what Entering reads of the model of the world: the character that the world
@@ -74,7 +76,7 @@ export class Entering {
   private ask(): void {
     this.phase = 'asking';
     void this.askCharacter().then((choice) => {
-      this.createSeq = this.commands.send(createCharacter(choice.name, choice.groupId));
+      this.createSeq = this.commands.send(createCharacter(choice.name, choice.groupId, choice.lookId));
       this.phase = 'creating';
       this.check();
     });

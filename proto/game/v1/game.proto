@@ -52,6 +52,8 @@ enum RefusalReason {
   REFUSAL_REASON_HAS_CHARACTER = 106;
   // JoinWorld from a player that has no character: it sends CreateCharacter first
   REFUSAL_REASON_NO_CHARACTER = 107;
+  // the look for CreateCharacter is not one of the looks of the world
+  REFUSAL_REASON_BAD_LOOK = 108;
 }
 
 // ClientMessage is a command of a player: an intent, never a position or a result. The acting
@@ -106,6 +108,8 @@ message CreateCharacter {
   // the group that the character joins, which the client works out from what the player typed; 0 is
   // no group. The server does not check it yet.
   uint64 group_id = 2;
+  // the look that the player chose, one of the content things of the kind look
+  uint32 look_id = 3;
 }
 
 // JoinWorld brings the character of the player into the world: a new one at the spawn of the first
@@ -259,8 +263,8 @@ message PublicChanged {
   uint64 entity_id = 1;
   CharacterStats stats = 2;
   int32 energy = 3;
-  // what it wears that everyone is told of, as in CharacterDetail
-  repeated uint32 look = 4;
+  // the kind of the weapon that it wears, as in CharacterDetail
+  uint32 weapon_item_id = 4;
 }
 
 // GroupChanged says what the characters of a group know of a character of it is now this: the stats
@@ -336,9 +340,12 @@ message CharacterDetail {
   // whether its group shares its sight: the characters of the group see what it sees
   bool shares_sight = 7;
   CharacterStats stats = 8;
-  // the kinds of item that it wears in the slots that change its look, in order: the weapon, the
-  // hat and the cape; 0 for an empty slot, and none for a character that wears nothing
-  repeated uint32 look = 10;
+  // the kind of the weapon that it wears, 0 for none: the only thing that it wears that is drawn
+  uint32 weapon_item_id = 10;
+  // the look that its player chose (a content thing of the kind look), 0 for none, and its major
+  // realm: what its head and its body look like is the two together
+  uint32 look_id = 11;
+  uint32 major_realm = 12;
 }
 
 message SkillDetail {
@@ -354,6 +361,33 @@ message SkillDetail {
   // it flies, in units a second; 0 for a skill that throws none. It flies to range_units.
   sint32 projectile_start_units = 5;
   sint32 projectile_speed_per_second = 6;
+  // what it hits, which the client draws while it is aimed; none for a skill that hits the
+  // character that it is cast on, and for one that is not cast
+  SkillArea area = 7;
+}
+
+// SkillArea is the shape of what a skill hits, in units.
+message SkillArea {
+  oneof shape {
+    SkillLine line = 1;
+    // a circle at the point that the skill is cast at
+    SkillCircle at_point = 2;
+    // a circle around the caster
+    SkillCircle around_caster = 3;
+  }
+}
+
+// SkillLine is a band from the caster toward the point that the skill is cast at, from start_units
+// to end_units away, radius_units wide on each side, its ends round.
+message SkillLine {
+  int32 start_units = 1;
+  int32 end_units = 2;
+  int32 radius_units = 3;
+}
+
+// SkillCircle is a circle of radius_units.
+message SkillCircle {
+  int32 radius_units = 1;
 }
 
 message ItemDetail {

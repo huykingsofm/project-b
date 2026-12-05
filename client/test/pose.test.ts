@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { appearanceOf, gearOfLook } from '../src/render/appearance.js';
 import { bodyRegion } from '../src/render/bodyLayout.js';
 import { CAST_MS, RUN_STRIDE, STRIDE, poseOf } from '../src/render/pose.js';
 
@@ -50,33 +49,6 @@ describe('poseOf', () => {
 
   it('is over the attack when its time has passed', () => {
     expect(poseOf({ ...STILL, castAge: CAST_MS }).lean).toBe(0);
-  });
-});
-
-describe('appearanceOf', () => {
-  it('gives a character the same look every time, and the schools differ', () => {
-    expect(appearanceOf(5n)).toEqual(appearanceOf(5n));
-    const bases = new Set(Array.from({ length: 9 }, (_, i) => appearanceOf(BigInt(i)).hue));
-    expect(bases.size).toBeGreaterThan(4);
-  });
-
-  it('gives the realms in turn', () => {
-    expect([appearanceOf(0n).realm, appearanceOf(36n).realm, appearanceOf(36n * 2n).realm])
-      .toEqual([0, 1, 2]);
-  });
-});
-
-describe('gearOfLook', () => {
-  const cells = new Map([[1, 0], [3, 6], [4, 4]]);
-  const cellOf = (itemId: number) => cells.get(itemId) ?? -1;
-
-  it('draws the cell of each kind that the character wears, and nothing in an empty slot', () => {
-    expect(gearOfLook([1, 0, 4], cellOf)).toEqual({ weapon: 0, hat: -1, cape: 4 });
-    expect(gearOfLook([0, 3], cellOf)).toEqual({ weapon: -1, hat: 6, cape: -1 });
-  });
-
-  it('draws nothing on a character that wears nothing', () => {
-    expect(gearOfLook([], cellOf)).toEqual({ weapon: -1, hat: -1, cape: -1 });
   });
 });
 

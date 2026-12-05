@@ -63,7 +63,8 @@ describe('Decoder', () => {
     expect(layer?.viewerCharacterId).toBe(7n);
     expect(layer?.viewerEntityId).toBe(11n);
     expect(layer?.entities.get(12n)?.character).toEqual({
-      id: 8n, name: 'Binh', health: 100, energy: 0, progress: aProgress(), species: 0, groupId: 9n, sharesSight: true, look: [],
+      id: 8n, name: 'Binh', health: 100, energy: 0, progress: aProgress(), species: 0, groupId: 9n, sharesSight: true,
+      weaponItemId: 0, lookId: 0, majorRealm: 0,
       stats: aStats({
         maxHealth: 100, speedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640,
         radius: 12,
@@ -357,9 +358,9 @@ describe('Decoder', () => {
     const { world, decoder } = started();
 
     decoder.events(ZONELAYER, 6n, [
-      event(0, message({ case: 'publicChanged', value: create(PublicChangedSchema, { entityId: 12n, stats: create(CharacterStatsSchema, { maxHealth: 100, radius: 12 }), look: [3, 0, 5] }) })),
+      event(0, message({ case: 'publicChanged', value: create(PublicChangedSchema, { entityId: 12n, stats: create(CharacterStatsSchema, { maxHealth: 100, radius: 12 }), weaponItemId: 3 }) })),
     ]);
 
-    expect(world.zoneLayers.get(ZONELAYER)?.entities.get(12n)?.character?.look).toEqual([3, 0, 5]);
+    expect(world.zoneLayers.get(ZONELAYER)?.entities.get(12n)?.character?.weaponItemId).toBe(3);
   });
 });

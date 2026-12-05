@@ -46,6 +46,8 @@ type Config struct {
 	MaxNameLength int
 	// MaxTextBytes is how many bytes the text of a chat has at most (200)
 	MaxTextBytes int
+	// LookCount is how many looks a player chooses from, numbered from 1
+	LookCount int
 }
 
 // Directory says who plays whom and where each character is; the directory of the delivery does.
@@ -167,8 +169,13 @@ func (w *World) createCharacter(
 	if !w.isAllowedName(name) {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_NAME)
 	}
+	lookID := create.GetLookId()
+	if lookID == 0 || int(lookID) > w.config.LookCount {
+		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_LOOK)
+	}
 	return sent(w.commands.SendToWorld(command.WorldPlayerCharacterCreateCommand{
 		PlayerID: playerID, Name: name, GroupID: state.GroupID(create.GetGroupId()),
+		LookID: state.LookID(lookID),
 	}))
 }
 

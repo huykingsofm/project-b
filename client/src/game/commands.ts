@@ -38,10 +38,10 @@ export const STAND_KIND = 'stand';
 // in them: the server knows it from the connection.
 
 // createCharacter asks for the character of a player that has none, with the name, in the group
-// (0n: none). It stays out of the world until joinWorld.
-export function createCharacter(name: string, groupId: bigint = 0n): ClientMessage {
+// (0n: none), with the look that the player chose. It stays out of the world until joinWorld.
+export function createCharacter(name: string, groupId: bigint, lookId: number): ClientMessage {
   return create(ClientMessageSchema, {
-    body: { case: 'createCharacter', value: create(CreateCharacterSchema, { name, groupId }) },
+    body: { case: 'createCharacter', value: create(CreateCharacterSchema, { name, groupId, lookId }) },
   });
 }
 

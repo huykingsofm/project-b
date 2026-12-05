@@ -95,9 +95,13 @@ export interface CharacterDetail {
   groupId: bigint;
   // whether its group shares its sight: the characters of the group see what it sees
   sharesSight: boolean;
-  // look is the kinds of item that it wears in the slots that change its look, in order: the weapon,
-  // the hat and the cape; 0 for an empty slot, and none for a character that wears nothing
-  look: readonly number[];
+  // weaponItemId is the kind of the weapon that it wears, 0 for none: the only thing it wears that is
+  // drawn
+  weaponItemId: number;
+  // lookId is the look that its player chose, 0 for none, and majorRealm its major realm: what it
+  // looks like is the two together
+  lookId: number;
+  majorRealm: number;
 }
 
 // NORMAL_ATTACK_SKILL_ID is the kind of skill that is hitting one character within reach.
@@ -119,7 +123,18 @@ export interface SkillDetail {
   // second it flies, to rangeUnits; 0 for a skill that throws none
   projectileStartUnits: number;
   projectileSpeedPerSecond: number;
+  // area is the shape of what it hits, which is drawn while it is aimed; none for a skill that hits
+  // only its target
+  area?: SkillArea;
 }
+
+// SkillArea is the shape of what a skill hits, in units: a band from the caster toward the point
+// that it aims, from startUnits to endUnits away and radiusUnits wide on each side; a circle at
+// the point that it aims, held in its range; or a circle around the caster.
+export type SkillArea =
+  | { shape: 'line'; startUnits: number; endUnits: number; radiusUnits: number }
+  | { shape: 'at_point'; radiusUnits: number }
+  | { shape: 'around_caster'; radiusUnits: number };
 
 // ItemGroup is what a kind of item is for: it is worn, it teaches a skill that is cast or one that
 // works by being learned, it is used, or it is only held.

@@ -10,11 +10,12 @@ import (
 )
 
 // WorldPlayerCharacterCreateCommand asks to make the character of a player, with the name, in the
-// group with the ID (0: in none).
+// group with the ID (0: in none), with the look that the player chose.
 type WorldPlayerCharacterCreateCommand struct {
 	PlayerID state.PlayerID
 	Name     string
 	GroupID  state.GroupID
+	LookID   state.LookID
 }
 
 // decodeWorldPlayerCharacterCreateCommand reads what Encode wrote.
@@ -23,7 +24,7 @@ func decodeWorldPlayerCharacterCreateCommand(
 ) (WorldPlayerCharacterCreateCommand, error) {
 	command := WorldPlayerCharacterCreateCommand{
 		PlayerID: reader.Uint[state.PlayerID](), Name: reader.String(),
-		GroupID: reader.Uint[state.GroupID](),
+		GroupID: reader.Uint[state.GroupID](), LookID: reader.Uint[state.LookID](),
 	}
 	return command, reader.Err()
 }
@@ -36,6 +37,7 @@ func (command WorldPlayerCharacterCreateCommand) Translate() []sim.Action[*world
 	return []sim.Action[*worldstate.State]{
 		action.WorldPlayerCharacterCreateAction{
 			PlayerID: command.PlayerID, Name: command.Name, GroupID: command.GroupID,
+			LookID: command.LookID,
 		},
 	}
 }
@@ -45,5 +47,6 @@ func (command WorldPlayerCharacterCreateCommand) Encode(writer *binary.Writer) e
 	writer.Uvarint(uint64(command.PlayerID))
 	writer.String(command.Name)
 	writer.Uvarint(uint64(command.GroupID))
+	writer.Uvarint(uint64(command.LookID))
 	return nil
 }

@@ -17,11 +17,13 @@ import (
 // world the way one that comes back does, at the spawn of the first zone since it stood in no
 // zonelayer. The world gives the ID, since it keeps what a character holds (R12), and makes no
 // second character for a player, whatever its client sends. The player is told with
-// PlayerCharacterCreated. When the world has no hidden engine yet, nothing happens.
+// PlayerCharacterCreated. When the world has no hidden engine yet, or the look is not one that a
+// player chooses from (the gateway refuses it before), nothing happens.
 type WorldPlayerCharacterCreateAction struct {
 	PlayerID state.PlayerID
 	Name     string
 	GroupID  state.GroupID // 0 for none
+	LookID   state.LookID
 }
 
 // decodeWorldPlayerCharacterCreateAction reads what Encode wrote.
@@ -30,7 +32,7 @@ func decodeWorldPlayerCharacterCreateAction(
 ) (WorldPlayerCharacterCreateAction, error) {
 	action := WorldPlayerCharacterCreateAction{
 		PlayerID: reader.Uint[state.PlayerID](), Name: reader.String(),
-		GroupID: reader.Uint[state.GroupID](),
+		GroupID: reader.Uint[state.GroupID](), LookID: reader.Uint[state.LookID](),
 	}
 	return action, reader.Err()
 }
@@ -56,7 +58,7 @@ func (action WorldPlayerCharacterCreateAction) Apply(
 	_ *sim.Plan[*worldstate.State],
 ) {
 	hiddenID := worldState.HiddenID()
-	if hiddenID == 0 {
+	if hiddenID == 0 || !isPlayerLook(action.LookID, registry.Config()) {
 		return
 	}
 	characterID, isNew := worldState.CreateCharacterOfPlayer(action.PlayerID, action.Name)
@@ -76,6 +78,7 @@ func (action WorldPlayerCharacterCreateAction) Apply(
 		return
 	}
 	character.SetPlayerID(action.PlayerID)
+	character.SetLookID(action.LookID)
 	undo := sim.NewActionMessage(
 		context.Self, onfail.Drop{}, WorldCharacterForgetAction{CharacterID: characterID},
 	)
@@ -91,4 +94,5 @@ func (action WorldPlayerCharacterCreateAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.PlayerID))
 	writer.String(action.Name)
 	writer.Uvarint(uint64(action.GroupID))
+	writer.Uvarint(uint64(action.LookID))
 }

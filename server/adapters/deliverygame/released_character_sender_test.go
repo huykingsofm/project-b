@@ -33,7 +33,8 @@ func join(t *testing.T, w theWorld, player state.PlayerID, name string) state.Ch
 	t.Helper()
 	attachConnection(t, w, deliverygame.PlayerClaimKey(player))
 	testkit.EnterPlayers(
-		t, w.cluster, command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: name},
+		t, w.cluster,
+		command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: name, LookID: 1},
 	)
 	testkit.Steps(t, w.cluster, 8)
 	w.hub.WaitUntilCaughtUp()
@@ -170,7 +171,7 @@ func TestAPlayerWhoseConnectionClosesBeforeTheWorldGivesItACharacterHasNoneInThe
 
 	// the command is given, and the connection closes before the world has answered
 	w.cluster.World.SendCommand(
-		command.WorldPlayerCharacterCreateCommand{PlayerID: 31, Name: "An"},
+		command.WorldPlayerCharacterCreateCommand{PlayerID: 31, Name: "An", LookID: 1},
 	)
 	w.hub.Close(c)
 	waitUntilSettled(t, w)
@@ -201,7 +202,7 @@ func TestACharacterThatNeverJoinedIsTakenOutOfTheHiddenEngineWhenItsConnectionCl
 	}
 	for _, player := range []state.PlayerID{31, 32} {
 		w.cluster.World.SendCommand(
-			command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: "An"},
+			command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: "An", LookID: 1},
 		)
 	}
 	waitUntilSettled(t, w)
@@ -235,7 +236,7 @@ func TestTheServerStartsByRemovingOrHidingEveryCharacterThatAPersonPlaysByItsAcc
 	for _, player := range []state.PlayerID{33, 34} {
 		attachConnection(t, w, deliverygame.PlayerClaimKey(player))
 		w.cluster.World.SendCommand(
-			command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: "Cuong"},
+			command.WorldPlayerCharacterCreateCommand{PlayerID: player, Name: "Cuong", LookID: 1},
 		)
 		waitUntilSettled(t, w)
 	}

@@ -40,7 +40,7 @@ func benchMonsters(b *testing.B, monsters, people int) {
 	creates := make([]command.WorldPlayerCharacterCreateCommand, people)
 	for i := range creates {
 		creates[i] = command.WorldPlayerCharacterCreateCommand{
-			PlayerID: state.PlayerID(i + 1), Name: "p",
+			PlayerID: state.PlayerID(i + 1), Name: "p", LookID: 1,
 		}
 	}
 	testkit.EnterPlayers(b, c, creates...)

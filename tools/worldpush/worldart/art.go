@@ -88,7 +88,7 @@ func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 	catalog := Catalog{
 		Pictures: map[string]CatalogPicture{}, Species: map[string]string{},
 		Types: map[string]CatalogType{}, Zones: map[string]CatalogZone{},
-		Items: a.catalogItems(), Skills: a.catalogSkills(),
+		Items: a.catalogItems(), Skills: a.catalogSkills(), Looks: a.catalogLooks(),
 	}
 	urlByID := map[string]string{}
 	for _, source := range a.sources {
@@ -237,7 +237,8 @@ func (a *Art) check() []string {
 		}
 	}
 	problems = append(problems, a.checkItems(seen)...)
-	return append(problems, a.checkSkills(seen)...)
+	problems = append(problems, a.checkSkills(seen)...)
+	return append(problems, a.checkLooks(seen)...)
 }
 
 // checkPicture is what is wrong with a picture of the list of the art file: an ID under no branch,

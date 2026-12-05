@@ -20,6 +20,7 @@ var gameValues = map[string]string{
 	"terrain.road.speed_delta_per_second":                          "20",
 	"player.stats.physical_attack":                                 "1",
 	"player.stats.physical_defense":                                "0",
+	"player.looks":                                                 `["look_1","look_2"]`,
 	"player.skills":                                                `["normal_attack"]`,
 	"player.skill.normal_attack.range_units":                       "64",
 	"player.skill.normal_attack.damage_scale_basis_points":         "10000",

@@ -3,7 +3,7 @@ import { type Cooldown, cooldownLeft, cooldownPassed, secondsLeftLabel } from '.
 import { countOfItem } from '../game/items.js';
 import { DEFAULT_KEYS, keyLabel, type SlotKeys } from '../game/keyBindings.js';
 import type { Catalog } from '../render/catalog.js';
-import type { ItemKind } from '../world/model.js';
+import type { ItemKind, SkillDetail } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element, toggleData } from './element.js';
 import type { ItemDrag } from './itemDrag.js';
@@ -23,6 +23,7 @@ export class SlotRows {
   private own: OwnItems | undefined;
   private kinds: ReadonlyMap<number, ItemKind> = new Map();
   private shown = '';
+  private pointedSlot: number | undefined;
 
   constructor(
     private readonly catalog: Catalog,
@@ -57,6 +58,10 @@ export class SlotRows {
         const skill = this.own?.skillSlots[index]?.skill;
         return skill === undefined ? undefined : { of: 'thing', kind: 'skill', number: skill.skillId };
       });
+      cell.addEventListener('pointerenter', () => { this.pointedSlot = index; });
+      cell.addEventListener('pointerleave', () => {
+        if (this.pointedSlot === index) this.pointedSlot = undefined;
+      });
       cell.draggable = true;
       this.drag.watch(cell, () => {
         const slot = this.own?.skillSlots[index];
@@ -75,6 +80,14 @@ export class SlotRows {
       row.append(...cells);
       this.root.append(row);
     }
+  }
+
+  // pointedSkill is the skill that is cast in the slot that the mouse is on, for the screen to show
+  // its range, or nothing.
+  get pointedSkill(): SkillDetail | undefined {
+    if (this.pointedSlot === undefined) return undefined;
+    const skill = this.own?.skillSlots[this.pointedSlot]?.skill;
+    return skill?.castable === true ? skill : undefined;
   }
 
   // showKeys writes on each slot the key that it has.

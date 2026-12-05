@@ -72,7 +72,7 @@ function started() {
     character: {
       id: 101n, name: 'An', health: 100, energy: 0, progress: aProgress(),
       stats: aStats({ maxHealth: 100, speedPerSecond: 60 }), species: 0, groupId: 0n,
-      sharesSight: false, look: [], skills: [],
+      sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0, skills: [],
     },
   };
   layer.entities.set(1n, self);

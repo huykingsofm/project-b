@@ -1,7 +1,5 @@
 package state
 
-import "slices"
-
 // EntityView is what a viewer is told of one entity of a zonelayer, in a state and in the event of
 // an entity that comes into a cell. Which of the fields beyond the first four mean something
 // depends on the kind of the entity.
@@ -23,8 +21,12 @@ type EntityView struct {
 	Group       GroupID // 0 when the character is in no group
 	// SharesSight is true when the group of the character shares its sight
 	SharesSight bool
-	// Look is the kinds of item that it wears that everyone is told of, 0 for an empty slot
-	Look Look
+	// LookID is the look that its player chose, 0 for none; MajorRealm its major realm: what it
+	// looks like is the two together
+	LookID     LookID
+	MajorRealm uint8
+	// WeaponItemID is the kind of the weapon that it wears, which everyone is told of, 0 for none
+	WeaponItemID ItemID
 
 	// of an item on the ground
 	ItemID ItemID
@@ -37,9 +39,6 @@ type EntityView struct {
 	Flight ProjectileFlight
 }
 
-// Look is the kinds of item that a character wears in the slots that change its look, in order, 0
-// for an empty slot: what everyone who sees it is told of.
-type Look []ItemID
-
-// Clone returns a look that shares nothing with this one.
-func (look Look) Clone() Look { return slices.Clone(look) }
+// LookID is a look that a player chooses for its character when it is made, by its place from 1 in
+// the looks of the configuration of the world; 0 is none.
+type LookID uint32

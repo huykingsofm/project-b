@@ -1,6 +1,7 @@
 import { KEY_FACTOR } from '../render/zoom.js';
 import { askToConfirm } from './confirmQuestion.js';
 import { element } from './element.js';
+import type { LookChoice, ShownBody } from './lookChoices.js';
 import type { Words } from '../i18n/words.js';
 import type { ChatLine } from '../world/model.js';
 
@@ -11,16 +12,19 @@ import type { ChatLine } from '../world/model.js';
 const CHAT_LINES = 8;
 
 // LoginChoice is what a player chose at the login: to go on with the guest that the browser keeps
-// (continue), or a name and the group that they typed for a new guest or a temporary account.
+// (continue), or a name, the group that they typed and the look that they chose for a new guest or
+// a temporary account.
 export type LoginChoice =
   | { kind: 'continue' }
-  | { kind: 'guest' | 'temporary'; name: string; group: string };
+  | { kind: 'guest' | 'temporary'; name: string; group: string; lookId: number };
 
 // LoginOptions say what the login offers besides a new guest: a temporary account (development
-// only), and going on with the guest that the browser keeps, after the player logged out.
+// only), and going on with the guest that the browser keeps, after the player logged out; and the
+// looks that a new character is made with, the first chosen at the start.
 export interface LoginOptions {
   withTemporary: boolean;
   keptGuest: boolean;
+  looks: readonly LookChoice[];
 }
 
 export class Ui {
@@ -102,7 +106,8 @@ export class Ui {
       });
       form.append(title);
       if (options.keptGuest) form.append(goOn, note);
-      form.append(input, group, button);
+      const looks = this.lookPicker(options.looks);
+      form.append(input, group, looks.root, button);
       if (options.withTemporary) form.append(temporary);
       let asking = false;
       const choose = async (kind: 'guest' | 'temporary') => {
@@ -119,7 +124,7 @@ export class Ui {
           if (!confirmed) return;
         }
         form.remove();
-        resolve({ kind, name, group: group.value });
+        resolve({ kind, name, group: group.value, lookId: looks.chosen() });
       };
       form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -133,6 +138,48 @@ export class Ui {
       this.root.append(form);
       (options.keptGuest ? goOn : input).focus();
     });
+  }
+
+  // lookPicker is the part of the login that shows the looks, each as its portrait, and the one that
+  // is chosen large, with its body at the first realm and at the highest one; chosen is its number.
+  private lookPicker(looks: readonly LookChoice[]): { root: HTMLElement; chosen: () => number } {
+    const root = element('div', 'login-looks');
+    const preview = element('div', 'login-look-preview');
+    const portrait = document.createElement('img');
+    portrait.alt = '';
+    portrait.className = 'login-look-portrait';
+    const bodies = element('div', 'login-look-bodies');
+    const name = element('div', 'login-look-name');
+    const grid = element('div', 'login-look-grid');
+    preview.append(portrait, bodies);
+    root.append(preview, name, grid);
+    let chosen = looks[0];
+    const show = () => {
+      if (chosen === undefined) return;
+      portrait.src = chosen.portraitUrl;
+      bodies.replaceChildren(...chosen.bodies.map(bodyElement));
+      name.textContent = this.words.thingName('look', chosen.name);
+      for (const button of grid.children) {
+        button.setAttribute('aria-pressed', String(button.getAttribute('data-look') === String(chosen.lookId)));
+      }
+    };
+    grid.append(...looks.map((look) => {
+      const button = element('button', 'login-look');
+      button.type = 'button';
+      button.setAttribute('data-look', String(look.lookId));
+      const icon = document.createElement('img');
+      icon.alt = '';
+      icon.src = look.portraitUrl;
+      button.append(icon);
+      button.addEventListener('click', () => {
+        chosen = look;
+        show();
+      });
+      return button;
+    }));
+    this.words.bind(show);
+    root.hidden = looks.length === 0;
+    return { root, chosen: () => chosen?.lookId ?? 0 };
   }
 
   onChat(listener: (text: string) => void): void {
@@ -170,4 +217,20 @@ export class Ui {
       }),
     );
   }
+}
+
+// bodyElement is a body of the login: its cell of the picture of the bodies, under the icon of its
+// realm.
+function bodyElement(body: ShownBody): HTMLElement {
+  const shown = element('div', 'login-look-body');
+  const icon = document.createElement('img');
+  icon.alt = '';
+  icon.src = body.realmIconUrl;
+  const cell = element('div', 'login-look-cell');
+  cell.style.width = `${body.cellPixels}px`;
+  cell.style.height = `${body.cellPixels}px`;
+  cell.style.backgroundImage = `url(${body.pictureUrl})`;
+  cell.style.backgroundPosition = `-${body.column * body.cellPixels}px -${body.row * body.cellPixels}px`;
+  shown.append(icon, cell);
+  return shown;
 }

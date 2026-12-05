@@ -1,9 +1,8 @@
 import type { Cooldown } from '../game/cooldown.js';
-import { appearanceOf } from '../render/appearance.js';
 import type { Catalog } from '../render/catalog.js';
 import type { CommandSender } from '../game/commands.js';
 import type { SlotKeys } from '../game/keyBindings.js';
-import type { CharacterDetail, ItemKind } from '../world/model.js';
+import type { CharacterDetail, ItemKind, SkillDetail } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element } from './element.js';
 import type { Words } from '../i18n/words.js';
@@ -89,6 +88,11 @@ export class Hud {
   get top(): number {
     const box = this.root.getBoundingClientRect();
     return box.height === 0 ? window.innerHeight : box.top;
+  }
+
+  // pointedSkill is the skill in the slot that the mouse is on, whose range the screen shows.
+  get pointedSkill(): SkillDetail | undefined {
+    return this.slots.pointedSkill;
   }
 
   // showKeys writes on each slot of 1 to 6 and of Q to Y the key that the player set for it.
@@ -211,8 +215,8 @@ export class Hud {
       if (cell !== undefined) cell.textContent = String(value);
     }
 
-    const look = appearanceOf(detail.id);
-    this.portrait.src = this.catalog.url(`ui/portrait/style-${look.style}-base-${look.base}`);
+    const portrait = this.catalog.lookArt(detail.lookId)?.portrait;
+    if (portrait !== undefined) this.portrait.src = this.catalog.url(portrait);
 
     const realmIndex = realmIndexOf(progress.majorRealm);
     const realm = HUD_REALMS[realmIndex] ?? HUD_REALMS[0];

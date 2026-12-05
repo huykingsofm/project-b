@@ -70,7 +70,7 @@ func startARealWorld(t *testing.T) aRealWorld {
 	commands := gatewaygamecluster.NewCommandSender(testkit.World)
 	commands.SetCluster(cluster.Cluster)
 	accounts := auth.New(authmemory.New(), auth.Options{AllowTemporary: true})
-	world := gatewaygame.New(directory, commands, accounts, gatewaygame.Config{})
+	world := gatewaygame.New(directory, commands, accounts, gatewaygame.Config{LookCount: 2})
 	served := gatewaytest.Serve(t, gateway.Config{MaxCommandsPerTick: 100}, hub, accounts, world)
 	return aRealWorld{cluster: cluster, hub: hub, accounts: accounts, url: served.URL}
 }
@@ -165,6 +165,16 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 	got = gametest.ReceiveRefusal(t, c, 2)
 	if got != gamev1.RefusalReason_REFUSAL_REASON_BAD_NAME {
 		t.Fatalf("an empty name is refused for %v", got)
+	}
+	for _, lookID := range []uint32{0, 3} {
+		create := &gamev1.CreateCharacter{Name: "An", LookId: lookID}
+		c.Send(gametest.Command(3, &gamev1.ClientMessage{
+			Body: &gamev1.ClientMessage_CreateCharacter{CreateCharacter: create},
+		}))
+		got := gametest.ReceiveRefusal(t, c, 3)
+		if got != gamev1.RefusalReason_REFUSAL_REASON_BAD_LOOK {
+			t.Fatalf("the look %d, which is not one of the 2 looks, is refused for %v", lookID, got)
+		}
 	}
 	gametest.Enter(t, c, "An", func() { w.settle(t) })
 	gametest.ReceiveZoneLayerView(t, c)

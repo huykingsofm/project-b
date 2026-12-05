@@ -30,7 +30,7 @@ const EnterSeq = 1000
 
 func CreateCharacter(seq uint32, name string) *transportv1.ClientFrame {
 	return Command(seq, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_CreateCharacter{
-		CreateCharacter: &gamev1.CreateCharacter{Name: name},
+		CreateCharacter: &gamev1.CreateCharacter{Name: name, LookId: 1},
 	}})
 }
 

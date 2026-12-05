@@ -48,7 +48,10 @@ func anArt(t *testing.T) medium.Medium {
 			"pictures": [{"id": "ui/cursor", "image": "ui/the cursor.png"},
 				{"id": "character/monster/rabbit", "image": "rabbit.webp",
 				 "atlas": {"cell": 96, "columns": 12}}],
-			"items": ` + itemsArt("ui/cursor") + `}`,
+			"items": ` + itemsArt("ui/cursor") + `,
+			"looks": [
+				{"name": "look_1", "portrait": "ui/cursor", "bodies": [{"row": 0, "column": 0}]},
+				{"name": "look_2", "portrait": "ui/cursor", "bodies": [{"row": 0, "column": 1}]}]}`,
 		"ground.png": "ground", "minimap.png": "minimap", "ui/the cursor.png": "cursor",
 		"rabbit.webp": "rabbit", "unused.png": "nothing names it",
 	}))

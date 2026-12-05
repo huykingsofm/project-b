@@ -50,13 +50,14 @@ func createdCharacterOf(
 
 func TestANewCharacterIsKeptInTheHiddenEngineAndThePlayerIsTold(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, true)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An"}
+	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
 
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	_, hidden := createdCharacterOf(t, reg.Take())
 	character := hidden.Character
 	if character.CharacterID() != 1 || character.Name() != "An" || character.PlayerID() != 5 ||
+		character.LookID() != 1 ||
 		character.Stats().MaxHealth != 100 || character.Stats().SpeedPerSecond != 3 ||
 		character.Stats().SightUnits != 1024 {
 		t.Fatalf("the character is %+v", character)
@@ -75,7 +76,7 @@ func TestANewCharacterIsKeptInTheHiddenEngineAndThePlayerIsTold(t *testing.T) {
 
 func TestANewCharacterThatCannotBeDeliveredIsForgottenAgainByTheWorld(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, true)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An"}
+	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	message, _ := createdCharacterOf(t, reg.Take())
@@ -91,12 +92,12 @@ func TestANewCharacterThatCannotBeDeliveredIsForgottenAgainByTheWorld(t *testing
 
 func TestAPlayerThatHasACharacterGetsNoSecondOne(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, true)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An"}
+	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 	reg.Take()
 	worldState.TakeEvents()
 
-	again := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "another name"}
+	again := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "another name", LookID: 1}
 	again.Apply(&sim.Context{Tick: 11, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	if messages, events := reg.Take(), worldState.TakeEvents(); len(messages) != 0 ||
@@ -109,9 +110,26 @@ func TestAPlayerThatHasACharacterGetsNoSecondOne(t *testing.T) {
 	}
 }
 
+func TestALookThatIsNotOneOfTheLooksOfTheWorldMakesNoCharacter(t *testing.T) {
+	for _, lookID := range []state.LookID{0, 3} {
+		worldState, reg := worldWithHiddenTestHiddenID(t, true)
+		create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: lookID}
+
+		create.Apply(
+			&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State](),
+		)
+
+		if _, ok := worldState.CharacterOfPlayer(5); ok || len(
+			worldState.TakeEvents(),
+		) != 0 || len(reg.Take()) != 0 {
+			t.Fatalf("a player was given a character with the look %d, of 2 looks", lookID)
+		}
+	}
+}
+
 func TestAWorldWithNoHiddenEngineMakesNoCharacter(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, false)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An"}
+	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
 
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
@@ -134,7 +152,7 @@ func TestANewCharacterIsInTheGroupThatThePlayerGaveAndTheWorldKeepsIt(t *testing
 		t.Run(test.name, func(t *testing.T) {
 			worldState, reg := worldWithHiddenTestHiddenID(t, true)
 			action.WorldPlayerCharacterCreateAction{
-				PlayerID: 5, Name: "An", GroupID: test.groupID,
+				PlayerID: 5, Name: "An", GroupID: test.groupID, LookID: 1,
 			}.Apply(
 				&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State](),
 			)

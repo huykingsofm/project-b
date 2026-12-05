@@ -26,10 +26,10 @@ type CharacterTemplate struct {
 	// character that holds no item
 	InventorySlotCount uint32
 	// EquipmentSlotCount is how many slots of equipment it has, all empty when it is made, and
-	// PublicEquipmentSlotCount how many of the first of them everyone who sees it is told of: the
-	// slots that change its look
-	EquipmentSlotCount       uint32
-	PublicEquipmentSlotCount uint32
+	// WeaponEquipmentSlot the one that holds its weapon, which everyone who sees it is told of (a
+	// character with fewer slots has none)
+	EquipmentSlotCount  uint32
+	WeaponEquipmentSlot uint32
 	// SkillSlotCount is how many slots of skills it has, which a stack of its inventory fills when
 	// it teaches a skill, and UsableItemSlotCount how many slots name a kind of item that it uses
 	SkillSlotCount      uint32
@@ -63,7 +63,7 @@ func DecodeCharacterTemplate(
 	t.Auto = auto
 	t.InventorySlotCount = reader.Uint[uint32]()
 	t.EquipmentSlotCount = reader.Uint[uint32]()
-	t.PublicEquipmentSlotCount = reader.Uint[uint32]()
+	t.WeaponEquipmentSlot = reader.Uint[uint32]()
 	t.SkillSlotCount = reader.Uint[uint32]()
 	t.UsableItemSlotCount = reader.Uint[uint32]()
 	return t, reader.Err()
@@ -86,7 +86,7 @@ func (t CharacterTemplate) Encode(writer *binary.Writer) {
 	t.Auto.Encode(writer)
 	writer.Uvarint(uint64(t.InventorySlotCount))
 	writer.Uvarint(uint64(t.EquipmentSlotCount))
-	writer.Uvarint(uint64(t.PublicEquipmentSlotCount))
+	writer.Uvarint(uint64(t.WeaponEquipmentSlot))
 	writer.Uvarint(uint64(t.SkillSlotCount))
 	writer.Uvarint(uint64(t.UsableItemSlotCount))
 }

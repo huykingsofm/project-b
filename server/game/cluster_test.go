@@ -113,7 +113,7 @@ func TestAPlayerThatJoinsHasACharacterInAZonelayerAndTheWorldForgetsItWhenItLeav
 	c, rec, _ := testkit.NewWorld(t, 1, 0)
 	layer := c.ZoneLayer(testkit.Layer1)
 
-	create := command.WorldPlayerCharacterCreateCommand{PlayerID: 5, Name: "An"}
+	create := command.WorldPlayerCharacterCreateCommand{PlayerID: 5, Name: "An", LookID: 1}
 	testkit.EnterPlayers(t, c, create)
 	testkit.Steps(t, c, 8)
 

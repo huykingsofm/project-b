@@ -15,9 +15,19 @@ const catalog = new Catalog({
     '1': { name: 'sword', icon: 'ui/icon/item/sword', ground: 'ui/icon/item-ground/equipment', gearCell: 0 },
   },
   skills: { '3': { name: 'dragon_flight', icon: 'ui/icon/skill/dragon-flight' } },
+  looks: {
+    '2': { name: 'look_2', portrait: 'ui/cursor', bodies: [{ row: 0, column: 1 }] },
+    '1': { name: 'look_1', portrait: 'ui/cursor', bodies: [{ row: 0, column: 0 }] },
+  },
 });
 
 describe('Catalog', () => {
+  it('gives the looks in the order of their numbers, and nothing for a look that it does not know', () => {
+    expect(catalog.lookIds()).toEqual([1, 2]);
+    expect(catalog.lookArt(2)?.name).toBe('look_2');
+    expect(catalog.lookArt(3)).toBeUndefined();
+  });
+
   it('gives the URL that the catalog tells for an ID', () => {
     expect(catalog.url('ui/auto/on')).toBe('https://cdn.example/images/ui/auto/on.0123456789ab.webp');
   });

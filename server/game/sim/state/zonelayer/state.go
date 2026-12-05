@@ -49,7 +49,9 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 			if character, found := zoneLayerState.characters.Get(characterID); found {
 				view.Name = character.name
 				view.Stats = zoneLayerState.statsOf(character).Only(state.PublicStats)
-				view.Look = character.Look()
+				view.LookID = character.lookID
+				view.MajorRealm = character.progress.MajorRealm
+				view.WeaponItemID = character.WeaponItemID()
 				view.Group = character.group.ID
 				view.SharesSight = character.group.IsSharing()
 				view.Species = character.species
@@ -375,7 +377,8 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 			ZoneID: zoneLayerState.zoneID, Name: character.name,
 			Pos: at, Radius: heldEntity.Radius(), Health: heldEntity.Health(),
 			Energy: heldEntity.Energy(),
-			Stats:  stats.Only(state.PublicStats), Look: character.Look(),
+			Stats:  stats.Only(state.PublicStats), WeaponItemID: character.WeaponItemID(),
+			LookID: character.lookID, MajorRealm: character.progress.MajorRealm,
 			Facing: heldEntity.Facing(), Group: character.group,
 			Species:    character.species,
 			Skills:     character.skills.Clone(),
@@ -1534,7 +1537,8 @@ func (zoneLayerState *State) tellStatsChanged(
 	zoneLayerState.addToGrid(body)
 	zoneLayerState.events.Add(event.CharacterPublicChanged{
 		CharacterID: characterID, EntityID: bodyID, At: body.Position(),
-		Stats: stats.Only(state.PublicStats), Energy: body.Energy(), Look: character.Look(),
+		Stats: stats.Only(state.PublicStats), Energy: body.Energy(),
+		WeaponItemID: character.WeaponItemID(),
 		Visibility: state.MoreVisible(
 			state.VisibilityOf(oldBody), state.VisibilityOf(body),
 		),

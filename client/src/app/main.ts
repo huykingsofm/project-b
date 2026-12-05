@@ -14,7 +14,7 @@ import { CATALOG_URL, loadCatalog, type Catalog } from '../render/catalog.js';
 import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
 import { makeMagicFrames } from '../render/magic.js';
-import { Scene } from '../render/scene.js';
+import { Scene, type ShownAim } from '../render/scene.js';
 import { OverlayPlacement, type OverlayOffset } from '../ui/overlayPlacement.js';
 import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
@@ -26,12 +26,13 @@ import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
 import { groupIdOf } from '../game/commands.js';
+import { lookChoicesOf } from '../ui/lookChoices.js';
 import { CAMERA_KEY, keyLabel, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
 import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
-import { zoneNumberOf, type WorldModel } from '../world/model.js';
+import { zoneNumberOf, type SkillDetail, type WorldModel } from '../world/model.js';
 import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
 import type { CharacterChoice } from './entering.js';
 import { Intent } from './intent.js';
@@ -158,13 +159,14 @@ async function main(): Promise<void> {
   // place of the one that was kept; a temporary account (development only) touches no cookie.
   const secureCookies = location.protocol === 'https:';
   const keptToken = guestTokenOf(document.cookie);
-  let firstChoice: { name: string; group: string } | undefined;
+  const lookChoices = lookChoicesOf(catalog);
+  let firstChoice: { name: string; group: string; lookId: number } | undefined;
   let credentials: Credentials;
   if (keptToken !== undefined && !isLoggedOut(document.cookie)) {
     credentials = { guest: keptToken };
   } else {
     const choice = await ui.askLogin({
-      withTemporary: import.meta.env.DEV, keptGuest: keptToken !== undefined,
+      withTemporary: import.meta.env.DEV, keptGuest: keptToken !== undefined, looks: lookChoices,
     });
     if (choice.kind === 'continue' && keptToken !== undefined) {
       document.cookie = loggedOutCookie(false, secureCookies);
@@ -187,12 +189,12 @@ async function main(): Promise<void> {
     firstChoice = undefined;
     if (choice === undefined) {
       ui.setStatus();
-      const asked = await ui.askLogin({ withTemporary: false, keptGuest: false });
+      const asked = await ui.askLogin({ withTemporary: false, keptGuest: false, looks: lookChoices });
       // a form with no kept guest is never answered with continue
-      choice = asked.kind === 'continue' ? { name: '', group: '' } : asked;
+      choice = asked.kind === 'continue' ? { name: '', group: '', lookId: 0 } : asked;
       ui.setStatus(() => words.t('ui.status.entering'));
     }
-    return { name: choice.name, groupId: groupIdOf(choice.group) };
+    return { name: choice.name, groupId: groupIdOf(choice.group), lookId: choice.lookId };
   };
   ui.setStatus(() => words.t('ui.status.entering'));
   // the pictures of the world load while the character enters
@@ -416,7 +418,7 @@ async function main(): Promise<void> {
     // the player's own projectiles are drawn once the clock of the server is known
     const drawnTick = predictor.drawnTick(now);
     if (drawnTick !== undefined) ownProjectiles.update(session.world.zoneLayerOfSelf(), now, drawnTick);
-    scene.draw(session.world, now, intent.aiming?.detail.rangeUnits, {
+    scene.draw(session.world, now, shownAim(intent.aiming?.detail, hud.pointedSkill, mouse, scene), {
       own: drawnTick === undefined ? [] : ownProjectiles.drawnAt(drawnTick).map(
         ({ projectile, distance }) => ({ key: projectile.key, flight: projectile.flight, distance }),
       ),
@@ -451,6 +453,21 @@ async function main(): Promise<void> {
     );
     ui.showChat(session.world.chat);
   });
+}
+
+// shownAim is the skill whose range the scene draws: the one that is aimed, with its area at the
+// ground under the mouse, or else the one whose slot the mouse is on.
+function shownAim(
+  aimed: SkillDetail | undefined, pointed: SkillDetail | undefined, mouse: Point | undefined, scene: Scene,
+): ShownAim | undefined {
+  if (aimed !== undefined) {
+    return {
+      rangeUnits: aimed.rangeUnits,
+      area: aimed.area,
+      aimedAt: mouse === undefined ? undefined : scene.groundAt(mouse.x, mouse.y),
+    };
+  }
+  return pointed === undefined ? undefined : { rangeUnits: pointed.rangeUnits };
 }
 
 // fogDarknessOf is how dim the minimap is where the character does not see, from the `fog` of the
