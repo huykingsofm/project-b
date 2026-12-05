@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  inPickupReach, itemActionsOf, nearestItem, stackToUseFromSlot,
+  inPickupReach, ITEM_FALL_MS, itemActionsOf, itemLanded, nearestItem, stackToUseFromSlot,
 } from '../src/game/items.js';
 import type { Entity, ItemKind } from '../src/world/model.js';
 import { OwnItems, type InventorySlot } from '../src/world/ownItems.js';
@@ -88,7 +88,25 @@ describe('nearestItem', () => {
     const near = anItem(2n, 30, 0);
     const far = anItem(3n, 500, 0);
 
-    expect(nearestItem([body, far, near], { x: 0, y: 0 }, 400)).toBe(near);
-    expect(nearestItem([body, far], { x: 0, y: 0 }, 400)).toBeUndefined();
+    expect(nearestItem([body, far, near], { x: 0, y: 0 }, 400, 0)).toBe(near);
+    expect(nearestItem([body, far], { x: 0, y: 0 }, 400, 0)).toBeUndefined();
+  });
+
+  it('skips an item that is still flying from where its monster died', () => {
+    const flying = { ...anItem(2n, 30, 0), appeared: { from: { x: 0, y: 0 }, at: 1000 } };
+    const lying = anItem(3n, 60, 0);
+
+    expect(nearestItem([flying, lying], { x: 0, y: 0 }, 400, 1000 + ITEM_FALL_MS - 1)).toBe(lying);
+    expect(nearestItem([flying, lying], { x: 0, y: 0 }, 400, 1000 + ITEM_FALL_MS)).toBe(flying);
+  });
+});
+
+describe('itemLanded', () => {
+  it('lands an item of loot once it has flown, and one that came into sight at once', () => {
+    const flying = { ...anItem(2n, 30, 0), appeared: { from: { x: 0, y: 0 }, at: 1000 } };
+
+    expect(itemLanded(flying, 1000)).toBe(false);
+    expect(itemLanded(flying, 1000 + ITEM_FALL_MS)).toBe(true);
+    expect(itemLanded(anItem(3n, 60, 0), 0)).toBe(true);
   });
 });

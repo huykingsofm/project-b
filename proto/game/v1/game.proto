@@ -356,6 +356,12 @@ message Exit {
 
 message EntityAppeared {
   Entity entity = 1;
+  // from is set only for an entity that was just made by something that happened at that point in
+  // the tick of the frame, for the client to show it come from there: a corpse, at its own place,
+  // where its monster just died (it falls); an item of loot, where the monster died (it flies from
+  // there to where it lies). An entity that came into sight, or an item put down where it lies, has
+  // none.
+  Vec from = 2;
 }
 
 message EntityDisappeared {

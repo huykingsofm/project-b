@@ -174,12 +174,14 @@ export class Intent {
   }
 
   // pickUpNearest picks up the item nearest to where the character is drawn, within
-  // NEAREST_ITEM_UNITS, among the ones that the client sees.
+  // NEAREST_ITEM_UNITS, among the ones that the client sees lying on the ground.
   private pickUpNearest(now: number): void {
     const layer = this.world.zoneLayerOfSelf();
     const self = this.world.selfEntity();
     if (layer === undefined || self === undefined) return;
-    const item = nearestItem(layer.entities.values(), this.picker.drawnSelf() ?? self, NEAREST_ITEM_UNITS);
+    const item = nearestItem(
+      layer.entities.values(), this.picker.drawnSelf() ?? self, NEAREST_ITEM_UNITS, now,
+    );
     if (item !== undefined) this.caster.start(new PickUpOrder(item.id, this.sender, this.settings), now);
   }
 

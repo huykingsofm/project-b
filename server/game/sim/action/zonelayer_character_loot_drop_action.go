@@ -105,7 +105,8 @@ func (action ZoneLayerCharacterLootDropAction) Apply(
 			continue
 		}
 		plan.Append(ZoneLayerItemEntityAddAction{
-			ItemID: itemID, Count: count, At: places.next(), Expiry: uint64(expiryTicks),
+			ItemID: itemID, Count: count, At: places.next(), From: action.At,
+			Expiry: uint64(expiryTicks),
 		})
 	}
 }

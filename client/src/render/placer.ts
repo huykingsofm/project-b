@@ -23,6 +23,11 @@ export class Placer {
     return this.presentedSelf?.(now) !== undefined;
   }
 
+  // screenOfGround is where on the screen a point of the ground is.
+  screenOfGround(at: Point): Point {
+    return this.projection.toScreen(at.x, at.y);
+  }
+
   // heading, for the player's own character, is the direction of its walk in units of the ground.
   screenOf(entity: Entity, isSelf: boolean, now: number): Point & { moving: boolean; heading?: Point } {
     const presented = isSelf ? this.presentedSelf?.(now) : undefined;

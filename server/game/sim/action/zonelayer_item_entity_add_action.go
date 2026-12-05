@@ -12,11 +12,13 @@ import (
 // removal of it (ZoneLayerItemEntityRemoveAction) for the end of its expiry. It is how an item
 // comes to the ground anywhere: the loot of a monster that died, and what a pickup leaves because
 // the inventory is full, which keeps its kind, position and expiry, gets a new entity, and whose
-// expiry starts again.
+// expiry starts again. From is where the items fell from (where the monster died, for its loot),
+// which the clients show them fly from; it is At for items put down where they lie.
 type ZoneLayerItemEntityAddAction struct {
 	ItemID state.ItemID
 	Count  uint32
 	At     state.Vec
+	From   state.Vec
 	// Expiry is how long the item lies on the ground; 0 means for ever.
 	Expiry uint64
 }
@@ -29,6 +31,7 @@ func decodeZoneLayerItemEntityAddAction(
 		ItemID: reader.Uint[state.ItemID](),
 		Count:  reader.Uint[uint32](),
 		At:     state.DecodeVec(reader, version),
+		From:   state.DecodeVec(reader, version),
 		Expiry: reader.Uvarint(),
 	}
 	return action, reader.Err()
@@ -58,7 +61,9 @@ func (action ZoneLayerItemEntityAddAction) Apply(
 	if action.Count == 0 {
 		return
 	}
-	id := zoneLayerState.AddItemEntity(action.ItemID, action.Count, action.At, action.Expiry)
+	id := zoneLayerState.AddItemEntity(
+		action.ItemID, action.Count, action.At, action.From, action.Expiry,
+	)
 	if action.Expiry > 0 {
 		registry.ToSelfAt(context.Tick+action.Expiry, ZoneLayerItemEntityRemoveAction{EntityID: id})
 	}
@@ -69,5 +74,6 @@ func (action ZoneLayerItemEntityAddAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.ItemID))
 	writer.Uvarint(uint64(action.Count))
 	action.At.Encode(writer)
+	action.From.Encode(writer)
 	writer.Uvarint(action.Expiry)
 }

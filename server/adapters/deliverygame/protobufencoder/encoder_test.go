@@ -112,12 +112,23 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			zonelayerevent.ItemAppeared{EntityID: 9, ItemID: 3, Count: 2, Pos: at},
+			zonelayerevent.ItemAppeared{EntityID: 9, ItemID: 3, Count: 2, Pos: at, From: at},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
 				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
 					EntityId: 9, Kind: gamev1.EntityKind_ENTITY_KIND_ITEM, Pos: vec(at),
 					Detail: &gamev1.Entity_Item{Item: &gamev1.ItemDetail{ItemId: 3, Count: 2}},
 				}},
+			}},
+		},
+		{
+			zonelayerevent.ItemAppeared{
+				EntityID: 9, ItemID: 3, Count: 2, Pos: at, From: state.Vec{X: 1, Y: 2},
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
+				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
+					EntityId: 9, Kind: gamev1.EntityKind_ENTITY_KIND_ITEM, Pos: vec(at),
+					Detail: &gamev1.Entity_Item{Item: &gamev1.ItemDetail{ItemId: 3, Count: 2}},
+				}, From: &gamev1.Vec{X: 1, Y: 2}},
 			}},
 		},
 		{
@@ -580,6 +591,10 @@ func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
 	isRabbitCorpse := corpse.GetKind() == gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
 	if !isRabbitCorpse || corpse.GetEntityId() != 9 || corpse.GetPos().GetX() != 5 {
 		t.Errorf("a corpse that is laid is told as %v", corpse)
+	}
+	from := messageOf(t, e.EncodeEvent(0, 2, laid), 2).GetEntityAppeared().GetFrom()
+	if from.GetX() != 5 || from.GetY() != 6 {
+		t.Errorf("a corpse that is laid is told to come from %v, want its own place", from)
 	}
 	gone := messageOf(t, e.EncodeEvent(0, 3, zonelayerevent.CorpseDisappeared{EntityID: 9}), 3)
 	if gone.GetEntityDisappeared().GetEntityId() != 9 {

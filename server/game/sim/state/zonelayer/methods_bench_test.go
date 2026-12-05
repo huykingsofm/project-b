@@ -18,7 +18,7 @@ func aPopulatedZoneLayer() (*zonelayer.State, state.EntityID, state.EntityID) {
 		at := state.Vec{X: int32(1000 + 40*index), Y: 2500}
 		character := newCharacter(state.CharacterID(index+1), "Binh", 100, 250, 256)
 		body = zoneLayerState.AddCharacterEntity(character, at)
-		item = zoneLayerState.AddItemEntity(state.ItemID(index%9+1), 3, at, 500)
+		item = zoneLayerState.AddItemEntity(state.ItemID(index%9+1), 3, at, at, 500)
 		for kind := range newCharacterInventorySlotCount / 2 {
 			zoneLayerState.AddItemToCharacter(character.CharacterID(), state.ItemID(kind+1), 5, 99)
 		}
@@ -93,7 +93,7 @@ func BenchmarkMethods(b *testing.B) {
 	b.Run("AddItemEntity and RemoveItemEntity", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			id := zoneLayerState.AddItemEntity(7, 1, at, 0)
+			id := zoneLayerState.AddItemEntity(7, 1, at, at, 0)
 			zoneLayerState.RemoveItemEntity(id)
 			zoneLayerState.TakeEvents()
 		}

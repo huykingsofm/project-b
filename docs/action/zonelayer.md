@@ -87,7 +87,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer, or for a kind that is none.
   2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`, the attack and the defense of the kind (`damageStatsByKind`): [skill](../skill.md#damage); nothing if it is 0.
   3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)).
-  4. A monster that died is taken out of the zonelayer (`ReplaceMonsterWithCorpse`) and its corpse lies where it died, and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at, and its loot is appended to the plan of the tick ([`ZoneLayerCharacterLootDropAction`](#zonelayercharacterlootdropaction)); a person that died stays where it is and drops nothing.
+  4. A monster that died stands with no health for the rest of the tick, and `DamageEntity` does nothing more to it, and a [`ZoneLayerCharacterCorpseLayAction`](#zonelayercharactercorpselayaction) is set for the next tick, which lays its corpse and drops its loot; a person that died stays where it is and drops nothing.
 - Example: attack 10, scale 8000, defense 3: 10 * 8000 / 10000 = 8, less 3: 5 health taken; if a shield cancelled it earlier in the tick, it never runs.
 
 ### ZoneLayerCharacterDragonFlightTriggerAction
@@ -219,7 +219,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: message
 - Priority: `PriorityResolve`
-- Fields: `ItemID`, `Count`, `At`, `Expiry` (0: the item is never removed)
+- Fields: `ItemID`, `Count`, `At`, `From` (where the item came from, told in `ItemAppeared` and not kept: where its monster died for loot, `At` for an item put down where it lies), `Expiry` (0: the item is never removed)
 - Made by: [`ZoneLayerCharacterItemPickupAction`](#zonelayercharacteritempickupaction) (what did not fit) and [`ZoneLayerCharacterLootDropAction`](#zonelayercharacterlootdropaction), appended to the plan of the tick
 - Steps:
   1. Nothing if `Count` is 0.
@@ -360,11 +360,11 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Kind: made
 - Priority: `PriorityResolve`
 - Fields: `Species`, `At`
-- Made by: [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction), appended to the plan of the tick when a monster dies, with where it died
+- Made by: [`ZoneLayerCharacterCorpseLayAction`](#zonelayercharactercorpselayaction), appended to the plan of the tick after a monster died, with where it died
 - Config: `<species>.loot` (the names of the items), `<species>.loot.<item>.chance_basis_points` (out of 10,000), `<species>.loot.<item>.count`, `zonelayer.item.expiry_milliseconds`, `zonelayer.loot.spread_units` ([monster](../monster.md#loot))
 - Steps:
   1. Nothing for a species with no loot.
-  2. For each name of `<species>.loot`, in order: a name that is no item is logged and left out; the random number of the engine (`sim.Context.Rand`) is thrown, and below the chance, `count` items go on the ground on the next place through a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) appended to the plan, for the expiry in ticks (rounded up).
+  2. For each name of `<species>.loot`, in order: a name that is no item is logged and left out; the random number of the engine (`sim.Context.Rand`) is thrown, and below the chance, `count` items go on the ground on the next place through a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) appended to the plan, `From` where it died, for the expiry in ticks (rounded up).
 - The places: each item lies on the next place of the square rings around it (up to three rings, from the top left corner of each round clockwise, `zonelayer.loot.spread_units` apart) that the walls and the static entities of the map leave free, never on `At` itself, where the corpse lies; one that finds none lies at `At`.
 - A replay throws the same numbers and drops the same items on the same places.
 - Example: a rabbit dies at (700, 300) with furs at 5,000 and a pill at 2,000, a spread of 24: the numbers are 1,234 and 1,000: 2 furs lie at (676, 276) and the pill at (700, 276), for 60 s.
@@ -427,12 +427,24 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   4. Each monster is asked of the world ([`WorldCharacterCreateAction`](world.md#worldcharactercreateaction)) at a place of the circle of the spawner where its body fits, found in 8 tries by the seeded random numbers; `AddPendingMonsters` counts it.
 - Example: `MaxAlive` 15 and 4 alive: it asks for one every `RefillEveryTicks` ticks, until 15.
 
+### ZoneLayerCharacterCorpseLayAction
+
+- Kind: made
+- Priority: `PriorityResolve`
+- Fields: `CharacterID`
+- Created by: [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction), set for the tick after a monster died, so the client sees it fall before its corpse and its loot come
+- Steps:
+  1. Nothing if the character or its body is not in the zonelayer, or the body has health.
+  2. `ReplaceMonsterWithCorpse`: the monster leaves the zonelayer and its corpse lies where it died (`CorpseAppeared`, told with `from` at its own place, so the client shows it fall), and a [`ZoneLayerCorpseEntityRemoveAction`](#zonelayercorpseentityremoveaction) is set for the tick that it expires at.
+  3. Its loot is appended to the plan of the tick ([`ZoneLayerCharacterLootDropAction`](#zonelayercharacterlootdropaction)), from where it died. The items come after the commands of the tick, so the server lets them be picked up from the tick after.
+- Example: a rabbit dies at tick 50: at 50 it stands with 0 health; at 51 its corpse lies and its loot is on the ground; at 52 an item can be picked up.
+
 ### ZoneLayerCorpseEntityRemoveAction
 
 - Kind: made
 - Priority: `PriorityResolve`
 - Fields: `EntityID`
-- Created by: [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction), for the tick that the corpse expires at
+- Created by: [`ZoneLayerCharacterCorpseLayAction`](#zonelayercharactercorpselayaction), for the tick that the corpse expires at
 - Steps:
   1. `RemoveCorpseEntity`; nothing when the entity is not a corpse.
 

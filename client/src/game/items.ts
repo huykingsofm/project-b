@@ -95,14 +95,26 @@ export function inPickupReach(self: Entity, item: Entity, pickupRadius: number):
   return Math.abs(self.x - item.x) <= reach && Math.abs(self.y - item.y) <= reach;
 }
 
-// nearestItem is the item on the ground nearest to the point, within maxUnits of it, or nothing.
+// ITEM_FALL_MS is how long an item of loot flies, in milliseconds, from where its monster died to
+// where it lies.
+export const ITEM_FALL_MS = 450;
+
+// itemLanded says whether an item lies on the ground at the time: it is not flying from where its
+// monster died. The server lets it be picked up a tick after it came; the client only once it lies,
+// so an item is never picked up in the air.
+export function itemLanded(item: Entity, now: number): boolean {
+  return item.appeared === undefined || now - item.appeared.at >= ITEM_FALL_MS;
+}
+
+// nearestItem is the item lying on the ground at the time nearest to the point, within maxUnits of
+// it, or nothing.
 export function nearestItem(
-  entities: Iterable<Entity>, from: { x: number; y: number }, maxUnits: number,
+  entities: Iterable<Entity>, from: { x: number; y: number }, maxUnits: number, now: number,
 ): Entity | undefined {
   let nearest: Entity | undefined;
   let best = maxUnits;
   for (const entity of entities) {
-    if (entity.item === undefined) continue;
+    if (entity.item === undefined || !itemLanded(entity, now)) continue;
     const distance = Math.hypot(entity.x - from.x, entity.y - from.y);
     if (distance <= best) {
       best = distance;

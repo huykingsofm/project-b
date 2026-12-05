@@ -159,6 +159,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterSkillSlotMoveAction](zonelayer.md#zonelayercharacterskillslotmoveaction) | intent |
 | zonelayer | [ZoneLayerCharacterUsableItemSlotSetAction](zonelayer.md#zonelayercharacterusableitemslotsetaction) | intent |
 | zonelayer | [ZoneLayerCharacterItemUseAction](zonelayer.md#zonelayercharacteritemuseaction) | intent |
+| zonelayer | [ZoneLayerCharacterCorpseLayAction](zonelayer.md#zonelayercharactercorpselayaction) | made |
 | zonelayer | [ZoneLayerCharacterLootDropAction](zonelayer.md#zonelayercharacterlootdropaction) | made |
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
 | zonelayer | [ZoneLayerClockSyncAction](zonelayer.md#zonelayerclocksyncaction) | system |

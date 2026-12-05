@@ -25,7 +25,9 @@ func viewedBy(characterID state.CharacterID) state.Tags {
 
 func TestAnItemAppearsAndDisappearsAndTheEventsSayIt(t *testing.T) {
 	zoneLayerState := newState()
-	id := zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, 0)
+	id := zoneLayerState.AddItemEntity(
+		7, 1, state.Vec{X: 3500, Y: 3500}, state.Vec{X: 3500, Y: 3500}, 0,
+	)
 	item, ok := zoneLayerState.ItemEntityByID(id)
 	if !ok || item.ItemID() != 7 || item.Position() != (state.Vec{X: 3500, Y: 3500}) {
 		t.Fatalf("ItemEntityByID = %+v, %v", item, ok)
@@ -48,7 +50,13 @@ func TestAnItemAppearsAndDisappearsAndTheEventsSayIt(t *testing.T) {
 
 func TestAnyEntityCanBeMovedIncludingAnItem(t *testing.T) {
 	zoneLayerState := newState()
-	item := zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3*tile + tile/2, Y: 3*tile + tile/2}, 0)
+	item := zoneLayerState.AddItemEntity(
+		7,
+		1,
+		state.Vec{X: 3*tile + tile/2, Y: 3*tile + tile/2},
+		state.Vec{X: 3*tile + tile/2, Y: 3*tile + tile/2},
+		0,
+	)
 	to := state.Vec{X: 5*tile + tile/2, Y: 3*tile + tile/2}
 	if !zoneLayerState.MoveEntityAlong(item, []state.Vec{to}, 0) {
 		t.Fatal("an item did not move")
@@ -195,7 +203,9 @@ func TestTheHealthOfACharacterLivesOnItsBodyAndTravelsWithIt(t *testing.T) {
 
 func TestOnlyADamageableEntityLosesHealth(t *testing.T) {
 	zoneLayerState := newState()
-	item := zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, 0)
+	item := zoneLayerState.AddItemEntity(
+		7, 1, state.Vec{X: 3500, Y: 3500}, state.Vec{X: 3500, Y: 3500}, 0,
+	)
 	if zoneLayerState.DamageEntity(item, 5) {
 		t.Fatal("an item that cannot be damaged died")
 	}
@@ -210,7 +220,7 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 	armed := newCharacter(1, "a", 10, 1000, 0)
 	armed.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 5)})
 	zoneLayerState.AddCharacterEntity(armed, state.Vec{X: 1500, Y: 1500})
-	zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, 0)
+	zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, state.Vec{X: 3500, Y: 3500}, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "hi", 0))
 
 	before := zoneLayerState.Hash()
@@ -219,7 +229,7 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 
 	zoneLayerState.SetCharacterSkill(1, action.NewNormalAttackSkill(64, 10_000, 99))
 	zoneLayerState.DamageEntity(state.EntityID(1), 3)
-	zoneLayerState.AddItemEntity(8, 1, state.Vec{X: 4500, Y: 4500}, 0)
+	zoneLayerState.AddItemEntity(8, 1, state.Vec{X: 4500, Y: 4500}, state.Vec{X: 4500, Y: 4500}, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "again", 0))
 	if copied.Hash() != before || copied.ChatMessageCount() != chatBefore {
 		t.Fatal("a change of the state changed its copy")
@@ -307,7 +317,7 @@ func TestAClonedStateSharesNoMemoryWithTheState(t *testing.T) {
 	character := newCharacter(1, "a", 10, 1000, 0)
 	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 5)})
 	zoneLayerState.AddCharacterEntity(character, state.Vec{X: 1500, Y: 1500})
-	zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, 0)
+	zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, state.Vec{X: 3500, Y: 3500}, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "hi", 0))
 	if err := aliasing.Disjoint(zoneLayerState, zoneLayerState.Clone()); err != nil {
 		t.Fatal(err)
@@ -332,11 +342,11 @@ func TestTheTypesOfTheZoneLayerStateObeyTheRuleOfData(t *testing.T) {
 func TestAnEntityThatLeavesIsNeverGivenItsIDAgain(t *testing.T) {
 	zoneLayerState := zonelayer.NewState(1, 9)
 	at := state.Vec{X: 3500, Y: 3500}
-	first := zoneLayerState.AddItemEntity(7, 1, at, 0)
+	first := zoneLayerState.AddItemEntity(7, 1, at, at, 0)
 	zoneLayerState.RemoveItemEntity(first)
 	for tick := uint64(1); tick <= 10; tick++ {
 		zoneLayerState.AdvanceTick()
-		if got := zoneLayerState.AddItemEntity(7, 1, at, 0); got == first {
+		if got := zoneLayerState.AddItemEntity(7, 1, at, at, 0); got == first {
 			t.Fatalf("the ID of an entity that left was given again at tick %d", tick)
 		}
 	}
@@ -403,7 +413,9 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	character.SetGroup(state.Group{ID: 3})
 	binhBody := zoneLayerState.AddCharacterEntity(binh, state.Vec{X: 3500, Y: 3500})
 	anBody := zoneLayerState.AddCharacterEntity(character, state.Vec{X: 5500, Y: 3500})
-	sword := zoneLayerState.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
+	sword := zoneLayerState.AddItemEntity(
+		4, 2, state.Vec{X: 7500, Y: 3500}, state.Vec{X: 7500, Y: 3500}, 0,
+	)
 
 	seeingFar(zoneLayerState, 7, 20000)
 	view := zoneLayerState.View(viewedBy(7))
@@ -455,7 +467,7 @@ func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
 
 func TestAViewSharesNothingWithTheState(t *testing.T) {
 	zoneLayerState := newState()
-	zoneLayerState.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, 0)
+	zoneLayerState.AddItemEntity(4, 2, state.Vec{X: 7500, Y: 3500}, state.Vec{X: 7500, Y: 3500}, 0)
 	zoneLayerState.AddCharacterEntity(newCharacter(99, "a", 10, 1000, 0),
 		state.Vec{X: 7500, Y: 3500})
 	seeingFar(zoneLayerState, 99, 1000)

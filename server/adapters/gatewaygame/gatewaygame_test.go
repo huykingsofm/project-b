@@ -280,7 +280,7 @@ func TestAPlayerPicksUpMovesSplitsAndDeletesItemsAndIsToldEachSlot(t *testing.T)
 	}
 	layer := w.cluster.ZoneLayer(testkit.Layer1).State()
 	body, _ := layer.CharacterEntityByCharacterID(1)
-	item := layer.AddItemEntity(action.RabbitFurItemID, 5, body.Position(), 0)
+	item := layer.AddItemEntity(action.RabbitFurItemID, 5, body.Position(), body.Position(), 0)
 
 	slotOf := func(name string, slotIndex uint32) *gamev1.InventorySlot {
 		t.Helper()
@@ -337,7 +337,7 @@ func TestAPlayerWearsAndTakesOffASwordAndIsToldTheSlotAndTheModifier(t *testing.
 	}
 	layer := w.cluster.ZoneLayer(testkit.Layer1).State()
 	body, _ := layer.CharacterEntityByCharacterID(1)
-	item := layer.AddItemEntity(action.SwordItemID, 1, body.Position(), 0)
+	item := layer.AddItemEntity(action.SwordItemID, 1, body.Position(), body.Position(), 0)
 	c.Send(gametest.Command(2, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_PickUp{
 		PickUp: &gamev1.PickUp{ItemEntityId: uint64(item)},
 	}}))
@@ -391,8 +391,12 @@ func TestAPlayerLearnsAPassiveSkillAndUsesAPillAndIsToldTheSlotsAndTheCooldown(t
 	}
 	layer := w.cluster.ZoneLayer(testkit.Layer1).State()
 	body, _ := layer.CharacterEntityByCharacterID(1)
-	focusItem := layer.AddItemEntity(action.MagicFocusItemID, 1, body.Position(), 0)
-	pillItem := layer.AddItemEntity(action.HealingPillItemID, 2, body.Position(), 0)
+	focusItem := layer.AddItemEntity(
+		action.MagicFocusItemID, 1, body.Position(), body.Position(), 0,
+	)
+	pillItem := layer.AddItemEntity(
+		action.HealingPillItemID, 2, body.Position(), body.Position(), 0,
+	)
 	for seq, item := range []state.EntityID{focusItem, pillItem} {
 		c.Send(gametest.Command(uint32(seq+2), &gamev1.ClientMessage{
 			Body: &gamev1.ClientMessage_PickUp{PickUp: &gamev1.PickUp{ItemEntityId: uint64(item)}},

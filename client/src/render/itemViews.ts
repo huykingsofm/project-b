@@ -1,4 +1,5 @@
-import { Container, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { ITEM_FALL_MS, itemLanded } from '../game/items.js';
 import type { Point } from '../world/geometry.js';
 import type { Entity } from '../world/model.js';
 import { outlineFilter } from './outline.js';
@@ -9,14 +10,23 @@ import type { WorldArt } from './worldArt.js';
 const ITEM_SIZE = 28;
 // PICK_REACH is how far from the middle of an item, in pixels of the ground, a point still picks it.
 const PICK_REACH = 24;
+// ITEM_FALL_HEIGHT is how high an item of loot flies at the top of its arc, in pixels of the ground.
+const ITEM_FALL_HEIGHT = 40;
 
 interface ItemView {
   root: Container;
+  // body is the picture and the count, lifted off the ground while the item flies
+  body: Container;
+  // shadow is where on the ground a flying item is over
+  shadow: Graphics;
   count: Text;
+  // landed is whether the item lies on the ground: only then can it be picked
+  landed: boolean;
 }
 
 // ItemViews are the items that lie on the ground: the picture of the kind on the ground from the
-// catalog, with how many there are when there is more than one.
+// catalog, with how many there are when there is more than one. An item of loot first flies in an
+// arc from where its monster died, over its shadow, and is not picked until it lands.
 export class ItemViews {
   private readonly views = new Map<bigint, ItemView>();
   // highlighted is the item whose outline is on, if any
@@ -35,8 +45,19 @@ export class ItemViews {
     if (detail === undefined) return;
     const view = this.views.get(entity.id) ?? this.make(entity.id, detail.itemId);
     const at = this.placer.screenOf(entity, false, now);
+    view.landed = itemLanded(entity, now);
+    let lift = 0;
+    if (!view.landed && entity.appeared !== undefined) {
+      const from = this.placer.screenOfGround(entity.appeared.from);
+      const part = Math.max(now - entity.appeared.at, 0) / ITEM_FALL_MS;
+      at.x = from.x + (at.x - from.x) * part;
+      at.y = from.y + (at.y - from.y) * part;
+      lift = ITEM_FALL_HEIGHT * 4 * part * (1 - part);
+    }
     view.root.position.set(at.x, at.y);
     view.root.zIndex = at.y;
+    view.body.y = -lift;
+    view.shadow.visible = !view.landed;
     view.count.text = detail.count > 1 ? String(detail.count) : '';
   }
 
@@ -66,12 +87,13 @@ export class ItemViews {
     if (view !== undefined) view.root.filters = [outlineFilter()];
   }
 
-  // idAt is the entity of the item that is drawn nearest to a point of the ground, in its pixels,
-  // within PICK_REACH, or nothing.
+  // idAt is the entity of the item lying on the ground that is drawn nearest to a point of the
+  // ground, in its pixels, within PICK_REACH, or nothing.
   idAt(at: Point): bigint | undefined {
     let nearest: bigint | undefined;
     let best = PICK_REACH;
     for (const [id, view] of this.views) {
+      if (!view.landed) continue;
       const distance = Math.hypot(view.root.x - at.x, view.root.y - at.y);
       if (distance <= best) {
         best = distance;
@@ -93,9 +115,13 @@ export class ItemViews {
     });
     count.anchor.set(0, 0);
     count.position.set(ITEM_SIZE / 4, ITEM_SIZE / 6);
-    root.addChild(sprite, count);
+    const shadow = new Graphics();
+    shadow.ellipse(0, ITEM_SIZE / 3, ITEM_SIZE / 3, ITEM_SIZE / 8).fill({ color: 0x000000, alpha: 0.28 });
+    const body = new Container();
+    body.addChild(sprite, count);
+    root.addChild(shadow, body);
     this.layer.addChild(root);
-    const view = { root, count };
+    const view = { root, body, shadow, count, landed: true };
     this.views.set(id, view);
     return view;
   }

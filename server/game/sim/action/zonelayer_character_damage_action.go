@@ -51,7 +51,7 @@ func (action ZoneLayerCharacterDamageAction) Clone() sim.Action[*zonelayerstate.
 func (action ZoneLayerCharacterDamageAction) Apply(
 	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State],
-	plan *sim.Plan[*zonelayerstate.State],
+	_ *sim.Plan[*zonelayerstate.State],
 ) {
 	caster, found := zoneLayerState.CharacterByID(action.CasterCharacterID)
 	target, targetFound := zoneLayerState.CharacterByID(action.TargetCharacterID)
@@ -65,18 +65,11 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 	if !zoneLayerState.DamageEntity(targetBody.ID(), damage) {
 		return
 	}
-	// a monster that died leaves the zonelayer, its corpse lies there for a while and its loot is
-	// dropped around where it died; a person that died stays where it is
-	corpseID, removeAt, laid, wasMonster := zoneLayerState.ReplaceMonsterWithCorpse(
-		targetBody.ID(), context.Tick,
-	)
-	if laid {
-		registry.ToSelfAt(removeAt, ZoneLayerCorpseEntityRemoveAction{EntityID: corpseID})
-	}
-	if wasMonster {
-		plan.Append(ZoneLayerCharacterLootDropAction{
-			Species: target.Species(), At: targetBody.Position(),
-		})
+	// a monster that died stands with no health for this tick, and is replaced by its corpse, with
+	// its loot dropped, in the next; a person that died stays where it is
+	if target.Species().IsMonster() {
+		laying := ZoneLayerCharacterCorpseLayAction{CharacterID: action.TargetCharacterID}
+		registry.ToSelfAt(context.Tick+1, laying)
 	}
 }
 

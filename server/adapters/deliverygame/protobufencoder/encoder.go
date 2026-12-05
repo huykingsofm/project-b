@@ -147,7 +147,9 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			}},
 		})
 	case zonelayerevent.CorpseAppeared:
-		return appeared(entityOf(state.EntityView{ID: e.EntityID, Kind: e.Kind, Pos: e.Pos}))
+		return appearedFrom(
+			entityOf(state.EntityView{ID: e.EntityID, Kind: e.Kind, Pos: e.Pos}), vecOf(e.Pos),
+		)
 	case zonelayerevent.CorpseDisappeared:
 		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ProjectileAppeared:
@@ -158,13 +160,17 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 	case zonelayerevent.ProjectileDisappeared:
 		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemAppeared:
-		return appeared(&gamev1.Entity{
+		item := &gamev1.Entity{
 			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_ITEM,
 			Pos: vecOf(e.Pos),
 			Detail: &gamev1.Entity_Item{Item: &gamev1.ItemDetail{
 				ItemId: uint32(e.ItemID), Count: e.Count,
 			}},
-		})
+		}
+		if e.From == e.Pos {
+			return appeared(item)
+		}
+		return appearedFrom(item, vecOf(e.From))
 	case zonelayerevent.StaticEntityAppeared:
 		return appeared(&gamev1.Entity{
 			EntityId: uint64(e.EntityID), Kind: gamev1.EntityKind_ENTITY_KIND_STATIC,
@@ -323,6 +329,14 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 func appeared(entity *gamev1.Entity) *gamev1.ServerMessage {
 	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
 		EntityAppeared: &gamev1.EntityAppeared{Entity: entity},
+	}}
+}
+
+// appearedFrom tells an entity that was just made by something that happened at a point: the
+// client shows it come from there.
+func appearedFrom(entity *gamev1.Entity, from *gamev1.Vec) *gamev1.ServerMessage {
+	return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
+		EntityAppeared: &gamev1.EntityAppeared{Entity: entity, From: from},
 	}}
 }
 

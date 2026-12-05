@@ -395,9 +395,11 @@ func (zoneLayerState *State) RemoveCharacterEntityFromWorld(
 }
 
 // AddItemEntity puts count items of a kind on the ground at a position, for expiry ticks (0: for
-// ever), and returns its entity.
+// ever), and returns its entity. `from` is where the items fell from, which the clients show them
+// fly from (the place of a monster that dropped them as loot); it is `at` for items that are put
+// down where they lie. It is told, not kept.
 func (zoneLayerState *State) AddItemEntity(
-	itemID state.ItemID, count uint32, at state.Vec, expiry uint64,
+	itemID state.ItemID, count uint32, at, from state.Vec, expiry uint64,
 ) state.EntityID {
 	zoneLayerState.lastEntityID++
 	id := state.EntityID(zoneLayerState.lastEntityID)
@@ -405,7 +407,7 @@ func (zoneLayerState *State) AddItemEntity(
 	zoneLayerState.entities.Set(itemEntity.ID(), itemEntity)
 	zoneLayerState.addToGrid(itemEntity)
 	zoneLayerState.events.Add(event.ItemAppeared{
-		EntityID: itemEntity.ID(), ItemID: itemID, Count: count, Pos: at,
+		EntityID: itemEntity.ID(), ItemID: itemID, Count: count, Pos: at, From: from,
 		Visibility: state.VisibilityOf(
 			itemEntity,
 		),

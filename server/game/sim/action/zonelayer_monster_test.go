@@ -86,7 +86,7 @@ func TestASpawnerAsksForAllThatItLacksThenForOneAtATimeNeverBeyondItsMost(t *tes
 	}
 }
 
-func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCountsIt(
+func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheSpawnerCountsIt(
 	t *testing.T,
 ) {
 	zoneLayerState, reg := aSpawnerWorld(t)
@@ -106,8 +106,20 @@ func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCount
 		CasterCharacterID: killerID, TargetCharacterID: autoMonster, Kind: action.PhysicalDamage,
 		DamageScaleBasisPoints: 10_000,
 	}).Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, plan)
+	if _, held := zoneLayerState.CharacterByID(autoMonster); !held || plan.Len() != 0 {
+		t.Fatal("a monster that died left, or dropped its loot, in the tick that it died")
+	}
+	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 {
+		t.Fatal("a monster that died left a corpse in the tick that it died")
+	}
+	laying := reg.TakeSelf()
+	want := action.ZoneLayerCharacterCorpseLayAction{CharacterID: autoMonster}
+	if len(laying) != 1 || laying[0].At != 51 || laying[0].Action != want {
+		t.Fatalf("what was set for later is %+v, want the corpse laid at 51", laying)
+	}
+	laying[0].Action.Apply(&sim.Context{Tick: 51}, zoneLayerState, reg, plan)
 	if _, held := zoneLayerState.CharacterByID(autoMonster); held {
-		t.Fatal("a monster that died is still a character of the zonelayer")
+		t.Fatal("a monster that died is still a character of the zonelayer the next tick")
 	}
 	loot, planned := plan.Next(8)
 	if want := (action.ZoneLayerCharacterLootDropAction{
@@ -124,14 +136,33 @@ func TestAMonsterThatDiesIsReplacedByACorpseThatIsRemovedLaterAndTheSpawnerCount
 		t.Fatalf("the spawner counts %d alive after the rabbit died, want none", spawner.Alive())
 	}
 	scheduled := reg.TakeSelf()
-	if len(scheduled) != 1 || scheduled[0].At != 150 {
-		t.Fatalf("what was set for later is %+v, want the corpse removed at 150", scheduled)
+	if len(scheduled) != 1 || scheduled[0].At != 151 {
+		t.Fatalf("what was set for later is %+v, want the corpse removed at 151", scheduled)
 	}
 	scheduled[0].Action.Apply(
-		&sim.Context{Tick: 150}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State](),
+		&sim.Context{Tick: 151}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State](),
 	)
 	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 {
 		t.Fatal("the corpse is still on the ground after its time")
+	}
+}
+
+func TestAMonsterThatIsHitAgainInTheTickThatItDiedIsLaidOnce(t *testing.T) {
+	zoneLayerState, reg := aSpawnerWorld(t)
+	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	zoneLayerState.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
+	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
+	reg.TakeSelf()
+	hit := action.ZoneLayerCharacterDamageAction{
+		CasterCharacterID: killerID, TargetCharacterID: autoMonster, Kind: action.PhysicalDamage,
+		DamageScaleBasisPoints: 10_000,
+	}
+	for range 2 {
+		hit.Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, sim.NewPlan[*zonelayerstate.State]())
+	}
+	if laying := reg.TakeSelf(); len(laying) != 1 {
+		t.Fatalf("two hits in the tick that it died set %d actions for later, want one",
+			len(laying))
 	}
 }
 

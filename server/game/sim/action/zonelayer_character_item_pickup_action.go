@@ -93,7 +93,8 @@ func (action ZoneLayerCharacterItemPickupAction) Apply(
 	zoneLayerState.AddItemToCharacter(action.CharacterID, item.ItemID(), fitting, stackLimit)
 	if left := item.Count() - fitting; left > 0 {
 		plan.Append(ZoneLayerItemEntityAddAction{
-			ItemID: item.ItemID(), Count: left, At: item.Position(), Expiry: item.Expiry(),
+			ItemID: item.ItemID(), Count: left, At: item.Position(), From: item.Position(),
+			Expiry: item.Expiry(),
 		})
 	}
 }

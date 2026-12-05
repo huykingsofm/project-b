@@ -22,7 +22,9 @@ func aStateWithEverything(t testing.TB) *zonelayer.State {
 		character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1000+int32(id))})
 		zoneLayerState.AddCharacterEntity(character, state.Vec{X: 2 * tile, Y: 2 * tile})
 	}
-	zoneLayerState.AddItemEntity(7, 5, state.Vec{X: 3 * tile, Y: 3 * tile}, 90)
+	zoneLayerState.AddItemEntity(
+		7, 5, state.Vec{X: 3 * tile, Y: 3 * tile}, state.Vec{X: 3 * tile, Y: 3 * tile}, 90,
+	)
 	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
 	to := state.Vec{X: 2*tile + 3, Y: 2 * tile}
 	zoneLayerState.MoveEntityAlong(body.ID(), []state.Vec{to}, 0)
@@ -60,8 +62,12 @@ func TestAZoneLayerStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.
 	}
 	// the state goes on as the original does: a new entity takes the ID that it would have
 	// taken
-	if action, b := zoneLayerState.AddItemEntity(8, 1, state.Vec{X: tile, Y: tile}, 0),
-		got.AddItemEntity(8, 1, state.Vec{X: tile, Y: tile}, 0); action != b {
+	if action, b := zoneLayerState.AddItemEntity(
+		8, 1, state.Vec{X: tile, Y: tile}, state.Vec{X: tile, Y: tile}, 0,
+	),
+		got.AddItemEntity(
+			8, 1, state.Vec{X: tile, Y: tile}, state.Vec{X: tile, Y: tile}, 0,
+		); action != b {
 		t.Fatalf("the next entity gets the ID %d, and %d in the original", b, action)
 	}
 	for prefixLength := range writer.B { // every proper prefix
