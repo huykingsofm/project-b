@@ -31,7 +31,7 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneSpawnersSendAction{},
 		action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 		action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
-		action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
+		action.WorldPlayerCharacterCreateAction{}, action.WorldCharacterCreateAction{},
 		action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerCharacterAutoModeSetAction{},
 		action.ZoneLayerSpawnerAddAction{},
 		action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
@@ -50,7 +50,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerClockSyncAction{}, action.ZoneLayerCharacterCorpseLayAction{},
 		action.WorldHiddenAddAction{}, action.HiddenClockSyncAction{},
 		action.ZoneLayerCharacterHideAction{}, action.HiddenCharacterAddAction{},
-		action.HiddenCharacterShowAction{},
+		action.HiddenCharacterShowAction{}, action.WorldPlayerJoinAction{},
+		action.HiddenCharacterRemoveAction{},
 	}
 }
 
@@ -99,7 +100,8 @@ func TestTheNumbersOfTheIDsAreFixedForTheFormatOfTheLog(t *testing.T) {
 	if action.WorldChatPrivateSendActionID != 1 || action.ZoneLayerCharacterMoveToActionID != 6 ||
 		action.ZoneLayerItemEntityRemoveActionID != 14 || action.WorldZoneAddActionID != 15 ||
 		action.ZoneLayerPopulateActionID != 23 || action.WorldZoneExitAddActionID != 17 ||
-		action.WorldPlayerJoinActionID != 20 || action.ZoneLayerCharacterLootDropActionID != 39 {
+		action.WorldPlayerCharacterCreateActionID != 20 ||
+		action.ZoneLayerCharacterLootDropActionID != 39 {
 		t.Fatal("the number of an action ID changed")
 	}
 }

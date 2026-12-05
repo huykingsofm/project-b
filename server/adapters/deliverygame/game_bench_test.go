@@ -24,7 +24,9 @@ func BenchmarkGame(b *testing.B) {
 			Stats: state.CharacterStats{Radius: 24, SightUnits: 1024},
 		})
 	}
-	directory.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 31, CharacterID: 1000})
+	directory.ApplyEvent(
+		testkit.World, worldevent.PlayerCharacterCreated{PlayerID: 31, CharacterID: 1000},
+	)
 	released := deliverygame.NewReleasedCharacterSender(
 		directory, deliverygamecluster.NewCharacterCommandSender(), deliverygametest.NewAccounts(),
 	)

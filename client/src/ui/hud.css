@@ -23,12 +23,13 @@
     background: linear-gradient(180deg,#614026,#432a1d); border-bottom: 1px solid #a27544; border-radius: 7px 7px 1px 1px;
   }
   #game-hud #hud-bag-name, #game-hud #hud-equipment-name { font: 700 22px var(--font-title, serif), 'Times New Roman', serif; margin-right: auto; text-shadow: 0 2px #392314; }
-  #game-hud .hud-fitting { display: grid; grid-template-columns: 80px minmax(0,1fr) 80px; align-items: center; gap: 8px; margin: 10px 10px 6px; }
-  #game-hud .hud-equip-column { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+  /* the slots of the equipment are squares, with a small gap between them, in a column on each side */
+  #game-hud .hud-fitting { display: grid; grid-template-columns: 58px minmax(0,1fr) 58px; align-items: center; gap: 8px; margin: 10px 10px 6px; }
+  #game-hud .hud-equip-column { display: grid; grid-template-columns: 58px; gap: 6px; }
   #game-hud .hud-equip-cell {
-    display: grid; grid-template-rows: minmax(0,1fr) auto; place-items: center; height: 50px;
+    display: grid; grid-template-rows: minmax(0,1fr) auto; place-items: center; width: 58px; aspect-ratio: 1;
     padding: 2px 1px 3px; border: 1px solid #826047; border-radius: 7px; background: linear-gradient(#34241a,#231912);
-    color: #d4b996; font-size: 11px; line-height: 1.12; white-space: nowrap; text-align: center;
+    color: #d4b996; font-size: 10px; line-height: 1.12; white-space: nowrap; text-align: center;
   }
   #game-hud .hud-equip-cell[data-filled] { border-color: #ba9159; color: #ffe1aa; }
   #game-hud .hud-equip-cell img { max-width: 29px; max-height: 27px; object-fit: contain; }

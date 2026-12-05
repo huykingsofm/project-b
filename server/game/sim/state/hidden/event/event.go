@@ -9,6 +9,7 @@ import "github.com/huykingsofm/project-b/server/game/sim/state"
 const (
 	CharacterHiddenID ID = iota + 1
 	CharacterShownID
+	CharacterRemovedID
 )
 
 // ID names a kind of event of the hidden engine. The numbers count up from 1 and 0 is no event. A
@@ -35,3 +36,11 @@ type CharacterShown struct {
 }
 
 func (CharacterShown) ID() ID { return CharacterShownID }
+
+// CharacterRemoved says that the hidden engine took the character out of the world for good.
+type CharacterRemoved struct {
+	CharacterID state.CharacterID
+	PlayerID    state.PlayerID
+}
+
+func (CharacterRemoved) ID() ID { return CharacterRemovedID }

@@ -40,6 +40,23 @@ func TestAHiddenCharacterIsKeptOnceAndLetGoWithEvents(t *testing.T) {
 	}
 }
 
+func TestAHiddenCharacterIsRemovedOnceAndSaysSo(t *testing.T) {
+	hiddenState := hidden.NewState(sim.NewStateID(state.WorldType, 1))
+	hiddenState.HideCharacter(hiddenCharacter(t, 1, 31))
+	hiddenState.TakeEvents()
+
+	removed, again := hiddenState.RemoveCharacter(1), hiddenState.RemoveCharacter(1)
+
+	if !removed || again || hiddenState.CharacterCount() != 0 {
+		t.Fatalf("the character was removed %v, then again %v; %d are left",
+			removed, again, hiddenState.CharacterCount())
+	}
+	want := []sim.Event{event.CharacterRemoved{CharacterID: 1, PlayerID: 31}}
+	if got := hiddenState.TakeEvents(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("the events are %v, want %v", got, want)
+	}
+}
+
 // R13: a copy shares nothing with the state, and what CharacterByID returns shares nothing either.
 func TestAChangeAfterCloneDoesNotChangeTheCopy(t *testing.T) {
 	hiddenState := hidden.NewState(sim.NewStateID(state.WorldType, 1)).WithTickMs(1000)

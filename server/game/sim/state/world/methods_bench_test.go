@@ -18,7 +18,7 @@ func BenchmarkMethods(b *testing.B) {
 		worldState.AddZone(sim.NewStateID(state.ZoneType, uint64(index+1)))
 	}
 	for playerIndex := range 2000 {
-		worldState.JoinPlayer(state.PlayerID(playerIndex+1), "An")
+		worldState.CreateCharacterOfPlayer(state.PlayerID(playerIndex+1), "An")
 	}
 	text := world.NewPrivateChatMessage(10, 20, "psst", 10)
 
@@ -27,10 +27,10 @@ func BenchmarkMethods(b *testing.B) {
 			worldState.CharacterOfPlayer(1000)
 		}
 	})
-	b.Run("JoinPlayer and ForgetCharacter", func(b *testing.B) {
+	b.Run("CreateCharacterOfPlayer and ForgetCharacter", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			characterID, _ := worldState.JoinPlayer(9000, "An")
+			characterID, _ := worldState.CreateCharacterOfPlayer(9000, "An")
 			worldState.ForgetCharacter(characterID)
 			worldState.TakeEvents()
 		}

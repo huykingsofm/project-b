@@ -28,7 +28,7 @@ const (
 	WorldZoneExitAddActionID
 	ZoneLayerCharactersRemoveActionID
 	WorldCharacterForgetActionID
-	WorldPlayerJoinActionID
+	WorldPlayerCharacterCreateActionID
 	ZoneLayerCharacterMoveToReplaceActionID
 	ZoneLayerCharacterCommandResolveActionID
 	ZoneLayerPopulateActionID
@@ -67,4 +67,6 @@ const (
 	ZoneLayerCharacterHideActionID
 	HiddenCharacterAddActionID
 	HiddenCharacterShowActionID
+	WorldPlayerJoinActionID
+	HiddenCharacterRemoveActionID
 )

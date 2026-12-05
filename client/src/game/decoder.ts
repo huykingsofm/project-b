@@ -296,8 +296,10 @@ export class Decoder implements SyncSink {
     }
   }
 
-  // takeWorld keeps the kinds of item and the things of the content that the world tells.
+  // takeWorld keeps the kinds of item, the things of the content and the character of the player
+  // that the world tells.
   takeWorld(state: WorldView): void {
+    this.world.ownCharacterId = state.ownCharacterId;
     this.world.content.set((state.content?.things ?? []).map((thing) => ({
       kind: thing.kind, number: thing.number, name: thing.name,
       properties: thing.properties.map((property) => ({
@@ -361,9 +363,11 @@ export class Decoder implements SyncSink {
   }
 
   private worldEvent(message: ServerMessage): void {
-    // the private messages are not shown yet; PlayerJoined is the answer to EnterWorld, and the
-    // character of the player is read from the state of its zonelayer
-    void message;
+    // the private messages are not shown yet; PlayerCharacterCreated is the answer to
+    // CreateCharacter, and what is in the world of the character is read from its zonelayer
+    if (message.body.case === 'playerCharacterCreated') {
+      this.world.ownCharacterId = message.body.value.characterId;
+    }
   }
 }
 

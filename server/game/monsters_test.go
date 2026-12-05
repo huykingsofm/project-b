@@ -69,9 +69,9 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 	}
 
 	// a person comes in at the spawn point, in no group, and the rabbits go after it
-	if !c.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 1, Name: "person"}) {
-		t.Fatal("the queue of the world is full")
-	}
+	testkit.EnterPlayers(
+		t, c, command.WorldPlayerCharacterCreateCommand{PlayerID: 1, Name: "person"},
+	)
 	testkit.Steps(t, c, 100)
 	var person zonelayerstate.Character
 	for _, id := range layer.CharacterIDs() {

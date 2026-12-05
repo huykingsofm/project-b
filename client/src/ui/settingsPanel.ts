@@ -3,7 +3,9 @@ import {
 } from '../game/keyBindings.js';
 import type { SoundPreferences } from '../app/preferences.js';
 import { PAN_SPEED } from '../render/cameraFocus.js';
+import { askToConfirm } from './confirmQuestion.js';
 import { element } from './element.js';
+import { logOutIcon } from './logOutIcon.js';
 import type { ClientKey } from '../i18n/clientWords.js';
 import { LANGUAGES } from '../i18n/languages.js';
 import type { Words } from '../i18n/words.js';
@@ -53,7 +55,8 @@ const VOLUME_KEYS = {
 } as const satisfies Record<string, ClientKey>;
 
 // SettingsPanel is the panel of the settings, in the middle of the screen, with four tabs: the
-// language, each written in itself, which changes every word at once; how fast the camera pans while
+// language, each written in itself, which changes every word at once, and the red button of the log
+// out, which asks first; how fast the camera pans while
 // it is not locked; the keys of the slots of the skills and of the items that are used; and the
 // sound (the volume of all of it, of the music, of the sound effects, and the mute), heard at once.
 // A key is set by pressing its button and then the key; while it waits, no other key reaches the
@@ -62,6 +65,8 @@ const VOLUME_KEYS = {
 // are drawn again when the language changes.
 export class SettingsPanel {
   readonly root = element('section', 'settings-panel');
+  // bar is the bar of the title, by which the player drags the panel
+  readonly bar = element('header', 'settings-title');
   private readonly tabButtons = new Map<SettingsTab, HTMLButtonElement>();
   private readonly pages = new Map<SettingsTab, HTMLElement>();
   private readonly speed = document.createElement('input');
@@ -86,10 +91,11 @@ export class SettingsPanel {
     private readonly choices: SettingsChoices,
     private readonly words: Words,
     private readonly tooltip: Tooltip,
+    private readonly logOut: () => void,
   ) {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
-    const title = element('header', 'settings-title');
+    const title = this.bar;
     const name = element('h2', '');
     const close = element('button', 'settings-close');
     close.type = 'button';
@@ -172,8 +178,28 @@ export class SettingsPanel {
       this.languageButtons.set(language.code, button);
       list.append(button);
     }
-    page.append(name, list);
+    page.append(name, list, this.makeLogOut());
     return page;
+  }
+
+  // makeLogOut is the red button of the log out, which asks first.
+  private makeLogOut(): HTMLElement {
+    const box = element('div', 'settings-log-out-box');
+    const button = element('button', 'settings-log-out');
+    button.type = 'button';
+    const label = element('span', '');
+    button.append(logOutIcon(), label);
+    this.words.bind(() => {
+      label.textContent = this.words.t('ui.settings.log_out');
+    });
+    button.addEventListener('click', async () => {
+      button.hidden = true;
+      const confirmed = await askToConfirm(box, this.words, 'ui.settings.log_out_question', 'settings-key');
+      button.hidden = false;
+      if (confirmed) this.logOut();
+    });
+    box.append(button);
+    return box;
   }
 
   private makeControl(): HTMLElement {

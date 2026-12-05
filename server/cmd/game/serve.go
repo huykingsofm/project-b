@@ -206,7 +206,7 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 			CommandWindow: o.tick, PublicConfig: configStore.Current().Snapshot.PublicTexts(),
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
 		}, hub, accounts,
-		gatewaygame.New(directory, commands, gatewaygame.Config{
+		gatewaygame.New(directory, commands, accounts, gatewaygame.Config{
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
 		}),
 	)

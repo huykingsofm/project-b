@@ -308,8 +308,8 @@ func TestAnEventOfWhatAGroupSeesGoesToTheChannelOfTheGroupOnceAndAConnectionOfIt
 	enter(1, 0, together)
 	enter(2, 3000, together)
 	enter(3, 6000, state.Group{})
-	game.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 31, CharacterID: 1})
-	game.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 33, CharacterID: 3})
+	game.ApplyEvent(testkit.World, worldevent.PlayerCharacterCreated{PlayerID: 31, CharacterID: 1})
+	game.ApplyEvent(testkit.World, worldevent.PlayerCharacterCreated{PlayerID: 33, CharacterID: 3})
 
 	appeared := func(x int32) zonelayerevent.ItemAppeared {
 		return zonelayerevent.ItemAppeared{Pos: state.Vec{X: x}, Visibility: state.VisibleInSight}

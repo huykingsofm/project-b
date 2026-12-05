@@ -315,7 +315,7 @@ func aBigWorldOf(t testing.TB, c *testkit.Cluster) *engine.Engine[*worldstate.St
 	t.Helper()
 	w := c.World
 	for i := range 2000 {
-		w.State().JoinPlayer(state.PlayerID(i+1), "An")
+		w.State().CreateCharacterOfPlayer(state.PlayerID(i+1), "An")
 	}
 	for i := range 1000 {
 		w.State().SendPrivateMessage(worldstate.NewPrivateChatMessage(

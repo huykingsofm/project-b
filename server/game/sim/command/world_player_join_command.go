@@ -9,12 +9,10 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// WorldPlayerJoinCommand asks to give a player a character in the world, with the name, in the
-// group with the ID (0: in none).
+// WorldPlayerJoinCommand asks to bring the character that a player plays into the world.
 type WorldPlayerJoinCommand struct {
-	PlayerID state.PlayerID
-	Name     string
-	GroupID  state.GroupID
+	PlayerID    state.PlayerID
+	CharacterID state.CharacterID
 }
 
 // decodeWorldPlayerJoinCommand reads what Encode wrote.
@@ -22,8 +20,7 @@ func decodeWorldPlayerJoinCommand(
 	reader *binary.Reader, _ codec.Version,
 ) (WorldPlayerJoinCommand, error) {
 	command := WorldPlayerJoinCommand{
-		PlayerID: reader.Uint[state.PlayerID](), Name: reader.String(),
-		GroupID: reader.Uint[state.GroupID](),
+		PlayerID: reader.Uint[state.PlayerID](), CharacterID: reader.Uint[state.CharacterID](),
 	}
 	return command, reader.Err()
 }
@@ -32,16 +29,13 @@ func (WorldPlayerJoinCommand) ID() sim.CommandID { return WorldPlayerJoinCommand
 
 func (command WorldPlayerJoinCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
-		action.WorldPlayerJoinAction{
-			PlayerID: command.PlayerID, Name: command.Name, GroupID: command.GroupID,
-		},
+		action.WorldPlayerJoinAction{PlayerID: command.PlayerID, CharacterID: command.CharacterID},
 	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.
 func (command WorldPlayerJoinCommand) Encode(writer *binary.Writer) error {
 	writer.Uvarint(uint64(command.PlayerID))
-	writer.String(command.Name)
-	writer.Uvarint(uint64(command.GroupID))
+	writer.Uvarint(uint64(command.CharacterID))
 	return nil
 }

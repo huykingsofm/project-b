@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { castSkill, chat, enterWorld, moveTo } from '../src/game/commands.js';
+import { Entering } from '../src/app/entering.js';
+import { castSkill, chat, moveTo } from '../src/game/commands.js';
 import { Decoder } from '../src/game/decoder.js';
 import { settingsOf } from '../src/game/settings.js';
 import { Connection } from '../src/net/connection.js';
@@ -70,6 +71,8 @@ function nodeTransport(address: string): Transport {
 interface Player {
   connection: Connection;
   world: WorldModel;
+  // entering brings the character in, with the name that the player logged in with
+  entering: Entering;
   closed: number | undefined;
   failures: string[];
   refusals: Array<{ seq: number; code: number }>;
@@ -85,11 +88,16 @@ async function login(name: string): Promise<Player> {
     settings.speedDeltas,
   );
   const sync = new Sync(player.connection, decoder);
+  player.entering = new Entering(
+    { send: (message) => player.connection.sendCommand(message) }, world,
+    () => Promise.resolve({ name, groupId: 0n }), { entered: () => {} },
+  );
   player.connection.listen({
     frame: (frame) => {
-      sync.handle(frame);
+      if (sync.handle(frame)) player.entering.check();
       if (frame.body.case === 'refusal') {
-        player.refusals.push({ seq: frame.body.value.clientSeq, code: frame.body.value.code });
+        const { clientSeq, code } = frame.body.value;
+        if (!player.entering.refused(clientSeq, code)) player.refusals.push({ seq: clientSeq, code });
       }
     },
     closed: (info) => {
@@ -121,7 +129,7 @@ describe('the client against the real server', () => {
       pickupRadius: 64,
       maxMovePoints: 512, maxTextBytes: 200,
     });
-    an.connection.sendCommand(enterWorld('An'));
+    an.entering.start(an.connection.welcome.hasCharacter);
     await until('the character of An', () => myEntity(an) !== undefined);
     expect(myEntity(an)?.character?.name).toBe('An');
     // the speed of the character is told with it, which is the speed that the world gives at joining,
@@ -132,7 +140,7 @@ describe('the client against the real server', () => {
     expect(an.world.zoneOfSelf()?.widthCells).toBe(40);
 
     const binh = await login('Binh');
-    binh.connection.sendCommand(enterWorld('Binh'));
+    binh.entering.start(binh.connection.welcome.hasCharacter);
     await until('the character of Binh', () => myEntity(binh) !== undefined);
     await until('Binh in the model of An', () => an.world.zoneLayerOfSelf()?.entities.size === 2);
 

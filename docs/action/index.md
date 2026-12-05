@@ -123,9 +123,13 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 
 | Scope | Action | Kind |
 |---|---|---|
+| world | [WorldCharacterCreateAction](world.md#worldcharactercreateaction) | message |
+| world | [WorldCharacterForgetAction](world.md#worldcharacterforgetaction) | message |
 | world | [WorldChatPrivateSendAction](world.md#worldchatprivatesendaction) | intent |
 | world | [WorldClockSyncAction](world.md#worldclocksyncaction) | system |
 | world | [WorldHiddenAddAction](world.md#worldhiddenaddaction) | intent |
+| world | [WorldPlayerCharacterCreateAction](world.md#worldplayercharactercreateaction) | intent |
+| world | [WorldPlayerJoinAction](world.md#worldplayerjoinaction) | intent |
 | world | [WorldZoneAddAction](world.md#worldzoneaddaction) | intent |
 | world | [WorldZoneExitAddAction](world.md#worldzoneexitaddaction) | intent |
 | world | [WorldZoneSpawnerAddAction](world.md#worldzonespawneraddaction) | intent |
@@ -170,5 +174,6 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerClockSyncAction](zonelayer.md#zonelayerclocksyncaction) | system |
 | zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |
 | hidden | [HiddenCharacterAddAction](hidden.md#hiddencharacteraddaction) | message |
+| hidden | [HiddenCharacterRemoveAction](hidden.md#hiddencharacterremoveaction) | intent |
 | hidden | [HiddenCharacterShowAction](hidden.md#hiddencharactershowaction) | intent |
 | hidden | [HiddenClockSyncAction](hidden.md#hiddenclocksyncaction) | system |

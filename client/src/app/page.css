@@ -78,11 +78,16 @@ canvas { display: block; }
 .hud .hud-resource, .hud .hud-resource * { pointer-events: auto; }
 /* the panels stand in the middle of the screen, and do not move the dock when they open */
 #game-hud .hud-stage { position: relative; }
-/* the HUD stands 36px right of the middle and 12px over the bottom, so the panels go back as much */
-#game-hud .hud-panels { position: absolute; left: calc(50% - 36px); bottom: calc(50vh - 12px); transform: translate(-50%, 50%); width: 680px; z-index: 10; }
+/* where the panels stand is set by OverlayPlacement: over the HUD in the middle, or where they were dragged by a bar */
+#game-hud .hud-panels { position: absolute; left: 0; top: 0; width: 680px; z-index: 10; }
+#game-hud .hud-panels .hud-title { cursor: move; touch-action: none; user-select: none; }
 #game-hud .hud-slot-rows { display: grid; gap: 4px; }
 #game-hud .hud-stage::before { display: none; }
 .login { position: fixed; inset: 0; margin: auto; width: 280px; height: fit-content; padding: 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 10px; background: #14201bee; border: 1px solid #fff3; }
 .login h1 { margin: 0; font: 600 20px var(--font-title, serif), 'Times New Roman', serif; }
 .login input, .login button { padding: 9px 10px; border-radius: 6px; border: 1px solid #fff4; background: #0009; color: inherit; font-size: 15px; }
 .login button { background: #3c6e47; cursor: pointer; }
+.login button.secondary { background: #0009; }
+.login-note { margin: 4px 0 0; font-size: 13px; opacity: 0.8; }
+.login .confirm-question p { margin: 0 0 8px; font-size: 14px; }
+.login .confirm-buttons button { flex: 1; }

@@ -74,6 +74,23 @@ export class Hud {
     return this.panels;
   }
 
+  // itemPanelsRoot is the element of the panels of the items, and itemPanelBars the bars of their
+  // titles, which drag them.
+  get itemPanelsRoot(): HTMLElement {
+    return this.panels.root;
+  }
+
+  get itemPanelBars(): readonly HTMLElement[] {
+    return this.panels.bars;
+  }
+
+  // top is where the HUD begins on the screen, from the top, in pixels: the bottom of the screen
+  // while it is not shown.
+  get top(): number {
+    const box = this.root.getBoundingClientRect();
+    return box.height === 0 ? window.innerHeight : box.top;
+  }
+
   // showKeys writes on each slot of 1 to 6 and of Q to Y the key that the player set for it.
   showKeys(keys: SlotKeys): void {
     this.slots.showKeys(keys);

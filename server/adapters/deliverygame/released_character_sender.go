@@ -36,7 +36,8 @@ var releaseOperationByKind = map[AccountKind]releaseOperation{
 	AccountKindGuest:     releaseHide,
 }
 
-// sendOfReleaseOperation says, for each operation, the command that asks a zonelayer for it.
+// sendOfReleaseOperation says, for each operation, the command that asks a zonelayer for it, for a
+// character that stands in one.
 var sendOfReleaseOperation = map[releaseOperation]func(
 	sender CharacterCommandSender, zoneLayer sim.StateID, ids []state.CharacterID,
 ) bool{
@@ -53,6 +54,15 @@ var sendOfReleaseOperation = map[releaseOperation]func(
 	},
 }
 
+// sendToHiddenOfReleaseOperation says, for each operation, the command that asks the hidden engine
+// for it, for a character that is hidden: one that is to be hidden is already.
+var sendToHiddenOfReleaseOperation = map[releaseOperation]func(
+	sender CharacterCommandSender, characterID state.CharacterID,
+) bool{
+	releaseRemove: CharacterCommandSender.SendHiddenRemoval,
+	releaseHide:   func(CharacterCommandSender, state.CharacterID) bool { return true },
+}
+
 // AccountKind is what the account of a player is.
 type AccountKind uint8
 
@@ -67,12 +77,13 @@ type Accounts interface {
 // CharacterCommandSender is how the game of the delivery moves the characters that no connection
 // holds: it gives an engine a command, without waiting, and says false when the engine did not
 // take it (it is not there, or its queue of commands is full). SendRemoval takes characters of a
-// zonelayer out of the world, SendHide takes one to the hidden engine, and SendShow brings one
-// back from it.
+// zonelayer out of the world, SendHide takes one to the hidden engine, SendShow brings one back
+// from it, and SendHiddenRemoval takes one that is hidden out of the world.
 type CharacterCommandSender interface {
 	SendRemoval(zoneLayer sim.StateID, characterIDs []state.CharacterID) bool
 	SendHide(zoneLayer sim.StateID, characterID state.CharacterID) bool
 	SendShow(characterID state.CharacterID) bool
+	SendHiddenRemoval(characterID state.CharacterID) bool
 }
 
 // ClaimHolders says which connection holds a claim; the hub does.
@@ -82,15 +93,17 @@ type ClaimHolders interface {
 
 // ReleasedCharacterSender looks after the character of a player that no connection holds: when
 // the connection that held the player is gone, and when the server starts. By the kind of its
-// account (releaseOperationByKind), it removes the character or hides it; when a connection holds
-// the player again, it shows a hidden character. The hub calls it on its goroutine, and the one
-// that starts the server calls SettlePlayedCharacters.
+// account (releaseOperationByKind), it removes the character or hides it, in its zonelayer or in
+// the hidden engine; a character is shown by its player (JoinWorld), not here. The hub calls it on
+// its goroutine, and the one that starts the server calls SettlePlayedCharacters.
 //
-// Two cases have no zonelayer to ask when the connection is gone. A character may be on its way
-// from one zonelayer to another, and no zonelayer holds it then; and a player may be gone before
-// the world has said which character it plays (PlayerJoined). So the operation on a character
-// stays in pending until it is seen done (the character left the world, or is hidden), and a
-// zonelayer that it enters meanwhile is asked again.
+// Some cases have no engine to ask when the connection is gone. A character may be on its way from
+// one engine to another, and none holds it then; and a player may be gone before the world has
+// said which character it plays (PlayerCharacterCreated). So the operation on a character stays in
+// pending until it is seen done (the character left the world, or is hidden), and the engine that
+// it enters meanwhile is asked again. A character whose hiding was pending, and that is hidden
+// while a connection holds its player again, is shown at once: the JoinWorld of that player found
+// it still in its zonelayer, and the hidden engine had nothing to show.
 type ReleasedCharacterSender struct {
 	directory *CharacterDirectory
 	sender    CharacterCommandSender
@@ -138,30 +151,21 @@ func (r *ReleasedCharacterSender) ReleaseCharactersOfClaims(claims []delivery.Cl
 }
 
 // ApplyEvent follows what the engines say of the characters whose players no connection holds. A
-// player that the world says has a character is linked to it in the accounts; when no connection
-// holds the player, its connection went before the character was made, and the character is
-// released at once; when one does, a character that is hidden is shown, and one that was to be
-// hidden is not. An operation that is pending is asked of the zonelayer that the character enters,
-// and is forgotten when the character left the world or is hidden. A character that is hidden
-// while a connection holds its player is shown again.
+// new character is linked to its player in the accounts; when no connection holds the player, its
+// connection went before the character was made, and the character is released at once. An
+// operation that is pending is asked of the engine that the character enters, and is forgotten
+// when the character left the world or is hidden.
 func (r *ReleasedCharacterSender) ApplyEvent(from sim.StateID, event sim.Event) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	switch e := event.(type) {
-	case worldevent.PlayerJoined:
+	case worldevent.PlayerCharacterCreated:
 		if err := r.accounts.LinkCharacter(e.PlayerID, e.CharacterID); err != nil {
 			logging.Error("deliverygame: the character of a player was not linked",
 				"player", e.PlayerID, "character", e.CharacterID, "err", err)
 		}
 		if !r.held(e.PlayerID) {
 			r.release(e.PlayerID, e.CharacterID)
-			return
-		}
-		if r.pending[e.CharacterID] == releaseHide {
-			delete(r.pending, e.CharacterID)
-		}
-		if r.directory.IsHidden(e.CharacterID) {
-			r.show(e.CharacterID)
 		}
 	case worldevent.PlayerLeft:
 		delete(r.pending, e.CharacterID)
@@ -174,16 +178,26 @@ func (r *ReleasedCharacterSender) ApplyEvent(from sim.StateID, event sim.Event) 
 			delete(r.pending, e.CharacterID)
 		}
 	case hiddenevent.CharacterHidden:
-		delete(r.pending, e.CharacterID)
-		if r.held(e.PlayerID) {
-			r.show(e.CharacterID)
+		operation, isPending := r.pending[e.CharacterID]
+		switch {
+		case !isPending:
+		case operation == releaseHide:
+			delete(r.pending, e.CharacterID)
+			if r.held(e.PlayerID) {
+				r.show(e.CharacterID)
+			}
+		default:
+			r.sendToHidden(operation, e.CharacterID)
 		}
+	case hiddenevent.CharacterRemoved:
+		delete(r.pending, e.CharacterID)
 	}
 }
 
 // SettlePlayedCharacters removes or hides, by the kind of the account of its player, every
-// character that a person plays in a zonelayer, which is what the server does when it starts: no
-// connection holds any of them then. It is given what CharacterDirectory.LoadFromCopies returns.
+// character that a person plays in a zonelayer, and removes the hidden ones that are not kept,
+// which is what the server does when it starts: no connection holds any of them then. It is given
+// what CharacterDirectory.LoadFromCopies returns.
 func (r *ReleasedCharacterSender) SettlePlayedCharacters(
 	playedCharacterIDsByZoneLayer map[sim.StateID][]state.CharacterID,
 ) {
@@ -201,15 +215,27 @@ func (r *ReleasedCharacterSender) SettlePlayedCharacters(
 			r.send(operation, zoneLayer, ofOperation)
 		}
 	}
+	for _, id := range r.directory.HiddenCharacterIDs() {
+		player, _ := r.directory.PlayerOfCharacter(id)
+		r.release(player, id)
+	}
 }
 
 // releaseOperation is what is done to a character whose player no connection holds.
 type releaseOperation uint8
 
 // release makes the operation on the character pending, by the kind of the account of its player,
-// and asks the zonelayer that holds it. The caller holds the lock.
+// and asks the engine that holds it: the hidden engine, or its zonelayer. A character that is to
+// be hidden and is hidden already needs nothing. The caller holds the lock.
 func (r *ReleasedCharacterSender) release(player state.PlayerID, characterID state.CharacterID) {
 	operation := r.operationOf(player)
+	if r.directory.IsHidden(characterID) {
+		if operation != releaseHide {
+			r.pending[characterID] = operation
+			r.sendToHidden(operation, characterID)
+		}
+		return
+	}
 	r.pending[characterID] = operation
 	zoneLayer, ok := r.directory.TagsOfCharacter(characterID).IDOfKind(state.ZoneLayerTagKind)
 	if ok {
@@ -243,6 +269,15 @@ func (r *ReleasedCharacterSender) show(characterID state.CharacterID) {
 	if !r.sender.SendShow(characterID) {
 		logging.Warn("deliverygame: the hidden engine did not take the show of a character",
 			"character", characterID)
+	}
+}
+
+func (r *ReleasedCharacterSender) sendToHidden(
+	operation releaseOperation, characterID state.CharacterID,
+) {
+	if !sendToHiddenOfReleaseOperation[operation](r.sender, characterID) {
+		logging.Warn("deliverygame: the hidden engine did not take a command for a character",
+			"character", characterID, "operation", operation)
 	}
 }
 

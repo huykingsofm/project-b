@@ -312,7 +312,7 @@ func BenchmarkApplyZoneActions(b *testing.B) {
 }
 
 func BenchmarkApplyWorldActions(b *testing.B) {
-	world := worldstate.NewState()
+	world := benchWorldWithHidden()
 	world.AddZone(benchZoneID)
 	world.AddZone(benchOtherZoneID)
 	exitArea := state.Rect{Min: state.Vec{X: 1000, Y: 2000}, Max: state.Vec{X: 2000, Y: 3000}}
@@ -324,8 +324,13 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 		sim.Action[*worldstate.State](
 			action.WorldChatPrivateSendAction{FromID: 10, ToID: 20, Text: "psst"},
 		), 10)
+	benchApply(b, "PlayerCharacterCreate", world, nil,
+		sim.Action[*worldstate.State](
+			action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An"},
+		), 10)
 	benchApply(b, "PlayerJoin", world, nil,
-		sim.Action[*worldstate.State](action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}), 10)
+		sim.Action[*worldstate.State](action.WorldPlayerJoinAction{PlayerID: 5, CharacterID: 1}),
+		10)
 	benchApply(b, "HiddenAdd", world, nil,
 		sim.Action[*worldstate.State](action.WorldHiddenAddAction{}), 10)
 	benchApply(b, "ZoneAdd", world, nil,
@@ -364,6 +369,8 @@ func BenchmarkApplyHiddenActions(b *testing.B) {
 		}), 10)
 	benchApply(b, "CharacterShow", hidden, stable,
 		sim.Action[*hiddenstate.State](action.HiddenCharacterShowAction{CharacterID: 1}), 10)
+	benchApply(b, "CharacterRemove", hidden, stable,
+		sim.Action[*hiddenstate.State](action.HiddenCharacterRemoveAction{CharacterID: 1}), 10)
 	benchApply(b, "ClockSync", hidden, stable,
 		sim.Action[*hiddenstate.State](action.HiddenClockSyncAction{UnixMs: 1_800_000_001_000}),
 		10)
