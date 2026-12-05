@@ -117,6 +117,7 @@ describe('the client against the real server', () => {
     expect(settingsOf(an.connection.welcome)).toEqual({
       cellUnit: 16,
       speedDeltas: new Map([[1, 20]]),
+      pickupRadius: 128,
       maxMovePoints: 512, maxTextBytes: 200,
     });
     an.connection.sendCommand(enterWorld('An'));

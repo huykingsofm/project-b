@@ -1,8 +1,8 @@
 # Items
 
-Status: `agreed` (approved by the owner on 2026-12-04). Steps 2 to 5 are built (the table of the kinds, the inventory in the zonelayer, the pick-up, delete, split and move, the loot of the rabbit, the protocol; the modifiers and `FinalStats`, the times carried through an exit, the equipment and its look; the slots of skill with learn, stop and move, the passive sample, the usable items with their slots and the pill, `CastSkill` in place of `Attack`; the projectile and dragon flight on the server, the kinds of damage, and the vectors of the flight); the rest is not. It is the sample content of items of phase 9 ([phases.md](phases.md)): items with a table of kinds, an inventory, equipment, the skills that an item teaches (active and passive), items that are used, the stat modifiers behind all of them, a first active skill that flies as a projectile, and a rabbit that drops items at random. Everything named here is an example (R2): a game built on the base replaces the items, the numbers and the skills.
+Status: `agreed` (approved by the owner on 2026-12-04). Steps 2 to 7 are built (the table of the kinds, the inventory in the zonelayer, the pick-up, delete, split and move, the loot of the rabbit, the protocol; the modifiers and `FinalStats`, the times carried through an exit, the equipment and its look; the slots of skill with learn, stop and move, the passive sample, the usable items with their slots and the pill, `CastSkill` in place of `Attack`; the projectile and dragon flight on the server, the kinds of damage, and the vectors of the flight; the pictures in the bucket and the tables `items` and `skills` of the catalog; on the client, the inventory, the equipment and the slots from the server, the pick-up, the look and the items on the ground); dragon flight on the client (step 8) is not. It is the sample content of items of phase 9 ([phases.md](phases.md)): items with a table of kinds, an inventory, equipment, the skills that an item teaches (active and passive), items that are used, the stat modifiers behind all of them, a first active skill that flies as a projectile, and a rabbit that drops items at random. Everything named here is an example (R2): a game built on the base replaces the items, the numbers and the skills.
 
-## What there is today
+## What there was before this design
 
 | Built | Not built |
 |---|---|
@@ -32,14 +32,14 @@ A table in `action` (`item_table.go`, the shape of `skill_table.go`): a name in 
 
 The sample kinds:
 
-| Group | Name | Slot or effect | Placeholder icon (from `clientdraft`) |
+| Group | Name | Slot or effect | Icon (the placeholders below) |
 |---|---|---|---|
-| equipment | `sword`, `robe`, `hat`, `cape` | weapon, outfit, hat, cape | `weapon-00`, `robe`, `hair-crown`, `linen` |
-| equipment | `necklace`, `bracers`, `boots`, `belt` | necklace, bracers, boots, belt | `necklace`, `hand-wrap`, `boots`, `belt` |
-| active skill | `dragon_flight` | the skill "dragon flight" | `skills/sample-01` |
-| passive skill | `magic_focus` | `MagicAttack` +10 while learned | `skills/sample-02` |
-| usable | `healing_pill` | heals | `elixir` |
-| material | `rabbit_fur` | none | `spirit-wood` |
+| equipment | `sword`, `robe`, `hat`, `cape` | weapon, outfit, hat, cape | `ui/icon/item/<name>` |
+| equipment | `necklace`, `bracers`, `boots`, `belt` | necklace, bracers, boots, belt | `ui/icon/item/<name>` |
+| active skill | `dragon_flight` | the skill "dragon flight" | `ui/icon/item/dragon-flight`, skill `ui/icon/skill/dragon-flight` |
+| passive skill | `magic_focus` | `MagicAttack` +10 while learned | `ui/icon/item/magic-focus`, skill `ui/icon/skill/magic-focus` |
+| usable | `healing_pill` | heals | `ui/icon/item/healing-pill` |
+| material | `rabbit_fur` | none | `ui/icon/item/rabbit-fur` |
 
 The names a player reads are in one table of labels of the client, so i18n replaces them later; the code knows only the names above.
 
@@ -185,6 +185,9 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
 | The loot | a chance and a count for each kind, thrown on their own |
 | Deleting | the whole stack, after the client asks; splitting and moving are allowed |
 | Picking up | the right mouse, and `F` for the nearest within 400 units that the client sees |
+| How the client knows the kinds of item | the server tells them in the view of the world (group, slot of the equipment, skill), from the table of the items (2026-12-05) |
+| Opening the panels | `B`, and a button over the slots (2026-12-05) |
+| Casting from `Q`–`Y` | with dragon flight in step 8, where the attack of the client becomes one caster for every skill; step 7 shows, moves and unlearns (2026-12-05) |
 | The pictures | the icons of `clientdraft` as placeholders, each item with an ID of its own, in the bucket |
 
 The sample numbers (the modifiers of each item, the heal and the cooldown of the pill, the chances, the numbers of dragon flight) are proposed with step 2, and the owner sets them. Proposed with step 2, in the world files: 40 slots; a stack of 20 pills and of 99 furs; an item on the ground for 60 s; a rabbit drops each piece of equipment at 5 percent, each skill item at 3 percent, a pill at 20 percent, and 2 furs at 50 percent. Proposed with step 3: the sword 10 physical attack, the robe 10 physical defense, the hat 5 magic defense, the cape 5 dodge, the necklace 5 magic attack, the bracers 5 accuracy, the boots 5 percent of the speed, the belt 50 most health (`item.<name>.modifiers`). Proposed with step 4: the passive skill 10 magic attack (`item.magic_focus.modifiers`), the pill heals 50 and waits 5 s (`item.healing_pill.heal`, `.cooldown_milliseconds`). Proposed with step 5: dragon flight 443 units of range from 42, a radius of 42, 406 units a second (from the art), 150 percent of the magic attack, and 3 s of cooldown (`player.skill.dragon_flight.*`). The rest comes with the steps that use them.

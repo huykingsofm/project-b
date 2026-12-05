@@ -71,16 +71,19 @@ function started() {
     character: {
       id: 101n, name: 'An', health: 100, energy: 0, progress: aProgress(),
       stats: aStats({ maxHealth: 100, speedPerSecond: 60 }), species: 0, groupId: 0n,
-      sharesSight: false, skills: [],
+      sharesSight: false, look: [], skills: [],
     },
   };
   layer.entities.set(1n, self);
   world.zoneLayers.set(1n, layer);
   const sender = { send: (_message: ClientMessage) => 1 };
   const mover = new Mover(sender, { path: (from, to) => [{ x: (from.x + to.x) / 2, y: from.y + 5 }, to] }, 50);
-  const settings = { cellUnit: 16, speedDeltas: new Map<number, number>(), maxMovePoints: 512, maxTextBytes: 200 };
+  const settings = { cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512, maxTextBytes: 200 };
   const intent = new Intent(
-    world, sender, { characterAt: () => undefined, groundAt: (x, y) => ({ x, y }) }, mover, settings,
+    world, sender, {
+      characterAt: () => undefined, itemAt: () => undefined, groundAt: (x, y) => ({ x, y }),
+      drawnSelf: () => undefined,
+    }, mover, settings,
   );
   return { intent, mover, self };
 }

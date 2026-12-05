@@ -1,66 +1,79 @@
 import { appearanceOf } from '../render/appearance.js';
 import type { Catalog } from '../render/catalog.js';
-import type { CharacterDetail } from '../world/model.js';
+import type { CommandSender } from '../game/commands.js';
+import type { CharacterDetail, ItemKind } from '../world/model.js';
+import type { OwnItems } from '../world/ownItems.js';
+import { element } from './element.js';
 import { HUD_LABELS } from './hudLabels.js';
+import { ItemDrag } from './itemDrag.js';
+import { ItemPanels } from './itemPanels.js';
+import { SlotRows } from './slotRows.js';
 import './hud.css';
 import {
   EXPERIENCE_ARC_FULL, HUD_REALMS, HUD_STAT_ICON, HUD_STAT_ORDER, SPIRITUAL_QI_ARC_FULL,
   hudKey, realmIndexOf, share, statValues, type HudStatId,
 } from './hudModel.js';
 
-// The labels of the keys of the two rows of skill slots. They only say where the slots are: no skill
-// is bound to them yet.
-const SKILL_KEYS: readonly (readonly string[])[] = [
-  ['1', '2', '3', '4', '5', '6'],
-  ['Q', 'W', 'E', 'R', 'T', 'Y'],
-];
-
 // Hud is the panel of the combat of the player's character: its stats, its portrait with the level,
-// the realm and the arcs of experience and spiritual qi, the slots of the skills, and the bars of
-// health and energy. It writes no word of its own: the words are in HUD_LABELS.
-//
-// TODO: the slots of the skills are empty until the skills are designed (the normal attack is not
-// one of them); the inventory and the equipment are not shown until they are built.
+// the realm and the arcs of experience and spiritual qi, the slots of the items that are used and of
+// the skills, the bars of health and energy, and the panels of its equipment and inventory, which a
+// button or a key opens. It writes no word of its own: the words are in HUD_LABELS.
 export class Hud {
   private readonly stats = new Map<HudStatId, HTMLElement>();
-  private readonly statPanel = el('section', 'hud-combat');
-  private readonly toggle = el('button', 'hud-stat-toggle');
+  private readonly statPanel = element('section', 'hud-combat');
+  private readonly toggle = element('button', 'hud-stat-toggle');
   private readonly portrait = document.createElement('img');
-  private readonly medallion = el('div', 'hud-medallion');
-  private readonly experienceArc = el('div', 'hud-arc hud-arc-xp');
-  private readonly spiritArc = el('div', 'hud-arc hud-arc-spirit');
-  private readonly level = el('div', 'hud-medal-level');
+  private readonly medallion = element('div', 'hud-medallion');
+  private readonly experienceArc = element('div', 'hud-arc hud-arc-xp');
+  private readonly spiritArc = element('div', 'hud-arc hud-arc-spirit');
+  private readonly level = element('div', 'hud-medal-level');
   private readonly realmIcon = document.createElement('img');
-  private readonly minorRealm = el('span', 'hud-minor-realm');
-  private readonly realmMedal = el('div', 'hud-realm-medal');
-  private readonly health = el('div', 'hud-resource hud-hp hud-track');
-  private readonly healthText = el('span', 'hud-resource-text');
-  private readonly energy = el('div', 'hud-resource hud-mp hud-track');
-  private readonly energyText = el('span', 'hud-resource-text');
+  private readonly minorRealm = element('span', 'hud-minor-realm');
+  private readonly realmMedal = element('div', 'hud-realm-medal');
+  private readonly health = element('div', 'hud-resource hud-hp hud-track');
+  private readonly healthText = element('span', 'hud-resource-text');
+  private readonly energy = element('div', 'hud-resource hud-mp hud-track');
+  private readonly energyText = element('span', 'hud-resource-text');
+  private readonly panels: ItemPanels;
+  private readonly slots: SlotRows;
   private shown = '';
 
-  constructor(private readonly root: HTMLElement, private readonly catalog: Catalog) {
+  // useSlot uses the item of the slot of the items that are used with the index, as its key does.
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly catalog: Catalog,
+    sender: CommandSender,
+    useSlot: (slotIndex: number) => void,
+  ) {
     root.id = 'game-hud';
     root.classList.add('hud');
     root.hidden = true;
-    const stage = el('div', 'hud-stage');
-    const dock = el('div', 'hud-dock');
+    const drag = new ItemDrag();
+    this.panels = new ItemPanels(catalog, sender, drag);
+    this.slots = new SlotRows(catalog, sender, drag, useSlot);
+    const stage = element('div', 'hud-stage');
+    const dock = element('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
-    stage.append(dock);
+    stage.append(this.panels.root, dock);
     root.append(stage);
   }
 
+  // togglePanels opens the panels of the equipment and of the inventory, or closes them.
+  togglePanels(): void {
+    this.panels.toggle();
+  }
+
   private makeStatPanel(): HTMLElement {
-    const grid = el('dl', 'hud-core');
+    const grid = element('dl', 'hud-core');
     for (const id of HUD_STAT_ORDER) {
-      const row = el('div', '');
+      const row = element('div', '');
       const term = document.createElement('dt');
       const icon = document.createElement('img');
       icon.className = 'hud-stat-symbol';
       icon.width = icon.height = 18;
       icon.alt = '';
       icon.src = this.catalog.url(`ui/icon/stat/${HUD_STAT_ICON[id]}`);
-      const label = el('span', 'hud-a11y');
+      const label = element('span', 'hud-a11y');
       label.textContent = HUD_LABELS.stats[id];
       term.append(icon, label);
       const value = document.createElement('dd');
@@ -69,7 +82,7 @@ export class Hud {
       row.append(term, value);
       grid.append(row);
     }
-    const main = el('div', 'hud-combat-main');
+    const main = element('div', 'hud-combat-main');
     main.append(grid);
     this.statPanel.id = 'hud-stat-panel';
     this.statPanel.append(main);
@@ -77,8 +90,8 @@ export class Hud {
   }
 
   private makePortrait(): HTMLElement {
-    const column = el('div', 'hud-portrait-column');
-    const frame = el('div', 'hud-medallion-frame');
+    const column = element('div', 'hud-portrait-column');
+    const frame = element('div', 'hud-medallion-frame');
     this.portrait.alt = '';
     this.portrait.draggable = false;
     frame.append(this.portrait);
@@ -101,19 +114,13 @@ export class Hud {
   }
 
   private makeSkills(): HTMLElement {
-    const skills = el('section', 'hud-skills');
-    for (const keys of SKILL_KEYS) {
-      const row = el('div', 'hud-skill-row');
-      for (const key of keys) {
-        const slot = el('div', 'hud-skill');
-        const label = document.createElement('kbd');
-        label.textContent = key;
-        slot.append(label);
-        row.append(slot);
-      }
-      skills.append(row);
-    }
-    const resources = el('div', 'hud-resources');
+    const skills = element('section', 'hud-skills');
+    const open = element('button', 'hud-open hud-open-panels');
+    open.type = 'button';
+    open.textContent = HUD_LABELS.openInventory;
+    open.addEventListener('click', () => this.togglePanels());
+    skills.append(open, this.slots.root);
+    const resources = element('div', 'hud-resources');
     this.health.setAttribute('role', 'meter');
     this.energy.setAttribute('role', 'meter');
     this.health.setAttribute('aria-label', HUD_LABELS.health);
@@ -134,10 +141,18 @@ export class Hud {
 
   // show updates what is shown, and hides the panel when the player has no character. cellUnit is
   // the size of a cell of its zone, in units, and speedDelta what the ground under it adds to its
-  // speed, in units a second.
-  show(detail: CharacterDetail | undefined, cellUnit: number, speedDelta: number): void {
+  // speed, in units a second; own is what it holds, kinds the kinds of item, and now the time in
+  // milliseconds of the clock of the client.
+  show(
+    detail: CharacterDetail | undefined, cellUnit: number, speedDelta: number,
+    own: OwnItems | undefined, kinds: ReadonlyMap<number, ItemKind>, now: number,
+  ): void {
     this.root.hidden = detail === undefined;
     if (detail === undefined) return;
+    if (own !== undefined) {
+      this.panels.show(own, kinds);
+      this.slots.show(own, kinds, now);
+    }
     const { progress, stats } = detail;
     const key = hudKey(detail, cellUnit, speedDelta);
     if (key === this.shown) return;
@@ -178,10 +193,4 @@ function fill(
   bar.setAttribute('aria-valuemax', String(max));
   bar.setAttribute('aria-valuenow', String(value));
   bar.title = `${label} ${value} / ${max}`;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  if (className !== '') element.className = className;
-  return element;
 }

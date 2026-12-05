@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appearanceOf } from '../src/render/appearance.js';
+import { appearanceOf, gearOfLook } from '../src/render/appearance.js';
 import { bodyRegion } from '../src/render/bodyLayout.js';
 import { CAST_MS, RUN_STRIDE, STRIDE, poseOf } from '../src/render/pose.js';
 
@@ -60,11 +60,23 @@ describe('appearanceOf', () => {
     expect(bases.size).toBeGreaterThan(4);
   });
 
-  it('gives a cape and a crown to every realm above the first, and none to the first', () => {
-    const low = appearanceOf(0n);
-    const high = appearanceOf(36n * 2n);
-    expect([low.realm, low.cape, low.crown]).toEqual([0, -1, -1]);
-    expect([high.realm, high.cape, high.crown]).toEqual([2, 5, 7]);
+  it('gives the realms in turn', () => {
+    expect([appearanceOf(0n).realm, appearanceOf(36n).realm, appearanceOf(36n * 2n).realm])
+      .toEqual([0, 1, 2]);
+  });
+});
+
+describe('gearOfLook', () => {
+  const cells = new Map([[1, 0], [3, 6], [4, 4]]);
+  const cellOf = (itemId: number) => cells.get(itemId) ?? -1;
+
+  it('draws the cell of each kind that the character wears, and nothing in an empty slot', () => {
+    expect(gearOfLook([1, 0, 4], cellOf)).toEqual({ weapon: 0, hat: -1, cape: 4 });
+    expect(gearOfLook([0, 3], cellOf)).toEqual({ weapon: -1, hat: 6, cape: -1 });
+  });
+
+  it('draws nothing on a character that wears nothing', () => {
+    expect(gearOfLook([], cellOf)).toEqual({ weapon: -1, hat: -1, cape: -1 });
   });
 });
 

@@ -2,7 +2,7 @@ import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { steadyFacing } from '../game/facing.js';
 import type { Point } from '../world/geometry.js';
 import { SPECIES_PERSON, type Entity } from '../world/model.js';
-import { appearanceOf } from './appearance.js';
+import { appearanceOf, gearOfLook } from './appearance.js';
 import { CharacterRig } from './characterRig.js';
 import { MONSTER_SCALE, monsterFrameOf } from './monsterFrame.js';
 import { MonsterRig } from './monsterRig.js';
@@ -28,6 +28,8 @@ interface EntityView {
   // facing is the way the player's own character looks while it walks on what the player did: the way of
   // the stretch of the walk, held by `steadyFacing`
   facing: number;
+  // worn is the look that the rig was last dressed in, as text
+  worn: string;
 }
 
 // CharacterViews are the drawn characters: one for each character of the zonelayer, put together from
@@ -73,6 +75,11 @@ export class CharacterViews {
     const facing = view.facing;
     const castAge = entity.swungAt === undefined ? undefined : now - entity.swungAt;
     const phase = Number(detail.id % 7n) / 7;
+    const worn = detail.look.join(',');
+    if (view.rig instanceof CharacterRig && worn !== view.worn) {
+      view.worn = worn;
+      view.rig.wear(gearOfLook(detail.look, (itemId) => this.art.catalog.itemArt(itemId).gearCell ?? -1));
+    }
     if (view.rig instanceof MonsterRig) {
       const input = { travel: view.travel, moving: at.moving, castAge, seconds: now / 1000, phase };
       view.rig.show(facingOf(facing), monsterFrameOf(input, view.rig.atlas));
@@ -183,6 +190,7 @@ export class CharacterViews {
     const at = this.placer.screenOf(entity, isSelf, now);
     const view: EntityView = {
       root, rig, shadow, name, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, facing: entity.facing,
+      worn: '',
     };
     this.views.set(entity.id, view);
     return view;

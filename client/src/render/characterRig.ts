@@ -1,13 +1,13 @@
 import { ColorMatrixFilter, Container, Graphics, Matrix, Sprite } from 'pixi.js';
-import type { Appearance } from './appearance.js';
+import type { Appearance, Gear } from './appearance.js';
 import { BODY_CELL, bodyRegion } from './bodyLayout.js';
 import type { Facing, View } from './directions.js';
 import { outlineFilter } from './outline.js';
 import { WALK_DEPTH, type Pose } from './pose.js';
 import type { WorldArt } from './worldArt.js';
 
-// A character is drawn from layers of the art, (the rig): a body of the nine views, a cape, a crown and a weapon from the sheet
-// of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
+// A character is drawn from layers of the art (the rig): a body of the nine views, and the cape, the
+// hat and the weapon that it wears from the sheet of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
 // the feet at the point FEET, and drawn at SCALE: a cell is a tile (64 units) wide.
 
 export const SCALE = 64 / BODY_CELL;
@@ -30,8 +30,8 @@ const GRIPS: Record<View, readonly [number, number]> = {
 };
 
 // BODY_PREFIX is where the atlas of the bodies of each view is in the catalog: a row for each style
-// and a column for each base. GEAR is the atlas of the gear: weapons 0 to 3, capes 4 and 5, crowns 6
-// and 7, counted along the rows.
+// and a column for each base. GEAR is the atlas of the gear, whose cells the catalog tells for each
+// kind of item that is drawn.
 const BODY_PREFIX = 'character/human/body/';
 const GEAR = 'character/human/gear';
 
@@ -70,7 +70,7 @@ export class CharacterRig {
   private readonly legLeft = new Sprite();
   private readonly legRight = new Sprite();
   private readonly torso = new Sprite();
-  private readonly crown = new Sprite();
+  private readonly hat = new Sprite();
   private readonly grip = new Container();
   private readonly weapon = new Sprite();
   private readonly size: number;
@@ -78,6 +78,7 @@ export class CharacterRig {
   private highlighted = false;
   private legLeftAt = { x: 0, y: LEGS_TOP };
   private legRightAt = { x: HALF, y: LEGS_TOP };
+  private gear: Gear = { weapon: -1, hat: -1, cape: -1 };
 
   constructor(private readonly art: WorldArt, private readonly look: Appearance) {
     this.size = BODY_SIZE + look.realm * REALM_GROWTH;
@@ -89,24 +90,30 @@ export class CharacterRig {
     const filter = tintOf(look.hue, look.realm);
     if (filter !== undefined) this.body.filters = [filter];
     this.body.addChild(this.legLeft, this.legRight, this.torso);
-    this.content.addChild(this.capeBehind, this.body, this.capeFront, this.crown, this.grip);
+    this.content.addChild(this.capeBehind, this.body, this.capeFront, this.hat, this.grip);
     this.grip.addChild(this.weapon);
+    this.wear(this.gear);
+  }
+
+  // wear draws the character wearing the gear, and nothing where the gear has none.
+  wear(gear: Gear): void {
+    this.gear = gear;
     this.capeBehind.visible = false;
     this.capeFront.visible = false;
-    this.crown.visible = look.crown >= 0;
-    this.grip.visible = look.weapon >= 0;
-    if (look.cape >= 0) {
-      this.capeBehind.texture = gearOf(art, look.cape);
-      this.capeFront.texture = gearOf(art, look.cape);
+    this.hat.visible = gear.hat >= 0;
+    this.grip.visible = gear.weapon >= 0;
+    if (gear.cape >= 0) {
+      this.capeBehind.texture = gearOf(this.art, gear.cape);
+      this.capeFront.texture = gearOf(this.art, gear.cape);
     }
-    if (look.crown >= 0) {
-      this.crown.texture = gearOf(art, look.crown);
-      this.crown.position.set(32, -19 + (2 - look.realm) * 2);
-      this.crown.width = 34;
-      this.crown.height = 34;
+    if (gear.hat >= 0) {
+      this.hat.texture = gearOf(this.art, gear.hat);
+      this.hat.position.set(32, -19 + (2 - this.look.realm) * 2);
+      this.hat.width = 34;
+      this.hat.height = 34;
     }
-    if (look.weapon >= 0) {
-      this.weapon.texture = gearOf(art, look.weapon);
+    if (gear.weapon >= 0) {
+      this.weapon.texture = gearOf(this.art, gear.weapon);
       this.weapon.position.set(-9, -43);
       this.weapon.width = 42;
       this.weapon.height = 50;
@@ -147,7 +154,7 @@ export class CharacterRig {
         this.slantLeg(leg, at, stride * Math.abs(facing.x), stride * facing.y * WALK_DEPTH - clearance);
       }
     }
-    if (this.look.cape >= 0) {
+    if (this.gear.cape >= 0) {
       this.capeBehind.visible = !rear;
       this.capeFront.visible = rear;
       this.capeBehind.position.set(13 - pose.sweep / 2, 19);
@@ -157,7 +164,7 @@ export class CharacterRig {
       this.capeFront.width = 58;
       this.capeFront.height = 59;
     }
-    if (this.look.weapon >= 0) {
+    if (this.gear.weapon >= 0) {
       const south = facing.view === 'south';
       this.grip.position.set(...GRIPS[facing.view]);
       this.grip.rotation = pose.swing * (south ? -1 : 1);

@@ -53,7 +53,12 @@ canvas { display: block; }
 }
 /* the panel lets the mouse through to the canvas, so that a click on it still moves the character; only what is pressed takes it */
 .hud, .hud * { pointer-events: none; }
-.hud .hud-stat-toggle { pointer-events: auto; }
+.hud .hud-stat-toggle, .hud .hud-panels, .hud .hud-panels *, .hud .hud-skill, .hud .hud-open-panels { pointer-events: auto; }
+/* the panels stand above the dock, and do not move it when they open */
+#game-hud .hud-stage { position: relative; }
+#game-hud .hud-panels { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 680px; }
+#game-hud .hud-slot-rows { display: grid; gap: 4px; }
+#game-hud .hud-open-panels { justify-self: end; min-height: 26px; padding: 2px 10px; font-size: 12px; }
 #game-hud .hud-stage::before { display: none; }
 .login { position: fixed; inset: 0; margin: auto; width: 280px; height: fit-content; padding: 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 10px; background: #14201bee; border: 1px solid #fff3; }
 .login h1 { margin: 0; font-size: 20px; font-weight: 600; }

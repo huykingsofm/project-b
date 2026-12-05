@@ -9,15 +9,15 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// the reach of a pickup: two tiles
+// the reach of a pickup: two tiles; told to the client, which walks until it is in reach
 var zoneLayerCharacterItemPickupActionRadius = config.NewVar[int](
-	"zonelayer.pickup.radius", config.Range(0, 32000),
+	"zonelayer.pickup.radius", config.Range(0, 32000), config.Public,
 )
 
 // ZoneLayerCharacterItemPickupAction is a character picking up an item that lies on the ground of
 // its zonelayer. The character chooses the exact entity of the item (the client works out which one
-// it means), and must be within the pickup radius, in units, of the item: no part of its body
-// farther than that from the item.
+// it means), and its body must reach within the pickup radius, in units, of the item: the square of
+// the body meets the square of the item grown by the radius.
 //
 // The items go in the inventory of the character in the same action: the inventory is in the
 // character, which the zonelayer holds (R12). What does not fit stays on the ground: the item is

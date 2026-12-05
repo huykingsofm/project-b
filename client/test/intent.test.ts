@@ -11,7 +11,7 @@ const ATTACK_COOLDOWN_MS = 800;
 
 // what the server tells in Welcome
 const SETTINGS = {
-  cellUnit: 16, speedDeltas: new Map<number, number>(), maxMovePoints: 512,
+  cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512,
   maxTextBytes: 200 as number | undefined,
 };
 
@@ -20,8 +20,8 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
     id, x, y, radius: 12, facing: 4, dead: false,
     character: {
       id: id + 100n, name, health: 100, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 100, speedPerSecond: 60 }),
-      species: 0, groupId: 0n, sharesSight: false,
-      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 }],
+      species: 0, groupId: 0n, sharesSight: false, look: [],
+      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: true }],
     },
   };
 }
@@ -48,6 +48,8 @@ function started() {
     {
       characterAt: (x) => (x >= 1000 ? other : undefined),
       groundAt: (x, y) => ({ x, y }),
+      itemAt: (x) => (x >= 500 && x < 1000 ? layer.entities.get(ITEM_ID) : undefined),
+      drawnSelf: () => undefined,
     },
     new Mover(sender, { path: (_from, to) => [to] }, TICK),
     SETTINGS,
@@ -57,6 +59,15 @@ function started() {
 }
 
 const kinds = (sent: ClientMessage[]) => sent.map((m) => m.body.case);
+
+// ITEM_ID is the entity of the item that the tests put on the ground; a click from 500 to 999 on the
+// screen is on it.
+const ITEM_ID = 3n;
+const PILL = 7;
+
+function putItem(layer: ZoneLayerModel, x: number, y: number): void {
+  layer.entities.set(ITEM_ID, { id: ITEM_ID, x, y, radius: 8, facing: 0, dead: false, item: { itemId: PILL, count: 1 } });
+}
 
 describe('Intent', () => {
   it('goes to the point that the right mouse presses on the ground', () => {
@@ -146,7 +157,7 @@ describe('Intent', () => {
 
   it('aims and reaches as far as the normal attack of the character, whatever it is', () => {
     const { intent, sent, self, other } = started();
-    self.character!.skills = [{ skillId: 1, rangeUnits: 48, cooldownMilliseconds: 800 }];
+    self.character!.skills = [{ skillId: 1, rangeUnits: 48, cooldownMilliseconds: 800, castable: true }];
     other.x = 150; // 38 units from the body of the target: within 48, and an attack is sent at once
 
     intent.key('a', 0);
@@ -312,5 +323,44 @@ describe('Intent', () => {
 
       expect(kinds(sent)).toEqual(['moveTo', 'castSkill']);
     });
+  });
+  it('picks up at once an item in reach that the right mouse presses, and walks to one out of reach first', () => {
+    const { intent, sent, layer, self } = started();
+    putItem(layer, 200, 100);
+    intent.rightClick(600, 0, 0);
+    expect(sent.at(-1)?.body).toMatchObject({ case: 'pickUp', value: { itemEntityId: ITEM_ID } });
+
+    putItem(layer, 600, 100);
+    intent.rightClick(600, 0, 10);
+    expect(kinds(sent).at(-1)).toBe('moveTo');
+    intent.update(20);
+    expect(kinds(sent).at(-1)).toBe('moveTo');
+
+    self.x = 500;
+    intent.update(30);
+    expect(sent.at(-1)?.body).toMatchObject({ case: 'pickUp', value: { itemEntityId: ITEM_ID } });
+  });
+
+  it('picks up with F the item nearest to the character, and nothing when none is near', () => {
+    const { intent, sent, layer } = started();
+    intent.key('f', 0);
+    expect(sent).toHaveLength(0);
+
+    putItem(layer, 150, 120);
+    intent.key('f', 10);
+    expect(sent.at(-1)?.body).toMatchObject({ case: 'pickUp', value: { itemEntityId: ITEM_ID } });
+  });
+
+  it('uses with a key of 1 to 6 the first stack of the kind that the slot names, once it is ready', () => {
+    const { intent, sent, layer } = started();
+    layer.own.inventory = [{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 9n, itemId: PILL, count: 2 }];
+    layer.own.usableItemSlots = [0, PILL];
+    layer.own.itemReadyAt.set(PILL, 100);
+
+    intent.key('1', 200);
+    intent.key('2', 50);
+    expect(sent).toHaveLength(0);
+    intent.key('2', 100);
+    expect(sent.at(-1)?.body).toMatchObject({ case: 'useItem', value: { inventoryItemId: 9n } });
   });
 });

@@ -1,6 +1,6 @@
 // The catalog of the pictures (plan/en/art-storage.md): the URL of each picture by its ID, how a
-// picture is cut, the atlas of each species, what each type of static entity is drawn with, and the
-// layers of the ground of each zone. A picture is told by an ID whose first parts are its kind
+// picture is cut, the atlas of each species, what each type of static entity is drawn with, the
+// layers of the ground of each zone, and the pictures of each kind of item and skill. A picture is told by an ID whose first parts are its kind
 // (`ui/…`, `character/human/…`, `character/monster/<species>`, `effect/…`, `ground/tileset/…`,
 // `ground/sprite/…`, `minimap/zone-<n>`). The client holds no path of a picture, only these IDs.
 
@@ -29,6 +29,19 @@ export interface CatalogPicture {
   anchorX?: number;
   anchorY?: number;
   atlas?: Atlas;
+  // frames cut a sheet into frames of any size, each [x, y, width, height, offsetX, offsetY] in
+  // pixels: its rectangle in the picture, and where its top left corner is drawn from the point that
+  // the frame is drawn at
+  frames?: Array<[number, number, number, number, number, number]>;
+}
+
+// ItemArt is how a kind of item is drawn: the IDs of its icon (in the inventory and the slots) and
+// of its picture on the ground, and, for an item that changes the look, its cell of the gear.
+export interface ItemArt {
+  name: string;
+  icon: string;
+  ground: string;
+  gearCell?: number;
 }
 
 export interface ArtType {
@@ -58,6 +71,10 @@ export interface CatalogDocument {
   types: Record<string, ArtType>;
   // minimap is the ID of the picture of the whole map
   zones: Record<string, { layers: ArtLayer[] | null; minimap?: string }>;
+  // items are the pictures of each kind of item, by its number; skills the icon of each skill that
+  // has one, by its number
+  items: Record<string, ItemArt>;
+  skills: Record<string, { name: string; icon: string }>;
 }
 
 // Catalog answers what the catalog tells; an ID that it does not tell is an error that names it.
@@ -86,6 +103,18 @@ export class Catalog {
     const id = this.document.species[String(species)];
     if (id === undefined) throw new Error(`the catalog has no atlas for the species ${species}`);
     return id;
+  }
+
+  // itemArt is the pictures of the kind of item with the number
+  itemArt(itemId: number): ItemArt {
+    const art = this.document.items[String(itemId)];
+    if (art === undefined) throw new Error(`the catalog has no pictures for the item ${itemId}`);
+    return art;
+  }
+
+  // skillIcon is the ID of the icon of the skill with the number, or nothing when it has none
+  skillIcon(skillId: number): string | undefined {
+    return this.document.skills[String(skillId)]?.icon;
   }
 
   // minimapOf is the URL of the picture of the whole map of the zone with the number, counted from

@@ -25,6 +25,7 @@ import (
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygame"
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygamecluster"
 	"github.com/huykingsofm/project-b/server/game"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
@@ -143,9 +144,8 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	directory := deliverygame.NewCharacterDirectory()
 	removals := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
 	remover := deliverygame.NewGuestCharacterRemover(directory, removals)
-	deliveryGame := deliverygame.NewGame(
-		worldfile.WorldID, directory, protobufencoder.Encoder{}, remover,
-	)
+	encoder := protobufencoder.Encoder{ItemKinds: action.ItemKinds()}
+	deliveryGame := deliverygame.NewGame(worldfile.WorldID, directory, encoder, remover)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: deliveryGame, ClaimObserver: deliveryGame, Subscriptions: deliveryGame,
 		Routes: deliveryGame, EventEncoder: deliveryGame, Views: deliveryGame,

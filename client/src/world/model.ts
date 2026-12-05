@@ -1,5 +1,6 @@
 import type { Point } from './geometry.js';
 import type { Occupancy } from './occupancy.js';
+import { OwnItems } from './ownItems.js';
 
 // The model of the world as the client knows it: for each engine that it follows, what the server
 // told it. It is changed only by applying a state or an event (see game/decoder.ts), and read by
@@ -93,6 +94,9 @@ export interface CharacterDetail {
   groupId: bigint;
   // whether its group shares its sight: the characters of the group see what it sees
   sharesSight: boolean;
+  // look is the kinds of item that it wears in the slots that change its look, in order: the weapon,
+  // the hat and the cape; 0 for an empty slot, and none for a character that wears nothing
+  look: readonly number[];
 }
 
 // NORMAL_ATTACK_SKILL_ID is the kind of skill that is hitting one character within reach.
@@ -106,6 +110,21 @@ export interface SkillDetail {
   rangeUnits: number;
   // cooldownMilliseconds is how long after a use it cannot be used again, in milliseconds
   cooldownMilliseconds: number;
+  // castable is false for a passive skill, which works by being learned
+  castable: boolean;
+}
+
+// ItemGroup is what a kind of item is for: it is worn, it teaches a skill that is cast or one that
+// works by being learned, it is used, or it is only held.
+export type ItemGroup = 'equipment' | 'activeSkill' | 'passiveSkill' | 'usable' | 'material';
+
+// ItemKind is what the server tells of a kind of item: its group, the slot of the equipment that it
+// is worn in (for equipment) and the skill that it teaches (0 for none).
+export interface ItemKind {
+  itemId: number;
+  group: ItemGroup;
+  equipmentSlotIndex: number;
+  skillId: number;
 }
 
 export interface ItemDetail {
@@ -191,6 +210,8 @@ export class ZoneLayerModel {
   // did, the newest last; `resolvedCount` goes up with each, so a reader knows the new ones
   readonly resolved: ResolvedCommand[] = [];
   resolvedCount = 0;
+  // own is what the character of the viewer holds, as the server tells the viewer alone
+  readonly own = new OwnItems();
 }
 
 export interface TrailStep {
@@ -270,6 +291,8 @@ export class WorldModel {
   readonly zoneLayers = new Map<bigint, ZoneLayerModel>();
   readonly zones = new Map<bigint, ZoneModel>();
   readonly chat: ChatLine[] = [];
+  // itemKinds are the kinds of item, by their numbers, as the world tells them
+  readonly itemKinds = new Map<number, ItemKind>();
 
   // zoneLayerOfSelf is the zonelayer where the character of the player stands: the one whose state
   // names a viewer. The character of the player is known from the state and not from the event

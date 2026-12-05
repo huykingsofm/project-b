@@ -22,8 +22,11 @@ import (
 
 var _ deliverygame.ClientEncoder = Encoder{}
 
-// Encoder is the ClientEncoder of the game that writes the protocol.
-type Encoder struct{}
+// Encoder is the ClientEncoder of the game that writes the protocol. ItemKinds are the kinds of
+// item that the view of the world tells; the caller does not change them afterwards.
+type Encoder struct {
+	ItemKinds []state.ItemKind
+}
 
 // EncodeEvent writes the event as a game.v1.ServerMessage, inside the entry of a frame of the
 // transport: a transport.v1.EventBatch that holds that event alone, whose bytes are the field
@@ -114,10 +117,17 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 	}})
 }
 
-// EncodeWorldView writes the state of the world as a game.v1.EngineView.
-func (Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte, error) {
+// EncodeWorldView writes the state of the world as a game.v1.EngineView, with the kinds of item.
+func (encoder Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte, error) {
+	kinds := make([]*gamev1.ItemKind, 0, len(encoder.ItemKinds))
+	for _, kind := range encoder.ItemKinds {
+		kinds = append(kinds, &gamev1.ItemKind{
+			ItemId: uint32(kind.ItemID), Group: gamev1.ItemGroup(kind.Group),
+			EquipmentSlotIndex: uint32(kind.EquipmentSlot), SkillId: uint32(kind.SkillID),
+		})
+	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_World{
-		World: &gamev1.WorldView{},
+		World: &gamev1.WorldView{ItemKinds: kinds},
 	}})
 }
 

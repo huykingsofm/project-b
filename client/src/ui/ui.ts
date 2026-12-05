@@ -1,4 +1,5 @@
 import { BUTTON_FACTOR } from '../render/zoom.js';
+import { element } from './element.js';
 import type { ChatLine } from '../world/model.js';
 
 // The DOM around the canvas: the login, the line of status and the chat. It changes
@@ -115,10 +116,4 @@ export class Ui {
       }),
     );
   }
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
-  const made = document.createElement(tag);
-  if (className !== '') made.className = className;
-  return made;
 }

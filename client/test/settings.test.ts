@@ -6,6 +6,7 @@ import { LimitsSchema } from '../src/proto/transport/v1/transport_pb.js';
 const told = {
   'world.cell_unit': '16',
   'terrain.road.speed_delta_per_second': '20',
+  'zonelayer.pickup.radius': '128',
 };
 
 
@@ -16,6 +17,7 @@ describe('settingsOf', () => {
     expect(settingsOf({ config: told, limits })).toEqual({
       cellUnit: 16,
       speedDeltas: new Map([[1, 20]]),
+      pickupRadius: 128,
       maxMovePoints: 512, maxTextBytes: 200,
     });
   });

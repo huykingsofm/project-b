@@ -378,7 +378,10 @@ func TestTextThatIsNotUTF8IsWrittenWithTheReplacementCharacter(t *testing.T) {
 }
 
 func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
-	encoder := protobufencoder.Encoder{}
+	encoder := protobufencoder.Encoder{ItemKinds: []state.ItemKind{
+		{ItemID: 1, Group: state.EquipmentItemGroup, EquipmentSlot: 2},
+		{ItemID: 9, Group: state.ActiveSkillItemGroup, SkillID: 3},
+	}}
 
 	layer, err := encoder.EncodeZoneLayerView(0, zonelayer.ZoneLayerView{
 		ZoneID: zoneID, ViewerCharacterID: 5, ViewerEntityID: 8,
@@ -464,7 +467,12 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantWorld := &gamev1.EngineView{Body: &gamev1.EngineView_World{World: &gamev1.WorldView{}}}
+	wantWorld := &gamev1.EngineView{Body: &gamev1.EngineView_World{World: &gamev1.WorldView{
+		ItemKinds: []*gamev1.ItemKind{
+			{ItemId: 1, Group: gamev1.ItemGroup_ITEM_GROUP_EQUIPMENT, EquipmentSlotIndex: 2},
+			{ItemId: 9, Group: gamev1.ItemGroup_ITEM_GROUP_ACTIVE_SKILL, SkillId: 3},
+		},
+	}}}
 
 	for _, c := range []struct {
 		name  string

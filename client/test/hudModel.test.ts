@@ -6,7 +6,7 @@ import { aProgress, aStats } from './stats.js';
 function detail(stats = aStats()): CharacterDetail {
   return {
     id: 1n, name: 'a', health: 5, energy: 2, stats, progress: aProgress(), species: 0,
-    skills: [], groupId: 0n, sharesSight: false,
+    skills: [], groupId: 0n, sharesSight: false, look: [],
   };
 }
 
