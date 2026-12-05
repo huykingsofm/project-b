@@ -183,8 +183,8 @@ async function main(): Promise<void> {
   // the pictures of the world load while the character enters
   const worldArtLoading: Promise<WorldArt | Error> = inTime(loadWorldArt(catalog), PICTURES_WAIT_MS)
     .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
-  // and the audio with them; a game whose audio is not loaded plays with none. A player who pressed
-  // to enter has let the page play; one who came back with a token may hear no music.
+  // and the audio with them; a game whose audio is not loaded plays with none. A player who came back
+  // with a cookie entered with no press, and hears the music from the first press.
   const logAudio = (message: string, error: unknown) => console.error(message, error);
   const musicPlayer = new MusicPlayer(audioElementOutput(), Math.random, logAudio);
   const soundOutput = new WebAudioOutput();
