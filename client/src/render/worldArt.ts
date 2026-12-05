@@ -3,8 +3,8 @@ import type { Atlas, ArtLayer, ArtType, Catalog } from './catalog.js';
 import { tileFrame } from './tileFrame.js';
 
 // The pictures that the world is drawn with, loaded from the catalog once the player is in: the
-// ground, the characters and the effects. The pictures of the HUD are not among them: they are
-// shown from their URLs before the player is in.
+// ground, the characters, the effects and the items that lie on the ground. The pictures of the HUD
+// are not among them: they are shown from their URLs before the player is in.
 
 // TEXTURE_BRANCHES are the branches of the catalog whose pictures are loaded as textures.
 const TEXTURE_BRANCHES = ['ground/', 'character/', 'effect/'];
@@ -48,7 +48,10 @@ export interface WorldArt {
 // loadWorldArt loads the pictures of the catalog that the world is drawn with.
 export async function loadWorldArt(catalog: Catalog): Promise<WorldArt> {
   const textures = new Map<string, Texture>();
-  const ids = TEXTURE_BRANCHES.flatMap((branch) => catalog.idsUnder(branch));
+  const itemsOnTheGround = Object.values(catalog.document.items).map((item) => item.ground);
+  const ids = [
+    ...new Set([...TEXTURE_BRANCHES.flatMap((branch) => catalog.idsUnder(branch)), ...itemsOnTheGround]),
+  ];
   await Promise.all(
     ids.map(async (id) => {
       textures.set(id, await Assets.load<Texture>(catalog.url(id)));

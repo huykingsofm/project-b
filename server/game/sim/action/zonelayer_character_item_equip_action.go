@@ -58,7 +58,7 @@ func (action ZoneLayerCharacterItemEquipAction) Apply(
 	}
 	slot, _ := inventory.Slot(index)
 	kind, known := itemKindsByID[slot.ItemID()]
-	if !known || kind.group != equipmentItemGroup {
+	if !known || kind.group != state.EquipmentItemGroup {
 		return
 	}
 	zoneLayerState.EquipCharacterItem(

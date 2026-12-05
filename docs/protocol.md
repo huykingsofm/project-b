@@ -20,7 +20,7 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | Part | What it does |
 |---|---|
 | `frames.AppendServerFrame(dst, frame)` | a frame of the delivery (`SubscribedFrame`, `UnsubscribedFrame`, `TickFrame`, `StateReadyFrame`, `StateRefusedFrame`) as the bytes of a `ServerFrame`; an error for another frame |
-| `protobufencoder.Encoder` | the `ClientEncoder` of the game: `EncodeEvent` (a `game.v1.ServerMessage` in an entry; no bytes for an event that a client is never told), and `EncodeZoneLayerView`, `EncodeZoneView`, `EncodeWorldView` (a `game.v1.EngineView`) |
+| `protobufencoder.Encoder` | the `ClientEncoder` of the game: `EncodeEvent` (a `game.v1.ServerMessage` in an entry; no bytes for an event that a client is never told), and `EncodeZoneLayerView`, `EncodeZoneView`, `EncodeWorldView` (a `game.v1.EngineView`; the view of the world holds the kinds of item, `ItemKind`: the `ItemID`, its `ItemGroup`, the slot of the equipment it is worn in and the skill it teaches, which `cmd/game` gives the encoder from the table of the items, `action.ItemKinds()`) |
 
 - The text of a message is valid UTF-8 (what a player wrote that is not, is written with the replacement character), because a string of the protocol holds nothing else.
 - An engine ID is the ID of a state of the platform: the top 8 bits are its type (`state.WorldType`, `ZoneType`, `ZoneLayerType`), so no field says what kind of engine a frame is of.

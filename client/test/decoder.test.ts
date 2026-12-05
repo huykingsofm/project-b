@@ -9,6 +9,19 @@ import {
   EntityDiedSchema,
   EntityMovedSchema,
   HealthChangedSchema,
+  InventorySlotChangedSchema,
+  InventorySlotSchema,
+  ItemCooldownSchema,
+  ItemCooldownStartedSchema,
+  ItemGroup,
+  ItemKindSchema,
+  PublicChangedSchema,
+  CharacterStatsSchema,
+  SkillDetailSchema,
+  SkillSlotChangedSchema,
+  SkillSlotSchema,
+  UsableItemSlotChangedSchema,
+  WorldViewSchema,
   ServerMessageSchema,
   VecSchema,
   ZoneViewSchema,
@@ -16,7 +29,7 @@ import {
 } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel } from '../src/world/model.js';
 import { aProgress, aStats } from './stats.js';
-import { CELL, character, event, ZONE, ZONELAYER, zoneLayerView } from './helpers.js';
+import { CELL, character, event, WORLD, ZONE, ZONELAYER, zoneLayerView } from './helpers.js';
 
 function started() {
   const world = new WorldModel();
@@ -37,12 +50,12 @@ describe('Decoder', () => {
     expect(layer?.viewerCharacterId).toBe(7n);
     expect(layer?.viewerEntityId).toBe(11n);
     expect(layer?.entities.get(12n)?.character).toEqual({
-      id: 8n, name: 'Binh', health: 100, energy: 0, progress: aProgress(), species: 0, groupId: 9n, sharesSight: true,
+      id: 8n, name: 'Binh', health: 100, energy: 0, progress: aProgress(), species: 0, groupId: 9n, sharesSight: true, look: [],
       stats: aStats({
         maxHealth: 100, speedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640,
         radius: 12,
       }),
-      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800 }],
+      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: false }],
     });
   });
 
@@ -206,5 +219,60 @@ describe('Decoder', () => {
     decoder.forget(ZONELAYER);
 
     expect(world.zoneLayers.has(ZONELAYER)).toBe(false);
+  });
+  it('keeps the kinds of item that the world tells, by their numbers', () => {
+    const { world, decoder } = started();
+    const view = create(EngineViewSchema, {
+      body: {
+        case: 'world',
+        value: create(WorldViewSchema, {
+          itemKinds: [
+            create(ItemKindSchema, { itemId: 1, group: ItemGroup.EQUIPMENT, equipmentSlotIndex: 2 }),
+            create(ItemKindSchema, { itemId: 9, group: ItemGroup.ACTIVE_SKILL, skillId: 3 }),
+          ],
+        }),
+      },
+    });
+
+    decoder.state(WORLD, 1n, 1n, toBinary(EngineViewSchema, view));
+
+    expect(world.itemKinds.get(1)).toEqual({ itemId: 1, group: 'equipment', equipmentSlotIndex: 2, skillId: 0 });
+    expect(world.itemKinds.get(9)).toEqual({ itemId: 9, group: 'activeSkill', equipmentSlotIndex: 0, skillId: 3 });
+  });
+
+  it('puts in each slot of the viewer what the server tells it holds, and counts each change', () => {
+    const { world, decoder, tick } = started();
+    const own = world.zoneLayers.get(ZONELAYER)?.own;
+    if (own === undefined) throw new Error('no zonelayer');
+    own.inventory = [{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 0n, itemId: 0, count: 0 }];
+    own.equipment = [{ inventoryItemId: 0n, itemId: 0, count: 0 }];
+    own.skillSlots = [{ inventoryItemId: 0n, skill: undefined }];
+    own.usableItemSlots = [0, 0];
+    const before = own.version;
+    tick(500);
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'inventorySlotChanged', value: create(InventorySlotChangedSchema, { slotIndex: 1, slot: create(InventorySlotSchema, { inventoryItemId: 4n, itemId: 7, count: 3 }) }) })),
+      event(1, message({ case: 'skillSlotChanged', value: create(SkillSlotChangedSchema, { slotIndex: 0, slot: create(SkillSlotSchema, { inventoryItemId: 5n, skill: create(SkillDetailSchema, { skillId: 2, castable: true }) }) }) })),
+      event(2, message({ case: 'usableItemSlotChanged', value: create(UsableItemSlotChangedSchema, { slotIndex: 1, itemId: 7 }) })),
+      event(3, message({ case: 'itemCooldownStarted', value: create(ItemCooldownStartedSchema, { cooldown: create(ItemCooldownSchema, { itemId: 7, millisecondsLeft: 2000n }) }) })),
+      event(4, message({ case: 'inventorySlotChanged', value: create(InventorySlotChangedSchema, { slotIndex: 9, slot: create(InventorySlotSchema, { inventoryItemId: 6n, itemId: 7, count: 1 }) }) })),
+    ]);
+
+    expect(own.inventory).toEqual([{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 4n, itemId: 7, count: 3 }]);
+    expect(own.skillSlots[0]).toEqual({ inventoryItemId: 5n, skill: { skillId: 2, rangeUnits: 0, cooldownMilliseconds: 0, castable: true } });
+    expect(own.usableItemSlots).toEqual([0, 7]);
+    expect(own.itemReadyAt.get(7)).toBe(3500);
+    expect(own.version).toBe(before + 4);
+  });
+
+  it('keeps what a character wears, from what everyone is told of it', () => {
+    const { world, decoder } = started();
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'publicChanged', value: create(PublicChangedSchema, { entityId: 12n, stats: create(CharacterStatsSchema, { maxHealth: 100, radius: 12 }), look: [3, 0, 5] }) })),
+    ]);
+
+    expect(world.zoneLayers.get(ZONELAYER)?.entities.get(12n)?.character?.look).toEqual([3, 0, 5]);
   });
 });

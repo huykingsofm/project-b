@@ -205,7 +205,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterItemPickupCommand{CharacterID, ItemEntityID}`
 - Fields: `CharacterID`, `ItemEntityID`
-- Config: `zonelayer.pickup.radius` (units; 128, two tiles); the stack limit of the kind ([item](../entity/item.md#kinds))
+- Config: `zonelayer.pickup.radius` (units; 128, two tiles; public, so the client checks the reach as the server does); the stack limit of the kind ([item](../entity/item.md#kinds))
 - Steps:
   1. Nothing if the character is not in the zonelayer or has no health.
   2. Nothing if no item entity has that ID, or its `ItemID` is no kind.
@@ -361,12 +361,13 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityResolve`
 - Fields: `Species`, `At`
 - Made by: [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction), appended to the plan of the tick when a monster dies, with where it died
-- Config: `<species>.loot` (the names of the items), `<species>.loot.<item>.chance_basis_points` (out of 10,000), `<species>.loot.<item>.count`, `zonelayer.item.expiry_milliseconds` ([monster](../monster.md#loot))
+- Config: `<species>.loot` (the names of the items), `<species>.loot.<item>.chance_basis_points` (out of 10,000), `<species>.loot.<item>.count`, `zonelayer.item.expiry_milliseconds`, `zonelayer.loot.spread_units` ([monster](../monster.md#loot))
 - Steps:
   1. Nothing for a species with no loot.
-  2. For each name of `<species>.loot`, in order: a name that is no item is logged and left out; the random number of the engine (`sim.Context.Rand`) is thrown, and below the chance, `count` items go on the ground at `At` through a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) appended to the plan, for the expiry in ticks (rounded up).
-- A replay throws the same numbers and drops the same items.
-- Example: a rabbit dies at (700, 300) with furs at 5,000 and a pill at 2,000: the numbers are 1,234 and 7,000: 2 furs lie at (700, 300) for 60 s; no pill.
+  2. For each name of `<species>.loot`, in order: a name that is no item is logged and left out; the random number of the engine (`sim.Context.Rand`) is thrown, and below the chance, `count` items go on the ground on the next place through a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) appended to the plan, for the expiry in ticks (rounded up).
+- The places: the first item lies at `At`, each next one on the next place of the square rings around it (up to three rings, from the top left corner of each round clockwise, `zonelayer.loot.spread_units` apart) that the walls and the static entities of the map leave free; one that finds none lies at `At`.
+- A replay throws the same numbers and drops the same items on the same places.
+- Example: a rabbit dies at (700, 300) with furs at 5,000 and a pill at 2,000, a spread of 24: the numbers are 1,234 and 1,000: 2 furs lie at (700, 300) and the pill at (676, 276), for 60 s.
 
 ## Monster
 

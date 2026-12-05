@@ -5,8 +5,6 @@ canvas { display: block; }
 .status:empty { display: none; }
 :root { --minimap-size: clamp(132px, 17vw, 220px); }
 .chat { position: fixed; left: 12px; bottom: calc(var(--minimap-size) + 24px); width: min(420px, 90vw); }
-.zoom { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 4px; }
-.zoom button { background: #0007; color: inherit; border: 1px solid #fff4; border-radius: 6px; padding: 4px 11px; cursor: pointer; }
 .chat-log { font-size: 13px; line-height: 1.4; text-shadow: 0 1px 2px #000; margin-bottom: 6px; }
 .chat-log .zone { color: #ffd887; }
 .chat[hidden] { display: none; }
@@ -16,6 +14,11 @@ canvas { display: block; }
 .auto-button { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); width: clamp(56px, 6vw, 80px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
 .auto-button img { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .auto-button:hover { filter: brightness(1.12); }
+/* the menu stands in the bottom right corner, its buttons side by side; more come later */
+.menu-buttons { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 8px; }
+.menu-buttons button { width: clamp(44px, 4.5vw, 60px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
+.menu-buttons img { width: 100%; height: 100%; pointer-events: none; }
+.menu-buttons button:hover { filter: brightness(1.12); }
 .minimap[hidden], .hud[hidden] { display: none; }
 .hud { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); }
 /* hud.css names these with the id, so each of these has the id too, or it loses */
@@ -53,7 +56,12 @@ canvas { display: block; }
 }
 /* the panel lets the mouse through to the canvas, so that a click on it still moves the character; only what is pressed takes it */
 .hud, .hud * { pointer-events: none; }
-.hud .hud-stat-toggle { pointer-events: auto; }
+.hud .hud-stat-toggle, .hud .hud-panels, .hud .hud-panels *, .hud .hud-skill { pointer-events: auto; }
+/* the panels stand in the middle of the screen, and do not move the dock when they open */
+#game-hud .hud-stage { position: relative; }
+/* the HUD stands 36px right of the middle and 12px over the bottom, so the panels go back as much */
+#game-hud .hud-panels { position: absolute; left: calc(50% - 36px); bottom: calc(50vh - 12px); transform: translate(-50%, 50%); width: 680px; z-index: 10; }
+#game-hud .hud-slot-rows { display: grid; gap: 4px; }
 #game-hud .hud-stage::before { display: none; }
 .login { position: fixed; inset: 0; margin: auto; width: 280px; height: fit-content; padding: 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 10px; background: #14201bee; border: 1px solid #fff3; }
 .login h1 { margin: 0; font-size: 20px; font-weight: 600; }

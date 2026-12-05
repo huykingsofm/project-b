@@ -11,7 +11,7 @@ function person(id: bigint, x: number, y: number, groupId = 0n, species = 0): En
     character: {
       id: id + 100n, name: `c${id}`, health: 10, energy: 0, progress: aProgress(),
       stats: aStats({ maxHealth: 10, speedPerSecond: 60, physicalAttack: 1, physicalDefense: 1 }),
-      species, groupId, sharesSight: false, skills: [],
+      species, groupId, sharesSight: false, look: [], skills: [],
     },
   };
 }

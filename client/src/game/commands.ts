@@ -4,9 +4,20 @@ import {
   CastSkillSchema,
   ChatSchema,
   ClientMessageSchema,
+  DeleteItemSchema,
   EnterWorldSchema,
+  EquipItemSchema,
+  LearnSkillSchema,
+  MoveItemSchema,
+  MoveSkillSlotSchema,
   MoveToSchema,
+  PickUpSchema,
   SetAutoSchema,
+  SetUsableItemSlotSchema,
+  SplitItemSchema,
+  UnequipItemSchema,
+  UnlearnSkillSchema,
+  UseItemSchema,
   type AutoKind,
   type ChatScope,
   type ClientMessage,
@@ -77,5 +88,77 @@ export function chat(scope: ChatScope, text: string): ClientMessage {
 export function setAuto(kind: AutoKind): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'setAuto', value: create(SetAutoSchema, { kind }) },
+  });
+}
+
+// pickUp picks up an item that lies on the ground within reach of the character.
+export function pickUp(itemEntityId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'pickUp', value: create(PickUpSchema, { itemEntityId }) },
+  });
+}
+
+// The commands on what the character holds. A stack of the inventory is named by its
+// inventoryItemId, which stays when it moves; a slot of the equipment, of the skills or of the items
+// that are used by its index, from 0.
+
+export function deleteItem(inventoryItemId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'deleteItem', value: create(DeleteItemSchema, { inventoryItemId }) },
+  });
+}
+
+export function splitItem(inventoryItemId: bigint, count: number, toSlotIndex: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'splitItem', value: create(SplitItemSchema, { inventoryItemId, count, toSlotIndex }) },
+  });
+}
+
+export function moveItem(inventoryItemId: bigint, toSlotIndex: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'moveItem', value: create(MoveItemSchema, { inventoryItemId, toSlotIndex }) },
+  });
+}
+
+export function equipItem(inventoryItemId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'equipItem', value: create(EquipItemSchema, { inventoryItemId }) },
+  });
+}
+
+export function unequipItem(slotIndex: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'unequipItem', value: create(UnequipItemSchema, { slotIndex }) },
+  });
+}
+
+export function learnSkill(inventoryItemId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'learnSkill', value: create(LearnSkillSchema, { inventoryItemId }) },
+  });
+}
+
+export function unlearnSkill(inventoryItemId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'unlearnSkill', value: create(UnlearnSkillSchema, { inventoryItemId }) },
+  });
+}
+
+export function moveSkillSlot(inventoryItemId: bigint, toSlotIndex: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'moveSkillSlot', value: create(MoveSkillSlotSchema, { inventoryItemId, toSlotIndex }) },
+  });
+}
+
+// setUsableItemSlot names the kind of item in a slot of the items that are used, 0 for none.
+export function setUsableItemSlot(slotIndex: number, itemId: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'setUsableItemSlot', value: create(SetUsableItemSlotSchema, { slotIndex, itemId }) },
+  });
+}
+
+export function useItem(inventoryItemId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'useItem', value: create(UseItemSchema, { inventoryItemId }) },
   });
 }

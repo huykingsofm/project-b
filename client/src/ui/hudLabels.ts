@@ -1,6 +1,7 @@
 // The words that the HUD shows to the player, all in one place so that they can be translated: no
 // other file of the HUD holds a word of a language. The keys are the ones of the statistics and
-// realms of the HUD.
+// realms of the HUD, the names of the kinds of item that the catalog tells, the slots of the
+// equipment in the order of the server, and what the player can ask of an item.
 export const HUD_LABELS = {
   stats: {
     'physical-attack': 'Công vật lý',
@@ -24,4 +25,37 @@ export const HUD_LABELS = {
   showStats: 'Hiện chỉ số',
   experience: 'Kinh nghiệm',
   spiritualQi: 'Linh khí',
+  items: {
+    sword: 'Thanh Phong Kiếm',
+    robe: 'Áo bào',
+    hat: 'Mũ',
+    cape: 'Áo choàng',
+    necklace: 'Dây chuyền',
+    bracers: 'Hộ thủ',
+    boots: 'Giày',
+    belt: 'Đai lưng',
+    dragon_flight: 'Long Kích',
+    magic_focus: 'Tĩnh Tức Tâm Kinh',
+    healing_pill: 'Hồi Huyết Đan',
+    rabbit_fur: 'Da thỏ',
+  } as Readonly<Record<string, string>>,
+  equipmentSlots: ['Vũ khí', 'Mũ', 'Áo choàng', 'Bộ đồ', 'Dây chuyền', 'Hộ thủ', 'Giày', 'Đai lưng'],
+  itemActions: {
+    equip: 'Mặc',
+    learn: 'Học',
+    unlearn: 'Dừng học',
+    use: 'Dùng',
+    split: 'Tách',
+    delete: 'Xóa',
+  },
+  equipment: 'Trang bị',
+  inventory: 'Túi đồ',
+  settings: 'Cài đặt',
+  close: 'Đóng',
+  learned: 'Đang học',
+  deleteQuestion: (count: number, name: string) => `Xóa ${count} ${name}? Không lấy lại được.`,
+  splitQuestion: (name: string) => `Tách bao nhiêu ${name}?`,
+  confirm: 'Đồng ý',
+  cancel: 'Hủy',
+  clearSlot: 'Bỏ khỏi ô',
 } as const;

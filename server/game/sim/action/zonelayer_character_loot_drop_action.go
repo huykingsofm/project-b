@@ -4,6 +4,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -15,15 +16,30 @@ var zoneLayerItemExpiryMilliseconds = config.NewVar[int](
 	"zonelayer.item.expiry_milliseconds", config.Range(1, 3_600_000),
 )
 
+// how far apart, in units, the items of one death lie
+var zoneLayerLootSpreadUnits = config.NewVar[int](
+	"zonelayer.loot.spread_units", config.Range(1, 256),
+)
+
 // lootChanceWholeBasisPoints is a chance of all: a chance of the loot is out of it.
 const lootChanceWholeBasisPoints = 10_000
+
+// lootSpreadRings is how many rings of places around the point of the death the items may take;
+// an item that finds none of them free lies on the point itself.
+const lootSpreadRings = 3
+
+// lootSpreadOffsets are the places that the items of one death take, in order, in steps of the
+// spread: the point of the death, then each square ring around it, from its top left corner round
+// clockwise.
+var lootSpreadOffsets = lootSpreadOffsetsOf(lootSpreadRings)
 
 // ZoneLayerCharacterLootDropAction is what a monster of a species drops where it died. For each
 // item that the configuration of the species names (`<species>.loot`), it throws the random number
 // of the engine, so a replay drops the same, and puts `<species>.loot.<item>.count` items on the
 // ground (ZoneLayerItemEntityAddAction) with the chance `<species>.loot.<item>.chance_basis_points`
 // out of 10,000. A monster drops several items, one, or none. The items lie on the ground for
-// `zonelayer.item.expiry_milliseconds`.
+// `zonelayer.item.expiry_milliseconds`, each on its own place: the first where the monster died,
+// the next on the free places of the rings around it, `zonelayer.loot.spread_units` apart.
 type ZoneLayerCharacterLootDropAction struct {
 	Species state.Species
 	At      state.Vec
@@ -67,6 +83,14 @@ func (action ZoneLayerCharacterLootDropAction) Apply(
 	tickLength := max(zoneLayerState.TickLengthMs(), 1)
 	expiryTicks := (int64(zoneLayerItemExpiryMilliseconds.Get(configuration)) + tickLength - 1) /
 		tickLength
+	places := lootPlaces{
+		at: action.At, step: int32(zoneLayerLootSpreadUnits.Get(configuration)),
+		free: func(state.Vec) bool { return true },
+	}
+	zone, err := registry.Get[zonestate.ReadOnlyZoneState](zoneLayerState.ZoneID())
+	if err == nil && zoneLayerState.OccupancyReady() {
+		places.free = zone.TileMap().WithOccupancy(zoneLayerState.Occupancy()).Free
+	}
 	for _, name := range definition.lootItemNames.Get(configuration) {
 		itemID, known := ItemIDByName(name)
 		if !known {
@@ -81,7 +105,7 @@ func (action ZoneLayerCharacterLootDropAction) Apply(
 			continue
 		}
 		plan.Append(ZoneLayerItemEntityAddAction{
-			ItemID: itemID, Count: count, At: action.At, Expiry: uint64(expiryTicks),
+			ItemID: itemID, Count: count, At: places.next(), Expiry: uint64(expiryTicks),
 		})
 	}
 }
@@ -90,4 +114,49 @@ func (action ZoneLayerCharacterLootDropAction) Apply(
 func (action ZoneLayerCharacterLootDropAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.Species))
 	action.At.Encode(writer)
+}
+
+// lootPlaces hands out the places of the items of one death, in the order of lootSpreadOffsets,
+// skipping the ones that are not free.
+type lootPlaces struct {
+	at    state.Vec
+	step  int32
+	free  func(state.Vec) bool
+	taken int
+}
+
+// next is the next free place, or the point of the death when none is left.
+func (places *lootPlaces) next() state.Vec {
+	for places.taken < len(lootSpreadOffsets) {
+		offset := lootSpreadOffsets[places.taken]
+		places.taken++
+		at := state.Vec{
+			X: places.at.X + offset.X*places.step, Y: places.at.Y + offset.Y*places.step,
+		}
+		if places.free(at) {
+			return at
+		}
+	}
+	return places.at
+}
+
+// lootSpreadOffsetsOf is the point, then each square ring up to `rings` around it, from its top
+// left corner round clockwise, in steps.
+func lootSpreadOffsetsOf(rings int32) []state.Vec {
+	offsets := []state.Vec{{}}
+	for ring := int32(1); ring <= rings; ring++ {
+		for x := -ring; x < ring; x++ {
+			offsets = append(offsets, state.Vec{X: x, Y: -ring})
+		}
+		for y := -ring; y < ring; y++ {
+			offsets = append(offsets, state.Vec{X: ring, Y: y})
+		}
+		for x := ring; x > -ring; x-- {
+			offsets = append(offsets, state.Vec{X: x, Y: ring})
+		}
+		for y := ring; y > -ring; y-- {
+			offsets = append(offsets, state.Vec{X: -ring, Y: y})
+		}
+	}
+	return offsets
 }

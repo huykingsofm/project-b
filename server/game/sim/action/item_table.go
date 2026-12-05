@@ -9,25 +9,13 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 )
 
-// itemGroup is what a kind of item is for, which chooses what it does (R0): it is worn, it teaches
-// a skill, it is used, or it is only held.
-type itemGroup uint8
-
-const (
-	equipmentItemGroup itemGroup = iota + 1
-	activeSkillItemGroup
-	passiveSkillItemGroup
-	usableItemGroup
-	materialItemGroup
-)
-
 // itemKind is what the game knows of a kind of item: the name that the configuration calls it by
-// (`item.<name>.*`, `monster.rabbit.loot.<name>.*`), its group, for equipment the slot it is worn
-// in (equipment_slot.go), for an item that teaches a skill the name of the skill (skill_table.go),
-// and for an item that is used what it does (item_use.go).
+// (`item.<name>.*`, `monster.rabbit.loot.<name>.*`), its group (which chooses what it does, R0),
+// for equipment the slot it is worn in (equipment_slot.go), for an item that teaches a skill the
+// name of the skill (skill_table.go), and for an item that is used what it does (item_use.go).
 type itemKind struct {
 	name          string
-	group         itemGroup
+	group         state.ItemGroup
 	equipmentSlot int
 	skillName     string
 	use           itemUse
@@ -45,10 +33,12 @@ var (
 		BracersItemID:      equipmentKind("bracers", bracersEquipmentSlot),
 		BootsItemID:        equipmentKind("boots", bootsEquipmentSlot),
 		BeltItemID:         equipmentKind("belt", beltEquipmentSlot),
-		DragonFlightItemID: skillKind("dragon_flight", activeSkillItemGroup),
-		MagicFocusItemID:   skillKind(magicFocusSkillName, passiveSkillItemGroup),
-		HealingPillItemID:  {name: "healing_pill", group: usableItemGroup, use: healCharacter},
-		RabbitFurItemID:    {name: "rabbit_fur", group: materialItemGroup},
+		DragonFlightItemID: skillKind("dragon_flight", state.ActiveSkillItemGroup),
+		MagicFocusItemID:   skillKind(magicFocusSkillName, state.PassiveSkillItemGroup),
+		HealingPillItemID: {
+			name: "healing_pill", group: state.UsableItemGroup, use: healCharacter,
+		},
+		RabbitFurItemID: {name: "rabbit_fur", group: state.MaterialItemGroup},
 	}
 	itemIDsByName = itemIDsByNameOf(itemKindsByID)
 )
@@ -56,14 +46,14 @@ var (
 // stackLimitByItemGroup is how many items of a kind of the group one slot holds: one of an item
 // that is worn or that teaches a skill, and what the configuration says of the others
 // (`item.<name>.stack_limit`).
-var stackLimitByItemGroup = map[itemGroup]func(
+var stackLimitByItemGroup = map[state.ItemGroup]func(
 	name string, configuration config.ReadOnlySnapshot,
 ) uint32{
-	equipmentItemGroup:    oneItemInAStack,
-	activeSkillItemGroup:  oneItemInAStack,
-	passiveSkillItemGroup: oneItemInAStack,
-	usableItemGroup:       configuredItemStackLimit,
-	materialItemGroup:     configuredItemStackLimit,
+	state.EquipmentItemGroup:    oneItemInAStack,
+	state.ActiveSkillItemGroup:  oneItemInAStack,
+	state.PassiveSkillItemGroup: oneItemInAStack,
+	state.UsableItemGroup:       configuredItemStackLimit,
+	state.MaterialItemGroup:     configuredItemStackLimit,
 }
 
 // ItemIDByName returns the kind of item that the configuration calls by the name, and false for a
@@ -75,6 +65,19 @@ func ItemIDByName(name string) (state.ItemID, bool) {
 
 // ItemNames returns the names of the kinds of item, sorted.
 func ItemNames() []string { return slices.Sorted(maps.Keys(itemIDsByName)) }
+
+// ItemKinds returns what a client is told of every kind of item, by the order of its number.
+func ItemKinds() []state.ItemKind {
+	kinds := make([]state.ItemKind, 0, len(itemKindsByID))
+	for _, itemID := range slices.Sorted(maps.Keys(itemKindsByID)) {
+		kind := itemKindsByID[itemID]
+		skillID, _ := SkillIDByName(kind.skillName)
+		kinds = append(kinds, state.ItemKind{
+			ItemID: itemID, Group: kind.group, EquipmentSlot: kind.equipmentSlot, SkillID: skillID,
+		})
+	}
+	return kinds
+}
 
 // itemStackLimitOf is how many items of the kind one slot of an inventory holds, and false for a
 // number that is no item.
@@ -88,11 +91,11 @@ func itemStackLimitOf(itemID state.ItemID, configuration config.ReadOnlySnapshot
 
 // equipmentKind is a kind of equipment, worn in the slot.
 func equipmentKind(name string, slot int) itemKind {
-	return itemKind{name: name, group: equipmentItemGroup, equipmentSlot: slot}
+	return itemKind{name: name, group: state.EquipmentItemGroup, equipmentSlot: slot}
 }
 
 // skillKind is a kind of item of the group that teaches the skill of its own name.
-func skillKind(name string, group itemGroup) itemKind {
+func skillKind(name string, group state.ItemGroup) itemKind {
 	return itemKind{name: name, group: group, skillName: name}
 }
 

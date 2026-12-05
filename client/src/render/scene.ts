@@ -7,6 +7,7 @@ import { CameraFocus } from './cameraFocus.js';
 import { Effects } from './effects.js';
 import { Fog } from './fog.js';
 import { Ground } from './ground.js';
+import { ItemViews } from './itemViews.js';
 import { Placer, type PresentedSelf } from './placer.js';
 import { Projection } from './projection.js';
 import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
@@ -40,6 +41,7 @@ export class Scene {
   private readonly ground: Ground;
   private readonly effects: Effects;
   private readonly views: CharacterViews;
+  private readonly items: ItemViews;
   private readonly placer: Placer;
   private readonly fog: Fog;
   private readonly fogDarkness: number;
@@ -60,6 +62,7 @@ export class Scene {
     this.ground = new Ground(worldArt, this.projection, this.things);
     this.effects = new Effects(magic);
     this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection);
+    this.items = new ItemViews(this.things, worldArt, this.placer);
     this.things.sortableChildren = true;
     this.camera.addChild(this.ground.root, this.things, this.aimRing, this.effects.root);
     app.stage.addChild(this.camera);
@@ -75,7 +78,10 @@ export class Scene {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
-    if (this.ground.use(zone, zoneNumberOf(layer.zoneId))) this.views.clear();
+    if (this.ground.use(zone, zoneNumberOf(layer.zoneId))) {
+      this.views.clear();
+      this.items.clear();
+    }
     this.ground.showStatics(layer);
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
@@ -91,8 +97,10 @@ export class Scene {
       );
     }
     this.views.keepOnly(layer.entities);
+    this.items.keepOnly(layer.entities);
     for (const entity of layer.entities.values()) {
       if (entity.corpse !== undefined) this.views.showCorpse(entity, now);
+      if (entity.item !== undefined) this.items.show(entity, now);
       if (entity.character === undefined) continue;
       this.views.show(entity, entity.id === layer.viewerEntityId, now);
     }
@@ -148,6 +156,15 @@ export class Scene {
   // groundViewport is the corners of the ground that the screen shows, in units.
   groundViewport(): { from: Point; to: Point } {
     return { from: this.groundAt(0, 0), to: this.groundAt(this.app.screen.width, this.app.screen.height) };
+  }
+
+  // itemAt is the item on the ground that is drawn at a point of the screen, if there is one.
+  itemAt(world: WorldModel, screenX: number, screenY: number): Entity | undefined {
+    const id = this.items.idAt({
+      x: (screenX - this.camera.x) / this.zoom,
+      y: (screenY - this.camera.y) / this.zoom,
+    });
+    return id === undefined ? undefined : world.zoneLayerOfSelf()?.entities.get(id);
   }
 
   // characterAt is the character other than the player's own that is drawn at a point of the

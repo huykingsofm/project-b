@@ -529,8 +529,8 @@ message MoveSkillSlot {
   uint32 to_slot_index = 2;
 }
 
-// SetUsableItemSlot names a kind of item that is used in a slot of those items (1 to 6), or none
-// with an item_id of 0. The items stay in the inventory.
+// SetUsableItemSlot names a kind of item that is used in a slot of those items (from 0, the slots on
+// the keys 1 to 6), or none with an item_id of 0. The items stay in the inventory.
 message SetUsableItemSlot {
   uint32 slot_index = 1;
   uint32 item_id = 2;
@@ -655,4 +655,33 @@ message Terrain {
 
 // WorldView is what the viewer is told of the world: nothing yet, since what the world keeps is told
 // by its events. The inventory of the character is in the view of its zonelayer.
-message WorldView {}
+// WorldView is what the world tells a viewer: the kinds of item, so that the client offers only
+// what each kind can do.
+message WorldView {
+  repeated ItemKind item_kinds = 1;
+}
+
+// ItemGroup is what a kind of item is for.
+enum ItemGroup {
+  ITEM_GROUP_UNSPECIFIED = 0;
+  // it is worn in its slot of the equipment
+  ITEM_GROUP_EQUIPMENT = 1;
+  // it teaches a skill that is cast
+  ITEM_GROUP_ACTIVE_SKILL = 2;
+  // it teaches a skill that works by being learned
+  ITEM_GROUP_PASSIVE_SKILL = 3;
+  // it is used, one at a time
+  ITEM_GROUP_USABLE = 4;
+  // it is only held
+  ITEM_GROUP_MATERIAL = 5;
+}
+
+// ItemKind is a kind of item: its group, the slot of the equipment that it is worn in (for
+// equipment, as in EquipmentSlotChanged) and the skill that it teaches (for an item of a skill, 0
+// otherwise).
+message ItemKind {
+  uint32 item_id = 1;
+  ItemGroup group = 2;
+  uint32 equipment_slot_index = 3;
+  uint32 skill_id = 4;
+}

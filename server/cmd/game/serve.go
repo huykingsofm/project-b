@@ -25,6 +25,7 @@ import (
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygame"
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygamecluster"
 	"github.com/huykingsofm/project-b/server/game"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
@@ -71,7 +72,9 @@ func openLogs(o options, options engine.Options) (*logs, error) {
 		logging.Info("the cluster is made again from its logs",
 			"dir", o.dir, "engines", len(engines))
 		if l.result, err = replay.Recover(o.dir, l.options); err != nil {
-			return nil, fmt.Errorf("the cluster cannot be made again from its replay: %w", err)
+			return nil, fmt.Errorf("the cluster cannot be made again from its replay, a log of "+
+				"another build is not replayed: remove %s (make cleanup removes ./.tmp): %w",
+				o.dir, err)
 		}
 	} else {
 		logging.Info("a new cluster is made", "dir", o.dir)
@@ -93,7 +96,8 @@ func (l *logs) makeCluster(
 	if l.result != nil {
 		c, err := l.result.Handover(env, configStore)
 		if err != nil {
-			return nil, fmt.Errorf("the cluster cannot go on from its replay: %w", err)
+			return nil, fmt.Errorf("the cluster cannot go on from its replay: remove %s (make "+
+				"cleanup removes ./.tmp): %w", l.dir, err)
 		}
 		return c, nil
 	}
@@ -143,9 +147,8 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	directory := deliverygame.NewCharacterDirectory()
 	removals := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
 	remover := deliverygame.NewGuestCharacterRemover(directory, removals)
-	deliveryGame := deliverygame.NewGame(
-		worldfile.WorldID, directory, protobufencoder.Encoder{}, remover,
-	)
+	encoder := protobufencoder.Encoder{ItemKinds: action.ItemKinds()}
+	deliveryGame := deliverygame.NewGame(worldfile.WorldID, directory, encoder, remover)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: deliveryGame, ClaimObserver: deliveryGame, Subscriptions: deliveryGame,
 		Routes: deliveryGame, EventEncoder: deliveryGame, Views: deliveryGame,

@@ -15,6 +15,9 @@ export interface Settings {
   // speedDeltas is, for each kind of ground (the number of the kind), how many units for each second
   // it adds to the speed of whoever stands on it
   speedDeltas: ReadonlyMap<number, number>;
+  // pickupRadius is how far, in units, the body of the character reaches an item that it picks up:
+  // the square of the body meets the square of the item grown by it
+  pickupRadius: number;
   // maxMovePoints is how many points a move may go through at most
   maxMovePoints: number;
   // maxTextBytes is how long a line of chat may be; it is no more than a hint, since the server
@@ -50,6 +53,7 @@ export function settingsOf(welcome: Pick<Welcome, 'config' | 'limits'>): Setting
   return {
     cellUnit: positive('world.cell_unit'),
     speedDeltas: new Map([[TERRAIN_ROAD, whole('terrain.road.speed_delta_per_second')]]),
+    pickupRadius: whole('zonelayer.pickup.radius'),
     maxMovePoints,
     maxTextBytes: maxText > 0 ? maxText : undefined,
   };

@@ -11,6 +11,10 @@ const catalog = new Catalog({
   species: { '1': 'character/monster/rabbit' },
   types: {},
   zones: { '1': { layers: null, minimap: 'minimap/zone-1' }, '2': { layers: null } },
+  items: {
+    '1': { name: 'sword', icon: 'ui/icon/item/sword', ground: 'ui/icon/item-ground/equipment', gearCell: 0 },
+  },
+  skills: { '3': { name: 'dragon_flight', icon: 'ui/icon/skill/dragon-flight' } },
 });
 
 describe('Catalog', () => {
@@ -29,6 +33,16 @@ describe('Catalog', () => {
   it('tells the atlas of a species, and fails with the number of one that it has not', () => {
     expect(catalog.atlasOfSpecies(1)).toBe('character/monster/rabbit');
     expect(() => catalog.atlasOfSpecies(2)).toThrow('species 2');
+  });
+
+  it('tells the pictures of a kind of item, and fails with the number of one that it has not', () => {
+    expect(catalog.itemArt(1).gearCell).toBe(0);
+    expect(() => catalog.itemArt(2)).toThrow('item 2');
+  });
+
+  it('tells the icon of a skill, or nothing for a skill with none', () => {
+    expect(catalog.skillIcon(3)).toBe('ui/icon/skill/dragon-flight');
+    expect(catalog.skillIcon(1)).toBeUndefined();
   });
 
   it('tells the URL of the map of a zone, or nothing for a zone with none', () => {

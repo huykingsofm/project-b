@@ -9,6 +9,8 @@ import { makeMagicFrames } from '../render/magic.js';
 import { Scene } from '../render/scene.js';
 import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
+import { HUD_LABELS } from '../ui/hudLabels.js';
+import { MenuButtons } from '../ui/menuButtons.js';
 import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
@@ -46,6 +48,8 @@ const ENTER_WAIT_MS = 20_000;
 const PICTURES_WAIT_MS = 30_000;
 const PICTURES_LOADING = 'Loading the pictures…';
 const PICTURES_NOT_LOADED = 'The pictures could not be loaded. Reload the page to try again.';
+// PANELS_KEY opens the panels of the equipment and of the inventory, or closes them.
+const PANELS_KEY = 'b';
 // UI_BRANCH is the branch of the catalog of the pictures of the HUD and the cursor.
 const UI_BRANCH = 'ui/';
 
@@ -110,7 +114,6 @@ async function main(): Promise<void> {
   app.renderer.events.cursorStyles.default = cursor;
   const minimap = new Minimap(document.body.appendChild(document.createElement('div')), catalog,
     fogDarknessOf(window.location.search));
-  const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog);
   const enemies = new EnemyMemory();
   const magic = makeMagicFrames();
 
@@ -192,12 +195,21 @@ async function main(): Promise<void> {
     sender,
     {
       characterAt: (x, y) => scene.characterAt(session.world, x, y),
+      itemAt: (x, y) => scene.itemAt(session.world, x, y),
       groundAt: (x, y) => scene.groundAt(x, y),
+      drawnSelf: () => predictor.presented() ?? undefined,
     },
     mover,
     settings,
     { markMove: (ground, at) => scene.markMove(ground, at) },
   );
+  const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, sender,
+    (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()));
+  // the settings have no panel yet, so their button does nothing
+  new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, [
+    { picture: 'ui/menu/inventory', name: HUD_LABELS.inventory, press: () => hud.togglePanels() },
+    { picture: 'ui/menu/settings', name: HUD_LABELS.settings, press: () => undefined },
+  ]);
   // the right button on the minimap sends the character there, the left one takes the camera there
   minimap.onPress((button, ground) => {
     if (button === 'right') intent.goToOnMap(ground, performance.now());
@@ -217,6 +229,7 @@ async function main(): Promise<void> {
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
     key: (key) => {
       if (key === ' ') scene.focus.space(performance.now());
+      else if (key === PANELS_KEY) hud.togglePanels();
       else intent.key(key, performance.now());
     },
     shift: (held) => scene.setRunning(held),
@@ -248,7 +261,8 @@ async function main(): Promise<void> {
     const selfAt = predictor.presented() ?? selfEntity;
     const groundSpeed = selfZone === undefined || selfAt === undefined
       ? 0 : new Collision(selfZone).speedDeltaAt(selfAt);
-    hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed);
+    hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed, layerOfSelf?.own,
+      session.world.itemKinds, now);
     const drawnAt = predictor.presented() ?? undefined;
     minimap.draw(
       session.world, enemies, drawnAt, scene.groundViewport(),

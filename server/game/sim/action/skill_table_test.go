@@ -61,6 +61,37 @@ func TestEverySkillAndItemIsFoundByItsName(t *testing.T) {
 	}
 }
 
+func TestTheKindsOfItemTellTheGroupTheSlotAndTheSkillInTheOrderOfTheirNumbers(t *testing.T) {
+	kinds := action.ItemKinds()
+	if len(kinds) != len(action.ItemNames()) {
+		t.Fatalf("%d kinds for %d names", len(kinds), len(action.ItemNames()))
+	}
+	want := map[state.ItemID]state.ItemKind{
+		action.SwordItemID: {ItemID: action.SwordItemID, Group: state.EquipmentItemGroup},
+		action.CapeItemID: {
+			ItemID: action.CapeItemID, Group: state.EquipmentItemGroup, EquipmentSlot: 2,
+		},
+		action.DragonFlightItemID: {
+			ItemID: action.DragonFlightItemID, Group: state.ActiveSkillItemGroup,
+			SkillID: action.DragonFlightSkillID,
+		},
+		action.MagicFocusItemID: {
+			ItemID: action.MagicFocusItemID, Group: state.PassiveSkillItemGroup,
+			SkillID: action.MagicFocusSkillID,
+		},
+		action.HealingPillItemID: {ItemID: action.HealingPillItemID, Group: state.UsableItemGroup},
+		action.RabbitFurItemID:   {ItemID: action.RabbitFurItemID, Group: state.MaterialItemGroup},
+	}
+	for index, kind := range kinds {
+		if index > 0 && kinds[index-1].ItemID >= kind.ItemID {
+			t.Fatalf("the kinds are not in the order of their numbers: %v", kinds)
+		}
+		if wanted, listed := want[kind.ItemID]; listed && kind != wanted {
+			t.Errorf("the kind %d is %+v, want %+v", kind.ItemID, kind, wanted)
+		}
+	}
+}
+
 func TestSkillsReadBackAsTheyWereWrittenWithTheirCooldown(t *testing.T) {
 	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(t))
 	skills := state.Skills{

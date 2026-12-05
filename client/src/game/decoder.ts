@@ -4,7 +4,11 @@ import {
   EngineViewSchema,
   type EngineView,
   EntityKind,
+  ItemGroup as ItemGroupMessage,
   ServerMessageSchema,
+  type InventorySlot as InventorySlotMessage,
+  type SkillDetail as SkillDetailMessage,
+  type SkillSlot as SkillSlotMessage,
   type CharacterProgress as CharacterProgressMessage,
   type CharacterStats as CharacterStatsMessage,
   type Entity as EntityMessage,
@@ -16,11 +20,16 @@ import type { SyncFailure, SyncSink } from '../sync/engineSync.js';
 import { engineType, StateType } from '../world/engineId.js';
 import { Occupancy } from '../world/occupancy.js';
 import {
+  EMPTY_INVENTORY_SLOT, EMPTY_SKILL_SLOT, type InventorySlot, type SkillSlot,
+} from '../world/ownItems.js';
+import {
   ZoneLayerModel,
   ZoneModel,
   type CharacterProgress,
   type CharacterStats,
   type Entity,
+  type ItemGroup,
+  type SkillDetail,
   type StaticDetail,
   type WorldModel,
   SPECIES_RABBIT,
@@ -48,6 +57,7 @@ type Value<K extends string, B extends { case: string | undefined }> = Extract<B
   : never;
 type ZoneLayerView = Value<'zonelayer', NonNullable<EngineView['body']>>;
 type ZoneView = Value<'zone', NonNullable<EngineView['body']>>;
+type WorldView = Value<'world', NonNullable<EngineView['body']>>;
 type StateReader<V> = (decoder: Decoder, engine: bigint, value: V, tick: bigint) => void;
 
 interface EventContext {
@@ -63,7 +73,17 @@ const STATE_READERS: {
 } = {
   zonelayer: (decoder, engine, value) => decoder.takeZoneLayer(engine, value),
   zone: (decoder, engine, value) => decoder.takeZone(engine, value),
+  world: (decoder, _engine, value) => decoder.takeWorld(value),
 };
+
+// ITEM_GROUPS is the group of the client of each group of the protocol.
+const ITEM_GROUPS: ReadonlyMap<ItemGroupMessage, ItemGroup> = new Map([
+  [ItemGroupMessage.EQUIPMENT, 'equipment'],
+  [ItemGroupMessage.ACTIVE_SKILL, 'activeSkill'],
+  [ItemGroupMessage.PASSIVE_SKILL, 'passiveSkill'],
+  [ItemGroupMessage.USABLE, 'usable'],
+  [ItemGroupMessage.MATERIAL, 'material'],
+]);
 
 const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K, Body>> } = {
   entityAppeared: ({ layer, world }, value) => {
@@ -80,6 +100,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     const stats = statsOf(value.stats);
     entity.character.stats = { ...entity.character.stats, ...publicStatsOf(stats) };
     entity.character.energy = value.energy;
+    entity.character.look = [...value.look];
     entity.radius = entity.character.stats.radius;
   },
   groupChanged: ({ layer }, value) => {
@@ -159,6 +180,23 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     const entity = layer.entities.get(value.entityId);
     if (entity !== undefined) entity.dead = true;
   },
+  inventorySlotChanged: ({ layer }, value) => {
+    layer.own.setSlot(layer.own.inventory, value.slotIndex, inventorySlotOf(value.slot));
+  },
+  equipmentSlotChanged: ({ layer }, value) => {
+    layer.own.setSlot(layer.own.equipment, value.slotIndex, inventorySlotOf(value.slot));
+  },
+  skillSlotChanged: ({ layer }, value) => {
+    layer.own.setSlot(layer.own.skillSlots, value.slotIndex, skillSlotOf(value.slot));
+  },
+  usableItemSlotChanged: ({ layer }, value) => {
+    layer.own.setSlot(layer.own.usableItemSlots, value.slotIndex, value.itemId);
+  },
+  itemCooldownStarted: ({ layer, now }, value) => {
+    if (value.cooldown === undefined) return;
+    layer.own.itemReadyAt.set(value.cooldown.itemId, now + Number(value.cooldown.millisecondsLeft));
+    layer.own.version++;
+  },
   chatMessage: ({ world, now }, value) => {
     world.chat.push({
       scope: scopeOf(value.scope),
@@ -182,7 +220,6 @@ export class Decoder implements SyncSink {
 
   state(engine: bigint, _generation: bigint, tick: bigint, bytes: Uint8Array): void {
     const view = fromBinary(EngineViewSchema, bytes);
-    // the items of the character are not shown yet
     const body = view.body;
     if (body.case === undefined) return;
     (STATE_READERS[body.case] as StateReader<typeof body.value> | undefined)?.(this, engine, body.value, tick);
@@ -210,6 +247,15 @@ export class Decoder implements SyncSink {
       giveKnown(layer, incoming);
       layer.entities.set(incoming.id, incoming);
     }
+    const own = layer.own;
+    own.inventory = state.ownInventory.map(inventorySlotOf);
+    own.equipment = state.ownEquipment.map(inventorySlotOf);
+    own.skillSlots = state.ownSkillSlots.map(skillSlotOf);
+    own.usableItemSlots = [...state.ownUsableItemSlots];
+    const now = this.now();
+    for (const cooldown of state.ownItemCooldowns) {
+      own.itemReadyAt.set(cooldown.itemId, now + Number(cooldown.millisecondsLeft));
+    }
     this.world.zoneLayers.set(engine, layer);
     refreshOccupancy(this.world, layer);
   }
@@ -235,6 +281,19 @@ export class Decoder implements SyncSink {
     this.world.zones.set(engine, zone);
     for (const layer of this.world.zoneLayers.values()) {
       if (layer.zoneId === engine) refreshOccupancy(this.world, layer);
+    }
+  }
+
+  // takeWorld keeps the kinds of item that the world tells.
+  takeWorld(state: WorldView): void {
+    this.world.itemKinds.clear();
+    for (const kind of state.itemKinds) {
+      const group = ITEM_GROUPS.get(kind.group);
+      if (group === undefined) continue;
+      this.world.itemKinds.set(kind.itemId, {
+        itemId: kind.itemId, group, equipmentSlotIndex: kind.equipmentSlotIndex,
+        skillId: kind.skillId,
+      });
     }
   }
 
@@ -284,14 +343,35 @@ export class Decoder implements SyncSink {
   }
 
   private worldEvent(message: ServerMessage): void {
-    // the items and the private messages are not shown yet; PlayerJoined is the answer to EnterWorld,
-    // and the character of the player is read from the state of its zonelayer
+    // the private messages are not shown yet; PlayerJoined is the answer to EnterWorld, and the
+    // character of the player is read from the state of its zonelayer
     void message;
   }
 }
 
 function scopeOf(scope: ChatScope): 'zonelayer' | 'zone' {
   return scope === ChatScope.ZONE ? 'zone' : 'zonelayer';
+}
+
+// inventorySlotOf is a slot of the inventory or of the equipment of a message; none is an empty slot.
+function inventorySlotOf(message: InventorySlotMessage | undefined): InventorySlot {
+  if (message === undefined || message.count === 0) return EMPTY_INVENTORY_SLOT;
+  return { inventoryItemId: message.inventoryItemId, itemId: message.itemId, count: message.count };
+}
+
+// skillSlotOf is a slot of the skills of a message; none is an empty slot.
+function skillSlotOf(message: SkillSlotMessage | undefined): SkillSlot {
+  if (message?.skill === undefined) return EMPTY_SKILL_SLOT;
+  return { inventoryItemId: message.inventoryItemId, skill: skillOf(message.skill) };
+}
+
+function skillOf(message: SkillDetailMessage): SkillDetail {
+  return {
+    skillId: message.skillId,
+    rangeUnits: message.rangeUnits,
+    cooldownMilliseconds: message.cooldownMilliseconds,
+    castable: message.castable,
+  };
 }
 
 // staticOf is what is known of a static entity from what the server told of it.
@@ -395,11 +475,8 @@ function entityOf(message: EntityMessage): Entity | undefined {
       species: detail.species,
       groupId: detail.groupId,
       sharesSight: detail.sharesSight,
-      skills: detail.skills.map((skill) => ({
-        skillId: skill.skillId,
-        rangeUnits: skill.rangeUnits,
-        cooldownMilliseconds: skill.cooldownMilliseconds,
-      })),
+      skills: detail.skills.map(skillOf),
+      look: [...detail.look],
     };
     return entity;
   }
