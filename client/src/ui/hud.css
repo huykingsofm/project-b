@@ -22,8 +22,8 @@
     display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 0 7px 0 12px;
     background: linear-gradient(180deg,#614026,#432a1d); border-bottom: 1px solid #a27544; border-radius: 7px 7px 1px 1px;
   }
-  #game-hud #hud-bag-name, #game-hud #hud-equipment-name { font: 700 22px Georgia, serif; margin-right: auto; text-shadow: 0 2px #392314; }
-  #game-hud .hud-fitting { display: grid; grid-template-columns: 70px minmax(0,1fr) 70px; align-items: center; gap: 8px; margin: 10px 10px 6px; }
+  #game-hud #hud-bag-name, #game-hud #hud-equipment-name { font: 700 22px 'Times New Roman', 'Noto Serif', serif; margin-right: auto; text-shadow: 0 2px #392314; }
+  #game-hud .hud-fitting { display: grid; grid-template-columns: 80px minmax(0,1fr) 80px; align-items: center; gap: 8px; margin: 10px 10px 6px; }
   #game-hud .hud-equip-column { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
   #game-hud .hud-equip-cell {
     display: grid; grid-template-rows: minmax(0,1fr) auto; place-items: center; height: 50px;

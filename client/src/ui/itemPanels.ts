@@ -275,7 +275,7 @@ export class ItemPanels {
     const yes = element('button', 'hud-open');
     yes.type = 'button';
     yes.textContent = HUD_LABELS.confirm;
-    const no = element('button', 'hud-close');
+    const no = element('button', 'hud-open');
     no.type = 'button';
     no.textContent = HUD_LABELS.cancel;
     yes.addEventListener('click', () => {
