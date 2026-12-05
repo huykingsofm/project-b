@@ -43,7 +43,6 @@ canvas { display: block; }
 #game-hud .hud-stat-symbol { width: 14px; height: 14px; }
 #game-hud .hud-core dd { font-size: 11px; }
 #game-hud .hud-combat-main { padding: 5px 8px; }
-#game-hud .hud-skill { height: 36px; }
 #game-hud .hud-skills { padding: 5px; gap: 4px; }
 /* the bars are tall enough for their numbers: bronze gold like the border, with a dark outline that stands out from the fill */
 #game-hud .hud-track { position: relative; border-radius: 3px; height: 13px; box-shadow: 0 0 0 1px #3a2517; }
