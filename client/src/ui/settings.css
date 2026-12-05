@@ -19,8 +19,9 @@
 }
 .settings-tab[aria-selected='true'] { background: #4c2f22; border-color: #ba9159; color: #ffe1aa; }
 .settings-page { display: grid; gap: 10px; padding: 12px; }
-.settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 4ch; align-items: center; gap: 10px; }
+.settings-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 5ch; align-items: center; gap: 10px; }
 .settings-row input { width: 100%; accent-color: #bd8f53; }
+.settings-row input[type='checkbox'] { width: auto; justify-self: start; }
 .settings-value { text-align: right; font-variant-numeric: tabular-nums; }
 .settings-note, .settings-message { margin: 0; color: #d4b996; font-size: 12px; }
 .settings-message:empty { display: none; }

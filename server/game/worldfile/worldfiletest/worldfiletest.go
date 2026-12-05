@@ -13,8 +13,9 @@ import (
 // Write writes the files of a world to a directory and returns the path of its world file: the
 // world file with the config of the world file at configFrom, the zones and the tunnels, and the
 // files that it points to, given by name and content and counted from its cwd. The world file
-// points to "entities.json", and to "art.json" when the files have it. The entry named "spawners"
-// is not a file: it is the list of spawners of the world file (none when it is left out).
+// points to "entities.json", and to "art.json" and "music.json" when the files have them. The entry
+// named "spawners" is not a file: it is the list of spawners of the world file (none when it is
+// left out).
 func Write(
 	t testing.TB, configFrom string, zones string, tunnels string, files map[string]string,
 ) string {
@@ -36,8 +37,12 @@ func Write(
 	if _, hasArt := files["art.json"]; hasArt {
 		art = `"art": "art.json",`
 	}
+	music := ""
+	if _, hasMusic := files["music.json"]; hasMusic {
+		music = `"music": "music.json",`
+	}
 	world := `{"cwd": "files", "config": ` + string(config) + `, "tickMs": 50,
-		"entities": "entities.json", ` + art + ` "zones": ` + zones + `,
+		"entities": "entities.json", ` + art + music + ` "zones": ` + zones + `,
 		"tunnels": ` + tunnels + `, "spawners": ` + spawners + `}`
 	for name, content := range files {
 		if name == "spawners" {

@@ -2,7 +2,6 @@ package artstore_test
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +15,8 @@ import (
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
 	"github.com/huykingsofm/project-b/tools/artpush/artstore"
 	"github.com/huykingsofm/project-b/tools/artpush/worldart"
+	"github.com/huykingsofm/project-b/tools/objectstore"
+	"github.com/huykingsofm/project-b/tools/objectstore/objectstoretest"
 )
 
 const baseURL = "https://cdn.example.com"
@@ -33,7 +34,7 @@ func anArt(t *testing.T) *worldart.Art {
 				"pictures": [{"id": "ui/cursor", "image": "ui/the cursor.png"},
 					{"id": "character/monster/rabbit", "image": "rabbit.webp",
 					 "atlas": {"cell": 96, "columns": 12}}],
-				"items": `+itemsArt("ui/cursor")+`}`,
+				"items": ` + itemsArt("ui/cursor") + `}`,
 			"map.json": `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32},
 				"art": {"layers": [], "minimap": "minimap.png"}}`,
 			"ground.png": "ground", "minimap.png": "minimap", "ui/the cursor.png": "cursor",
@@ -59,46 +60,13 @@ func itemsArt(id string) string {
 	return "[" + strings.Join(items, ", ") + "]"
 }
 
-// aFakeAWS writes a program that stands for aws: `s3api list-objects-v2` prints the keys that the
-// file `bucket` holds (one a line, as a JSON list); `s3 cp` copies the file to `objects/<key>`,
-// adds the key to `bucket` and logs its arguments to `calls`. A file `fail` makes every call fail
-// like a store that refuses.
-func aFakeAWS(t *testing.T) (program, objects, calls string) {
+func push(t *testing.T, art *worldart.Art, program string) (objectstore.Result, error) {
 	t.Helper()
-	dir := t.TempDir()
-	program = filepath.Join(dir, "aws")
-	bucket := filepath.Join(dir, "bucket")
-	objects, calls = filepath.Join(dir, "objects"), filepath.Join(dir, "calls")
-	script := `#!/bin/sh
-if [ -e "` + dir + `/fail" ]; then echo "AccessDenied" >&2; exit 254; fi
-if [ "$1" = "s3api" ]; then
-  if [ -s "` + bucket + `" ]; then
-    printf '['; sed 's/.*/"&"/' "` + bucket + `" | paste -sd, -; printf ']\n'
-  else echo null; fi
-elif [ "$1" = "s3" ]; then
-  echo "$@" >> "` + calls + `"
-  key="${4#s3://*/}"
-  mkdir -p "$(dirname "` + objects + `/$key")"
-  cp "$3" "` + objects + `/$key"
-  echo "$key" >> "` + bucket + `"
-fi
-`
-	if err := os.WriteFile(program, []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	return program, objects, calls
-}
-
-func push(
-	t *testing.T, art *worldart.Art, program string, dryRun bool,
-) (artstore.Result, string, error) {
-	t.Helper()
-	var out bytes.Buffer
-	result, err := artstore.Push(artstore.Options{
-		Art: art, BaseURL: baseURL, AWS: program, Profile: "r2", Bucket: "project-b",
-		DryRun: dryRun, Out: &out,
+	return artstore.Push(artstore.Options{
+		Art: art, BaseURL: baseURL,
+		Store: objectstore.Store{AWS: program, Profile: "r2", Bucket: "project-b"},
+		Out:   &bytes.Buffer{},
 	})
-	return result, out.String(), err
 }
 
 func catalogIn(t *testing.T, file string) worldart.Catalog {
@@ -114,30 +82,10 @@ func catalogIn(t *testing.T, file string) worldart.Catalog {
 	return catalog
 }
 
-func TestAKeyIsInTheFolderOfImagesWithTheIDAndTheHashOfThePicture(t *testing.T) {
-	sum := sha256.Sum256([]byte("cursor"))
-	key := artstore.Key("ui/cursor", ".png", sum)
-	if !strings.HasPrefix(key, "images/ui/cursor.") || !strings.HasSuffix(key, ".png") ||
-		len(key) != len("images/ui/cursor..png")+12 {
-		t.Fatalf("the key is %q", key)
-	}
-	if artstore.Key("ui/cursor", ".png", sha256.Sum256([]byte("another cursor"))) == key {
-		t.Fatal("two pictures that differ have the same key")
-	}
-	webp, png := artstore.ContentTypeOf("a/b.WEBP"), artstore.ContentTypeOf("c.png")
-	if webp != "image/webp" || png != "image/png" {
-		t.Fatalf("content types %q, %q", webp, png)
-	}
-	if got := artstore.StoreURL(baseURL+"/", "images/ui/the cursor.1.png"); got !=
-		baseURL+"/images/ui/the%20cursor.1.png" {
-		t.Fatalf("the URL is %q", got)
-	}
-}
-
 func TestAPushPutsThePicturesOfTheCatalogThenTheCatalogOfTheirURLs(t *testing.T) {
 	art := anArt(t)
-	program, objects, calls := aFakeAWS(t)
-	result, _, err := push(t, art, program, false)
+	program, objects, calls := objectstoretest.FakeAWS(t)
+	result, err := push(t, art, program)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,65 +120,6 @@ func TestAPushPutsThePicturesOfTheCatalogThenTheCatalogOfTheirURLs(t *testing.T)
 	if catalog.Pictures["character/monster/rabbit"].Atlas == nil ||
 		catalog.Pictures["minimap/zone-1"].URL == "" {
 		t.Fatalf("the catalog is %+v", catalog)
-	}
-}
-
-func TestASecondPushPutsOnlyTheCatalogAndAChangedPictureIsAnotherKey(t *testing.T) {
-	art := anArt(t)
-	program, _, calls := aFakeAWS(t)
-	if _, _, err := push(t, art, program, false); err != nil {
-		t.Fatal(err)
-	}
-	again, _, err := push(t, art, program, false)
-	if err != nil || again.Uploaded != 0 || again.Present != 4 {
-		t.Fatalf("the second push put %d and found %d, %v", again.Uploaded, again.Present, err)
-	}
-	var ground string
-	for _, source := range art.Sources() {
-		if source.ID == "ground/tileset/ground" {
-			ground = source.File
-		}
-	}
-	if err := os.WriteFile(ground, []byte("a new ground"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	third, _, err := push(t, art, program, false)
-	if err != nil || third.Uploaded != 1 || third.Present != 3 {
-		t.Fatalf("a push after a change put %d, found %d, %v", third.Uploaded, third.Present, err)
-	}
-	log, _ := os.ReadFile(calls)
-	if strings.Count(string(log), "\n") != 5+1+2 {
-		t.Fatalf("the calls were:\n%s", log)
-	}
-}
-
-func TestADryRunSaysWhatItWouldPutAndPutsNothing(t *testing.T) {
-	program, _, calls := aFakeAWS(t)
-	result, said, err := push(t, anArt(t), program, true)
-	if err != nil || result.Uploaded != 4 {
-		t.Fatalf("the dry run counted %d, %v", result.Uploaded, err)
-	}
-	put := "would put ground/tileset/ground as images/ground/tileset/ground."
-	if !strings.Contains(said, put) ||
-		!strings.Contains(said, "the catalog is not put") {
-		t.Fatalf("the dry run said:\n%s", said)
-	}
-	if _, err := os.Stat(calls); err == nil {
-		t.Fatal("a dry run put an object")
-	}
-}
-
-func TestAStoreThatRefusesStopsThePushWithItsWordsAndPutsNoCatalog(t *testing.T) {
-	program, objects, _ := aFakeAWS(t)
-	if err := os.WriteFile(filepath.Join(filepath.Dir(program), "fail"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	_, _, err := push(t, anArt(t), program, false)
-	if err == nil || !strings.Contains(err.Error(), "AccessDenied") {
-		t.Fatalf("the error is %v, want the words of the store", err)
-	}
-	if _, err := os.Stat(filepath.Join(objects, artstore.CatalogKey)); err == nil {
-		t.Fatal("the catalog was put although the store refused")
 	}
 }
 

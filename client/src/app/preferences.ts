@@ -1,10 +1,22 @@
 import { KeyBindings, type KeyedSlot, type KeyRefusal, type SlotKeys } from '../game/keyBindings.js';
 import { PAN_PIXELS_PER_SECOND, PAN_SPEED } from '../render/cameraFocus.js';
 
+// SoundPreferences are how loud the game is: the volume of all of it and of the music, each from 0
+// to 1 (what is heard is the product), and whether it is muted.
+export interface SoundPreferences {
+  masterVolume: number;
+  musicVolume: number;
+  muted: boolean;
+}
+
+// DEFAULT_SOUND is the sound of the start.
+export const DEFAULT_SOUND: Readonly<SoundPreferences> = { masterVolume: 0.8, musicVolume: 0.6, muted: false };
+
 // KeptPreferences are the preferences as the browser keeps them.
 export interface KeptPreferences {
   panPixelsPerSecond: number;
   keys: SlotKeys;
+  sound: SoundPreferences;
 }
 
 // PreferenceMemory keeps the preferences of the player between visits: what it loads is checked, so
@@ -15,10 +27,12 @@ export interface PreferenceMemory {
 }
 
 // Preferences are what the player sets for this browser: how fast the camera pans while it is not
-// locked on the character, and the keys of the slots. Each change is kept at once and told.
+// locked on the character, the keys of the slots, and the sound. Each change is kept at once and
+// told.
 export class Preferences {
   readonly keys: KeyBindings;
   private pan: number;
+  private soundPreferences: SoundPreferences;
   private readonly listeners: Array<() => void> = [];
 
   constructor(private readonly memory: PreferenceMemory) {
@@ -28,6 +42,7 @@ export class Preferences {
     this.pan = typeof fields['panPixelsPerSecond'] === 'number'
       ? panSpeedWithin(fields['panPixelsPerSecond'])
       : PAN_PIXELS_PER_SECOND;
+    this.soundPreferences = soundOf(fields['sound']);
   }
 
   // panPixelsPerSecond is how fast the camera pans, in pixels of the screen a second.
@@ -38,6 +53,17 @@ export class Preferences {
   // setPanSpeed sets how fast the camera pans, held in PAN_SPEED.
   setPanSpeed(pixelsPerSecond: number): void {
     this.pan = panSpeedWithin(pixelsPerSecond);
+    this.changed();
+  }
+
+  // sound is how loud the game is.
+  get sound(): SoundPreferences {
+    return { ...this.soundPreferences };
+  }
+
+  // setSound sets how loud the game is: a volume is held from 0 to 1.
+  setSound(sound: SoundPreferences): void {
+    this.soundPreferences = soundOf(sound);
     this.changed();
   }
 
@@ -66,7 +92,7 @@ export class Preferences {
   }
 
   private changed(): void {
-    this.memory.save({ panPixelsPerSecond: this.pan, keys: this.keys.current });
+    this.memory.save({ panPixelsPerSecond: this.pan, keys: this.keys.current, sound: this.sound });
     for (const listener of this.listeners) listener();
   }
 }
@@ -75,4 +101,21 @@ export class Preferences {
 function panSpeedWithin(pixelsPerSecond: number): number {
   if (!Number.isFinite(pixelsPerSecond)) return PAN_PIXELS_PER_SECOND;
   return Math.min(PAN_SPEED.max, Math.max(PAN_SPEED.min, pixelsPerSecond));
+}
+
+// soundOf is the sound that was kept, each value that is wrong or missing taken from the start, and a
+// volume held from 0 to 1.
+function soundOf(kept: unknown): SoundPreferences {
+  const fields = typeof kept === 'object' && kept !== null ? kept as Record<string, unknown> : {};
+  return {
+    masterVolume: volumeOf(fields['masterVolume'], DEFAULT_SOUND.masterVolume),
+    musicVolume: volumeOf(fields['musicVolume'], DEFAULT_SOUND.musicVolume),
+    muted: typeof fields['muted'] === 'boolean' ? fields['muted'] : DEFAULT_SOUND.muted,
+  };
+}
+
+// volumeOf is the volume held from 0 to 1, or the one of the start for one that is no number.
+function volumeOf(kept: unknown, start: number): number {
+  if (typeof kept !== 'number' || !Number.isFinite(kept)) return start;
+  return Math.min(1, Math.max(0, kept));
 }

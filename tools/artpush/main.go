@@ -19,6 +19,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/tools/artpush/artstore"
 	"github.com/huykingsofm/project-b/tools/artpush/worldart"
+	"github.com/huykingsofm/project-b/tools/objectstore"
 )
 
 func main() {
@@ -69,7 +70,7 @@ func run(args []string, out io.Writer) error {
 		return fmt.Errorf("-base-url is needed")
 	}
 	if *verify {
-		catalogURL := artstore.StoreURL(*baseURL, artstore.CatalogKey)
+		catalogURL := objectstore.StoreURL(*baseURL, artstore.CatalogKey)
 		count, err := artstore.Verify(catalogURL, *origin, &http.Client{Timeout: 30 * time.Second})
 		if err != nil {
 			return err
@@ -78,7 +79,8 @@ func run(args []string, out io.Writer) error {
 		return nil
 	}
 	_, err = artstore.Push(artstore.Options{
-		Art: art, BaseURL: *baseURL, AWS: *program, Profile: *profile, Bucket: *bucket,
+		Art: art, BaseURL: *baseURL,
+		Store:  objectstore.Store{AWS: *program, Profile: *profile, Bucket: *bucket},
 		DryRun: *dryRun, Out: out,
 	})
 	return err
