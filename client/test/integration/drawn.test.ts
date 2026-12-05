@@ -102,8 +102,9 @@ describe('the character as it is drawn on walks of the real server', () => {
       const approach = speeds.slice(firstGo, lastGo - 1).filter((s) => lastMs - s.at <= 400);
       const slow = approach.filter((s) => s.speed < 0.4 * full);
       expect(slow.length, `${label}: ${approach.map((s) => (s.speed / full).toFixed(2)).join(' ')} of its speed`).toBeLessThanOrEqual(1);
-      // and it stops: no crawl of small steps after the last frame that goes
-      const crawl = speeds.slice(lastGo + 1).filter((s) => s.speed > 0.005);
+      // and it stops: the frame after the last one that goes may take the rest of the way, any share
+      // of a frame at its speed, and no frame after it moves (no crawl of small steps)
+      const crawl = speeds.slice(lastGo + 2).filter((s) => s.speed > 0.005);
       expect(crawl.length, `${label}: it creeps after it has stopped`).toBe(0);
 
       // the way it looks: no turn that goes back within 200 ms, and no more turns than the way needs
