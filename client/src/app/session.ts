@@ -31,7 +31,7 @@ export async function startSession(
   events: SessionEvents,
 ): Promise<Session> {
   const world = new WorldModel();
-  const connection = await Connection.login(transport, { guest: name });
+  const connection = await Connection.login(transport, { temporary: name });
   let settings: Settings;
   try {
     settings = settingsOf(connection.welcome);

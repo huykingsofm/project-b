@@ -1,6 +1,6 @@
 # Accounts
 
-Status: `agreed` (approved by the owner on 2026-12-05). Nothing is built yet.
+Status: `agreed` (approved by the owner on 2026-12-05). Step 2 is built: the flags `-environment` and `-accounts-database`, `LoginTemporary` and `LoginGuest`, the store `authsqlite`, `Welcome.has_character`; the client logs in as a temporary account until step 4.
 
 There are two kinds of account. A temporary account, for development only, is gone with its character when its connection closes. A guest account is kept. It has an ID and a token that its browser holds. When its connection closes, its character goes to the hidden engine and stops, with its time running on. When it logs in again, the character comes back to its zonelayer and its place.
 

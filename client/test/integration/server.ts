@@ -54,7 +54,7 @@ export async function startServer(worldFile: string, tick: string): Promise<Runn
   writeFileSync(patched, shortenedWorld(worldFile, Number.parseInt(tick, 10)));
   const server: ChildProcess = spawn(
     binary,
-    ['-dir', path.join(directory, 'data'), '-world', patched, '-addr', '127.0.0.1:0', '-tick', tick],
+    ['-dir', path.join(directory, 'data'), '-world', patched, '-addr', '127.0.0.1:0', '-tick', tick, '-environment', 'development'],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
   const lines: string[] = [];

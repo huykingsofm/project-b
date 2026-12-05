@@ -54,6 +54,7 @@ func start(t *testing.T, dir string, extra ...string) running {
 	args := append(
 		[]string{
 			"-dir", dir, "-addr", "127.0.0.1:0", "-world", "../../../test/world-test-small.json",
+			"-environment", "development",
 		}, extra...,
 	)
 	process := exec.Command(binary, args...)
@@ -115,7 +116,7 @@ func enter(
 ) (*gatewaytest.Client, uint64, *gamev1.ZoneLayerView) {
 	t.Helper()
 	c := gatewaytest.Dial(t, r.url)
-	c.SendHello(name)
+	c.SendTemporaryHello(name)
 	c.Send(gametest.EnterWorld(1, name))
 	joined := gametest.ReceiveMessage(t, c, "PlayerJoined", func(m *gamev1.ServerMessage) bool {
 		return m.GetPlayerJoined() != nil
@@ -173,8 +174,20 @@ func TestAServerThatStartsAgainOnItsDirectoryKeepsTheWorldAndTakesOutWhoWasPlaye
 }
 
 func TestAServerThatCannotStartSaysWhy(t *testing.T) {
-	output, err := exec.Command(binary).CombinedOutput()
-	if err == nil || !strings.Contains(string(output), "-dir is required") {
-		t.Fatalf("the server with no directory gave %v, %s; want a refusal of -dir", err, output)
+	cases := map[string]struct {
+		args []string
+		want string
+	}{
+		"no directory": {nil, "-dir is required"},
+		"an environment that is none": {
+			[]string{"-dir", t.TempDir(), "-world", "w.json", "-environment", "staging"},
+			`-environment is "staging"`,
+		},
+	}
+	for what, test := range cases {
+		output, err := exec.Command(binary, test.args...).CombinedOutput()
+		if err == nil || !strings.Contains(string(output), test.want) {
+			t.Errorf("%s: the server gave %v, %s; want %q", what, err, output, test.want)
+		}
 	}
 }

@@ -69,7 +69,7 @@ export class Player {
     const player = new Player();
     const transport = nodeTransport(url);
     player.connection = await Connection.login(latency === undefined ? transport : slowed(transport, latency), {
-      guest: name,
+      temporary: name,
     });
     player.settings = settingsOf(player.connection.welcome);
     const decoder = new Decoder(

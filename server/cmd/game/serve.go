@@ -18,6 +18,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/runtime/engine"
 	"github.com/huykingsofm/project-b/platform/runtime/stable"
 	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/adapters/authsqlite"
 	"github.com/huykingsofm/project-b/server/adapters/clockgamecluster"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
@@ -32,7 +33,6 @@ import (
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/service/auth"
-	"github.com/huykingsofm/project-b/server/service/auth/authmemory"
 	"github.com/huykingsofm/project-b/shared/logging"
 )
 
@@ -181,6 +181,16 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	if err := removeWhoWasPlayed(store, directory, remover); err != nil {
 		return err
 	}
+	accountsStore, err := authsqlite.Open(o.accountsDatabase)
+	if err != nil {
+		return err
+	}
+	defer closeAccounts(accountsStore)
+	accounts := auth.New(accountsStore, auth.Options{AllowTemporary: o.allowsTemporaryAccounts()})
+	// no connection holds a temporary account at the start, and their characters were removed above
+	if err := accounts.ForgetEveryTemporary(); err != nil {
+		return err
+	}
 
 	// the limits are told to the clients by the gateway and kept by the game, so they are set once
 	const maxMovePoints, maxTextBytes = 512, 200
@@ -188,7 +198,7 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 		gateway.Config{
 			CommandWindow: o.tick, PublicConfig: configStore.Current().Snapshot.PublicTexts(),
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
-		}, hub, auth.New(authmemory.New()),
+		}, hub, accounts,
 		gatewaygame.New(directory, commands, gatewaygame.Config{
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
 		}),
@@ -285,4 +295,11 @@ func removeWhoWasPlayed(
 	played := directory.LoadFromCopies(store, worldfile.WorldID, zoneLayerIDs)
 	remover.RemovePlayedCharacters(played)
 	return nil
+}
+
+// closeAccounts closes the database of the accounts, and logs an error.
+func closeAccounts(store *authsqlite.Store) {
+	if err := store.Close(); err != nil {
+		logging.Error("game: the accounts were not closed", "err", err)
+	}
 }

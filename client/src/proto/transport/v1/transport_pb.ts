@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file transport/v1/transport.proto.
  */
 export const file_transport_v1_transport: GenFile = /*@__PURE__*/
-  fileDesc("Chx0cmFuc3BvcnQvdjEvdHJhbnNwb3J0LnByb3RvEgx0cmFuc3BvcnQudjEivwEKC0NsaWVudEZyYW1lEiQKBWhlbGxvGAEgASgLMhMudHJhbnNwb3J0LnYxLkhlbGxvSAASIgoEcGluZxgCIAEoCzISLnRyYW5zcG9ydC52MS5QaW5nSAASMwoNc3RhdGVfcmVxdWVzdBgDIAEoCzIaLnRyYW5zcG9ydC52MS5TdGF0ZVJlcXVlc3RIABIpCgRnYW1lGAQgASgLMhkudHJhbnNwb3J0LnYxLkdhbWVDb21tYW5kSABCBgoEYm9keSIrCgtHYW1lQ29tbWFuZBILCgNzZXEYASABKA0SDwoHbWVzc2FnZRgCIAEoDCL/AgoLU2VydmVyRnJhbWUSKAoHd2VsY29tZRgBIAEoCzIVLnRyYW5zcG9ydC52MS5XZWxjb21lSAASIgoEcG9uZxgCIAEoCzISLnRyYW5zcG9ydC52MS5Qb25nSAASLgoKc3Vic2NyaWJlZBgDIAEoCzIYLnRyYW5zcG9ydC52MS5TdWJzY3JpYmVkSAASMgoMdW5zdWJzY3JpYmVkGAQgASgLMhoudHJhbnNwb3J0LnYxLlVuc3Vic2NyaWJlZEgAEikKBWJhdGNoGAUgASgLMhgudHJhbnNwb3J0LnYxLkV2ZW50QmF0Y2hIABIsCgVzdGF0ZRgGIAEoCzIbLnRyYW5zcG9ydC52MS5TdGF0ZVJlc3BvbnNlSAASMwoNc3RhdGVfcmVmdXNhbBgHIAEoCzIaLnRyYW5zcG9ydC52MS5TdGF0ZVJlZnVzYWxIABIoCgdyZWZ1c2FsGAggASgLMhUudHJhbnNwb3J0LnYxLlJlZnVzYWxIAEIGCgRib2R5IncKBUhlbGxvEhgKEHByb3RvY29sX3ZlcnNpb24YASABKA0SDgoGY2xpZW50GAIgASgJEiQKBWd1ZXN0GAMgASgLMhMudHJhbnNwb3J0LnYxLkd1ZXN0SAASDwoFdG9rZW4YBCABKAlIAEINCgtjcmVkZW50aWFscyIVCgVHdWVzdBIMCgRuYW1lGAEgASgJItUBCgdXZWxjb21lEhgKEHByb3RvY29sX3ZlcnNpb24YASABKA0SGQoRY29tbWFuZF93aW5kb3dfbXMYAiABKA0SDQoFdG9rZW4YAyABKAkSJAoGbGltaXRzGAQgASgLMhQudHJhbnNwb3J0LnYxLkxpbWl0cxIxCgZjb25maWcYBSADKAsyIS50cmFuc3BvcnQudjEuV2VsY29tZS5Db25maWdFbnRyeRotCgtDb25maWdFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBInEKBkxpbWl0cxIXCg9tYXhfZnJhbWVfYnl0ZXMYASABKA0SHQoVbWF4X2NvbW1hbmRzX3Blcl90aWNrGAIgASgNEhYKDm1heF90ZXh0X2J5dGVzGAMgASgNEhcKD21heF9tb3ZlX3BvaW50cxgEIAEoDSIeCgRQaW5nEhYKDmNsaWVudF90aW1lX21zGAEgASgEIjYKBFBvbmcSFgoOY2xpZW50X3RpbWVfbXMYASABKAQSFgoOc2VydmVyX3RpbWVfbXMYAiABKAQiMwoKU3Vic2NyaWJlZBIRCgllbmdpbmVfaWQYASABKAQSEgoKZ2VuZXJhdGlvbhgCIAEoBCIhCgxVbnN1YnNjcmliZWQSEQoJZW5naW5lX2lkGAEgASgEImYKCkV2ZW50QmF0Y2gSEQoJZW5naW5lX2lkGAEgASgEEgwKBHRpY2sYAiABKAQSEgoKZ2VuZXJhdGlvbhgDIAEoBBIjCgZldmVudHMYBCADKAsyEy50cmFuc3BvcnQudjEuRXZlbnQiKAoFRXZlbnQSDgoGbnVtYmVyGAEgASgNEg8KB21lc3NhZ2UYAiABKAwiRwoMU3RhdGVSZXF1ZXN0EhEKCWVuZ2luZV9pZBgBIAEoBBISCgpnZW5lcmF0aW9uGAIgASgEEhAKCG1pbl90aWNrGAMgASgEIlIKDVN0YXRlUmVzcG9uc2USEQoJZW5naW5lX2lkGAEgASgEEhIKCmdlbmVyYXRpb24YAiABKAQSDAoEdGljaxgDIAEoBBIMCgR2aWV3GAQgASgMImcKDFN0YXRlUmVmdXNhbBIRCgllbmdpbmVfaWQYASABKAQSEgoKZ2VuZXJhdGlvbhgCIAEoBBIwCgZyZWFzb24YAyABKA4yIC50cmFuc3BvcnQudjEuU3RhdGVSZWZ1c2FsUmVhc29uIj0KB1JlZnVzYWwSEgoKY2xpZW50X3NlcRgBIAEoDRIMCgRjb2RlGAIgASgNEhAKCHRleHRfa2V5GAMgASgJKtQBChJTdGF0ZVJlZnVzYWxSZWFzb24SJAogU1RBVEVfUkVGVVNBTF9SRUFTT05fVU5TUEVDSUZJRUQQABIpCiVTVEFURV9SRUZVU0FMX1JFQVNPTl9TVEFMRV9HRU5FUkFUSU9OEAESJgoiU1RBVEVfUkVGVVNBTF9SRUFTT05fVE9PX0ZBUl9BSEVBRBACEiIKHlNUQVRFX1JFRlVTQUxfUkVBU09OX1RJTUVEX09VVBADEiEKHVNUQVRFX1JFRlVTQUxfUkVBU09OX05PVF9NQURFEARiBnByb3RvMw");
+  fileDesc("Chx0cmFuc3BvcnQvdjEvdHJhbnNwb3J0LnByb3RvEgx0cmFuc3BvcnQudjEivwEKC0NsaWVudEZyYW1lEiQKBWhlbGxvGAEgASgLMhMudHJhbnNwb3J0LnYxLkhlbGxvSAASIgoEcGluZxgCIAEoCzISLnRyYW5zcG9ydC52MS5QaW5nSAASMwoNc3RhdGVfcmVxdWVzdBgDIAEoCzIaLnRyYW5zcG9ydC52MS5TdGF0ZVJlcXVlc3RIABIpCgRnYW1lGAQgASgLMhkudHJhbnNwb3J0LnYxLkdhbWVDb21tYW5kSABCBgoEYm9keSIrCgtHYW1lQ29tbWFuZBILCgNzZXEYASABKA0SDwoHbWVzc2FnZRgCIAEoDCL/AgoLU2VydmVyRnJhbWUSKAoHd2VsY29tZRgBIAEoCzIVLnRyYW5zcG9ydC52MS5XZWxjb21lSAASIgoEcG9uZxgCIAEoCzISLnRyYW5zcG9ydC52MS5Qb25nSAASLgoKc3Vic2NyaWJlZBgDIAEoCzIYLnRyYW5zcG9ydC52MS5TdWJzY3JpYmVkSAASMgoMdW5zdWJzY3JpYmVkGAQgASgLMhoudHJhbnNwb3J0LnYxLlVuc3Vic2NyaWJlZEgAEikKBWJhdGNoGAUgASgLMhgudHJhbnNwb3J0LnYxLkV2ZW50QmF0Y2hIABIsCgVzdGF0ZRgGIAEoCzIbLnRyYW5zcG9ydC52MS5TdGF0ZVJlc3BvbnNlSAASMwoNc3RhdGVfcmVmdXNhbBgHIAEoCzIaLnRyYW5zcG9ydC52MS5TdGF0ZVJlZnVzYWxIABIoCgdyZWZ1c2FsGAggASgLMhUudHJhbnNwb3J0LnYxLlJlZnVzYWxIAEIGCgRib2R5IpQBCgVIZWxsbxIYChBwcm90b2NvbF92ZXJzaW9uGAEgASgNEg4KBmNsaWVudBgCIAEoCRIsCgl0ZW1wb3JhcnkYAyABKAsyFy50cmFuc3BvcnQudjEuVGVtcG9yYXJ5SAASJAoFZ3Vlc3QYBCABKAsyEy50cmFuc3BvcnQudjEuR3Vlc3RIAEINCgtjcmVkZW50aWFscyIZCglUZW1wb3JhcnkSDAoEbmFtZRgBIAEoCSIWCgVHdWVzdBINCgV0b2tlbhgBIAEoCSLdAQoHV2VsY29tZRIYChBwcm90b2NvbF92ZXJzaW9uGAEgASgNEhkKEWNvbW1hbmRfd2luZG93X21zGAIgASgNEhUKDWhhc19jaGFyYWN0ZXIYAyABKAgSJAoGbGltaXRzGAQgASgLMhQudHJhbnNwb3J0LnYxLkxpbWl0cxIxCgZjb25maWcYBSADKAsyIS50cmFuc3BvcnQudjEuV2VsY29tZS5Db25maWdFbnRyeRotCgtDb25maWdFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBInEKBkxpbWl0cxIXCg9tYXhfZnJhbWVfYnl0ZXMYASABKA0SHQoVbWF4X2NvbW1hbmRzX3Blcl90aWNrGAIgASgNEhYKDm1heF90ZXh0X2J5dGVzGAMgASgNEhcKD21heF9tb3ZlX3BvaW50cxgEIAEoDSIeCgRQaW5nEhYKDmNsaWVudF90aW1lX21zGAEgASgEIjYKBFBvbmcSFgoOY2xpZW50X3RpbWVfbXMYASABKAQSFgoOc2VydmVyX3RpbWVfbXMYAiABKAQiMwoKU3Vic2NyaWJlZBIRCgllbmdpbmVfaWQYASABKAQSEgoKZ2VuZXJhdGlvbhgCIAEoBCIhCgxVbnN1YnNjcmliZWQSEQoJZW5naW5lX2lkGAEgASgEImYKCkV2ZW50QmF0Y2gSEQoJZW5naW5lX2lkGAEgASgEEgwKBHRpY2sYAiABKAQSEgoKZ2VuZXJhdGlvbhgDIAEoBBIjCgZldmVudHMYBCADKAsyEy50cmFuc3BvcnQudjEuRXZlbnQiKAoFRXZlbnQSDgoGbnVtYmVyGAEgASgNEg8KB21lc3NhZ2UYAiABKAwiRwoMU3RhdGVSZXF1ZXN0EhEKCWVuZ2luZV9pZBgBIAEoBBISCgpnZW5lcmF0aW9uGAIgASgEEhAKCG1pbl90aWNrGAMgASgEIlIKDVN0YXRlUmVzcG9uc2USEQoJZW5naW5lX2lkGAEgASgEEhIKCmdlbmVyYXRpb24YAiABKAQSDAoEdGljaxgDIAEoBBIMCgR2aWV3GAQgASgMImcKDFN0YXRlUmVmdXNhbBIRCgllbmdpbmVfaWQYASABKAQSEgoKZ2VuZXJhdGlvbhgCIAEoBBIwCgZyZWFzb24YAyABKA4yIC50cmFuc3BvcnQudjEuU3RhdGVSZWZ1c2FsUmVhc29uIj0KB1JlZnVzYWwSEgoKY2xpZW50X3NlcRgBIAEoDRIMCgRjb2RlGAIgASgNEhAKCHRleHRfa2V5GAMgASgJKtQBChJTdGF0ZVJlZnVzYWxSZWFzb24SJAogU1RBVEVfUkVGVVNBTF9SRUFTT05fVU5TUEVDSUZJRUQQABIpCiVTVEFURV9SRUZVU0FMX1JFQVNPTl9TVEFMRV9HRU5FUkFUSU9OEAESJgoiU1RBVEVfUkVGVVNBTF9SRUFTT05fVE9PX0ZBUl9BSEVBRBACEiIKHlNUQVRFX1JFRlVTQUxfUkVBU09OX1RJTUVEX09VVBADEiEKHVNUQVRFX1JFRlVTQUxfUkVBU09OX05PVF9NQURFEARiBnByb3RvMw");
 
 /**
  * ClientFrame is one WebSocket binary message from the client.
@@ -180,16 +180,16 @@ export type Hello = Message<"transport.v1.Hello"> & {
    */
   credentials: {
     /**
-     * @generated from field: transport.v1.Guest guest = 3;
+     * @generated from field: transport.v1.Temporary temporary = 3;
+     */
+    value: Temporary;
+    case: "temporary";
+  } | {
+    /**
+     * @generated from field: transport.v1.Guest guest = 4;
      */
     value: Guest;
     case: "guest";
-  } | {
-    /**
-     * @generated from field: string token = 4;
-     */
-    value: string;
-    case: "token";
   } | { case: undefined; value?: undefined };
 };
 
@@ -201,9 +201,12 @@ export const HelloSchema: GenMessage<Hello> = /*@__PURE__*/
   messageDesc(file_transport_v1_transport, 3);
 
 /**
- * @generated from message transport.v1.Guest
+ * Temporary is an account of development: the server makes it only when it runs with -environment
+ * development, and removes it with its character when the connection closes.
+ *
+ * @generated from message transport.v1.Temporary
  */
-export type Guest = Message<"transport.v1.Guest"> & {
+export type Temporary = Message<"transport.v1.Temporary"> & {
   /**
    * @generated from field: string name = 1;
    */
@@ -211,11 +214,31 @@ export type Guest = Message<"transport.v1.Guest"> & {
 };
 
 /**
+ * Describes the message transport.v1.Temporary.
+ * Use `create(TemporarySchema)` to create a new message.
+ */
+export const TemporarySchema: GenMessage<Temporary> = /*@__PURE__*/
+  messageDesc(file_transport_v1_transport, 4);
+
+/**
+ * Guest is an account that is kept, known by the token that its browser made and holds: 32 random
+ * bytes in base64url, with no padding. A token that no account has makes one.
+ *
+ * @generated from message transport.v1.Guest
+ */
+export type Guest = Message<"transport.v1.Guest"> & {
+  /**
+   * @generated from field: string token = 1;
+   */
+  token: string;
+};
+
+/**
  * Describes the message transport.v1.Guest.
  * Use `create(GuestSchema)` to create a new message.
  */
 export const GuestSchema: GenMessage<Guest> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 4);
+  messageDesc(file_transport_v1_transport, 5);
 
 /**
  * @generated from message transport.v1.Welcome
@@ -235,11 +258,11 @@ export type Welcome = Message<"transport.v1.Welcome"> & {
   commandWindowMs: number;
 
   /**
-   * the token to come back with
+   * whether the account has a character: one that has comes back to it with EnterWorld
    *
-   * @generated from field: string token = 3;
+   * @generated from field: bool has_character = 3;
    */
-  token: string;
+  hasCharacter: boolean;
 
   /**
    * @generated from field: transport.v1.Limits limits = 4;
@@ -261,7 +284,7 @@ export type Welcome = Message<"transport.v1.Welcome"> & {
  * Use `create(WelcomeSchema)` to create a new message.
  */
 export const WelcomeSchema: GenMessage<Welcome> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 5);
+  messageDesc(file_transport_v1_transport, 6);
 
 /**
  * @generated from message transport.v1.Limits
@@ -295,7 +318,7 @@ export type Limits = Message<"transport.v1.Limits"> & {
  * Use `create(LimitsSchema)` to create a new message.
  */
 export const LimitsSchema: GenMessage<Limits> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 6);
+  messageDesc(file_transport_v1_transport, 7);
 
 /**
  * @generated from message transport.v1.Ping
@@ -312,7 +335,7 @@ export type Ping = Message<"transport.v1.Ping"> & {
  * Use `create(PingSchema)` to create a new message.
  */
 export const PingSchema: GenMessage<Ping> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 7);
+  messageDesc(file_transport_v1_transport, 8);
 
 /**
  * @generated from message transport.v1.Pong
@@ -334,7 +357,7 @@ export type Pong = Message<"transport.v1.Pong"> & {
  * Use `create(PongSchema)` to create a new message.
  */
 export const PongSchema: GenMessage<Pong> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 8);
+  messageDesc(file_transport_v1_transport, 9);
 
 /**
  * Subscribed says that the connection subscribes to an engine, or that what it subscribes to in
@@ -363,7 +386,7 @@ export type Subscribed = Message<"transport.v1.Subscribed"> & {
  * Use `create(SubscribedSchema)` to create a new message.
  */
 export const SubscribedSchema: GenMessage<Subscribed> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 9);
+  messageDesc(file_transport_v1_transport, 10);
 
 /**
  * Unsubscribed says that the connection does not subscribe to the engine any more: the client
@@ -383,7 +406,7 @@ export type Unsubscribed = Message<"transport.v1.Unsubscribed"> & {
  * Use `create(UnsubscribedSchema)` to create a new message.
  */
 export const UnsubscribedSchema: GenMessage<Unsubscribed> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 10);
+  messageDesc(file_transport_v1_transport, 11);
 
 /**
  * EventBatch is one tick of one engine, with the events that the connection may see; it has no
@@ -425,7 +448,7 @@ export type EventBatch = Message<"transport.v1.EventBatch"> & {
  * Use `create(EventBatchSchema)` to create a new message.
  */
 export const EventBatchSchema: GenMessage<EventBatch> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 11);
+  messageDesc(file_transport_v1_transport, 12);
 
 /**
  * Event is one event of the engine in a tick.
@@ -454,7 +477,7 @@ export type Event = Message<"transport.v1.Event"> & {
  * Use `create(EventSchema)` to create a new message.
  */
 export const EventSchema: GenMessage<Event> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 12);
+  messageDesc(file_transport_v1_transport, 13);
 
 /**
  * StateRequest asks for the state of an engine, as it was at the tick min_tick or later.
@@ -483,7 +506,7 @@ export type StateRequest = Message<"transport.v1.StateRequest"> & {
  * Use `create(StateRequestSchema)` to create a new message.
  */
 export const StateRequestSchema: GenMessage<StateRequest> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 13);
+  messageDesc(file_transport_v1_transport, 14);
 
 /**
  * StateResponse is the state that was asked for.
@@ -521,7 +544,7 @@ export type StateResponse = Message<"transport.v1.StateResponse"> & {
  * Use `create(StateResponseSchema)` to create a new message.
  */
 export const StateResponseSchema: GenMessage<StateResponse> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 14);
+  messageDesc(file_transport_v1_transport, 15);
 
 /**
  * StateRefusal says that a request for a state was not taken, or not answered.
@@ -550,7 +573,7 @@ export type StateRefusal = Message<"transport.v1.StateRefusal"> & {
  * Use `create(StateRefusalSchema)` to create a new message.
  */
 export const StateRefusalSchema: GenMessage<StateRefusal> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 15);
+  messageDesc(file_transport_v1_transport, 16);
 
 /**
  * Refusal says that the gateway did not take a command: it is too large, too fast or not allowed.
@@ -583,7 +606,7 @@ export type Refusal = Message<"transport.v1.Refusal"> & {
  * Use `create(RefusalSchema)` to create a new message.
  */
 export const RefusalSchema: GenMessage<Refusal> = /*@__PURE__*/
-  messageDesc(file_transport_v1_transport, 16);
+  messageDesc(file_transport_v1_transport, 17);
 
 /**
  * @generated from enum transport.v1.StateRefusalReason

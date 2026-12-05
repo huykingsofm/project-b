@@ -62,15 +62,21 @@ type Gateway struct {
 	served   *gatewaytest.Served
 }
 
-// Start makes a gateway on a hub of the toy game, and runs it until the test ends. The config is
-// the defaults, and adjust may change it.
+// Start makes a gateway on a hub of the toy game, which makes temporary accounts, and runs it until
+// the test ends. The config is the defaults, and adjust may change it.
 func Start(t testing.TB, adjust func(*gateway.Config)) *Gateway {
 	t.Helper()
+	accounts := auth.New(authmemory.New(), auth.Options{AllowTemporary: true})
+	return StartWithAccounts(t, accounts, adjust)
+}
+
+// StartWithAccounts is Start with the accounts given.
+func StartWithAccounts(
+	t testing.TB, accounts *auth.Service, adjust func(*gateway.Config),
+) *Gateway {
+	t.Helper()
 	game, store := deliverytest.NewGame(), stable.NewStateStore()
-	g := &Gateway{
-		Game: game, Store: store, World: &World{},
-		Accounts: auth.New(authmemory.New()),
-	}
+	g := &Gateway{Game: game, Store: store, World: &World{}, Accounts: accounts}
 	g.Hub = deliverytest.RunHub(t, game, store, nil)
 	if adjust != nil {
 		adjust(&g.Config)

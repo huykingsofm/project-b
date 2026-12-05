@@ -19,9 +19,9 @@ const receiveTimeout = 5 * time.Second
 func Hello(credentials any) *transportv1.ClientFrame {
 	hello := &transportv1.Hello{ProtocolVersion: 1, Client: "gatewaytest"}
 	switch c := credentials.(type) {
-	case *transportv1.Hello_Guest:
+	case *transportv1.Hello_Temporary:
 		hello.Credentials = c
-	case *transportv1.Hello_Token:
+	case *transportv1.Hello_Guest:
 		hello.Credentials = c
 	}
 	return &transportv1.ClientFrame{Body: &transportv1.ClientFrame_Hello{Hello: hello}}
@@ -71,17 +71,19 @@ func (c *Client) SendBytes(data []byte) {
 	}
 }
 
-// SendHello logs in as a guest, and returns the Welcome that the server answers.
-func (c *Client) SendHello(name string) *transportv1.Welcome {
+// SendTemporaryHello logs in as a temporary account with the name, and returns the Welcome that
+// the server answers.
+func (c *Client) SendTemporaryHello(name string) *transportv1.Welcome {
 	c.t.Helper()
-	c.Send(Hello(&transportv1.Hello_Guest{Guest: &transportv1.Guest{Name: name}}))
+	c.Send(Hello(&transportv1.Hello_Temporary{Temporary: &transportv1.Temporary{Name: name}}))
 	return c.ReceiveWelcome()
 }
 
-// SendHelloWithToken logs in with a token, and returns the Welcome that the server answers.
-func (c *Client) SendHelloWithToken(token string) *transportv1.Welcome {
+// SendGuestHello logs in as the guest of the token, and returns the Welcome that the server
+// answers.
+func (c *Client) SendGuestHello(token string) *transportv1.Welcome {
 	c.t.Helper()
-	c.Send(Hello(&transportv1.Hello_Token{Token: token}))
+	c.Send(Hello(&transportv1.Hello_Guest{Guest: &transportv1.Guest{Token: token}}))
 	return c.ReceiveWelcome()
 }
 

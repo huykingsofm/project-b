@@ -23,8 +23,8 @@ A game message goes inside a transport frame as `bytes` (the serialized `game.v1
 | Step | What happens |
 |---|---|
 | 1 | the client opens a WebSocket (`wss` in production); the server waits for the first frame for a short time and closes the connection when none comes |
-| 2 | the client sends `Hello`: the protocol version, the name of the client build, and one of two credentials: a guest (a name) or a token |
-| 3 | the server answers `Welcome`: the version, the length of a tick, the limits of the connection, the public variables of the configuration (the range and the cooldown of the attack, the speed of a character, the sizes of a tile and a cell), and a token to come back with; or closes with a code (below). **This is the only authentication:** a later frame carries no credential |
+| 2 | the client sends `Hello`: the protocol version, the name of the client build, and one of two credentials: a temporary account (a name, development only) or a guest (the token its browser keeps) ([accounts](accounts.md)) |
+| 3 | the server answers `Welcome`: the version, the length of a tick, the limits of the connection, the public variables of the configuration (the range and the cooldown of the attack, the speed of a character, the sizes of a tile and a cell), and whether the account has a character; or closes with a code (below). **This is the only authentication:** a later frame carries no credential |
 | 4 | the gateway took what the player holds for the connection when it logged in (`Hub.Takeover`, so a newer connection of the same player closes the older one with 4006), so the client sends `EnterWorld` as a command like the others and the adapter makes the character; the server tells `Subscribed` for each engine that the connection subscribes to and from then on sends a frame for each tick of each of them; the client asks for a state of each engine and syncs ([the method](#entering-and-the-state-how-a-client-syncs)) |
 | 5 | `Ping` and `Pong` carry the time of the client back, for the round trip; a connection that sends nothing for two periods of the heartbeat is closed (4008) |
 
@@ -157,7 +157,7 @@ Decided (owner, 2026-11-29), as proposed unless said.
 | Which engine | the ID of the engine alone: its top 8 bits are its type (a 64-bit integer for the client), so there is no `scope` field |
 | Ack of a command | none now; add the `ack` if the correction of the client needs it, which needs the engine to report it |
 | The map in the state | inline for phase 2 (small maps), the file with the map reader of phase 3 |
-| Reconnect | a new enter in phase 2; the token is in `Welcome` so the wire does not change in phase 7 |
+| Reconnect | a guest comes back with the token that its browser keeps, to the character that it plays ([accounts](accounts.md)) |
 | Generated code | committed to the repository, with a check that it is up to date (`make proto-check`, in `make ci`) |
 | Place of the files | `proto/` at the root, which every layer may import ([R1](../rule/r01-layer-dependency.md)): `proto/transport/v1`, `proto/game/v1` |
 | The entry of an event | made with the library (an `EventBatch` of one event); a hand-written one only if a benchmark asks for it |
