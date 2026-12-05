@@ -24,7 +24,7 @@ The client cannot draw the HUD before it has read `/world/art.json` from the ser
 
    | Branch | IDs | How it is drawn | Loaded |
    |---|---|---|---|
-   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/on`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/style-0-base-1`, `ui/cursor` | the URL | before the login |
+   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/combat`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/style-0-base-1`, `ui/cursor` | the URL | before the login |
    | `character/human/` | `character/human/body/east` (one for each of the nine views), `character/human/gear` | an atlas: the size of a cell, the columns | when the player enters |
    | `character/monster/` | `character/monster/rabbit` | an atlas: the size of a cell, the clips (rows, columns, frames) | when the player enters (later: when a monster of the species is first seen) |
    | `ground/tileset/` | `ground/tileset/terrain-1` | the size of a tile, the columns, the padding | when the player enters (later: with the zone) |

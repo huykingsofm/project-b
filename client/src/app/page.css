@@ -11,9 +11,25 @@ canvas { display: block; }
 .chat-input { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; border: 1px solid #fff4; background: transparent; color: inherit; text-shadow: 0 1px 2px #000; }
 .minimap { position: fixed; left: 12px; bottom: 12px; width: var(--minimap-size); aspect-ratio: 1; }
 .minimap canvas, .minimap img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.auto-button { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); width: clamp(56px, 6vw, 80px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
-.auto-button img { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
-.auto-button:hover { filter: brightness(1.12); }
+/* the auto: its face turns it on and off, the ▾ in its bottom right corner opens the menu of the
+   modes, which drops down under it, one picture over another */
+.auto-button { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); width: clamp(56px, 6vw, 80px); aspect-ratio: 1; }
+.auto-button button { padding: 0; border: 0; background: none; cursor: pointer; }
+.auto-button img { width: 100%; height: 100%; pointer-events: none; }
+.auto-face { display: block; width: 100%; height: 100%; }
+.auto-face:hover, .auto-menu-item:hover { filter: brightness(1.12); }
+.auto-opener {
+  position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%;
+  color: #ffe4a7 !important; background: #3a2517e6 !important; box-shadow: 0 0 0 1px #b1885b;
+  font: 14px/22px 'Segoe UI', sans-serif;
+}
+.auto-opener:hover { background: #5a3a24 !important; }
+.auto-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; display: grid; gap: 4px; width: 100%; padding: 4px 0;
+  border-radius: 8px; background: #2c1e17e6; box-shadow: 0 0 0 1px #b1885b;
+}
+.auto-menu[hidden] { display: none; }
+.auto-menu-item { width: 100%; aspect-ratio: 1; }
 /* the menu stands in the bottom right corner, its buttons side by side; more come later */
 .menu-buttons { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 8px; }
 .menu-buttons button { width: clamp(44px, 4.5vw, 60px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }

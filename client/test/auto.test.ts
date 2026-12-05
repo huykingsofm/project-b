@@ -1,26 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { Auto } from '../src/app/auto.js';
+import { Auto, AUTO_MODES, type ModeMemory } from '../src/app/auto.js';
 import { castSkill, chat, moveTo } from '../src/game/commands.js';
 import { AutoKind, ChatScope, type ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { NORMAL_ATTACK_SKILL_ID } from '../src/world/model.js';
 
-function started() {
+function started(memory?: ModeMemory) {
   const sent: ClientMessage[] = [];
   const cancelled: string[] = [];
   const auto = new Auto(
     { send: (message) => sent.push(message) },
     { cancelCourse: () => cancelled.push('course') },
+    memory,
   );
   const shown: boolean[] = [];
-  auto.onChange((on) => shown.push(on));
-  return { auto, sent, cancelled, shown };
+  const modes: string[] = [];
+  auto.onChange((on, mode) => {
+    shown.push(on);
+    modes.push(mode.name);
+  });
+  return { auto, sent, cancelled, shown, modes };
 }
+
+const modeNamed = (name: string) => AUTO_MODES.find((mode) => mode.name === name)!;
 
 const kindsOf = (sent: ClientMessage[]) =>
   sent.map((message) => (message.body.case === 'setAuto' ? message.body.value.kind : undefined));
 
 describe('Auto', () => {
-  it('turns on in the combat kind, drops the course of the player, and turns off', () => {
+  it('turns on in the peaceful mode at first, drops the course of the player, and turns off', () => {
     const { auto, sent, cancelled, shown } = started();
 
     auto.toggle();
@@ -30,7 +37,7 @@ describe('Auto', () => {
     auto.toggle();
     expect(auto.isOn).toBe(false);
     expect(cancelled).toHaveLength(1);
-    expect(kindsOf(sent)).toEqual([AutoKind.COMBAT, AutoKind.OFF]);
+    expect(kindsOf(sent)).toEqual([AutoKind.NORMAL, AutoKind.OFF]);
     expect(shown).toEqual([true, false]);
   });
 
@@ -57,5 +64,37 @@ describe('Auto', () => {
 
     expect(sent).toEqual([]);
     expect(shown).toEqual([]);
+  });
+
+  it('keeps a mode picked while off, and turns on in it', () => {
+    const { auto, sent, shown, modes } = started();
+
+    auto.choose(modeNamed('frenzy'));
+    expect(auto.isOn).toBe(false);
+    expect(sent).toEqual([]);
+    expect([shown, modes]).toEqual([[false], ['frenzy']]);
+
+    auto.toggle();
+    expect(kindsOf(sent)).toEqual([AutoKind.AGGRESSIVE]);
+  });
+
+  it('goes on at once in a mode picked while on', () => {
+    const { auto, sent } = started();
+    auto.toggle();
+
+    auto.choose(modeNamed('combat'));
+
+    expect(auto.isOn).toBe(true);
+    expect(kindsOf(sent)).toEqual([AutoKind.NORMAL, AutoKind.COMBAT]);
+  });
+
+  it('starts in the mode it remembers, remembers the one picked, and forgets a name it does not know', () => {
+    const saved: string[] = [];
+    const remembering = started({ load: () => 'combat', save: (name) => saved.push(name) });
+    expect(remembering.auto.mode.name).toBe('combat');
+    remembering.auto.choose(modeNamed('peaceful'));
+    expect(saved).toEqual(['peaceful']);
+
+    expect(started({ load: () => 'lost', save: () => undefined }).auto.mode.name).toBe('peaceful');
   });
 });

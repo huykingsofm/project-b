@@ -51,6 +51,12 @@ export const HUD_LABELS = {
   equipment: 'Trang bị',
   inventory: 'Túi đồ',
   settings: 'Cài đặt',
+  autoMenu: 'Chọn chế độ Auto',
+  autoModes: {
+    peaceful: 'Farm yên bình',
+    combat: 'Farm có chiến đấu',
+    frenzy: 'Điên cuồng',
+  } as Record<string, string>,
   close: 'Đóng',
   learned: 'Đang học',
   deleteQuestion: (count: number, name: string) => `Xóa ${count} ${name}? Không lấy lại được.`,

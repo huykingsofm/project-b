@@ -21,7 +21,7 @@ import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
 import type { WorldModel } from '../world/model.js';
-import { Auto } from './auto.js';
+import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
 import { Intent } from './intent.js';
 import { Mover } from './mover.js';
 import { refusalText } from './refusals.js';
@@ -219,10 +219,21 @@ async function main(): Promise<void> {
     if (button === 'right') intent.goToOnMap(ground, performance.now());
     else scene.jumpCameraTo(ground);
   });
-  const autoButton = new AutoButton(document.body.appendChild(document.createElement('button')), catalog);
-  auto = new Auto(sender, intent);
-  autoButton.onClick(() => auto?.toggle());
-  auto.onChange((on) => autoButton.show(on));
+  const autoModes = AUTO_MODES.map((mode) => ({ name: mode.name, label: HUD_LABELS.autoModes[mode.name] ?? '' }));
+  const autoButton = new AutoButton(
+    document.body.appendChild(document.createElement('div')), catalog, autoModes, HUD_LABELS.autoMenu,
+  );
+  const playerAuto = new Auto(sender, intent, browserModeMemory);
+  auto = playerAuto;
+  autoButton.onClick(() => playerAuto.toggle());
+  autoButton.onChoose((index) => {
+    const mode = AUTO_MODES[index];
+    if (mode !== undefined) playerAuto.choose(mode);
+  });
+  const showAuto = (on: boolean, mode: AutoMode) =>
+    autoButton.show(on, autoModes[AUTO_MODES.indexOf(mode)] ?? { name: mode.name, label: '' });
+  playerAuto.onChange(showAuto);
+  showAuto(false, playerAuto.mode);
   let mouse: Point | undefined;
   watchPointer(app.canvas, window, {
     hover: (x, y) => {
@@ -306,3 +317,25 @@ function mistOf(search: string): number {
 }
 
 void main();
+
+// AUTO_MODE_KEY is where the browser keeps the name of the mode of the auto that the player picked.
+const AUTO_MODE_KEY = 'auto-mode';
+
+// browserModeMemory keeps the mode of the auto in the storage of the browser; a browser that keeps
+// nothing (a private window, blocked storage) forgets it, and the first mode is used.
+const browserModeMemory: ModeMemory = {
+  load: () => {
+    try {
+      return window.localStorage.getItem(AUTO_MODE_KEY) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  },
+  save: (name) => {
+    try {
+      window.localStorage.setItem(AUTO_MODE_KEY, name);
+    } catch {
+      // the browser keeps nothing: the mode is forgotten when the page closes
+    }
+  },
+};
