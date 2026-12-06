@@ -141,6 +141,10 @@ func (w *World) Command(
 		})
 	case *gamev1.ClientMessage_Chat:
 		return w.chat(characterID, tags, body.Chat)
+	case *gamev1.ClientMessage_SetRun:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterRunSetCommand{
+			CharacterID: characterID, Run: body.SetRun.GetRun(),
+		})
 	case *gamev1.ClientMessage_SetAuto:
 		targetKinds, known := autoTargetKindsByAutoKind[body.SetAuto.GetKind()]
 		if !known {

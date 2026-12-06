@@ -15,10 +15,14 @@ type EntityView struct {
 	Name        string
 	Health      int32
 	Energy      int32
+	Stamina     int32 // in units
+	Gait        Gait
 	Stats       CharacterStats // the public ones only; the others are 0
 	Species     Species
-	Skills      Skills
-	Group       GroupID // 0 when the character is in no group
+	// Form is the form of its species that it is in
+	Form   FormID
+	Skills Skills
+	Group  GroupID // 0 when the character is in no group
 	// SharesSight is true when the group of the character shares its sight
 	SharesSight bool
 	// LookID is the look that its player chose, 0 for none; MajorRealm its major realm: what it

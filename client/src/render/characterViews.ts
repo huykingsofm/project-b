@@ -4,9 +4,10 @@ import type { Point } from '../world/geometry.js';
 import { SPECIES_PERSON, type Entity } from '../world/model.js';
 import { appearanceOf } from './appearance.js';
 import { CharacterRig } from './characterRig.js';
-import { MONSTER_SCALE, monsterFrameOf } from './monsterFrame.js';
+import { formNumberOf } from './catalog.js';
+import { monsterFrameOf, scaleOf } from './monsterFrame.js';
 import { MonsterRig } from './monsterRig.js';
-import { columnOf, rowOf } from './monsterSheet.js';
+import { columnOf, rowOfFacing } from './monsterSheet.js';
 import { facingOf } from './directions.js';
 import type { Effects } from './effects.js';
 import type { Placer } from './placer.js';
@@ -30,6 +31,8 @@ interface EntityView {
   facing: number;
   // worn is the kind of the weapon that the rig was last drawn holding
   worn: number;
+  // form is the form of its species that the rig of a monster was made for
+  form: number;
 }
 
 // CharacterViews are the drawn characters: one for each character of the zonelayer, put together from
@@ -40,7 +43,7 @@ const CORPSE_FALL_MS = 300;
 // CharacterWords are what the names over the heads are written with: the name of a species in the
 // language of the player, and the family of the font of the language.
 export interface CharacterWords {
-  nameOf(kind: 'species', species: number): string;
+  nameOf(kind: 'form', formNumber: number): string;
   readonly language: { readonly fonts: { readonly text: string } };
 }
 
@@ -49,8 +52,6 @@ export class CharacterViews {
   private readonly corpses = new Map<bigint, Sprite>();
   // highlighted is the character whose outline is on, if any
   private highlighted: bigint | undefined;
-  // selfRunning is whether the player holds the key of the run: their own character is drawn running
-  selfRunning = false;
 
   constructor(
     // things is where the views are put, sorted with the props by how far down the screen they are
@@ -73,6 +74,7 @@ export class CharacterViews {
     const dx = at.x - view.last.x;
     const dy = (at.y - view.last.y) / this.projection.ratio;
     if (at.moving) view.travel += Math.hypot(dx, dy);
+    if (view.rig instanceof MonsterRig && detail.formId !== view.form) this.remake(entity, view);
     view.last = { x: at.x, y: at.y };
     // the server tells the facing of the player's own character a round trip late, so while it walks
     // on what the player did, it looks the way that the stretch of its walk goes, and not the way
@@ -91,13 +93,15 @@ export class CharacterViews {
       view.rig.wear(detail.weaponItemId === 0 ? -1 : this.art.catalog.itemArt(detail.weaponItemId).gearCell ?? -1);
     }
     if (view.rig instanceof MonsterRig) {
-      const input = { travel: view.travel, moving: at.moving, castAge, seconds: now / 1000, phase };
-      view.rig.show(facingOf(facing), monsterFrameOf(input, view.rig.atlas));
+      const input = {
+        travel: view.travel, moving: at.moving, running: detail.running, castAge, seconds: now / 1000, phase,
+      };
+      view.rig.show(facing, facingOf(facing), monsterFrameOf(input, view.rig.atlas));
     } else {
       const pose = poseOf({
         travel: view.travel,
         moving: at.moving,
-        running: isSelf && this.selfRunning,
+        running: detail.running,
         castAge,
         seconds: now / 1000,
         phase,
@@ -107,9 +111,9 @@ export class CharacterViews {
     // a monster that died stands for a tick, until its corpse falls in its place; a person fades
     const fades = entity.dead && !(view.rig instanceof MonsterRig);
     view.rig.root.alpha = fades ? 0.35 : 1;
-    // a monster has no name of its own: it is called by its species
+    // a monster has no name of its own: it is called by its form
     view.name.text = detail.name !== '' || this.words === undefined
-      ? detail.name : this.words.nameOf('species', detail.species);
+      ? detail.name : this.words.nameOf('form', formNumberOf(detail.species, detail.formId));
     const font = this.words === undefined ? undefined : [this.words.language.fonts.text, 'sans-serif'];
     if (font !== undefined && String(view.name.style.fontFamily) !== String(font)) view.name.style.fontFamily = font;
     view.name.alpha = entity.dead ? 0.5 : 1;
@@ -146,11 +150,12 @@ export class CharacterViews {
   showCorpse(entity: Entity, now: number): void {
     let corpse = this.corpses.get(entity.id);
     if (corpse === undefined) {
-      const atlasId = this.art.catalog.atlasOfSpecies(entity.corpse?.species ?? SPECIES_PERSON);
+      const atlasId = this.art.catalog.atlasOfForm(entity.corpse?.species ?? SPECIES_PERSON, 0);
       const atlas = this.art.atlas(atlasId);
-      corpse = new Sprite(this.art.cell(atlasId, rowOf(atlas, 'south'), columnOf(atlas, 'idle', 0)));
+      // the corpse lies facing south
+      corpse = new Sprite(this.art.cell(atlasId, rowOfFacing(atlas, 4, 'south'), columnOf(atlas, 'idle', 0)));
       corpse.anchor.set(0.5, (atlas.baseline ?? atlas.cell) / atlas.cell);
-      corpse.scale.set(MONSTER_SCALE);
+      corpse.scale.set(scaleOf(atlas));
       corpse.tint = 0x9a9a9a;
       corpse.alpha = 0.75;
       this.things.addChild(corpse);
@@ -160,7 +165,7 @@ export class CharacterViews {
     const fallen = entity.appeared === undefined
       ? 1 : Math.min(Math.max(now - entity.appeared.at, 0) / CORPSE_FALL_MS, 1);
     corpse.rotation = (Math.PI / 2) * fallen;
-    corpse.position.set(at.x, at.y - MONSTER_SCALE * 6 * fallen);
+    corpse.position.set(at.x, at.y - corpse.scale.x * 6 * fallen);
     corpse.zIndex = at.y - 1;
   }
 
@@ -185,6 +190,19 @@ export class CharacterViews {
     return view === undefined ? undefined : { x: view.root.x, y: view.root.y };
   }
 
+  // remake draws a monster that took another form with the sheet of the form, where it stands.
+  private remake(entity: Entity, view: EntityView): void {
+    const detail = entity.character;
+    if (detail === undefined) return;
+    const rig = new MonsterRig(this.art, this.art.catalog.atlasOfForm(detail.species, detail.formId));
+    view.root.addChildAt(rig.root, view.root.getChildIndex(view.rig.root));
+    view.rig.root.destroy({ children: true });
+    view.rig = rig;
+    placeLabels(rig, view.name, view.bar);
+    view.form = detail.formId;
+    if (this.highlighted === entity.id) rig.setHighlighted(true);
+  }
+
   private make(entity: Entity, isSelf: boolean, now: number): EntityView {
     const root = new Container();
     const shadow = new Graphics();
@@ -193,7 +211,7 @@ export class CharacterViews {
     shadow.ellipse(0, 0, isMonster ? 12 : 18, isMonster ? 5 : 7).fill({ color: 0x000000, alpha: 0.28 });
     if (isSelf) shadow.ellipse(0, 0, 22, 9).stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
     const rig = isMonster
-      ? new MonsterRig(this.art, this.art.catalog.atlasOfSpecies(species))
+      ? new MonsterRig(this.art, this.art.catalog.atlasOfForm(species, entity.character?.formId ?? 0))
       : new CharacterRig(this.art, appearanceOf(
         this.art.catalog.lookArt(entity.character?.lookId ?? 0), entity.character?.majorRealm ?? 0,
       ));
@@ -202,19 +220,35 @@ export class CharacterViews {
       style: { fontSize: 12, fill: isSelf ? 0xfff1a8 : 0xffffff, stroke: { color: 0x000000, width: 3 } },
     });
     name.anchor.set(0.5, 1);
-    name.position.set(0, isMonster ? -38 : -62);
+    name.position.set(0, isMonster ? -MONSTER_NAME_HEIGHT : -62);
     const bar = new Graphics();
-    bar.position.set(-20, isMonster ? -36 : -60);
+    bar.position.set(-20, isMonster ? -MONSTER_BAR_HEIGHT : -60);
     root.addChild(shadow, rig.root, name, bar);
+    if (rig instanceof MonsterRig) placeLabels(rig, name, bar);
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);
     const view: EntityView = {
       root, rig, shadow, name, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, facing: entity.facing,
-      worn: -1,
+      worn: -1, form: entity.character?.formId ?? 0, 
     };
     this.views.set(entity.id, view);
     return view;
   }
+}
+
+// MONSTER_NAME_HEIGHT and MONSTER_BAR_HEIGHT are how high over its feet the name and the bar of a
+// monster are when its sheet does not say how high its head is (the rabbit's); a sheet that does
+// has them just over the head.
+const MONSTER_NAME_HEIGHT = 38;
+const MONSTER_BAR_HEIGHT = 36;
+const HEAD_TO_BAR = 7;
+const HEAD_TO_NAME = 9;
+
+// placeLabels puts the name and the bar of a monster over its head.
+function placeLabels(rig: MonsterRig, name: Text, bar: Graphics): void {
+  const head = rig.headHeight;
+  name.position.y = -(head === undefined ? MONSTER_NAME_HEIGHT : head + HEAD_TO_NAME);
+  bar.position.y = -(head === undefined ? MONSTER_BAR_HEIGHT : head + HEAD_TO_BAR);
 }
 
 function drawBar(bar: Graphics, health: number, maxHealth: number, dead: boolean): void {

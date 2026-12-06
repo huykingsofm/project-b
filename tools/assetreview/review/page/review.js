@@ -102,8 +102,8 @@ function pictureUses() {
     uses.get(key).push(text);
   };
   const art = media.art;
-  for (const [number, key] of Object.entries(art.species)) {
-    use(key, `species ${media.names.species[number] ?? number}`);
+  for (const [number, key] of Object.entries(art.forms)) {
+    use(key, `form ${media.names.forms[number] ?? number}`);
   }
   for (const type of Object.values(art.types)) {
     if (type.sprite) use(type.sprite, `static entity ${type.name}`);

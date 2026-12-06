@@ -58,7 +58,9 @@ func (action ZoneLayerCharacterCorpseLayAction) Apply(
 		registry.ToSelfAt(removeAt, ZoneLayerCorpseEntityRemoveAction{EntityID: corpseID})
 	}
 	if wasMonster {
-		plan.Append(ZoneLayerCharacterLootDropAction{Species: character.Species(), At: at})
+		plan.Append(ZoneLayerCharacterLootDropAction{
+			Species: character.Species(), Form: character.FormID(), At: at,
+		})
 	}
 }
 

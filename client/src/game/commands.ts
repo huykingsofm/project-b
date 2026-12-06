@@ -17,6 +17,7 @@ import {
   SetUsableItemSlotSchema,
   SplitItemSchema,
   UnequipItemSchema,
+  SetRunSchema,
   UnlearnSkillSchema,
   UseItemSchema,
   type AutoKind,
@@ -152,6 +153,11 @@ export function unlearnSkill(inventoryItemId: bigint): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'unlearnSkill', value: create(UnlearnSkillSchema, { inventoryItemId }) },
   });
+}
+
+// setRun says that the player holds the key of the run (true) or let it go (false).
+export function setRun(run: boolean): ClientMessage {
+  return create(ClientMessageSchema, { body: { case: 'setRun', value: create(SetRunSchema, { run }) } });
 }
 
 export function moveSkillSlot(inventoryItemId: bigint, toSlotIndex: number): ClientMessage {

@@ -11,6 +11,7 @@ type EntityHealthChanged struct {
 	Change     int32
 	Health     int32
 	SkillID    state.SkillID
+	Regen      bool             // the health that it heals by itself as time goes
 	Footprint  state.Footprint  // what the entity covers
 	Visibility state.Visibility // who is told of the entity
 }

@@ -53,7 +53,7 @@ func TestTheMediaAreTheCatalogsOfTheWorldWithTheirFilesServed(t *testing.T) {
 		media.Audio.Sounds["sfx/step"].URL != review.FilesPrefix+"sound/step.ogg" ||
 		media.Audio.Skills[strconv.Itoa(int(dragonFlight))].Cast != "sfx/step" ||
 		media.Names.Skills[strconv.Itoa(int(dragonFlight))] != "dragon_flight" ||
-		len(media.Names.Items) == 0 || len(media.Names.Species) == 0 {
+		len(media.Names.Items) == 0 || len(media.Names.Forms) == 0 {
 		t.Fatalf("the media are %+v", media)
 	}
 	if file, status := get(t, server.URL+media.Audio.Sounds["sfx/step"].URL); status != 200 ||

@@ -149,7 +149,7 @@ func TestTheSpeedOfACharacterInATickIsRoundedToTheNearestUnitAndAHalfGoesUp(t *t
 		{64000, 50, 0, 15, 15}, // a step is never as far as a cell
 	} {
 		character, err := zonelayer.NewCharacter(
-			1, "a", state.CharacterStats{SpeedPerSecond: int32(c.perSecond), Radius: 12},
+			1, "a", state.CharacterStats{WalkSpeedPerSecond: int32(c.perSecond), Radius: 12},
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -169,7 +169,7 @@ func TestTheSpeedOfACharacterInATickIsRoundedToTheNearestUnitAndAHalfGoesUp(t *t
 func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t *testing.T) {
 	// 200 units a second
 	character, err := zonelayer.NewCharacter(
-		1, "a", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 200, Radius: 12},
+		1, "a", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 200, Radius: 12},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -184,7 +184,7 @@ func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t
 
 func TestAnActivityThatCutsTheSpeedToAPercentCutsItBeforeTheGroundAdds(t *testing.T) {
 	character, err := zonelayer.NewCharacter(
-		1, "a", state.CharacterStats{SpeedPerSecond: 200, Radius: 12},
+		1, "a", state.CharacterStats{WalkSpeedPerSecond: 200, Radius: 12},
 	)
 	if err != nil {
 		t.Fatal(err)

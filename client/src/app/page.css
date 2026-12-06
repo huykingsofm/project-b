@@ -3,6 +3,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2b20; fon
 canvas { display: block; }
 .status { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: #0008; font-size: 14px; }
 .status:empty { display: none; }
+.ping { position: fixed; top: 6px; right: 8px; font-size: 11px; color: #fffc; text-shadow: 0 0 2px #000; pointer-events: none; }
+.ping:empty { display: none; }
 :root { --minimap-size: clamp(132px, 17vw, 220px); }
 .chat { position: fixed; left: 12px; bottom: calc(var(--minimap-size) + 24px); width: min(420px, 90vw); }
 .chat-log { font-size: 13px; line-height: 1.4; text-shadow: 0 1px 2px #000; margin-bottom: 6px; }

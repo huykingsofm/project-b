@@ -9,9 +9,9 @@ function person(id: bigint, x: number, y: number, groupId = 0n, species = 0): En
   return {
     id, x, y, radius: 12, facing: 0, dead: false,
     character: {
-      id: id + 100n, name: `c${id}`, health: 10, energy: 0, progress: aProgress(),
-      stats: aStats({ maxHealth: 10, speedPerSecond: 60, physicalAttack: 1, physicalDefense: 1 }),
-      species, groupId, sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0, skills: [],
+      id: id + 100n, name: `c${id}`, health: 10, energy: 0, stamina: 0, running: false, progress: aProgress(),
+      stats: aStats({ maxHealth: 10, walkSpeedPerSecond: 60, physicalAttack: 1, physicalDefense: 1 }),
+      species, formId: 0, groupId, sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0, skills: [],
     },
   };
 }

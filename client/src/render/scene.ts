@@ -156,10 +156,6 @@ export class Scene {
     return { width: corner.x, height: corner.y };
   }
 
-  // setRunning tells that the player holds the key of the run: their character is drawn running
-  setRunning(running: boolean): void {
-    this.views.selfRunning = running;
-  }
 
   // highlight outlines the character that is drawn under a point of the screen (the mouse), or else
   // the item, as the right mouse picks them, and takes the outline off the one that was; it is called

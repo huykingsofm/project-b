@@ -50,7 +50,9 @@ var allActions = []any{
 	action.WorldClockSyncAction{}, action.ZoneClockSyncAction{}, action.ZoneLayerClockSyncAction{},
 	action.ZoneLayerCharacterCorpseLayAction{},
 	action.WorldHiddenAddAction{}, action.HiddenClockSyncAction{},
-	action.ZoneLayerCharacterHideAction{}, action.HiddenCharacterAddAction{},
+	action.ZoneLayerCharacterHideAction{}, action.ZoneLayerCharacterHitTakenAction{},
+	action.ZoneLayerCharacterRunSetAction{},
+	action.HiddenCharacterAddAction{},
 	action.HiddenCharacterShowAction{}, action.WorldPlayerJoinAction{},
 	action.HiddenCharacterRemoveAction{},
 }

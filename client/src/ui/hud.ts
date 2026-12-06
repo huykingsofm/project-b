@@ -5,6 +5,7 @@ import type { SlotKeys } from '../game/keyBindings.js';
 import type { CharacterDetail, ItemKind, SkillDetail } from '../world/model.js';
 import type { OwnItems } from '../world/ownItems.js';
 import { element } from './element.js';
+import { wholePoints } from './points.js';
 import type { Words } from '../i18n/words.js';
 import type { Tooltip } from './tooltip.js';
 import { ItemDrag } from './itemDrag.js';
@@ -37,6 +38,8 @@ export class Hud {
   private readonly healthText = element('span', 'hud-resource-text');
   private readonly energy = element('div', 'hud-resource hud-mp hud-track');
   private readonly energyText = element('span', 'hud-resource-text');
+  private readonly stamina = element('div', 'hud-resource hud-sp hud-track');
+  private readonly staminaText = element('span', 'hud-resource-text');
   private readonly panels: ItemPanels;
   private readonly slots: SlotRows;
   private shown = '';
@@ -141,6 +144,7 @@ export class Hud {
       this.spiritArc.setAttribute('aria-label', this.words.t('ui.spiritual_qi'));
       this.health.setAttribute('aria-label', this.words.t('ui.health'));
       this.energy.setAttribute('aria-label', this.words.t('ui.energy'));
+      this.stamina.setAttribute('aria-label', this.words.t('ui.stamina'));
       this.setStatsShown(this.statsShown);
     });
     const progress = () => this.detail?.progress;
@@ -168,20 +172,25 @@ export class Hud {
   }
 
   private makeSkills(): HTMLElement {
+    const column = element('div', 'hud-skill-column');
     const skills = element('section', 'hud-skills');
     skills.append(this.slots.root);
-    const resources = element('div', 'hud-resources');
+    const resources = element('section', 'hud-resources');
     this.health.setAttribute('role', 'meter');
     this.energy.setAttribute('role', 'meter');
+    this.stamina.setAttribute('role', 'meter');
     this.health.append(this.healthText);
     this.energy.append(this.energyText);
+    this.stamina.append(this.staminaText);
     this.tooltip.attach(this.health, () => (this.detail === undefined ? undefined
       : { of: 'meter', title: 'ui.health', value: this.detail.health, max: this.detail.stats.maxHealth }));
     this.tooltip.attach(this.energy, () => (this.detail === undefined ? undefined
       : { of: 'meter', title: 'ui.energy', value: this.detail.energy, max: this.detail.stats.maxEnergy }));
-    resources.append(this.health, this.energy);
-    skills.append(resources);
-    return skills;
+    this.tooltip.attach(this.stamina, () => (this.detail === undefined ? undefined
+      : { of: 'meter', title: 'ui.stamina', value: this.detail.stamina, max: this.detail.stats.maxStamina }));
+    resources.append(this.health, this.energy, this.stamina);
+    column.append(skills, resources);
+    return column;
   }
 
   private setStatsShown(shown: boolean): void {
@@ -232,14 +241,15 @@ export class Hud {
 
     fill(this.health, this.healthText, detail.health, stats.maxHealth);
     fill(this.energy, this.energyText, detail.energy, stats.maxEnergy);
+    fill(this.stamina, this.staminaText, detail.stamina, stats.maxStamina);
   }
 }
 
 // fill sets a bar to `value` of `max`, and writes the numbers on it.
 function fill(bar: HTMLElement, text: HTMLElement, value: number, max: number): void {
-  text.textContent = `${value} / ${max}`;
+  text.textContent = `${wholePoints(value)} / ${wholePoints(max)}`;
   bar.style.setProperty('--fill', `${share(value, max) * 100}%`);
   bar.setAttribute('aria-valuemin', '0');
-  bar.setAttribute('aria-valuemax', String(max));
-  bar.setAttribute('aria-valuenow', String(value));
+  bar.setAttribute('aria-valuemax', String(wholePoints(max)));
+  bar.setAttribute('aria-valuenow', String(wholePoints(value)));
 }

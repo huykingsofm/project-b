@@ -37,8 +37,8 @@ func TestASwordIsWornAsAWeaponWithTheModifiersOfTheConfiguration(t *testing.T) {
 	if worn := wornBy(zoneLayerState); len(worn) != 1 || worn[0] != action.SwordItemID {
 		t.Fatalf("the character wears %v, want the sword as its weapon", worn)
 	}
-	if attack := attackOf(zoneLayerState); attack != 11 {
-		t.Fatalf("the final attack is %d, want 1 and the 10 of the sword", attack)
+	if attack := attackOf(zoneLayerState); attack != 1001 {
+		t.Fatalf("the final attack is %d, want 1 and the 1000 of the sword", attack)
 	}
 	if held := slotsHeld(zoneLayerState); len(held) != 1 {
 		t.Fatalf("the character holds %v, want the furs alone", held)

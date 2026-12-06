@@ -220,7 +220,7 @@ func contentThingsOf(world *worldfile.File) ([]sharedtext.ContentThing, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the config of the world file: %w", err)
 	}
-	return append(action.ContentThings(store.Snapshot()), worldfile.SpeciesContentThings()...), nil
+	return append(action.ContentThings(store.Snapshot()), worldfile.FormContentThings()...), nil
 }
 
 // requiredKeys are the keys that every language has: the name of each thing, and the line of each

@@ -278,7 +278,7 @@ const newCharacterInventorySlotCount = 40
 func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayer.Character {
-	stats := state.CharacterStats{MaxHealth: maxHealth, SpeedPerSecond: speed, Radius: radius}
+	stats := state.CharacterStats{MaxHealth: maxHealth, WalkSpeedPerSecond: speed, Radius: radius}
 	character, err := zonelayer.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
 		Name: name, Stats: stats, InventorySlotCount: newCharacterInventorySlotCount,
 		EquipmentSlotCount: 8, SkillSlotCount: 6,
@@ -292,7 +292,8 @@ func newCharacter(
 
 func TestACharacterWithANegativeRadiusIsAnErrorNotACharacter(t *testing.T) {
 	if _, err := zonelayer.NewCharacter(
-		1, "a", state.CharacterStats{MaxHealth: 10, SpeedPerSecond: 1000, Radius: -1}); err == nil {
+		1, "a", state.CharacterStats{MaxHealth: 10, WalkSpeedPerSecond: 1000,
+			Radius: -1}); err == nil {
 		t.Fatal("a negative radius was accepted")
 	}
 }
@@ -359,7 +360,7 @@ func TestTheBodyOfACharacterThatLeavesGetsANewIDWhenItComesBack(t *testing.T) {
 func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *testing.T) {
 	zoneLayerState := newState() // the zone 1
 	character, err := zonelayer.NewCharacter(
-		7, "Binh", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
+		7, "Binh", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250, Radius: 256})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +374,7 @@ func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *test
 	}
 	entered, left := events[0].(event.CharacterEntered), events[2].(event.CharacterLeft)
 	own := events[1].(event.CharacterOwnChanged)
-	if own.CharacterID != 7 || own.Stats.SpeedPerSecond != 250 {
+	if own.CharacterID != 7 || own.Stats.WalkSpeedPerSecond != 250 {
 		t.Fatalf("own = %+v, want the stats of character 7", own)
 	}
 	if entered.CharacterID != 7 || entered.ZoneID != 1 || entered.EntityID != entityID {
@@ -387,14 +388,15 @@ func TestTheEventsOfACharacterThatComesAndGoesNameTheZoneAndTheCharacter(t *test
 func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 	zoneLayerState := newState() // the zone 1
 	binh, err := zonelayer.NewCharacter(
-		7, "Binh", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256},
+		7, "Binh", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250, Radius: 256},
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	character, err := zonelayer.NewCharacter(
 		8, "An", state.CharacterStats{
-			MaxHealth: 90, PhysicalAttack: 17, PhysicalDefense: 4, SpeedPerSecond: 250, Radius: 256,
+			MaxHealth: 90, PhysicalAttack: 17, PhysicalDefense: 4, WalkSpeedPerSecond: 250,
+			Radius: 256,
 		},
 	)
 	if err != nil {
@@ -439,7 +441,7 @@ func TestAViewHoldsEveryEntityAndSaysWhichBodyIsTheViewers(t *testing.T) {
 func TestAViewForAViewerThatHoldsNoCharacterHereHasNoSelf(t *testing.T) {
 	zoneLayerState := newState()
 	character, err := zonelayer.NewCharacter(
-		7, "Binh", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
+		7, "Binh", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250, Radius: 256})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -473,7 +475,7 @@ func TestAnEventSaysWhetherACharacterLeftTheWorldOrIsOnItsWayToAnotherZonelayer(
 	zoneLayerState := newState()
 	for id := state.CharacterID(1); id <= 2; id++ {
 		character, err := zonelayer.NewCharacter(
-			id, "c", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
+			id, "c", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250, Radius: 256})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -505,7 +507,7 @@ func TestCharacterIDsWithPlayerAreThoseThatAPersonPlaysInTheOrderOfTheState(t *t
 	zoneLayerState := newState()
 	for id, player := range map[state.CharacterID]state.PlayerID{4: 31, 2: 0, 7: 32, 5: 0} {
 		character, err := zonelayer.NewCharacter(
-			id, "c", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
+			id, "c", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250, Radius: 256})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -529,7 +531,7 @@ func TestNewStatsOfACharacterInAZonelayerChangeItsBodyAndAreToldToWhoSeeIt(t *te
 	zoneLayerState.TakeEvents()
 	stats := character.Stats()
 	stats.MaxHealth, stats.Radius, stats.Visibility = 50, 40, state.VisibleToAll
-	stats.SightUnits, stats.SpeedPerSecond, stats.Luck = 100_000, 300, 9
+	stats.SightUnits, stats.WalkSpeedPerSecond, stats.Luck = 100_000, 300, 9
 	if !zoneLayerState.SetCharacterStats(1, stats) {
 		t.Fatal("the stats were not set")
 	}
@@ -540,7 +542,7 @@ func TestNewStatsOfACharacterInAZonelayerChangeItsBodyAndAreToldToWhoSeeIt(t *te
 	}
 	after, _ := zoneLayerState.CharacterByID(1)
 	if after.Stats().SightUnits != zonelayer.MaxSightUnits || after.Stats().Luck != 9 ||
-		after.Stats().SpeedPerSecond != 300 {
+		after.Stats().WalkSpeedPerSecond != 300 {
 		t.Fatalf("the stats are %+v", after.Stats())
 	}
 	var told []event.CharacterPublicChanged

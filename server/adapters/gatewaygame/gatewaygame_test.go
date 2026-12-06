@@ -400,8 +400,8 @@ func TestAPlayerWearsAndTakesOffASwordAndIsToldTheSlotAndTheModifier(t *testing.
 		worn.GetSlot().GetInventoryItemId() != sword.GetInventoryItemId() {
 		t.Fatalf("the slot told is %v, want the sword as the weapon", worn)
 	}
-	if added.GetAmount() != 10 || added.GetStat() != uint32(state.StatPhysicalAttack) {
-		t.Fatalf("the modifier told is %v, want 10 more physical attack", added)
+	if added.GetAmount() != 1000 || added.GetStat() != uint32(state.StatPhysicalAttack) {
+		t.Fatalf("the modifier told is %v, want 1000 more physical attack", added)
 	}
 
 	c.Send(gametest.Command(4, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_UnequipItem{

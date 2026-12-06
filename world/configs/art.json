@@ -330,6 +330,64 @@
       }
     },
     {
+      "id": "character/monster/piglet",
+      "image": "character/monster/piglet.webp",
+      "atlas": {
+        "cell": 192,
+        "columns": 24,
+        "baseline": 180,
+        "top": 60,
+        "facings": 16,
+        "scale": 0.3,
+        "clips": {
+          "idle": {
+            "column": 0,
+            "frames": 8,
+            "fps": 6
+          },
+          "run": {
+            "column": 16,
+            "frames": 8,
+            "fps": 16
+          },
+          "walk": {
+            "column": 8,
+            "frames": 8,
+            "fps": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "character/monster/student",
+      "image": "character/monster/student.webp",
+      "atlas": {
+        "cell": 192,
+        "columns": 24,
+        "baseline": 180,
+        "top": 5,
+        "facings": 16,
+        "scale": 0.375,
+        "clips": {
+          "idle": {
+            "column": 0,
+            "frames": 8,
+            "fps": 6
+          },
+          "run": {
+            "column": 16,
+            "frames": 8,
+            "fps": 16
+          },
+          "walk": {
+            "column": 8,
+            "frames": 8,
+            "fps": 10
+          }
+        }
+      }
+    },
+    {
       "id": "effect/mist/haze",
       "image": "effect/mist/haze.webp"
     },

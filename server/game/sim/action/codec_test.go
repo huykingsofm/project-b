@@ -24,7 +24,7 @@ import (
 // everyAction has one action of every ID of the register, with every field set to something that is
 // not the zero value, private fields included: an action that waits in a scheduler is partly run.
 func everyAction() map[sim.ActionID]sim.BaseAction {
-	stats := state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256}
+	stats := state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250, Radius: 256}
 	character, err := zonelayerstate.NewCharacter(7, "Binh", stats)
 	if err != nil {
 		panic(err)
@@ -98,6 +98,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.ZoneLayerCharacterSkillUnlearnActionID: action.ZoneLayerCharacterSkillUnlearnAction{
 			CharacterID: 3, InventoryItemID: 1 << 40,
+		},
+		action.ZoneLayerCharacterRunSetActionID: action.ZoneLayerCharacterRunSetAction{
+			CharacterID: 3, Run: true,
 		},
 		action.ZoneLayerCharacterSkillSlotMoveActionID: action.
 			ZoneLayerCharacterSkillSlotMoveAction{
@@ -405,7 +408,7 @@ func aTemplate() state.CharacterTemplate {
 		Stats: state.CharacterStats{
 			MaxHealth: 10, PhysicalAttack: 6, PhysicalDefense: 2, MagicAttack: 3, MagicDefense: 4,
 			CriticalRateBasisPoints: 500, CriticalDamageBasisPoints: 15_000, Accuracy: 7, Dodge: 8,
-			SpeedPerSecond: 120, SightUnits: 9, Radius: 16, Enlightenment: 10, Luck: 11,
+			WalkSpeedPerSecond: 120, SightUnits: 9, Radius: 16, Enlightenment: 10, Luck: 11,
 			Visibility: state.VisibleToAll,
 		},
 		Skills: state.Skills{

@@ -27,6 +27,11 @@ var theArt = `{
 		 "atlas": {"cell": 96, "columns": 12, "baseline": 81, "rows": {"east": 0},
 		           "clips": {"idle": {"column": 0, "frames": 2},
 		                     "walk": {"column": 2, "frames": 5}}}},
+		{"id": "character/monster/piglet", "image": "character/monster/piglet.webp",
+		 "atlas": {"cell": 192, "columns": 24, "facings": 16, "scale": 0.5,
+		           "clips": {"idle": {"column": 0, "frames": 8, "fps": 6}}}},
+		{"id": "character/monster/student", "image": "character/monster/student.webp",
+		 "atlas": {"cell": 192, "columns": 24, "facings": 16}},
 		{"id": "ui/icon/item", "image": "ui/item.png"},
 		{"id": "effect/dragon", "image": "effect/dragon.webp",
 		 "frames": [[0, 0, 7, 22, 88, -11], [7, 0, 10, 22, 88, -11]]}],
@@ -55,6 +60,7 @@ func theFiles() map[string]string {
 		"entities.json": theEntities, "art.json": theArt, "map.json": theMap,
 		"ground.png": "png", "oak.png": "png", "maps/1-minimap.png": "png",
 		"ui/cursor.png": "png", "character/monster/rabbit.webp": "webp",
+		"character/monster/piglet.webp": "webp", "character/monster/student.webp": "webp",
 		"ui/item.png": "png", "effect/dragon.webp": "webp",
 	}
 }
@@ -106,13 +112,16 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 		dragon.Frames[1] != (worldart.Frame{7, 0, 10, 22, 88, -11}) {
 		t.Errorf("the sheet of the dragon is %+v", dragon)
 	}
-	if len(catalog.Pictures) != 7 {
-		t.Errorf("the catalog has %d pictures, want 7: %v", len(catalog.Pictures), catalog.Pictures)
+	if len(catalog.Pictures) != 9 {
+		t.Errorf("the catalog has %d pictures, want 9: %v", len(catalog.Pictures), catalog.Pictures)
 	}
 
-	rabbitNumber, _ := worldfile.SpeciesNumber("rabbit")
-	if got := catalog.Species[strconv.Itoa(int(rabbitNumber))]; got != "character/monster/rabbit" {
-		t.Errorf("the species are %v", catalog.Species)
+	rabbitSpecies, _ := worldfile.SpeciesNumber("rabbit")
+	pig, _ := worldfile.SpeciesNumber("pig")
+	student := strconv.Itoa(int(worldfile.FormNumber(pig, 1)))
+	if got := catalog.Forms[strconv.Itoa(int(worldfile.FormNumber(rabbitSpecies, 0)))]; got !=
+		"character/monster/rabbit" || catalog.Forms[student] != "character/monster/student" {
+		t.Errorf("the forms are %v", catalog.Forms)
 	}
 	if oak := catalog.Types["1"]; oak.Sprite != "ground/sprite/oak" || oak.FootX != 48 {
 		t.Errorf("the type 1 is %+v", oak)
@@ -154,7 +163,8 @@ func TestTheSourcesAreEveryPictureOfTheArtByID(t *testing.T) {
 	for _, source := range art.Sources() {
 		ids = append(ids, source.ID)
 	}
-	want := "character/monster/rabbit effect/dragon ground/sprite/oak ground/tileset/ground " +
+	want := "character/monster/piglet character/monster/rabbit character/monster/student " +
+		"effect/dragon ground/sprite/oak ground/tileset/ground " +
 		"minimap/zone-1 ui/cursor ui/icon/item"
 	if got := strings.Join(ids, " "); got != want {
 		t.Errorf("the sources are %s, want %s", got, want)
@@ -195,7 +205,7 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 		},
 		"a species with no atlas": {
 			with("art.json", `"id": "character/monster/rabbit"`, `"id": "character/monster/hare"`),
-			`the species "rabbit" has no atlas "character/monster/rabbit"`,
+			`the form "rabbit" of the species "rabbit" has no atlas "character/monster/rabbit"`,
 		},
 		"an item with no pictures": {
 			with("art.json", `"name": "belt"`, `"name": "belts"`),
@@ -271,7 +281,7 @@ func TestAWorldWithNoArtFileHasNoPictureAndIsNotAskedForAnAtlas(t *testing.T) {
 		t.Fatal(err)
 	}
 	catalog := art.Catalog(func(medium.Source) string { return "" })
-	if len(catalog.Pictures) != 0 || len(catalog.Species) != 0 || len(catalog.Types) != 2 ||
+	if len(catalog.Pictures) != 0 || len(catalog.Forms) != 0 || len(catalog.Types) != 2 ||
 		len(catalog.Items) != 0 {
 		t.Errorf("the catalog is %+v", catalog)
 	}

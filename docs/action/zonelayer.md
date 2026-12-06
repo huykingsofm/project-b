@@ -77,7 +77,24 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`, the attack and the defense of the kind (`damageStatsByKind`): [skill](../skill.md#damage); nothing if it is 0.
   3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)), with the skill.
   4. A monster that died stands with no health for the rest of the tick, and `DamageEntity` does nothing more to it, and a [`ZoneLayerCharacterCorpseLayAction`](#zonelayercharactercorpselayaction) is set for the next tick, which lays its corpse and drops its loot; a person that died stays where it is and drops nothing.
+  5. A target that lived (whatever the damage was, even 0) gets a [`ZoneLayerCharacterHitTakenAction`](#zonelayercharacterhittakenaction) added to the plan.
 - Example: attack 10, scale 8000, defense 3: 10 * 8000 / 10000 = 8, less 3: 5 health taken; if a shield cancelled it earlier in the tick, it never runs.
+
+### ZoneLayerCharacterRunSetAction
+
+The player holding Shift (`Run` true) or letting it go: the character goes in the run gait or the walk gait. A character with stamina that walks starts to run only with `character.run.start_stamina_units` of it. It does nothing for a character that no player plays (a monster takes its gait from its auto mode). Made by `ZoneLayerCharacterRunSetCommand`.
+
+### ZoneLayerCharacterHitTakenAction
+
+- Kind: made
+- Priority: `PriorityResolve`
+- Fields: `TargetCharacterID`, `AttackerCharacterID`
+- Created by: [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction), for every target that lived the hit, so a hit that did no damage (a defense as large as the attack) counts too
+- Steps:
+  1. `RecordCharacterHitTaken` adds 1 to the hits that the character took since it took its form; nothing more if it is not in the zonelayer or has no health.
+  2. The transitions of its form (`formDefinition.transitions`) in order: the first whose trigger has come (`formTriggersByKind`: `hits_taken` is the count of the hits having reached `<form>.transform.hits_taken`) puts the character in the form that it leads to (`ChangeCharacterForm`: the template of that form, with the position, the body, the home, the spawner and the inventory kept, the hits back to 0, the focus and the flight dropped; whoever sees the body is told with `CharacterPublicChanged`, which holds the form).
+  3. The reaction of the form it is in (`hitReactionsByKind`): `none` does nothing; `flee` alarms the character (`state.AutoMode.FleeFrom`, `AlarmUntilTick`) for `alarm_milliseconds` ([`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) sets its gait by `run_when` and runs it away); a hit while it is alarmed starts the alarm again from where the attacker is.
+- Example: a piglet whose limit is 5: the fifth hit makes it a student where it stands, with the stats of the student and with the flight begun.
 
 ### ZoneLayerCharacterDragonFlightTriggerAction
 

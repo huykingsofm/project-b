@@ -48,7 +48,7 @@ describe('the words of a player', () => {
       { code: 'en', value: quantity(-10, 'flat'), want: '-10' },
       { code: 'en', value: quantity(443, 'units'), want: '443' },
       { code: 'en', value: quantity(406, 'units_per_second'), want: '406/s' },
-      { code: 'en', value: quantity(50, 'health'), want: '50' },
+      { code: 'en', value: quantity(5_000, 'health'), want: '50' },
       { code: 'en', value: quantity(7, 'furlongs'), want: '7' },
     ];
     for (const { code, value, want } of cases) {

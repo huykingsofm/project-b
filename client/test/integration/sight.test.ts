@@ -35,7 +35,7 @@ async function walkTo(player: Player, target: Point): Promise<void> {
   const zone = player.zone();
   const body = player.entity();
   if (zone === undefined || body === undefined) throw new Error('the player is not in the world');
-  const way = findPath(zone, player.position(), target, body.radius, body.character?.stats.speedPerSecond ?? 0, {
+  const way = findPath(zone, player.position(), target, body.radius, body.character?.stats.walkSpeedPerSecond ?? 0, {
     maxPoints: player.settings.maxMovePoints, spacing: WAYPOINT_SPACING,
   });
   if (way.length === 0) return;

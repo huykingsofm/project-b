@@ -1,3 +1,4 @@
+import { wholePoints } from '../ui/points.js';
 import type { ClientKey } from './clientWords.js';
 
 // UnitWord is how an amount in a unit is written: the key of its message and the value that the
@@ -17,6 +18,7 @@ export const UNITS: Readonly<Record<string, (amount: number) => UnitWord>> = {
   milliseconds: (amount) => ({ key: 'unit.seconds', value: amount / 1000 }),
   units: (amount) => ({ key: 'unit.units', value: amount }),
   units_per_second: (amount) => ({ key: 'unit.units_per_second', value: amount }),
-  health: (amount) => ({ key: 'unit.health', value: amount }),
+  health: (amount) => ({ key: 'unit.health', value: wholePoints(amount) }),
+  points: (amount) => ({ key: 'unit.flat', value: wholePoints(amount) }),
   instant_unix_milliseconds: (amount) => ({ key: 'unit.instant', value: new Date(amount) }),
 };

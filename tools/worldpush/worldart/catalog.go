@@ -5,10 +5,11 @@ package worldart
 // item, a skill) to the IDs of their pictures. A zone is told by its number, counted from 1.
 type Catalog struct {
 	Pictures map[string]CatalogPicture `json:"pictures"`
-	// Species is the ID of the atlas of each species, by its number.
-	Species map[string]string      `json:"species"`
-	Types   map[string]CatalogType `json:"types"`
-	Zones   map[string]CatalogZone `json:"zones"`
+	// Forms is the ID of the atlas of each form of each species, by its number
+	// (worldfile.FormNumber).
+	Forms map[string]string      `json:"forms"`
+	Types map[string]CatalogType `json:"types"`
+	Zones map[string]CatalogZone `json:"zones"`
 	// Items are the pictures of each kind of item, by its ItemID; Skills the icon of each skill
 	// that has one, by its SkillID.
 	Items  map[string]ItemArt  `json:"items"`

@@ -31,6 +31,7 @@ const (
 	unitsUnit        = "units"
 	unitsPerSecond   = "units_per_second"
 	healthUnit       = "health"
+	pointsUnit       = "points"
 )
 
 // modifierUnitsByKind is the unit of the amount of each kind of modifier (R0).
@@ -197,8 +198,12 @@ func skillItemProperties(kind itemKind, _ config.ReadOnlySnapshot) []text.Proper
 func modifierProperties(modifiers []state.Modifier) []text.Property {
 	properties := make([]text.Property, 0, len(modifiers))
 	for _, modifier := range modifiers {
+		unit := modifierUnitsByKind[modifier.Kind]
+		if modifier.Kind == state.FlatModifierKind && state.PointStats.Has(modifier.Stat) {
+			unit = pointsUnit
+		}
 		properties = append(properties, shownProperty(statNameOf(modifier.Stat),
-			text.Quantity(int64(modifier.Amount), modifierUnitsByKind[modifier.Kind])))
+			text.Quantity(int64(modifier.Amount), unit)))
 	}
 	return properties
 }

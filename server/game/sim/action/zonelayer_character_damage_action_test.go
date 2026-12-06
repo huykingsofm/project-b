@@ -14,7 +14,7 @@ import (
 func aFighter(
 	id state.CharacterID, stats state.CharacterStats, skills state.Skills,
 ) zonelayerstate.Character {
-	stats.SpeedPerSecond, stats.Radius = 200, 24
+	stats.WalkSpeedPerSecond, stats.Radius = 200, 24
 	character, err := zonelayerstate.NewCharacter(id, "fighter", stats)
 	if err != nil {
 		panic(err)

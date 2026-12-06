@@ -47,6 +47,10 @@ func anArt(t *testing.T) medium.Medium {
 			"columns": 8, "padding": 0}],
 			"pictures": [{"id": "ui/cursor", "image": "ui/the cursor.png"},
 				{"id": "character/monster/rabbit", "image": "rabbit.webp",
+				 "atlas": {"cell": 96, "columns": 12}},
+				{"id": "character/monster/piglet", "image": "rabbit.webp",
+				 "atlas": {"cell": 96, "columns": 12}},
+				{"id": "character/monster/student", "image": "rabbit.webp",
 				 "atlas": {"cell": 96, "columns": 12}}],
 			"items": ` + itemsArt("ui/cursor") + `,
 			"looks": [
@@ -119,14 +123,14 @@ func TestAPushPutsTheFilesOfAMediumInItsFolderThenTheCatalogOfTheirURLs(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Uploaded != 4 || result.Present != 0 {
-		t.Fatalf("the push put %d and found %d, want 4 and 0", result.Uploaded, result.Present)
+	if result.Uploaded != 6 || result.Present != 0 {
+		t.Fatalf("the push put %d and found %d, want 6 and 0", result.Uploaded, result.Present)
 	}
 	log, _ := os.ReadFile(calls)
 	lines := strings.Split(strings.TrimSpace(string(log)), "\n")
-	if strings.Contains(string(log), "unused") || len(lines) != 5 ||
-		strings.Count(string(log), "s3://project-b/images/") != 5 ||
-		strings.Count(string(log), "--cache-control public, max-age=31536000, immutable") != 4 ||
+	if strings.Contains(string(log), "unused") || len(lines) != 7 ||
+		strings.Count(string(log), "s3://project-b/images/") != 7 ||
+		strings.Count(string(log), "--cache-control public, max-age=31536000, immutable") != 6 ||
 		!strings.Contains(string(log), "--content-type image/webp") ||
 		!strings.Contains(string(log), "--profile r2") {
 		t.Fatalf("the calls were:\n%s", log)

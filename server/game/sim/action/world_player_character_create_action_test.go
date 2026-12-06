@@ -58,7 +58,7 @@ func TestANewCharacterIsKeptInTheHiddenEngineAndThePlayerIsTold(t *testing.T) {
 	character := hidden.Character
 	if character.CharacterID() != 1 || character.Name() != "An" || character.PlayerID() != 5 ||
 		character.LookID() != 1 ||
-		character.Stats().MaxHealth != 100 || character.Stats().SpeedPerSecond != 3 ||
+		character.Stats().MaxHealth != 10_000 || character.Stats().WalkSpeedPerSecond != 3 ||
 		character.Stats().SightUnits != 1024 {
 		t.Fatalf("the character is %+v", character)
 	}

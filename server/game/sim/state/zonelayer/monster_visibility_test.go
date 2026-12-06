@@ -14,7 +14,7 @@ func aRabbitSeen(id state.CharacterID, visibility state.Visibility) zonelayer.Ch
 	character, err := zonelayer.NewCharacterOfTemplate(id, state.CharacterTemplate{
 		Species: state.SpeciesRabbit, CorpseTicks: 40,
 		Stats: state.CharacterStats{
-			MaxHealth: 10, SpeedPerSecond: 120, Radius: 16, Visibility: visibility,
+			MaxHealth: 10, WalkSpeedPerSecond: 120, Radius: 16, Visibility: visibility,
 		},
 	}, state.Group{}, 0)
 	if err != nil {

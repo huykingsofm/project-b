@@ -1,7 +1,9 @@
 import type { ClientKey } from '../i18n/clientWords.js';
 import type { ContentThing } from '../i18n/text.js';
 import type { Params, Words } from '../i18n/words.js';
+import { formNumberOf } from '../render/catalog.js';
 import type { CharacterDetail } from '../world/model.js';
+import { wholePoints } from './points.js';
 
 // Description is what the tooltip shows of what the pointer rests on: a title, a description, and
 // lines, each in the language of the player.
@@ -48,13 +50,15 @@ const DESCRIBERS: {
   }),
   meter: (words, subject) => ({
     title: words.t(subject.title),
-    lines: [words.t('ui.describe.meter', { value: subject.value, max: subject.max })],
+    lines: [words.t('ui.describe.meter', { value: wholePoints(subject.value), max: wholePoints(subject.max) })],
   }),
   character: (words, { detail }) => ({
-    title: detail.name !== '' ? detail.name : words.nameOf('species', detail.species),
+    title: detail.name !== '' ? detail.name : words.nameOf('form', formNumberOf(detail.species, detail.formId)),
     lines: [
       ...(detail.progress.level > 0 ? [words.t('ui.level', { level: detail.progress.level })] : []),
-      `${words.t('ui.health')} ${words.t('ui.describe.meter', { value: detail.health, max: detail.stats.maxHealth })}`,
+      `${words.t('ui.health')} ${words.t('ui.describe.meter', {
+        value: wholePoints(detail.health), max: wholePoints(detail.stats.maxHealth),
+      })}`,
     ],
   }),
 };

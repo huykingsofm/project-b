@@ -74,7 +74,7 @@ export function character(entityId: bigint, characterId: bigint, name: string, x
     kind: EntityKind.CHARACTER,
     pos: create(VecSchema, { x, y }),
     radius: 12,
-    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, stats: create(CharacterStatsSchema, { maxHealth: 100, speedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640, radius: 12 }), groupId: 9n, sharesSight: true, skills: [create(SkillDetailSchema, { skillId: 1 })] }) },
+    detail: { case: 'character', value: create(CharacterDetailSchema, { characterId, name, health: 100, stats: create(CharacterStatsSchema, { maxHealth: 100, walkSpeedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640, radius: 12 }), groupId: 9n, sharesSight: true, skills: [create(SkillDetailSchema, { skillId: 1 })] }) },
   });
 }
 

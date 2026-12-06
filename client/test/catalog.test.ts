@@ -8,7 +8,7 @@ const catalog = new Catalog({
     'character/monster/rabbit': { url: 'https://cdn.example/images/character/monster/rabbit.webp' },
     'minimap/zone-1': { url: 'https://cdn.example/images/minimap/zone-1.webp' },
   },
-  species: { '1': 'character/monster/rabbit' },
+  forms: { '256': 'character/monster/rabbit' },
   types: {},
   zones: { '1': { layers: null, minimap: 'minimap/zone-1' }, '2': { layers: null } },
   items: {
@@ -41,8 +41,8 @@ describe('Catalog', () => {
   });
 
   it('tells the atlas of a species, and fails with the number of one that it has not', () => {
-    expect(catalog.atlasOfSpecies(1)).toBe('character/monster/rabbit');
-    expect(() => catalog.atlasOfSpecies(2)).toThrow('species 2');
+    expect(catalog.atlasOfForm(1, 0)).toBe('character/monster/rabbit');
+    expect(() => catalog.atlasOfForm(2, 0)).toThrow('species 2');
   });
 
   it('tells the pictures of a kind of item, and fails with the number of one that it has not', () => {

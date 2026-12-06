@@ -40,7 +40,7 @@ func TestTheWorldMakesACharacterOfATemplateWithTheNextIDAndSendsItToTheZonelayer
 			)
 		}
 		if character.Name() != "" || character.Stats().MaxHealth != 10 ||
-			character.Stats().SpeedPerSecond != 120 ||
+			character.Stats().WalkSpeedPerSecond != 120 ||
 			character.Stats().Radius != 16 || character.Species() != state.SpeciesRabbit ||
 			character.SpawnerID() != 2 ||
 			character.CorpseTicks() != 100 ||

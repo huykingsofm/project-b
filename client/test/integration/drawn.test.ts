@@ -46,7 +46,7 @@ describe('the character as it is drawn on walks of the real server', () => {
     const zone = player.zone();
     const self = player.entity();
     if (zone === undefined || self === undefined) throw new Error('the player is not in a zone');
-    const speedPerSecond = self.character?.stats.speedPerSecond ?? 0;
+    const speedPerSecond = self.character?.stats.walkSpeedPerSecond ?? 0;
     const full = roundedPerTick(speedPerSecond, player.tickMs) / player.tickMs; // units a millisecond
     const clock = new Clock(player.tickMs, () => player.connection.roundTripMs);
     const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);

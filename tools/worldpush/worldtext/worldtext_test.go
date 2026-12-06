@@ -20,7 +20,7 @@ import (
 func namesOfTheContent(t *testing.T, write func(key string) string) string {
 	var lines []string
 	things := append(action.ContentThings(testkit.ConfigSnapshot(t)),
-		worldfile.SpeciesContentThings()...)
+		worldfile.FormContentThings()...)
 	lineKeys := map[string]bool{}
 	stats := map[string]bool{}
 	for _, thing := range things {
@@ -98,7 +98,7 @@ func TestAKeyThatALanguageHasNotOrANameOfTheContentThatIsMissingIsRefused(t *tes
 		t.Fatal(err)
 	}
 	_, err = worldtext.Load(world)
-	want := worldtext.NameKey("species", "rabbit")
+	want := worldtext.NameKey("form", "rabbit")
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("the error is %v, want one that names %s", err, want)
 	}

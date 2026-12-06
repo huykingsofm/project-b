@@ -39,7 +39,7 @@ describe('walking on the map of world 1 against the real server', () => {
       Array.from({ length: PLAYERS }, (_, i) => Player.enter(server.url, `Walker${i}`)),
     );
     const first = players[0] as Player;
-    const speed = first.entity()?.character?.stats.speedPerSecond ?? 0;
+    const speed = first.entity()?.character?.stats.walkSpeedPerSecond ?? 0;
     const reach = new Reach(new Collision(first.zone() as ZoneModel), first.entity()?.radius ?? 0, facts.size);
     // the server is given a moment after the characters come in
     for (const player of players) new ZoneReady().prepare(player.world);

@@ -163,7 +163,7 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 	encoder := protobufencoder.Encoder{
 		ItemKinds: action.ItemKinds(),
 		ContentThings: append(action.ContentThings(configStore.Snapshot()),
-			worldfile.SpeciesContentThings()...),
+			worldfile.FormContentThings()...),
 	}
 	deliveryGame := deliverygame.NewGame(worldfile.WorldID, directory, encoder, released)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{

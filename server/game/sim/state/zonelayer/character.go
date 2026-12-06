@@ -28,6 +28,8 @@ type Character struct {
 	lookID      state.LookID
 	health      int32
 	energy      int32
+	stamina     int32
+	gait        state.Gait
 	stats       state.CharacterStats
 	progress    state.CharacterProgress
 
@@ -59,6 +61,8 @@ type Character struct {
 	// what the character is, the spawner that made it (0: none), how many ticks its corpse lies
 	// when it dies (0: none), and what it does by itself
 	species     state.Species
+	formID      state.FormID
+	hitsTaken   uint32 // how many times it was hit since it took its form
 	spawnerID   state.EntityID
 	corpseTicks uint32
 	auto        state.AutoMode
@@ -87,6 +91,7 @@ func NewCharacter(
 		name:        name,
 		health:      stats.MaxHealth,
 		energy:      stats.MaxEnergy,
+		stamina:     stats.MaxStamina,
 		stats:       stats,
 	}, nil
 }
@@ -104,6 +109,8 @@ func DecodeCharacter(
 		lookID:             reader.Uint[state.LookID](),
 		health:             reader.Int[int32](),
 		energy:             reader.Int[int32](),
+		stamina:            reader.Int[int32](),
+		gait:               state.Gait(reader.Uint[uint8]()),
 		lastActivityNumber: reader.Uvarint(),
 	}
 	stats, err := state.DecodeCharacterStats(reader)
@@ -126,6 +133,8 @@ func DecodeCharacter(
 	}
 	character.group = group
 	character.species = state.Species(reader.Uint[uint8]())
+	character.formID = state.FormID(reader.Uint[uint8]())
+	character.hitsTaken = reader.Uint[uint32]()
 	character.spawnerID = reader.Uint[state.EntityID]()
 	character.corpseTicks = reader.Uint[uint32]()
 	auto, err := state.DecodeAutoMode(reader, version)
@@ -182,12 +191,16 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.lookID))
 	writer.Varint(int64(character.health))
 	writer.Varint(int64(character.energy))
+	writer.Varint(int64(character.stamina))
+	writer.Uvarint(uint64(character.gait))
 	writer.Uvarint(character.lastActivityNumber)
 	character.stats.Encode(writer)
 	character.skills.Encode(writer)
 	character.progress.Encode(writer)
 	character.group.Encode(writer)
 	writer.Uvarint(uint64(character.species))
+	writer.Uvarint(uint64(character.formID))
+	writer.Uvarint(uint64(character.hitsTaken))
 	writer.Uvarint(uint64(character.spawnerID))
 	writer.Uvarint(uint64(character.corpseTicks))
 	character.auto.Encode(writer)
@@ -223,10 +236,14 @@ func (character Character) Hash(hasher *sim.Hasher) {
 	hasher.String(character.name)
 	hasher.U64(uint64(character.playerID))
 	hasher.U64(uint64(character.lookID))
+	hasher.U64(uint64(uint32(character.stamina)))
+	hasher.U64(uint64(character.gait))
 	character.stats.Hash(hasher)
 	hasher.U64(uint64(character.group.ID))
 	hasher.Bool(character.group.ShareSight)
 	hasher.U64(uint64(character.species))
+	hasher.U64(uint64(character.formID))
+	hasher.U64(uint64(character.hitsTaken))
 	hasher.U64(uint64(character.spawnerID))
 	hasher.U64(uint64(character.corpseTicks))
 	hashAutoMode(hasher, character.auto)
@@ -277,6 +294,12 @@ func (character Character) Health() int32 { return character.health }
 
 // Energy is the energy of the character; once it is in a zonelayer it is on the body.
 func (character Character) Energy() int32 { return character.energy }
+
+// Stamina is the stamina of the character, in units; Gait is how it goes now.
+func (character Character) Stamina() int32 { return character.stamina }
+
+// Gait is how the character goes now.
+func (character Character) Gait() state.Gait { return character.gait }
 
 // Progress is how far the character has come.
 func (character Character) Progress() state.CharacterProgress { return character.progress }
@@ -520,8 +543,8 @@ func NewCharacterOfTemplate(
 	character.SetSkills(t.Skills.Clone())
 	character.progress = t.Progress
 	character.SetGroup(group)
-	character.species, character.spawnerID, character.corpseTicks, character.auto = t.Species,
-		spawnerID, t.CorpseTicks, t.Auto
+	character.species, character.formID = t.Species, t.Form
+	character.spawnerID, character.corpseTicks, character.auto = spawnerID, t.CorpseTicks, t.Auto
 	character.inventory = NewInventory(t.InventorySlotCount)
 	if t.EquipmentSlotCount > 0 {
 		character.equipment = make([]InventorySlot, t.EquipmentSlotCount)
@@ -538,6 +561,12 @@ func NewCharacterOfTemplate(
 
 // Species is what the character is: a person, or a monster.
 func (character Character) Species() state.Species { return character.species }
+
+// FormID is the form of its species that the character is in.
+func (character Character) FormID() state.FormID { return character.formID }
+
+// HitsTaken is how many times the character was hit since it took its form.
+func (character Character) HitsTaken() uint32 { return character.hitsTaken }
 
 // SpawnerID is the spawner that made the character, 0 when none did.
 func (character Character) SpawnerID() state.EntityID { return character.spawnerID }

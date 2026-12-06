@@ -9,7 +9,7 @@ import (
 )
 
 var fullStats = state.CharacterStats{
-	MaxHealth: 100, MaxEnergy: 60, PhysicalAttack: 7, SpeedPerSecond: 3,
+	MaxHealth: 100, MaxEnergy: 60, PhysicalAttack: 7, WalkSpeedPerSecond: 3,
 	SightUnits: 800, Radius: 12, Luck: 5,
 }
 

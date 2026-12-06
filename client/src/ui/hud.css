@@ -13,7 +13,7 @@
   #game-hud .hud-panels {
     width: min(100%,680px); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px;
   }
-  #game-hud .hud-equipment, #game-hud .hud-bag, #game-hud .hud-skills, #game-hud .hud-combat {
+  #game-hud .hud-equipment, #game-hud .hud-bag, #game-hud .hud-skills, #game-hud .hud-resources, #game-hud .hud-combat {
     background: repeating-linear-gradient(174deg,#edc27a06 0 1px,transparent 1px 7px), linear-gradient(110deg,#42281c,#261a16 58%,#3e281b);
     border: 2px solid #bd8f53; border-radius: 13px; box-shadow: 0 0 0 2px #372016,inset 0 0 0 2px #513520,0 8px 20px #21130e95;
   }
@@ -129,11 +129,12 @@
   #game-hud .hud-combat { border-radius: 8px; overflow: hidden; }
   #game-hud .hud-dock > .hud-combat { grid-column: 1; grid-row: 1; }
   #game-hud .hud-dock > .hud-portrait-column { grid-column: 2; grid-row: 1; }
-  #game-hud .hud-dock > .hud-skills { grid-column: 3; grid-row: 1; }
+  #game-hud .hud-dock > .hud-skill-column { grid-column: 3; grid-row: 1; display: grid; gap: 6px; align-content: start; min-width: 0; }
   #game-hud .hud-combat-main { display: grid; gap: 6px; padding: 6px 7px; }
-  #game-hud .hud-resources { display: grid; gap: 3px; }
+  #game-hud .hud-resources { display: grid; gap: 3px; width: 100%; padding: 6px; }
   #game-hud .hud-hp { --ink: linear-gradient(180deg,#de7b67,#ac4634); }
   #game-hud .hud-mp { --ink: linear-gradient(180deg,#80b9e1,#4377a8); }
+  #game-hud .hud-sp { --ink: linear-gradient(180deg,#f0d060,#c19a24); }
   #game-hud .hud-track { background: #1a130e; overflow: hidden; }
   #game-hud .hud-track { height: 6px; border-radius: 2px; }
   #game-hud .hud-track.hud-hp { height: 8px; }
@@ -203,7 +204,7 @@
     #game-hud .hud-minor-realm { font-size: 8px; min-width: 8px; padding: 0 1px; }
     #game-hud .hud-stat-toggle { width: 22px; left: -5px; bottom: -20px; border-radius: 5px; }
     #game-hud .hud-stat-toggle i { transform: scale(.72); }
-    #game-hud .hud-skills { padding: 3px; gap: 3px; }
+    #game-hud .hud-skills, #game-hud .hud-resources { padding: 3px; gap: 3px; }
     #game-hud .hud-skill-row { gap: 2px; }
     #game-hud .hud-skills::before, #game-hud .hud-skills::after { display: none; }
   }
