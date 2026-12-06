@@ -158,6 +158,7 @@
     "monster.rabbit.auto.chase_range": 384,
     "monster.rabbit.auto.reaction_ticks": 20,
     "monster.rabbit.auto.target_kinds_bitmask": 5,
+    "monster.rabbit.auto.hit_reaction": 0,
     "monster.rabbit.auto.alarm_milliseconds": 0,
     "monster.rabbit.auto.run_when": 1,
     "monster.rabbit.auto.threat_range": 0,
