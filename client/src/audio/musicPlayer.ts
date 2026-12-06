@@ -120,10 +120,39 @@ export class MusicPlayer {
   }
 }
 
+// GESTURE_EVENTS are the presses that let a page play: a browser that refused a song before any of
+// them plays it after one.
+const GESTURE_EVENTS = ['pointerdown', 'keydown'] as const;
+
 // audioElementOutput plays the songs with an <audio> of the page, which plays a song of another
-// origin without CORS.
-export function audioElementOutput(audio: HTMLAudioElement = new Audio()): SongOutput {
+// origin without CORS. A song that the browser does not let the page play yet (NotAllowedError: a
+// player who came back with a cookie entered with no press) is played again at the first press on
+// the page, and is not a failure.
+export function audioElementOutput(
+  audio: HTMLAudioElement = new Audio(),
+  presses: EventTarget = document,
+): SongOutput {
   let failed: (url: string, error: unknown) => void = () => undefined;
+  let waitingForPress: (() => void) | undefined;
+  const stopWaiting = () => {
+    if (waitingForPress === undefined) return;
+    for (const name of GESTURE_EVENTS) presses.removeEventListener(name, waitingForPress);
+    waitingForPress = undefined;
+  };
+  const start = () => {
+    stopWaiting();
+    audio.play().catch((error: unknown) => {
+      // a song that cannot be loaded is told by the event `error`
+      if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') return;
+      stopWaiting();
+      const url = audio.getAttribute('src');
+      waitingForPress = () => {
+        if (audio.getAttribute('src') === url) start();
+        else stopWaiting();
+      };
+      for (const name of GESTURE_EVENTS) presses.addEventListener(name, waitingForPress);
+    });
+  };
   // an <audio> that was stopped has no source, and is told of no failure
   audio.addEventListener('error', () => {
     if (audio.getAttribute('src') !== null) failed(audio.src, audio.error);
@@ -131,13 +160,10 @@ export function audioElementOutput(audio: HTMLAudioElement = new Audio()): SongO
   return {
     play: (url) => {
       audio.src = url;
-      // a song that cannot be loaded is told by the event `error`; what play() refuses besides is
-      // the browser that does not let the page play
-      audio.play().catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'NotAllowedError') failed(url, error);
-      });
+      start();
     },
     stop: () => {
+      stopWaiting();
       audio.pause();
       audio.removeAttribute('src');
       audio.load();

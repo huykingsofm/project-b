@@ -62,6 +62,28 @@ func TestStore(t *testing.T, newStore func(t *testing.T) auth.Store) {
 			t.Fatalf("the character is %d, %v, %v; want 7", character, linked, err)
 		}
 	})
+	t.Run("an unlinked player can be linked to another character", func(t *testing.T) {
+		store := newStore(t)
+		player := must(t)(store.FindOrMakeGuestAccount(auth.TokenHash{1}))
+		for _, step := range []func() error{
+			func() error { return store.LinkCharacter(player, 7) },
+			func() error { return store.UnlinkCharacter(player) },
+			func() error { return store.UnlinkCharacter(player) }, // none: nothing happens
+		} {
+			if err := step(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, linked, _ := store.CharacterOf(player); linked {
+			t.Fatal("the player has a character after its link was deleted")
+		}
+		if err := store.LinkCharacter(player, 9); err != nil {
+			t.Fatal(err)
+		}
+		if character, _, _ := store.CharacterOf(player); character != 9 {
+			t.Fatalf("the character is %d, want 9", character)
+		}
+	})
 	t.Run("a link of an account that is not there is not kept", func(t *testing.T) {
 		store := newStore(t)
 		if err := store.LinkCharacter(99, 7); err != nil {
@@ -69,6 +91,26 @@ func TestStore(t *testing.T, newStore func(t *testing.T) auth.Store) {
 		}
 		if _, linked, _ := store.CharacterOf(99); linked {
 			t.Fatal("a player with no account has a character")
+		}
+	})
+	t.Run("an account says its kind, and a deleted one has none", func(t *testing.T) {
+		store := newStore(t)
+		temporary := must(t)(store.NewTemporaryAccount("An"))
+		guest := must(t)(store.FindOrMakeGuestAccount(auth.TokenHash{1}))
+		for player, want := range map[auth.PlayerID]auth.AccountKind{
+			temporary: auth.AccountKindTemporary, guest: auth.AccountKindGuest,
+		} {
+			if kind, ok, err := store.KindOf(player); err != nil || !ok || kind != want {
+				t.Fatalf("the kind of %d is %d, %v, %v; want %d", player, kind, ok, err, want)
+			}
+		}
+		if err := store.DeleteTemporaryAccount(temporary); err != nil {
+			t.Fatal(err)
+		}
+		for _, player := range []auth.PlayerID{temporary, 99} {
+			if _, ok, err := store.KindOf(player); err != nil || ok {
+				t.Fatalf("the player %d has an account: %v, %v", player, ok, err)
+			}
 		}
 	})
 	t.Run("the temporary accounts go with their links and the guests stay", func(t *testing.T) {

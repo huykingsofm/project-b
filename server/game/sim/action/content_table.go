@@ -18,6 +18,7 @@ const (
 	equipmentSlotContentKind = "equipment_slot"
 	damageContentKind        = "damage_kind"
 	realmContentKind         = "realm"
+	lookContentKind          = "look"
 )
 
 // The units of the quantities of the properties, which a client writes in the language of its
@@ -45,7 +46,7 @@ const playerConfigPrefix = "player"
 // with how its things are made from the configuration. A new kind is a row (R0).
 var contentKinds = []func(configuration config.ReadOnlySnapshot) []text.ContentThing{
 	itemContentThings, skillContentThings, statContentThings, equipmentSlotContentThings,
-	damageContentThings, realmContentThings,
+	damageContentThings, realmContentThings, lookContentThings,
 }
 
 // realmNames are the names of the major realms, by their numbers from 0: sample content (R2). A
@@ -202,6 +203,18 @@ func realmContentThings(config.ReadOnlySnapshot) []text.ContentThing {
 	for number, name := range realmNames {
 		things = append(things, text.ContentThing{
 			Kind: realmContentKind, Number: uint32(number), Name: name,
+		})
+	}
+	return things
+}
+
+// lookContentThings are the looks that a player chooses from, numbered from 1 in their order.
+func lookContentThings(configuration config.ReadOnlySnapshot) []text.ContentThing {
+	looks := playerLooks.Get(configuration)
+	things := make([]text.ContentThing, 0, len(looks))
+	for index, name := range looks {
+		things = append(things, text.ContentThing{
+			Kind: lookContentKind, Number: uint32(index + 1), Name: name,
 		})
 	}
 	return things

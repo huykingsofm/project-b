@@ -1,6 +1,6 @@
 # World actions
 
-State: [`state/world`](../../server/game/sim/state/world): private messages between players, the character that each player plays, and the groups. Registry: `sim.ActionRegistry[*worldstate.State]`. Conventions, keys and priorities: [index](index.md).
+State: [`state/world`](../../server/game/sim/state/world): private messages between players, the character that each player plays, the groups, and the ID of its hidden engine. Its view tells a player the character it plays (`WorldView.OwnCharacterID`, 0 for none), so that a client that missed `PlayerCharacterCreated` knows it still. Registry: `sim.ActionRegistry[*worldstate.State]`. Conventions, keys and priorities: [index](index.md).
 
 ## WorldChatPrivateSendAction
 
@@ -29,23 +29,34 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Kind: message
 - Priority: `PriorityResolve`
 - Fields: `CharacterID`
-- Sent by: [`ZoneLayerCharactersRemoveAction`](zonelayer.md#zonelayercharactersremoveaction) (dropped if not delivered), and by [`WorldPlayerJoinAction`](#worldplayerjoinaction) when its character cannot be delivered to the zone
+- Sent by: [`ZoneLayerCharactersRemoveAction`](zonelayer.md#zonelayercharactersremoveaction) and [`HiddenCharacterRemoveAction`](hidden.md#hiddencharacterremoveaction) (dropped if not delivered), and by [`WorldPlayerCharacterCreateAction`](#worldplayercharactercreateaction) when its character cannot be delivered to the hidden engine
 - Steps:
   1. `ForgetCharacter`: the player that played the character is forgotten and told (`PlayerLeft`); nothing happens for a character that the world does not know. Its items left the world with its `Character`, in the zonelayer that took it out.
-- Example: the guest 1 is played by the player 5; it leaves the world; the player 5 has no character, and the next character that the world gives is not 1.
+- Example: the character 1 of a temporary account is played by the player 5; it leaves the world; the player 5 has no character, and the next character that the world gives is not 1.
+
+## WorldPlayerCharacterCreateAction
+
+- Kind: intent
+- Priority: `PriorityIntent`
+- Command: `WorldPlayerCharacterCreateCommand{PlayerID, Name, GroupID}`, which the gateway's game sends for `CreateCharacter` ([gateway](../gateway.md))
+- Fields: `PlayerID`, `Name`, `GroupID` (0: no group)
+- Config (sample content, R2): `player.stats.*` (the stats: [skill](../skill.md); the sight, in units, is `player.stats.sight_units`: [sight](../sight.md)), `player.looks` (the names of the looks that a player chooses from when it makes its character, at least one: the world does not start with none; a look is a content thing of the kind `look`, numbered from 1 in the order of the list), `player.skills` and the numbers of each skill, `player.skill.<name>.<number>`, and the ranges and the reaction of its auto mode, `player.auto.activity_range`, `.engage_range`, `.chase_range` and `.reaction_ticks` ([monster](../monster.md#auto-mode-of-a-person))
+- Steps:
+  1. Nothing happens when the world has no hidden engine yet.
+  2. `CreateCharacterOfPlayer`: a player that has a character gets no second one, and nothing more happens (the gateway refuses it first, with `HAS_CHARACTER`; this holds when two arrive before the world answers). Otherwise the player gets the next character ID (one above the last given, never given twice), kept with its name, and is told (`PlayerCharacterCreated`).
+  3. A new character, with the player as its `PlayerID`, the values of the config and the group that the world keeps (`AddGroupIfMissing`), is sent to the hidden engine in a [`HiddenCharacterAddAction`](hidden.md#hiddencharacteraddaction), with no zonelayer (`From` is empty) and the real time of the tick. If the message cannot be delivered the world forgets the character again ([`WorldCharacterForgetAction`](#worldcharacterforgetaction)).
+- Example: the player 5 makes "An": the world gives the character 1 and tells the player 5; the hidden engine keeps it until the player joins. The player asks again: nothing happens.
 
 ## WorldPlayerJoinAction
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `WorldPlayerJoinCommand{PlayerID, Name}`
-- Fields: `PlayerID`, `Name`
-- Config (sample content, R2): `player.stats.*` (the stats: [skill](../skill.md); the sight, in units, is `player.stats.sight_units`: [sight](../sight.md)), `player.skills` and the numbers of each skill, `player.skill.<name>.<number>`, and the ranges and the reaction of its auto mode, `player.auto.activity_range`, `.engage_range`, `.chase_range` and `.reaction_ticks` ([monster](../monster.md#auto-mode-of-a-person))
+- Command: `WorldPlayerJoinCommand{PlayerID, CharacterID}`, which the gateway's game sends for `JoinWorld`, with the character that the directory says the player plays
+- Fields: `PlayerID`, `CharacterID`
 - Steps:
-  1. Nothing happens when the world knows no zone: there is nowhere to enter.
-  2. `JoinPlayer`: the player gets the next character ID (one above the last given, never given twice), kept with its name, and is told (`PlayerJoined`). A player that has a character already gets that one, and is told again: so a player is never in the world twice.
-  3. A new character, with the player as its `PlayerID` and the values of the config, is sent to the first zone in a [`ZoneCharacterEnterAction`](zone.md#zonecharacterenteraction). If the message cannot be delivered the world forgets the character again ([`WorldCharacterForgetAction`](#worldcharacterforgetaction)).
-- Example: the player 5 joins as "An": the world gives the character 1 and tells the player 5; the first zone puts the character in a zonelayer. The player joins again: told again that it plays 1, and nothing else happens.
+  1. Nothing happens, with a warning, when the player does not play that character, and nothing when the world has no hidden engine.
+  2. Sends [`HiddenCharacterShowAction`](hidden.md#hiddencharactershowaction) to the hidden engine, with `onfail.Retry`. A new character comes out at the spawn of the first zone, one that comes back at its zonelayer and its place; a character that the hidden engine does not hold (it stands in a zonelayer, and a second connection of the player joins) is left alone.
+- Example: the player 5 plays the character 1, which is hidden: it joins, and the character enters the first zone at its spawn.
 
 ## WorldClockSyncAction
 
@@ -56,6 +67,17 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Steps:
   1. `SyncClock`: the clock of the world is the time sent at the tick the action runs in (`state.Clock{UnixMs, Tick}`). The real time of any tick is worked out from it, in the ticks of the world (`UnixMsAt`): what a client is told of a time (R9).
 - Example: ticks of 50 ms, the time 1,800,000,000,000 at tick 100: a message sent at tick 120 is told as sent at 1,800,000,001,000.
+
+## WorldHiddenAddAction
+
+- Kind: intent
+- Priority: `PriorityResolve`
+- Command: `WorldHiddenAddCommand{}`, which the world file sends when it makes the world
+- Config: `hidden.tick_milliseconds` (the length of a tick of the hidden engine, 1 to 3,600,000)
+- Steps:
+  1. Nothing when the world has a hidden engine already.
+  2. `RequestCreateEngine` with the tag `TagHidden` and the state of a hidden engine of this world (`Context.Self`) with no character, ticking every `hidden.tick_milliseconds`, with the clock of the world. The world keeps its ID when the cluster answers (`State.HandleDirective`, `HiddenID()`), not here (R12).
+- Example: tick 1 the command; the cluster makes the hidden engine and answers; at tick 2 the world knows it, and a zonelayer that hides a character reads its ID from the published world ([hidden](hidden.md)).
 
 ## WorldZoneAddAction
 

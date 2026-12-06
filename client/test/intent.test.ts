@@ -21,7 +21,7 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
     id, x, y, radius: 12, facing: 4, dead: false,
     character: {
       id: id + 100n, name, health: 100, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 100, speedPerSecond: 60 }),
-      species: 0, groupId: 0n, sharesSight: false, look: [],
+      species: 0, groupId: 0n, sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0,
       skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 }],
     },
   };

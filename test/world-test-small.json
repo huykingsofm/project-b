@@ -30,6 +30,10 @@
     "player.stats.visibility": "sight",
     "player.stats.physical_attack": 5,
     "player.stats.physical_defense": 2,
+    "player.looks": [
+      "look_1",
+      "look_2"
+    ],
     "player.skills": [
       "normal_attack"
     ],
@@ -50,6 +54,7 @@
     "player.auto.chase_range": 768,
     "player.auto.reaction_ticks": 10,
     "player.inventory.slots": 40,
+    "hidden.tick_milliseconds": 1000,
     "item.healing_pill.stack_limit": 20,
     "item.rabbit_fur.stack_limit": 99,
     "item.sword.modifiers": [{"stat": "physical_attack", "amount": 10}],

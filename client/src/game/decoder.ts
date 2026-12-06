@@ -7,6 +7,7 @@ import {
   ItemGroup as ItemGroupMessage,
   ServerMessageSchema,
   type InventorySlot as InventorySlotMessage,
+  type SkillArea as SkillAreaMessage,
   type SkillDetail as SkillDetailMessage,
   type SkillSlot as SkillSlotMessage,
   type CharacterProgress as CharacterProgressMessage,
@@ -33,6 +34,7 @@ import {
   type CharacterStats,
   type Entity,
   type ItemGroup,
+  type SkillArea,
   type SkillDetail,
   type StaticDetail,
   type WorldModel,
@@ -105,7 +107,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     const stats = statsOf(value.stats);
     entity.character.stats = { ...entity.character.stats, ...publicStatsOf(stats) };
     entity.character.energy = value.energy;
-    entity.character.look = [...value.look];
+    entity.character.weaponItemId = value.weaponItemId;
     entity.radius = entity.character.stats.radius;
   },
   groupChanged: ({ layer }, value) => {
@@ -296,8 +298,10 @@ export class Decoder implements SyncSink {
     }
   }
 
-  // takeWorld keeps the kinds of item and the things of the content that the world tells.
+  // takeWorld keeps the kinds of item, the things of the content and the character of the player
+  // that the world tells.
   takeWorld(state: WorldView): void {
+    this.world.ownCharacterId = state.ownCharacterId;
     this.world.content.set((state.content?.things ?? []).map((thing) => ({
       kind: thing.kind, number: thing.number, name: thing.name,
       properties: thing.properties.map((property) => ({
@@ -361,9 +365,11 @@ export class Decoder implements SyncSink {
   }
 
   private worldEvent(message: ServerMessage): void {
-    // the private messages are not shown yet; PlayerJoined is the answer to EnterWorld, and the
-    // character of the player is read from the state of its zonelayer
-    void message;
+    // the private messages are not shown yet; PlayerCharacterCreated is the answer to
+    // CreateCharacter, and what is in the world of the character is read from its zonelayer
+    if (message.body.case === 'playerCharacterCreated') {
+      this.world.ownCharacterId = message.body.value.characterId;
+    }
   }
 }
 
@@ -391,7 +397,27 @@ function skillOf(message: SkillDetailMessage): SkillDetail {
     castable: message.castable,
     projectileStartUnits: message.projectileStartUnits,
     projectileSpeedPerSecond: message.projectileSpeedPerSecond,
+    area: skillAreaOf(message.area),
   };
+}
+
+function skillAreaOf(message: SkillAreaMessage | undefined): SkillArea | undefined {
+  const shape = message?.shape;
+  switch (shape?.case) {
+    case 'line':
+      return {
+        shape: 'line',
+        startUnits: shape.value.startUnits,
+        endUnits: shape.value.endUnits,
+        radiusUnits: shape.value.radiusUnits,
+      };
+    case 'atPoint':
+      return { shape: 'at_point', radiusUnits: shape.value.radiusUnits };
+    case 'aroundCaster':
+      return { shape: 'around_caster', radiusUnits: shape.value.radiusUnits };
+    default:
+      return undefined;
+  }
 }
 
 // staticOf is what is known of a static entity from what the server told of it.
@@ -496,7 +522,9 @@ function entityOf(message: EntityMessage): Entity | undefined {
       groupId: detail.groupId,
       sharesSight: detail.sharesSight,
       skills: detail.skills.map(skillOf),
-      look: [...detail.look],
+      weaponItemId: detail.weaponItemId,
+      lookId: detail.lookId,
+      majorRealm: detail.majorRealm,
     };
     return entity;
   }

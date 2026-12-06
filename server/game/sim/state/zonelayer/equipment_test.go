@@ -13,10 +13,10 @@ import (
 	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
 
-// the slots of equipment of these tests, of which the first two are seen by all
+// the slots of equipment of these tests, of which the second holds the weapon, seen by all
 const (
-	equipmentTestSlotCount       = 3
-	equipmentTestPublicSlotCount = 2
+	equipmentTestSlotCount  = 3
+	equipmentTestWeaponSlot = 1
 )
 
 // swordAttack is the modifier of a sword of these tests: 10 more physical attack.
@@ -34,10 +34,10 @@ func newEquipmentTestState(t *testing.T, swords uint32) (
 	character, err := zonelayer.NewCharacterOfTemplate(inventoryTestCharacter,
 		state.CharacterTemplate{
 			Name: "An", Stats: state.CharacterStats{MaxHealth: 10, PhysicalAttack: 5},
-			Skills:                   state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)},
-			InventorySlotCount:       inventoryTestSlotCount,
-			EquipmentSlotCount:       equipmentTestSlotCount,
-			PublicEquipmentSlotCount: equipmentTestPublicSlotCount,
+			Skills:              state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)},
+			InventorySlotCount:  inventoryTestSlotCount,
+			EquipmentSlotCount:  equipmentTestSlotCount,
+			WeaponEquipmentSlot: equipmentTestWeaponSlot,
 		}, state.Group{}, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func finalOf(zoneLayerState *zonelayer.State) state.CharacterStats {
 	return character.FinalStats(zoneLayerState.Tick())
 }
 
-func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing.T) {
+func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsWeapon(t *testing.T) {
 	zoneLayerState, ids := newEquipmentTestState(t, 1)
 
 	if !equipSword(zoneLayerState, ids[0], 1) {
@@ -114,8 +114,8 @@ func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing
 				told = append(told, "modifier")
 			}
 		case event.CharacterPublicChanged:
-			if slices.Equal(e.Look, state.Look{0, sword}) {
-				told = append(told, "look")
+			if e.WeaponItemID == sword {
+				told = append(told, "weapon")
 			}
 		case event.CharacterOwnChanged:
 			if e.Stats.PhysicalAttack == 15 {
@@ -124,7 +124,7 @@ func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing
 		}
 	}
 	if wantTold := []string{
-		"inventory", "equipment", "modifier", "look", "stats",
+		"inventory", "equipment", "modifier", "weapon", "stats",
 	}; !slices.Equal(told, wantTold) {
 		t.Fatalf("the events told %v, want %v", told, wantTold)
 	}
@@ -135,9 +135,8 @@ func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing
 			view.OwnStats)
 	}
 	for _, seen := range view.Entities {
-		if seen.CharacterID == inventoryTestCharacter &&
-			!slices.Equal(seen.Look, state.Look{0, sword}) {
-			t.Fatalf("the body is seen with the look %v", seen.Look)
+		if seen.CharacterID == inventoryTestCharacter && seen.WeaponItemID != sword {
+			t.Fatalf("the body is seen with the weapon %d", seen.WeaponItemID)
 		}
 	}
 }
@@ -281,6 +280,44 @@ func TestTheTimesOfACharacterAreCarriedToTheTicksOfTheZoneLayerItEnters(t *testi
 	}
 	if ready, _ := left.SkillByID(action.NormalAttackSkillID); ready.ReadyAtTick() != 325 {
 		t.Fatalf("the attack is ready at %d, want 325", ready.ReadyAtTick())
+	}
+}
+
+func TestTheRealTimeThatPassedOutsideAZoneLayerIsTakenOffTheTimesOfACharacter(t *testing.T) {
+	zoneLayerState, _ := newEquipmentTestState(t, 0)
+	for _, expiresAt := range []uint64{1200, 1140, 0} {
+		modifier := swordAttack
+		modifier.ExpiresAtTick = expiresAt
+		zoneLayerState.AddCharacterModifier(inventoryTestCharacter, modifier)
+	}
+	character, _ := zoneLayerState.CharacterByID(inventoryTestCharacter)
+	attack, _ := character.SkillByID(action.NormalAttackSkillID)
+	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(1150))
+	left, _ := zoneLayerState.RemoveCharacterEntityToMove(inventoryTestCharacter)
+	// at the tick 1100 of 50 ms: the modifiers end in 5000 ms, 2000 ms and never, the attack is
+	// ready in 2500 ms
+	left.Leave(1100, 50)
+
+	left.Elapse(3000)
+
+	var ends []uint64
+	for _, modifier := range left.Modifiers() {
+		ends = append(ends, modifier.ExpiresAtTick)
+	}
+	// the one that ended keeps a millisecond, so that it ends where it arrives
+	if want := []uint64{2000, 1, 0}; !slices.Equal(ends, want) {
+		t.Fatalf("the modifiers end in %v ms, want %v", ends, want)
+	}
+	if ready, _ := left.SkillByID(action.NormalAttackSkillID); ready.ReadyAtTick() != 0 {
+		t.Fatalf("the attack is ready in %d ms, want 0: no lower than ready", ready.ReadyAtTick())
+	}
+	left.Arrive(300, 100)
+	ends = ends[:0]
+	for _, modifier := range left.Modifiers() {
+		ends = append(ends, modifier.ExpiresAtTick)
+	}
+	if want := []uint64{320, 301, 0}; !slices.Equal(ends, want) {
+		t.Fatalf("the modifiers end at %v, want %v: the one that ended is not endless", ends, want)
 	}
 }
 

@@ -94,6 +94,8 @@ type bot struct {
 	rand   *rand.Rand
 	socket *gws.Conn
 	seq    atomic.Uint32
+	// joined is set when the bot has sent JoinWorld, once it knows its character
+	joined atomic.Bool
 	// ready is set when the zonelayer of the player is subscribed to: the character can be moved
 	ready   atomic.Bool
 	stopped atomic.Bool
@@ -165,6 +167,27 @@ func (b *bot) command(message *gamev1.ClientMessage) {
 	_ = b.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Game{
 		Game: &transportv1.GameCommand{Seq: b.seq.Add(1), Message: body},
 	}})
+}
+
+// joinWorld brings the character of the bot into the world, once.
+func (b *bot) joinWorld() {
+	if b.joined.CompareAndSwap(false, true) {
+		b.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_JoinWorld{
+			JoinWorld: &gamev1.JoinWorld{},
+		}})
+	}
+}
+
+// isCharacterCreated reports whether the batch tells the player its new character.
+func isCharacterCreated(batch *transportv1.EventBatch) bool {
+	for _, event := range batch.GetEvents() {
+		var message gamev1.ServerMessage
+		if proto.Unmarshal(event.GetMessage(), &message) == nil &&
+			message.GetPlayerCharacterCreated() != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // walkTo sends the character in a straight line to a place.
@@ -278,8 +301,12 @@ func (b *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
 	case *transportv1.ServerFrame_Welcome:
 		b.crowd.joined.Add(1)
 		go b.keepAlive()
-		b.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_EnterWorld{
-			EnterWorld: &gamev1.EnterWorld{
+		if body.Welcome.HasCharacter {
+			b.joinWorld()
+			return
+		}
+		b.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_CreateCharacter{
+			CreateCharacter: &gamev1.CreateCharacter{
 				Name: fmt.Sprintf("bot%d", b.index), GroupId: b.crowd.groupOf(b.index),
 			},
 		}})
@@ -298,6 +325,9 @@ func (b *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
 			b.crowd.refusals.Add(1)
 		}
 	case *transportv1.ServerFrame_Batch:
+		if !b.joined.Load() && isCharacterCreated(body.Batch) {
+			b.joinWorld()
+		}
 		if b.watched && body.Batch.EngineId>>56 == zoneLayerType && b.crowd.measuring.Load() {
 			if !b.lastTick.IsZero() {
 				b.crowd.mu.Lock()

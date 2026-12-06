@@ -24,12 +24,14 @@ func BenchmarkGame(b *testing.B) {
 			Stats: state.CharacterStats{Radius: 24, SightUnits: 1024},
 		})
 	}
-	directory.ApplyEvent(testkit.World, worldevent.PlayerJoined{PlayerID: 31, CharacterID: 1000})
-	remover := deliverygame.NewGuestCharacterRemover(
-		directory, deliverygamecluster.NewZoneLayerCharacterRemovalSender(),
+	directory.ApplyEvent(
+		testkit.World, worldevent.PlayerCharacterCreated{PlayerID: 31, CharacterID: 1000},
+	)
+	released := deliverygame.NewReleasedCharacterSender(
+		directory, deliverygamecluster.NewCharacterCommandSender(), deliverygametest.NewAccounts(),
 	)
 	ports := deliverygame.NewGame(
-		testkit.World, directory, deliverygametest.TextEncoder{}, remover,
+		testkit.World, directory, deliverygametest.TextEncoder{}, released,
 	)
 	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(31)}
 

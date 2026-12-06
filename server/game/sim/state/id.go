@@ -1,7 +1,7 @@
-// Package state holds what the states of the world, the zone and the zonelayer of this game have in
-// common: the IDs of what lives in them and the plain values that more than one of them uses. The
-// state of each is in a package of its own below this one, and its events in a package of its own
-// below that.
+// Package state holds what the states of the world, the zone, the zonelayer and the hidden engine
+// of this game have in common: the IDs of what lives in them and the plain values that more than
+// one of them uses. The state of each is in a package of its own below this one, and its events in
+// a package of its own below that.
 package state
 
 import (
@@ -18,12 +18,14 @@ const (
 	WorldType sim.StateType = iota + 1
 	ZoneType
 	ZoneLayerType
+	HiddenType
 )
 
 func init() {
 	sim.MapStateTypeToName(WorldType, "world")
 	sim.MapStateTypeToName(ZoneType, "zone")
 	sim.MapStateTypeToName(ZoneLayerType, "zonelayer")
+	sim.MapStateTypeToName(HiddenType, "hidden")
 }
 
 // CharacterID names a character: a figure in the game. A character is not always played by a

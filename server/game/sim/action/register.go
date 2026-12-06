@@ -30,7 +30,7 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeWorldZoneExitAddAction),
 		codecs.RegisterAction(decodeZoneLayerCharactersRemoveAction),
 		codecs.RegisterAction(decodeWorldCharacterForgetAction),
-		codecs.RegisterAction(decodeWorldPlayerJoinAction),
+		codecs.RegisterAction(decodeWorldPlayerCharacterCreateAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterMoveToReplaceAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterCommandResolveAction),
 		codecs.RegisterAction(decodeWorldCharacterCreateAction),
@@ -63,5 +63,12 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeWorldClockSyncAction),
 		codecs.RegisterAction(decodeZoneClockSyncAction),
 		codecs.RegisterAction(decodeZoneLayerClockSyncAction),
+		codecs.RegisterAction(decodeWorldHiddenAddAction),
+		codecs.RegisterAction(decodeHiddenClockSyncAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterHideAction),
+		codecs.RegisterAction(decodeHiddenCharacterAddAction),
+		codecs.RegisterAction(decodeHiddenCharacterShowAction),
+		codecs.RegisterAction(decodeWorldPlayerJoinAction),
+		codecs.RegisterAction(decodeHiddenCharacterRemoveAction),
 	)
 }

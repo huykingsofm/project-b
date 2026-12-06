@@ -436,15 +436,15 @@ func (f *File) CheckConfig() error {
 // ZoneID is the ID of the zone with the number in Zones, counted from 0.
 func ZoneID(number int) sim.StateID { return sim.NewStateID(state.ZoneType, uint64(number)+1) }
 
-// Make makes the world of the files in the cluster: the world engine, the zones with their maps and
-// the static entities that stand on them, the zonelayers of each zone, and the spawners and the
-// tunnels, by the commands of the game, and steps the cluster until they are made.
+// Make makes the world of the files in the cluster: the world engine, its hidden engine, the zones
+// with their maps and the static entities that stand on them, the zonelayers of each zone, and the
+// spawners and the tunnels, by the commands of the game, and steps the cluster until they are made.
 func (f *File) Make(c *cluster.Cluster) error {
 	world, err := makeWorld(c, f.TickMs)
 	if err != nil {
 		return err
 	}
-	var commands []sim.Command[*worldstate.State]
+	commands := []sim.Command[*worldstate.State]{command.WorldHiddenAddCommand{}}
 	for i, zone := range f.Zones {
 		tiles, err := f.makeTileMap(i)
 		if err != nil {

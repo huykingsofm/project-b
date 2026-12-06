@@ -8,7 +8,7 @@ The demo draws the art that the owner made, which is kept outside the repository
 
 | Shows | Server side it uses |
 |---|---|
-| a login as a guest, then entering the world | `Hello`, `EnterWorld`, `PlayerJoined` |
+| a login as a guest, then entering the world | `Hello`, `CreateCharacter` and `PlayerCharacterCreated` when the account has no character, `JoinWorld` ([accounts](accounts.md)) |
 | the map of the zone, the character of the player and of the others, each in its direction | the states and events of the zonelayer, the zone and the world |
 | going to a point by the right mouse | `MoveTo`; `EntityMoved` |
 | the normal attack on another character (the right mouse, or A and the left mouse), with its health bar | `CastSkill` (the skill 1 on the character); `AttackStarted`, `HealthChanged`, `EntityDied` |
@@ -39,7 +39,7 @@ proto      the code that buf generates from proto/
 | `net` | `Connection`: opens a socket, says `Hello`, reads `Welcome`, answers the heartbeat, counts `seq`, gives each `ServerFrame` as a typed value, and tells why it closed (the codes of the protocol) | the game, the model |
 | `sync` | for each engine: `Subscribed` makes a record, frames are kept and their ticks checked (a jump is a lost frame), a state is asked for once (`min_tick` is the first kept tick minus one), the frames up to the tick of the state are dropped, the others are applied in order of tick and number, a new generation asks again, `Unsubscribed` forgets | what an event means |
 | `world` | the entities of each engine: ID, kind, position, radius, health, name; applies the events and the states that `game` decodes | the network, the screen |
-| `game` | decoders of `ServerMessage` and `EngineView` into the values of `world`; builders of `ClientMessage` (`enterWorld`, `moveTo`, `attack`, `chat`); the range of the attack, the facing and the skills of the key map | the screen, the socket |
+| `game` | decoders of `ServerMessage` and `EngineView` into the values of `world`; builders of `ClientMessage` (`createCharacter`, `joinWorld`, `moveTo`, `attack`, `chat`); the range of the attack, the facing and the skills of the key map | the screen, the socket |
 | `render` | reads the model and the time, and draws: it is a function of them | the network; it changes nothing of the model |
 | `input` | reports the clicks and the keys as they happen | the game, the network |
 | `ui` | the DOM around the canvas | the model, except what it shows |
@@ -87,7 +87,7 @@ The images that the client draws are found by their IDs in the catalog that the 
 ## What building it showed
 
 - **`Connection.listen`.** The server sends frames right after `Welcome`, before the caller has built what takes them, so a login returns a connection whose frames wait until `listen` is called.
-- **The player's character is read from the state.** `PlayerJoined` is an event of the world, and a new generation of the world (made by the same event, since the character changes what the player subscribes to) drops the frames before it. The client takes its character from `viewer_character_id` of the zonelayer, and `PlayerJoined` is not used.
+- **The player's character is read from the state.** `PlayerCharacterCreated` is an event of the world, and a new generation of the world (made by the same event, since the character changes what the player subscribes to) drops the frames before it. So the state of the world tells the character too (`own_character_id`), which is what the client waits for before `JoinWorld`; in the world, it takes its character from `viewer_character_id` of the zonelayer.
 
 ## Choices of the owner
 

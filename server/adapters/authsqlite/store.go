@@ -29,6 +29,11 @@ var migrations = []string{schema}
 
 var _ auth.Store = (*Store)(nil)
 
+// accountKindOfColumn is the kind of account that the column kind names.
+var accountKindOfColumn = map[string]auth.AccountKind{
+	kindTemporary: auth.AccountKindTemporary, kindGuest: auth.AccountKindGuest,
+}
+
 // The kinds of account, as the column kind holds them.
 const (
 	kindTemporary = "temporary"
@@ -120,6 +125,15 @@ func (s *Store) LinkCharacter(player auth.PlayerID, character auth.CharacterID) 
 	return nil
 }
 
+// UnlinkCharacter deletes the link of the player to its character.
+func (s *Store) UnlinkCharacter(player auth.PlayerID) error {
+	_, err := s.db.Exec(`DELETE FROM account_characters WHERE account_id = ?`, player)
+	if err != nil {
+		return fmt.Errorf("authsqlite: unlink the character of %d: %w", player, err)
+	}
+	return nil
+}
+
 // CharacterOf returns the character that the player plays.
 func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error) {
 	var character auth.CharacterID
@@ -133,6 +147,23 @@ func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error
 		return 0, false, fmt.Errorf("authsqlite: character of %d: %w", player, err)
 	}
 	return character, true, nil
+}
+
+// KindOf returns the kind of the account of the player.
+func (s *Store) KindOf(player auth.PlayerID) (auth.AccountKind, bool, error) {
+	var kind string
+	err := s.db.QueryRow(`SELECT kind FROM accounts WHERE id = ?`, player).Scan(&kind)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return 0, false, nil
+	case err != nil:
+		return 0, false, fmt.Errorf("authsqlite: kind of %d: %w", player, err)
+	}
+	accountKind, known := accountKindOfColumn[kind]
+	if !known {
+		return 0, false, fmt.Errorf("authsqlite: the account %d is of the kind %q", player, kind)
+	}
+	return accountKind, true, nil
 }
 
 // migrate runs, in one transaction each, the migrations above the version of the database.

@@ -7,6 +7,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	hiddenstate "github.com/huykingsofm/project-b/server/game/sim/state/hidden"
 	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -22,6 +23,7 @@ var (
 	benchLayerID     = sim.NewStateID(state.ZoneLayerType, 1)
 	benchOtherLayer  = sim.NewStateID(state.ZoneLayerType, 2)
 	benchWorldID     = sim.NewStateID(state.WorldType, 1)
+	benchHiddenID    = sim.NewStateID(state.HiddenType, 1)
 )
 
 // benchLootConfiguration is what a rabbit drops in these benchmarks: two kinds, each always.
@@ -104,7 +106,9 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 	zone.AddExit(exitArea, benchOtherZoneID, state.Vec{X: 5500, Y: 2500})
 	other := zonestate.NewState(benchWorldID, benchTiles(b))
 	other.AddZoneLayer(benchOtherLayer, 10)
-	stable := benchStable{benchZoneID: zone, benchOtherZoneID: other}
+	stable := benchStable{
+		benchZoneID: zone, benchOtherZoneID: other, benchWorldID: benchWorldWithHidden(),
+	}
 	exitEntity := state.EntityID(1)
 
 	benchClone(b, "the copy of the state", layer)
@@ -123,6 +127,9 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterExitToAction{CharacterID: 1, ExitEntityID: exitEntity},
 		), 10)
+	benchApply(b, "CharacterHide", layer, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterHideAction{CharacterID: 1}),
+		10)
 	benchApply(b, "CharactersRemove", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharactersRemoveAction{CharacterIDs: []state.CharacterID{1, 2}},
@@ -305,7 +312,7 @@ func BenchmarkApplyZoneActions(b *testing.B) {
 }
 
 func BenchmarkApplyWorldActions(b *testing.B) {
-	world := worldstate.NewState()
+	world := benchWorldWithHidden()
 	world.AddZone(benchZoneID)
 	world.AddZone(benchOtherZoneID)
 	exitArea := state.Rect{Min: state.Vec{X: 1000, Y: 2000}, Max: state.Vec{X: 2000, Y: 3000}}
@@ -317,8 +324,15 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 		sim.Action[*worldstate.State](
 			action.WorldChatPrivateSendAction{FromID: 10, ToID: 20, Text: "psst"},
 		), 10)
+	benchApply(b, "PlayerCharacterCreate", world, nil,
+		sim.Action[*worldstate.State](
+			action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1},
+		), 10)
 	benchApply(b, "PlayerJoin", world, nil,
-		sim.Action[*worldstate.State](action.WorldPlayerJoinAction{PlayerID: 5, Name: "An"}), 10)
+		sim.Action[*worldstate.State](action.WorldPlayerJoinAction{PlayerID: 5, CharacterID: 1}),
+		10)
+	benchApply(b, "HiddenAdd", world, nil,
+		sim.Action[*worldstate.State](action.WorldHiddenAddAction{}), 10)
 	benchApply(b, "ZoneAdd", world, nil,
 		sim.Action[*worldstate.State](action.WorldZoneAddAction{Tiles: benchTiles(b)}), 10)
 	benchApply(b, "ZoneExitAdd", world, nil,
@@ -326,4 +340,47 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 			FromZoneID: benchZoneID, Area: exitArea, ToZoneID: benchOtherZoneID,
 			Arrival: state.Vec{X: 5500, Y: 2500},
 		}), 10)
+}
+
+func BenchmarkApplyHiddenActions(b *testing.B) {
+	layer, _ := benchLayer(b)
+	zone := zonestate.NewState(benchWorldID, benchTiles(b))
+	zone.AddZoneLayer(benchLayerID, 10)
+	world := benchWorldWithHidden()
+	world.AddZone(benchZoneID)
+	stable := benchStable{benchWorldID: world, benchZoneID: zone, benchLayerID: layer}
+	hidden := hiddenstate.NewState(benchWorldID).WithTickMs(1000)
+	hidden.SyncClock(1_800_000_000_000)
+	character, _ := layer.Clone().(*zonelayerstate.State).RemoveCharacterEntityToMove(1)
+	character.Leave(10, 100)
+	hidden.HideCharacter(hiddenstate.HiddenCharacter{
+		Character: character,
+		From: hiddenstate.From{
+			ZoneLayerID: benchLayerID, Position: state.Vec{X: 1500, Y: 2500},
+		},
+		HiddenAtUnixMilliseconds: 1_799_999_990_000,
+	})
+	hidden.TakeEvents()
+
+	benchClone(b, "the copy of the state", hidden)
+	benchApply(b, "CharacterAdd", hidden, stable,
+		sim.Action[*hiddenstate.State](action.HiddenCharacterAddAction{
+			Hidden: hiddenstate.HiddenCharacter{Character: newCharacter(3, "c", 100, 1000, 256)},
+		}), 10)
+	benchApply(b, "CharacterShow", hidden, stable,
+		sim.Action[*hiddenstate.State](action.HiddenCharacterShowAction{CharacterID: 1}), 10)
+	benchApply(b, "CharacterRemove", hidden, stable,
+		sim.Action[*hiddenstate.State](action.HiddenCharacterRemoveAction{CharacterID: 1}), 10)
+	benchApply(b, "ClockSync", hidden, stable,
+		sim.Action[*hiddenstate.State](action.HiddenClockSyncAction{UnixMs: 1_800_000_001_000}),
+		10)
+}
+
+// benchWorldWithHidden is a world whose hidden engine is benchHiddenID.
+func benchWorldWithHidden() *worldstate.State {
+	world := worldstate.NewState()
+	world.HandleDirective(nil, nil, sim.DirectiveResponse{
+		Kind: sim.DirectiveCreateEngine, Tag: []byte{worldstate.TagHidden}, Engine: benchHiddenID,
+	})
+	return world
 }

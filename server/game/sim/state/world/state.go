@@ -24,7 +24,8 @@ const chatKeep = 1000
 // The tags that the world gives its requests for engines, which the cluster gives back with the
 // answer: what the engine that was made is.
 const (
-	TagZone byte = iota + 1 // the engine is a zone of the world
+	TagZone   byte = iota + 1 // the engine is a zone of the world
+	TagHidden                 // the engine is the hidden engine of the world
 )
 
 // PrivateChatMessage is something a player sent privately to another player. A private message is
@@ -56,7 +57,10 @@ type State struct {
 	clock state.Clock
 	// zones and ZoneLayers are every zone and every zonelayer of the world, in the order they were
 	// added: the world is where an engine learns which other engines there are.
-	zones       []sim.StateID
+	zones []sim.StateID
+	// hiddenID is the hidden engine, which holds the characters that no connection holds (0: none
+	// yet)
+	hiddenID    sim.StateID
 	privateChat ring.Ring[PrivateChatMessage]
 
 	// lastCharacterID is the highest ID of a character that the world gave to a player: the next
@@ -131,6 +135,9 @@ func (worldState *State) TakeEvents() []sim.Event { return worldState.events.Tak
 // not change it.
 func (worldState *State) ZoneIDs() []sim.StateID { return worldState.zones }
 
+// HiddenID returns the hidden engine of the world, and 0 when it has none yet.
+func (worldState *State) HiddenID() sim.StateID { return worldState.hiddenID }
+
 // AddZone makes the world know a zone. A zone it knows already is not added again.
 func (worldState *State) AddZone(zoneID sim.StateID) {
 	if !slices.Contains(worldState.zones, zoneID) {
@@ -150,17 +157,13 @@ func (worldState *State) SendPrivateMessage(privateChatMessage PrivateChatMessag
 	)
 }
 
-// JoinPlayer gives the player a character with the name, and tells the clients: a new ID, one above
-// the last that was given, when the player has none, and the one it has when it has. It returns
-// the ID, and whether it is a new one: the character is made only for a new one.
-func (worldState *State) JoinPlayer(
+// CreateCharacterOfPlayer gives the player a new character with the name, one above the last ID
+// that was given, and tells the player (PlayerCharacterCreated). A player that has a character gets
+// no second one: it returns the one it has, and false.
+func (worldState *State) CreateCharacterOfPlayer(
 	playerID state.PlayerID, name string,
 ) (characterID state.CharacterID, isNew bool) {
 	if characterID, ok := worldState.characters.GetByV1(playerID); ok {
-		known, _ := worldState.characterNames.Get(characterID)
-		worldState.events.Add(
-			event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: known},
-		)
 		return characterID, false
 	}
 	worldState.lastCharacterID++
@@ -168,7 +171,7 @@ func (worldState *State) JoinPlayer(
 	worldState.characters.Link(playerID, characterID)
 	worldState.characterNames.Set(characterID, name)
 	worldState.events.Add(
-		event.PlayerJoined{PlayerID: playerID, CharacterID: characterID, Name: name},
+		event.PlayerCharacterCreated{PlayerID: playerID, CharacterID: characterID, Name: name},
 	)
 	return characterID, true
 }
@@ -242,9 +245,16 @@ func (worldState *State) PlayerOfCharacter(characterID state.CharacterID) (state
 // PrivateMessageCount is how many private messages the world keeps.
 func (worldState *State) PrivateMessageCount() int { return worldState.privateChat.Len() }
 
-// View returns what a viewer with the tags may see of the world: nothing yet, since what the world
-// keeps is told by its events.
-func (worldState *State) View(_ state.Tags) WorldView { return WorldView{} }
+// View returns what a viewer with the tags may see of the world: the character that the player of
+// the tags plays.
+func (worldState *State) View(tags state.Tags) WorldView {
+	player, ok := tags.IDOfKind(state.PlayerTagKind)
+	if !ok {
+		return WorldView{}
+	}
+	characterID, _ := worldState.CharacterOfPlayer(state.PlayerID(player))
+	return WorldView{OwnCharacterID: characterID}
+}
 
 // Encode writes the data of the state: its tick, the zones and zonelayers it knows, the private
 // messages, and the last ID of a character that it gave with
@@ -257,6 +267,7 @@ func (worldState *State) Encode(writer *binary.Writer) error {
 	for _, id := range worldState.zones {
 		writer.Uvarint(uint64(id))
 	}
+	writer.Uvarint(uint64(worldState.hiddenID))
 	rows := worldState.privateChat.Rows()
 	writer.Uvarint(uint64(len(rows)))
 	for _, row := range rows {
@@ -289,6 +300,7 @@ func (worldState *State) Hash() uint64 {
 	for _, id := range worldState.zones {
 		hasher.U64(uint64(id))
 	}
+	hasher.U64(uint64(worldState.hiddenID))
 	hasher.U64(uint64(worldState.privateChat.Len()))
 	hasher.U64(uint64(worldState.lastCharacterID))
 	for playerID, characterID := range worldState.characters.AllV1() {
@@ -317,8 +329,11 @@ func (worldState *State) HandleDirective(
 		)
 		return
 	}
-	if directiveResponse.Tag[0] == TagZone {
+	switch directiveResponse.Tag[0] {
+	case TagZone:
 		worldState.AddZone(directiveResponse.Engine)
+	case TagHidden:
+		worldState.hiddenID = directiveResponse.Engine
 	}
 }
 
@@ -329,6 +344,7 @@ func (worldState *State) clone() *State {
 		tickMs:      worldState.tickMs,
 		clock:       worldState.clock,
 		zones:       slices.Clone(worldState.zones),
+		hiddenID:    worldState.hiddenID,
 		privateChat: worldState.privateChat.Clone(),
 
 		lastCharacterID: worldState.lastCharacterID,
@@ -347,4 +363,5 @@ var _ sim.DirectiveHandler[*State] = (*State)(nil)
 type ReadOnlyWorldState interface {
 	Hash() uint64
 	ZoneIDs() []sim.StateID
+	HiddenID() sim.StateID
 }

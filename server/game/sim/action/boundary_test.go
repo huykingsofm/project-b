@@ -34,7 +34,7 @@ var allActions = []any{
 	action.ZoneLayerPopulateAction{}, action.ZoneLayerSpawnersRequestAction{},
 	action.ZoneSpawnersSendAction{}, action.ZoneExitAddAction{}, action.WorldZoneExitAddAction{},
 	action.ZoneLayerCharactersRemoveAction{}, action.WorldCharacterForgetAction{},
-	action.WorldPlayerJoinAction{}, action.WorldCharacterCreateAction{},
+	action.WorldPlayerCharacterCreateAction{}, action.WorldCharacterCreateAction{},
 	action.ZoneLayerCharacterAutoModeRunAction{}, action.ZoneLayerCharacterAutoModeSetAction{},
 	action.ZoneLayerSpawnerAddAction{},
 	action.WorldZoneSpawnerAddAction{}, action.ZoneSpawnerAddAction{},
@@ -49,6 +49,10 @@ var allActions = []any{
 	action.ZoneLayerProjectileEntityMoveAction{},
 	action.WorldClockSyncAction{}, action.ZoneClockSyncAction{}, action.ZoneLayerClockSyncAction{},
 	action.ZoneLayerCharacterCorpseLayAction{},
+	action.WorldHiddenAddAction{}, action.HiddenClockSyncAction{},
+	action.ZoneLayerCharacterHideAction{}, action.HiddenCharacterAddAction{},
+	action.HiddenCharacterShowAction{}, action.WorldPlayerJoinAction{},
+	action.HiddenCharacterRemoveAction{},
 }
 
 func TestAllActionsListsEveryActionOfThePackage(t *testing.T) {

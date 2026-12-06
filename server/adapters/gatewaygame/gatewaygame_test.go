@@ -11,6 +11,7 @@ import (
 	gamev1 "github.com/huykingsofm/project-b/proto/game/v1"
 	transportv1 "github.com/huykingsofm/project-b/proto/transport/v1"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame"
+	"github.com/huykingsofm/project-b/server/adapters/deliverygame/deliverygametest"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygame/protobufencoder"
 	"github.com/huykingsofm/project-b/server/adapters/deliverygamecluster"
 	"github.com/huykingsofm/project-b/server/adapters/gatewaygame"
@@ -29,18 +30,21 @@ import (
 // the game of the delivery with the encoder of the protocol, the gateway with the game of the
 // gateway, and the accounts in memory. The test steps the engines, and clients dial the URL.
 type aRealWorld struct {
-	cluster *testkit.Cluster
-	hub     *delivery.Hub[state.Tags]
-	url     string
+	cluster  *testkit.Cluster
+	hub      *delivery.Hub[state.Tags]
+	accounts *auth.Service
+	url      string
 }
 
 func startARealWorld(t *testing.T) aRealWorld {
 	t.Helper()
 	store := stable.NewStateStore()
 	directory := deliverygame.NewCharacterDirectory()
-	removals := deliverygamecluster.NewZoneLayerCharacterRemovalSender()
-	remover := deliverygame.NewGuestCharacterRemover(directory, removals)
-	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, remover)
+	characterCommands := deliverygamecluster.NewCharacterCommandSender()
+	released := deliverygame.NewReleasedCharacterSender(
+		directory, characterCommands, deliverygametest.NewAccounts(),
+	)
+	game := deliverygame.NewGame(testkit.World, directory, protobufencoder.Encoder{}, released)
 	hub, err := delivery.NewHub(delivery.HubConfig[state.Tags]{
 		Tags: game, ClaimObserver: game, Subscriptions: game, Routes: game, EventEncoder: game,
 		Views: game, LatestCopySource: store, StateEvery: time.Millisecond,
@@ -48,7 +52,7 @@ func startARealWorld(t *testing.T) aRealWorld {
 	if err != nil {
 		t.Fatal(err)
 	}
-	remover.SetClaimHolders(hub)
+	released.SetClaimHolders(hub)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -62,13 +66,13 @@ func startARealWorld(t *testing.T) aRealWorld {
 	o := testkit.Options(t, 7)
 	o.Emitter, o.StableStore = hub, store
 	cluster := testkit.NewCluster(t, o, 0)
-	removals.SetCluster(cluster.Cluster)
+	characterCommands.SetCluster(cluster.Cluster)
 	commands := gatewaygamecluster.NewCommandSender(testkit.World)
 	commands.SetCluster(cluster.Cluster)
-	world := gatewaygame.New(directory, commands, gatewaygame.Config{})
 	accounts := auth.New(authmemory.New(), auth.Options{AllowTemporary: true})
+	world := gatewaygame.New(directory, commands, accounts, gatewaygame.Config{LookCount: 2})
 	served := gatewaytest.Serve(t, gateway.Config{MaxCommandsPerTick: 100}, hub, accounts, world)
-	return aRealWorld{cluster: cluster, hub: hub, url: served.URL}
+	return aRealWorld{cluster: cluster, hub: hub, accounts: accounts, url: served.URL}
 }
 
 // settle runs the engines for a few ticks and lets the hub take what they emitted. The commands
@@ -92,14 +96,9 @@ func (w aRealWorld) login(t *testing.T, name string) *gatewaytest.Client {
 func TestAPlayerEntersTheWorldWalksAndWhoeverSeesItIsTold(t *testing.T) {
 	w := startARealWorld(t)
 	an, binh := w.login(t, "An"), w.login(t, "Binh")
-	an.Send(gametest.EnterWorld(1, "An"))
-	w.settle(t) // An first, so that it is the character 1
-	binh.Send(gametest.EnterWorld(1, "Binh"))
-	w.settle(t)
+	joined := gametest.Enter(t, an, "An", func() { w.settle(t) }) // the character 1
+	gametest.Enter(t, binh, "Binh", func() { w.settle(t) })
 
-	joined := gametest.ReceiveMessage(t, an, "PlayerJoined", func(m *gamev1.ServerMessage) bool {
-		return m.GetPlayerJoined() != nil
-	}).GetPlayerJoined()
 	if joined.GetCharacterId() != 1 || joined.GetName() != "An" {
 		t.Fatalf("the player was told %v, want the character 1 named An", joined)
 	}
@@ -128,21 +127,25 @@ func TestAPlayerEntersTheWorldWalksAndWhoeverSeesItIsTold(t *testing.T) {
 	}
 }
 
-func TestAPlayerThatEntersTwiceHasOneCharacterAndIsToldBothTimes(t *testing.T) {
+func TestAPlayerThatHasACharacterCannotCreateAnotherAndJoinsWithIt(t *testing.T) {
 	w := startARealWorld(t)
 	c := w.login(t, "An")
 
-	c.Send(gametest.EnterWorld(1, "An"))
-	c.Send(gametest.EnterWorld(2, "An again"))
+	c.Send(gametest.JoinWorld(1))
+	got := gametest.ReceiveRefusal(t, c, 1)
+	if got != gamev1.RefusalReason_REFUSAL_REASON_NO_CHARACTER {
+		t.Fatalf("a JoinWorld with no character is refused for %v", got)
+	}
+	gametest.Enter(t, c, "An", func() { w.settle(t) })
+	c.Send(gametest.CreateCharacter(2, "An again"))
+	got = gametest.ReceiveRefusal(t, c, 2)
+	if got != gamev1.RefusalReason_REFUSAL_REASON_HAS_CHARACTER {
+		t.Fatalf("a second CreateCharacter is refused for %v", got)
+	}
+	c.Send(gametest.JoinWorld(3)) // a second JoinWorld: the character stands in the zonelayer
 	w.settle(t)
-
-	isJoined := func(m *gamev1.ServerMessage) bool { return m.GetPlayerJoined() != nil }
-	told := gametest.ReceiveMessages(t, c, "PlayerJoined twice", 2, isJoined)
-	for _, message := range told {
-		joined := message.GetPlayerJoined()
-		if joined.GetCharacterId() != 1 || joined.GetName() != "An" {
-			t.Fatalf("the player was told %v, want the character 1 named An both times", joined)
-		}
+	if view := gametest.ReceiveZoneLayerView(t, c); view.GetViewerCharacterId() != 1 {
+		t.Fatalf("the player plays %d, want the character 1", view.GetViewerCharacterId())
 	}
 	if got := w.cluster.ZoneLayer(testkit.Layer1).State().CharacterCount(); got != 1 {
 		t.Fatalf("the zonelayer holds %d characters, want 1", got)
@@ -158,13 +161,22 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 	if got != gamev1.RefusalReason_REFUSAL_REASON_NOT_IN_WORLD {
 		t.Fatalf("a move before entering is refused for %v", got)
 	}
-	c.Send(gametest.EnterWorld(2, "  "))
+	c.Send(gametest.CreateCharacter(2, "  "))
 	got = gametest.ReceiveRefusal(t, c, 2)
 	if got != gamev1.RefusalReason_REFUSAL_REASON_BAD_NAME {
 		t.Fatalf("an empty name is refused for %v", got)
 	}
-	c.Send(gametest.EnterWorld(3, "An"))
-	w.settle(t)
+	for _, lookID := range []uint32{0, 3} {
+		create := &gamev1.CreateCharacter{Name: "An", LookId: lookID}
+		c.Send(gametest.Command(3, &gamev1.ClientMessage{
+			Body: &gamev1.ClientMessage_CreateCharacter{CreateCharacter: create},
+		}))
+		got := gametest.ReceiveRefusal(t, c, 3)
+		if got != gamev1.RefusalReason_REFUSAL_REASON_BAD_LOOK {
+			t.Fatalf("the look %d, which is not one of the 2 looks, is refused for %v", lookID, got)
+		}
+	}
+	gametest.Enter(t, c, "An", func() { w.settle(t) })
 	gametest.ReceiveZoneLayerView(t, c)
 
 	cases := []struct {
@@ -218,10 +230,8 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 func TestAPlayerThatChatsIsHeardByTheOtherInTheZonelayer(t *testing.T) {
 	w := startARealWorld(t)
 	an, binh := w.login(t, "An"), w.login(t, "Binh")
-	an.Send(gametest.EnterWorld(1, "An"))
-	w.settle(t) // An first, so that it is the character 1
-	binh.Send(gametest.EnterWorld(1, "Binh"))
-	w.settle(t)
+	gametest.Enter(t, an, "An", func() { w.settle(t) }) // An first, so that it is the character 1
+	gametest.Enter(t, binh, "Binh", func() { w.settle(t) })
 	gametest.ReceiveZoneLayerView(t, an)
 	gametest.ReceiveZoneLayerView(t, binh)
 
@@ -236,11 +246,41 @@ func TestAPlayerThatChatsIsHeardByTheOtherInTheZonelayer(t *testing.T) {
 	}
 }
 
+func TestAnAccountWhoseCharacterTheWorldLostIsUnlinkedAndToldToMakeAnother(t *testing.T) {
+	w := startARealWorld(t)
+	token := gatewaytest.NewGuestToken(t)
+	login, err := w.accounts.LoginGuest(token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the states were deleted and the accounts kept: the account names a character that is gone
+	if err := w.accounts.LinkCharacter(login.Player, 9); err != nil {
+		t.Fatal(err)
+	}
+	c := gatewaytest.Dial(t, w.url)
+	if welcome := c.SendGuestHello(token); !welcome.GetHasCharacter() {
+		t.Fatal("the account is not told that it has a character")
+	}
+
+	c.Send(gametest.JoinWorld(1))
+
+	got := gametest.ReceiveRefusal(t, c, 1)
+	if got != gamev1.RefusalReason_REFUSAL_REASON_NO_CHARACTER {
+		t.Fatalf("the JoinWorld is refused for %v, want NO_CHARACTER", got)
+	}
+	if _, linked, _ := w.accounts.CharacterOf(login.Player); linked {
+		t.Fatal("the account is still linked to the character that the world lost")
+	}
+	created := gametest.Enter(t, c, "An", func() { w.settle(t) })
+	if created.GetCharacterId() != 1 {
+		t.Fatalf("the player made the character %d, want 1", created.GetCharacterId())
+	}
+}
+
 func TestAPlayerWhoseConnectionClosesIsTakenOutOfTheWorld(t *testing.T) {
 	w := startARealWorld(t)
 	c := w.login(t, "An")
-	c.Send(gametest.EnterWorld(1, "An"))
-	w.settle(t)
+	gametest.Enter(t, c, "An", func() { w.settle(t) })
 	gametest.ReceiveZoneLayerView(t, c)
 	layer := w.cluster.ZoneLayer(testkit.Layer1)
 	if layer.State().CharacterCount() != 1 {
@@ -271,8 +311,7 @@ func makeTooManyPoints() []*gamev1.Vec {
 func TestAPlayerPicksUpMovesSplitsAndDeletesItemsAndIsToldEachSlot(t *testing.T) {
 	w := startARealWorld(t)
 	c := w.login(t, "An")
-	c.Send(gametest.EnterWorld(1, "An"))
-	w.settle(t)
+	gametest.Enter(t, c, "An", func() { w.settle(t) })
 	view := gametest.ReceiveZoneLayerView(t, c)
 	if got := len(view.GetOwnInventory()); got != testkit.InventorySlotCount {
 		t.Fatalf("the view has %d slots of the inventory, want %d", got, testkit.InventorySlotCount)
@@ -329,8 +368,7 @@ func TestAPlayerPicksUpMovesSplitsAndDeletesItemsAndIsToldEachSlot(t *testing.T)
 func TestAPlayerWearsAndTakesOffASwordAndIsToldTheSlotAndTheModifier(t *testing.T) {
 	w := startARealWorld(t)
 	c := w.login(t, "An")
-	c.Send(gametest.EnterWorld(1, "An"))
-	w.settle(t)
+	gametest.Enter(t, c, "An", func() { w.settle(t) })
 	if view := gametest.ReceiveZoneLayerView(t, c); len(view.GetOwnEquipment()) != 8 {
 		t.Fatalf("the view has %d slots of equipment, want 8", len(view.GetOwnEquipment()))
 	}
@@ -381,8 +419,7 @@ func TestAPlayerWearsAndTakesOffASwordAndIsToldTheSlotAndTheModifier(t *testing.
 func TestAPlayerLearnsAPassiveSkillAndUsesAPillAndIsToldTheSlotsAndTheCooldown(t *testing.T) {
 	w := startARealWorld(t)
 	c := w.login(t, "An")
-	c.Send(gametest.EnterWorld(1, "An"))
-	w.settle(t)
+	gametest.Enter(t, c, "An", func() { w.settle(t) })
 	if view := gametest.ReceiveZoneLayerView(t, c); len(view.GetOwnSkillSlots()) != 6 ||
 		len(view.GetOwnUsableItemSlots()) != 6 {
 		t.Fatalf("the view has %d slots of skills and %d of items used, want 6 and 6",

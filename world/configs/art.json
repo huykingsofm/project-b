@@ -898,5 +898,207 @@
       "name": "magic_focus",
       "icon": "ui/icon/skill/magic-focus"
     }
+  ],
+  "looks": [
+    {
+      "name": "look_1",
+      "portrait": "ui/portrait/style-0-base-0",
+      "bodies": [
+        {
+          "row": 0,
+          "column": 0
+        }
+      ]
+    },
+    {
+      "name": "look_2",
+      "portrait": "ui/portrait/style-0-base-1",
+      "bodies": [
+        {
+          "row": 0,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "name": "look_3",
+      "portrait": "ui/portrait/style-0-base-2",
+      "bodies": [
+        {
+          "row": 0,
+          "column": 2
+        }
+      ]
+    },
+    {
+      "name": "look_4",
+      "portrait": "ui/portrait/style-0-base-3",
+      "bodies": [
+        {
+          "row": 0,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "name": "look_5",
+      "portrait": "ui/portrait/style-0-base-4",
+      "bodies": [
+        {
+          "row": 0,
+          "column": 4
+        }
+      ]
+    },
+    {
+      "name": "look_6",
+      "portrait": "ui/portrait/style-1-base-0",
+      "bodies": [
+        {
+          "row": 1,
+          "column": 0
+        }
+      ]
+    },
+    {
+      "name": "look_7",
+      "portrait": "ui/portrait/style-1-base-1",
+      "bodies": [
+        {
+          "row": 1,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "name": "look_8",
+      "portrait": "ui/portrait/style-1-base-2",
+      "bodies": [
+        {
+          "row": 1,
+          "column": 2
+        }
+      ]
+    },
+    {
+      "name": "look_9",
+      "portrait": "ui/portrait/style-1-base-3",
+      "bodies": [
+        {
+          "row": 1,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "name": "look_10",
+      "portrait": "ui/portrait/style-1-base-4",
+      "bodies": [
+        {
+          "row": 1,
+          "column": 4
+        }
+      ]
+    },
+    {
+      "name": "look_11",
+      "portrait": "ui/portrait/style-2-base-0",
+      "bodies": [
+        {
+          "row": 2,
+          "column": 0
+        }
+      ]
+    },
+    {
+      "name": "look_12",
+      "portrait": "ui/portrait/style-2-base-1",
+      "bodies": [
+        {
+          "row": 2,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "name": "look_13",
+      "portrait": "ui/portrait/style-2-base-2",
+      "bodies": [
+        {
+          "row": 2,
+          "column": 2
+        }
+      ]
+    },
+    {
+      "name": "look_14",
+      "portrait": "ui/portrait/style-2-base-3",
+      "bodies": [
+        {
+          "row": 2,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "name": "look_15",
+      "portrait": "ui/portrait/style-2-base-4",
+      "bodies": [
+        {
+          "row": 2,
+          "column": 4
+        }
+      ]
+    },
+    {
+      "name": "look_16",
+      "portrait": "ui/portrait/style-3-base-0",
+      "bodies": [
+        {
+          "row": 3,
+          "column": 0
+        }
+      ]
+    },
+    {
+      "name": "look_17",
+      "portrait": "ui/portrait/style-3-base-1",
+      "bodies": [
+        {
+          "row": 3,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "name": "look_18",
+      "portrait": "ui/portrait/style-3-base-2",
+      "bodies": [
+        {
+          "row": 3,
+          "column": 2
+        }
+      ]
+    },
+    {
+      "name": "look_19",
+      "portrait": "ui/portrait/style-3-base-3",
+      "bodies": [
+        {
+          "row": 3,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "name": "look_20",
+      "portrait": "ui/portrait/style-3-base-4",
+      "bodies": [
+        {
+          "row": 3,
+          "column": 4
+        }
+      ]
+    }
   ]
 }

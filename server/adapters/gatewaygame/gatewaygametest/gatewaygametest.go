@@ -24,10 +24,37 @@ func Command(seq uint32, message *gamev1.ClientMessage) *transportv1.ClientFrame
 	}}
 }
 
-func EnterWorld(seq uint32, name string) *transportv1.ClientFrame {
-	return Command(seq, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_EnterWorld{
-		EnterWorld: &gamev1.EnterWorld{Name: name},
+// EnterSeq is the seq of the CreateCharacter that Enter sends, and its JoinWorld has the next one:
+// far from the seqs that a test counts itself.
+const EnterSeq = 1000
+
+func CreateCharacter(seq uint32, name string) *transportv1.ClientFrame {
+	return Command(seq, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_CreateCharacter{
+		CreateCharacter: &gamev1.CreateCharacter{Name: name, LookId: 1},
 	}})
+}
+
+func JoinWorld(seq uint32) *transportv1.ClientFrame {
+	return Command(seq, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_JoinWorld{
+		JoinWorld: &gamev1.JoinWorld{},
+	}})
+}
+
+// Enter makes the character of the player with the name and brings it into the world, as a client
+// does: CreateCharacter, and JoinWorld once the player is told its character. settle lets the
+// engines run, for a test that steps them. It returns what the player was told.
+func Enter(
+	t testing.TB, c *gatewaytest.Client, name string, settle func(),
+) *gamev1.PlayerCharacterCreated {
+	t.Helper()
+	c.Send(CreateCharacter(EnterSeq, name))
+	settle()
+	created := ReceiveMessage(t, c, "PlayerCharacterCreated", func(m *gamev1.ServerMessage) bool {
+		return m.GetPlayerCharacterCreated() != nil
+	}).GetPlayerCharacterCreated()
+	c.Send(JoinWorld(EnterSeq + 1))
+	settle()
+	return created
 }
 
 func MoveTo(seq uint32, points ...*gamev1.Vec) *transportv1.ClientFrame {

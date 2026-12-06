@@ -37,12 +37,13 @@ func benchMonsters(b *testing.B, monsters, people int) {
 			Species: state.SpeciesRabbit, Center: spawn, Radius: 900,
 		}},
 	})
-	for i := range people {
-		join := command.WorldPlayerJoinCommand{PlayerID: state.PlayerID(i + 1), Name: "p"}
-		for !c.World.SendCommand(join) {
-			testkit.Steps(b, c, 1)
+	creates := make([]command.WorldPlayerCharacterCreateCommand, people)
+	for i := range creates {
+		creates[i] = command.WorldPlayerCharacterCreateCommand{
+			PlayerID: state.PlayerID(i + 1), Name: "p", LookID: 1,
 		}
 	}
+	testkit.EnterPlayers(b, c, creates...)
 	testkit.Steps(b, c, 300)
 	b.ReportAllocs()
 	b.ResetTimer()

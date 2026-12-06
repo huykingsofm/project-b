@@ -65,7 +65,7 @@ A world:
 |---|---|---|---|
 | CharacterOfPlayer | 7.6 | 0 | 0 |
 | SendPrivateMessage | 53.1 | 64 | 2 |
-| JoinPlayer and ForgetCharacter | 242 | 96 | 4 |
+| CreateCharacterOfPlayer and ForgetCharacter | 242 | 96 | 4 |
 
 ## Reading
 

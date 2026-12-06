@@ -21,7 +21,7 @@ const (
 	WorldZoneAddCommandID
 	WorldZoneExitAddCommandID
 	ZoneLayerCharactersRemoveCommandID
-	WorldPlayerJoinCommandID
+	WorldPlayerCharacterCreateCommandID
 	WorldZoneSpawnerAddCommandID
 	ZoneZoneLayerCreateCommandID
 	ZoneLayerCharacterAutoModeSetCommandID
@@ -38,4 +38,10 @@ const (
 	WorldClockSyncCommandID
 	ZoneClockSyncCommandID
 	ZoneLayerClockSyncCommandID
+	WorldHiddenAddCommandID
+	HiddenClockSyncCommandID
+	ZoneLayerCharacterHideCommandID
+	HiddenCharacterShowCommandID
+	WorldPlayerJoinCommandID
+	HiddenCharacterRemoveCommandID
 )

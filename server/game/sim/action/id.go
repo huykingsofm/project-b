@@ -28,7 +28,7 @@ const (
 	WorldZoneExitAddActionID
 	ZoneLayerCharactersRemoveActionID
 	WorldCharacterForgetActionID
-	WorldPlayerJoinActionID
+	WorldPlayerCharacterCreateActionID
 	ZoneLayerCharacterMoveToReplaceActionID
 	ZoneLayerCharacterCommandResolveActionID
 	ZoneLayerPopulateActionID
@@ -62,4 +62,11 @@ const (
 	ZoneClockSyncActionID
 	ZoneLayerClockSyncActionID
 	ZoneLayerCharacterCorpseLayActionID
+	WorldHiddenAddActionID
+	HiddenClockSyncActionID
+	ZoneLayerCharacterHideActionID
+	HiddenCharacterAddActionID
+	HiddenCharacterShowActionID
+	WorldPlayerJoinActionID
+	HiddenCharacterRemoveActionID
 )

@@ -12,7 +12,7 @@ import (
 
 // allEvents has an event of every kind of the package, for the tests that look at all of them.
 var allEvents = []event.Event{
-	event.PrivateChatMessageSent{}, event.PlayerJoined{}, event.PlayerLeft{},
+	event.PrivateChatMessageSent{}, event.PlayerCharacterCreated{}, event.PlayerLeft{},
 }
 
 func TestEveryEventHasItsOwnIDAndNoneIsZero(t *testing.T) {
@@ -34,7 +34,7 @@ func TestPrivateEventsGoOnlyToTheOnesTheyAreAbout(t *testing.T) {
 	if chat.Kind != state.PlayersKind || !slices.Equal(chat.Players, []state.PlayerID{1, 2}) {
 		t.Fatalf("a private message has the audience %+v, want players 1 and 2", chat)
 	}
-	about := []event.Event{event.PlayerJoined{PlayerID: 9}, event.PlayerLeft{PlayerID: 9}}
+	about := []event.Event{event.PlayerCharacterCreated{PlayerID: 9}, event.PlayerLeft{PlayerID: 9}}
 	for _, event := range about {
 		if got := event.Audience(); got.Kind != state.PlayersKind ||
 			!slices.Equal(got.Players, []state.PlayerID{9}) {

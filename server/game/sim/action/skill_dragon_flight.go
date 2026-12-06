@@ -76,6 +76,15 @@ func (skill DragonFlightSkill) ProjectileStartUnits() int32 { return skill.start
 // ProjectileSpeedPerSecond is how many units the projectile flies in a second.
 func (skill DragonFlightSkill) ProjectileSpeedPerSecond() int32 { return skill.speedPerSecond }
 
+// Area is what it hits: the band that the projectile flies along, from where it starts to its
+// range, as wide as it reaches on each side.
+func (skill DragonFlightSkill) Area() state.SkillArea {
+	return state.SkillArea{
+		Shape: state.SkillAreaLine, StartUnits: skill.startUnits, EndUnits: skill.rangeUnits,
+		RadiusUnits: skill.radiusUnits,
+	}
+}
+
 // CooldownMilliseconds is how long after a cast it cannot be cast again.
 func (skill DragonFlightSkill) CooldownMilliseconds() int32 { return skill.cooldownMilliseconds }
 

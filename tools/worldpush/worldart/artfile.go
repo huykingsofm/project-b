@@ -17,6 +17,24 @@ type ArtFile struct {
 	// that the server tells.
 	Items  []ItemArt  `json:"items"`
 	Skills []SkillArt `json:"skills"`
+	// Looks are the pictures of each look that a player chooses from, by the name that the
+	// configuration calls it by (`player.looks`). The catalog tells them by their numbers.
+	Looks []LookArt `json:"looks"`
+}
+
+// LookArt is how a look is drawn: the ID of its portrait (the avatar, which shows its head), and
+// its body for each major realm from 0, a cell of the atlas `character/human/body/<view>`; a realm
+// past the last takes the last.
+type LookArt struct {
+	Name     string     `json:"name"`
+	Portrait string     `json:"portrait"`
+	Bodies   []BodyCell `json:"bodies"`
+}
+
+// BodyCell is a cell of the atlas of the bodies, by its row and its column from 0.
+type BodyCell struct {
+	Row    int `json:"row"`
+	Column int `json:"column"`
 }
 
 // ItemArt is how a kind of item is drawn: the ID of its icon (in the inventory and the slots) and

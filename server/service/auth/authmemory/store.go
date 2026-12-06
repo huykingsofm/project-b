@@ -85,12 +85,28 @@ func (s *Store) LinkCharacter(player auth.PlayerID, character auth.CharacterID) 
 	return nil
 }
 
+// UnlinkCharacter deletes the link of the player to its character.
+func (s *Store) UnlinkCharacter(player auth.PlayerID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.characters, player)
+	return nil
+}
+
 // CharacterOf returns the character that the player plays.
 func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	character, ok := s.characters[player]
 	return character, ok, nil
+}
+
+// KindOf returns the kind of the account of the player.
+func (s *Store) KindOf(player auth.PlayerID) (auth.AccountKind, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kind, ok := s.kinds[player]
+	return kind, ok, nil
 }
 
 // newAccount counts the next ID and keeps its kind; the caller holds the lock.

@@ -24,6 +24,7 @@ func DecodeState(reader *binary.Reader, version codec.Version) (*State, error) {
 	for range length {
 		worldState.zones = append(worldState.zones, reader.Uint[sim.StateID]())
 	}
+	worldState.hiddenID = reader.Uint[sim.StateID]()
 	if err = reader.Err(); err != nil {
 		return nil, err
 	}
