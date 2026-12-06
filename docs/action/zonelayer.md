@@ -417,8 +417,9 @@ The player holding Shift (`Run` true) or letting it go: the character goes in th
   3. The focus is dropped when it is not a target, is out of the chase range of where the character is, out of its sight, or out of the activity range of its home.
   4. With no focus, the nearest target within the engage range, the sight and the activity range of its home becomes the focus, wherever the character is.
   5. With a focus: a [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) is added to the plan for each skill the character owns that has the target within reach and is ready, in the order that it owns them; when there is none, the character goes toward the target, to half the widest reach of its skills from it, by the way that `TileMap.FindPath` works out, and lets the target go when there is no way.
-  6. With no focus and no target, and out of the patrol range, goes back toward the middle of it.
-  7. With no focus and within it, half of the times walks to a place that `TileMap.RandomNearbyPlace` finds, and else stays; with a patrol range of 0 it always stays.
+  6. While it is alarmed or a person is within the threat range, it runs away (a flight is planned once: while a walk in the run gait is on, no other is planned). A walk that is on (`WalkActivity`) is never planned again, except the walk to a focus, which is planned at each reaction.
+  7. With no focus and no target, no walk on, and out of the patrol range, goes back toward the middle of it.
+  8. With no focus, no walk on and within the patrol range, with the chance `PatrolMovePercent` walks to a place within `PatrolMaxDistance` that `TileMap.RandomNearbyPlace` finds, and else stays; with a patrol range of 0 it always stays.
 - Example: a rabbit with a patrol range of 192 and a reaction of 20 ticks sees a person 200 units away: it goes after it, one reaction after another, and hits it when it is within the 48 units of its normal attack and the cooldown has passed.
 
 ### ZoneLayerCharacterAutoModeSetAction

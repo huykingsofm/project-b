@@ -23,6 +23,12 @@ var (
 	monsterRabbitPatrolRange = config.NewVar[int](
 		"monster.rabbit.auto.patrol_range", config.Range(0, 32000),
 	)
+	monsterRabbitPatrolMovePercent = config.NewVar[int](
+		"monster.rabbit.auto.patrol_move_percent", config.Range(0, 100),
+	)
+	monsterRabbitPatrolMaxDistance = config.NewVar[int](
+		"monster.rabbit.auto.patrol_max_distance", config.Range(0, 32000),
+	)
 	monsterRabbitActivityRange = config.NewVar[int](
 		"monster.rabbit.auto.activity_range", config.Range(0, 32000),
 	)
@@ -57,11 +63,13 @@ func monsterRabbitTemplateOf(
 		Progress:    monsterRabbitProgress.progressOf(configuration),
 		CorpseTicks: uint32(monsterRabbitCorpseMilliseconds.Get(configuration)) / max(tickMs, 1),
 		Auto: state.AutoMode{
-			Enabled:       true,
-			PatrolRange:   int32(monsterRabbitPatrolRange.Get(configuration)),
-			ActivityRange: int32(monsterRabbitActivityRange.Get(configuration)),
-			EngageRange:   int32(monsterRabbitEngageRange.Get(configuration)),
-			ChaseRange:    int32(monsterRabbitChaseRange.Get(configuration)),
+			Enabled:           true,
+			PatrolRange:       int32(monsterRabbitPatrolRange.Get(configuration)),
+			PatrolMovePercent: int32(monsterRabbitPatrolMovePercent.Get(configuration)),
+			PatrolMaxDistance: int32(monsterRabbitPatrolMaxDistance.Get(configuration)),
+			ActivityRange:     int32(monsterRabbitActivityRange.Get(configuration)),
+			EngageRange:       int32(monsterRabbitEngageRange.Get(configuration)),
+			ChaseRange:        int32(monsterRabbitChaseRange.Get(configuration)),
 			TargetKinds: state.AutoTargetKinds(
 				monsterRabbitTargetKindsBitmask.Get(configuration),
 			),

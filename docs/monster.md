@@ -31,7 +31,8 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 - The piglet and the student have a very high health and defense, no skill, `auto.target_kinds_bitmask` 0 and `auto.engage_range` 0: they go after nothing and use nothing, so no range of 0 for an attack is needed.
 - `auto.hit_reaction` 1 (`flee`): a hit alarms the pig for `auto.alarm_milliseconds` (`AutoMode.AlarmUntilTick`, with `FleeFrom`, where the attacker was). While it is alarmed, or a person is within `auto.threat_range`, it runs (`auto.run_when` 2, `runRulesByKind`) away from that place: at each reaction it goes along the line away, as far as it goes in 3 reactions and within the activity range of its home; when that way is shorter than `auto.flee_min_distance` it goes the other way. A rabbit has `auto.run_when` 1: it runs while it has a target. A character with 0 (`never`) walks always. The gait is set by `SetCharacterGait`, and the run adds `run_speed_bonus_per_second` to the walk speed.
-- The activity range of a pig spawner is the whole map; the patrol range scatters the pigs over the village.
+- Any character in auto mode (not the pig only) plans a walk only when none is on: a flight is planned once and goes to its end, and the way back to the patrol range and a walk about are not planned again while one is on. Only a walk to a target that it goes after is planned at each reaction.
+- The activity range and the patrol range of a pig are the whole map (32000 units, from where it is made). At a reaction with nothing else to do it walks about with the chance of `auto.patrol_move_percent` (10), to a place no farther than `auto.patrol_max_distance` (300 units) from where it is, and stays where it is the rest of the time.
 - A pig that dies leaves no corpse and no loot, and the spawner makes another.
 
 ## Configuration
@@ -44,7 +45,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | `monster.rabbit.stats.visibility` | who is told of a rabbit and of its corpse: `"sight"` for the ones whose sight reaches it, `"all"` for everyone who watches the zonelayer, wherever they are and whatever their group ([sight](sight.md)) |
 | `monster.rabbit.corpse_ms` | how long the corpse lies, in milliseconds |
 | `monster.rabbit.stats.sight_units` | how far a rabbit sees, in units: it goes after nothing beyond it ([sight](sight.md)) |
-| `monster.rabbit.auto.patrol_range`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units |
+| `monster.rabbit.auto.patrol_range`, `.patrol_move_percent`, `.patrol_max_distance`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units, and the chance in percent that it walks about at a reaction and how far it goes at most |
 | `monster.rabbit.auto.reaction_ticks` | ticks between two reactions |
 | `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the characters of another group, 2 the monsters, 4 the people |
 | `monster.<species>.<form>.auto.hit_reaction`, `.alarm_milliseconds`, `.run_when`, `.threat_range`, `.flee_min_distance` | for a pig (`monster.pig.piglet.*`, `monster.pig.student.*`; the rabbit has the form 0 only, at `monster.rabbit.*`): what a hit makes it do (0 none, 1 flee), how long the alarm lasts, when it runs (0 never, 1 while it has a target, 2 while alarmed or a person is near), how near a person is a threat, and the shortest way that it runs away along, in units |

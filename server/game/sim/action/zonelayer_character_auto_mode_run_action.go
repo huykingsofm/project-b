@@ -24,9 +24,12 @@ const (
 // reacts: it works out what to do (state.AutoMode) and sets itself again for ReactionTicks ticks
 // later, as long as the character is in the zonelayer, alive and in auto mode.
 //
-//   - While it runs away (state.AutoMode.FleeUntilTick has not come), it goes to the one of a few
-//     places near it that is farthest from where the attacker was, within the activity range of
-//     its home, and goes after nothing; when the flight ends it goes on as below.
+//   - While it runs away (state.AutoMode.AlarmUntilTick has not come, or a person is within the
+//     threat range), it goes along the line away from where the threat is, within the activity
+//     range of its home, and goes after nothing. It plans the flight once: while the walk of a
+//     flight is on, it plans no other; when the flight ends it goes on as below.
+//   - A walk that is on (a flight, the way back to its patrol range, a patrol) is not planned
+//     again; only a walk to a target that it goes after is, at each reaction.
 //   - A target that it goes after stays its focus while it is a target, is within the chase range
 //     of where the character is and within the activity range of its home; else the focus is
 //     dropped.
@@ -36,9 +39,9 @@ const (
 //   - With a focus, it uses on it each skill that it owns that is within reach and ready (in the
 //     order that it owns them), and when it uses none goes toward it, to within half the widest
 //     reach of its skills, by the way that the server works out for it.
-//   - With no focus and in its patrol range, it walks to a place near it by chance, half of the
-//     times, not farther than it goes in one reaction, or stays; with a patrol range of 0 it
-//     stays at home.
+//   - With no focus and in its patrol range, it walks to a place near it by chance, with the chance
+//     of its patrol move percent, not farther than its patrol max distance, or stays; with a
+//     patrol range of 0 it stays at home.
 //
 // A target must also be within the sight of the character: it is not engaged beyond it and is
 // let go when it goes out of it. The action ends when the mode is not the round it was made for.
@@ -138,6 +141,11 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 			zoneLayerState.SetAutoFocus(action.CharacterID, focus)
 		}
 	}
+	// a walk that is on is left to end: a character plans a new one only for a target (below),
+	// and a flight that is on (a walk in the run gait) is not planned again, whatever the threat
+	// does
+	walks := characterWalks(zoneLayerState, action.CharacterID)
+	flightIsOn := walks && character.Gait() == state.GaitRun
 	gait := state.GaitWalk
 	if runRulesByKind[auto.RunWhen](alarmed, threatened, focus != 0) {
 		gait = state.GaitRun
@@ -147,7 +155,9 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 	speed = speedPerTickAt(registry.Config(), zoneLayerState, tiles, character, here)
 	switch {
 	case fleeing:
-		action.runAway(here, fleeFrom, speed, pathTo, follow, character)
+		if !flightIsOn {
+			action.runAway(here, fleeFrom, speed, pathTo, follow, character)
+		}
 	case focus != 0:
 		skills := character.Skills()
 		cast := false
@@ -181,17 +191,30 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 		if !goTo(goal) && here != goal {
 			zoneLayerState.SetAutoFocus(action.CharacterID, 0)
 		}
+	case walks:
 	case outOfPatrol:
 		goTo(tilemap.PointAlong(auto.Home, here, auto.PatrolRange/2))
-	case auto.PatrolRange > 0 && context.Rand.IntN(2) == 0:
+	case auto.PatrolRange > 0 && context.Rand.IntN(100) < int(auto.PatrolMovePercent):
 		limit := tilemap.PlaceLimit{
 			Center: auto.Home, Range: auto.PatrolRange,
-			MaxDistance: speed * int32(auto.ReactionTicks),
+			MaxDistance: auto.PatrolMaxDistance,
 		}
 		if place, ok := tiles.RandomNearbyPlace(here, body.Radius(), limit, context.Rand); ok {
 			goTo(place)
 		}
 	}
+}
+
+// characterWalks says whether the character is going through the points of a move.
+func characterWalks(
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID,
+) bool {
+	for _, running := range zoneLayerState.CharacterActivities(characterID) {
+		if running.Activity.Kind() == WalkActivityKindID {
+			return true
+		}
+	}
+	return false
 }
 
 // nearestThreat is where the nearest person within the threat range of the character is, when its
