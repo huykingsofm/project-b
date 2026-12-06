@@ -451,8 +451,7 @@ func TestAPlayerLearnsAPassiveSkillAndUsesAPillAndIsToldTheSlotsAndTheCooldown(t
 		func(m *gamev1.ServerMessage) bool { return m.GetSkillSlotChanged() != nil },
 	).GetSkillSlotChanged()
 	if learned.GetSlotIndex() != 0 || learned.GetSlot().GetInventoryItemId() != uint64(focus) ||
-		learned.GetSlot().GetSkill().GetSkillId() != uint32(action.MagicFocusSkillID) ||
-		learned.GetSlot().GetSkill().GetCastable() {
+		learned.GetSlot().GetSkill().GetSkillId() != uint32(action.MagicFocusSkillID) {
 		t.Fatalf("the slot told is %v, want the passive skill in the first", learned)
 	}
 

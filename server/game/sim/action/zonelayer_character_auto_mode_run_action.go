@@ -116,10 +116,10 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 		cast := false
 		for _, skill := range skills {
 			if zoneLayerCharacterCanCast(
-				context, zoneLayerState, action.CharacterID, focus, skill.ID(),
+				context, registry.Config(), zoneLayerState, action.CharacterID, focus, skill.ID,
 			) {
 				plan.Append(ZoneLayerCharacterSkillCastAction{
-					CharacterID: action.CharacterID, SkillID: skill.ID(), TargetCharacterID: focus,
+					CharacterID: action.CharacterID, SkillID: skill.ID, TargetCharacterID: focus,
 				})
 				cast = true
 			}
@@ -131,7 +131,7 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 		var reach int32
 		for _, skill := range skills {
 			skillReach, _ := zoneLayerCharacterSkillReachOf(
-				zoneLayerState, action.CharacterID, skill.ID(),
+				registry.Config(), zoneLayerState, action.CharacterID, skill.ID,
 			)
 			reach = max(reach, skillReach)
 		}
@@ -168,7 +168,7 @@ func (action ZoneLayerCharacterAutoModeRunAction) keeps(
 	auto := character.Auto()
 	sight := character.FinalStats(zoneLayerState.Tick()).SightUnits
 	return ok && found && action.isTarget(character, target) &&
-		zonelayerstate.Sees(here, sight, victim.Position()) &&
+		zonelayerstate.SeesFootprint(here, sight, state.FootprintOf(victim)) &&
 		distanceSquared(here, victim.Position()) <= rangeSquared(auto.ChaseRange) &&
 		distanceSquared(auto.Home, victim.Position()) <= rangeSquared(auto.ActivityRange)
 }

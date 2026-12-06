@@ -115,7 +115,7 @@ func (staticEntity StaticEntity) Encode(writer *binary.Writer) {
 }
 
 func decodeStaticEntity(
-	reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, _ state.SkillEntityDetailDecoder,
 ) (state.Entity, error) {
 	id := state.EntityID(reader.Uvarint())
 	spec, err := state.DecodeStaticSpec(reader, version)

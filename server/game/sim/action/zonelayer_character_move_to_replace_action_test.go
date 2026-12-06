@@ -28,9 +28,9 @@ func runTick(
 	}
 }
 
-func moveTo(order uint64, points ...state.Vec) action.ZoneLayerCharacterMoveToAction {
+func moveTo(walkNumber uint64, points ...state.Vec) action.ZoneLayerCharacterMoveToAction {
 	return action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Walk: tilemap.NewWalk(points), OrderNumber: order,
+		CharacterID: 1, Walk: tilemap.NewWalk(points), ActivityNumber: walkNumber,
 	}
 }
 
@@ -94,12 +94,12 @@ func TestAReplaceOfOneCharacterLeavesTheMovesOfOthersAlone(t *testing.T) {
 	}
 }
 
-func TestAMoveThatIsNotInThePlanOfTheTickEndsByItsOrderNumber(t *testing.T) {
+func TestAMoveThatIsNotInThePlanOfTheTickEndsWhenTheNewMoveEndsItsWalk(t *testing.T) {
 	moveTestWorld, reg := newMoveTestWorld(t, true)
 	start, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	runTick(moveTestWorld, reg, 10, moveTo(0, state.Vec{X: 300, Y: start.Position().Y}))
 	old := reg.TakeSelf()[0].Action
-	// the new move runs alone in its tick and takes the order number; the old one comes after it
+	// the new move runs alone in its tick and ends the walk of the old one, which comes after it
 	runTick(moveTestWorld, reg, 11, action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1},
 		moveTo(0, state.Vec{X: start.Position().X, Y: 60}))
 	before, _ := moveTestWorld.CharacterEntityByCharacterID(1)
@@ -108,7 +108,7 @@ func TestAMoveThatIsNotInThePlanOfTheTickEndsByItsOrderNumber(t *testing.T) {
 
 	after, _ := moveTestWorld.CharacterEntityByCharacterID(1)
 	if after.Position() != before.Position() {
-		t.Fatalf("the old move went on after the new one took the order: %+v to %+v",
+		t.Fatalf("the old move went on after the new one ended its walk: %+v to %+v",
 			before.Position(), after.Position())
 	}
 }

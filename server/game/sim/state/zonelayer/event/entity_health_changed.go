@@ -11,7 +11,7 @@ type EntityHealthChanged struct {
 	Change     int32
 	Health     int32
 	SkillID    state.SkillID
-	At         state.Vec        // where the entity is
+	Footprint  state.Footprint  // what the entity covers
 	Visibility state.Visibility // who is told of the entity
 }
 
@@ -19,5 +19,5 @@ func (EntityHealthChanged) ID() ID { return EntityHealthChangedID }
 
 // Audience is whoever can see the entity.
 func (event EntityHealthChanged) Audience() state.Audience {
-	return state.AudienceSeenBy(event.Visibility, event.At)
+	return state.AudienceSeenBy(event.Visibility, event.Footprint...)
 }

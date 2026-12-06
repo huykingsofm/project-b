@@ -19,9 +19,15 @@ func aStateWithEverything(t testing.TB) *zonelayer.State {
 		if err != nil {
 			t.Fatal(err)
 		}
-		character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1000+int32(id))})
+		character.SetSkills(state.Skills{{
+			ID: action.NormalAttackSkillID, ReadyAtTick: 1000 + uint64(id),
+		}})
 		zoneLayerState.AddCharacterEntity(character, state.Vec{X: 2 * tile, Y: 2 * tile})
 	}
+	zoneLayerState.StartCharacterActivity(1, action.DragonFlightChargeActivity{
+		Toward: state.Vec{X: 5 * tile, Y: tile}, StartTick: 2, HoldEndTick: 32,
+	}, state.Vec{X: 5 * tile, Y: tile})
+	zoneLayerState.StartCharacterActivity(2, action.WalkActivity{}, state.Vec{})
 	zoneLayerState.AddItemEntity(
 		7, 5, state.Vec{X: 3 * tile, Y: 3 * tile}, state.Vec{X: 3 * tile, Y: 3 * tile}, 90,
 	)
@@ -43,7 +49,9 @@ func TestAZoneLayerStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.
 		t.Fatal(err)
 	}
 	reader := binary.NewReader(writer.B)
-	got, err := zonelayer.DecodeState(reader, 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeState(
+		reader, 1, action.ActivityDecoder{}, action.SkillEntityDetailDecoder{},
+	)
 	if err != nil || reader.Left() != 0 {
 		t.Fatalf("error %v, %d bytes left", err, reader.Left())
 	}
@@ -72,7 +80,9 @@ func TestAZoneLayerStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.
 	}
 	for prefixLength := range writer.B { // every proper prefix
 		cutReader := binary.NewReader(writer.B[:prefixLength])
-		if _, err := zonelayer.DecodeState(cutReader, 1, action.SkillDecoder{}); err == nil {
+		if _, err := zonelayer.DecodeState(
+			cutReader, 1, action.ActivityDecoder{}, action.SkillEntityDetailDecoder{},
+		); err == nil {
 			t.Fatalf("%d of %d bytes were read", prefixLength, len(writer.B))
 		}
 	}

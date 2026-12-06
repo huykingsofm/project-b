@@ -3,8 +3,8 @@ package config
 import "github.com/huykingsofm/project-b/shared/logging"
 
 // Lazy reads the value of a name that no package declares, when the mechanism that needs it knows
-// the name: a skill reads `monster.rabbit.skill.normal_attack.range_units` once it knows that the
-// rabbit owns the normal attack. The text is read by parse, and the value is the fallback, with
+// the name: a normal attack reads `item.sword.attack_range_units` once it knows that the caster
+// wears a sword. The text is read by parse, and the value is the fallback, with
 // one line in the log, when the document gives no text for the name or parse refuses it. It never
 // fails and nothing declares the name beforehand, so a new kind of thing brings its own names.
 func Lazy[T any](

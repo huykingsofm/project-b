@@ -29,7 +29,7 @@ type WorldCharacterCreateAction struct {
 func decodeWorldCharacterCreateAction(
 	reader *binary.Reader, version codec.Version,
 ) (WorldCharacterCreateAction, error) {
-	template, err := state.DecodeCharacterTemplate(reader, version, SkillDecoder{})
+	template, err := state.DecodeCharacterTemplate(reader, version)
 	if err != nil {
 		return WorldCharacterCreateAction{}, err
 	}

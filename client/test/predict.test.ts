@@ -103,6 +103,23 @@ describe('Predictor', () => {
     expect(started().predictor.startOfNext(1200)).toEqual({ x: 1000, y: 1000 });
   });
 
+  it('keeps a stand that the server worked out after the step of its tick, and stays where the server put the character', () => {
+    const { predictor, layer, self } = started();
+    drawn(predictor, 1000);
+    predictor.sent('moveTo', east(1500), 1, 1000);
+    predictor.sent('stand', {}, 2, 1200);
+    for (let tick = 103; tick <= 107; tick++) told(layer, self, tick, 1000 + (tick - 102) * SPEED);
+    layer.resolved.push({ seq: 1, tick: 103, entityIds: [], refusedByActivityKind: 0 });
+    layer.resolved.push({ seq: 2, tick: 107, entityIds: [], refusedByActivityKind: 0 });
+    layer.resolvedCount = 2;
+    layer.tickAt = 1250;
+
+    // the server made the step of tick 107 and then stopped: the character stays at 1050
+    const end = drawn(predictor, 3000, 1300);
+    expect(end?.x).toBeCloseTo(1050, 0);
+    expect(end?.moving).toBe(false);
+  });
+
   it('keeps the move when the server says that it took effect in the tick that was predicted', () => {
     const { predictor, layer, self } = started();
     drawn(predictor, 1000);
@@ -111,7 +128,7 @@ describe('Predictor', () => {
 
     told(layer, self, 103, 1010);
     told(layer, self, 104, 1020);
-    layer.resolved.push({ seq: 1, tick: 103, entityIds: [] });
+    layer.resolved.push({ seq: 1, tick: 103, entityIds: [], refusedByActivityKind: 0 });
     layer.resolvedCount = 1;
     layer.tickAt = 1200;
     const after = drawn(predictor, 1260, 1250);
@@ -128,7 +145,7 @@ describe('Predictor', () => {
 
     // the server took it a tick later than predicted: the move is 10 units behind
     told(layer, self, 104, 1010);
-    layer.resolved.push({ seq: 1, tick: 104, entityIds: [] });
+    layer.resolved.push({ seq: 1, tick: 104, entityIds: [], refusedByActivityKind: 0 });
     layer.resolvedCount = 1;
     layer.tickAt = 1200;
     const atAck = drawn(predictor, 1250)?.x ?? 0; // the frame in which the ack is taken
@@ -155,7 +172,7 @@ describe('Predictor', () => {
     // so its first step is the only one that it has made
     expect(drawn(predictor, 1950, 1000)?.x).toBeGreaterThan(1150);
     told(layer, self, 120, 1010);
-    layer.resolved.push({ seq: 1, tick: 120, entityIds: [] });
+    layer.resolved.push({ seq: 1, tick: 120, entityIds: [], refusedByActivityKind: 0 });
     layer.resolvedCount = 1;
     layer.tickAt = 1900;
 
@@ -182,7 +199,7 @@ describe('Predictor', () => {
     predictor.sent('moveTo', east(1020), 1, 1000);
     told(layer, self, 103, 1010);
     told(layer, self, 104, 1020);
-    layer.resolved.push({ seq: 1, tick: 103, entityIds: [] });
+    layer.resolved.push({ seq: 1, tick: 103, entityIds: [], refusedByActivityKind: 0 });
     layer.resolvedCount = 1;
 
     // nothing is left to predict: the character stands where the server put it
@@ -197,7 +214,7 @@ describe('Predictor', () => {
     predictor.sent('moveTo', east(1500), 1, 1000);
     // the server stopped the character at once: a step was blocked
     told(layer, self, 103, 1004);
-    layer.resolved.push({ seq: 1, tick: 103, entityIds: [] });
+    layer.resolved.push({ seq: 1, tick: 103, entityIds: [], refusedByActivityKind: 0 });
     layer.resolvedCount = 1;
 
     expect(drawn(predictor, 3000, 1300)?.x).toBeCloseTo(1004, 0);
@@ -207,10 +224,11 @@ describe('Predictor', () => {
     const { predictor } = started();
     drawn(predictor, 1000);
     predictor.sent('moveTo', east(1500), 1, 1000);
-    predictor.sent('stand', {}, 2, 1200); // takes effect in tick 107, after the character has gone to 1040
+    // it takes effect in tick 107, after the step that the character makes in that tick: it stops at 1050
+    predictor.sent('stand', {}, 2, 1200);
 
     const end = drawn(predictor, 2400, 1000);
-    expect(end?.x).toBeCloseTo(1040, 0);
+    expect(end?.x).toBeCloseTo(1050, 0);
     expect(end?.moving).toBe(false);
   });
 
@@ -258,7 +276,7 @@ describe('Predictor and the arrival of a command', () => {
       // the server took it `late` ticks after the tick that was worked out without the bias
       const arrival = new Clock(TICK, () => ROUND_TRIP);
       arrival.note(layer.tick, layer.tickAt);
-      layer.resolved.push({ seq: i, tick: arrival.arrivalTick(now) + late, entityIds: [] });
+      layer.resolved.push({ seq: i, tick: arrival.arrivalTick(now) + late, entityIds: [], refusedByActivityKind: 0 });
       layer.resolvedCount = i;
       told(layer, self, arrival.arrivalTick(now) + late, 1000 + i);
       predictor.update(now + 10);
@@ -287,7 +305,7 @@ describe('Predictor and the arrival of a command', () => {
       predictor.sent('moveTo', east(1000), i + 1, now);
       const arrival = new Clock(TICK, () => ROUND_TRIP);
       arrival.note(layer.tick, layer.tickAt);
-      layer.resolved.push({ seq: i + 1, tick: arrival.arrivalTick(now) + late, entityIds: [] });
+      layer.resolved.push({ seq: i + 1, tick: arrival.arrivalTick(now) + late, entityIds: [], refusedByActivityKind: 0 });
       layer.resolvedCount = i + 1;
       told(layer, self, arrival.arrivalTick(now) + late, 1000);
       predictor.update(now + 10);
@@ -313,7 +331,7 @@ describe('Predictor at the end of a walk', () => {
       predictor.sent('moveTo', east(end), 1, 1000);
       // the server does as predicted: the move took effect in tick 103, and it tells a step of 10 units
       // for each tick as the time of the tick comes
-      layer.resolved.push({ seq: 1, tick: 103, entityIds: [] });
+      layer.resolved.push({ seq: 1, tick: 103, entityIds: [], refusedByActivityKind: 0 });
       layer.resolvedCount = 1;
       let x = 1000;
       let tick = 103;
@@ -371,7 +389,7 @@ describe('Predictor when the server mends the prediction on a slant walk', () =>
       // the server took the move `late` ticks after the tick that was predicted (103), and tells a step
       // of 10 units along the line, a whole position, for each tick as the time of the tick comes
       const first = 103 + late;
-      layer.resolved.push({ seq: 1, tick: first, entityIds: [] });
+      layer.resolved.push({ seq: 1, tick: first, entityIds: [], refusedByActivityKind: 0 });
       layer.resolvedCount = 1;
       const length = Math.hypot(to.x - 1000, to.y - 1000);
       // the positions that the walk of the server makes, one for each tick

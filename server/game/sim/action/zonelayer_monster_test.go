@@ -204,7 +204,6 @@ func aKiller() zonelayerstate.Character {
 	if err != nil {
 		panic(err)
 	}
-	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole,
-		16_000)})
+	character.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	return character
 }

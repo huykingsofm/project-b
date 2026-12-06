@@ -419,12 +419,12 @@ func (c *sightClient) applyMessage(r *engineRecord, message *gamev1.ServerMessag
 	}
 }
 
-// canSee reports whether the position is within the sight of the character of a client, from its
-// body.
-func (w *sightWorld) canSee(c *sightClient, target state.Vec) bool {
+// canSee reports whether some position of the box is within the sight of the character of a
+// client, from its body: an entity is seen as soon as a part of it is.
+func (w *sightWorld) canSee(c *sightClient, target state.Rect) bool {
 	layer := w.store.LatestCopy(w.layer).(*zonelayer.State)
 	character, _ := layer.CharacterByID(c.character)
-	return zonelayer.Sees(w.positionOf(c.character), character.Stats().SightUnits, target)
+	return zonelayer.SeesSome(w.positionOf(c.character), character.Stats().SightUnits, target)
 }
 
 func TestAClientHoldsWhatItsSightReachesAndNothingFartherAway(t *testing.T) {
@@ -584,7 +584,7 @@ func TestEveryEntityThatIsToldIsInTheSightOfTheClient(t *testing.T) {
 					continue
 				}
 				at := state.Vec{X: e.Pos.X, Y: e.Pos.Y}
-				if !w.canSee(c, at) {
+				if !w.canSee(c, state.Rect{Min: at, Max: at}.Grown(e.Radius)) {
 					t.Fatalf("the player %d holds the entity %d at %+v, outside its sight",
 						c.player, id, at)
 				}

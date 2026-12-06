@@ -38,49 +38,159 @@ What is known of a character depends on who asks, and each kind of information h
 
 ## Skills
 
-- A skill is a value (`state.Skill`, R13) that the character owns, one of each kind at most: `ID`, `Castable` (false for a passive skill, which works by being owned), `ReadyAtTick` and `WithReadyAtTick`, `Clone`, `Encode` and `Hash`. The package `state` knows only this small interface, `state.Skills`, `state.SkillID` and `state.SkillDecoder`, so it imports nothing of skills or actions.
+Design: [skill activities](../plan/en/skill-activities.md).
+
+- A skill that a character owns is a value (`state.Skill{ID, ReadyAtTick}`, R13): its kind, and the first tick at which it can be used again (0: at once). The package `state` knows only this, `state.Skills` and `state.SkillID`, and imports nothing of skills or actions.
 - A character can use a skill only when it owns it: the cast action does nothing for a character that does not.
-- The kinds of skill are in `action`, each with the actions that it makes (`skill_normal_attack.go`, `skill_magic_focus.go`, `skill_dragon_flight.go`). The number of each is in `skill_id.go` (1 is the normal attack, 2 the passive `magic_focus`, 3 `dragon_flight`, never reused) and its name in the configuration (`normal_attack`, `magic_focus`, `dragon_flight`).
+- What a kind of skill is lives in `action`, one file for each (`skill_normal_attack.go`, `skill_magic_focus.go`, `skill_dragon_flight.go`), each a `skillDefinition` in `skillDefinitionsByID` (`skill_table.go`): its name, its numbers, the action that a cast adds to the zonelayer (none for a passive skill), its range and cooldown as formulas of the caster, and the properties that its description is given. The number of each kind is in `skill_id.go`, never reused:
+
+| ID | Name | Cast | Actions |
+|---|---|---|---|
+| 1 | `normal_attack` | on a character | [`NormalAttackTrigger`](action/zonelayer.md#zonelayercharacternormalattacktriggeraction) |
+| 2 | `magic_focus` | passive | none: its item gives modifiers |
+| 3 | `dragon_flight` | at a point, charged | [`DragonFlightTrigger`](action/zonelayer.md#zonelayercharacterdragonflighttriggeraction), [`DragonFlightChargeExpire`](action/zonelayer.md#zonelayercharacterdragonflightchargeexpireaction), [`SkillEntityDragonFlightMove`](action/zonelayer.md#zonelayerskillentitydragonflightmoveaction) |
+
+- A rabbit drops the book of `dragon_flight` every time ([item](entity/item.md)).
 - A character owns the skills of its species (`<species>.skills`) and the ones that it learns from an item, each in a slot of its skills ([item](entity/item.md#skills-and-items-that-are-used)); the normal attack is in no slot and is never unlearned.
-- Every skill that is cast goes through `ZoneLayerCharacterSkillCastAction` (`CastSkill` of the protocol), on a character or on a point; the skill reads the target it is for (`CastContext{CasterID, TargetCharacterID, TargetPoint, Seq}`). A cast with a number (`Seq`) is told once what it made, whatever the skill: `CommandResolved` with the projectile it threw, or with none, so the client mends what it showed.
-- A skill that works in an engine has a method for it, and the cast action asks for it through a small interface that the cast action defines (R1): `ZoneLayerAction(CastContext) sim.Action[*zonelayerstate.State]` for the zonelayer. A skill that moves to the zone later gets a `ZoneAction` the same way. The skill is made of ordinary actions; if the kinds show a pattern, it is refactored then.
-- The caster keeps its skill. What the skill remembers is in the skill (a cooldown is the tick at which it is ready again, `ReadyAtTick`), and the action that uses it writes the new skill back (`SetCharacterSkill`). Through an exit the tick is carried as the milliseconds left and comes back in ticks of the zonelayer entered, rounded up (`WithReadyAtTick`, [character](entity/character.md#equipment-and-modifiers)).
-- The auto mode and the protocol read a reach or a cooldown by small interfaces of their own (`RangeUnits()`, `CooldownMilliseconds()`).
-- A new kind of skill is a new type in `action`, an entry in `skillConstructorsByName` and one in `skillDecodersByID` (`skill_table.go`), and its actions. `SkillDecoder` is given to every decode of a character, a template or a state (`DecodeSkills`, `DecodeCharacter`, `DecodeState`), and `action.DecodeZoneLayerState` is the one registered for the state.
-- The client is told the skills of each character (`CharacterDetail.skills`: the number, whether it is cast, the reach, the cooldown in milliseconds, and for a skill that throws a projectile where it starts and how fast it flies) and acts on its own.
+- Every skill that is cast goes through [`ZoneLayerCharacterSkillCastAction`](action/zonelayer.md#zonelayercharacterskillcastaction) (`CastSkill` of the protocol), on a character or on a point; the skill reads the target it is for (`CastContext{CasterID, TargetCharacterID, TargetPoint, Seq}`). A cast with a number (`Seq`) is told once what became of it, whatever the skill: `CommandResolved` with the skill entity it put in the world, with none, or refused by the kind of an activity, so the client mends what it showed.
+- What the skill remembers is in the skill (a cooldown is `ReadyAtTick`), and the action that uses it writes the new skill back (`SetCharacterSkill`). Through an exit the tick is carried as the milliseconds left and comes back in ticks of the zonelayer entered, rounded up ([character](entity/character.md#equipment-and-modifiers)).
+- The client is told a skill by its ID alone (`SkillDetail{skill_id}`); it reads the numbers from the public configuration and works out the formulas itself.
+- A new kind of skill is a new ID, a new `skillDefinition` in `skillDefinitionsByID`, its actions, its numbers in the world file, its words and its art, and a file in `client/src/skills` with its look ([client](client.md#skills)).
+
+### Numbers
+
+- Every number of a skill is a public value of the configuration, `skills.<skill>.<field>`, the same for every caster (`skillNumber`: a whole number from 0, with no default: 0 when the world file leaves it out). The world file gives them ([world file](world_file.md)); `Welcome` gives them to every client with the other public values.
+- The definition lists its numbers (`numbers`); `SkillNumberViews` gives them with their values, which the review page shows (`/skills.json`, [world file](world_file.md)).
+- A change of the configuration changes every skill at once: a skill holds no number of its own.
+
+### Formulas
+
+- A number that is worked out from others, and that the client needs too (to draw a range, a ring, a cooldown), is a formula in Go (`action/skill_formula.go`, `skillFormulasByName`) and the same in TypeScript (`client/src/skills`, `SKILL_FORMULAS`). Both run the cases of `server/game/worldfile/testdata/skill_formula_vectors.json` (written by `go test ./server/game/worldfile -run SkillFormula -update`), so they agree (R8).
+- Integer division rounds toward 0 in both (`Math.trunc` in the client).
+
+| Formula | Inputs | Value |
+|---|---|---|
+| `normal_attack.range_units` | `min_range_units`, `weapon_attack_range_units` | their sum |
+| `dragon_flight.range_units` | `range_units`, `max_range_units`, `charge_milliseconds`, `charged_milliseconds` | `grownEvenly`: from the first to the second, evenly over the charge, held within both |
+| `charge.broken_cooldown_milliseconds` | `cooldown_milliseconds`, `broken_cooldown_percent` | `partOfCooldown`: the percent of the cooldown |
+
+- `grownEvenly(from, to, over, after)`: `to` when `over` is 0 or less, `from` when `after` is 0 or less, `to` when `after` is `over` or more, else `from + (to - from) * after / over`. Example: 400 to 665 over 2,000 ms, after 1,000 ms: 532.
+
+### Activities
+
+- An activity is something a character does that lasts (`state.Activity`, a value, R13): a walk, a charge. The normal attack is instant and starts none.
+- The zonelayer state keeps the activities that run, by character, each with a number and the tick it started (`StartCharacterActivity`, `CharacterActivity`, `SetCharacterActivity`, `EndCharacterActivity`, [character](entity/character.md)); an action that is set for a later tick carries the number and does nothing once the activity has ended.
+- Each kind (`action/activity_kind_id.go`) declares its tags by hand in `activityKindsByID` (`activity_table.go`), and what it settles when it is broken (`whenBroken`):
+
+| ID | Kind | Tags | When broken |
+|---|---|---|---|
+| 1 | walk | `move`, `broken_by_move`, `broken_by_skill` | |
+| 2 | dragon flight charge | `skill`, `dragon_flight`, `busy`, `broken_by_move` | sets `broken_cooldown_percent` of the cooldown |
+
+- What comes asks the tags and decides itself, with the helpers of `activity.go`: a walk calls `beginCharacterMove` (refused by `rooted`, else it breaks `broken_by_move`), a skill or an attack calls `beginCharacterSkill` (refused by `busy`, else it breaks `broken_by_skill`). A refusal is told to the player in `CommandResolved` with the kind that refused, and the client takes back what it showed.
+- The clients are told `ActivityStarted` (with the milliseconds it has run, and the milliseconds it has run) and `ActivityEnded` (`finished` or `broken`) by whoever sees the character, and the activities of a character that comes into sight ([protocol](protocol.md)).
+
+### Skill entities
+
+- What a skill puts in the world for a while is a skill entity ([skill entity](entity/skill_entity.md)): the dragons of dragon flight. It has a footprint, so whoever sees a part of it sees it, even without seeing the caster ([sight](sight.md)).
+- Each skill sends its own detail: the protocol has a `oneof` of the details of each kind of skill entity ([protocol](protocol.md)). There is no event for what happens once (a blast) and no detail on an activity: build them again, from the design in [skill activities](../plan/en/skill-activities.md), when a skill needs them.
 
 ### Normal attack
 
 | Number | Meaning |
 |---|---|
-| `range_units` | from the middle of the caster to the nearest unit of the body of the target (default 64) |
-| `damage_scale_basis_points` | how much of the attack it deals: 10,000 is 100 percent (default 10,000) |
-| `cooldown_milliseconds` | how long after a hit it cannot be used again (default 1,000); the cooldown is worked out in ticks of the zonelayer at the hit, rounded up |
+| `min_range_units` | the reach with no weapon, from the middle of the caster to the nearest unit of the body of the target (48) |
+| `damage_scale_basis_points` | how much of the attack it deals: 10,000 is 100 percent (10,000) |
+| `cooldown_milliseconds` | how long after a hit it cannot be used again (1,000); worked out in ticks of the zonelayer at the hit, rounded up |
 
+- The reach is `min_range_units` plus the `item.<name>.attack_range_units` of the weapon worn (the sword: 16), the formula `normal_attack.range_units`. The client is told the reach of a weapon as its content property `attack_range`.
 - Out of reach: the attack is told as a miss (`hit` false) and costs no cooldown.
-- In reach and ready: told as a hit that begins the cooldown, and a damage is added to the plan ([`ZoneLayerCharacterNormalAttackTriggerAction`](action/zonelayer.md#zonelayercharacternormalattacktriggeraction)).
+- In reach and ready: told as a hit that begins the cooldown, and a damage is added to the plan.
 - In reach and not ready: nothing is told.
 
 ### Dragon flight
 
-A projectile cast at a point ([projectile](entity/projectile.md)): it starts `start_units` from the caster on the line toward the point, flies `speed_per_second` until it is `range_units` from where the caster stood, goes through every character that it passes (the caster aside), and hits each once with magic damage of the scale. The art draws two dragons; they are one projectile.
+Dragons thrown at a point after a charge. Pressing the key starts the charge (`DragonFlightChargeActivity`, standing); letting the key go, or a left click, throws the dragons toward the mouse: they start `start_units` from the caster, fly `speed_per_second` until they are the range charged from where the caster stood, go through every character that they pass (the caster aside), and hit each once with magic damage of the scale. The art draws two dragons; they are one skill entity.
 
 | Number | Meaning |
 |---|---|
-| `range_units` | how far from the caster it flies (default 443) |
-| `start_units` | how far from the caster it starts (default 42) |
-| `radius_units` | how far from its middle it hits a body: the nearest unit of the body (default 42) |
-| `speed_per_second` | units a second, worked out in units a tick of the zonelayer, rounded with a half up (default 406) |
-| `damage_scale_basis_points` | how much of the magic attack it deals (default 15,000) |
-| `cooldown_milliseconds` | how long after a cast it cannot be cast again (default 3,000), in ticks of the zonelayer at the cast, rounded up |
+| `range_units` | how far they fly with no charge (400) |
+| `max_range_units` | how far they fly after a full charge (665) |
+| `charge_milliseconds` | how long it takes to charge fully (2,000) |
+| `hold_milliseconds` | how long the key can be held; then the charge is broken (3,000) |
+| `broken_cooldown_percent` | the part of the cooldown that a broken charge costs (50) |
+| `start_units` | how far from the caster they start (42) |
+| `radius_units` | how far from their middle they hit a body (42) |
+| `speed_per_second` | units a second, worked out in units a tick, rounded with a half up (406) |
+| `damage_scale_basis_points` | how much of the magic attack they deal (15,000) |
+| `cooldown_milliseconds` | the cooldown, from the throw (3,000) |
 
-- A cast at the point where the caster stands, by a caster that is dead or has no body, or before the skill is ready: nothing ([`ZoneLayerCharacterDragonFlightTriggerAction`](action/zonelayer.md#zonelayercharacterdragonflighttriggeraction)).
-- Each tick the projectile flies a stretch and hits the characters whose body the stretch touches for the first time ([`ZoneLayerProjectileEntityMoveAction`](action/zonelayer.md#zonelayerprojectileentitymoveaction)); at the end of its range it is gone.
-- The default numbers come from the art of the effect (from 42 to 443 units in about a second, with a radius of 42).
+- The range grows evenly from `range_units` to `max_range_units` over `charge_milliseconds` (the formula `dragon_flight.range_units`), and stays at the most until the hold ends.
+- A walk, or a hold that runs out, breaks the charge: no dragons, and `broken_cooldown_percent` of the cooldown. A skill or an attack is refused while it charges.
+- Only the client of the caster draws the growing ring of the range and the line to the mouse; the others see the charge as an activity of the character.
+
+### Known problem: the size of the flight animation
+
+- The art of the flight is a sequence of frames indexed by the seconds flown (`render/flightViews.ts`), clamped to the last frame. It was drawn for one length (the range with no charge, 400 units), but the range grows to `max_range_units` (665), so a far destination is not reached by the picture: the dragons stop animating (hold the last frame) before the end of the flight.
+- Not solved. The ways: (1) loop the middle frames until the flight ends, (2) stretch the sequence in time to the length of the flight, (3) draw new art for the longest flight. Whoever fixes it must test the shortest and the longest range, and see the animation on the client of the caster and of a viewer.
+
+### Not built yet
+
+What a skill may want that the game does not do yet, and how to build it:
+
+- A skill that hides its caster (or what it puts in the world) from some viewers: sight asks only footprints now. Add a rule to sight that a skill entity or an activity can name (who may see it), read where the footprints are asked ([sight](sight.md)), and keep it a value of the state so a replay agrees.
+- A skill steered while it runs (a beam that follows the mouse, a charge whose point moves): a command that changes the running activity or skill entity, told as `ActivityChanged` and `EntityDetailChanged`. The server must limit how often it is taken (a rate in the configuration), and the client must ease between two details instead of jumping.
+- A stat that changes a cooldown or a range: the formulas take the caster already (`rangeUnits`, `cooldownMilliseconds` of a definition); add the stat as an input of the formula in Go and in TypeScript, and cases in the vectors.
+- Two skills at once (`Alongside`): an activity that a tag lets run beside another; the tags are asked by each action already, so it is a new tag and the helpers that read it.
+
+## Making a skill: what went wrong, and how to avoid it
+
+Read this before a new skill, and add to it each time a bug is found.
+
+### Bugs met
+
+1. **The character kept walking after a cast (off by one tick).** The server steps the walk of tick T before the cast trigger of tick T, and the trigger only then ends the walk. A stand that the client predicts for a cast therefore takes effect from T+1, not T. A rule that predicts a stand sets `afterStep` (`client/src/predict/rule.ts`, `standRule.ts`, `log.ts`: the first tick of the rule is one later, and `resolve` works again from one tick later). A move command itself steps in its own tick. Check the order of the tick before predicting anything. Test: the stand test in `predict.test.ts` fails without it.
+2. **A prediction that the truth contradicts must be dropped** (`PredictionLog.drop`), or the character shows what the server did not do. Every new rule says when it is dropped.
+3. **The first move is not predicted when the clock of the server is not known yet** (before the first events). A test against the real server must walk once first.
+4. **A held key whose charge ended** (the hold ran out, a walk broke it) must be let go, and must show no range again at once. `Intent.update` releases a held skill when its activity is gone; the key up then sends nothing.
+5. **An inactive skill must look and act inactive**: while it cools down or an activity refuses it, its slot is dimmed (`skillInactive`, `toggleData(cell, 'dimmed', ...)`), its key aims nothing and the slot on hover shows no range. Without it a second press of a charging skill shows the range again.
+6. **Rounding.** Integer division rounds toward 0 in Go and in TypeScript (`Math.trunc`); a speed per tick rounds with a half up. Every formula that both sides use has cases in `skill_formula_vectors.json` (regenerate with `go test ./server/game/worldfile -run SkillFormulaVectors -update`).
+7. **A skill entity needs a footprint** that covers all of it, or whoever sees only a part of it does not see it ([sight](sight.md)).
+8. **Never delete files that are not in git** (the art, the new client files): there is no way back. Move them first.
+9. **The numbers are public**: a number the client needs must be in the configuration of the skill and in the list `numbers` of the definition, or the client reads 0.
+10. **A skill that is removed leaves much behind**: the number of its ID, its activity kind, the book and the loot, the art entries, the words (en and vi), the sound, the sheet of the review page (`TAG_RULES` in `tools/assetreview`), the test worlds, the proto messages and the generated code in Go and in TypeScript. Search the name in the whole repository.
+11. **The refusal** by an activity is told to the player in words (`CommandResolved` with the kind that refused); a new kind of activity needs its words (en and vi).
+12. **The cooldown** begins where the design says (at the press, at the end of the charge, at the throw) and a broken charge sets only `broken_cooldown_percent` of it; the client puts back the cooldown that it showed when the server refuses.
+
+### Checks before it is done
+
+- `make ci` and `make client-ci`; after a change of the proto, `make proto-check` and `make client-check`.
+- The test against the real server (`npm run integration` in `client/`) for everything that stops, walks or is refused: a unit test with a fake server shares the assumption that may be wrong (bug 1).
+- Look at it in the game (`make run-client`, the page with `?debug` gives `window.game`): the caster, a viewer who sees the caster, and a viewer who sees only the skill entity.
+- `make refresh-catalog` when the art changed (it writes the local catalog only, not the CDN).
+
+### Designing a new skill: what to ask the owner
+
+Ask all of this before writing code, and write the answers in the design:
+
+1. How is it aimed: at a character, at a point, or not aimed? Does a click out of the range refuse, or hold the point in the range?
+2. How is it pressed: the key then a click, the key held and let go, the key again to end it? What does a second press do?
+3. Where does the cooldown start: at the press, at the end of the charge, at the end of the effect? What does a broken charge cost (`broken_cooldown_percent`)?
+4. Is it an activity? Its tags: `rooted`, `busy`, `broken_by_move`, `broken_by_skill`. What does a walk do to it, and what does it do to a skill or an attack pressed meanwhile (refuse, or break)?
+5. What refuses it, and what is the text told to the player (en and vi)?
+6. The range: a number or a formula (does it grow with a charge or a stat)? The formula must be in Go and TypeScript with vectors.
+7. The area: a circle, a line, a band; its numbers; does it hit the caster, allies, the same target twice?
+8. What does the caster see and what does a viewer see? Is it seen by whoever sees only a part of it, even without the caster (a skill entity), or only by who sees the caster (an activity)?
+9. The art: how many frames, how large, and for which length? Does the art still fit the longest range and the largest area (see the known problem of dragon flight)? Is the art in git (R: not yet) and which `ui` IDs?
+10. The sound for the cast, the hit and the end.
+11. The damage kind and scale; the numbers and their values in each world file (the real world and the two test worlds).
+12. How the player gets it: a book (an item), who drops it, how often, its price; and which slot it takes.
+13. Is the slot dimmed while it is inactive, and what shows on hover?
+14. What the others (monsters) do with it.
 
 ## Damage
 
-A hit has a kind (`DamageKind` in `action/damage_kind.go`), which says the attack of the caster that it scales and the defense of the target that is taken away from it, a table (`damageStatsByKind`): `PhysicalDamage` (1: the physical attack and defense; the normal attack) and `MagicDamage` (2: the magic attack and defense; dragon flight). A hit of no kind does nothing.
+A hit has a kind (`DamageKind` in `action/damage_kind.go`), which says the attack of the caster that it scales and the defense of the target that is taken away from it, a table (`damageStatsByKind`): `PhysicalDamage` (1: the physical attack and defense; the normal attack) and `MagicDamage` (2: the magic attack and defense; the other skills). A hit of no kind does nothing.
 
 `state.DamageOf(attack, scale, defense)`, with the final attack of the caster and the final defense of the target of the kind:
 
@@ -109,6 +219,10 @@ For each species (`player` for a person, `monster.rabbit` for a rabbit; the file
 | `<species>.progress.major_realm`, `.minor_realm` | from 0 to 100 |
 | `<species>.progress.level` | from 0 to 100,000,000 |
 | `<species>.skills` | the names of the skills that it owns when it is made (`normal_attack`); a name that is no skill is left out and logged |
-| `<species>.skill.<name>.<number>` | the numbers of that skill for the species |
 
-The numbers of a skill are not declared: the skill reads them when it is made (`config.Lazy`), and a number that the document leaves out or spoils is the default of the skill, with one line in the log. They are kept in the snapshot all the same, so a replay reads the same numbers. A change of the configuration does not change a character or a spawner that exists: each holds its own skills.
+For every skill, whoever owns it:
+
+| Variable | Meaning |
+|---|---|
+| `skills.<skill>.<field>` | a number of the skill (the tables above), public, from 0; 0 when the world file leaves it out |
+| `item.<weapon>.attack_range_units` | the reach that the weapon adds to the normal attack, read for a weapon only |

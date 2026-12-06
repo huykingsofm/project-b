@@ -56,7 +56,7 @@ func TestThePathVectorsThatTheClientReplaysAreTheWaysOfTheServer(t *testing.T) {
 	}
 	out.WriteString("]\n")
 
-	if *updateWalkVectors {
+	if *updateVectors {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
 			t.Fatal(err)
 		}

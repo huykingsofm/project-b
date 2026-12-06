@@ -26,8 +26,36 @@ func TestSightReachesTheCircleAroundTheViewerAndNothingFarther(t *testing.T) {
 		{"on the diagonal, inside the circle", state.Vec{X: 1350, Y: 1350}, true},
 	}
 	for _, testCase := range cases {
-		if got := zonelayer.Sees(at, 500, testCase.target); got != testCase.want {
-			t.Errorf("%s: Sees = %v, want %v", testCase.name, got, testCase.want)
+		footprint := []state.Rect{{Min: testCase.target, Max: testCase.target}}
+		if got := zonelayer.SeesFootprint(at, 500, footprint); got != testCase.want {
+			t.Errorf("%s: SeesFootprint = %v, want %v", testCase.name, got, testCase.want)
+		}
+	}
+}
+
+func TestSightTouchesAFootprintByAnyOfItsBoxesHoweverFarItsMiddleIs(t *testing.T) {
+	at := state.Vec{X: 1000, Y: 1000}
+	box := func(minX, minY, maxX, maxY int32) state.Rect {
+		return state.Rect{Min: state.Vec{X: minX, Y: minY}, Max: state.Vec{X: maxX, Y: maxY}}
+	}
+	cases := []struct {
+		name      string
+		footprint []state.Rect
+		want      bool
+	}{
+		{"an edge on the edge of the sight", []state.Rect{box(1500, 900, 3000, 1100)}, true},
+		{"an edge a unit outside", []state.Rect{box(1501, 900, 3000, 1100)}, false},
+		{"a corner outside the circle", []state.Rect{box(1400, 1400, 1600, 1600)}, false},
+		{"a box around the viewer", []state.Rect{box(0, 0, 3000, 3000)}, true},
+		{
+			"a far box and a near one",
+			[]state.Rect{box(5000, 5000, 5100, 5100), box(1200, 1000, 1300, 1000)}, true,
+		},
+		{"no box", nil, false},
+	}
+	for _, testCase := range cases {
+		if got := zonelayer.SeesFootprint(at, 500, testCase.footprint); got != testCase.want {
+			t.Errorf("%s: SeesFootprint = %v, want %v", testCase.name, got, testCase.want)
 		}
 	}
 }

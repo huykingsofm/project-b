@@ -1,4 +1,4 @@
-package entity_test
+package action_test
 
 import (
 	"bytes"
@@ -8,24 +8,24 @@ import (
 	"os"
 	"testing"
 
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
-	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 )
 
-// The flights that the client works out of a projectile: the rule of the server for where a
-// projectile is at each tick, for random lines, numbers and lengths of a tick, written to a file
-// that the client reads to check that it follows the same rule. A rule of the server that changes
-// makes this test fail until the file is made again with `go test
-// ./server/game/sim/state/entity -run FlightVectors -update`, and the client follows it.
+// The flights that the client works out of the dragons of dragon flight: the rule of the server for
+// where they are at each tick (action.DragonFlightEntityDetail), for random lines, numbers and
+// lengths of a tick, written to a file that the client reads to check that it follows the same
+// rule. A rule of the server that changes makes this test fail until the file is made again with
+// `go test ./server/game/sim/action -run FlightVectors -update`, and the client follows it.
 var updateFlightVectors = flag.Bool("update", false, "write the flight vectors again")
 
 const (
-	flightVectorsFile = "testdata/flight_vectors.json"
+	flightVectorsFile = "testdata/dragon_flight_vectors.json"
 	flightVectorCases = 300
 	flightVectorSeed  = 20261205
 )
 
-// flightVector is one flight: what the projectile is thrown with, the length of a tick in
+// flightVector is one flight: what the dragons are sent with, the length of a tick in
 // milliseconds, and where it is when it is thrown and after each tick, to the end of its range.
 type flightVector struct {
 	Origin         [2]int32   `json:"origin"`
@@ -69,7 +69,7 @@ func TestTheFlightVectorsThatTheClientWorksOutAreTheFlightsOfTheServer(t *testin
 	}
 	if !bytes.Equal(have, out.Bytes()) {
 		t.Fatalf("the flights of the server differ from %s: if the rule changed on purpose, run "+
-			"`go test ./server/game/sim/state/entity -run FlightVectors -update` "+
+			"`go test ./server/game/sim/action -run FlightVectors -update` "+
 			"and make the client follow it", flightVectorsFile)
 	}
 }
@@ -87,21 +87,22 @@ func makeFlightVector(random *rand.Rand) flightVector {
 	rangeUnits := startUnits + 1 + random.Int32N(800)
 	speedPerSecond := 50 + random.Int32N(1_000)
 	tickMs := []uint32{20, 33, 45, 50, 100}[random.IntN(5)]
-	projectile := entity.NewProjectileEntity(
-		0, 3, origin, toward, 42, startUnits, rangeUnits, speedPerSecond,
-		state.RoundedPerTick(speedPerSecond, tickMs),
-	)
+	dragons := action.DragonFlightEntityDetail{
+		Origin: origin, Toward: toward, StartUnits: startUnits, RangeUnits: rangeUnits,
+		RadiusUnits: 42, SpeedPerSecond: speedPerSecond,
+		UnitsPerTick: state.RoundedPerTick(speedPerSecond, tickMs),
+	}
 	vector := flightVector{
 		Origin: [2]int32{origin.X, origin.Y}, Toward: [2]int32{toward.X, toward.Y},
 		StartUnits: startUnits, RangeUnits: rangeUnits, SpeedPerSecond: speedPerSecond,
 		TickMs: tickMs,
 	}
 	for {
-		at := projectile.Position()
+		at := dragons.Position()
 		vector.Positions = append(vector.Positions, [2]int32{at.X, at.Y})
-		if projectile.Spent() {
+		if dragons.Spent() {
 			return vector
 		}
-		projectile = projectile.Advanced()
+		dragons = dragons.Advanced()
 	}
 }

@@ -124,7 +124,7 @@ func (characterEntity CharacterEntity) Encode(writer *binary.Writer) {
 }
 
 func decodeCharacterEntity(
-	reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, _ state.SkillEntityDetailDecoder,
 ) (state.Entity, error) {
 	characterEntity := CharacterEntity{
 		entityID:   state.EntityID(reader.Uvarint()),

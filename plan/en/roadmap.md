@@ -57,6 +57,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 8 | Translation | every word a player reads translated, vi and en now: `Text` (a key and its parameters) on the wire and in the client, the properties of the content in `ContentView`, one tooltip `describe`, the profiles of the languages, `world/` in Git and `worldpush` for every medium: [i18n.md](i18n.md) | `agreed` |
 | 9 | Accounts | the temporary account for development, the guest account kept in sqlite3 with its token in a cookie, the hidden engine that holds a character while its player is away and brings it back to its place, its cooldowns and modifiers running on in real time: [accounts.md](accounts.md) | `agreed` |
 | 10 | Looks and skill areas | the look chosen at the login and kept by the server, the body from the realm, the weapon alone drawn: [looks.md](looks.md); the area that a skill hits, drawn while it is aimed: [skill-areas.md](skill-areas.md) | `agreed` |
+| 11 | Skill activities | activities with tags in place of the one order, the walk moved onto them, a refusal told to the client; `SkillEntity` and `SkillEffect` with a detail of each skill; sight by the footprint of an entity; the numbers of the skills in `skills.<name>.*`, told in `Welcome`, and their formulas in Go and TypeScript with vectors; the range of a weapon; the dragon flight that charges; one file for each skill in the client, with its look; samples to show and delete: [skill-activities.md](skill-activities.md) | `agreed` |
 
 ## Later
 

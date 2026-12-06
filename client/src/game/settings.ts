@@ -23,6 +23,9 @@ export interface Settings {
   // maxTextBytes is how long a line of chat may be; it is no more than a hint, since the server
   // refuses a longer one, and it is not told by every server
   maxTextBytes: number | undefined;
+  // configNumbers are the public numbers of the configuration, by their names, among them the
+  // numbers of the skills (`skills.<skill>.<field>`) that their formulas read
+  configNumbers: ReadonlyMap<string, number>;
 }
 
 // settingsOf reads the settings from Welcome. It throws a SettingsError that says what is wrong
@@ -56,5 +59,20 @@ export function settingsOf(welcome: Pick<Welcome, 'config' | 'limits'>): Setting
     pickupRadius: whole('zonelayer.pickup.radius'),
     maxMovePoints,
     maxTextBytes: maxText > 0 ? maxText : undefined,
+    configNumbers: configNumbersOf(welcome.config),
   };
+}
+
+// configNumbersOf is every value of the configuration that is a number, by its name.
+function configNumbersOf(config: Readonly<Record<string, string>>): ReadonlyMap<string, number> {
+  const numbers = new Map<string, number>();
+  for (const [name, text] of Object.entries(config)) {
+    try {
+      const value: unknown = JSON.parse(text);
+      if (typeof value === 'number') numbers.set(name, value);
+    } catch {
+      // a value that is not JSON is not a number
+    }
+  }
+  return numbers;
 }

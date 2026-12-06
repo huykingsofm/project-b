@@ -36,8 +36,8 @@ The sample kinds:
 |---|---|---|---|
 | equipment | `sword`, `robe`, `hat`, `cape` | weapon, outfit, hat, cape | `ui/icon/item/<name>` |
 | equipment | `necklace`, `bracers`, `boots`, `belt` | necklace, bracers, boots, belt | `ui/icon/item/<name>` |
-| active skill | `dragon_flight` | the skill "dragon flight" | `ui/icon/item/dragon-flight`, skill `ui/icon/skill/dragon-flight` |
-| passive skill | `magic_focus` | `MagicAttack` +10 while learned | `ui/icon/item/magic-focus`, skill `ui/icon/skill/magic-focus` |
+| active skill | `dragon_flight` | the skill "dragon flight" | `ui/icon/item/active-skill-book`, skill `ui/icon/skill/dragon-flight` |
+| passive skill | `magic_focus` | `MagicAttack` +10 while learned | `ui/icon/item/passive-skill-book`, skill `ui/icon/skill/magic-focus` |
 | usable | `healing_pill` | heals | `ui/icon/item/healing-pill` |
 | material | `rabbit_fur` | none | `ui/icon/item/rabbit-fur` |
 
@@ -106,9 +106,9 @@ So the expiry is carried with the character, not left in a scheduler:
 
 The effect is the "Long kích" of `clientdraft` (`src/dragon-*.js`, the atlas `skill-dragon-flight-0.webp`): two dragons that fly from the caster toward the point it aims at.
 
-- A cast that aims at a point makes a **projectile**, an entity of a kind of its own (`ProjectileEntity`) that flies a stretch at every tick (`ZoneLayerProjectileEntityMoveAction`, an action that sets itself again), from 42 units ahead of the caster to its range, and is removed at the end of it. The two dragons are one projectile.
+- A cast that aims at a point makes a **projectile**, a `SkillEntity` ([skill activities](skill-activities.md)) that flies a stretch at every tick (`ZoneLayerProjectileEntityMoveAction`, an action that sets itself again), from 42 units ahead of the caster to its range, and is removed at the end of it. The two dragons are one projectile.
 - At each tick it hits every target whose body the stretch it flew comes within its radius of, **once each**: it goes through them. The damage is the magic attack of the caster times the scale of the skill, less the magic defense of the target.
-- The range, the speed, the radius, the scale and the cooldown are the numbers of the skill (`<species>.skill.dragon_flight.*`).
+- The range, the speed, the radius, the scale and the cooldown are the numbers of the skill (`skills.dragon_flight.*`).
 - The client predicts it (step 5 of [prediction.md](prediction.md)): it shows a projectile with a temporary ID at once, by the same rule of flight (tested against vectors that Go writes), and the projectile of the server takes it over when `CommandResolved` gives its ID; a refusal makes it vanish.
 - The cast becomes one command for every skill: `CastSkill` with the skill and a target, a character or a point; the normal attack goes through it, and `Attack` is removed.
 

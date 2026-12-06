@@ -63,9 +63,10 @@ type Character struct {
 	corpseTicks uint32
 	auto        state.AutoMode
 
-	// the number of the last order that the character was given (a move or an attack): an order
-	// that goes on over many ticks stops when the number is no longer its own
-	orderNumber uint64
+	// the number that the last activity of the character was given, counted up from 1: an action
+	// that goes on over many ticks carries the number of its activity, and stops when the activity
+	// with the number no longer runs. It goes with the character, so a number is never given twice.
+	lastActivityNumber uint64
 }
 
 // NewCharacter makes a character that has just been made, with its stats and all its health. It
@@ -94,22 +95,22 @@ func NewCharacter(
 // for its skills. It returns an error
 // of the bytes (binary.ErrShort), or of a skill that is none.
 func DecodeCharacter(
-	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version,
 ) (Character, error) {
 	character := Character{
-		characterID: reader.Uint[state.CharacterID](),
-		name:        reader.String(),
-		playerID:    reader.Uint[state.PlayerID](),
-		lookID:      reader.Uint[state.LookID](),
-		health:      reader.Int[int32](),
-		energy:      reader.Int[int32](),
-		orderNumber: reader.Uvarint(),
+		characterID:        reader.Uint[state.CharacterID](),
+		name:               reader.String(),
+		playerID:           reader.Uint[state.PlayerID](),
+		lookID:             reader.Uint[state.LookID](),
+		health:             reader.Int[int32](),
+		energy:             reader.Int[int32](),
+		lastActivityNumber: reader.Uvarint(),
 	}
 	stats, err := state.DecodeCharacterStats(reader)
 	if err != nil {
 		return Character{}, err
 	}
-	skills, err := state.DecodeSkills(reader, skillDecoder)
+	skills, err := state.DecodeSkills(reader)
 	if err != nil {
 		return Character{}, err
 	}
@@ -181,7 +182,7 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.lookID))
 	writer.Varint(int64(character.health))
 	writer.Varint(int64(character.energy))
-	writer.Uvarint(character.orderNumber)
+	writer.Uvarint(character.lastActivityNumber)
 	character.stats.Encode(writer)
 	character.skills.Encode(writer)
 	character.progress.Encode(writer)
@@ -229,7 +230,7 @@ func (character Character) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(character.spawnerID))
 	hasher.U64(uint64(character.corpseTicks))
 	hashAutoMode(hasher, character.auto)
-	hasher.U64(character.orderNumber)
+	hasher.U64(character.lastActivityNumber)
 	character.skills.Hash(hasher)
 	character.inventory.Hash(hasher)
 	character.hashSlots(hasher)
@@ -349,8 +350,8 @@ func (character *Character) Elapse(milliseconds uint64) {
 // carryTimes changes when each skill and each item used is ready with ofSkill and the end of each
 // modifier that ends with ofModifier.
 func (character *Character) carryTimes(ofSkill, ofModifier func(uint64) uint64) {
-	for index, skill := range character.skills {
-		character.skills[index] = skill.WithReadyAtTick(ofSkill(skill.ReadyAtTick()))
+	for index := range character.skills {
+		character.skills[index].ReadyAtTick = ofSkill(character.skills[index].ReadyAtTick)
 	}
 	for index := range character.itemCooldowns {
 		cooldown := &character.itemCooldowns[index]
@@ -389,7 +390,7 @@ func (character Character) skillSlotView(index int) SkillSlotView {
 	slot := character.skillSlots[index]
 	view := SkillSlotView{InventoryItemID: slot.inventoryItemID}
 	if skill, owned := character.skills.ByID(slot.skillID); owned && !slot.IsEmpty() {
-		view.Skill = skill.Clone()
+		view.Skill = skill
 	}
 	return view
 }
@@ -450,8 +451,8 @@ func (character Character) skillCooldownViews(
 ) []SkillCooldownView {
 	var views []SkillCooldownView
 	for _, skill := range character.skills {
-		if left := state.MillisecondsLeft(skill.ReadyAtTick(), tick, milliseconds); left > 0 {
-			views = append(views, SkillCooldownView{SkillID: skill.ID(), MillisecondsLeft: left})
+		if left := state.MillisecondsLeft(skill.ReadyAtTick, tick, milliseconds); left > 0 {
+			views = append(views, SkillCooldownView{SkillID: skill.ID, MillisecondsLeft: left})
 		}
 	}
 	return views
@@ -487,9 +488,6 @@ func (character *Character) SetSkills(skills state.Skills) { character.skills = 
 
 // Inventory returns the items that the character holds, in a copy made for the caller.
 func (character Character) Inventory() Inventory { return character.inventory.Clone() }
-
-// OrderNumber is the number of the last order that the character was given.
-func (character Character) OrderNumber() uint64 { return character.orderNumber }
 
 // SetPlayerID sets the person who plays the character.
 func (character *Character) SetPlayerID(playerID state.PlayerID) { character.playerID = playerID }

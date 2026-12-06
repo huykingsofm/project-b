@@ -33,12 +33,15 @@ import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
 import { zoneNumberOf, type SkillDetail, type WorldModel } from '../world/model.js';
+import { casterOf, type SkillCaster } from '../skills/caster.js';
+import { clientSkillOf, type Skill } from '../skills/index.js';
 import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
 import type { CharacterChoice } from './entering.js';
 import { Intent } from './intent.js';
+import { debugOn, exposeForDebug } from './debugHandle.js';
 import { Mover } from './mover.js';
 import { Preferences, type KeptPreferences, type PreferenceMemory } from './preferences.js';
-import { closeText, refusalText } from './refusals.js';
+import { activityRefusalText, closeText, refusalText } from './refusals.js';
 import { CLIENT_WORDS, type ClientKey } from '../i18n/clientWords.js';
 import { contentWordsFrom, TEXT_CATALOG_URL } from '../i18n/contentWords.js';
 import { FONTS_CATALOG_URL, loadFonts } from '../i18n/fonts.js';
@@ -49,7 +52,7 @@ import { say, startSession, type Session } from './session.js';
 import { blockContextMenu, blockToolKeys } from '../input/browserTools.js';
 import { Clock } from '../predict/clock.js';
 import { MoveRule } from '../predict/moveRule.js';
-import { OwnProjectiles } from '../predict/ownProjectiles.js';
+import { OwnFlights } from '../predict/ownFlights.js';
 import { Predictor } from '../predict/predictor.js';
 import type { Rule } from '../predict/rule.js';
 import { smoothingFor } from '../predict/smoother.js';
@@ -68,6 +71,8 @@ const PICTURES_WAIT_MS = 30_000;
 // WORDS_WAIT_MS is how long the words of the content of a language have to load before the game
 // goes on without them, each shown by its key until they come.
 const WORDS_WAIT_MS = 10_000;
+// REFUSAL_SHOWN_MS is how long the line of status tells that an activity refused what the player did.
+const REFUSAL_SHOWN_MS = 2_500;
 // UI_BRANCH is the branch of the catalog of the pictures of the HUD and the cursor.
 const UI_BRANCH = 'ui/';
 
@@ -258,14 +263,17 @@ async function main(): Promise<void> {
   const predictor = new Predictor(session.world, clock, rules, speedPerSecondOfSelf, tickMs, {
     smoothing: smoothingFor(settings.cellUnit),
   });
-  const ownProjectiles = new OwnProjectiles(tickMs, () => predictor.ackWaitMs());
+  const ownFlights = new OwnFlights(tickMs, () => predictor.ackWaitMs());
   const scene = new Scene(app, worldArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
     fogDarkness: dimOf(window.location.search),
     fogMist: mistOf(window.location.search),
     words,
+    skillNumbers: settings.configNumbers,
   });
+  // mouse is where the pointer is on the canvas, none when it is off it
+  let mouse: Point | undefined;
   let auto: Auto | undefined;
   const sender = {
     send: (message: ClientMessage) => {
@@ -282,7 +290,17 @@ async function main(): Promise<void> {
         : findPath(zone, from, to, radius, speedPerSecond, { maxPoints: settings.maxMovePoints });
     },
   };
-  const mover = new Mover(sender, pather, tickMs, predictor);
+  // an activity of the character that refuses what the player did is told on the line of status, for
+  // a while
+  let refusalShown: ReturnType<typeof setTimeout> | undefined;
+  const refusals = {
+    refused: (activityKind: number) => {
+      ui.setStatus(() => activityRefusalText(words, activityKind));
+      clearTimeout(refusalShown);
+      refusalShown = setTimeout(() => ui.setStatus(), REFUSAL_SHOWN_MS);
+    },
+  };
+  const mover = new Mover(sender, pather, tickMs, predictor, refusals);
   const intent = new Intent(
     session.world,
     sender,
@@ -290,17 +308,23 @@ async function main(): Promise<void> {
       characterAt: (x, y) => scene.characterAt(session.world, x, y),
       itemAt: (x, y) => scene.itemAt(session.world, x, y),
       groundAt: (x, y) => scene.groundAt(x, y),
+      pointedGround: () => (mouse === undefined ? undefined : scene.groundAt(mouse.x, mouse.y)),
       drawnSelf: () => predictor.presented() ?? undefined,
     },
     mover,
     settings,
     preferences.keys,
     { markMove: (ground, at) => scene.markMove(ground, at) },
-    { forecast: predictor, thrower: ownProjectiles },
+    { forecast: predictor, thrower: ownFlights },
+    refusals,
   );
+  if (debugOn(window.location.search)) {
+    exposeForDebug({ world: session.world, predictor, mover, intent, clock, ownFlights, scene });
+  }
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, sender,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
-    (skillId) => intent.skillCooldownOf(skillId));
+    (skillId) => intent.skillCooldownOf(skillId),
+    (skillId, now) => intent.skillInactive(skillId, now));
   // logging out closes the connection, which hides a guest's character, and loads the page again,
   // which asks the player first since the cookie says that they logged out
   const logOut = () => {
@@ -362,7 +386,6 @@ async function main(): Promise<void> {
     autoButton.show(on, autoModes[AUTO_MODES.indexOf(mode)] ?? { name: mode.name, label: 'ui.auto' });
   playerAuto.onChange(showAuto);
   showAuto(false, playerAuto.mode);
-  let mouse: Point | undefined;
   // describedEntity is the character of the scene that the tooltip describes, while the pointer
   // rests on it
   let describedEntity: bigint | undefined;
@@ -397,6 +420,7 @@ async function main(): Promise<void> {
       else if (key === SETTINGS_KEY && !overlays.closeOpen()) overlays.toggle(settingsPanel);
       else intent.key(key, performance.now());
     },
+    keyUp: (key) => intent.keyUp(key, performance.now()),
     shift: (held) => scene.setRunning(held),
   });
   ui.onChat((text) => say(session, text));
@@ -415,14 +439,16 @@ async function main(): Promise<void> {
     zoneReady.prepare(session.world);
     predictor.update(now);
     intent.update(now);
-    // the player's own projectiles are drawn once the clock of the server is known
+    // the player's own things that fly are drawn once the clock of the server is known
     const drawnTick = predictor.drawnTick(now);
-    if (drawnTick !== undefined) ownProjectiles.update(session.world.zoneLayerOfSelf(), now, drawnTick);
-    scene.draw(session.world, now, shownAim(intent.aiming?.detail, hud.pointedSkill, mouse, scene), {
-      own: drawnTick === undefined ? [] : ownProjectiles.drawnAt(drawnTick).map(
-        ({ projectile, distance }) => ({ key: projectile.key, flight: projectile.flight, distance }),
+    if (drawnTick !== undefined) ownFlights.update(session.world.zoneLayerOfSelf(), now, drawnTick);
+    const pointedGround = mouse === undefined ? undefined : scene.groundAt(mouse.x, mouse.y);
+    const caster = casterOf(session.world, settings.configNumbers);
+    scene.draw(session.world, now, shownAim(intent.aiming, pointedActive(hud.pointedSkill, intent, now), pointedGround, caster, session.world, now), {
+      own: drawnTick === undefined ? [] : ownFlights.drawnAt(drawnTick).map(
+        ({ flying, distance }) => ({ key: flying.key, skillId: flying.skillId, flight: flying.flight, distance }),
       ),
-      takenOver: ownProjectiles.takenOver(),
+      takenOver: ownFlights.takenOver(),
     });
     scene.highlight(session.world, mouse);
     const layerOfSelf = session.world.zoneLayerOfSelf();
@@ -455,19 +481,30 @@ async function main(): Promise<void> {
   });
 }
 
-// shownAim is the skill whose range the scene draws: the one that is aimed, with its area at the
-// ground under the mouse, or else the one whose slot the mouse is on.
+// shownAim is the skill whose range the scene draws: the one that is aimed or held, with the area
+// that it hits at the ground under the mouse, or else the one whose slot the mouse is on, each as its
+// formulas give it now.
 function shownAim(
-  aimed: SkillDetail | undefined, pointed: SkillDetail | undefined, mouse: Point | undefined, scene: Scene,
+  aimed: Skill | undefined, pointed: SkillDetail | undefined, pointedGround: Point | undefined,
+  caster: SkillCaster, world: WorldModel, now: number,
 ): ShownAim | undefined {
+  const activities = world.selfEntity()?.activities;
   if (aimed !== undefined) {
+    const area = aimed.client.area;
     return {
-      rangeUnits: aimed.rangeUnits,
-      area: aimed.area,
-      aimedAt: mouse === undefined ? undefined : scene.groundAt(mouse.x, mouse.y),
+      rangeUnits: aimed.client.rangeUnits(aimed.caster, activities, now),
+      area: area === undefined || pointedGround === undefined
+        ? undefined
+        : (from) => area(aimed.caster, from, pointedGround, activities, now),
     };
   }
-  return pointed === undefined ? undefined : { rangeUnits: pointed.rangeUnits };
+  const client = pointed === undefined ? undefined : clientSkillOf(pointed.skillId);
+  return client === undefined ? undefined : { rangeUnits: client.rangeUnits(caster, activities, now) };
+}
+
+// pointedActive is the skill under the mouse when it can be used now: an inactive one shows no range.
+function pointedActive(pointed: SkillDetail | undefined, intent: Intent, now: number): SkillDetail | undefined {
+  return pointed === undefined || intent.skillInactive(pointed.skillId, now) ? undefined : pointed;
 }
 
 // fogDarknessOf is how dim the minimap is where the character does not see, from the `fog` of the

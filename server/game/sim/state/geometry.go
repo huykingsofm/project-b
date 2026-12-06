@@ -1,9 +1,11 @@
 package state
 
 import (
+	"math"
+	"slices"
+
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
-	"slices"
 )
 
 // Facing is where a body looks: one of sixteen directions, 22.5 degrees apart. 0 is east, and the
@@ -136,4 +138,21 @@ func (vector Vec) Add(other Vec) Vec { return Vec{vector.X + other.X, vector.Y +
 func (vector Vec) Encode(writer *binary.Writer) {
 	writer.Varint(int64(vector.X))
 	writer.Varint(int64(vector.Y))
+}
+
+// PointAlong is the position `distance` units from `from` on the line toward `toward`, each
+// coordinate rounded to the nearest unit with a half rounded up. It takes one square root and
+// otherwise adds, multiplies and divides, which every machine and the client do the same way (R9).
+// It is `from` when the two positions are the same, since such a line has no direction.
+func PointAlong(from, toward Vec, distance int32) Vec {
+	deltaX, deltaY := float64(toward.X)-float64(from.X), float64(toward.Y)-float64(from.Y)
+	// each product is converted before the sum, so no machine fuses them (R9)
+	length := math.Sqrt(float64(deltaX*deltaX) + float64(deltaY*deltaY))
+	if length == 0 {
+		return from
+	}
+	return Vec{
+		X: from.X + int32(math.Floor(deltaX*float64(distance)/length+0.5)),
+		Y: from.Y + int32(math.Floor(deltaY*float64(distance)/length+0.5)),
+	}
 }

@@ -5,7 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
@@ -217,7 +216,7 @@ func TestTheInventoryTravelsWithTheCharacterAndComesBackAsItWasWritten(t *testin
 	var writer binary.Writer
 	character.Encode(&writer)
 	reader := binary.NewReader(writer.B)
-	got, err := zonelayer.DecodeCharacter(reader, 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeCharacter(reader, 1)
 	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, character) {
 		t.Fatalf("got %+v, error %v, %d left; want %+v", got, err, reader.Left(), character)
 	}
@@ -233,7 +232,7 @@ func TestTheInventoryTravelsWithTheCharacterAndComesBackAsItWasWritten(t *testin
 	}
 	for cut := range len(writer.B) {
 		if _, err := zonelayer.DecodeCharacter(
-			binary.NewReader(writer.B[:cut]), 1, action.SkillDecoder{},
+			binary.NewReader(writer.B[:cut]), 1,
 		); err == nil {
 			t.Fatalf("%d of %d bytes were read as a character", cut, len(writer.B))
 		}

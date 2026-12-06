@@ -21,7 +21,7 @@ type HiddenCharacterAddAction struct {
 func decodeHiddenCharacterAddAction(
 	reader *binary.Reader, version codec.Version,
 ) (HiddenCharacterAddAction, error) {
-	hidden, err := hiddenstate.DecodeHiddenCharacter(reader, version, SkillDecoder{})
+	hidden, err := hiddenstate.DecodeHiddenCharacter(reader, version)
 	if err != nil {
 		return HiddenCharacterAddAction{}, err
 	}

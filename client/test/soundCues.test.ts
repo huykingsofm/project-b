@@ -80,14 +80,17 @@ describe('SoundCues', () => {
     expect(cues.cuesOf(layer, NOW)).toEqual([]);
   });
 
-  it('plays the cast of a projectile that another threw, and not of one that the player threw', () => {
+  it('plays the cast of a thing of a skill that another cast, and not of one that the player cast', () => {
     const { layer } = aLayer();
     const cues = new SoundCues(aCatalog());
     cues.cuesOf(layer, NOW);
-    const flight = { origin: { x: 0, y: 0 }, toward: { x: 1, y: 0 }, startUnits: 0, rangeUnits: 400, speedPerSecond: 400, skillId: 3 };
-    layer.resolved.push({ seq: 1, tick: 1, entityIds: [9n] });
-    layer.entities.set(8n, { id: 8n, x: 300, y: 100, radius: 42, facing: 0, dead: false, projectile: flight });
-    layer.entities.set(9n, { id: 9n, x: 100, y: 100, radius: 42, facing: 0, dead: false, projectile: flight });
+    const flight = { origin: { x: 0, y: 0 }, toward: { x: 1, y: 0 }, startUnits: 0, rangeUnits: 400, speedPerSecond: 400 };
+    const dragons = {
+      skillId: 3, casterEntityId: 1n, startedAt: NOW, shape: { skill: 'dragonFlight' as const, flight, radiusUnits: 42 },
+    };
+    layer.resolved.push({ seq: 1, tick: 1, entityIds: [9n], refusedByActivityKind: 0 });
+    layer.entities.set(8n, { id: 8n, x: 300, y: 100, radius: 42, facing: 0, dead: false, skillEntity: dragons });
+    layer.entities.set(9n, { id: 9n, x: 100, y: 100, radius: 42, facing: 0, dead: false, skillEntity: dragons });
     layer.entities.set(10n, { id: 10n, x: 120, y: 100, radius: 8, facing: 0, dead: false, item: { itemId: SWORD, count: 1 } });
 
     expect(soundsOf(cues.cuesOf(layer, NOW))).toEqual(['sfx/flight', AUDIO_SOUNDS.itemLand]);

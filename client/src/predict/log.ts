@@ -42,11 +42,12 @@ export class PredictionLog {
   ): boolean {
     const rule = this.rules.get(kind) as Rule<unknown> | undefined;
     const ruleWorld = this.ruleWorld();
-    const before = this.stateBefore(this.pending.length, startTick - 1);
+    const start = startTick + (rule?.afterStep === true ? 1 : 0);
+    const before = this.stateBefore(this.pending.length, start - 1);
     if (rule === undefined || ruleWorld === undefined || before === undefined) return false;
     this.pending.push({
       seq, kind, command, sentAt: now, acked: false, estimated,
-      prediction: rule.predict(command, startTick, before, ruleWorld),
+      prediction: rule.predict(command, start, before, ruleWorld),
     });
     return true;
   }
@@ -65,8 +66,20 @@ export class PredictionLog {
     const resolved = this.pending[index];
     if (resolved === undefined) return undefined;
     resolved.acked = true;
-    this.again(index, tick);
+    const rule = this.rules.get(resolved.kind) as Rule<unknown> | undefined;
+    this.again(index, tick + (rule?.afterStep === true ? 1 : 0));
     return resolved.estimated;
+  }
+
+  // forget takes that the server refused the command with the number seq: it never took effect, so
+  // it is taken out, and the ones after it are worked out again from where the ones before leave
+  // the character.
+  forget(seq: number): void {
+    const index = this.pending.findIndex((p) => p.seq === seq);
+    if (index < 0) return;
+    this.pending.splice(index, 1);
+    const next = this.pending[index];
+    if (next !== undefined) this.again(index, next.prediction.startTick);
   }
 
   // drop forgets the predictions that are of no use: a command that the server never said took

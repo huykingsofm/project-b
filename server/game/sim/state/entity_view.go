@@ -27,6 +27,8 @@ type EntityView struct {
 	MajorRealm uint8
 	// WeaponItemID is the kind of the weapon that it wears, which everyone is told of, 0 for none
 	WeaponItemID ItemID
+	// Activities are what it does now that lasts, in the order they started
+	Activities ActivityViews
 
 	// of an item on the ground
 	ItemID ItemID
@@ -35,8 +37,14 @@ type EntityView struct {
 	// of a static entity: what it is made of
 	Static StaticSpec
 
-	// of a projectile: how it flies
-	Flight ProjectileFlight
+	// of a thing of a skill: the skill, the body of its caster (0 when it is gone) and what it
+	// holds of the skill
+	SkillID           SkillID
+	CasterEntityID    EntityID
+	SkillEntityDetail SkillEntityDetail
+	// how many milliseconds ago the thing of a skill was put in the world, at the tick of the view:
+	// its clients work out from it what changes by time alone
+	SkillEntityMilliseconds uint64
 }
 
 // LookID is a look that a player chooses for its character when it is made, by its place from 1 in

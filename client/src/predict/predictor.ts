@@ -202,6 +202,10 @@ export class Predictor {
     const news = layer.resolvedCount - this.resolvedSeen;
     this.resolvedSeen = layer.resolvedCount;
     for (const resolved of layer.resolved.slice(Math.max(0, layer.resolved.length - news))) {
+      if (resolved.refusedByActivityKind !== 0) {
+        this.log.forget(resolved.seq);
+        continue;
+      }
       const estimated = this.log.resolve(resolved.seq, resolved.tick);
       if (estimated !== undefined) this.bias.note(resolved.tick - estimated, this.biasLimit());
     }

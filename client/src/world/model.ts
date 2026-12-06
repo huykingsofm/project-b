@@ -106,35 +106,15 @@ export interface CharacterDetail {
 
 // NORMAL_ATTACK_SKILL_ID is the kind of skill that is hitting one character within reach.
 export const NORMAL_ATTACK_SKILL_ID = 1;
-// DRAGON_FLIGHT_SKILL_ID is the kind of skill that throws dragons at a point, through what they hit.
+// DRAGON_FLIGHT_SKILL_ID is the kind of skill that charges, then throws dragons at a point, through
+// what they hit.
 export const DRAGON_FLIGHT_SKILL_ID = 3;
 
-// SkillDetail is a skill that a character owns, with the numbers that it has for the character.
+// SkillDetail is a skill that a character owns: its kind alone. What it reaches, its cooldown and
+// what it hits, the client works out from the numbers of the configuration (skills/).
 export interface SkillDetail {
   skillId: number;
-  // rangeUnits is how far it reaches, from the middle of the caster to the nearest unit of the
-  // target, in units
-  rangeUnits: number;
-  // cooldownMilliseconds is how long after a use it cannot be used again, in milliseconds
-  cooldownMilliseconds: number;
-  // castable is false for a passive skill, which works by being learned
-  castable: boolean;
-  // for a skill that throws a projectile, how far from the caster it starts and how many units a
-  // second it flies, to rangeUnits; 0 for a skill that throws none
-  projectileStartUnits: number;
-  projectileSpeedPerSecond: number;
-  // area is the shape of what it hits, which is drawn while it is aimed; none for a skill that hits
-  // only its target
-  area?: SkillArea;
 }
-
-// SkillArea is the shape of what a skill hits, in units: a band from the caster toward the point
-// that it aims, from startUnits to endUnits away and radiusUnits wide on each side; a circle at
-// the point that it aims, held in its range; or a circle around the caster.
-export type SkillArea =
-  | { shape: 'line'; startUnits: number; endUnits: number; radiusUnits: number }
-  | { shape: 'at_point'; radiusUnits: number }
-  | { shape: 'around_caster'; radiusUnits: number };
 
 // ItemGroup is what a kind of item is for: it is worn, it teaches a skill that is cast or one that
 // works by being learned, it is used, or it is only held.
@@ -166,7 +146,7 @@ export interface StaticDetail {
   collision: readonly number[];
 }
 
-// Flight is how a projectile flies: on the line from origin toward a point, from startUnits to
+// Flight is how a thing flies: on the line from origin toward a point, from startUnits to
 // rangeUnits from the origin, at speedPerSecond units a second (game/flight.ts works out where).
 export interface Flight {
   origin: Point;
@@ -174,8 +154,36 @@ export interface Flight {
   startUnits: number;
   rangeUnits: number;
   speedPerSecond: number;
-  // skillId is the skill that threw it
+}
+
+// SkillEntityShape is what the skill of a thing in the world told of it, the message of its skill:
+// the dragons of dragon flight, flying with the reach of their body.
+export type SkillEntityShape = { skill: 'dragonFlight'; flight: Flight; radiusUnits: number };
+
+// SkillEntityDetail is a thing that a skill put in the world: its skill, the body of its caster (0n
+// when it is gone), when it started on the clock of the client, and what its skill told of it.
+export interface SkillEntityDetail {
   skillId: number;
+  casterEntityId: bigint;
+  startedAt: number;
+  shape?: SkillEntityShape;
+}
+
+// ShownActivity is something that a character does that lasts (a walk, the charge of a skill, a
+// channel), as the server told it, or as the client of the player predicts it at a press of its own.
+export interface ShownActivity {
+  // number is what the server numbered it by among the activities of the character, 0n for one
+  // that the client predicts and the server has not told yet
+  number: bigint;
+  // kind is the kind of the activity, as skills/activities.ts names them
+  kind: number;
+  // startedAt is when it started, and endsAt when it ends by itself (none for none), in milliseconds
+  // of the clock of the client
+  startedAt: number;
+  endsAt?: number;
+  // predictedSeq is the number of the command that the client predicted it for, which the server
+  // answers in its CommandResolved; 0 for one that the server told
+  predictedSeq: number;
 }
 
 export interface Entity {
@@ -189,7 +197,8 @@ export interface Entity {
   character?: CharacterDetail;
   item?: ItemDetail;
   static?: StaticDetail;
-  projectile?: Flight;
+  // skillEntity is a thing that a skill put in the world
+  skillEntity?: SkillEntityDetail;
   // corpse is what a monster left where it died, for a while: what the monster was
   corpse?: { species: number };
   // appeared, for an entity that the server made while the client looked, is the point that it came
@@ -204,6 +213,9 @@ export interface Entity {
   // effect of the hit to show
   struckAt?: number;
   dead: boolean;
+  // activities are what the character does that lasts, in the order that they started; none for an
+  // entity that is not a character
+  activities?: ShownActivity[];
   // hit is the last damage or heal that it got, for an effect to show
   hit?: { at: number; change: number; skillId: number };
 }
@@ -266,8 +278,11 @@ export interface TrailStep {
 export interface ResolvedCommand {
   seq: number;
   tick: number;
-  // the entities that it made (a projectile), none when it made nothing
+  // the entities that it made (dragons, a ring), none when it made nothing
   entityIds: readonly bigint[];
+  // refusedByActivityKind is the kind of the activity of the character that refused the command, 0
+  // when it took effect
+  refusedByActivityKind: number;
 }
 
 export class ZoneModel {

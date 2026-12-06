@@ -18,7 +18,7 @@ type ZoneCharacterEnterCommand struct {
 func decodeZoneCharacterEnterCommand(
 	reader *binary.Reader, version codec.Version,
 ) (ZoneCharacterEnterCommand, error) {
-	character, err := zonelayerstate.DecodeCharacter(reader, version, action.SkillDecoder{})
+	character, err := zonelayerstate.DecodeCharacter(reader, version)
 	return ZoneCharacterEnterCommand{Character: character}, err
 }
 

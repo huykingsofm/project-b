@@ -10,12 +10,11 @@ import (
 )
 
 // ZoneLayerCharacterSkillLearnAction is a character learning the skill that a stack of its
-// inventory teaches (item_table.go): the skill, with the numbers of `<species>.skill.<name>.*`,
-// goes to the first empty slot of its skills, with the modifiers that the configuration gives the
-// item (`item.<name>.modifiers`) for as long as it has it, and the stack stays in the inventory. It
-// does nothing when the character holds no such stack, the item teaches no skill, the stack already
-// taught one, the character owns a skill of the kind, or no slot is empty; a skill that the game
-// does not have yet is logged.
+// inventory teaches (item_table.go): the skill goes to the first empty slot of its skills, with
+// the modifiers that the configuration gives the item (`item.<name>.modifiers`) for as long as it
+// has it, and the stack stays in the inventory. It does nothing when the character holds no such
+// stack, the item teaches no skill, the stack already taught one, the character owns a skill of
+// the kind, or no slot is empty; a skill that the game does not have yet is logged.
 type ZoneLayerCharacterSkillLearnAction struct {
 	CharacterID     state.CharacterID
 	InventoryItemID state.InventoryItemID
@@ -61,11 +60,11 @@ func (action ZoneLayerCharacterSkillLearnAction) Apply(
 	}
 	slot, _ := inventory.Slot(index)
 	kind, known := itemKindsByID[slot.ItemID()]
-	definition, defined := characterDefinitionsBySpecies[character.Species()]
+	_, defined := characterDefinitionsBySpecies[character.Species()]
 	if !known || kind.skillName == "" || !defined {
 		return
 	}
-	skill, made := NewSkill(kind.skillName, definition.configPrefix, registry.Config())
+	skill, made := NewSkill(kind.skillName)
 	if !made {
 		logging.Warn("action: the item teaches a skill that is none, it is not learned",
 			"item", kind.name, "skill", kind.skillName)

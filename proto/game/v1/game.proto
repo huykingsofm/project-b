@@ -22,8 +22,9 @@ enum EntityKind {
   ENTITY_KIND_STATIC = 3;
   // what a rabbit leaves where it died, for a while
   ENTITY_KIND_RABBIT_CORPSE = 4;
-  // a thing that a skill throws, which flies on a line until the end of its range
-  ENTITY_KIND_PROJECTILE = 5;
+  // a thing that a skill puts in the world and that lasts: dragons that fly, a ring that grows, a
+  // band; its skill says what it is (SkillEntityDetail)
+  ENTITY_KIND_SKILL_ENTITY = 5;
 }
 
 enum ChatScope {
@@ -125,10 +126,13 @@ message MoveTo {
 }
 
 // CastSkill casts a skill that the character owns (the normal attack is the skill 1) on a target: a
-// character, or a point for a skill that is aimed at a place. It replaces any order the character
-// has; the server ignores it when the character does not own the skill, the skill is not cast (a
-// passive skill), or the target is out of range. Each cast is told once with a CommandResolved,
-// with the projectile that it threw, or with none when it did nothing.
+// character, or a point for a skill that is aimed at a place. What the activities of the character
+// do with it is the skill's: a skill is refused while the character is busy, and breaks what a
+// skill breaks. A skill that charges is cast twice: the first starts the charge, and the second
+// releases it (dragon flight: the press of the key, then its release or a click, toward the point
+// of the second). The server ignores it when the character does not own the skill or the skill is
+// not cast (a passive skill). Each cast is told once with a CommandResolved, with the entities that
+// it put in the world, or with the kind of the activity that refused it.
 message CastSkill {
   uint32 skill_id = 1;
   oneof target {
@@ -199,6 +203,8 @@ message ServerMessage {
     UsableItemSlotChanged usable_item_slot_changed = 23;
     ItemCooldownStarted item_cooldown_started = 24;
     SkillCooldownStarted skill_cooldown_started = 25;
+    ActivityStarted activity_started = 26;
+    ActivityEnded activity_ended = 27;
   }
 }
 
@@ -215,25 +221,37 @@ message Entity {
     CharacterDetail character = 5;
     ItemDetail item = 6;
     StaticDetail static = 8;
-    ProjectileDetail projectile = 9;
+    SkillEntityDetail skill_entity = 9;
   }
 }
 
-// ProjectileDetail is how a projectile flies: on the line from origin toward a point, starting
-// start_units from the origin and ending range_units from it, at speed_per_second units a second
-// (in time, not in ticks). distance_units is how far from the origin it is in the frame it comes in.
-// Where it is at a distance is worked out the same way by the server and the client: each
-// coordinate of origin + (toward - origin) * distance / length, rounded to the nearest unit with a
-// half up, where length is the square root of the sum of the squares of the two differences.
-message ProjectileDetail {
+// SkillEntityDetail is what a client is told of a thing of a skill, to draw it: the skill, the body
+// of its caster (0 when it is gone), how long ago it was put in the world, at the frame it comes in
+// (what changes by time alone, the client works out from it), and what its skill tells of it.
+message SkillEntityDetail {
+  uint32 skill_id = 1;
+  uint64 caster_entity_id = 2;
+  uint64 milliseconds_since_start = 3;
+  oneof detail {
+    DragonFlightEntity dragon_flight = 4;
+  }
+}
+
+// DragonFlightEntity is how the dragons of dragon flight fly: on the line from origin toward a
+// point, starting start_units from the origin and ending range_units from it, at speed_per_second
+// units a second (in time, not in ticks), hitting what is within radius_units of their middle.
+// distance_units is how far from the origin they are in the frame it comes in. Where they are at a
+// distance is worked out the same way by the server and the client: each coordinate of origin +
+// (toward - origin) * distance / length, rounded to the nearest unit with a half up, where length
+// is the square root of the sum of the squares of the two differences.
+message DragonFlightEntity {
   Vec origin = 1;
   Vec toward = 2;
   sint32 start_units = 3;
   sint32 range_units = 4;
   sint32 distance_units = 5;
   sint32 speed_per_second = 6;
-  // the skill that threw it, for the client to play its sounds
-  uint32 skill_id = 7;
+  sint32 radius_units = 7;
 }
 
 // StaticDetail is what a viewer is told of a static entity (a tree, a rock, a gate). Its position
@@ -346,48 +364,28 @@ message CharacterDetail {
   // realm: what its head and its body look like is the two together
   uint32 look_id = 11;
   uint32 major_realm = 12;
+  // what it does now that lasts (a walk, the charge of a skill, a channel), in the order it started
+  repeated Activity activities = 13;
 }
 
+// Activity is something that a character does that lasts. Its kind is a number of the register of
+// the kinds of activity of the server: 1 a walk, 2 the charge of dragon flight.
+message Activity {
+  // the number that the character gave it, counted up from 1
+  uint64 number = 1;
+  uint32 kind = 2;
+  // how many milliseconds are left until it ends by itself, 0 for none
+  uint64 milliseconds_left = 4;
+  // how many milliseconds it has run, at the frame it comes in
+  uint64 milliseconds_run = 5;
+}
+
+// SkillDetail is a skill that a character owns. What it reaches, its cooldown, how it is aimed and
+// what it hits, the client works out from the numbers of the configuration (Welcome) with the
+// formulas of the skill, which it holds as well.
 message SkillDetail {
   // the kind of skill: 1 the normal attack
   uint32 skill_id = 1;
-  // how far it reaches, in units, from the middle of the caster to the nearest unit of the target
-  int32 range_units = 2;
-  // how long after a use it cannot be used again, in milliseconds
-  int32 cooldown_milliseconds = 3;
-  // whether the character casts it (CastSkill); a passive skill works by being owned
-  bool castable = 4;
-  // for a skill that throws a projectile, how far from the caster it starts, in units, and how fast
-  // it flies, in units a second; 0 for a skill that throws none. It flies to range_units.
-  sint32 projectile_start_units = 5;
-  sint32 projectile_speed_per_second = 6;
-  // what it hits, which the client draws while it is aimed; none for a skill that hits the
-  // character that it is cast on, and for one that is not cast
-  SkillArea area = 7;
-}
-
-// SkillArea is the shape of what a skill hits, in units.
-message SkillArea {
-  oneof shape {
-    SkillLine line = 1;
-    // a circle at the point that the skill is cast at
-    SkillCircle at_point = 2;
-    // a circle around the caster
-    SkillCircle around_caster = 3;
-  }
-}
-
-// SkillLine is a band from the caster toward the point that the skill is cast at, from start_units
-// to end_units away, radius_units wide on each side, its ends round.
-message SkillLine {
-  int32 start_units = 1;
-  int32 end_units = 2;
-  int32 radius_units = 3;
-}
-
-// SkillCircle is a circle of radius_units.
-message SkillCircle {
-  int32 radius_units = 1;
 }
 
 message ItemDetail {
@@ -418,14 +416,42 @@ message EntityDisappeared {
   Vec at = 2;
 }
 
-// CommandResolved tells the player that its command with the number seq took effect, in the tick of
-// the frame it comes in, and the entities that it made (a projectile), so that the client can match
-// what it predicted with what the server did. A command that is refused has a Refusal and no
-// CommandResolved.
+// CommandResolved tells the player that its command with the number seq was dealt with, in the tick
+// of the frame it comes in: the entities that it made (the dragons), or the activity that refused
+// it, so that the client can match what it predicted with what the server did. A command that the
+// gateway refuses has a Refusal and no CommandResolved.
 message CommandResolved {
   // the number that the client gave the command
   uint32 seq = 1;
   repeated uint64 entity_ids = 2;
+  // the kind of the activity of the character that refused the command (a walk while it is
+  // rooted, a skill while it is busy), 0 when the command took effect
+  uint32 refused_by_activity_kind = 3;
+}
+
+// ActivityStarted tells that a character started something that lasts, and the way it looks now.
+message ActivityStarted {
+  uint64 entity_id = 1;
+  Activity activity = 2;
+  uint32 facing = 3;
+}
+
+// ActivityEnded tells that an activity of a character ended, with its kind. What it left in the
+// world is told by itself (an entity that disappears).
+message ActivityEnded {
+  uint64 entity_id = 1;
+  uint64 number = 2;
+  uint32 kind = 3;
+  ActivityEndReason reason = 4;
+}
+
+// ActivityEndReason is why an activity ended.
+enum ActivityEndReason {
+  ACTIVITY_END_REASON_UNSPECIFIED = 0;
+  // it came to its end by itself
+  ACTIVITY_END_REASON_FINISHED = 1;
+  // something else ended it: a walk, a skill, the death of the character
+  ACTIVITY_END_REASON_BROKEN = 2;
 }
 
 message EntityMoved {

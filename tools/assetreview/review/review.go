@@ -1,6 +1,7 @@
 // Package review serves a page that shows the media of a world as the game has them now: every
-// picture, song and sound with its key in the catalog and what in the game uses it. The world is
-// read again each time the page asks, so a change to a file of the world is seen on a reload.
+// picture, song and sound with its key in the catalog and what in the game uses it, and every
+// skill with its words, numbers, owners, activity and rules, and pictures. The world is read again
+// each time the page asks, so a change to a file of the world is seen on a reload.
 package review
 
 import (
@@ -24,9 +25,9 @@ const FilesPrefix = "/files/"
 //go:embed page
 var page embed.FS
 
-// Handler serves the page at "/", the media of the world file at the path at "/media.json", and
-// the files of the cwd of the world under FilesPrefix. A world that does not hold together is
-// answered with what is wrong with it.
+// Handler serves the page at "/", the media of the world file at the path at "/media.json", its
+// skills at "/skills.json", and the files of the cwd of the world under FilesPrefix. A world that
+// does not hold together is answered with what is wrong with it.
 func Handler(worldPath string) http.Handler {
 	files, _ := fs.Sub(page, "page")
 	mux := http.NewServeMux()
@@ -44,6 +45,20 @@ func Handler(worldPath string) http.Handler {
 		}
 		writer.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(writer).Encode(media)
+	})
+	mux.HandleFunc("GET /skills.json", func(writer http.ResponseWriter, _ *http.Request) {
+		world, err := worldfile.Load(worldPath)
+		if err != nil {
+			http.Error(writer, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		skills, err := SkillsOf(world)
+		if err != nil {
+			http.Error(writer, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writer.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(writer).Encode(skills)
 	})
 	mux.HandleFunc("GET "+FilesPrefix, func(writer http.ResponseWriter, request *http.Request) {
 		world, err := worldfile.Load(worldPath)

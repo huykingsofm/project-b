@@ -11,9 +11,10 @@ import (
 )
 
 // ZoneLayerCharacterMoveToCommand asks to go through a list of points, the last of which is where
-// the move ends. It replaces any order that the character has. The client works out the points;
-// the server steps straight toward each. A client that predicts the move gives it a number, Seq,
-// and is told in which tick it took effect (0 is no number).
+// the move ends. It ends what a walk breaks, unless something roots the character. The client
+// works out the points; the server steps straight toward each. A client that predicts the move
+// gives it a number, Seq, and is told in which tick it took effect, or what refused it (0 is no
+// number).
 type ZoneLayerCharacterMoveToCommand struct {
 	CharacterID state.CharacterID
 	Points      []state.Vec
@@ -40,21 +41,14 @@ func (ZoneLayerCharacterMoveToCommand) ID() sim.CommandID {
 }
 
 func (command ZoneLayerCharacterMoveToCommand) Translate() []sim.Action[*zonelayerstate.State] {
-	actions := make([]sim.Action[*zonelayerstate.State], 0, 4)
-	actions = append(
-		actions, action.ZoneLayerCharacterAutoModeSetAction{CharacterID: command.CharacterID},
-	)
-	if command.Seq != 0 {
-		actions = append(actions, action.ZoneLayerCharacterCommandResolveAction{
-			CharacterID: command.CharacterID, Seq: command.Seq,
-		})
-	}
-	return append(actions,
+	return []sim.Action[*zonelayerstate.State]{
+		action.ZoneLayerCharacterAutoModeSetAction{CharacterID: command.CharacterID},
 		action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: command.CharacterID},
 		action.ZoneLayerCharacterMoveToAction{
 			CharacterID: command.CharacterID, Walk: tilemap.NewWalk(command.Points),
+			Seq: command.Seq,
 		},
-	)
+	}
 }
 
 // Encode writes the fields of the command, not its ID: sim.EncodeCommand writes the ID first.

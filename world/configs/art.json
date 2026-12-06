@@ -562,6 +562,10 @@
       "image": "ui/portrait/style-3-base-4.webp"
     },
     {
+      "id": "ui/icon/item/active-skill-book",
+      "image": "ui/icon/item/active-skill-book.webp"
+    },
+    {
       "id": "ui/icon/item/belt",
       "image": "ui/icon/item/belt.png"
     },
@@ -578,10 +582,6 @@
       "image": "ui/icon/item/cape.webp"
     },
     {
-      "id": "ui/icon/item/dragon-flight",
-      "image": "ui/icon/item/dragon-flight.webp"
-    },
-    {
       "id": "ui/icon/item/hat",
       "image": "ui/icon/item/hat.png"
     },
@@ -590,12 +590,12 @@
       "image": "ui/icon/item/healing-pill.webp"
     },
     {
-      "id": "ui/icon/item/magic-focus",
-      "image": "ui/icon/item/magic-focus.webp"
-    },
-    {
       "id": "ui/icon/item/necklace",
       "image": "ui/icon/item/necklace.png"
+    },
+    {
+      "id": "ui/icon/item/passive-skill-book",
+      "image": "ui/icon/item/passive-skill-book.webp"
     },
     {
       "id": "ui/icon/item/rabbit-fur",
@@ -870,12 +870,12 @@
     },
     {
       "name": "dragon_flight",
-      "icon": "ui/icon/item/dragon-flight",
+      "icon": "ui/icon/item/active-skill-book",
       "ground": "ui/icon/item-ground/active-skill"
     },
     {
       "name": "magic_focus",
-      "icon": "ui/icon/item/magic-focus",
+      "icon": "ui/icon/item/passive-skill-book",
       "ground": "ui/icon/item-ground/passive-skill"
     },
     {

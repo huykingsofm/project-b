@@ -69,7 +69,7 @@ describe('Decoder', () => {
         maxHealth: 100, speedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640,
         radius: 12,
       }),
-      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: false, projectileStartUnits: 0, projectileSpeedPerSecond: 0 }],
+      skills: [{ skillId: 1 }],
     });
   });
 
@@ -339,7 +339,7 @@ describe('Decoder', () => {
 
     decoder.events(ZONELAYER, 6n, [
       event(0, message({ case: 'inventorySlotChanged', value: create(InventorySlotChangedSchema, { slotIndex: 1, slot: create(InventorySlotSchema, { inventoryItemId: 4n, itemId: 7, count: 3 }) }) })),
-      event(1, message({ case: 'skillSlotChanged', value: create(SkillSlotChangedSchema, { slotIndex: 0, slot: create(SkillSlotSchema, { inventoryItemId: 5n, skill: create(SkillDetailSchema, { skillId: 2, castable: true }) }) }) })),
+      event(1, message({ case: 'skillSlotChanged', value: create(SkillSlotChangedSchema, { slotIndex: 0, slot: create(SkillSlotSchema, { inventoryItemId: 5n, skill: create(SkillDetailSchema, { skillId: 2 }) }) }) })),
       event(2, message({ case: 'usableItemSlotChanged', value: create(UsableItemSlotChangedSchema, { slotIndex: 1, itemId: 7 }) })),
       event(3, message({ case: 'itemCooldownStarted', value: create(ItemCooldownStartedSchema, { cooldown: create(ItemCooldownSchema, { itemId: 7, millisecondsLeft: 2000n }) }) })),
       event(4, message({ case: 'inventorySlotChanged', value: create(InventorySlotChangedSchema, { slotIndex: 9, slot: create(InventorySlotSchema, { inventoryItemId: 6n, itemId: 7, count: 1 }) }) })),
@@ -347,7 +347,7 @@ describe('Decoder', () => {
     ]);
 
     expect(own.inventory).toEqual([{ inventoryItemId: 0n, itemId: 0, count: 0 }, { inventoryItemId: 4n, itemId: 7, count: 3 }]);
-    expect(own.skillSlots[0]).toEqual({ inventoryItemId: 5n, skill: { skillId: 2, rangeUnits: 0, cooldownMilliseconds: 0, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 } });
+    expect(own.skillSlots[0]).toEqual({ inventoryItemId: 5n, skill: { skillId: 2 } });
     expect(own.usableItemSlots).toEqual([0, 7]);
     expect(own.itemCooldowns.get(7)).toEqual({ readyAt: 3500, milliseconds: 2000 });
     expect(own.skillCooldowns.get(3)).toEqual({ readyAt: 4500, milliseconds: 3000 });

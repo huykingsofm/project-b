@@ -74,7 +74,7 @@ func (itemEntity ItemEntity) Count() uint32 { return itemEntity.count }
 func (itemEntity ItemEntity) Expiry() uint64 { return itemEntity.expiry }
 
 func decodeItemEntity(
-	reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, _ state.SkillEntityDetailDecoder,
 ) (state.Entity, error) {
 	itemEntity := ItemEntity{
 		entityID: state.EntityID(reader.Uvarint()),

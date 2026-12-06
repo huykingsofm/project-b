@@ -31,5 +31,21 @@ func resolveCharacterCast(
 	if _, found := zoneLayerState.CharacterByID(casterID); !found {
 		return
 	}
-	zoneLayerState.ResolveCharacterCommand(casterID, seq, entityIDs)
+	zoneLayerState.ResolveCharacterCommand(casterID, seq, entityIDs, 0)
+}
+
+// refuseCharacterCommand tells the player of the character that its command with the number seq
+// was refused by an activity of the kind that the character does. A command with no number, or
+// whose character is gone, is told nothing.
+func refuseCharacterCommand(
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID, seq uint32,
+	refusedBy state.ActivityKindID,
+) {
+	if seq == 0 {
+		return
+	}
+	if _, found := zoneLayerState.CharacterByID(characterID); !found {
+		return
+	}
+	zoneLayerState.ResolveCharacterCommand(characterID, seq, nil, refusedBy)
 }

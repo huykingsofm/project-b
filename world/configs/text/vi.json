@@ -79,11 +79,13 @@
   "item.healing_pill.description": "Viên đan hồi {heal} máu.",
   "item.rabbit_fur.description": "Da thỏ mềm, dùng để may vá.",
   "skill.normal_attack.description": "Đòn đánh thường, gây sát thương bằng {scale} công {damage}.",
-  "skill.dragon_flight.description": "Hai con rồng bay tới điểm chọn, gây sát thương bằng {scale} công {damage} cho mọi kẻ trên đường bay.",
+  "skill.dragon_flight.description": "Nhấn để tụ lực, giữ để bay xa hơn: tầm tăng từ {range} đến {max_range} trong {charge}. Thả phím hoặc bấm chuột, hai con rồng bay về phía con trỏ, gây sát thương bằng {scale} công {damage} cho mọi kẻ trên đường bay. Di chuyển, hoặc giữ quá {hold}, làm đứt, hồi chiêu còn {broken_cooldown}.",
   "skill.magic_focus.description": "Giữ hơi thở tĩnh lặng; tăng pháp công khi đang học.",
   "property.slot.line": "Ô: {value}",
   "property.skill.line": "Dạy: {value}",
   "property.heal.line": "Hồi máu: {value}",
   "property.cooldown.line": "Hồi chiêu: {value}",
-  "property.range.line": "Tầm: {value}"
+  "property.range.line": "Tầm: {value}",
+  "property.max_range.line": "Tầm xa nhất: {value}",
+  "property.attack_range.line": "Tầm đánh: +{value}"
 }

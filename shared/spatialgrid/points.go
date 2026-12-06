@@ -111,46 +111,9 @@ func (p *Points[K, V]) Remove(key K) bool {
 // read.
 func (p *Points[K, V]) Cells(area Box) iter.Seq2[Box, []Point[K, V]] {
 	return func(yield func(Box, []Point[K, V]) bool) {
-		p.walk(area, func(i int) bool {
-			x, y := unpackCell(p.cellKeys[i])
-			cell := Box{
-				MinX: x << p.shift, MinY: y << p.shift,
-				MaxX: (x+1)<<p.shift - 1, MaxY: (y+1)<<p.shift - 1,
-			}
-			return yield(cell, p.cellList[i])
+		walkCells(p.cellKeys, p.shift, area, func(i int) bool {
+			return yield(cellBox(p.cellKeys[i], p.shift), p.cellList[i])
 		})
-	}
-}
-
-// walk calls visit with the position of each cell that holds something and that the area touches,
-// by row and then by column, until it returns false.
-func (p *Points[K, V]) walk(area Box, visit func(i int) bool) {
-	if area.MinX > area.MaxX || area.MinY > area.MaxY {
-		return
-	}
-	qx0, qy0 := area.MinX>>p.shift, area.MinY>>p.shift
-	qx1, qy1 := area.MaxX>>p.shift, area.MaxY>>p.shift
-	if int64(qy1)-int64(qy0)+1 <= int64(len(p.cellKeys)) {
-		for y := qy0; y <= qy1; y++ {
-			last := packCell(qx1, y)
-			for i := p.firstCellAtLeast(packCell(qx0, y)); i < len(p.cellKeys) &&
-				p.cellKeys[i] <= last; i++ {
-				if !visit(i) {
-					return
-				}
-			}
-		}
-		return
-	}
-	last := packCell(qx1, qy1)
-	for i := p.firstCellAtLeast(packCell(qx0, qy0)); i < len(p.cellKeys) &&
-		p.cellKeys[i] <= last; i++ {
-		if x, _ := unpackCell(p.cellKeys[i]); x < qx0 || x > qx1 {
-			continue
-		}
-		if !visit(i) {
-			return
-		}
 	}
 }
 
@@ -178,7 +141,7 @@ func (p *Points[K, V]) find(key K) (int, bool) {
 }
 
 func (p *Points[K, V]) firstCellAtLeast(packed uint64) int {
-	return sort.Search(len(p.cellKeys), func(i int) bool { return p.cellKeys[i] >= packed })
+	return firstCellAtLeast(p.cellKeys, packed)
 }
 
 func (p *Points[K, V]) file(point Point[K, V]) {
@@ -207,6 +170,49 @@ func (p *Points[K, V]) unfile(point Point[K, V]) {
 
 func comparePoint[K cmp.Ordered, V any](point Point[K, V], key K) int {
 	return cmp.Compare(point.Key, key)
+}
+
+// walkCells calls visit with the position in cellKeys of each cell that holds something and that
+// the area touches, by row and then by column, until it returns false.
+func walkCells(cellKeys []uint64, shift uint, area Box, visit func(i int) bool) {
+	if area.MinX > area.MaxX || area.MinY > area.MaxY {
+		return
+	}
+	qx0, qy0 := area.MinX>>shift, area.MinY>>shift
+	qx1, qy1 := area.MaxX>>shift, area.MaxY>>shift
+	if int64(qy1)-int64(qy0)+1 <= int64(len(cellKeys)) {
+		for y := qy0; y <= qy1; y++ {
+			last := packCell(qx1, y)
+			for i := firstCellAtLeast(cellKeys, packCell(qx0, y)); i < len(cellKeys) &&
+				cellKeys[i] <= last; i++ {
+				if !visit(i) {
+					return
+				}
+			}
+		}
+		return
+	}
+	last := packCell(qx1, qy1)
+	for i := firstCellAtLeast(cellKeys, packCell(qx0, qy0)); i < len(cellKeys) &&
+		cellKeys[i] <= last; i++ {
+		if x, _ := unpackCell(cellKeys[i]); x < qx0 || x > qx1 {
+			continue
+		}
+		if !visit(i) {
+			return
+		}
+	}
+}
+
+// firstCellAtLeast is the position in cellKeys of the first cell whose number is packed or more.
+func firstCellAtLeast(cellKeys []uint64, packed uint64) int {
+	return sort.Search(len(cellKeys), func(i int) bool { return cellKeys[i] >= packed })
+}
+
+// cellBox is the rectangle of positions of the cell of the number, both corners included.
+func cellBox(packed uint64, shift uint) Box {
+	x, y := unpackCell(packed)
+	return Box{MinX: x << shift, MinY: y << shift, MaxX: (x+1)<<shift - 1, MaxY: (y+1)<<shift - 1}
 }
 
 // packCell makes the number of a cell: the numbers of two cells are in the order of the cells, by

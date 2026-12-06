@@ -31,7 +31,7 @@ func decodeZoneSpawnerAddAction(
 		return action, err
 	}
 	if action.Template, err = state.DecodeCharacterTemplate(
-		reader, version, SkillDecoder{},
+		reader, version,
 	); err != nil {
 		return action, err
 	}

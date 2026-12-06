@@ -12,7 +12,7 @@ import (
 type CharacterPublicChanged struct {
 	CharacterID  state.CharacterID
 	EntityID     state.EntityID
-	At           state.Vec
+	Footprint    state.Footprint // what the body covers
 	Stats        state.CharacterStats
 	Energy       int32
 	WeaponItemID state.ItemID
@@ -23,5 +23,5 @@ func (CharacterPublicChanged) ID() ID { return CharacterPublicChangedID }
 
 // Audience is whoever sees the body where it is.
 func (event CharacterPublicChanged) Audience() state.Audience {
-	return state.AudienceSeenBy(event.Visibility, event.At)
+	return state.AudienceSeenBy(event.Visibility, event.Footprint...)
 }

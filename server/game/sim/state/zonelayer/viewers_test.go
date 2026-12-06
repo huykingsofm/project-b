@@ -11,7 +11,7 @@ import (
 
 func seeingAt(viewers *zonelayer.Viewers, at state.Vec) []state.CharacterID {
 	var ids []state.CharacterID
-	for viewer := range viewers.Seeing(at) {
+	for viewer := range viewers.Seeing(state.Rect{Min: at, Max: at}) {
 		ids = append(ids, viewer.ID)
 	}
 	slices.Sort(ids)
@@ -77,25 +77,39 @@ func TestViewersThatSkipOrTakeAWholeCellGiveWhatLookingAtEveryCharacterGives(t *
 			viewers.Set(id, viewer.at, viewer.sight, 0)
 			all[id] = viewer
 		}
-		from := state.Vec{X: random.Int32N(3000), Y: random.Int32N(3000)}
-		to := state.Vec{X: from.X + random.Int32N(30) - 15, Y: from.Y + random.Int32N(30) - 15}
+		// a footprint of one or two boxes of any size, which moves a little or far
+		middle := state.Vec{X: random.Int32N(3000), Y: random.Int32N(3000)}
+		from := []state.Rect{state.BoundingBoxAround(middle, random.Int32N(200))}
+		if random.IntN(2) == 0 {
+			far := state.Vec{X: random.Int32N(3000), Y: random.Int32N(3000)}
+			from = append(from, state.BoundingBoxAround(far, random.Int32N(60)))
+		}
+		to := slices.Clone(from)
+		shift := state.Vec{X: random.Int32N(30) - 15, Y: random.Int32N(30) - 15}
 		if random.IntN(3) == 0 {
-			to = state.Vec{X: random.Int32N(3000), Y: random.Int32N(3000)}
+			shift = state.Vec{X: random.Int32N(3000) - 1500, Y: random.Int32N(3000) - 1500}
+		}
+		for index, box := range to {
+			to[index] = state.Rect{Min: box.Min.Add(shift), Max: box.Max.Add(shift)}
 		}
 		var want []state.CharacterID
 		var changed []state.CharacterID
 		for id, viewer := range all {
-			if zonelayer.Sees(viewer.at, viewer.sight, from) {
+			if zonelayer.SeesFootprint(viewer.at, viewer.sight, from) {
 				want = append(want, id)
 			}
-			if zonelayer.Sees(
-				viewer.at, viewer.sight, from,
-			) != zonelayer.Sees(viewer.at, viewer.sight, to) {
+			if zonelayer.SeesFootprint(viewer.at, viewer.sight, from) !=
+				zonelayer.SeesFootprint(viewer.at, viewer.sight, to) {
 				changed = append(changed, id)
 			}
 		}
 		slices.Sort(want)
-		if got := seeingAt(&viewers, from); !slices.Equal(got, want) {
+		var got []state.CharacterID
+		for viewer := range viewers.Seeing(from...) {
+			got = append(got, viewer.ID)
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, want) {
 			t.Fatalf("round %d: Seeing(%+v) = %v, want %v", round, from, got, want)
 		}
 		var crossing []state.CharacterID

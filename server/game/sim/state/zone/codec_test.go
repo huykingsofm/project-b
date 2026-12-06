@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zone"
@@ -35,7 +34,7 @@ func TestAZoneStateComesBackAsItWasWrittenWithItsMap(t *testing.T) {
 		t.Fatal(err)
 	}
 	reader := binary.NewReader(writer.B)
-	got, err := zone.DecodeState(reader, 1, action.SkillDecoder{})
+	got, err := zone.DecodeState(reader, 1)
 	if err != nil || reader.Left() != 0 {
 		t.Fatalf("error %v, %d bytes left", err, reader.Left())
 	}
@@ -60,7 +59,7 @@ func TestAZoneStateComesBackAsItWasWrittenWithItsMap(t *testing.T) {
 	}
 	for prefixLength := range writer.B { // every proper prefix
 		cut := binary.NewReader(writer.B[:prefixLength])
-		if _, err := zone.DecodeState(cut, 1, action.SkillDecoder{}); err == nil {
+		if _, err := zone.DecodeState(cut, 1); err == nil {
 			t.Fatalf("%d of %d bytes were read", prefixLength, len(writer.B))
 		}
 	}

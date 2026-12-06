@@ -11,24 +11,18 @@ import (
 // ZoneLayerCharacterSkillCastAction is a character casting a skill that it owns on a target:
 // another character of the zonelayer (TargetCharacterID), or a point (TargetPoint) for a skill that
 // is aimed at a place; the skill reads the one it is for. Every skill that is cast goes through it,
-// the normal attack included. It is an order, so it replaces the move that the character is on. It
-// does nothing more than ask the skill for its actions in the zonelayer (zoneLayerCasting) and add
-// them to the plan: what the skill does is the business of those actions. It does nothing when the
-// character is dead, is not in the zonelayer, does not own the skill, or owns one that is not cast
-// (a passive skill) or has no action in a zonelayer, and then tells a cast with a number that it
-// made nothing; otherwise the action of the skill tells it. A skill that also works in another
-// scope has a method for that scope and a cast of its own there (R0).
+// the normal attack included. It does nothing more than add the action of the skill in the
+// zonelayer (skillDefinition.zoneLayerAction) to the plan: what the skill does is the business of
+// that action, which also decides what it does to the activities of the character (a skill breaks
+// a walk: beginCharacterSkill). It does nothing when the character is dead, is not in the
+// zonelayer, does not own the skill, or owns one that is not cast (a passive skill), and then tells
+// a cast with a number that it made nothing; otherwise the action of the skill tells it.
 type ZoneLayerCharacterSkillCastAction struct {
 	CharacterID       state.CharacterID
 	SkillID           state.SkillID
 	TargetCharacterID state.CharacterID
 	TargetPoint       state.Vec
 	Seq               uint32
-}
-
-// zoneLayerCasting is a skill that works in a zonelayer: the action that it adds there.
-type zoneLayerCasting interface {
-	ZoneLayerAction(CastContext) sim.Action[*zonelayerstate.State]
 }
 
 // decodeZoneLayerCharacterSkillCastAction reads what Encode wrote.
@@ -58,23 +52,21 @@ func (action ZoneLayerCharacterSkillCastAction) Clone() sim.Action[*zonelayersta
 	return action
 }
 
-// Apply gives the character an order and adds the action of the skill to the plan, or does nothing.
+// Apply adds the action of the skill to the plan, or does nothing.
 func (action ZoneLayerCharacterSkillCastAction) Apply(
 	_ *sim.Context, zoneLayerState *zonelayerstate.State,
 	_ *sim.ActionRegistry[*zonelayerstate.State],
 	plan *sim.Plan[*zonelayerstate.State],
 ) {
 	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
-	owned, owns := caster.SkillByID(action.SkillID)
-	casting, works := owned.(zoneLayerCasting)
+	_, owns := caster.SkillByID(action.SkillID)
 	_, hasBody := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
-	if !found || caster.Health() <= 0 || !owns || !owned.Castable() || !works || !hasBody {
+	if !found || caster.Health() <= 0 || !owns || !SkillCastable(action.SkillID) || !hasBody {
 		resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
 		return
 	}
-	zoneLayerState.GiveOrder(action.CharacterID)
 	plan.Append(
-		casting.ZoneLayerAction(
+		skillDefinitionsByID[action.SkillID].zoneLayerAction(
 			CastContext{
 				CasterID: action.CharacterID, TargetCharacterID: action.TargetCharacterID,
 				TargetPoint: action.TargetPoint, Seq: action.Seq,

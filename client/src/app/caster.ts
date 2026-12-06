@@ -15,10 +15,10 @@ export interface Order {
   // stillTarget says whether the target is still one that the order is for: a character that is not
   // dead, an item that lies on the ground
   stillTarget(target: Entity): boolean;
-  // inReach says whether the character can do it to the target from where it is
-  inReach(self: Entity, target: Entity): boolean;
-  // approach is where the character goes to have the target in reach
-  approach(self: Entity, target: Entity): Point;
+  // inReach says whether the character can do it to the target from where it is, at the time
+  inReach(self: Entity, target: Entity, now: number): boolean;
+  // approach is where the character goes to have the target in reach, at the time
+  approach(self: Entity, target: Entity, now: number): Point;
   // ready says whether it can be done at the time
   ready(now: number): boolean;
   // act does it at the time, and says whether the order goes on, to do it again when it is ready
@@ -70,7 +70,7 @@ export class Caster {
       this.giveUp();
       return;
     }
-    if (order.inReach(self, target)) {
+    if (order.inReach(self, target, now)) {
       this.chase = undefined;
       if (order.ready(now) && !order.act(self, target, now)) this.giveUp();
       return;
@@ -78,7 +78,7 @@ export class Caster {
     const chase = this.chase;
     const moved = chase === undefined ? Infinity : Math.hypot(target.x - chase.sentAtX, target.y - chase.sentAtY);
     if (chase === undefined || (moved >= CHASE_RESEND_DISTANCE && now - chase.sentAt >= CHASE_RESEND_MS)) {
-      this.mover.goTo(self, order.approach(self, target), now);
+      this.mover.goTo(self, order.approach(self, target, now), now);
       this.chase = { sentAtX: target.x, sentAtY: target.y, sentAt: now };
     }
   }

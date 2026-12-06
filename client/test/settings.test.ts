@@ -19,7 +19,19 @@ describe('settingsOf', () => {
       speedDeltas: new Map([[1, 20]]),
       pickupRadius: 128,
       maxMovePoints: 512, maxTextBytes: 200,
+      configNumbers: new Map(Object.entries(told).map(([name, text]) => [name, Number(text)])),
     });
+  });
+
+  it('keeps every value that is a number, by its name, and leaves out the others', () => {
+    const settings = settingsOf({
+      config: { ...told, 'skills.dragon_flight.range_units': '400', 'world.name': '"village"', 'bad': '{' },
+      limits,
+    });
+
+    expect(settings.configNumbers.get('skills.dragon_flight.range_units')).toBe(400);
+    expect(settings.configNumbers.has('world.name')).toBe(false);
+    expect(settings.configNumbers.has('bad')).toBe(false);
   });
 
   it('takes the size of the cell that the server tells, whatever it is', () => {

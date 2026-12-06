@@ -15,9 +15,9 @@ const (
 	RabbitCorpseKindID
 	// SpawnerKindID is a place where monsters appear, which a zone holds and tells its zonelayers.
 	SpawnerKindID
-	// ProjectileKindID is a thing that a skill throws, which flies on a line until the end of its
-	// range.
-	ProjectileKindID
+	// SkillEntityKindID is a thing that a skill puts in the world and that lasts
+	// (entity.SkillEntity).
+	SkillEntityKindID
 )
 
 // StaticTypeID names a type of static entity (a tree, a rock, a gate) by a number, which the

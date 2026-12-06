@@ -1,3 +1,4 @@
+import { clientSkillOf } from '../skills/index.js';
 import { moveSkillSlot, setUsableItemSlot, type CommandSender } from '../game/commands.js';
 import { type Cooldown, cooldownLeft, cooldownPassed, secondsLeftLabel } from '../game/cooldown.js';
 import { countOfItem } from '../game/items.js';
@@ -32,6 +33,7 @@ export class SlotRows {
     private readonly drag: ItemDrag,
     useSlot: (slotIndex: number) => void,
     private readonly skillCooldownOf: (skillId: number) => Cooldown | undefined,
+    private readonly skillInactive: (skillId: number, now: number) => boolean,
   ) {
     this.usableCells = DEFAULT_KEYS.usable.map((key, index) => {
       const cell = slotCell(keyLabel(key));
@@ -87,7 +89,7 @@ export class SlotRows {
   get pointedSkill(): SkillDetail | undefined {
     if (this.pointedSlot === undefined) return undefined;
     const skill = this.own?.skillSlots[this.pointedSlot]?.skill;
-    return skill?.castable === true ? skill : undefined;
+    return skill !== undefined && clientSkillOf(skill.skillId) !== undefined ? skill : undefined;
   }
 
   // showKeys writes on each slot the key that it has.
@@ -112,6 +114,8 @@ export class SlotRows {
     this.skillCells.forEach((cell, index) => {
       const skill = own.skillSlots[index]?.skill;
       showCooldown(cell, skill === undefined ? undefined : this.skillCooldownOf(skill.skillId), now);
+      // a skill that cannot be used now is dimmed
+      toggleData(cell, 'dimmed', skill !== undefined && this.skillInactive(skill.skillId, now));
     });
     const key = String(own.version);
     if (key === this.shown) return;

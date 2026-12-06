@@ -3,11 +3,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { flightDistanceAt, flightSpent, pointAlong } from '../src/game/flight.js';
 
-// The flights that the server makes, worked out again: the rule of the server for where a
-// projectile is at each tick, for random lines, numbers and lengths of a tick that Go made and
-// wrote to a file (server/game/sim/state/entity, `go test ./server/game/sim/state/entity -run
-// FlightVectors -update` makes it again). The client predicts the projectile of the player with
-// the same rule, so every position of every flight must be the same.
+// The flights that the server makes, worked out again: the rule of the server for where the dragons
+// of dragon flight are at each tick, for random lines, numbers and lengths of a tick that Go made
+// and wrote to a file (`go test ./server/game/sim/action -run FlightVectors -update` makes it
+// again). The client predicts the dragons of the player with the same rule, so every position of
+// every flight must be the same.
 
 interface Vector {
   origin: [number, number];
@@ -21,7 +21,7 @@ interface Vector {
 
 const root = path.resolve(import.meta.dirname, '../..');
 const vectors: Vector[] = JSON.parse(
-  readFileSync(path.join(root, 'server/game/sim/state/entity/testdata/flight_vectors.json'), 'utf8'),
+  readFileSync(path.join(root, 'server/game/sim/action/testdata/dragon_flight_vectors.json'), 'utf8'),
 );
 
 describe('the flights of the server', () => {

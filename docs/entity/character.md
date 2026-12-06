@@ -38,7 +38,6 @@ Its fields are private too:
 | `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
 | `FinalStats(tick)` | the stats that the rules read: the stats with the modifiers that have not ended by the tick ([equipment and modifiers](#equipment-and-modifiers)) |
 | `Stats()`, `SetStats(stats)` | the stats as given, without the modifiers ([skill](../skill.md)), the speed, the sight, the radius and who is told of its body among them (the template gives them; the corpse of a monster is seen as the body was); `SetStats` is for a character that is not in a zonelayer, and inside one `SetCharacterStats` sets them, makes the body follow (the radius, the most health with the health held to it, the visibility) and tells whoever sees it ([sight](../sight.md)) |
-| `OrderNumber()` | the number of the last order the character was given (a move or an attack); an order that goes on over many ticks ends when the number is no longer its own |
 | `Health()` | health; the most health is `Stats().MaxHealth`; the radius, not negative (`NewCharacter` returns an error otherwise), is `Stats().Radius` |
 | `Skills()`, `SkillByID(id)`, `SetSkills(skills)` | the skills that it owns, each with what it remembers (its cooldown): a character uses only those |
 | `Species()` | what the character is: a person or a monster ([monster](../monster.md)) |
@@ -75,10 +74,13 @@ Its fields are private too:
 | `CharacterEntityByCharacterID(characterID)` | the body of a character | |
 | `CharacterByID(characterID)` | the character, health taken from the body | |
 | `MoveEntityAlong(id, path, facing)` | moves any entity through the positions that the action found it can reach in a tick (`TileMap.StepWalk`), the last of which is where it ends, and turns a character body the way the action says: the facing of the last stretch, since the facing of one rounded step flickers between two directions | one `EntityMoved` (the position it was at, the path, the facing) |
-| `ResolveCharacterCommand(characterID, seq, entityIDs)` | tells the character that its command with the number `seq` took effect in this tick, and which entities it made | `CommandResolved` (private to the character) |
+| `ResolveCharacterCommand(characterID, seq, entityIDs, refusedBy)` | tells the character that its command with the number `seq` took effect in this tick, and which entities it made, or the kind of its activity that refused it | `CommandResolved` (private to the character) |
 | `StartEntityAttack(attackerID, targetID, hit)` | turns the attacker toward the target | `AttackStarted` (the attacker, the target, the facing, whether it hit) |
 | `SetCharacterSkill(characterID, skill)` | puts the skill, as it is after a use, in the place of the one of its kind | `CharacterSkillCooldownStarted` (the skill and the milliseconds before it is ready, told to the character only) when it is ready at a later tick than before |
-| `GiveOrder(characterID)` | numbers a new order for the character (a move or an attack) and returns the number; 0 when it is not in the zonelayer | |
+| `StartCharacterActivity(characterID, activity)` | numbers an activity of the character (`lastActivityNumber`, which travels with the character), keeps it, turns the body toward its point, and returns the number; 0 when it is not in the zonelayer | `ActivityStarted` (seen by whoever sees the body) |
+| `CharacterActivity(characterID, number)`, `CharacterActivities(characterID)` | the activity that runs with the number, and a copy of all that run ([skill](../skill.md#activities)) | |
+| `SetCharacterActivity(characterID, number, activity)` | keeps the new data of an activity that runs | |
+| `EndCharacterActivity(characterID, number, reason)` | ends it, `finished` or `broken`; a character that dies ends all of its own, and one that leaves takes none | `ActivityEnded` |
 | `DamageEntity(id, amount, skillID)` | `OnDamage` on a damageable entity, by the hit of the skill | `EntityHealthChanged` (with the skill; a heal has none), `EntityDied` at 0 |
 | `HealAllEntities(amount)` | `HealEntity` on every entity | `EntityHealthChanged` for each that changed |
 | `HealEntity(id, amount)` | `OnHeal` on a damageable entity above 0 health that has less than its most; false and nothing otherwise | `EntityHealthChanged` |

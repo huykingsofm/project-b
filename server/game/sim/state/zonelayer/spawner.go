@@ -51,9 +51,9 @@ func (spawner Spawner) Clone() Spawner {
 }
 
 func decodeSpawner(
-	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version,
 ) (Spawner, error) {
-	made, err := entity.DecodeSpawnerEntity(reader, version, skillDecoder)
+	made, err := entity.DecodeSpawnerEntity(reader, version)
 	if err != nil {
 		return Spawner{}, err
 	}

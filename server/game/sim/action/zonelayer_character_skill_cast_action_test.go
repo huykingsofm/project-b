@@ -42,9 +42,9 @@ func castBy(
 	return plan
 }
 
-func TestACastGivesAnOrderAndAddsTheActionThatTheSkillAsksFor(t *testing.T) {
+func TestACastAddsTheActionThatTheSkillAsksFor(t *testing.T) {
 	zoneLayerState, reg := aCastWorld(t, state.Skills{
-		action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 1_000),
+		state.Skill{ID: action.NormalAttackSkillID},
 	})
 	plan := castBy(zoneLayerState, reg, action.NormalAttackSkillID)
 	added := 0
@@ -59,12 +59,9 @@ func TestACastGivesAnOrderAndAddsTheActionThatTheSkillAsksFor(t *testing.T) {
 	if added != 1 {
 		t.Fatalf("%d actions of the skill were added, want 1", added)
 	}
-	if order := zoneLayerState.GiveOrder(1); order != 2 {
-		t.Fatalf("the next order is %d, want 2: the cast was the first", order)
-	}
 }
 
-func TestACastOfASkillThatTheCharacterDoesNotOwnDoesNothingAndGivesNoOrder(t *testing.T) {
+func TestACastOfASkillThatTheCharacterDoesNotOwnDoesNothing(t *testing.T) {
 	zoneLayerState, reg := aCastWorld(t, nil)
 	plan := castBy(zoneLayerState, reg, action.NormalAttackSkillID)
 	for range plan.FindByID[action.ZoneLayerCharacterNormalAttackTriggerAction](
@@ -72,24 +69,21 @@ func TestACastOfASkillThatTheCharacterDoesNotOwnDoesNothingAndGivesNoOrder(t *te
 	) {
 		t.Fatal("an action was added for a skill that the character does not own")
 	}
-	if order := zoneLayerState.GiveOrder(1); order != 1 {
-		t.Fatalf("the next order is %d, want 1: no order was given", order)
-	}
 }
 
 func TestEveryCastWithANumberIsToldOnceWhatItMadeWhateverTheSkill(t *testing.T) {
-	thrown := 0
+	made := 0
 	for _, name := range action.SkillNames() {
 		for _, ready := range []bool{true, false} {
-			skill, _ := action.NewSkill(name, "player", testkit.ConfigSnapshot(t))
+			skill, _ := action.NewSkill(name)
 			if !ready {
-				skill = skill.WithReadyAtTick(1_000)
+				skill = state.Skill{ID: skill.ID, ReadyAtTick: 1_000}
 			}
 			zoneLayerState, reg := aCastWorld(t, state.Skills{skill})
 			zoneLayerState.TakeEvents()
 			plan := sim.NewPlan[*zonelayerstate.State]()
 			plan.Build([]sim.Action[*zonelayerstate.State]{action.ZoneLayerCharacterSkillCastAction{
-				CharacterID: 1, SkillID: skill.ID(), TargetCharacterID: 9,
+				CharacterID: 1, SkillID: skill.ID, TargetCharacterID: 9,
 				TargetPoint: state.Vec{X: 1_000, Y: 800}, Seq: 7,
 			}})
 			context := &sim.Context{Tick: 5, Rand: rand.New(rand.NewPCG(1, 2))}
@@ -106,16 +100,17 @@ func TestEveryCastWithANumberIsToldOnceWhatItMadeWhateverTheSkill(t *testing.T) 
 					told = append(told, resolved)
 				}
 			}
-			made := len(zoneLayerState.EntityIDsOfKind(state.ProjectileKindID))
-			thrown += made
+			put := len(zoneLayerState.EntityIDsOfKind(state.SkillEntityKindID))
+			made += put
 			if len(told) != 1 || told[0].Seq != 7 || told[0].CharacterID != 1 ||
-				len(told[0].EntityIDs) != made {
+				len(told[0].EntityIDs) != put {
 				t.Errorf("a cast of %s (ready %v) was told %+v, want once, with the %d "+
-					"projectiles it made", name, ready, told, made)
+					"things it put in the world", name, ready, told, put)
 			}
 		}
 	}
-	if thrown != 1 {
-		t.Fatalf("%d projectiles were thrown, want 1: dragon flight when it is ready", thrown)
+	// dragon flight starts to charge, and puts its dragons in the world only when it is released
+	if made != 0 {
+		t.Fatalf("%d things of skills were put in the world, want none", made)
 	}
 }

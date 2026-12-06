@@ -39,6 +39,8 @@ func TestAMoveIsToldToTheCharactersThatSeeTheEntityAndEventsOfSightKeepThemUpToD
 	enter(2, 11, 400)
 	move := zonelayerevent.EntityMoved{
 		EntityID: 99, From: state.Vec{X: 100}, Path: state.Path{{X: 110}},
+		FromFootprint: state.Footprint{{Min: state.Vec{X: 100}, Max: state.Vec{X: 100}}},
+		Footprint:     state.Footprint{{Min: state.Vec{X: 110}, Max: state.Vec{X: 110}}},
 	}
 	if got := theWatchers(t, d, move); !slices.Equal(got, []state.CharacterID{1, 2}) {
 		t.Fatalf("the first move is told to %v, want both that see it", got)

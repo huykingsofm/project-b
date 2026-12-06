@@ -123,12 +123,13 @@ describe('the client against the real server', () => {
   it('logs in, enters the world, walks, attacks, chats, and is told when the server stops', async () => {
     const an = await login('An');
     expect(an.connection.welcome.limits?.maxCommandsPerTick).toBeGreaterThan(0);
-    expect(settingsOf(an.connection.welcome)).toEqual({
+    expect(settingsOf(an.connection.welcome)).toMatchObject({
       cellUnit: 16,
       speedDeltas: new Map([[1, 20]]),
       pickupRadius: 64,
       maxMovePoints: 512, maxTextBytes: 200,
     });
+    expect(settingsOf(an.connection.welcome).configNumbers.get('skills.normal_attack.min_range_units')).toBe(48);
     an.entering.start(an.connection.welcome.hasCharacter);
     await until('the character of An', () => myEntity(an) !== undefined);
     expect(myEntity(an)?.character?.name).toBe('An');

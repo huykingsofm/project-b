@@ -27,7 +27,7 @@ func aFighter(
 // percent of an attack of 10, and the character 2, who has 100 health and a defense of 3.
 func aFightWorld() (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
 	zoneLayerState := zonelayerstate.NewState(1, 9)
-	skills := state.Skills{action.NewNormalAttackSkill(64, 8_000, 16_000)}
+	skills := state.Skills{state.Skill{ID: action.NormalAttackSkillID}}
 	zoneLayerState.AddCharacterEntity(
 		aFighter(1, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 10}, skills),
 		state.Vec{X: 800, Y: 800},
@@ -102,7 +102,7 @@ func TestADamageDoesNothingForACasterOrATargetThatIsNotThere(t *testing.T) {
 
 func TestADefenseAsLargeAsTheDamageLeavesTheTargetUntouchedAndMakesNoEvent(t *testing.T) {
 	zoneLayerState := zonelayerstate.NewState(1, 9)
-	skills := state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000)}
+	skills := state.Skills{state.Skill{ID: action.NormalAttackSkillID}}
 	zoneLayerState.AddCharacterEntity(
 		aFighter(1, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 5}, skills),
 		state.Vec{X: 800, Y: 800},

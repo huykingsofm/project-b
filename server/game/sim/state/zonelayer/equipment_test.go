@@ -34,7 +34,7 @@ func newEquipmentTestState(t *testing.T, swords uint32) (
 	character, err := zonelayer.NewCharacterOfTemplate(inventoryTestCharacter,
 		state.CharacterTemplate{
 			Name: "An", Stats: state.CharacterStats{MaxHealth: 10, PhysicalAttack: 5},
-			Skills:              state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)},
+			Skills:              state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 			InventorySlotCount:  inventoryTestSlotCount,
 			EquipmentSlotCount:  equipmentTestSlotCount,
 			WeaponEquipmentSlot: equipmentTestWeaponSlot,
@@ -264,7 +264,9 @@ func TestTheTimesOfACharacterAreCarriedToTheTicksOfTheZoneLayerItEnters(t *testi
 	}
 	character, _ := zoneLayerState.CharacterByID(inventoryTestCharacter)
 	attack, _ := character.SkillByID(action.NormalAttackSkillID)
-	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(1150))
+	zoneLayerState.SetCharacterSkill(
+		inventoryTestCharacter, state.Skill{ID: attack.ID, ReadyAtTick: 1150},
+	)
 	left, _ := zoneLayerState.RemoveCharacterEntityToMove(inventoryTestCharacter)
 
 	// it leaves a zonelayer of 50 ms a tick at 1100, and enters one of 100 ms a tick at 300
@@ -278,8 +280,8 @@ func TestTheTimesOfACharacterAreCarriedToTheTicksOfTheZoneLayerItEnters(t *testi
 	if want := []uint64{350, 301, 0}; !slices.Equal(ends, want) {
 		t.Fatalf("the modifiers end at %v, want %v", ends, want)
 	}
-	if ready, _ := left.SkillByID(action.NormalAttackSkillID); ready.ReadyAtTick() != 325 {
-		t.Fatalf("the attack is ready at %d, want 325", ready.ReadyAtTick())
+	if ready, _ := left.SkillByID(action.NormalAttackSkillID); ready.ReadyAtTick != 325 {
+		t.Fatalf("the attack is ready at %d, want 325", ready.ReadyAtTick)
 	}
 }
 
@@ -292,7 +294,9 @@ func TestTheRealTimeThatPassedOutsideAZoneLayerIsTakenOffTheTimesOfACharacter(t 
 	}
 	character, _ := zoneLayerState.CharacterByID(inventoryTestCharacter)
 	attack, _ := character.SkillByID(action.NormalAttackSkillID)
-	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(1150))
+	zoneLayerState.SetCharacterSkill(
+		inventoryTestCharacter, state.Skill{ID: attack.ID, ReadyAtTick: 1150},
+	)
 	left, _ := zoneLayerState.RemoveCharacterEntityToMove(inventoryTestCharacter)
 	// at the tick 1100 of 50 ms: the modifiers end in 5000 ms, 2000 ms and never, the attack is
 	// ready in 2500 ms
@@ -308,8 +312,8 @@ func TestTheRealTimeThatPassedOutsideAZoneLayerIsTakenOffTheTimesOfACharacter(t 
 	if want := []uint64{2000, 1, 0}; !slices.Equal(ends, want) {
 		t.Fatalf("the modifiers end in %v ms, want %v", ends, want)
 	}
-	if ready, _ := left.SkillByID(action.NormalAttackSkillID); ready.ReadyAtTick() != 0 {
-		t.Fatalf("the attack is ready in %d ms, want 0: no lower than ready", ready.ReadyAtTick())
+	if ready, _ := left.SkillByID(action.NormalAttackSkillID); ready.ReadyAtTick != 0 {
+		t.Fatalf("the attack is ready in %d ms, want 0: no lower than ready", ready.ReadyAtTick)
 	}
 	left.Arrive(300, 100)
 	ends = ends[:0]
@@ -329,13 +333,13 @@ func TestWhatACharacterWearsTravelsWithItAndComesBackAsItWasWritten(t *testing.T
 	var writer binary.Writer
 	character.Encode(&writer)
 	reader := binary.NewReader(writer.B)
-	got, err := zonelayer.DecodeCharacter(reader, 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeCharacter(reader, 1)
 	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, character) {
 		t.Fatalf("got %+v, error %v, %d left; want %+v", got, err, reader.Left(), character)
 	}
 	for cut := range len(writer.B) {
 		if _, err := zonelayer.DecodeCharacter(
-			binary.NewReader(writer.B[:cut]), 1, action.SkillDecoder{},
+			binary.NewReader(writer.B[:cut]), 1,
 		); err == nil {
 			t.Fatalf("%d of %d bytes were read as a character", cut, len(writer.B))
 		}

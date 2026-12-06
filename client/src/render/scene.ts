@@ -1,19 +1,18 @@
 import { Container, Graphics, type Application, type Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
 import { litCircles } from '../world/sight.js';
-import {
-  zoneNumberOf, type Entity, type SkillArea, type WorldModel, type ZoneLayerModel,
-} from '../world/model.js';
-import { areaOnGround, outlineOf } from '../game/skillArea.js';
+import { zoneNumberOf, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
+import { outlineOf, type AreaOnGround } from '../game/skillArea.js';
 import { type CharacterWords, CharacterViews } from './characterViews.js';
 import { CameraFocus } from './cameraFocus.js';
+import { ActivityViews } from './activityViews.js';
 import { Effects } from './effects.js';
 import { Fog } from './fog.js';
 import { Ground } from './ground.js';
 import { ItemViews } from './itemViews.js';
 import { Placer, type PresentedSelf } from './placer.js';
 import { Projection } from './projection.js';
-import { ProjectileViews, type ShownProjectile } from './projectileViews.js';
+import { FlightViews, type ShownFlight } from './flightViews.js';
 import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
 import type { WorldArt } from './worldArt.js';
 
@@ -36,22 +35,24 @@ export interface SceneOptions {
   // words name a monster by its species, in the language of the player, and say the family of the
   // font of the names over the heads; a scene with none writes the name that the server tells
   words?: CharacterWords;
+  // skillNumbers are the public numbers of the configuration, which the looks of the skills read
+  skillNumbers?: ReadonlyMap<string, number>;
 }
 
-// ShownFlights are the projectiles the scene draws at a time: the player's own, where the prediction
-// says, and the projectiles of the server that took them over and are not drawn again.
+// ShownFlights are the things that fly that the scene draws at a time: the player's own, where the
+// prediction says, and the things of the server that took them over and are not drawn again.
 export interface ShownFlights {
-  own: readonly ShownProjectile[];
+  own: readonly ShownFlight[];
   takenOver: ReadonlySet<bigint>;
 }
 
 // ShownAim is the skill whose range the scene draws around the player's character, in units: the
-// one that is aimed, with its area at the point of the ground that the mouse is on, or the one
-// whose slot the mouse is on, with its range alone.
+// one that is aimed, with the area that it hits at the point of the ground that the mouse is on, as
+// the skill works it out from where the character is drawn, or the one whose slot the mouse is on,
+// with its range alone.
 export interface ShownAim {
   rangeUnits: number;
-  area?: SkillArea;
-  aimedAt?: Point;
+  area?: (from: Point) => AreaOnGround | undefined;
 }
 
 // PICK_REACH is the least distance from the body of a character, in pixels of the ground, at which a point still picks it; a body wider than that is picked within its own radius.
@@ -62,12 +63,15 @@ export class Scene {
   private readonly things = new Container();
   // itemsOnTheGround are drawn over the characters and the corpses, so that none hides them
   private readonly itemsOnTheGround = new Container();
+  // marksOnTheGround lie on the ground, under the characters: the circle of a charge
+  private readonly marksOnTheGround = new Container();
   private readonly aimRing = new Graphics();
   private readonly ground: Ground;
   private readonly effects: Effects;
+  private readonly activities: ActivityViews;
   private readonly views: CharacterViews;
   private readonly items: ItemViews;
-  private readonly projectiles: ProjectileViews;
+  private readonly flights: FlightViews;
   private readonly placer: Placer;
   private readonly fog: Fog;
   private readonly fogDarkness: number;
@@ -90,10 +94,13 @@ export class Scene {
     this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection,
       options.words);
     this.items = new ItemViews(this.itemsOnTheGround, worldArt, this.placer);
-    this.projectiles = new ProjectileViews(this.things, worldArt, this.placer, this.projection);
+    this.flights = new FlightViews(this.things, worldArt, this.placer, this.projection);
+    this.activities = new ActivityViews(
+      this.things, this.marksOnTheGround, worldArt, this.placer, this.projection, options.skillNumbers ?? new Map(),
+    );
     this.things.sortableChildren = true;
     this.itemsOnTheGround.sortableChildren = true;
-    this.camera.addChild(this.ground.root, this.things, this.itemsOnTheGround, this.aimRing, this.effects.root);
+    this.camera.addChild(this.ground.root, this.marksOnTheGround, this.things, this.itemsOnTheGround, this.aimRing, this.effects.root);
     app.stage.addChild(this.camera);
     this.fog = new Fog(app, this.projection, worldArt);
     this.fogDarkness = options.fogDarkness ?? 0;
@@ -102,7 +109,7 @@ export class Scene {
 
   // draw shows the model at the time, in milliseconds of the clock of the client.
   // aim is the range and the area of the skill that is aimed or pointed at, or undefined when there
-  // is none. flights are the player's own projectiles.
+  // is none. flights are the player's own things that fly.
   draw(world: WorldModel, now: number, aim?: ShownAim, flights?: ShownFlights): void {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
@@ -110,7 +117,8 @@ export class Scene {
     if (this.ground.use(zone, zoneNumberOf(layer.zoneId))) {
       this.views.clear();
       this.items.clear();
-      this.projectiles.clear();
+      this.flights.clear();
+      this.activities.clear();
     }
     this.ground.showStatics(layer);
     this.camera.scale.set(this.zoom);
@@ -134,7 +142,8 @@ export class Scene {
       if (entity.character === undefined) continue;
       this.views.show(entity, entity.id === layer.viewerEntityId, now);
     }
-    this.projectiles.show(layer.entities.values(), flights?.own ?? [], flights?.takenOver ?? new Set(), now);
+    this.flights.show(layer.entities.values(), flights?.own ?? [], flights?.takenOver ?? new Set(), now);
+    this.activities.show(layer, now);
     this.showAim(self, aim, now);
     this.showFog(layer, self, now);
     this.effects.animate(now);
@@ -253,10 +262,9 @@ export class Scene {
       .ellipse(at.x, at.y, radius.x, radius.y)
       .fill({ color: 0xffffff, alpha: 0.06 })
       .stroke({ color: 0xfff1a8, alpha: 0.6, width: 2 });
-    if (aim.area === undefined || aim.aimedAt === undefined) return;
-    const caster = this.projection.toGround(at.x, at.y);
-    const outline = outlineOf(areaOnGround(aim.area, caster, aim.aimedAt, aim.rangeUnits))
-      .map((point) => this.projection.toScreen(point.x, point.y));
+    const area = aim.area?.(this.projection.toGround(at.x, at.y));
+    if (area === undefined) return;
+    const outline = outlineOf(area).map((point) => this.projection.toScreen(point.x, point.y));
     this.aimRing
       .poly(outline)
       .fill({ color: 0xffb347, alpha: 0.3 })

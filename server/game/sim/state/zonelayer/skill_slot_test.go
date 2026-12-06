@@ -36,7 +36,7 @@ func newSkillTestState(t *testing.T, skillSlots uint32) (
 	character, err := zonelayer.NewCharacterOfTemplate(inventoryTestCharacter,
 		state.CharacterTemplate{
 			Name: "An", Stats: state.CharacterStats{MaxHealth: 10, MagicAttack: 5},
-			Skills:              state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)},
+			Skills:              state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 			InventorySlotCount:  inventoryTestSlotCount,
 			SkillSlotCount:      skillSlots,
 			UsableItemSlotCount: 2,
@@ -57,7 +57,8 @@ func newSkillTestState(t *testing.T, skillSlots uint32) (
 // learnFocus has the character 1 learn the passive skill from the stack.
 func learnFocus(zoneLayerState *zonelayer.State, id state.InventoryItemID) bool {
 	return zoneLayerState.LearnCharacterSkill(
-		inventoryTestCharacter, id, action.MagicFocusSkill{}, []state.Modifier{focusMagic},
+		inventoryTestCharacter, id, state.Skill{ID: action.MagicFocusSkillID},
+		[]state.Modifier{focusMagic},
 	)
 }
 
@@ -95,7 +96,7 @@ func TestLearningPutsTheSkillInTheFirstEmptySlotWithTheModifiersOfTheStack(t *te
 	events := takenEvents(zoneLayerState)
 	slots := eventsOf[event.CharacterSkillSlotChanged](events)
 	if len(slots) != 1 || slots[0].SlotIndex != 0 || slots[0].InventoryItemID != ids[0] ||
-		slots[0].Skill != (action.MagicFocusSkill{}) {
+		slots[0].Skill != (state.Skill{ID: action.MagicFocusSkillID}) {
 		t.Fatalf("the slots told are %+v, want the first with the skill", slots)
 	}
 	added := eventsOf[event.CharacterModifierAdded](events)
@@ -121,13 +122,15 @@ func TestWhatCannotBeLearnedChangesNothingAndTellsNothing(t *testing.T) {
 		{"a stack that already taught it", 2, true,
 			func(zoneLayerState *zonelayer.State, ids []state.InventoryItemID) bool {
 				return zoneLayerState.LearnCharacterSkill(
-					inventoryTestCharacter, ids[0], action.NewNormalAttackSkill(1, 1, 1), nil,
+					inventoryTestCharacter, ids[0], state.Skill{ID: action.NormalAttackSkillID},
+					nil,
 				) || learnFocus(zoneLayerState, ids[0])
 			}},
 		{"a skill of a kind that it owns", 2, false,
 			func(zoneLayerState *zonelayer.State, ids []state.InventoryItemID) bool {
 				return zoneLayerState.LearnCharacterSkill(
-					inventoryTestCharacter, ids[1], action.NewNormalAttackSkill(1, 1, 1), nil,
+					inventoryTestCharacter, ids[1], state.Skill{ID: action.NormalAttackSkillID},
+					nil,
 				)
 			}},
 		{"no empty slot", 0, false,
@@ -185,7 +188,7 @@ func TestUnlearningFindsTheSlotWhereverTheSkillWasMovedAndTakesItsModifiers(t *t
 		t.Fatalf("the modifiers removed are %+v, want the one of the stack", removed)
 	}
 	if slots := eventsOf[event.CharacterSkillSlotChanged](events); len(slots) != 1 ||
-		slots[0].SlotIndex != 2 || slots[0].Skill != nil {
+		slots[0].SlotIndex != 2 || slots[0].Skill != (state.Skill{}) {
 		t.Fatalf("the slots told are %+v, want the last, empty", slots)
 	}
 	if zoneLayerState.UnlearnCharacterSkill(inventoryTestCharacter, ids[0]) ||
@@ -286,7 +289,7 @@ func TestTheSlotsAndTheCooldownsOfItemsTravelWithTheCharacter(t *testing.T) {
 	var writer binary.Writer
 	character.Encode(&writer)
 	reader := binary.NewReader(writer.B)
-	got, err := zonelayer.DecodeCharacter(reader, 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeCharacter(reader, 1)
 	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, character) {
 		t.Fatalf("got %+v, error %v, %d left; want %+v", got, err, reader.Left(), character)
 	}
@@ -326,7 +329,7 @@ func TestTheViewTellsTheSlotsAndTheMillisecondsLeftOfTheCooldowns(t *testing.T) 
 	view := zoneLayerState.View(viewedBy(inventoryTestCharacter))
 
 	wantSlots := []zonelayer.SkillSlotView{
-		{InventoryItemID: ids[0], Skill: action.MagicFocusSkill{}}, {},
+		{InventoryItemID: ids[0], Skill: state.Skill{ID: action.MagicFocusSkillID}}, {},
 	}
 	if !reflect.DeepEqual(view.OwnSkillSlots, wantSlots) ||
 		!slices.Equal(view.OwnUsableItemSlots, []state.ItemID{0, pill}) {
@@ -341,11 +344,17 @@ func TestTheViewTellsTheSlotsAndTheMillisecondsLeftOfTheCooldowns(t *testing.T) 
 func TestAUseThatBeginsACooldownOfASkillIsToldToItsCharacterOnce(t *testing.T) {
 	zoneLayerState, _ := newSkillTestState(t, 2)
 	zoneLayerState.AdvanceTick()
-	attack := action.NewNormalAttackSkill(64, 10_000, 1_000)
+	attack := state.Skill{ID: action.NormalAttackSkillID}
 
-	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(21))
-	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(21))
-	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(1))
+	zoneLayerState.SetCharacterSkill(
+		inventoryTestCharacter, state.Skill{ID: attack.ID, ReadyAtTick: 21},
+	)
+	zoneLayerState.SetCharacterSkill(
+		inventoryTestCharacter, state.Skill{ID: attack.ID, ReadyAtTick: 21},
+	)
+	zoneLayerState.SetCharacterSkill(
+		inventoryTestCharacter, state.Skill{ID: attack.ID, ReadyAtTick: 1},
+	)
 
 	started := eventsOf[event.CharacterSkillCooldownStarted](takenEvents(zoneLayerState))
 	want := []event.CharacterSkillCooldownStarted{{
@@ -359,8 +368,10 @@ func TestAUseThatBeginsACooldownOfASkillIsToldToItsCharacterOnce(t *testing.T) {
 
 func TestTheViewTellsTheMillisecondsLeftOfTheCooldownOfEachSkill(t *testing.T) {
 	zoneLayerState, _ := newSkillTestState(t, 2)
-	attack := action.NewNormalAttackSkill(64, 10_000, 1_000)
-	zoneLayerState.SetCharacterSkill(inventoryTestCharacter, attack.WithReadyAtTick(20))
+	attack := state.Skill{ID: action.NormalAttackSkillID}
+	zoneLayerState.SetCharacterSkill(
+		inventoryTestCharacter, state.Skill{ID: attack.ID, ReadyAtTick: 20},
+	)
 	zoneLayerState.AdvanceTick()
 
 	view := zoneLayerState.View(viewedBy(inventoryTestCharacter))

@@ -45,7 +45,7 @@ describe('itemActionsOf', () => {
 
   it('offers to unlearn a learned item and not to delete it, and no learning of a skill already learned', () => {
     const own = ownWith(stack(2n, DRAGON_FLIGHT, 1), stack(6n, DRAGON_FLIGHT, 1));
-    own.skillSlots[0] = { inventoryItemId: 2n, skill: { skillId: 5, rangeUnits: 0, cooldownMilliseconds: 0, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 } };
+    own.skillSlots[0] = { inventoryItemId: 2n, skill: { skillId: 5 } };
 
     expect(itemActionsOf(own.inventory[0] ?? empty, own, KINDS)).toEqual(['unlearn']);
     expect(itemActionsOf(own.inventory[1] ?? empty, own, KINDS)).toEqual(['delete']);

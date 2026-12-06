@@ -39,14 +39,16 @@ One tick with 500 players in groups that share their sight (`-benchtime=300x`, t
 
 | Sight | Entities in the view | ns/op | B/op | allocs/op |
 |---|---|---|---|---|
-| 1,024 | 102 | 23,500 | 56,400 | 122 |
-| 8,192 | 300 | 60,700 | 132,000 | 323 |
+| 1,024 | 116 | 67,461 | 145,241 | 144 |
+| 8,192 | 300 | 157,376 | 327,002 | 331 |
 
 ## Reading
 
+- **The footprints cost a tick about a fifth more** (2026-12-06, 500 players, sight 1,024, the same machine, three runs of each; the machine moves a lot between runs, from 3.9 to 34 ms): 4.0 ms and 25,900 allocations a tick against 3.3 ms and 22,400 before, for the same 610 to 630 bytes a connection. The 3,500 allocations more are the footprints that the events carry and the lists of the boxes of the grid; a move that stays within its cells is refiled in place, and a change that does not move the footprint is not worked out again.
+
 - **A connection is given 2.3 to 2.4 times fewer bytes than with the cells** at a sight of 1,024 (630 against 1,488, and 612 against 1,475 for 500 players), because it is told of the entities whose position is within the circle of its sight, and not of the squares of the cells that the circle touches.
 - **A tick costs about the same as with the cells** at a sight of 1,024: 1.18 ms against 1.24 for 150 players and 3.3 against 3.44 for 500. Finding who sees an entity, and what a body sees as it walks, is done with the grid of points and the circle; telling who sees an entity that moved is a look up in the list that the events of sight keep.
-- **A view takes 23 µs at a sight of 1,024 and holds 102 of 300 entities**, against 65 µs with the cells.
+- **A view takes 67 µs at a sight of 1,024 and holds 116 of 300 entities** (2026-12-06, the numbers of the table of the view run again on the code with footprints, on the machine of the other rows of that day: 49 µs and 102 entities before; the ones of the other tables are older). An entity is seen when the sight reaches a part of its box, so the ones whose box is cut by the circle are in the view, and the footprints of an entity add one allocation to each event.
 - **A group makes a connection be told of what any character of the group sees, so the bytes it is given grow with the size of the group and stop at what the whole map costs:** at a sight of 1,024 they are 3.2 times as many for a group of 5, 5.1 times for 20 and 6.3 times for 100 (3,856 bytes, where the whole map is 6,368); at 512, where a sight reaches less of the map, 3.6, 9.2 and 16.5 times, from a base that is a third of the other. They cannot be less, since each connection is given what its group sees.
 - **The time of a tick grows much less than the bytes** (3.0 to 4.2 ms at 1,024 with a group of 100, where the whole map is 13.8 ms): an event goes to the channel of the group once and its block is built once for all the connections of the group, so a character of a group costs the writing of the frame and not the work of an event for each of them.
 - **The load of the whole server is in the load benchmark, not here**: a crowd that stands in one place costs the most, since every body sees every other and each move is told to all of them.

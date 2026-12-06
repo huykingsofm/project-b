@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Intent } from '../src/app/intent.js';
 import { Mover } from '../src/app/mover.js';
 import { KeyBindings } from '../src/game/keyBindings.js';
+import { DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND } from '../src/skills/activities.js';
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { NORMAL_ATTACK_SKILL_ID, WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 import { aProgress, aStats } from './stats.js';
@@ -10,11 +11,27 @@ const TICK = 50;
 // the cooldown of the normal attack that the character of the tests owns, in milliseconds
 const ATTACK_COOLDOWN_MS = 800;
 
-// what the server tells in Welcome
+// what the server tells in Welcome, with the numbers of the skills
 const SETTINGS = {
   cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512,
   maxTextBytes: 200 as number | undefined,
+  configNumbers: new Map<string, number>([
+    ['skills.normal_attack.min_range_units', 64], ['skills.normal_attack.cooldown_milliseconds', ATTACK_COOLDOWN_MS],
+    ['skills.dragon_flight.range_units', 400], ['skills.dragon_flight.max_range_units', 665],
+    ['skills.dragon_flight.charge_milliseconds', 2000], ['skills.dragon_flight.hold_milliseconds', 3000],
+    ['skills.dragon_flight.start_units', 42], ['skills.dragon_flight.speed_per_second', 406],
+    ['skills.dragon_flight.radius_units', 42], ['skills.dragon_flight.cooldown_milliseconds', 3000],
+  ]),
 };
+
+// SWORD is a weapon of the tests whose property adds 16 units to the reach of the normal attack.
+const SWORD = 11;
+
+// rangeOfAim is how far the skill that is aimed reaches at the time, none when none is aimed.
+function rangeOfAim(intent: Intent, now = 0): number | undefined {
+  const aimed = intent.aiming;
+  return aimed?.client.rangeUnits(aimed.caster, undefined, now);
+}
 
 function body(id: bigint, name: string, x: number, y: number): Entity {
   return {
@@ -22,7 +39,7 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
     character: {
       id: id + 100n, name, health: 100, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 100, speedPerSecond: 60 }),
       species: 0, groupId: 0n, sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0,
-      skills: [{ skillId: 1, rangeUnits: 64, cooldownMilliseconds: 800, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 }],
+      skills: [{ skillId: 1 }],
     },
   };
 }
@@ -43,21 +60,29 @@ function started(keys = new KeyBindings()) {
   const sent: ClientMessage[] = [];
   const marked: Array<{ x: number; y: number }> = [];
   const sender = { send: (message: ClientMessage) => sent.push(message) };
+  // refused is the kinds of the activities that refused what the player did, as the player is told
+  const refused: number[] = [];
+  const refusals = { refused: (kind: number) => refused.push(kind) };
+  // mouse is the place of the ground that the mouse is on
+  const mouse = { x: 300, y: 100 };
   const intent = new Intent(
     world,
     sender,
     {
       characterAt: (x) => (x >= 1000 ? other : undefined),
       groundAt: (x, y) => ({ x, y }),
+      pointedGround: () => ({ ...mouse }),
       itemAt: (x) => (x >= 500 && x < 1000 ? layer.entities.get(ITEM_ID) : undefined),
       drawnSelf: () => undefined,
     },
-    new Mover(sender, { path: (_from, to) => [to] }, TICK),
+    new Mover(sender, { path: (_from, to) => [to] }, TICK, undefined, refusals),
     SETTINGS,
     keys,
     { markMove: (ground) => marked.push(ground) },
+    undefined,
+    refusals,
   );
-  return { intent, sent, self, other, layer, marked };
+  return { intent, sent, self, other, layer, marked, refused, world, mouse };
 }
 
 const kinds = (sent: ClientMessage[]) => sent.map((m) => m.body.case);
@@ -150,20 +175,24 @@ describe('Intent', () => {
     other.x = 140;
 
     intent.key('a', 0);
-    expect(intent.aiming?.detail.rangeUnits).toBe(64);
+    expect(rangeOfAim(intent)).toBe(64);
     intent.leftClick(1000, 0, 10);
 
     expect(kinds(sent)).toEqual(['castSkill']);
     expect(intent.aiming).toBeUndefined();
   });
 
-  it('aims and reaches as far as the normal attack of the character, whatever it is', () => {
-    const { intent, sent, self, other } = started();
-    self.character!.skills = [{ skillId: 1, rangeUnits: 48, cooldownMilliseconds: 800, castable: true, projectileStartUnits: 0, projectileSpeedPerSecond: 0 }];
-    other.x = 150; // 38 units from the body of the target: within 48, and an attack is sent at once
+  it('reaches as far as the least range of the normal attack and the range of the weapon worn', () => {
+    const { intent, sent, self, other, world } = started();
+    world.content.set([{
+      kind: 'item', number: SWORD, name: 'sword',
+      properties: [{ name: 'attack_range', value: { kind: 'quantity', amount: 16, unit: 'units' }, shown: true }],
+    }]);
+    self.character!.weaponItemId = SWORD;
+    other.x = 180; // 68 units from the body of the target: within 64 + 16, and an attack is sent at once
 
     intent.key('a', 0);
-    expect(intent.aiming?.detail.rangeUnits).toBe(48);
+    expect(rangeOfAim(intent)).toBe(80);
     intent.leftClick(1000, 0, 10);
 
     expect(kinds(sent)).toEqual(['castSkill']);
@@ -388,72 +417,135 @@ describe('Intent', () => {
     intent.key('2', 100);
     expect(sent.at(-1)?.body).toMatchObject({ case: 'useItem', value: { inventoryItemId: 9n } });
   });
-  describe('a skill cast at a point', () => {
-    const DRAGON_FLIGHT = {
-      skillId: 3, rangeUnits: 443, cooldownMilliseconds: 3000, castable: true,
-      projectileStartUnits: 42, projectileSpeedPerSecond: 406,
-    };
+  describe('a skill that cannot be used now', () => {
+    it('is inactive while it cools down, and its key does not aim it', () => {
+      const { intent, layer } = started();
+      layer.own.skillCooldowns.set(NORMAL_ATTACK_SKILL_ID, { readyAt: 5000, milliseconds: ATTACK_COOLDOWN_MS });
+      intent.update(0);
 
+      expect(intent.skillInactive(NORMAL_ATTACK_SKILL_ID, 0)).toBe(true);
+      intent.key('a', 0);
+
+      expect(intent.aiming).toBeUndefined();
+      expect(intent.skillInactive(NORMAL_ATTACK_SKILL_ID, 6000)).toBe(false);
+      intent.key('a', 6000);
+      expect(intent.aiming?.detail.skillId).toBe(NORMAL_ATTACK_SKILL_ID);
+    });
+
+    it('is inactive while an activity of the character refuses it', () => {
+      const { intent, self } = started();
+      // a charge that runs is busy: it refuses the other skills
+      self.activities = [{ number: 1n, kind: DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND, startedAt: 0, predictedSeq: 0 }];
+
+      expect(intent.skillInactive(NORMAL_ATTACK_SKILL_ID, 0)).toBe(true);
+      intent.key('a', 0);
+
+      expect(intent.aiming).toBeUndefined();
+    });
+
+    it('is inactive for a skill that is not owned: nothing is dimmed', () => {
+      const { intent } = started();
+
+      expect(intent.skillInactive(6, 0)).toBe(false);
+    });
+  });
+
+  describe('a skill that is held', () => {
     function withDragonFlight(keys = new KeyBindings()) {
       const world = started(keys);
-      world.layer.own.skillSlots = [{ inventoryItemId: 0n, skill: undefined }, { inventoryItemId: 8n, skill: DRAGON_FLIGHT }];
+      world.layer.own.skillSlots = [{ inventoryItemId: 0n, skill: undefined }, { inventoryItemId: 8n, skill: { skillId: 3 } }];
       return world;
     }
 
-    it('is aimed by the key of its slot and cast at the point that the left mouse presses', () => {
-      const { intent, sent } = withDragonFlight();
+    it('starts to charge toward the mouse when the key of its slot goes down, and grows its range', () => {
+      const { intent, sent, self } = withDragonFlight();
       intent.key('q', 0);
-      expect(intent.aiming).toBeUndefined();
+      expect(sent).toHaveLength(0);
 
-      intent.key('w', 0);
-      expect(intent.aiming?.detail.rangeUnits).toBe(443);
-      intent.leftClick(300.4, 99.6, 10);
+      intent.key('w', 100);
 
       expect(sent.at(-1)?.body).toMatchObject({
-        case: 'castSkill',
-        value: { skillId: 3, target: { case: 'targetPoint', value: { x: 300, y: 100 } } },
+        case: 'castSkill', value: { skillId: 3, target: { case: 'targetPoint', value: { x: 300, y: 100 } } },
       });
+      expect(self.activities).toEqual([{
+        number: 0n, kind: DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND, startedAt: 100, endsAt: 3100, predictedSeq: 1,
+      }]);
+      expect(intent.skillCooldownOf(3)).toBeUndefined();
+      const held = intent.aiming;
+      expect(held?.client.rangeUnits(held.caster, self.activities, 1100)).toBe(532);
+    });
+
+    it('shows no range again when its charge ran out while the key is still down, and sends nothing at the key up', () => {
+      const { intent, sent, self } = withDragonFlight();
+      intent.key('w', 100);
+      expect(intent.aiming?.detail.skillId).toBe(3);
+      // the server broke the charge: the hold ran out
+      self.activities = [];
+
+      intent.update(3200);
+
+      expect(intent.aiming).toBeUndefined();
+      intent.keyUp('w', 3300);
+      expect(kinds(sent)).toEqual(['castSkill']);
+    });
+
+    it('lets the dragons go toward the mouse when the key comes up, and starts the cooldown then', () => {
+      const { intent, sent, mouse } = withDragonFlight();
+      intent.key('w', 100);
+      mouse.x = 100;
+      mouse.y = 500;
+
+      intent.keyUp('w', 1100);
+
+      expect(sent).toHaveLength(2);
+      expect(sent.at(-1)?.body).toMatchObject({
+        case: 'castSkill', value: { skillId: 3, target: { case: 'targetPoint', value: { x: 100, y: 500 } } },
+      });
+      expect(intent.skillCooldownOf(3)?.readyAt).toBe(4100);
       expect(intent.aiming).toBeUndefined();
     });
 
-    it('is aimed by the key that the player set for its slot, and not by the old one', () => {
+    it('lets the dragons go at a left click, and not again when the key comes up', () => {
+      const { intent, sent } = withDragonFlight();
+      intent.key('w', 100);
+
+      intent.leftClick(0, 0, 600);
+      intent.keyUp('w', 700);
+
+      expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+    });
+
+    it('sends nothing when the key comes up after a walk or its time broke the charge', () => {
+      const { intent, sent, self } = withDragonFlight();
+      intent.key('w', 100);
+      self.activities = [];
+
+      intent.keyUp('w', 3200);
+
+      expect(kinds(sent)).toEqual(['castSkill']);
+    });
+
+    it('is cast by the key that the player set for its slot, and not by the old one', () => {
       const keys = new KeyBindings();
       keys.bind({ row: 'skill', index: 1 }, 'z');
-      const { intent } = withDragonFlight(keys);
+      const { intent, sent } = withDragonFlight(keys);
 
       intent.key('w', 0);
-      expect(intent.aiming).toBeUndefined();
+      expect(sent).toHaveLength(0);
       intent.key('z', 0);
-      expect(intent.aiming?.detail.rangeUnits).toBe(443);
-    });
-
-    it('is not aimed by any key while its slot has none', () => {
-      const keys = new KeyBindings();
-      keys.clear({ row: 'skill', index: 1 });
-      const { intent } = withDragonFlight(keys);
-
-      intent.key('w', 0);
-      intent.key('', 0);
-
-      expect(intent.aiming).toBeUndefined();
-    });
-
-    it('waits for its cooldown, which a cast that the server says made nothing did not start', () => {
-      const { intent, sent, layer } = withDragonFlight();
-      intent.key('w', 0);
-      intent.leftClick(300, 100, 10);
-      intent.key('w', 20);
-      intent.leftClick(300, 100, 30);
       expect(kinds(sent)).toEqual(['castSkill']);
-      expect(intent.skillCooldownOf(3)?.readyAt).toBe(3010);
+    });
 
-      layer.resolved.push({ seq: 1, tick: 5, entityIds: [] });
-      layer.resolvedCount++;
-      intent.update(40);
-      expect(intent.skillCooldownOf(3)).toBeUndefined();
-      intent.key('w', 50);
-      intent.leftClick(300, 100, 60);
+    it('waits for its cooldown before a new charge', () => {
+      const { intent, sent } = withDragonFlight();
+      intent.key('w', 0);
+      intent.keyUp('w', 500);
+      intent.key('w', 1000);
+
       expect(kinds(sent)).toEqual(['castSkill', 'castSkill']);
+      intent.keyUp('w', 1100);
+      intent.key('w', 3600);
+      expect(kinds(sent)).toEqual(['castSkill', 'castSkill', 'castSkill']);
     });
   });
 });

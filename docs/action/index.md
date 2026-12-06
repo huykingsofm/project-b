@@ -140,7 +140,6 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zone | [ZoneSpawnersSendAction](zone.md#zonespawnerssendaction) | message |
 | zone | [ZoneExitAddAction](zone.md#zoneexitaddaction) | message |
 | zone | [ZoneSpawnerAddAction](zone.md#zonespawneraddaction) | message |
-| zonelayer | [ZoneLayerCharacterCommandResolveAction](zonelayer.md#zonelayercharactercommandresolveaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToReplaceAction](zonelayer.md#zonelayercharactermovetoreplaceaction) | order |
 | zonelayer | [ZoneLayerCharacterMoveToAction](zonelayer.md#zonelayercharactermovetoaction) | intent |
 | zonelayer | [ZoneLayerCharacterAutoModeSetAction](zonelayer.md#zonelayercharacterautomodesetaction) | intent |
@@ -148,7 +147,8 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |
 | zonelayer | [ZoneLayerCharacterDragonFlightTriggerAction](zonelayer.md#zonelayercharacterdragonflighttriggeraction) | made |
-| zonelayer | [ZoneLayerProjectileEntityMoveAction](zonelayer.md#zonelayerprojectileentitymoveaction) | made, standing |
+| zonelayer | [ZoneLayerCharacterDragonFlightChargeExpireAction](zonelayer.md#zonelayercharacterdragonflightchargeexpireaction) | made |
+| zonelayer | [ZoneLayerSkillEntityDragonFlightMoveAction](zonelayer.md#zonelayerskillentitydragonflightmoveaction) | made, standing |
 | zonelayer | [ZoneLayerCharacterShieldGrantAction](zonelayer.md#zonelayercharactershieldgrantaction) | intent, standing |
 | zonelayer | [ZoneLayerCharacterRegenAction](zonelayer.md#zonelayercharacterregenaction) | system |
 | zonelayer | [ZoneLayerCharacterEnterAction](zonelayer.md#zonelayercharacterenteraction) | message |

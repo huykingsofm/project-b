@@ -3,6 +3,7 @@ package zonelayer
 import (
 	"iter"
 	"maps"
+	"slices"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/shared/spatialgrid"
@@ -88,21 +89,25 @@ func (viewers *Viewers) Get(id state.CharacterID) (Viewer, bool) {
 	return viewerOf(point), true
 }
 
-// Seeing gives the characters whose own sight reaches the position. A cell of the grid that holds
-// characters that all see it, whatever their sight, is given as it is, and one that none sees is
-// left out, without a look at each character.
-func (viewers *Viewers) Seeing(at state.Vec) iter.Seq[Viewer] {
+// Seeing gives the characters whose own sight reaches a part of one of the areas (an entity of
+// that footprint), each once. A cell of the grid that holds characters that all see an area,
+// whatever their sight, is given as it is, and one that none sees is left out, without a look at
+// each character.
+func (viewers *Viewers) Seeing(areas ...state.Rect) iter.Seq[Viewer] {
 	return func(yield func(Viewer) bool) {
-		area := gridBox(state.Rect{Min: at, Max: at}.Grown(viewers.most))
-		for cell, list := range viewers.at.Cells(area) {
+		covering, found := AreasCovering(areas, viewers.most)
+		if !found {
+			return
+		}
+		for cell, list := range viewers.at.Cells(gridBox(covering)) {
 			rect := rectOf(cell)
-			if !SeesSome(at, viewers.most, rect) {
+			if noPositionSeesAny(rect, viewers.most, areas) {
 				continue
 			}
-			whole := SeesWhole(at, viewers.least, rect)
+			whole := everyPositionSeesSome(rect, viewers.least, areas)
 			for _, point := range list {
 				viewer := viewerOf(point)
-				if (whole || Sees(viewer.At, viewer.Sight, at)) && !yield(viewer) {
+				if (whole || SeesFootprint(viewer.At, viewer.Sight, areas)) && !yield(viewer) {
 					return
 				}
 			}
@@ -110,15 +115,21 @@ func (viewers *Viewers) Seeing(at state.Vec) iter.Seq[Viewer] {
 	}
 }
 
-// Crossing gives the characters for whom seeing the position `to` may not be what seeing the
-// position `from` was: the ones in the cells that are not wholly in sight of both, nor wholly out
-// of sight of both. The sight of each chooses among them (Sees).
-func (viewers *Viewers) Crossing(from, to state.Vec) iter.Seq[Viewer] {
+// Crossing gives the characters for whom seeing an entity of the footprint `to` may not be what
+// seeing it of the footprint `from` was: the ones in the cells that do not see a part of both
+// wholly, and do not see both not at all. The sight of each chooses among them (SeesFootprint).
+func (viewers *Viewers) Crossing(from, to []state.Rect) iter.Seq[Viewer] {
 	return func(yield func(Viewer) bool) {
-		area := gridBox(state.RectCovering(from, to).Grown(viewers.most))
-		for cell, list := range viewers.at.Cells(area) {
+		covering, found := AreasCovering(append(slices.Clone(from), to...), viewers.most)
+		if !found {
+			return
+		}
+		for cell, list := range viewers.at.Cells(gridBox(covering)) {
 			rect := rectOf(cell)
-			if sameSight(rect, from, viewers.least, viewers.most, to, viewers.least, viewers.most) {
+			if everyPositionSeesSome(rect, viewers.least, from) &&
+				everyPositionSeesSome(rect, viewers.least, to) ||
+				noPositionSeesAny(rect, viewers.most, from) &&
+					noPositionSeesAny(rect, viewers.most, to) {
 				continue
 			}
 			for _, point := range list {

@@ -19,7 +19,7 @@ type ZoneLayerSpawnerAddAction struct {
 func decodeZoneLayerSpawnerAddAction(
 	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerSpawnerAddAction, error) {
-	spawner, err := entity.DecodeSpawnerEntity(reader, version, SkillDecoder{})
+	spawner, err := entity.DecodeSpawnerEntity(reader, version)
 	return ZoneLayerSpawnerAddAction{Spawner: spawner}, err
 }
 

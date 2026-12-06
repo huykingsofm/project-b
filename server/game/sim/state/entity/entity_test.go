@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 )
@@ -12,7 +13,9 @@ func TestEveryKindHasItsOwnIDAndNoneIsZero(t *testing.T) {
 	all := []state.Entity{entity.NewCharacterEntity(0, state.Vec{}, 0, 0, 0, 0, 0),
 		entity.NewItemEntity(0, state.Vec{}, 0, 0, 0),
 		entity.NewStaticEntity(0, state.StaticSpec{}),
-		entity.NewProjectileEntity(0, 3, state.Vec{}, state.Vec{X: 1}, 0, 0, 0, 0, 0)}
+		entity.NewSkillEntity(
+			0, action.DragonFlightSkillID, 0, 0, state.Vec{}, 0, action.DragonFlightEntityDetail{},
+		)}
 	seen := map[state.KindID]state.Entity{}
 	for _, event := range all {
 		if event.KindID() == 0 {

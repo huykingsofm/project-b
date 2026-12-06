@@ -160,12 +160,9 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		)
 	case zonelayerevent.CorpseDisappeared:
 		return disappeared(e.EntityID, e.At)
-	case zonelayerevent.ProjectileAppeared:
-		return appeared(entityOf(state.EntityView{
-			ID: e.EntityID, Kind: state.ProjectileKindID, Pos: e.Pos, Radius: e.Radius,
-			Flight: e.Flight,
-		}))
-	case zonelayerevent.ProjectileDisappeared:
+	case zonelayerevent.SkillEntityAppeared:
+		return appeared(entityOf(e.Entity))
+	case zonelayerevent.SkillEntityDisappeared:
 		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemAppeared:
 		item := &gamev1.Entity{
@@ -294,6 +291,23 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_CommandResolved{
 			CommandResolved: &gamev1.CommandResolved{
 				Seq: e.Seq, EntityIds: entityIDsOf(e.EntityIDs),
+				RefusedByActivityKind: uint32(e.RefusedBy),
+			},
+		}}
+	case zonelayerevent.ActivityStarted:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ActivityStarted{
+			ActivityStarted: &gamev1.ActivityStarted{
+				EntityId: uint64(e.EntityID), Facing: uint32(e.Facing),
+				Activity: activityOf(state.ActivityView{
+					Number: e.Number, Activity: e.Activity, MillisecondsLeft: e.Milliseconds,
+				}),
+			},
+		}}
+	case zonelayerevent.ActivityEnded:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_ActivityEnded{
+			ActivityEnded: &gamev1.ActivityEnded{
+				EntityId: uint64(e.EntityID), Number: e.Number, Kind: uint32(e.Kind),
+				Reason: activityEndReasons[e.Reason],
 			},
 		}}
 	case zonelayerevent.AttackStarted:
@@ -408,6 +422,12 @@ var (
 	}
 )
 
+// activityEndReasons are the reasons that an activity ends in the protocol.
+var activityEndReasons = map[state.ActivityEndReason]gamev1.ActivityEndReason{
+	state.ActivityFinished: gamev1.ActivityEndReason_ACTIVITY_END_REASON_FINISHED,
+	state.ActivityBroken:   gamev1.ActivityEndReason_ACTIVITY_END_REASON_BROKEN,
+}
+
 // modifierOf is a modifier in the protocol, with the milliseconds left before it ends.
 func modifierOf(modifier state.Modifier, millisecondsLeft uint64) *gamev1.Modifier {
 	return &gamev1.Modifier{
@@ -464,7 +484,7 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 			Skills:  skillDetailsOf(view.Skills),
 			GroupId: uint64(view.Group), SharesSight: view.SharesSight, Stats: statsOf(view.Stats),
 			WeaponItemId: uint32(view.WeaponItemID), LookId: uint32(view.LookID),
-			MajorRealm: uint32(view.MajorRealm),
+			MajorRealm: uint32(view.MajorRealm), Activities: activitiesOf(view.Activities),
 		}}
 	case state.RabbitCorpseKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
@@ -478,14 +498,9 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		entity.Detail = &gamev1.Entity_Item{Item: &gamev1.ItemDetail{
 			ItemId: uint32(view.ItemID), Count: view.Count,
 		}}
-	case state.ProjectileKindID:
-		entity.Kind = gamev1.EntityKind_ENTITY_KIND_PROJECTILE
-		entity.Detail = &gamev1.Entity_Projectile{Projectile: &gamev1.ProjectileDetail{
-			Origin: vecOf(view.Flight.Origin), Toward: vecOf(view.Flight.Toward),
-			StartUnits: view.Flight.StartUnits, RangeUnits: view.Flight.RangeUnits,
-			DistanceUnits: view.Flight.DistanceUnits, SpeedPerSecond: view.Flight.SpeedPerSecond,
-			SkillId: uint32(view.Flight.SkillID),
-		}}
+	case state.SkillEntityKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_SKILL_ENTITY
+		entity.Detail = &gamev1.Entity_SkillEntity{SkillEntity: skillEntityOf(view)}
 	}
 	return entity
 }
@@ -520,72 +535,6 @@ func vecsOf(vs []state.Vec) []*gamev1.Vec {
 // text is what a client reads as text: a string of the protocol holds valid UTF-8 only, and what a
 // player wrote may not be.
 func text(s string) string { return strings.ToValidUTF8(s, "�") }
-
-// skillWithRange, skillWithCooldown, skillWithProjectile and skillWithArea are what a client is
-// told of the skills that have them: the numbers of a projectile are what the client predicts its
-// flight by, and the area is what it draws while the skill is aimed.
-type (
-	skillWithRange      interface{ RangeUnits() int32 }
-	skillWithCooldown   interface{ CooldownMilliseconds() int32 }
-	skillWithProjectile interface {
-		ProjectileStartUnits() int32
-		ProjectileSpeedPerSecond() int32
-	}
-	skillWithArea interface{ Area() state.SkillArea }
-)
-
-// skillAreaByShape is what a client is told of each shape of the area of a skill (R0).
-var skillAreaByShape = map[state.SkillAreaShape]func(area state.SkillArea) *gamev1.SkillArea{
-	state.SkillAreaLine: func(area state.SkillArea) *gamev1.SkillArea {
-		return &gamev1.SkillArea{Shape: &gamev1.SkillArea_Line{Line: &gamev1.SkillLine{
-			StartUnits: area.StartUnits, EndUnits: area.EndUnits, RadiusUnits: area.RadiusUnits,
-		}}}
-	},
-	state.SkillAreaAtPoint: func(area state.SkillArea) *gamev1.SkillArea {
-		return &gamev1.SkillArea{Shape: &gamev1.SkillArea_AtPoint{
-			AtPoint: &gamev1.SkillCircle{RadiusUnits: area.RadiusUnits},
-		}}
-	},
-	state.SkillAreaAroundCaster: func(area state.SkillArea) *gamev1.SkillArea {
-		return &gamev1.SkillArea{Shape: &gamev1.SkillArea_AroundCaster{
-			AroundCaster: &gamev1.SkillCircle{RadiusUnits: area.RadiusUnits},
-		}}
-	},
-}
-
-// skillDetailsOf is the skills that a character owns, as the client is told them (skillDetailOf).
-func skillDetailsOf(skills state.Skills) []*gamev1.SkillDetail {
-	details := make([]*gamev1.SkillDetail, 0, len(skills))
-	for _, owned := range skills {
-		details = append(details, skillDetailOf(owned))
-	}
-	return details
-}
-
-// skillDetailOf is a skill as the client is told it: its kind, whether it is cast, and the reach,
-// the cooldown, the projectile and the area of a skill that has them; nil for no skill.
-func skillDetailOf(owned state.Skill) *gamev1.SkillDetail {
-	if owned == nil {
-		return nil
-	}
-	detail := &gamev1.SkillDetail{SkillId: uint32(owned.ID()), Castable: owned.Castable()}
-	if ranged, isRanged := owned.(skillWithRange); isRanged {
-		detail.RangeUnits = ranged.RangeUnits()
-	}
-	if cooled, isCooled := owned.(skillWithCooldown); isCooled {
-		detail.CooldownMilliseconds = cooled.CooldownMilliseconds()
-	}
-	if throwing, throws := owned.(skillWithProjectile); throws {
-		detail.ProjectileStartUnits = throwing.ProjectileStartUnits()
-		detail.ProjectileSpeedPerSecond = throwing.ProjectileSpeedPerSecond()
-	}
-	if hitting, hitsAnArea := owned.(skillWithArea); hitsAnArea {
-		if areaOf, known := skillAreaByShape[hitting.Area().Shape]; known {
-			detail.Area = areaOf(hitting.Area())
-		}
-	}
-	return detail
-}
 
 // ownSlotsOf adds to a view the slots of the skills and of the items that the character of the
 // viewer uses, and the kinds of item that it cannot use yet.

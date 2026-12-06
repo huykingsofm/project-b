@@ -41,7 +41,7 @@ func characterWithSkills() zonelayerstate.Character {
 		panic(err)
 	}
 	character.SetHealth(80)
-	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
+	character.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	return character
 }
 

@@ -7,8 +7,11 @@ export interface PointerHandlers {
   leftClick(screenX: number, screenY: number): void;
   // hover says where the mouse is on the canvas, or that it has left it
   hover(screenX: number | undefined, screenY: number | undefined): void;
-  // key says a key was pressed, as KeyboardEvent.key says it, in lower case; Escape comes as 'escape'
+  // key says a key was pressed, as KeyboardEvent.key says it, in lower case; Escape comes as
+  // 'escape'. The repeats of a key that is held are not said.
   key(key: string): void;
+  // keyUp says a key that was pressed was let go, the same way
+  keyUp(key: string): void;
   // shift says that Shift is held (true) or let go (false), also when the window loses the focus
   shift(held: boolean): void;
 }
@@ -35,6 +38,8 @@ export function watchPointer(
   };
   const onKeyUp = (event: KeyboardEvent): void => {
     if (event.key === 'Shift') handlers.shift(false);
+    if (event.target instanceof HTMLInputElement) return;
+    handlers.keyUp(event.key.toLowerCase());
   };
   const onBlur = (): void => handlers.shift(false);
   canvas.addEventListener('pointerdown', onPointerDown);

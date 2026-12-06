@@ -27,9 +27,11 @@ var allEvents = []event.Event{
 	event.CharacterSkillSlotChanged{},
 	event.CharacterUsableItemSlotChanged{},
 	event.CharacterItemCooldownStarted{},
-	event.ProjectileAppeared{},
-	event.ProjectileDisappeared{},
+	event.SkillEntityAppeared{},
+	event.SkillEntityDisappeared{},
 	event.CharacterSkillCooldownStarted{},
+	event.ActivityStarted{},
+	event.ActivityEnded{},
 }
 
 func TestEveryEventHasItsOwnIDAndNoneIsZero(t *testing.T) {
@@ -47,25 +49,23 @@ func TestEveryEventHasItsOwnIDAndNoneIsZero(t *testing.T) {
 }
 
 func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
-	at, to := state.Vec{X: 1000, Y: 2000}, state.Vec{X: 3000, Y: 1000}
-	t.Run("only the position of what is seen counts, however large it is", func(t *testing.T) {
-		got := event.EntityMoved{From: at, Path: []state.Vec{to}}.Audience().Points
-		if !slices.Equal(got, []state.Vec{at, to}) {
-			t.Fatalf("the points are %+v, want where it was and where it is", got)
-		}
-		bent := event.EntityMoved{
-			From: at, Path: []state.Vec{{X: 5000, Y: 2000}, to},
-		}.Audience().Points
-		if !slices.Equal(bent, []state.Vec{at, to}) {
-			t.Fatalf("the points of a path that goes round a point are %+v, want the ends", bent)
+	here := state.Rect{Min: state.Vec{X: 900, Y: 1900}, Max: state.Vec{X: 1100, Y: 2100}}
+	there := state.Rect{Min: state.Vec{X: 2900, Y: 900}, Max: state.Vec{X: 3100, Y: 1100}}
+	t.Run("what is seen is its footprint, where it was and where it is", func(t *testing.T) {
+		got := event.EntityMoved{
+			FromFootprint: []state.Rect{here}, Footprint: []state.Rect{there},
+		}.Audience().Areas
+		if !slices.Equal(got, []state.Rect{here, there}) {
+			t.Fatalf("the areas are %+v, want where it was and where it is", got)
 		}
 		for _, event := range []event.Event{
-			event.CharacterEntered{Pos: at, Radius: 500},
-			event.EntityDied{At: at},
-			event.EntityHealthChanged{At: at},
+			event.CharacterEntered{Footprint: []state.Rect{here}},
+			event.EntityDied{Footprint: []state.Rect{here}},
+			event.EntityHealthChanged{Footprint: []state.Rect{here}},
+			event.SkillEntityAppeared{Footprint: []state.Rect{here}},
 		} {
-			if got := event.Audience().Points; !slices.Equal(got, []state.Vec{at}) {
-				t.Fatalf("%T has the points %+v, want its position", event, got)
+			if got := event.Audience().Areas; !slices.Equal(got, []state.Rect{here}) {
+				t.Fatalf("%T has the areas %+v, want its footprint", event, got)
 			}
 		}
 	})
@@ -73,23 +73,21 @@ func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 		event event.Event
 		want  state.Audience
 	}{
-		{event.CharacterEntered{Pos: at}, state.AudienceInSightOf(at)},
-		{event.CharacterLeft{At: at}, state.AudienceSightOwners()},
+		{event.CharacterEntered{Footprint: []state.Rect{here}}, state.AudienceInSightOf(here)},
+		{event.CharacterLeft{}, state.AudienceSightOwners()},
 		{event.CharacterLeft{Visibility: state.VisibleToAll}, state.AudienceEveryone()},
 		{event.ChatMessageSent{}, state.AudienceEveryone()},
-		{event.EntityDied{At: at}, state.AudienceInSightOf(at)},
-		{event.EntityHealthChanged{At: at}, state.AudienceInSightOf(at)},
+		{event.EntityDied{Footprint: []state.Rect{here}}, state.AudienceInSightOf(here)},
+		{event.ItemAppeared{Footprint: []state.Rect{here}}, state.AudienceInSightOf(here)},
+		{event.ItemDisappeared{Footprint: []state.Rect{here}}, state.AudienceInSightOf(here)},
 		{
-			event.EntityMoved{From: at, Path: []state.Vec{to}},
-			state.AudienceInSightOf(at, to),
+			event.SkillEntityDisappeared{Footprint: []state.Rect{here, there}},
+			state.AudienceInSightOf(here, there),
 		},
-		{event.ItemAppeared{Pos: at}, state.AudienceInSightOf(at)},
-		{event.ItemDisappeared{At: at}, state.AudienceInSightOf(at)},
 	} {
 		got := testCase.event.Audience()
-		if got.Kind == 0 || got.Kind != testCase.want.Kind || !slices.Equal(
-			got.Points, testCase.want.Points,
-		) ||
+		if got.Kind == 0 || got.Kind != testCase.want.Kind ||
+			!slices.Equal(got.Areas, testCase.want.Areas) ||
 			!slices.Equal(got.Characters, testCase.want.Characters) {
 			t.Errorf("%T has the audience %+v, want %+v", testCase.event, got, testCase.want)
 		}
@@ -101,7 +99,9 @@ func TestEveryEventSaysWhoReceivesItAndWhatIsPrivateIsNotPublic(t *testing.T) {
 func TestEveryEventIsAValue(t *testing.T) {
 	for _, event := range allEvents {
 		rules := aliasing.Rules{
-			Boundary: true, Interfaces: []reflect.Type{reflect.TypeFor[state.Skill]()},
+			Boundary: true, Interfaces: []reflect.Type{
+				reflect.TypeFor[state.Activity](), reflect.TypeFor[state.SkillEntityDetail](),
+			},
 		}
 		if err := aliasing.CheckCloneable(reflect.TypeOf(event), rules); err != nil {
 			t.Errorf("%T: %v", event, err)
