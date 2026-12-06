@@ -9,9 +9,9 @@ import (
 
 // CharacterStats are the numbers that a character is by, and that anything can change while it
 // plays: how much health it has at most, how hard it hits and how well it holds, how often and how
-// much its hits are critical, how well it hits and avoids, how far it goes in a second, how far it
-// sees, how far its body reaches, who is told of its body, its enlightenment and its luck. Each
-// character has its own. A value (R13).
+// much its hits are critical, how well it hits and avoids, how far it goes in a second walking and
+// how much faster running, how far it sees, how far its body reaches, who is told of its body, its
+// enlightenment and its luck. Each character has its own. A value (R13).
 //
 // The attack and the defense are of two kinds: the physical ones, of the body, and the magic ones,
 // of the spells. The most health and the most energy are the most that the character has of each:
@@ -30,11 +30,17 @@ type CharacterStats struct {
 	CriticalDamageBasisPoints int32
 	Accuracy                  int32
 	Dodge                     int32
-	SpeedPerSecond            int32
+	WalkSpeedPerSecond        int32
 	SightUnits                int32
 	Radius                    int32
 	Enlightenment             int32
 	Luck                      int32
+	// RunSpeedBonusPerSecond is the units a second that a character in the run gait goes faster
+	// than WalkSpeedPerSecond
+	RunSpeedBonusPerSecond int32
+	// MaxStamina is the most stamina that the character has, in units; 0 is a character that has
+	// none, which runs with no limit and pays nothing
+	MaxStamina int32
 	// Visibility is who is told of the body, wherever they are: everyone, or the ones that see it
 	Visibility Visibility
 }
@@ -52,11 +58,13 @@ func DecodeCharacterStats(reader *binary.Reader) (CharacterStats, error) {
 		CriticalDamageBasisPoints: reader.Int[int32](),
 		Accuracy:                  reader.Int[int32](),
 		Dodge:                     reader.Int[int32](),
-		SpeedPerSecond:            reader.Int[int32](),
+		WalkSpeedPerSecond:        reader.Int[int32](),
 		SightUnits:                reader.Int[int32](),
 		Radius:                    reader.Int[int32](),
 		Enlightenment:             reader.Int[int32](),
 		Luck:                      reader.Int[int32](),
+		RunSpeedBonusPerSecond:    reader.Int[int32](),
+		MaxStamina:                reader.Int[int32](),
 		Visibility:                Visibility(reader.Uint8()),
 	}
 	return stats, reader.Err()
@@ -74,11 +82,13 @@ func (characterStats CharacterStats) Encode(writer *binary.Writer) {
 	writer.Varint(int64(characterStats.CriticalDamageBasisPoints))
 	writer.Varint(int64(characterStats.Accuracy))
 	writer.Varint(int64(characterStats.Dodge))
-	writer.Varint(int64(characterStats.SpeedPerSecond))
+	writer.Varint(int64(characterStats.WalkSpeedPerSecond))
 	writer.Varint(int64(characterStats.SightUnits))
 	writer.Varint(int64(characterStats.Radius))
 	writer.Varint(int64(characterStats.Enlightenment))
 	writer.Varint(int64(characterStats.Luck))
+	writer.Varint(int64(characterStats.RunSpeedBonusPerSecond))
+	writer.Varint(int64(characterStats.MaxStamina))
 	writer.Uint8(uint8(characterStats.Visibility))
 }
 
@@ -89,9 +99,9 @@ func (characterStats CharacterStats) Hash(hasher *sim.Hasher) {
 		characterStats.MagicAttack,
 		characterStats.PhysicalDefense, characterStats.MagicDefense,
 		characterStats.CriticalRateBasisPoints, characterStats.CriticalDamageBasisPoints,
-		characterStats.Accuracy, characterStats.Dodge, characterStats.SpeedPerSecond,
+		characterStats.Accuracy, characterStats.Dodge, characterStats.WalkSpeedPerSecond,
 		characterStats.SightUnits, characterStats.Radius, characterStats.Enlightenment,
-		characterStats.Luck,
+		characterStats.Luck, characterStats.RunSpeedBonusPerSecond, characterStats.MaxStamina,
 	} {
 		hasher.U64(uint64(uint32(number)))
 	}
@@ -116,17 +126,27 @@ const (
 	StatCriticalDamageBasisPoints
 	StatAccuracy
 	StatDodge
-	StatSpeedPerSecond
+	StatWalkSpeedPerSecond
 	StatSightUnits
 	StatRadius
 	StatEnlightenment
 	StatLuck
+	StatRunSpeedBonusPerSecond
+	StatMaxStamina
 	StatVisibility
 )
 
 // PublicStats are the stats that everyone who sees a character knows of it: how much health and
-// energy it has at most, how far its body reaches and who is told of it.
-const PublicStats = StatMaxHealth | StatMaxEnergy | StatRadius | StatVisibility
+// energy and stamina it has at most, how far its body reaches and who is told of it.
+const PublicStats = StatMaxHealth | StatMaxEnergy | StatMaxStamina | StatRadius | StatVisibility
+
+// PointStats are the stats that are counted in the units of the points (PointUnits to a point): a
+// client divides them to show them.
+const PointStats = StatMaxHealth | StatMaxEnergy | StatPhysicalAttack | StatMagicAttack |
+	StatPhysicalDefense | StatMagicDefense | StatMaxStamina
+
+// PointUnits is how many units a whole point of health, energy, stamina, attack or defense has.
+const PointUnits = 100
 
 // Has says whether the set holds all of the stats in other.
 func (statSet StatSet) Has(other StatSet) bool { return statSet&other == other }
@@ -148,7 +168,7 @@ func (characterStats CharacterStats) Only(statSet StatSet) CharacterStats {
 }
 
 // statNumberCount is how many of the stats are numbers: all but the visibility, which is the last.
-const statNumberCount = 15
+const statNumberCount = 17
 
 // numbers returns the stats that are numbers, in the order of their bits.
 func (characterStats *CharacterStats) numbers() [statNumberCount]*int32 {
@@ -156,9 +176,9 @@ func (characterStats *CharacterStats) numbers() [statNumberCount]*int32 {
 		&characterStats.MaxHealth, &characterStats.MaxEnergy, &characterStats.PhysicalAttack,
 		&characterStats.MagicAttack, &characterStats.PhysicalDefense, &characterStats.MagicDefense,
 		&characterStats.CriticalRateBasisPoints, &characterStats.CriticalDamageBasisPoints,
-		&characterStats.Accuracy, &characterStats.Dodge, &characterStats.SpeedPerSecond,
+		&characterStats.Accuracy, &characterStats.Dodge, &characterStats.WalkSpeedPerSecond,
 		&characterStats.SightUnits, &characterStats.Radius, &characterStats.Enlightenment,
-		&characterStats.Luck,
+		&characterStats.Luck, &characterStats.RunSpeedBonusPerSecond, &characterStats.MaxStamina,
 	}
 }
 

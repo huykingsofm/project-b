@@ -42,6 +42,7 @@ var lootSpreadOffsets = lootSpreadOffsetsOf(lootSpreadRings)
 // where the monster died, `zonelayer.loot.spread_units` apart, and not where its corpse lies.
 type ZoneLayerCharacterLootDropAction struct {
 	Species state.Species
+	Form    state.FormID
 	At      state.Vec
 }
 
@@ -51,6 +52,7 @@ func decodeZoneLayerCharacterLootDropAction(
 ) (ZoneLayerCharacterLootDropAction, error) {
 	action := ZoneLayerCharacterLootDropAction{
 		Species: state.Species(reader.Uint[uint8]()),
+		Form:    state.FormID(reader.Uint[uint8]()),
 		At:      state.DecodeVec(reader, version),
 	}
 	return action, reader.Err()
@@ -75,7 +77,7 @@ func (action ZoneLayerCharacterLootDropAction) Apply(
 	registry *sim.ActionRegistry[*zonelayerstate.State],
 	plan *sim.Plan[*zonelayerstate.State],
 ) {
-	definition, defined := characterDefinitionsBySpecies[action.Species]
+	definition, defined := formDefinitionOf(action.Species, action.Form)
 	if !defined || definition.lootItemNames == nil {
 		return
 	}
@@ -114,6 +116,7 @@ func (action ZoneLayerCharacterLootDropAction) Apply(
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
 func (action ZoneLayerCharacterLootDropAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.Species))
+	writer.Uvarint(uint64(action.Form))
 	action.At.Encode(writer)
 }
 

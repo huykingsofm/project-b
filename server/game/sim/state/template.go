@@ -10,7 +10,9 @@ import (
 // has a Clone because it holds a list of skills (R13).
 type CharacterTemplate struct {
 	Species Species
-	Name    string
+	// Form is the form of the species that the character is made in
+	Form FormID
+	Name string
 	// Stats are the numbers that it is by (its speed, its sight, its radius and who is told of its
 	// body included), and it has all its health when it is made; Skills are the skills that it
 	// owns when it is made
@@ -40,7 +42,10 @@ type CharacterTemplate struct {
 func DecodeCharacterTemplate(
 	reader *binary.Reader, version codec.Version,
 ) (CharacterTemplate, error) {
-	t := CharacterTemplate{Species: Species(reader.Uint[uint8]()), Name: reader.String()}
+	t := CharacterTemplate{
+		Species: Species(reader.Uint[uint8]()), Form: FormID(reader.Uint[uint8]()),
+		Name: reader.String(),
+	}
 	stats, err := DecodeCharacterStats(reader)
 	if err != nil {
 		return CharacterTemplate{}, err
@@ -78,6 +83,7 @@ func (t CharacterTemplate) Clone() CharacterTemplate {
 // Encode writes the template.
 func (t CharacterTemplate) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(t.Species))
+	writer.Uvarint(uint64(t.Form))
 	writer.String(t.Name)
 	t.Stats.Encode(writer)
 	t.Skills.Encode(writer)

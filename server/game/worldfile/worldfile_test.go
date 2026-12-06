@@ -1,6 +1,8 @@
 package worldfile_test
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -203,7 +205,7 @@ func TestAConfigThatLeavesAVariableOutIsRefusedAndANameThatNoneDeclaresIsKept(t 
 	}
 	err = file.CheckConfig()
 	if err == nil || strings.Contains(err.Error(), "no.such.variable") ||
-		!strings.Contains(err.Error(), "player.stats.speed_per_second has no value") {
+		!strings.Contains(err.Error(), "player.stats.walk_speed_per_second has no value") {
 		t.Fatalf("error %v, want one that names a variable left out and none that is none", err)
 	}
 }
@@ -312,16 +314,27 @@ func TestEveryPlaceThatPlayersGoToInTheVillageCanBeReachedFromTheSpawn(t *testin
 	}
 }
 
-func TestEverySpeciesIsAThingOfTheContentByItsNumber(t *testing.T) {
-	things := worldfile.SpeciesContentThings()
-	if len(things) != len(worldfile.SpeciesNames()) {
-		t.Fatalf("%d things for the species %v", len(things), worldfile.SpeciesNames())
-	}
-	for _, thing := range things {
-		number, known := worldfile.SpeciesNumber(thing.Name)
-		if thing.Kind != "species" || !known || uint32(number) != thing.Number ||
-			thing.Properties != nil {
-			t.Errorf("the species is %+v", thing)
+func TestEveryFormIsAThingOfTheContentByTheNumberOfItsSpeciesAndItself(t *testing.T) {
+	things := worldfile.FormContentThings()
+	var want []string
+	for _, speciesName := range worldfile.SpeciesNames() {
+		species, _ := worldfile.SpeciesNumber(speciesName)
+		for form, name := range worldfile.FormNames(species) {
+			want = append(want, fmt.Sprintf(
+				"form %s %d", name, worldfile.FormNumber(species, state.FormID(form)),
+			))
 		}
+	}
+	var got []string
+	for _, thing := range things {
+		got = append(got, fmt.Sprintf("%s %s %d", thing.Kind, thing.Name, thing.Number))
+		if thing.Properties != nil {
+			t.Errorf("the form is %+v", thing)
+		}
+	}
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) || len(things) < 3 {
+		t.Errorf("the forms are %v, want %v", got, want)
 	}
 }

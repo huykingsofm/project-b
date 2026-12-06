@@ -9,8 +9,8 @@ function person(
   return {
     id, x, y, radius: 16, facing: 0, dead: false,
     character: {
-      id, name: 'a', health: 1, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 1, speedPerSecond: 20, sightUnits }),
-      species: 0, groupId, sharesSight, skills: [], weaponItemId: 0, lookId: 1, majorRealm: 0,
+      id, name: 'a', health: 1, energy: 0, stamina: 0, running: false, progress: aProgress(), stats: aStats({ maxHealth: 1, walkSpeedPerSecond: 20, sightUnits }),
+      species: 0, formId: 0, groupId, sharesSight, skills: [], weaponItemId: 0, lookId: 1, majorRealm: 0,
     },
   };
 }

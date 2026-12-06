@@ -217,7 +217,7 @@ For each species (`player` for a person, `monster.rabbit` for a rabbit; the file
 
 | Variable | Meaning |
 |---|---|
-| `<species>.stats.max_health`, `.max_energy`, `.physical_attack`, `.magic_attack`, `.physical_defense`, `.magic_defense`, `.critical_rate_basis_points`, `.critical_damage_basis_points`, `.accuracy`, `.dodge`, `.speed_per_second`, `.sight_units`, `.radius`, `.enlightenment`, `.luck` | the stats, each a whole number from 0 to 100,000,000 |
+| `<species>.stats.max_health`, `.max_energy`, `.physical_attack`, `.magic_attack`, `.physical_defense`, `.magic_defense`, `.critical_rate_basis_points`, `.critical_damage_basis_points`, `.accuracy`, `.dodge`, `.walk_speed_per_second`, `.run_speed_bonus_per_second`, `.max_stamina`, `.sight_units`, `.radius`, `.enlightenment`, `.luck` | the stats, each a whole number from 0 to 100,000,000 |
 | `<species>.stats.visibility` | `"sight"` or `"all"` |
 | `<species>.progress.spiritual_qi`, `.experience` | the progress when it is made, each from 0 to 4,294,967,295 |
 | `<species>.progress.major_realm`, `.minor_realm` | from 0 to 100 |

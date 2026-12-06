@@ -17,7 +17,7 @@ const CONTENT: Readonly<Record<string, string>> = {
   'stat.speed_per_second.name': 'Speed',
   'equipment_slot.weapon.name': 'Weapon',
   'damage_kind.magic.name': 'Magic',
-  'species.rabbit.name': 'Rabbit',
+  'form.rabbit.name': 'Rabbit',
   'realm.golden_core.name': 'Golden Core',
   'property.slot.line': 'Slot: {value}',
   'property.skill.line': 'Teaches: {value}',
@@ -33,7 +33,7 @@ async function englishWords(): Promise<Words> {
     { kind: 'stat', number: 4, name: 'physical_attack', properties: [] },
     { kind: 'stat', number: 9, name: 'speed_per_second', properties: [] },
     { kind: 'realm', number: 3, name: 'golden_core', properties: [] },
-    { kind: 'species', number: 1, name: 'rabbit', properties: [] },
+    { kind: 'form', number: 256, name: 'rabbit', properties: [] },
     { kind: 'equipment_slot', number: 0, name: 'weapon', properties: [] },
     {
       kind: 'item', number: 1, name: 'sword', properties: [
@@ -88,14 +88,14 @@ group('what the tooltip shows', () => {
     expect(describe(words, { of: 'thing', kind: 'equipment_slot', number: 0 }).title).toBe('Weapon');
   });
 
-  it('describes a button with its key, a meter with its numbers and a monster by its species', async () => {
+  it('describes a button with its key, a meter with its numbers and a monster by its form', async () => {
     const words = await englishWords();
     expect(describe(words, { of: 'word', title: 'ui.inventory', key: 'B' }))
       .toEqual({ title: 'Inventory', lines: ['Key: B'] });
-    expect(describe(words, { of: 'meter', title: 'ui.health', value: 40, max: 100 }))
+    expect(describe(words, { of: 'meter', title: 'ui.health', value: 4_000, max: 10_000 }))
       .toEqual({ title: 'Health', lines: ['40 / 100'] });
     const rabbit = {
-      name: '', species: 1, health: 7, stats: { maxHealth: 10 }, progress: { level: 0 },
+      name: '', species: 1, formId: 0, health: 700, stats: { maxHealth: 1_000 }, progress: { level: 0 },
     } as unknown as CharacterDetail;
     expect(describe(words, { of: 'character', detail: rabbit })).toEqual({ title: 'Rabbit', lines: ['Health 7 / 10'] });
   });

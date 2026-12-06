@@ -36,7 +36,7 @@ func aSpawnerWorld(
 	zoneLayerState.AddSpawner(entity.NewSpawnerEntity(1, spec, state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "rabbit",
 		Stats: state.CharacterStats{
-			MaxHealth: 10, PhysicalAttack: 6, SpeedPerSecond: 120, Radius: 16, SightUnits: 512,
+			MaxHealth: 10, PhysicalAttack: 6, WalkSpeedPerSecond: 120, Radius: 16, SightUnits: 512,
 		},
 		CorpseTicks: 100, Auto: template.Auto(),
 	}, state.Group{ID: 3, ShareSight: true}))
@@ -198,7 +198,7 @@ const killerID = state.CharacterID(99)
 // deals whole.
 func aKiller() zonelayerstate.Character {
 	stats := state.CharacterStats{
-		MaxHealth: 100, PhysicalAttack: 1000, SpeedPerSecond: 200, Radius: 24,
+		MaxHealth: 100, PhysicalAttack: 1000, WalkSpeedPerSecond: 200, Radius: 24,
 	}
 	character, err := zonelayerstate.NewCharacter(killerID, "killer", stats)
 	if err != nil {

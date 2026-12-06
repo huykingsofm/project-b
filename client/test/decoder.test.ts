@@ -14,6 +14,9 @@ import {
   EntitySchema,
   ItemDetailSchema,
   EntityMovedSchema,
+  Gait,
+  GaitChangedSchema,
+  StaminaChangedSchema,
   HealthChangedSchema,
   InventorySlotChangedSchema,
   InventorySlotSchema,
@@ -65,10 +68,10 @@ describe('Decoder', () => {
     expect(layer?.viewerCharacterId).toBe(7n);
     expect(layer?.viewerEntityId).toBe(11n);
     expect(layer?.entities.get(12n)?.character).toEqual({
-      id: 8n, name: 'Binh', health: 100, energy: 0, progress: aProgress(), species: 0, groupId: 9n, sharesSight: true,
+      id: 8n, name: 'Binh', health: 100, energy: 0, stamina: 0, running: false, progress: aProgress(), species: 0, formId: 0, groupId: 9n, sharesSight: true,
       weaponItemId: 0, lookId: 0, majorRealm: 0,
       stats: aStats({
-        maxHealth: 100, speedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640,
+        maxHealth: 100, walkSpeedPerSecond: 60, physicalAttack: 17, physicalDefense: 4, sightUnits: 640,
         radius: 12,
       }),
       skills: [{ skillId: 1 }],
@@ -395,5 +398,34 @@ describe('Decoder', () => {
     ]);
 
     expect(world.zoneLayers.get(ZONELAYER)?.entities.get(12n)?.character?.weaponItemId).toBe(3);
+  });
+
+  it('keeps the gait and the stamina that the server tells of a character', () => {
+    const { world, decoder } = started();
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'gaitChanged', value: create(GaitChangedSchema, { entityId: 12n, gait: Gait.RUN }) })),
+      event(0, message({ case: 'staminaChanged', value: create(StaminaChangedSchema, { entityId: 12n, stamina: 7_300 }) })),
+    ]);
+
+    const detail = world.zoneLayers.get(ZONELAYER)?.entities.get(12n)?.character;
+    expect(detail?.running).toBe(true);
+    expect(detail?.stamina).toBe(7_300);
+  });
+
+  it('shows a heal only when it changes the whole points, and never the one that a character heals by itself', () => {
+    const { world, decoder } = started();
+    const entity = () => world.zoneLayers.get(ZONELAYER)?.entities.get(12n);
+    const heal = (health: number, regen: boolean) => decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'healthChanged', value: create(HealthChangedSchema, { entityId: 12n, change: 1, health, regen }) })),
+    ]);
+
+    heal(10_050, true);
+    expect(entity()?.hit).toBeUndefined();
+    expect(entity()?.character?.health).toBe(10_050);
+    heal(10_099, false);
+    expect(entity()?.hit).toBeUndefined();
+    heal(10_300, false);
+    expect(entity()?.hit?.change).toBe(1);
   });
 });

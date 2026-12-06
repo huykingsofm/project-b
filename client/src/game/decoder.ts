@@ -4,6 +4,7 @@ import {
   EngineViewSchema,
   type EngineView,
   EntityKind,
+  Gait,
   ItemGroup as ItemGroupMessage,
   ServerMessageSchema,
   type Activity as ActivityMessage,
@@ -21,6 +22,7 @@ import {
 import type { Text, TextValue } from '../i18n/text.js';
 import type { Text as ProtoText, TextValue as ProtoTextValue } from '../proto/game/v1/game_pb.js';
 import { cooldownOf } from './cooldown.js';
+import { wholePoints } from '../ui/points.js';
 import type { Event } from '../proto/transport/v1/transport_pb.js';
 import type { SyncFailure, SyncSink } from '../sync/engineSync.js';
 import { engineType, StateType } from '../world/engineId.js';
@@ -110,7 +112,16 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     entity.character.stats = { ...entity.character.stats, ...publicStatsOf(stats) };
     entity.character.energy = value.energy;
     entity.character.weaponItemId = value.weaponItemId;
+    entity.character.formId = value.formId;
     entity.radius = entity.character.stats.radius;
+  },
+  gaitChanged: ({ layer }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity?.character !== undefined) entity.character.running = value.gait === Gait.RUN;
+  },
+  staminaChanged: ({ layer }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity?.character !== undefined) entity.character.stamina = value.stamina;
   },
   groupChanged: ({ layer }, value) => {
     if (value.stats === undefined) return;
@@ -210,7 +221,11 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
   healthChanged: ({ layer, now }, value) => {
     const entity = layer.entities.get(value.entityId);
     if (entity?.character === undefined) return;
+    const before = entity.character.health;
     entity.character.health = value.health;
+    // a heal is shown only when it changes the whole points that the bars show, and not the health
+    // that a character heals by itself as time goes
+    if (value.change > 0 && (value.regen || wholePoints(before) === wholePoints(value.health))) return;
     entity.hit = { at: now, change: value.change, skillId: value.skillId };
   },
   entityDied: ({ layer }, value) => {
@@ -509,8 +524,11 @@ function giveKnown(layer: ZoneLayerModel, entity: Entity): void {
 }
 
 // publicStatsOf is the stats that everyone who sees a character knows.
-function publicStatsOf(stats: CharacterStats): Pick<CharacterStats, 'maxHealth' | 'maxEnergy' | 'radius' | 'visibility'> {
-  return { maxHealth: stats.maxHealth, maxEnergy: stats.maxEnergy, radius: stats.radius, visibility: stats.visibility };
+function publicStatsOf(stats: CharacterStats): Pick<CharacterStats, 'maxHealth' | 'maxEnergy' | 'maxStamina' | 'radius' | 'visibility'> {
+  return {
+    maxHealth: stats.maxHealth, maxEnergy: stats.maxEnergy, maxStamina: stats.maxStamina,
+    radius: stats.radius, visibility: stats.visibility,
+  };
 }
 
 // progressOf is the progress of a message; a character that came with none has the progress of nothing.
@@ -537,11 +555,13 @@ function statsOf(message: CharacterStatsMessage | undefined): CharacterStats {
     criticalDamageBasisPoints: message?.criticalDamageBasisPoints ?? 0,
     accuracy: message?.accuracy ?? 0,
     dodge: message?.dodge ?? 0,
-    speedPerSecond: message?.speedPerSecond ?? 0,
+    walkSpeedPerSecond: message?.walkSpeedPerSecond ?? 0,
     sightUnits: message?.sightUnits ?? 0,
     radius: message?.radius ?? 0,
     enlightenment: message?.enlightenment ?? 0,
     luck: message?.luck ?? 0,
+    runSpeedBonusPerSecond: message?.runSpeedBonusPerSecond ?? 0,
+    maxStamina: message?.maxStamina ?? 0,
     visibility: message?.visibility ?? 0,
   };
 }
@@ -563,9 +583,12 @@ function entityOf(message: EntityMessage, now: number): Entity | undefined {
       name: detail.name,
       health: detail.health,
       energy: detail.energy,
+      stamina: detail.stamina,
+      running: detail.gait === Gait.RUN,
       stats: statsOf(detail.stats),
       progress: progressOf(undefined),
       species: detail.species,
+      formId: detail.formId,
       groupId: detail.groupId,
       sharesSight: detail.sharesSight,
       skills: detail.skills.map(skillOf),

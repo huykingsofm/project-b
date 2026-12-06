@@ -25,7 +25,7 @@ func aRabbitInAuto(group state.Group, targets state.AutoTargetKinds) zonelayerst
 	template := state.CharacterTemplate{
 		Species: state.SpeciesRabbit, Name: "rabbit",
 		Stats: state.CharacterStats{
-			MaxHealth: 10, PhysicalAttack: 6, SpeedPerSecond: 120, Radius: 16, SightUnits: 512,
+			MaxHealth: 10, PhysicalAttack: 6, WalkSpeedPerSecond: 120, Radius: 16, SightUnits: 512,
 		},
 		Skills:      state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 		CorpseTicks: 100,

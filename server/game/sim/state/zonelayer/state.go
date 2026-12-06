@@ -48,6 +48,7 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 			view.CharacterID = characterID
 			if character, found := zoneLayerState.characters.Get(characterID); found {
 				view.Name = character.name
+				view.Stamina, view.Gait = character.stamina, character.gait
 				view.Stats = zoneLayerState.statsOf(character).Only(state.PublicStats)
 				view.LookID = character.lookID
 				view.MajorRealm = character.progress.MajorRealm
@@ -55,6 +56,7 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 				view.Group = character.group.ID
 				view.SharesSight = character.group.IsSharing()
 				view.Species = character.species
+				view.Form = character.formID
 				view.Skills = character.skills.Clone()
 				view.Activities = zoneLayerState.activityViewsOf(characterID)
 			}
@@ -162,7 +164,7 @@ func (zoneLayerState *State) statsOf(character Character) state.CharacterStats {
 // (state.RoundedPerTick). It is 0 for a character that has no speed.
 func (zoneLayerState *State) SpeedPerTick(character Character) int32 {
 	return state.RoundedPerTick(
-		zoneLayerState.statsOf(character).SpeedPerSecond, zoneLayerState.tickMs,
+		zoneLayerState.speedPerSecondOf(character), zoneLayerState.tickMs,
 	)
 }
 
@@ -174,7 +176,7 @@ func (zoneLayerState *State) SpeedPerTick(character Character) int32 {
 func (zoneLayerState *State) SpeedPerTickWith(
 	character Character, percent, extraPerSecond int32,
 ) int32 {
-	speed := zoneLayerState.statsOf(character).SpeedPerSecond
+	speed := zoneLayerState.speedPerSecondOf(character)
 	if speed <= 0 {
 		return 0
 	}
@@ -390,11 +392,12 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 			EntityID: heldEntity.ID(), CharacterID: character.characterID,
 			ZoneID: zoneLayerState.zoneID, Name: character.name,
 			Pos: at, Radius: heldEntity.Radius(), Health: heldEntity.Health(),
-			Energy: heldEntity.Energy(),
-			Stats:  stats.Only(state.PublicStats), WeaponItemID: character.WeaponItemID(),
+			Energy: heldEntity.Energy(), Stamina: character.stamina, Gait: character.gait,
+			Stats: stats.Only(state.PublicStats), WeaponItemID: character.WeaponItemID(),
 			LookID: character.lookID, MajorRealm: character.progress.MajorRealm,
 			Facing: heldEntity.Facing(), Group: character.group,
 			Species:    character.species,
+			Form:       character.formID,
 			Skills:     character.skills.Clone(),
 			Footprint:  state.FootprintOf(heldEntity),
 			Visibility: state.VisibilityOf(heldEntity),
@@ -890,7 +893,7 @@ func (zoneLayerState *State) DamageEntity(
 // HealAllEntities gives every living entity that can be damaged some health, up to its most.
 func (zoneLayerState *State) HealAllEntities(amount int32) {
 	for _, entityID := range zoneLayerState.entities.Keys() {
-		zoneLayerState.HealEntity(entityID, amount)
+		zoneLayerState.healEntity(entityID, amount, true)
 	}
 }
 
@@ -898,6 +901,13 @@ func (zoneLayerState *State) HealAllEntities(amount int32) {
 // whoever sees it. It reports false, and tells nothing, when the entity is none, cannot be damaged,
 // is dead or has all its health, or the amount is not above 0.
 func (zoneLayerState *State) HealEntity(entityID state.EntityID, amount int32) bool {
+	return zoneLayerState.healEntity(entityID, amount, false)
+}
+
+// healEntity is HealEntity, with whether the health is what the entity heals by itself (regen).
+func (zoneLayerState *State) healEntity(
+	entityID state.EntityID, amount int32, regen bool,
+) bool {
 	heldEntity, found := zoneLayerState.entities.Get(entityID)
 	damageableEntity, ok := heldEntity.(state.DamageableEntity)
 	if amount <= 0 || !found || !ok || damageableEntity.Health() <= 0 ||
@@ -911,6 +921,7 @@ func (zoneLayerState *State) HealEntity(entityID state.EntityID, amount int32) b
 			EntityID:   entityID,
 			Change:     after.Health() - damageableEntity.Health(),
 			Health:     after.Health(),
+			Regen:      regen,
 			Footprint:  state.FootprintOf(heldEntity),
 			Visibility: state.VisibilityOf(heldEntity),
 		},
@@ -1709,7 +1720,7 @@ func (zoneLayerState *State) tellStatsChanged(
 	zoneLayerState.events.Add(event.CharacterPublicChanged{
 		CharacterID: characterID, EntityID: bodyID, Footprint: footprint,
 		Stats: stats.Only(state.PublicStats), Energy: body.Energy(),
-		WeaponItemID: character.WeaponItemID(),
+		Form: character.formID, WeaponItemID: character.WeaponItemID(),
 		Visibility: state.MoreVisible(
 			state.VisibilityOf(oldBody), state.VisibilityOf(body),
 		),
@@ -1720,6 +1731,60 @@ func (zoneLayerState *State) tellStatsChanged(
 		characterID, circleAt(body.Position(), before.SightUnits),
 		circleAt(body.Position(), stats.SightUnits),
 	)
+}
+
+// RecordCharacterHitTaken counts one more hit that the character took since it took its form, and
+// returns the number. It returns 0, and counts nothing, for a character that is not in the
+// zonelayer.
+func (zoneLayerState *State) RecordCharacterHitTaken(characterID state.CharacterID) uint32 {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if _, hasBody := zoneLayerState.bodies.GetByV1(characterID); character == nil || !hasBody {
+		return 0
+	}
+	character.hitsTaken++
+	return character.hitsTaken
+}
+
+// ChangeCharacterForm puts the template of another form on a character that stands in the
+// zonelayer: its stats (the body follows, as SetCharacterStats makes it), its skills, its corpse
+// time and what it does by itself, of which its home, its round and what it is doing now (its focus
+// and its flight) are kept; the hits it took are 0 again. It keeps its ID, its body, its place and
+// its facing, its inventory and its spawner. It tells whoever sees it its new form and stats
+// (CharacterPublicChanged). It reports false, and changes nothing, when the character is not in the
+// zonelayer.
+func (zoneLayerState *State) ChangeCharacterForm(
+	characterID state.CharacterID, template state.CharacterTemplate,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if _, hasBody := zoneLayerState.bodies.GetByV1(characterID); character == nil || !hasBody {
+		return false
+	}
+	before := zoneLayerState.statsOf(*character)
+	kept := character.auto
+	character.SetStats(template.Stats)
+	character.SetSkills(template.Skills.Clone())
+	character.formID, character.hitsTaken = template.Form, 0
+	character.corpseTicks = template.CorpseTicks
+	character.auto = template.Auto
+	character.auto.Home, character.auto.Round = kept.Home, kept.Round
+	character.auto.Focus, character.auto.FleeFrom = kept.Focus, kept.FleeFrom
+	character.auto.AlarmUntilTick = kept.AlarmUntilTick
+	zoneLayerState.tellStatsChanged(characterID, before)
+	return true
+}
+
+// StartCharacterAlarm alarms a character until the tick, with the place that it runs away from:
+// a hit after another starts it again, from where the one that hit is now. It reports false, and
+// changes nothing, when the character is not in the zonelayer.
+func (zoneLayerState *State) StartCharacterAlarm(
+	characterID state.CharacterID, from state.Vec, untilTick uint64,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if _, hasBody := zoneLayerState.bodies.GetByV1(characterID); character == nil || !hasBody {
+		return false
+	}
+	character.auto.FleeFrom, character.auto.AlarmUntilTick = from, untilTick
+	return true
 }
 
 // EquipCharacterItem puts a stack of the inventory of a character in its slot of equipment at
@@ -2260,4 +2325,12 @@ func hashAutoMode(hasher *sim.Hasher, autoMode state.AutoMode) {
 	hasher.U64(uint64(autoMode.ReactionTicks))
 	hasher.U64(uint64(autoMode.Focus))
 	hasher.U64(uint64(autoMode.Round))
+	hasher.U64(uint64(autoMode.HitReaction))
+	hasher.U64(uint64(autoMode.AlarmTicks))
+	hasher.U64(uint64(autoMode.RunWhen))
+	hasher.U64(uint64(uint32(autoMode.ThreatRange)))
+	hasher.U64(uint64(uint32(autoMode.FleeMinDistance)))
+	hasher.U64(uint64(uint32(autoMode.FleeFrom.X)))
+	hasher.U64(uint64(uint32(autoMode.FleeFrom.Y)))
+	hasher.U64(autoMode.AlarmUntilTick)
 }

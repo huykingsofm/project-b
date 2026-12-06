@@ -44,4 +44,5 @@ const (
 	HiddenCharacterShowCommandID
 	WorldPlayerJoinCommandID
 	HiddenCharacterRemoveCommandID
+	ZoneLayerCharacterRunSetCommandID
 )

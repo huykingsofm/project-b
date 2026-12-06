@@ -6,6 +6,7 @@ package worldart
 import (
 	"errors"
 	"fmt"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"os"
 	"path/filepath"
@@ -34,8 +35,8 @@ var pictureBranches = []string{"ui/", "character/human/", MonsterBranch, "effect
 // MinimapID is the ID of the picture of the whole map of the zone with the number, counted from 1.
 func MinimapID(zoneNumber int) string { return MinimapBranch + "zone-" + strconv.Itoa(zoneNumber) }
 
-// SpeciesAtlasID is the ID of the atlas of the species with the name.
-func SpeciesAtlasID(speciesName string) string { return MonsterBranch + speciesName }
+// FormAtlasID is the ID of the atlas of the form with the name.
+func FormAtlasID(formName string) string { return MonsterBranch + formName }
 
 // Art is the art of a world, read and checked.
 type Art struct {
@@ -86,7 +87,7 @@ func (a *Art) Medium() medium.Medium {
 // Catalog is the catalog of the art, with the URL of each picture that urlOf gives for its source.
 func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 	catalog := Catalog{
-		Pictures: map[string]CatalogPicture{}, Species: map[string]string{},
+		Pictures: map[string]CatalogPicture{}, Forms: map[string]string{},
 		Types: map[string]CatalogType{}, Zones: map[string]CatalogZone{},
 		Items: a.catalogItems(), Skills: a.catalogSkills(), Looks: a.catalogLooks(),
 	}
@@ -111,11 +112,14 @@ func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 		}
 	}
 	for _, name := range worldfile.SpeciesNames() {
-		if _, ok := catalog.Pictures[SpeciesAtlasID(name)]; !ok {
-			continue
+		species, _ := worldfile.SpeciesNumber(name)
+		for form, formName := range worldfile.FormNames(species) {
+			if _, ok := catalog.Pictures[FormAtlasID(formName)]; !ok {
+				continue
+			}
+			number := worldfile.FormNumber(species, state.FormID(form))
+			catalog.Forms[strconv.Itoa(int(number))] = FormAtlasID(formName)
 		}
-		number, _ := worldfile.SpeciesNumber(name)
-		catalog.Species[strconv.Itoa(int(number))] = SpeciesAtlasID(name)
 	}
 	for _, t := range a.world.StaticTypes() {
 		footX, footY := t.FootPoint()
@@ -229,10 +233,14 @@ func (a *Art) check() []string {
 	}
 	if a.world.Art != "" {
 		for _, name := range worldfile.SpeciesNames() {
-			if !seen[SpeciesAtlasID(name)] {
-				problems = append(problems, fmt.Sprintf(
-					"the species %q has no atlas %q", name, SpeciesAtlasID(name),
-				))
+			species, _ := worldfile.SpeciesNumber(name)
+			for _, formName := range worldfile.FormNames(species) {
+				if !seen[FormAtlasID(formName)] {
+					problems = append(problems, fmt.Sprintf(
+						"the form %q of the species %q has no atlas %q",
+						formName, name, FormAtlasID(formName),
+					))
+				}
 			}
 		}
 	}
@@ -268,6 +276,11 @@ func checkPicture(p Picture) []string {
 		problems = append(problems, fmt.Sprintf(
 			"the atlas %q has cells of %d pixels and %d columns", p.ID, p.Atlas.Cell,
 			p.Atlas.Columns,
+		))
+	}
+	if p.Atlas.Facings < 0 || p.Atlas.Scale < 0 {
+		problems = append(problems, fmt.Sprintf(
+			"the atlas %q has %d facings and a scale of %v", p.ID, p.Atlas.Facings, p.Atlas.Scale,
 		))
 	}
 	for name, clip := range p.Atlas.Clips {

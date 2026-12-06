@@ -12,7 +12,8 @@ import (
 
 func playedCharacter() zonelayer.Character {
 	character, err := zonelayer.NewCharacter(
-		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
+		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250,
+			Radius: 256})
 	if err != nil {
 		panic(err)
 	}
@@ -73,7 +74,8 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 	template := state.CharacterTemplate{
 		Species: state.SpeciesRabbit,
 		Stats: state.CharacterStats{
-			MaxHealth: 10, PhysicalAttack: 5, PhysicalDefense: 1, SpeedPerSecond: 120, Radius: 16,
+			MaxHealth: 10, PhysicalAttack: 5, PhysicalDefense: 1, WalkSpeedPerSecond: 120,
+			Radius:     16,
 			Visibility: state.VisibleToAll,
 		},
 		Skills:      state.Skills{state.Skill{ID: action.NormalAttackSkillID}},

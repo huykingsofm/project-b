@@ -38,8 +38,8 @@ function body(id: bigint, name: string, x: number, y: number): Entity {
   return {
     id, x, y, radius: 12, facing: 4, dead: false,
     character: {
-      id: id + 100n, name, health: 100, energy: 0, progress: aProgress(), stats: aStats({ maxHealth: 100, speedPerSecond: 60 }),
-      species: 0, groupId: 0n, sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0,
+      id: id + 100n, name, health: 100, energy: 0, stamina: 0, running: false, progress: aProgress(), stats: aStats({ maxHealth: 100, walkSpeedPerSecond: 60 }),
+      species: 0, formId: 0, groupId: 0n, sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0,
       skills: [{ skillId: 1 }],
     },
   };

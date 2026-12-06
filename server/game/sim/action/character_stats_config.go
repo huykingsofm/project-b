@@ -28,7 +28,9 @@ type characterStatsVars struct {
 	criticalDamageBasisPoints config.Var[int]
 	accuracy                  config.Var[int]
 	dodge                     config.Var[int]
-	speedPerSecond            config.Var[int]
+	walkSpeedPerSecond        config.Var[int]
+	runSpeedBonusPerSecond    config.Var[int]
+	maxStamina                config.Var[int]
 	sightUnits                config.Var[int]
 	radius                    config.Var[int]
 	enlightenment             config.Var[int]
@@ -53,7 +55,9 @@ func newCharacterStatsVars(prefix string) characterStatsVars {
 		criticalDamageBasisPoints: number("critical_damage_basis_points"),
 		accuracy:                  number("accuracy"),
 		dodge:                     number("dodge"),
-		speedPerSecond:            number("speed_per_second"),
+		walkSpeedPerSecond:        number("walk_speed_per_second"),
+		runSpeedBonusPerSecond:    number("run_speed_bonus_per_second"),
+		maxStamina:                number("max_stamina"),
 		sightUnits:                number("sight_units"),
 		radius:                    number("radius"),
 		enlightenment:             number("enlightenment"),
@@ -77,7 +81,9 @@ func (vars characterStatsVars) statsOf(configuration config.ReadOnlySnapshot) st
 		CriticalDamageBasisPoints: int32(vars.criticalDamageBasisPoints.Get(configuration)),
 		Accuracy:                  int32(vars.accuracy.Get(configuration)),
 		Dodge:                     int32(vars.dodge.Get(configuration)),
-		SpeedPerSecond:            int32(vars.speedPerSecond.Get(configuration)),
+		WalkSpeedPerSecond:        int32(vars.walkSpeedPerSecond.Get(configuration)),
+		RunSpeedBonusPerSecond:    int32(vars.runSpeedBonusPerSecond.Get(configuration)),
+		MaxStamina:                int32(vars.maxStamina.Get(configuration)),
 		SightUnits:                int32(vars.sightUnits.Get(configuration)),
 		Radius:                    int32(vars.radius.Get(configuration)),
 		Enlightenment:             int32(vars.enlightenment.Get(configuration)),

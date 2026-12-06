@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
+import { wholePoints } from '../ui/points.js';
 import { MAGIC_FRAMES } from './magic.js';
 
 const EFFECT_MS = 460;
@@ -52,7 +53,7 @@ export class Effects {
   // damage shows what the health of a character went up or down by, over its head.
   damage(x: number, y: number, change: number, now: number): void {
     const text = new Text({
-      text: change > 0 ? `+${change}` : `${change}`,
+      text: change > 0 ? `+${wholePoints(change)}` : `${wholePoints(change)}`,
       style: { fontSize: 16, fontWeight: 'bold', fill: change > 0 ? 0x9bf0a8 : 0xff8a7a, stroke: { color: 0x000000, width: 3 } },
     });
     text.anchor.set(0.5);

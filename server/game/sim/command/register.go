@@ -45,5 +45,6 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterCommand(decodeHiddenCharacterShowCommand),
 		codecs.RegisterCommand(decodeWorldPlayerJoinCommand),
 		codecs.RegisterCommand(decodeHiddenCharacterRemoveCommand),
+		codecs.RegisterCommand(decodeZoneLayerCharacterRunSetCommand),
 	)
 }

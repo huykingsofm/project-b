@@ -57,7 +57,7 @@ var (
 func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 	character := &gamev1.CharacterDetail{
 		CharacterId: 5, Name: "Linh", Health: 90, GroupId: 3, SharesSight: true,
-		Stats: linhProtocolStats,
+		Stats: linhProtocolStats, Gait: gamev1.Gait_GAIT_WALK,
 	}
 	cases := []struct {
 		event sim.Event
@@ -326,13 +326,13 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 		},
 		{
 			zonelayerevent.CharacterModifierAdded{CharacterID: 5, Modifier: state.Modifier{
-				ID: 3, Source: 9, Stat: state.StatSpeedPerSecond, Amount: -500,
+				ID: 3, Source: 9, Stat: state.StatWalkSpeedPerSecond, Amount: -500,
 				Kind: state.BasisPointsModifierKind, ExpiresAtTick: 70,
 			}, MillisecondsLeft: 3_500},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_ModifierAdded{
 				ModifierAdded: &gamev1.ModifierAdded{CharacterId: 5, Modifier: &gamev1.Modifier{
 					ModifierId: 3, SourceInventoryItemId: 9,
-					Stat:   uint32(state.StatSpeedPerSecond),
+					Stat:   uint32(state.StatWalkSpeedPerSecond),
 					Amount: -500, Kind: gamev1.ModifierKind_MODIFIER_KIND_BASIS_POINTS,
 					MillisecondsLeft: 3_500,
 				}},
@@ -494,6 +494,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 						Character: &gamev1.CharacterDetail{
 							CharacterId: 5, Name: "Linh", Health: 90, GroupId: 3, SharesSight: true,
 							Stats: linhProtocolStats, LookId: 4, MajorRealm: 2, WeaponItemId: 7,
+							Gait: gamev1.Gait_GAIT_WALK,
 						},
 					},
 				},
@@ -581,7 +582,8 @@ func TestTheEventsOfSightAreTheMessagesOfAppearingDisappearingAndSight(t *testin
 	entered := zonelayerevent.EntityEnteredSight{
 		Entity: state.EntityView{
 			ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 24, Facing: 3, CharacterID: 5,
-			Name: "Linh", Health: 9, Stats: state.CharacterStats{MaxHealth: 10, SpeedPerSecond: 3},
+			Name: "Linh", Health: 9, Stats: state.CharacterStats{MaxHealth: 10,
+				WalkSpeedPerSecond: 3},
 		},
 		Owners: []state.SightOwner{state.SightOwnerOfCharacter(5)},
 	}

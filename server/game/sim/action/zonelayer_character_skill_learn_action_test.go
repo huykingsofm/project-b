@@ -57,8 +57,8 @@ func TestThePassiveSkillIsLearnedWithTheModifiersOfItsItem(t *testing.T) {
 		learned[0] != action.MagicFocusSkillID {
 		t.Fatalf("the slots hold %v, want the passive skill in the first", learned)
 	}
-	if magic := magicOf(zoneLayerState); magic != 10 {
-		t.Fatalf("the final magic attack is %d, want the 10 of the skill", magic)
+	if magic := magicOf(zoneLayerState); magic != 1000 {
+		t.Fatalf("the final magic attack is %d, want the 1000 of the skill", magic)
 	}
 	if held := slotsHeld(zoneLayerState); len(held) != 3 {
 		t.Fatalf("the character holds %v, want the item kept", held)

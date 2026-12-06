@@ -104,8 +104,8 @@ func newSightWorldInGroups(
 		<-done
 	})
 	overrides := map[string]string{
-		"player.stats.speed_per_second": fmt.Sprint(sightPerSecond),
-		"player.stats.sight_units":      fmt.Sprint(sight),
+		"player.stats.walk_speed_per_second": fmt.Sprint(sightPerSecond),
+		"player.stats.sight_units":           fmt.Sprint(sight),
 	}
 	o := testkit.Options(t, 7)
 	o.Emitter, o.StableStore = hub, store

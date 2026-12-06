@@ -55,7 +55,7 @@ func TestEveryItemSkillStatSlotAndKindOfDamageIsAThingOfTheContent(t *testing.T)
 func TestTheThingsOfTheContentHaveThePropertiesThatTheConfigurationGivesThem(t *testing.T) {
 	configuration := testkit.ConfigSnapshotWith(t, map[string]string{
 		"item.sword.modifiers": `[{"stat":"physical_attack","amount":10}]`,
-		"item.boots.modifiers": `[{"stat":"speed_per_second","amount":500,` +
+		"item.boots.modifiers": `[{"stat":"walk_speed_per_second","amount":500,` +
 			`"kind":"basis_points"}]`,
 		"item.magic_focus.modifiers":                 `[{"stat":"magic_attack","amount":10}]`,
 		"item.healing_pill.heal":                     "50",
@@ -98,18 +98,19 @@ func TestTheThingsOfTheContentHaveThePropertiesThatTheConfigurationGivesThem(t *
 		want       []property
 	}{
 		{"item", "sword", []property{
-			{"physical_attack", "flat:10", true}, {"slot", "equipment_slot:weapon", true},
+			{"physical_attack", "points:10", true}, {"slot", "equipment_slot:weapon", true},
 			{"attack_range", "units:16", true},
 		}},
 		{"item", "boots", []property{
-			{"speed_per_second", "basis_points:500", true}, {"slot", "equipment_slot:boots", true},
+			{"walk_speed_per_second", "basis_points:500", true}, {"slot", "equipment_slot:boots",
+				true},
 		}},
 		{"item", "dragon_flight", []property{{"skill", "skill:dragon_flight", true}}},
 		{"item", "healing_pill", []property{
 			{"heal", "health:50", true}, {"cooldown", "milliseconds:5000", true},
 			{"stack_limit", "count:20", false},
 		}},
-		{"skill", "magic_focus", []property{{"magic_attack", "flat:10", true}}},
+		{"skill", "magic_focus", []property{{"magic_attack", "points:10", true}}},
 		{"skill", "normal_attack", []property{
 			{"range", "units:48", true},
 			{"scale", "basis_points:10000", false}, {"cooldown", "milliseconds:900", true},

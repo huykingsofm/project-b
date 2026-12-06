@@ -25,7 +25,7 @@ import (
 // aCharacter is a character of full health, as NewCharacter makes it.
 func aCharacter(id state.CharacterID, name string) zonelayerstate.Character {
 	character, err := zonelayerstate.NewCharacter(
-		id, name, state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256},
+		id, name, state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250, Radius: 256},
 	)
 	if err != nil {
 		panic(err)
@@ -36,7 +36,8 @@ func aCharacter(id state.CharacterID, name string) zonelayerstate.Character {
 // characterWithSkills is a character that has been playing: it owns a skill that has been used.
 func characterWithSkills() zonelayerstate.Character {
 	character, err := zonelayerstate.NewCharacter(
-		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100, SpeedPerSecond: 250, Radius: 256})
+		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250,
+			Radius: 256})
 	if err != nil {
 		panic(err)
 	}
@@ -83,6 +84,7 @@ var examples = []sim.BaseCommand{
 	},
 	command.ZoneLayerCharacterUsableItemSlotSetCommand{CharacterID: 2, SlotIndex: 5, ItemID: 11},
 	command.ZoneLayerCharacterItemUseCommand{CharacterID: 2, InventoryItemID: 1 << 40},
+	command.ZoneLayerCharacterRunSetCommand{CharacterID: 2, Run: true},
 	command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{3, 1 << 40, 9}},
 	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},

@@ -154,7 +154,7 @@ func NewCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
 	stats := state.CharacterStats{
-		MaxHealth: maxHealth, PhysicalAttack: 1, SpeedPerSecond: speed, Radius: radius,
+		MaxHealth: maxHealth, PhysicalAttack: 1, WalkSpeedPerSecond: speed, Radius: radius,
 	}
 	c, err := zonelayerstate.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
 		Name: name, Stats: stats, InventorySlotCount: InventorySlotCount,

@@ -21,12 +21,12 @@
 | `tickMs` | how long a tick of the world engine is, in milliseconds |
 | `entities`, `art`, `audio`, `text`, `fonts` | the paths of the entities file, the art file, the audio file, the text file and the fonts file (all but `entities` may be left out) |
 | `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never) |
-| `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
+| `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`, `pig`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
 
 ### Stats and progress
 
-For each species (`player`, `monster.rabbit`) the file gives `<species>.stats.*` (each a whole number from 0 to 100,000,000, `max_energy` among them, but `visibility`, a word) and `<species>.progress.*`: `spiritual_qi` and `experience` (0 to 4,294,967,295), `major_realm` and `minor_realm` (0 to 100) and `level` (0 to 100,000,000). All are listed in the files of the tests ([skill](skill.md)).
+For each species (`player`, `monster.rabbit`) and each form of a monster (`monster.pig.piglet`, `monster.pig.student`) the file gives `<species>.stats.*` (each a whole number from 0 to 100,000,000, `max_energy` among them, but `visibility`, a word) and `<species>.progress.*`: `spiritual_qi` and `experience` (0 to 4,294,967,295), `major_realm` and `minor_realm` (0 to 100) and `level` (0 to 100,000,000). All are listed in the files of the tests ([skill](skill.md)).
 
 ### Time and speed
 
@@ -34,11 +34,11 @@ Every engine has a tick of its own: the world, each zone, and the zonelayers of 
 
 | Value | Unit | Worked out as |
 |---|---|---|
-| `player.stats.speed_per_second` | units a second | units a tick: `speed * tickMs / 1000`, rounded to the nearest unit with a half up (`state.RoundedPerTick`) |
+| `player.stats.walk_speed_per_second` | units a second | units a tick: `speed * tickMs / 1000`, rounded to the nearest unit with a half up (`state.RoundedPerTick`) |
 | `terrain.road.speed_delta_per_second` | units a second added on a road | units a tick: `(speed + delta) * tickMs / 1000`, rounded the same way |
 | `regenEveryMs` of a zone | milliseconds | ticks: `regenEveryMs / tickMs` |
 | `monster.rabbit.spawner.refill_every_milliseconds` | milliseconds | ticks: `refill / tickMs`, for a zone that has a spawner of rabbits |
-| `monster.rabbit.stats.speed_per_second` | units a second | units a tick, rounded the same way |
+| `monster.rabbit.stats.walk_speed_per_second` | units a second | units a tick, rounded the same way |
 
 A speed is rounded, so any speed is allowed in any tick. The file is **refused** when a heal does not come to a whole number of ticks in the tick of any zone. The cooldown of a skill (`skills.<name>.cooldown_milliseconds`) is worked out in ticks of the zonelayer at each use, rounded up. The variables that count the ticks of an engine for its own housekeeping (`checkpoint.every_ticks`, `eventlog.hash_every_ticks`, `replay.line_cache_every_ticks`, `unsettled_messages.*`) stay in ticks of the engine that reads them.
 
@@ -71,7 +71,7 @@ The rule for a shape: the rectangle takes every cell it touches; the ellipse tak
 | `looks[]` | for each look that a player chooses, by the `name` that the configuration calls it by (`player.looks`): `portrait`, the ID of the picture of its avatar, and `bodies`, its cell (`row`, `column`) of the atlases `character/human/body/<view>` for each major realm from 0; a realm past the last takes the last. A world with an art file has the pictures of every look |
 | `skills[]` | for a skill that has an icon, by its `name`: `icon`, an ID of a picture |
 
-The art is read and checked by the package `tools/worldpush/worldart` (`worldart.Load(file)`), which only `tools/worldpush` uses; the server and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, a frame with no width or height or a negative x or y, an item or a skill that is none or is named twice, a picture of either that is none, a cell of the gear below 0, and, in a world with an art file, a species with no atlas `character/monster/<species>` and an item with no pictures (a skill may have no icon).
+The art is read and checked by the package `tools/worldpush/worldart` (`worldart.Load(file)`), which only `tools/worldpush` uses; the server and the rules of the world (`worldfile`) do not read it. It refuses a picture that is not a file, an ID used twice, a picture of `pictures` under no branch, an atlas or a clip that does not fit its columns, a type whose `art` is no sprite, a layer whose tileset is none, a frame with no width or height or a negative x or y, an item or a skill that is none or is named twice, a picture of either that is none, a cell of the gear below 0, and, in a world with an art file, a form with no atlas `character/monster/<form>` and an item with no pictures (a skill may have no icon).
 
 ### The catalog
 
@@ -80,7 +80,7 @@ The art is read and checked by the package `tools/worldpush/worldart` (`worldart
 | Key | Value |
 |---|---|
 | `pictures` | by ID: `url`, and how it is drawn: a tileset `ground/tileset/<id>` (`tileSize`, `columns`, `padding`), a sprite `ground/sprite/<id>` (`anchorX`, `anchorY`), the minimap of a zone `minimap/zone-<n>`, a picture of `pictures` (`atlas` when it has one) |
-| `species` | by the number of a species: the ID of its atlas (`1` → `character/monster/rabbit`) |
+| `forms` | by the number of a form (`species << 8 | form`): the ID of its atlas (`256` → `character/monster/rabbit`, `512` → `character/monster/piglet`, `513` → `character/monster/student`) |
 | `types` | by the number of a type: `name`, `sprite` (an ID), `ground`, `footX`, `footY` |
 | `zones` | by the number of a zone (from 1): `layers` (each with `tileset` as an ID) and `minimap` (an ID) |
 | `items` | by the `ItemID` of a kind of item: `name`, `icon`, `ground` and `gearCell`, as in the art file |
@@ -118,7 +118,7 @@ The audio is read and checked by the package `tools/worldpush/worldaudio` (`worl
 |---|---|
 | `languages[]` | `code` (BCP 47: `vi`, `en`, `zh-Hans`), `file` (a path counted from the `cwd`: a JSON object of each key and its ICU message) |
 
-The words are read and checked by the package `tools/worldpush/worldtext` (`worldtext.Load(file)`); the server does not read them. A world with no text file has no words. It refuses a file that names no language, a code that is empty or twice, a key that one language has and another has not, and a thing of the content that the server tells (`ContentView`: a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a realm, a species) with no name in a language (`<kind>.<name>.name`: `item.healing_pill.name`, `stat.magic_attack.name`, `species.rabbit.name`); each refusal names the language and the keys.
+The words are read and checked by the package `tools/worldpush/worldtext` (`worldtext.Load(file)`); the server does not read them. A world with no text file has no words. It refuses a file that names no language, a code that is empty or twice, a key that one language has and another has not, and a thing of the content that the server tells (`ContentView`: a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a realm, a form) with no name in a language (`<kind>.<name>.name`: `item.healing_pill.name`, `stat.magic_attack.name`, `form.rabbit.name`); each refusal names the language and the keys.
 
 A description is `<kind>.<name>.description`, an ICU template whose parameters are the names of the properties of its thing (`"Heals {heal}."` for `item.healing_pill`); a property that a description shows and that is not a stat has a line, `property.<name>.line`, whose only parameter is `{value}` (`"Cooldown: {value}"`). `worldtext` refuses a description of no thing, a description or a line that names a parameter that its thing has not (inside a plural or a select too), a message that cannot be read, and a property that a description shows with no line in a language. A description may be left out: the client then shows the name and the lines only.
 
@@ -165,7 +165,7 @@ A shape collision is made at the `scale` of a placement; the rectangle starts at
 | `File.CheckConfig()` | every variable of `config` that no package declares and every declared variable that it leaves out; asked once every package is linked |
 | `File.ConfigDocument()` | `config` as the document of a `config.Store` |
 | `File.Make(cluster)` | sends the world the commands that make the zones (with their static entities), then each zone the commands that make its zonelayers, then the world the commands for the spawners and the tunnels, and steps the cluster until they are made |
-| `File.ReadJSON(path, what, value)`, `File.Directory()`, `File.StaticTypes()`, `File.MapArt(n)`, `SpeciesNames()`, `SpeciesNumber(name)` | what `worldart` reads of the world: a file of the `cwd`, the `cwd`, the types, the art of the map of the zone n (from 1), the species |
+| `File.ReadJSON(path, what, value)`, `File.Directory()`, `File.StaticTypes()`, `File.MapArt(n)`, `SpeciesNames()`, `SpeciesNumber(name)`, `FormNames(species)`, `FormNumber(species, form)` | what `worldart` reads of the world: a file of the `cwd`, the `cwd`, the types, the art of the map of the zone n (from 1), the species and the forms of each |
 | `worldfile.WorldID`, `ZoneID(n)` | the IDs of the world and of the zone number n (from 0) |
 
 ## Examples

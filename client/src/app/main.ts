@@ -4,6 +4,8 @@ import type { Credentials } from '../net/connection.js';
 import {
   guestTokenCookie, guestTokenOf, isLoggedOut, loggedOutCookie, makeGuestToken,
 } from '../net/guestToken.js';
+import type { Transport } from '../net/transport.js';
+import { delayedTransport } from '../net/delayedTransport.js';
 import { openWebSocket } from '../net/webSocketTransport.js';
 import { audioElementOutput, MusicPlayer } from '../audio/musicPlayer.js';
 import { AUDIO_CATALOG_URL, AUDIO_SOUNDS, loadAudioCatalog } from '../audio/audioCatalog.js';
@@ -25,7 +27,7 @@ import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
-import { groupIdOf } from '../game/commands.js';
+import { groupIdOf, setRun } from '../game/commands.js';
 import { lookChoicesOf } from '../ui/lookChoices.js';
 import { CAMERA_KEY, keyLabel, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
 import { findPath } from '../game/pathfinding.js';
@@ -74,6 +76,8 @@ const PICTURES_WAIT_MS = 30_000;
 const WORDS_WAIT_MS = 10_000;
 // REFUSAL_SHOWN_MS is how long the line of status tells that an activity refused what the player did.
 const REFUSAL_SHOWN_MS = 2_500;
+// PING_SHOWN_EVERY_MS is how often the round trip on the screen is written again.
+const PING_SHOWN_EVERY_MS = 1_000;
 // UI_BRANCH is the branch of the catalog of the pictures of the HUD and the cursor.
 const UI_BRANCH = 'ui/';
 
@@ -224,7 +228,7 @@ async function main(): Promise<void> {
   const socket = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
   let session: Session;
   try {
-    session = await startSession(openWebSocket(socket), credentials, askCharacter, () => performance.now(), {
+    session = await startSession(openTransport(socket), credentials, askCharacter, () => performance.now(), {
       refused: (code) => ui.setStatus(() => refusalText(words, code)),
       closed: (code) => ui.setStatus(() => words.t('ui.status.closed', { reason: closeText(words, code) })),
       failed: () => ui.setStatus(() => words.t('ui.status.given_up')),
@@ -254,6 +258,12 @@ async function main(): Promise<void> {
   const { settings } = session;
   ui.limitChat(settings.maxTextBytes);
   const clock = new Clock(tickMs, () => session.connection.roundTripMs);
+  // the round trip to the server, in milliseconds, in the top right corner of the screen
+  const ping = document.body.appendChild(document.createElement('div'));
+  ping.className = 'ping';
+  setInterval(() => {
+    ping.textContent = `${Math.round(session.connection.roundTripMs)} ms`;
+  }, PING_SHOWN_EVERY_MS);
   const rules = new Map<string, Rule<never>>([
     [MoveRule.kind, MoveRule],
     [StandRule.kind, StandRule],
@@ -262,7 +272,9 @@ async function main(): Promise<void> {
   // change, and an activity may slow it (a charge)
   const speedPerSecondOfSelf = () => {
     const self = session.world.selfEntity();
-    const speed = self?.character?.stats.speedPerSecond ?? 0;
+    const stats = self?.character?.stats;
+    const speed = (stats?.walkSpeedPerSecond ?? 0) +
+      (self?.character?.running === true ? (stats?.runSpeedBonusPerSecond ?? 0) : 0);
     return (speed * moveSpeedPercentOf(self?.activities, settings.configNumbers)) / 100;
   };
   const predictor = new Predictor(session.world, clock, rules, speedPerSecondOfSelf, tickMs, {
@@ -428,7 +440,7 @@ async function main(): Promise<void> {
       else intent.key(key, performance.now());
     },
     keyUp: (key) => intent.keyUp(key, performance.now()),
-    shift: (held) => scene.setRunning(held),
+    shift: (held) => sender.send(setRun(held)),
   });
   ui.onChat((text) => say(session, text));
   ui.onZoom((factor) => scene.zoomBy(factor));
@@ -519,6 +531,15 @@ function shownAim(
 // pointedActive is the skill under the mouse when it can be used now: an inactive one shows no range.
 function pointedActive(pointed: SkillDetail | undefined, intent: Intent, now: number): SkillDetail | undefined {
   return pointed === undefined || intent.skillInactive(pointed.skillId, now) ? undefined : pointed;
+}
+
+// openTransport opens the socket to the server. In a build for development (never in the one that
+// is shipped) the `lag` of the address, a round trip in milliseconds, holds every message for half
+// of it each way, to try the game with a slow connection.
+function openTransport(url: string): Transport {
+  const socket = openWebSocket(url);
+  const lag = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('lag')) : 0;
+  return Number.isFinite(lag) && lag > 0 ? delayedTransport(socket, lag / 2) : socket;
 }
 
 // fogDarknessOf is how dim the minimap is where the character does not see, from the `fog` of the

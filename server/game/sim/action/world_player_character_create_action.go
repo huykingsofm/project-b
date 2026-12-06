@@ -65,7 +65,7 @@ func (action WorldPlayerCharacterCreateAction) Apply(
 	if !isNew {
 		return
 	}
-	template, defined := characterTemplateOf(state.SpeciesPerson, registry.Config(), 0)
+	template, defined := characterTemplateOf(state.SpeciesPerson, 0, registry.Config(), 0)
 	template.Name = action.Name
 	character, err := zonelayerstate.NewCharacterOfTemplate(
 		characterID, template, worldState.AddGroupIfMissing(action.GroupID), 0,

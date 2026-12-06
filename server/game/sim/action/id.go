@@ -70,4 +70,6 @@ const (
 	WorldPlayerJoinActionID
 	HiddenCharacterRemoveActionID
 	ZoneLayerCharacterDragonFlightChargeExpireActionID
+	ZoneLayerCharacterHitTakenActionID
+	ZoneLayerCharacterRunSetActionID
 )

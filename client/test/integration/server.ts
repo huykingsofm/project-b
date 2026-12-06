@@ -32,9 +32,14 @@ function shortenedWorld(worldFile: string, tickMs: number): string {
   // the files that it points to stay where they are: the copy is somewhere else
   world.cwd = path.join(ROOT, path.dirname(worldFile), world.cwd);
   world.tickMs = tickMs;
-  for (const name of ['player.stats.speed_per_second', 'terrain.road.speed_delta_per_second']) {
+  for (const name of [
+    'player.stats.walk_speed_per_second', 'player.stats.run_speed_bonus_per_second',
+    'terrain.road.speed_delta_per_second',
+  ]) {
     world.config[name] = Math.round((world.config[name] ?? 0) / ratio);
   }
+  const regenPeriod = 'zonelayer.regen.period_milliseconds';
+  world.config[regenPeriod] = Math.round((world.config[regenPeriod] ?? 0) * ratio);
   const cooldown = 'skills.normal_attack.cooldown_milliseconds';
   world.config[cooldown] = Math.round((world.config[cooldown] ?? 0) * ratio);
   for (const zone of world.zones) {

@@ -148,6 +148,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			Detail: &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
 				Health: e.Health, Energy: e.Energy, Species: uint32(e.Species),
+				FormId: uint32(e.Form), Stamina: e.Stamina, Gait: gaitOf(e.Gait),
 				Skills:  skillDetailsOf(e.Skills),
 				GroupId: uint64(e.Group.ID), SharesSight: e.Group.IsSharing(),
 				Stats: statsOf(e.Stats), WeaponItemId: uint32(e.WeaponItemID),
@@ -196,7 +197,19 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PublicChanged{
 			PublicChanged: &gamev1.PublicChanged{
 				EntityId: uint64(e.EntityID), Stats: statsOf(e.Stats), Energy: e.Energy,
-				WeaponItemId: uint32(e.WeaponItemID),
+				WeaponItemId: uint32(e.WeaponItemID), FormId: uint32(e.Form),
+			},
+		}}
+	case zonelayerevent.CharacterGaitChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_GaitChanged{
+			GaitChanged: &gamev1.GaitChanged{
+				EntityId: uint64(e.EntityID), Gait: gaitOf(e.Gait),
+			},
+		}}
+	case zonelayerevent.CharacterStaminaChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_StaminaChanged{
+			StaminaChanged: &gamev1.StaminaChanged{
+				EntityId: uint64(e.EntityID), Stamina: e.Stamina,
 			},
 		}}
 	case zonelayerevent.CharacterGroupChanged:
@@ -327,7 +340,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_HealthChanged{
 			HealthChanged: &gamev1.HealthChanged{
 				EntityId: uint64(e.EntityID), Change: e.Change, Health: e.Health,
-				SkillId: uint32(e.SkillID),
+				SkillId: uint32(e.SkillID), Regen: e.Regen,
 			},
 		}}
 	case zonelayerevent.EntityDied:
@@ -456,11 +469,13 @@ func statsOf(stats state.CharacterStats) *gamev1.CharacterStats {
 		CriticalDamageBasisPoints: stats.CriticalDamageBasisPoints,
 		Accuracy:                  stats.Accuracy,
 		Dodge:                     stats.Dodge,
-		SpeedPerSecond:            stats.SpeedPerSecond,
+		WalkSpeedPerSecond:        stats.WalkSpeedPerSecond,
 		SightUnits:                stats.SightUnits,
 		Radius:                    stats.Radius,
 		Enlightenment:             stats.Enlightenment,
 		Luck:                      stats.Luck,
+		RunSpeedBonusPerSecond:    stats.RunSpeedBonusPerSecond,
+		MaxStamina:                stats.MaxStamina,
 		Visibility:                uint32(stats.Visibility),
 	}
 }
@@ -487,6 +502,7 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		entity.Detail = &gamev1.Entity_Character{Character: &gamev1.CharacterDetail{
 			CharacterId: uint64(view.CharacterID), Name: text(view.Name),
 			Health: view.Health, Energy: view.Energy, Species: uint32(view.Species),
+			FormId: uint32(view.Form), Stamina: view.Stamina, Gait: gaitOf(view.Gait),
 			Skills:  skillDetailsOf(view.Skills),
 			GroupId: uint64(view.Group), SharesSight: view.SharesSight, Stats: statsOf(view.Stats),
 			WeaponItemId: uint32(view.WeaponItemID), LookId: uint32(view.LookID),
@@ -611,4 +627,12 @@ func textValueOf(value sharedtext.Value) *gamev1.TextValue {
 		return &gamev1.TextValue{Value: &gamev1.TextValue_Text{Text: textOf(value.NestedText())}}
 	}
 	return &gamev1.TextValue{}
+}
+
+// gaitOf is the gait of the protocol.
+func gaitOf(gait state.Gait) gamev1.Gait {
+	if gait == state.GaitRun {
+		return gamev1.Gait_GAIT_RUN
+	}
+	return gamev1.Gait_GAIT_WALK
 }

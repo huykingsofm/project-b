@@ -47,7 +47,11 @@ export interface CharacterStats {
   dodge: number;
   // how far the character goes in a second, in units: how far that is in a tick is worked out by the
   // zone (Collision.stepAt), since the zones have ticks of their own
-  speedPerSecond: number;
+  walkSpeedPerSecond: number;
+  // how many units a second more the character goes while it runs
+  runSpeedBonusPerSecond: number;
+  // the most stamina, in units; 0 for a character that has none
+  maxStamina: number;
   // how far the character sees, in units, from the middle of its body
   sightUnits: number;
   // how far its body reaches from its middle, in units
@@ -82,6 +86,10 @@ export interface CharacterDetail {
   name: string;
   health: number;
   energy: number;
+  // stamina is in units, like health: wholePoints (ui/points.ts) says how many points; running is
+  // whether the server says the character runs, and the clip that is drawn follows it
+  stamina: number;
+  running: boolean;
   // stats are all that the viewer knows of them: the public ones for any character, and more for its
   // own and for the characters of its group
   stats: CharacterStats;
@@ -89,6 +97,8 @@ export interface CharacterDetail {
   progress: CharacterProgress;
   // what the character is: 0 a person, 1 a rabbit
   species: number;
+  // the form of its species that it is in, from 0: a character may change shape where it stands
+  formId: number;
   // the skills that the character owns: it can use a skill only when it owns it
   skills: readonly SkillDetail[];
   // the group that it is in, 0 when it is in none: characters of one group are allies

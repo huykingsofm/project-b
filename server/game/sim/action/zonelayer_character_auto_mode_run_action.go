@@ -10,14 +10,23 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// zoneLayerCharacterAutoModeRunActionPathPoints is how many points the way of a character in auto
-// mode has at most.
-const zoneLayerCharacterAutoModeRunActionPathPoints = 512
+const (
+	// zoneLayerCharacterAutoModeRunActionPathPoints is how many points the way of a character in
+	// auto mode has at most.
+	zoneLayerCharacterAutoModeRunActionPathPoints = 512
+
+	// autoModeFleeReactions is how many reactions of the character a way that it runs away along is
+	// long: the distance it goes in that many reactions at the speed that it has.
+	autoModeFleeReactions = 3
+)
 
 // ZoneLayerCharacterAutoModeRunAction is what a character in auto mode does each time that it
 // reacts: it works out what to do (state.AutoMode) and sets itself again for ReactionTicks ticks
 // later, as long as the character is in the zonelayer, alive and in auto mode.
 //
+//   - While it runs away (state.AutoMode.FleeUntilTick has not come), it goes to the one of a few
+//     places near it that is farthest from where the attacker was, within the activity range of
+//     its home, and goes after nothing; when the flight ends it goes on as below.
 //   - A target that it goes after stays its focus while it is a target, is within the chase range
 //     of where the character is and within the activity range of its home; else the focus is
 //     dropped.
@@ -82,19 +91,25 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 	registry.ToSelfAt(context.Tick+uint64(auto.ReactionTicks), action)
 	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
 	here := body.Position()
-	speed := speedPerTickAt(registry.Config(), zoneLayerState, tiles, character, here)
-	goTo := func(goal state.Vec) bool {
-		points := tiles.FindPath(
+	var speed int32
+	pathTo := func(goal state.Vec) []state.Vec {
+		return tiles.FindPath(
 			here, goal, body.Radius(), speed,
 			tilemap.PathOptions{MaxPoints: zoneLayerCharacterAutoModeRunActionPathPoints},
 		)
-		if len(points) == 0 {
-			return false
-		}
+	}
+	follow := func(points []state.Vec) {
 		registry.ToSelf(ZoneLayerCharacterMoveToReplaceAction{CharacterID: action.CharacterID})
 		registry.ToSelf(ZoneLayerCharacterMoveToAction{
 			CharacterID: action.CharacterID, Walk: tilemap.NewWalk(points),
 		})
+	}
+	goTo := func(goal state.Vec) bool {
+		points := pathTo(goal)
+		if len(points) == 0 {
+			return false
+		}
+		follow(points)
 		return true
 	}
 
@@ -104,13 +119,35 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 		zoneLayerState.SetAutoFocus(action.CharacterID, 0)
 	}
 	outOfPatrol := distanceSquared(here, auto.Home) > rangeSquared(auto.PatrolRange)
-	if focus == 0 {
+	alarmed := auto.AlarmUntilTick > context.Tick
+	fleeFrom, threatened := action.nearestThreat(zoneLayerState, character, here)
+	if threatened && auto.AlarmTicks > 0 {
+		// a person that comes near alarms it like a hit does, so that it runs on after the person
+		// is out of the threat range and not for one reaction, which a walk about would replace
+		zoneLayerState.StartCharacterAlarm(
+			action.CharacterID, fleeFrom, context.Tick+uint64(auto.AlarmTicks),
+		)
+		alarmed = true
+	} else if alarmed {
+		fleeFrom = auto.FleeFrom
+	}
+	fleeing := alarmed || threatened
+	if focus == 0 && !fleeing {
 		if target, ok := action.nearestTarget(zoneLayerState, character, here); ok {
 			focus = target
 			zoneLayerState.SetAutoFocus(action.CharacterID, focus)
 		}
 	}
+	gait := state.GaitWalk
+	if runRulesByKind[auto.RunWhen](alarmed, threatened, focus != 0) {
+		gait = state.GaitRun
+	}
+	zoneLayerState.SetCharacterGait(action.CharacterID, gait, 0)
+	character, _ = zoneLayerState.CharacterByID(action.CharacterID)
+	speed = speedPerTickAt(registry.Config(), zoneLayerState, tiles, character, here)
 	switch {
+	case fleeing:
+		action.runAway(here, fleeFrom, speed, pathTo, follow, character)
 	case focus != 0:
 		skills := character.Skills()
 		cast := false
@@ -155,6 +192,74 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 			goTo(place)
 		}
 	}
+}
+
+// nearestThreat is where the nearest person within the threat range of the character is, when its
+// rule of running is the one that a threat sets off, and whether there is one.
+func (action ZoneLayerCharacterAutoModeRunAction) nearestThreat(
+	zoneLayerState *zonelayerstate.State, character zonelayerstate.Character, here state.Vec,
+) (state.Vec, bool) {
+	auto := character.Auto()
+	if auto.RunWhen != state.RunThreatened || auto.ThreatRange <= 0 {
+		return state.Vec{}, false
+	}
+	person, found := zoneLayerState.NearestCharacter(
+		here, auto.ThreatRange, func(other zonelayerstate.Character, _ state.Vec) bool {
+			return !other.Species().IsMonster() && other.Health() > 0
+		},
+	)
+	body, hasBody := zoneLayerState.CharacterEntityByCharacterID(person)
+	return body.Position(), found && hasBody
+}
+
+// runAway sends the character along the line away from the place that it flees from, as far as it
+// goes in autoModeFleeReactions reactions, and not out of its activity range. When that way is
+// shorter than the shortest that the character wants (FleeMinDistance) it tries the other way, the
+// line toward the place, and when neither is long enough it takes the longer.
+func (action ZoneLayerCharacterAutoModeRunAction) runAway(
+	here, from state.Vec, speed int32, pathTo func(state.Vec) []state.Vec,
+	follow func([]state.Vec),
+	character zonelayerstate.Character,
+) {
+	auto := character.Auto()
+	reach := speed * int32(auto.ReactionTicks) * autoModeFleeReactions
+	deltaX, deltaY := here.X-from.X, here.Y-from.Y
+	if deltaX == 0 && deltaY == 0 {
+		deltaX = 1
+	}
+	scale := reach/max(abs32(deltaX), abs32(deltaY)) + 1
+	var best []state.Vec
+	var bestDistance int64 = -1
+	for _, sign := range [...]int32{1, -1} {
+		toward := state.Vec{X: here.X + sign*deltaX*scale, Y: here.Y + sign*deltaY*scale}
+		goal := tilemap.PointAlong(here, toward, reach)
+		if distanceSquared(auto.Home, goal) > rangeSquared(auto.ActivityRange) {
+			goal = tilemap.PointAlong(auto.Home, goal, auto.ActivityRange)
+		}
+		points := pathTo(goal)
+		if len(points) == 0 {
+			continue
+		}
+		distance := distanceSquared(here, points[len(points)-1])
+		if distance >= rangeSquared(auto.FleeMinDistance) {
+			follow(points)
+			return
+		}
+		if distance > bestDistance {
+			best, bestDistance = points, distance
+		}
+	}
+	if best != nil {
+		follow(best)
+	}
+}
+
+// abs32 is the size of a number, without its sign.
+func abs32(number int32) int32 {
+	if number < 0 {
+		return -number
+	}
+	return number
 }
 
 // keeps says whether the character goes on after the focus: it is a living target within the chase

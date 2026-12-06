@@ -79,6 +79,7 @@ message ClientMessage {
     SetUsableItemSlot set_usable_item_slot = 16;
     UseItem use_item = 17;
     JoinWorld join_world = 18;
+    SetRun set_run = 19;
   }
 }
 
@@ -206,6 +207,8 @@ message ServerMessage {
     ActivityStarted activity_started = 26;
     ActivityEnded activity_ended = 27;
     InventoryFull inventory_full = 28;
+    GaitChanged gait_changed = 29;
+    StaminaChanged stamina_changed = 30;
   }
 }
 
@@ -284,6 +287,8 @@ message PublicChanged {
   int32 energy = 3;
   // the kind of the weapon that it wears, as in CharacterDetail
   uint32 weapon_item_id = 4;
+  // the form of its species that it is in, as in CharacterDetail
+  uint32 form_id = 5;
 }
 
 // GroupChanged says what the characters of a group know of a character of it is now this: the stats
@@ -334,7 +339,8 @@ message CharacterStats {
   int32 critical_damage_basis_points = 8;
   int32 accuracy = 9;
   int32 dodge = 10;
-  int32 speed_per_second = 11;
+  // how far it goes in a second walking
+  int32 walk_speed_per_second = 11;
   // how far the character sees, in units, from the middle of its body
   int32 sight_units = 12;
   // how far its body reaches from its middle, in units
@@ -343,6 +349,10 @@ message CharacterStats {
   int32 luck = 15;
   // who is told of its body: 0 the ones that see it, 1 everyone who watches the zonelayer
   uint32 visibility = 16;
+  // how much faster it goes, in units a second, in the run gait
+  int32 run_speed_bonus_per_second = 17;
+  // the most stamina that it has, in units: 0 for none, which runs with no limit
+  int32 max_stamina = 18;
 }
 
 message CharacterDetail {
@@ -350,8 +360,11 @@ message CharacterDetail {
   string name = 2;
   int32 health = 3;
   int32 energy = 9;
-  // what the character is: 0 a person, 1 a rabbit
+  // what the character is: 0 a person, 1 a rabbit, 2 a pig
   uint32 species = 4;
+  // the form of its species that it is in, from 0: it is told as a content thing of the kind form,
+  // by the number of the species and the form together (see ContentView)
+  uint32 form_id = 14;
   // the skills that the character owns: it can use a skill only when it owns it
   repeated SkillDetail skills = 5;
   // the group that it is in, 0 when it is in none: characters of one group are allies
@@ -367,6 +380,31 @@ message CharacterDetail {
   uint32 major_realm = 12;
   // what it does now that lasts (a walk, the charge of a skill, a channel), in the order it started
   repeated Activity activities = 13;
+  // its stamina, in units, which is public, and how it goes now
+  int32 stamina = 15;
+  Gait gait = 16;
+}
+
+// Gait is how a character goes: the walk, or the run, which is faster. The client draws the clip of
+// the gait, and the walk clip when the sheet has no run clip.
+enum Gait {
+  GAIT_UNSPECIFIED = 0;
+  GAIT_WALK = 1;
+  GAIT_RUN = 2;
+}
+
+// GaitChanged says the character of the entity now goes in the gait. It goes to whoever sees the
+// body.
+message GaitChanged {
+  uint64 entity_id = 1;
+  Gait gait = 2;
+}
+
+// StaminaChanged says the stamina of the character of the entity is now this, in units. It is
+// told only when the whole points that a client shows change. It goes to whoever sees the body.
+message StaminaChanged {
+  uint64 entity_id = 1;
+  int32 stamina = 2;
 }
 
 // Activity is something that a character does that lasts. Its kind is a number of the register of
@@ -493,6 +531,8 @@ message HealthChanged {
   // the skill whose hit took the health, for the client to play its sound; 0 for a change that no
   // skill made (a heal)
   uint32 skill_id = 4;
+  // true for health that the character heals by itself as time goes: no number is told for it
+  bool regen = 5;
 }
 
 message EntityDied {
@@ -620,6 +660,12 @@ message UnlearnSkill {
 
 // MoveSkillSlot puts the skill that a stack taught in another slot of the skills, and what that slot
 // held in the slot that the skill left.
+// SetRun says whether the player holds the key of the run (Shift): the character runs while it does,
+// when it has the stamina for it. The server tells the gait that the character goes in.
+message SetRun {
+  bool run = 1;
+}
+
 message MoveSkillSlot {
   uint64 inventory_item_id = 1;
   uint32 to_slot_index = 2;

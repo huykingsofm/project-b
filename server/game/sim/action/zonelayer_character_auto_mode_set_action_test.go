@@ -19,7 +19,7 @@ func aPersonThatCanAuto(
 	template := state.CharacterTemplate{
 		Species: state.SpeciesPerson, Name: "person",
 		Stats: state.CharacterStats{
-			MaxHealth: 100, PhysicalAttack: 5, SpeedPerSecond: 200, Radius: 24, SightUnits: 512,
+			MaxHealth: 100, PhysicalAttack: 5, WalkSpeedPerSecond: 200, Radius: 24, SightUnits: 512,
 		},
 		Skills: state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 		Auto: state.AutoMode{

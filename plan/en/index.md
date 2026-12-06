@@ -28,6 +28,8 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [looks.md](looks.md) | The look of a character, chosen once and kept by the server: the head from the look, the body from the realm, only the weapon drawn of what it wears; agreed |
 | [skill-areas.md](skill-areas.md) | What a skill hits (a line, a circle at the point, a circle around the caster), worked out by the formulas of the skill and drawn while it is aimed; agreed |
 | [skill-activities.md](skill-activities.md) | What a character does that lasts (an activity), numbered, with the tags that each kind declares; the entities and the effects of the skills with a detail of each skill; the footprint that says who sees an entity; one set of numbers of the skills told in `Welcome`, and their formulas in the client and the server; the dragon flight that charges, and samples drawn from the art already drawn; agreed |
+| [forms.md](forms.md) | A character that changes its shape where it stands: a form is a whole template; the tables of triggers and of reactions to a hit; the pig (a piglet that turns into a student pig and runs from whoever hits it); agreed |
+| [gait-and-stamina.md](gait-and-stamina.md) | Walk and run for every character, stamina for the player (Shift, a yellow bar), health, energy and stamina counted in hundredths of a point, the pig that runs from a person; built |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item

@@ -39,14 +39,28 @@ var WorldID = sim.NewStateID(state.WorldType, 1)
 // SpeciesNames are the names of the species that a world file may name, sorted.
 func SpeciesNames() []string { return slices.Sorted(maps.Keys(speciesByName)) }
 
-// SpeciesContentThings are the species as things of the content, by the order of their numbers,
-// which a client names in the language of its player. A species has no properties yet.
-func SpeciesContentThings() []text.ContentThing {
-	things := make([]text.ContentThing, 0, len(speciesByName))
-	for name, species := range speciesByName {
-		things = append(things, text.ContentThing{
-			Kind: "species", Number: uint32(species), Name: name,
-		})
+// FormNumber is the number that tells a form of a species, in the content and in the catalog of the
+// art: the species and the form together.
+func FormNumber(species state.Species, form state.FormID) uint32 {
+	return uint32(species)<<8 | uint32(form)
+}
+
+// FormNames are the names of the forms of the species, by the number of the form: the name of the
+// picture of a form and of its word in the language of the player. A species that no spawner makes
+// has none.
+func FormNames(species state.Species) []string { return formNamesBySpecies[species] }
+
+// FormContentThings are the forms of the species that a world file may name, as things of the
+// content, by the order of their numbers, which a client names in the language of its player. A
+// form has no properties yet.
+func FormContentThings() []text.ContentThing {
+	var things []text.ContentThing
+	for _, species := range speciesByName {
+		for form, name := range formNamesBySpecies[species] {
+			things = append(things, text.ContentThing{
+				Kind: "form", Number: FormNumber(species, state.FormID(form)), Name: name,
+			})
+		}
 	}
 	slices.SortFunc(things, func(a, b text.ContentThing) int {
 		return cmp.Compare(a.Number, b.Number)
@@ -597,12 +611,23 @@ func addf(problems *[]string, format string, args ...any) {
 }
 
 // speciesByName is the species that the world file names in a spawner.
-var speciesByName = map[string]state.Species{"rabbit": state.SpeciesRabbit}
+var speciesByName = map[string]state.Species{
+	"rabbit": state.SpeciesRabbit, "pig": state.SpeciesPig,
+}
+
+// formNamesBySpecies is the names of the forms of each species that a spawner makes, by the number
+// of the form, in the order of the forms of the species in the package action. A species with one
+// form names it as the species.
+var formNamesBySpecies = map[state.Species][]string{
+	state.SpeciesRabbit: {"rabbit"},
+	state.SpeciesPig:    {"piglet", "student"},
+}
 
 // spawnerRefillNamesBySpecies is, for a species, the variable of the configuration that says how
 // many milliseconds pass between one monster that a spawner makes and the next.
 var spawnerRefillNamesBySpecies = map[state.Species]string{
 	state.SpeciesRabbit: "monster.rabbit.spawner.refill_every_milliseconds",
+	state.SpeciesPig:    "monster.pig.spawner.refill_every_milliseconds",
 }
 
 // checkSpawners says what of the spawners of the file is wrong: a species that is none, a center

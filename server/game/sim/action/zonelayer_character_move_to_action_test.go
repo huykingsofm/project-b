@@ -306,7 +306,7 @@ func TestACharacterWithNoSpeedDoesNotMove(t *testing.T) {
 	moveTestWorld, reg := newMoveTestWorld(t, true)
 	character, _ := moveTestWorld.RemoveCharacterEntityToMove(1)
 	stats := character.Stats()
-	stats.SpeedPerSecond = 0
+	stats.WalkSpeedPerSecond = 0
 	character.SetStats(stats)
 	moveTestWorld.AddCharacterEntity(character, state.Vec{X: 96, Y: 160})
 	(action.ZoneLayerCharacterMoveToAction{
@@ -334,7 +334,7 @@ func newCharacter(
 	characterID state.CharacterID, name string, maxHealth, speed, radius int32,
 ) zonelayerstate.Character {
 	stats := state.CharacterStats{
-		MaxHealth: maxHealth, PhysicalAttack: 1, SpeedPerSecond: speed, Radius: radius,
+		MaxHealth: maxHealth, PhysicalAttack: 1, WalkSpeedPerSecond: speed, Radius: radius,
 	}
 	character, err := zonelayerstate.NewCharacterOfTemplate(characterID, state.CharacterTemplate{
 		Name: name, Stats: stats, InventorySlotCount: testInventorySlotCount,

@@ -70,8 +70,8 @@ function started() {
   const self: Entity = {
     id: 1n, x: 100, y: 100, radius: 12, facing: 4, dead: false,
     character: {
-      id: 101n, name: 'An', health: 100, energy: 0, progress: aProgress(),
-      stats: aStats({ maxHealth: 100, speedPerSecond: 60 }), species: 0, groupId: 0n,
+      id: 101n, name: 'An', health: 100, energy: 0, stamina: 0, running: false, progress: aProgress(),
+      stats: aStats({ maxHealth: 100, walkSpeedPerSecond: 60 }), species: 0, formId: 0, groupId: 0n,
       sharesSight: false, weaponItemId: 0, lookId: 1, majorRealm: 0, skills: [],
     },
   };

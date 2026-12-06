@@ -6,7 +6,16 @@ import type { View } from './directions.js';
 // feet on the line `baseline` of the cell. The views are the ones of the characters, mirrored for
 // the west.
 
-export type MonsterClip = 'idle' | 'walk' | 'attack';
+export type MonsterClip = 'idle' | 'walk' | 'run' | 'attack';
+
+// FACINGS_DRAWN is the `facings` of a sheet that draws every facing, one row for each.
+export const FACINGS_DRAWN = 16;
+
+// rowOfFacing is the row of the sheet for a facing: the row of its index when the sheet draws all of
+// them, else the row of the view that the facing is drawn from.
+export function rowOfFacing(atlas: Atlas, heading: number, view: View): number {
+  return atlas.facings === FACINGS_DRAWN ? ((heading % FACINGS_DRAWN) + FACINGS_DRAWN) % FACINGS_DRAWN : rowOf(atlas, view);
+}
 
 // rowOf is the row of the sheet that a view is in.
 export function rowOf(atlas: Atlas, view: View): number {

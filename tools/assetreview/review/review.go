@@ -12,6 +12,7 @@ import (
 	"strconv"
 
 	"github.com/huykingsofm/project-b/server/game/sim/action"
+	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"github.com/huykingsofm/project-b/tools/worldpush/worldart"
@@ -85,7 +86,7 @@ func MediaOf(world *worldfile.File) (Media, error) {
 		Art:   art.Catalog(urlOfPicture),
 		Audio: worldaudio.Catalog{},
 		Names: Names{Skills: map[string]string{}, Items: map[string]string{},
-			Species: map[string]string{}},
+			Forms: map[string]string{}},
 	}
 	if world.Audio != "" {
 		audio, err := worldaudio.Load(world)
@@ -105,18 +106,21 @@ func MediaOf(world *worldfile.File) (Media, error) {
 		media.Names.Items[strconv.Itoa(int(itemID))] = name
 	}
 	for _, name := range worldfile.SpeciesNames() {
-		number, _ := worldfile.SpeciesNumber(name)
-		media.Names.Species[strconv.Itoa(int(number))] = name
+		species, _ := worldfile.SpeciesNumber(name)
+		for form, formName := range worldfile.FormNames(species) {
+			number := worldfile.FormNumber(species, state.FormID(form))
+			media.Names.Forms[strconv.Itoa(int(number))] = formName
+		}
 	}
 	return media, nil
 }
 
-// Names are the names that the configuration calls each skill, kind of item and species by, by
+// Names are the names that the configuration calls each skill, kind of item and form by, by
 // the number that the catalogs tell it by.
 type Names struct {
-	Skills  map[string]string `json:"skills"`
-	Items   map[string]string `json:"items"`
-	Species map[string]string `json:"species"`
+	Skills map[string]string `json:"skills"`
+	Items  map[string]string `json:"items"`
+	Forms  map[string]string `json:"forms"`
 }
 
 // Media is what the page is given: the catalogs of the art and of the audio, as the client is

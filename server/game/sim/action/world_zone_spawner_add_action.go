@@ -61,7 +61,7 @@ func (action WorldZoneSpawnerAddAction) Apply(
 		return
 	}
 	template, isMonster := characterTemplateOf(
-		action.Place.Species, registry.Config(), zone.TickMs(),
+		action.Place.Species, 0, registry.Config(), zone.TickMs(),
 	)
 	spec, hasLimits := monsterSpawnerSpecOf(action.Place, registry.Config(), zone.TickMs())
 	if !isMonster || !hasLimits {

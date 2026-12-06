@@ -26,7 +26,7 @@ func anAttackWorld(
 		attacker, err := zonelayerstate.NewCharacterOfTemplate(id, state.CharacterTemplate{
 			Name: "fighter", InventorySlotCount: 4, EquipmentSlotCount: 8,
 			Stats: state.CharacterStats{
-				MaxHealth: 100, PhysicalAttack: 5, SpeedPerSecond: 200, Radius: 24,
+				MaxHealth: 100, PhysicalAttack: 5, WalkSpeedPerSecond: 200, Radius: 24,
 			},
 		}, state.Group{}, 0)
 		if err != nil {

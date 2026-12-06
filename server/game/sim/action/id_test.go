@@ -51,7 +51,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.WorldHiddenAddAction{}, action.HiddenClockSyncAction{},
 		action.ZoneLayerCharacterHideAction{}, action.HiddenCharacterAddAction{},
 		action.HiddenCharacterShowAction{}, action.WorldPlayerJoinAction{},
-		action.HiddenCharacterRemoveAction{},
+		action.HiddenCharacterRemoveAction{}, action.ZoneLayerCharacterHitTakenAction{},
+		action.ZoneLayerCharacterRunSetAction{},
 	}
 }
 

@@ -8,12 +8,12 @@ import (
 
 func TestFinalStatsAreTheStatsPlusTheFlatAmountsTimesOnePlusTheSharesRoundedDown(t *testing.T) {
 	stats := state.CharacterStats{
-		MaxHealth: 10, PhysicalAttack: 15, SpeedPerSecond: 333, Visibility: state.VisibleToAll,
+		MaxHealth: 10, PhysicalAttack: 15, WalkSpeedPerSecond: 333, Visibility: state.VisibleToAll,
 	}
 	modifiers := []state.Modifier{
 		{Stat: state.StatPhysicalAttack, Amount: 5, Kind: state.FlatModifierKind},
 		{Stat: state.StatPhysicalAttack, Amount: 1_000, Kind: state.BasisPointsModifierKind},
-		{Stat: state.StatSpeedPerSecond, Amount: -500, Kind: state.BasisPointsModifierKind},
+		{Stat: state.StatWalkSpeedPerSecond, Amount: -500, Kind: state.BasisPointsModifierKind},
 		{Stat: state.StatMaxHealth, Amount: -30, Kind: state.FlatModifierKind},
 		// ended at the tick, of two stats at once, of the visibility: none counts
 		{Stat: state.StatDodge, Amount: 7, Kind: state.FlatModifierKind, ExpiresAtTick: 7},
@@ -24,7 +24,7 @@ func TestFinalStatsAreTheStatsPlusTheFlatAmountsTimesOnePlusTheSharesRoundedDown
 	got := stats.Modified(modifiers, 7)
 
 	want := stats
-	want.PhysicalAttack, want.SpeedPerSecond, want.MaxHealth = 22, 316, 0
+	want.PhysicalAttack, want.WalkSpeedPerSecond, want.MaxHealth = 22, 316, 0
 	if got != want {
 		t.Fatalf("the final stats are %+v, want %+v", got, want)
 	}

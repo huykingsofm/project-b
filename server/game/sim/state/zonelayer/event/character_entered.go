@@ -16,10 +16,13 @@ type CharacterEntered struct {
 	Radius      int32                // of the body
 	Health      int32                // of the body
 	Energy      int32                // of the body
+	Stamina     int32                // in units
+	Gait        state.Gait           // how it goes
 	Stats       state.CharacterStats // the public ones only; the others are 0
 	Facing      state.Facing
 	Group       state.Group   // the group that the character is in, with ID 0 when it is in none
 	Species     state.Species // what the character is
+	Form        state.FormID  // the form of its species that it is in
 	Skills      state.Skills  // the skills that the character owns
 	LookID      state.LookID  // the look that its player chose
 	MajorRealm  uint8         // its major realm, which with the look gives its body

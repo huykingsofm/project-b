@@ -146,6 +146,8 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterSkillCastAction](zonelayer.md#zonelayercharacterskillcastaction) | intent |
 | zonelayer | [ZoneLayerCharacterNormalAttackTriggerAction](zonelayer.md#zonelayercharacternormalattacktriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |
+| zonelayer | [ZoneLayerCharacterHitTakenAction](zonelayer.md#zonelayercharacterhittakenaction) | made |
+| zonelayer | [ZoneLayerCharacterRunSetAction](zonelayer.md#zonelayercharacterrunsetaction) | made |
 | zonelayer | [ZoneLayerCharacterDragonFlightTriggerAction](zonelayer.md#zonelayercharacterdragonflighttriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDragonFlightChargeExpireAction](zonelayer.md#zonelayercharacterdragonflightchargeexpireaction) | made |
 | zonelayer | [ZoneLayerSkillEntityDragonFlightMoveAction](zonelayer.md#zonelayerskillentitydragonflightmoveaction) | made, standing |

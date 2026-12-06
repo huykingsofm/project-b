@@ -11,13 +11,19 @@ export const CATALOG_URL: string = catalogUrlOf('images/');
 
 // Atlas is how a picture is cut into square cells: cell pixels wide and high, columns of them to a
 // row. A sheet of animations also says the line of the cell that the feet are on, the row of each
-// view and the frames of each clip.
+// view and the frames of each clip. A sheet that draws all sixteen facings (`facings` is 16) has a
+// row for each, by the index of the facing, and nothing of it is mirrored. `scale` is how large a
+// cell is drawn, and a clip with `fps` plays that fast, and the clip `run` plays while the
+// server says that the character runs.
 export interface Atlas {
   cell: number;
   columns: number;
   baseline?: number;
+  top?: number;
+  facings?: number;
+  scale?: number;
   rows?: Record<string, number>;
-  clips?: Record<string, { column: number; frames: number }>;
+  clips?: Record<string, { column: number; frames: number; fps?: number }>;
 }
 
 export interface CatalogPicture {
@@ -72,6 +78,12 @@ export interface ArtType {
   footY: number;
 }
 
+// formNumberOf is the number that tells a form of a species: the species in the high bits, the
+// form in the low eight, as the server numbers the forms of the content.
+export function formNumberOf(species: number, form: number): number {
+  return species * 256 + form;
+}
+
 export interface ArtLayer {
   name: string;
   // tileset is the ID of the picture of the tileset
@@ -82,8 +94,8 @@ export interface ArtLayer {
 
 export interface CatalogDocument {
   pictures: Record<string, CatalogPicture>;
-  // species is the ID of the atlas of each species, by its number
-  species: Record<string, string>;
+  // forms is the ID of the atlas of each form of a species, by its number (formNumberOf)
+  forms: Record<string, string>;
   types: Record<string, ArtType>;
   // minimap is the ID of the picture of the whole map
   zones: Record<string, { layers: ArtLayer[] | null; minimap?: string }>;
@@ -116,10 +128,10 @@ export class Catalog {
     return Object.keys(this.document.pictures).filter((id) => id.startsWith(branch));
   }
 
-  // atlasOfSpecies is the ID of the atlas of the species with the number
-  atlasOfSpecies(species: number): string {
-    const id = this.document.species[String(species)];
-    if (id === undefined) throw new Error(`the catalog has no atlas for the species ${species}`);
+  // atlasOfForm is the ID of the atlas of the form of the species with the numbers
+  atlasOfForm(species: number, form: number): string {
+    const id = this.document.forms[String(formNumberOf(species, form))];
+    if (id === undefined) throw new Error(`the catalog has no atlas for the form ${form} of the species ${species}`);
     return id;
   }
 

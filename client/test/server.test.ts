@@ -136,7 +136,7 @@ describe('the client against the real server', () => {
     // the speed of the character is told with it, which is the speed that the world gives at joining,
     // and it goes 10 units in a tick of the zone
     expect(
-      roundedPerTick(myEntity(an)?.character?.stats.speedPerSecond ?? 0, an.world.zoneOfSelf()?.tickMs ?? 0),
+      roundedPerTick(myEntity(an)?.character?.stats.walkSpeedPerSecond ?? 0, an.world.zoneOfSelf()?.tickMs ?? 0),
     ).toBe(10);
     expect(an.world.zoneOfSelf()?.widthCells).toBe(40);
 

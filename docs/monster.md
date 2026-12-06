@@ -6,18 +6,33 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 | Where | What |
 |---|---|
-| `sim/state` | `Species`, `AutoMode`, `AutoTargetKinds`, `CharacterTemplate`, `SpawnerPlace`, `SpawnerSpec` |
+| `sim/state` | `Species`, `FormID`, `HitReactionKind`, `AutoMode`, `AutoTargetKinds`, `CharacterTemplate`, `SpawnerPlace`, `SpawnerSpec` |
 | `sim/state/zonelayer` | `Spawner`, the corpse ([corpse](entity/corpse.md)), the species, spawner and auto mode of a [character](entity/character.md) |
-| `sim/action` | `character_config.go`: the variables and the table of definitions by species (`characterDefinitionsBySpecies`) |
+| `sim/action` | `character_config.go`: the table of definitions by species and form (`characterDefinitionsBySpecies`); `monster_form_config.go`: the variables of a form; `form_transition.go` and `hit_reaction_table.go`: the tables of the triggers and of the reactions |
 | `sim/tilemap` | `FindPath`, `RandomNearbyPlace` ([tilemap](tilemap.md)) |
 | `worldfile` | the spawners of the world file ([world file](world_file.md)) |
 
 ## Species
 
-- `Character.Species()`: 0 is a person, 1 a rabbit.
-- A monster has no name (`Name()` is empty): a client names it by its species, the word `species.<name>.name` in the language of the player, from the species that the view of the world tells (`worldfile.SpeciesContentThings()`).
-- Only a monster is a target of the target `monsters`, and only a monster has a corpse.
+- `Character.Species()`: 0 is a person, 1 a rabbit, 2 a pig.
+- A monster has no name (`Name()` is empty): a client names it by its form, the word `form.<name>.name` in the language of the player, from the forms that the view of the world tells (`worldfile.FormContentThings()`, the number of a form being `species << 8 | form`).
+- Only a monster is a target of the target `monsters`, and only a monster has a corpse; a species with no entry in `corpseKindsBySpecies` (the pig) leaves none.
 - A new species is an entry in `characterDefinitionsBySpecies` and in `corpseKindsBySpecies`.
+
+## Forms
+
+- A character may change its shape where it stands. `Character.FormID()` is the number of its form in its species, from 0 and never reused; a rabbit has the form 0 only, a pig the forms `piglet` (0) and `student` (1).
+- A form is a whole template (stats, skills, auto mode, name, picture): `formDefinition` in `characterDefinitionsBySpecies[species].forms`, with its `transitions` (a trigger kind, the limit read from the configuration, the form it leads to).
+- `Character.HitsTaken()` counts the hits taken since the form was taken, whatever damage they did ([`ZoneLayerCharacterHitTakenAction`](action/zonelayer.md#zonelayercharacterhittakenaction)).
+- `formTriggersByKind` and `hitReactionsByKind` are tables: a new kind is an entry, and a test fails for a kind with none.
+- A spawner always makes the form 0; a character that changed form still counts as alive for its spawner.
+
+## The pig
+
+- The piglet and the student have a very high health and defense, no skill, `auto.target_kinds_bitmask` 0 and `auto.engage_range` 0: they go after nothing and use nothing, so no range of 0 for an attack is needed.
+- `auto.hit_reaction` 1 (`flee`): a hit alarms the pig for `auto.alarm_milliseconds` (`AutoMode.AlarmUntilTick`, with `FleeFrom`, where the attacker was). While it is alarmed, or a person is within `auto.threat_range`, it runs (`auto.run_when` 2, `runRulesByKind`) away from that place: at each reaction it goes along the line away, as far as it goes in 3 reactions and within the activity range of its home; when that way is shorter than `auto.flee_min_distance` it goes the other way. A rabbit has `auto.run_when` 1: it runs while it has a target. A character with 0 (`never`) walks always. The gait is set by `SetCharacterGait`, and the run adds `run_speed_bonus_per_second` to the walk speed.
+- The activity range of a pig spawner is the whole map; the patrol range scatters the pigs over the village.
+- A pig that dies leaves no corpse and no loot, and the spawner makes another.
 
 ## Configuration
 
@@ -25,20 +40,22 @@ A monster is a character that no person plays: it has a species, a spawner makes
 |---|---|
 | `monster.rabbit.stats.*` | the stats of a rabbit: health, attacks, defenses, speed, sight, radius, visibility and the rest ([skill](skill.md)) |
 | `monster.rabbit.skills` | the skills that it owns when it is made; their numbers are those of every owner (`skills.<name>.*`, [skill](skill.md#numbers)) |
-| `monster.rabbit.stats.speed_per_second` | units a second; how far that is in a tick is rounded (`state.RoundedPerTick`) |
+| `monster.rabbit.stats.walk_speed_per_second` | units a second; how far that is in a tick is rounded (`state.RoundedPerTick`) |
 | `monster.rabbit.stats.visibility` | who is told of a rabbit and of its corpse: `"sight"` for the ones whose sight reaches it, `"all"` for everyone who watches the zonelayer, wherever they are and whatever their group ([sight](sight.md)) |
 | `monster.rabbit.corpse_ms` | how long the corpse lies, in milliseconds |
 | `monster.rabbit.stats.sight_units` | how far a rabbit sees, in units: it goes after nothing beyond it ([sight](sight.md)) |
 | `monster.rabbit.auto.patrol_range`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units |
 | `monster.rabbit.auto.reaction_ticks` | ticks between two reactions |
 | `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the characters of another group, 2 the monsters, 4 the people |
+| `monster.<species>.<form>.auto.hit_reaction`, `.alarm_milliseconds`, `.run_when`, `.threat_range`, `.flee_min_distance` | for a pig (`monster.pig.piglet.*`, `monster.pig.student.*`; the rabbit has the form 0 only, at `monster.rabbit.*`): what a hit makes it do (0 none, 1 flee), how long the alarm lasts, when it runs (0 never, 1 while it has a target, 2 while alarmed or a person is near), how near a person is a threat, and the shortest way that it runs away along, in units |
+| `monster.pig.piglet.transform.hits_taken` | how many hits make a piglet a student |
 | `monster.rabbit.spawner.max_alive` | how many rabbits a spawner keeps alive at most |
 | `monster.rabbit.spawner.refill_every_milliseconds` | how often a spawner that has fewer makes one; a whole number of ticks of the zone |
 | `monster.rabbit.loot`, `monster.rabbit.loot.<item>.chance_basis_points`, `.count` | the names of the items that a rabbit may drop, and for each the chance out of 10,000 and how many ([loot](#loot)) |
 
 ## Auto mode
 
-- `state.AutoMode`: the ranges, the targets, the reaction in ticks and the round.
+- `state.AutoMode`: the ranges, the targets, the reaction in ticks, the round, and the reaction to a hit with the flight (`HitReaction`, `AlarmTicks`, `RunWhen`, `ThreatRange`, `FleeMinDistance`, `FleeFrom`, `AlarmUntilTick`).
 - A target must be within the sight of the character as well as its engage range, and is let go when it is out of it.
 - Group 0 is the group of no one: a character in no group is a target of another that is in none.
 - Home is where the character enters; the patrol range and the activity range are round it, the chase range is round where the character is.
@@ -64,6 +81,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 - A monster that dies stands with no health for the rest of the tick; in the next tick ([`ZoneLayerCharacterCorpseLayAction`](action/zonelayer.md#zonelayercharactercorpselayaction)) it is taken out of the zonelayer (`CharacterLeft`) and its corpse lies where it died for `CorpseTicks` (`CorpseAppeared`, `CorpseDisappeared`).
 - The spawner counts the one that is gone and makes another when its turn comes.
 - A person that dies stays where it is.
+- A species with no corpse kind (the pig) is taken out with no corpse.
 
 ## Loot
 
@@ -74,6 +92,6 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 ## Not built
 
-- The reaction of a character that is hit (it goes after whom hits it).
+- The reaction of a character that is hit that goes after whom hits it (`flee` is built).
 - Skills other than the normal attack (`zoneLayerCharacterCanNormalAttack` is the one place that reads them).
 - A way that goes round farther than the window of `FindPath`.

@@ -6,6 +6,9 @@ const (
 	SpeciesPerson Species = iota
 	// SpeciesRabbit is the first monster.
 	SpeciesRabbit
+	// SpeciesPig is a monster that never fights and runs from whoever hits it, which takes
+	// another form after it was hit a number of times.
+	SpeciesPig
 )
 
 // corpseKindsBySpecies is the kind of the corpse that a monster of each species leaves: a new

@@ -14,6 +14,34 @@ const (
 	TargetPlayers
 )
 
+// HitReactionKind is what a character does when it is hit: a number of a register that only
+// grows, and the action that reacts looks the kind up in a table (hitReactionsByKind of the
+// package action), so a new kind is a new entry.
+type HitReactionKind uint8
+
+const (
+	// HitReactionNone is no reaction: the character goes on as it did. It is 0, so a mode that
+	// says nothing has it.
+	HitReactionNone HitReactionKind = iota
+	// HitReactionFlee is to run away from whoever hit it, for AlarmTicks ticks.
+	HitReactionFlee
+)
+
+// RunWhenKind is when a character in auto mode runs, by what the rules of its form say: a number of
+// a register that only grows, and the auto mode looks the kind up in a table (runRulesByKind of the
+// package action), so a new kind is a new entry.
+type RunWhenKind uint8
+
+const (
+	// RunNever is to walk always. It is 0, so a mode that says nothing has it.
+	RunNever RunWhenKind = iota
+	// RunChasing is to run while the character has a target that it goes after.
+	RunChasing
+	// RunThreatened is to run while the character is alarmed (it was hit in the last AlarmTicks
+	// ticks) or a person is within ThreatRange of it, and to run away from that threat.
+	RunThreatened
+)
+
 // The kinds of target of the modes that a person chooses: the normal mode goes after monsters
 // only, the combat mode after every enemy (the monsters, and the people of another group or of
 // none), the aggressive mode after anyone, a person of its own group too.
@@ -56,6 +84,20 @@ type AutoMode struct {
 	ReactionTicks uint32
 	// Focus is the character that it goes after, 0 for none.
 	Focus CharacterID
+	// HitReaction is what the character does when it is hit. The alarm of a hit lasts AlarmTicks
+	// ticks from it.
+	HitReaction HitReactionKind
+	AlarmTicks  uint32
+	// RunWhen is when the character runs, ThreatRange how near a person is a threat to it, in
+	// units, and FleeMinDistance how far a way away from a threat must reach at least, in units:
+	// a shorter way is left, and the character goes the other way.
+	RunWhen         RunWhenKind
+	ThreatRange     int32
+	FleeMinDistance int32
+	// FleeFrom is where the one that hit it last was, and AlarmUntilTick the tick where the alarm
+	// of that hit ends (0 or a tick that has passed: it is not alarmed).
+	FleeFrom       Vec
+	AlarmUntilTick uint64
 	// Round goes up each time the mode is turned on: an action that runs the mode holds the round
 	// it was made for, and ends when the mode is in another, so that a mode that is turned off and
 	// on again is run by one chain of actions and not two.
@@ -65,16 +107,23 @@ type AutoMode struct {
 // DecodeAutoMode reads what Encode wrote.
 func DecodeAutoMode(reader *binary.Reader, version codec.Version) (AutoMode, error) {
 	autoMode := AutoMode{
-		Enabled:       reader.Bool(),
-		Home:          DecodeVec(reader, version),
-		PatrolRange:   reader.Int[int32](),
-		ActivityRange: reader.Int[int32](),
-		EngageRange:   reader.Int[int32](),
-		ChaseRange:    reader.Int[int32](),
-		TargetKinds:   AutoTargetKinds(reader.Uint[uint8]()),
-		ReactionTicks: reader.Uint[uint32](),
-		Focus:         reader.Uint[CharacterID](),
-		Round:         reader.Uint[uint32](),
+		Enabled:         reader.Bool(),
+		Home:            DecodeVec(reader, version),
+		PatrolRange:     reader.Int[int32](),
+		ActivityRange:   reader.Int[int32](),
+		EngageRange:     reader.Int[int32](),
+		ChaseRange:      reader.Int[int32](),
+		TargetKinds:     AutoTargetKinds(reader.Uint[uint8]()),
+		ReactionTicks:   reader.Uint[uint32](),
+		Focus:           reader.Uint[CharacterID](),
+		Round:           reader.Uint[uint32](),
+		HitReaction:     HitReactionKind(reader.Uint8()),
+		AlarmTicks:      reader.Uint[uint32](),
+		RunWhen:         RunWhenKind(reader.Uint8()),
+		ThreatRange:     reader.Int[int32](),
+		FleeMinDistance: reader.Int[int32](),
+		FleeFrom:        DecodeVec(reader, version),
+		AlarmUntilTick:  reader.Uvarint(),
 	}
 	return autoMode, reader.Err()
 }
@@ -91,6 +140,13 @@ func (autoMode AutoMode) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(autoMode.ReactionTicks))
 	writer.Uvarint(uint64(autoMode.Focus))
 	writer.Uvarint(uint64(autoMode.Round))
+	writer.Uint8(uint8(autoMode.HitReaction))
+	writer.Uvarint(uint64(autoMode.AlarmTicks))
+	writer.Uint8(uint8(autoMode.RunWhen))
+	writer.Varint(int64(autoMode.ThreatRange))
+	writer.Varint(int64(autoMode.FleeMinDistance))
+	autoMode.FleeFrom.Encode(writer)
+	writer.Uvarint(autoMode.AlarmUntilTick)
 }
 
 // IsTarget says whether a character of the species and the group is a target of a character of the

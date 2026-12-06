@@ -9,7 +9,7 @@ const catalog = new Catalog({
     'ui/icon/realm/mortal': { url: '/mortal.webp' },
     'ui/icon/realm/spirit-transformation': { url: '/highest.webp' },
   },
-  species: {}, types: {}, zones: {}, items: {}, skills: {},
+  forms: {}, types: {}, zones: {}, items: {}, skills: {},
   looks: {
     '1': { name: 'look_1', portrait: 'ui/portrait/style-1-base-2', bodies: [
       { row: 1, column: 2 }, { row: 3, column: 2 },

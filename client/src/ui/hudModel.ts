@@ -1,4 +1,5 @@
 import type { CharacterDetail } from '../world/model.js';
+import { wholePoints } from './points.js';
 
 // The numbers of the HUD, worked out from the character of the player. Nothing here draws.
 
@@ -36,7 +37,7 @@ export const HUD_STAT_NAME: Readonly<Record<HudStatId, string>> = {
   'physical-attack': 'physical_attack', 'magic-attack': 'magic_attack',
   'physical-defense': 'physical_defense', 'magic-defense': 'magic_defense',
   'critical-rate': 'critical_rate_basis_points', 'critical-damage': 'critical_damage_basis_points',
-  accuracy: 'accuracy', dodge: 'dodge', speed: 'speed_per_second', sight: 'sight_units',
+  accuracy: 'accuracy', dodge: 'dodge', speed: 'walk_speed_per_second', sight: 'sight_units',
   enlightenment: 'enlightenment', luck: 'luck',
 };
 
@@ -64,16 +65,16 @@ export function statValues(
 ): Record<HudStatId, number> {
   const { stats } = detail;
   return {
-    'physical-attack': stats.physicalAttack,
-    'magic-attack': stats.magicAttack,
-    'physical-defense': stats.physicalDefense,
-    'magic-defense': stats.magicDefense,
+    'physical-attack': wholePoints(stats.physicalAttack),
+    'magic-attack': wholePoints(stats.magicAttack),
+    'physical-defense': wholePoints(stats.physicalDefense),
+    'magic-defense': wholePoints(stats.magicDefense),
     'critical-rate': fromBasisPoints(stats.criticalRateBasisPoints),
     'critical-damage': fromBasisPoints(stats.criticalDamageBasisPoints),
     accuracy: fromBasisPoints(stats.accuracy),
     dodge: fromBasisPoints(stats.dodge),
-    speed: stats.speedPerSecond > 0
-      ? Math.max(0, Math.round((stats.speedPerSecond * speedPercent) / 100 + speedDelta)) : 0,
+    speed: stats.walkSpeedPerSecond > 0
+      ? Math.max(0, Math.round((speedOf(detail) * speedPercent) / 100 + speedDelta)) : 0,
     sight: cellUnit > 0 ? Math.round(stats.sightUnits / cellUnit) : 0,
     enlightenment: stats.enlightenment,
     luck: stats.luck,
@@ -90,13 +91,19 @@ export function share(value: number, full: number): number {
   return full > 0 ? Math.min(1, Math.max(0, value / full)) : 0;
 }
 
+// speedOf is how many units a second the character goes now: the walk speed, and the run speed
+// bonus too while the server says that it runs.
+function speedOf(detail: CharacterDetail): number {
+  return detail.stats.walkSpeedPerSecond + (detail.running ? detail.stats.runSpeedBonusPerSecond : 0);
+}
+
 // hudKey is a text that is the same for two states of the character that the HUD shows the same.
 // The ID is a bigint, which JSON cannot write, so it goes in as text.
 export function hudKey(
   detail: CharacterDetail, cellUnit: number, speedDelta: number, speedPercent: number,
 ): string {
   return JSON.stringify([
-    detail.id.toString(), detail.health, detail.energy, detail.stats, detail.progress, cellUnit,
+    detail.id.toString(), detail.health, detail.energy, detail.stamina, detail.running, detail.stats, detail.progress, cellUnit,
     speedDelta, speedPercent,
   ]);
 }

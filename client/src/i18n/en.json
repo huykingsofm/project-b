@@ -1,6 +1,7 @@
 {
   "ui.health": "Health",
-  "ui.energy": "Mana",
+  "ui.energy": "Spirit",
+  "ui.stamina": "Stamina",
   "ui.level": "Level {level}",
   "ui.stats.hide": "Hide stats",
   "ui.stats.show": "Show stats",

@@ -34,13 +34,14 @@ Its fields are private too:
 | Method | Meaning |
 |---|---|
 | `CharacterID()` | the character |
-| `Name()` | the name of a person; empty for a monster, which a client names by its species |
+| `Name()` | the name of a person; empty for a monster, which a client names by its form |
 | `PlayerID()`, `SetPlayerID(id)` | the person who plays the character, 0 when none does |
 | `FinalStats(tick)` | the stats that the rules read: the stats with the modifiers that have not ended by the tick ([equipment and modifiers](#equipment-and-modifiers)) |
 | `Stats()`, `SetStats(stats)` | the stats as given, without the modifiers ([skill](../skill.md)), the speed, the sight, the radius and who is told of its body among them (the template gives them; the corpse of a monster is seen as the body was); `SetStats` is for a character that is not in a zonelayer, and inside one `SetCharacterStats` sets them, makes the body follow (the radius, the most health with the health held to it, the visibility) and tells whoever sees it ([sight](../sight.md)) |
 | `Health()` | health; the most health is `Stats().MaxHealth`; the radius, not negative (`NewCharacter` returns an error otherwise), is `Stats().Radius` |
 | `Skills()`, `SkillByID(id)`, `SetSkills(skills)` | the skills that it owns, each with what it remembers (its cooldown): a character uses only those |
 | `Species()` | what the character is: a person or a monster ([monster](../monster.md)) |
+| `FormID()`, `HitsTaken()` | the form of its species that it is in, and the hits it took since it took the form ([monster](../monster.md#forms)) |
 | `SpawnerID()` | the spawner that made the monster, 0 for a person |
 | `CorpseTicks()` | how many ticks the corpse of a monster lies |
 | `Auto()`, `SetAutoHome(at)` | what the character does by itself; the home is set when the body enters, and only for a character in auto mode |
@@ -94,3 +95,11 @@ Its fields are private too:
 | `SetCharacterUsableItemSlot(characterID, slotIndex, itemID)` | names a kind in a slot of the items used, 0 for none | `CharacterUsableItemSlotChanged` (private) |
 | `ConsumeCharacterItem(characterID, id, cooldownMs)` | takes one item off the stack and starts the cooldown of its kind; false and nothing when the stack is not held or the kind is not ready | `CharacterInventorySlotChanged`, `CharacterItemCooldownStarted` (private) |
 | `ExpireCharacterModifier(characterID, id)` | removes a modifier that has ended by the tick; false and nothing otherwise | `CharacterModifierRemoved` (expired), and the stats |
+
+## Gait and stamina
+
+A character goes in one of two gaits (`state.Gait`): the walk, or the run, in which it goes `run_speed_bonus_per_second` faster than its walk speed (`walk_speed_per_second`; the modifiers of an item change the walk speed only). The server says the gait to whoever sees the body (`GaitChanged`, and `gait` of `CharacterDetail`), so the client draws the run clip in the run gait and the walk clip when the sheet has none.
+
+A player holds Shift to run: the client sends `SetRun` (`ZoneLayerCharacterRunSetCommand`, then [`ZoneLayerCharacterRunSetAction`](../action/zonelayer.md)). A character with stamina (`max_stamina` above 0, a person) needs `character.run.start_stamina_units` (1,000) to start, pays `character.run.stamina_units_per_tick` (10) in each tick of its move in the run gait (`ZoneLayerCharacterMoveToAction`), and walks when it has none. A character that walks gets `zonelayer.regen.stamina_units` back in each `zonelayer.regen.period_milliseconds` (`ZoneLayerCharacterRegenAction`, in units for the tick, rounded up). A monster has no stamina (`max_stamina` 0) and pays nothing. The stamina is public (`StaminaChanged`, told only when the whole points that a client shows change).
+
+Health, energy and stamina, and the attacks and the defenses, are counted in units of 1/100 of a point (`state.PointUnits`); the client divides by 100, rounding up, to show them (`ui/points.ts`).

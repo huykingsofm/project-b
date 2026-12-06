@@ -89,17 +89,28 @@ type Frame [6]int
 
 // Atlas is how a picture is cut into square cells: Cell pixels wide and high, Columns of them to a
 // row. A sheet of animations also says the line of the cell that the feet are on, the row of each
-// view and the frames of each clip.
+// view and the frames of each clip. A sheet that draws each of the sixteen facings of a character
+// (Facings is 16) has a row for each, in the order of the facing (0 is east, clockwise on the
+// screen), and nothing is mirrored; one that draws fewer has the row of each view in Rows, and the
+// others are those views mirrored. Top is the line of the cell that its highest pixel is on, so
+// that what is put over the head of a character is put over what is drawn. Scale is how large a
+// cell is drawn: the size of the cell in the game over its size in pixels.
 type Atlas struct {
 	Cell     int             `json:"cell"`
 	Columns  int             `json:"columns"`
 	Baseline int             `json:"baseline,omitempty"`
+	Top      int             `json:"top,omitempty"`
+	Facings  int             `json:"facings,omitempty"`
+	Scale    float64         `json:"scale,omitempty"`
 	Rows     map[string]int  `json:"rows,omitempty"`
 	Clips    map[string]Clip `json:"clips,omitempty"`
 }
 
-// Clip is an animation of a sheet: Frames cells of a row, from the column Column.
+// Clip is an animation of a sheet: Frames cells of a row, from the column Column. FramesPerSecond
+// is how fast it plays, 0 for a clip that plays by how far the character goes. The clip `run` plays
+// while the server says that the character runs, and a sheet with none plays `walk` then.
 type Clip struct {
-	Column int `json:"column"`
-	Frames int `json:"frames"`
+	Column          int `json:"column"`
+	Frames          int `json:"frames"`
+	FramesPerSecond int `json:"fps,omitempty"`
 }

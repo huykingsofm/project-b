@@ -46,8 +46,9 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 	rabbitSkills := state.Skills{state.Skill{ID: action.NormalAttackSkillID}}
 	for _, m := range monsters {
 		if m.Stats() != (state.CharacterStats{
-			MaxHealth: 10, PhysicalAttack: 6, CriticalDamageBasisPoints: 10_000,
-			SpeedPerSecond: 120, SightUnits: 512, Radius: 16,
+			MaxHealth: 1000, PhysicalAttack: 600, CriticalDamageBasisPoints: 10_000,
+			WalkSpeedPerSecond: 120, RunSpeedBonusPerSecond: 20, SightUnits: 512,
+			Radius: 16,
 		}) ||
 			!reflect.DeepEqual(m.Skills(), rabbitSkills) {
 			t.Fatalf("a rabbit has the stats %+v and the skills %+v, want the configuration's",
@@ -81,14 +82,15 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 	}
 	personSkills := state.Skills{state.Skill{ID: action.NormalAttackSkillID}}
 	if person.Stats() != (state.CharacterStats{
-		MaxHealth: 100, PhysicalAttack: 1, CriticalDamageBasisPoints: 10_000, SpeedPerSecond: 3,
-		SightUnits: 1024, Radius: 12,
+		MaxHealth: 10_000, PhysicalAttack: 100, CriticalDamageBasisPoints: 10_000,
+		WalkSpeedPerSecond: 3,
+		SightUnits:         1024, Radius: 12, RunSpeedBonusPerSecond: 40, MaxStamina: 10_000,
 	}) ||
 		!reflect.DeepEqual(person.Skills(), personSkills) {
 		t.Fatalf("a person has the stats %+v and the skills %+v, want what the configuration says",
 			person.Stats(), person.Skills())
 	}
-	if person.CharacterID() == 0 || person.Health() >= 100 {
+	if person.CharacterID() == 0 || person.Health() >= 10_000 {
 		t.Fatalf("the person has %d health after 100 ticks, want less", person.Health())
 	}
 }

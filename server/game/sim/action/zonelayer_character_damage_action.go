@@ -14,7 +14,8 @@ import (
 // the defense that the kind of damage reads (damageStatsByKind, state.DamageOf). It is in
 // the plan after the action that caused it and after the effects that may change it, and an
 // effect that runs before it may change the stats or cancel it. It does nothing when the caster
-// or the target is not in the zonelayer, and for a kind of damage that is none.
+// or the target is not in the zonelayer, and for a kind of damage that is none. A hit that leaves
+// the target alive, whatever its damage, is followed by ZoneLayerCharacterHitTakenAction.
 type ZoneLayerCharacterDamageAction struct {
 	CasterCharacterID, TargetCharacterID state.CharacterID
 	// SkillID is the skill whose hit it is, which whoever sees the target is told
@@ -54,18 +55,25 @@ func (action ZoneLayerCharacterDamageAction) Clone() sim.Action[*zonelayerstate.
 func (action ZoneLayerCharacterDamageAction) Apply(
 	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State],
-	_ *sim.Plan[*zonelayerstate.State],
+	plan *sim.Plan[*zonelayerstate.State],
 ) {
 	caster, found := zoneLayerState.CharacterByID(action.CasterCharacterID)
 	target, targetFound := zoneLayerState.CharacterByID(action.TargetCharacterID)
 	targetBody, hasBody := zoneLayerState.CharacterEntityByCharacterID(action.TargetCharacterID)
 	statsOf, known := damageStatsByKind[action.Kind]
-	if !found || !targetFound || !hasBody || !known {
+	if !found || !targetFound || !hasBody || !known || targetBody.Health() <= 0 {
 		return
 	}
 	attack, defense := statsOf(caster.FinalStats(context.Tick), target.FinalStats(context.Tick))
 	damage := state.DamageOf(attack, action.DamageScaleBasisPoints, defense)
-	if !zoneLayerState.DamageEntity(targetBody.ID(), damage, action.SkillID) {
+	died := zoneLayerState.DamageEntity(targetBody.ID(), damage, action.SkillID)
+	if !died {
+		// a hit that none of the health is lost to (no damage, or a character that lives on) is
+		// still a hit that the character took
+		plan.Append(ZoneLayerCharacterHitTakenAction{
+			TargetCharacterID:   action.TargetCharacterID,
+			AttackerCharacterID: action.CasterCharacterID,
+		})
 		return
 	}
 	// a monster that died stands with no health for this tick, and is replaced by its corpse, with

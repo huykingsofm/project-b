@@ -1,6 +1,7 @@
 {
   "ui.health": "Máu",
-  "ui.energy": "Mana",
+  "ui.energy": "Linh lực",
+  "ui.stamina": "Thể lực",
   "ui.level": "Cấp {level}",
   "ui.stats.hide": "Ẩn chỉ số",
   "ui.stats.show": "Hiện chỉ số",

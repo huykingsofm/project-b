@@ -112,6 +112,11 @@ func (action ZoneLayerCharacterMoveToAction) Apply(
 		return
 	}
 	zoneLayerState.MoveEntityAlong(body.ID(), path, facing)
+	if character.Gait() == state.GaitRun {
+		zoneLayerState.SpendCharacterRunStamina(
+			action.CharacterID, int32(runStaminaUnitsPerTick.Get(registry.Config())),
+		)
+	}
 	if walk.Done() {
 		action.end(zoneLayerState)
 		return
