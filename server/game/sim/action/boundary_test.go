@@ -21,7 +21,6 @@ var allActions = []any{
 	action.ZoneChatSendAction{}, action.ZoneCharacterEnterAction{},
 	action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
 	action.ZoneLayerCharacterMoveToAction{}, action.ZoneLayerCharacterMoveToReplaceAction{},
-	action.ZoneLayerCharacterCommandResolveAction{},
 	action.ZoneLayerCharacterSkillCastAction{
 		SkillID: action.NormalAttackSkillID,
 	}, action.ZoneLayerCharacterNormalAttackTriggerAction{},
@@ -46,7 +45,8 @@ var allActions = []any{
 	action.ZoneLayerCharacterSkillUnlearnAction{}, action.ZoneLayerCharacterSkillSlotMoveAction{},
 	action.ZoneLayerCharacterUsableItemSlotSetAction{}, action.ZoneLayerCharacterItemUseAction{},
 	action.ZoneLayerCharacterDragonFlightTriggerAction{},
-	action.ZoneLayerProjectileEntityMoveAction{},
+	action.ZoneLayerSkillEntityDragonFlightMoveAction{},
+	action.ZoneLayerCharacterDragonFlightChargeExpireAction{},
 	action.WorldClockSyncAction{}, action.ZoneClockSyncAction{}, action.ZoneLayerClockSyncAction{},
 	action.ZoneLayerCharacterCorpseLayAction{},
 	action.WorldHiddenAddAction{}, action.HiddenClockSyncAction{},

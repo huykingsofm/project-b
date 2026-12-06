@@ -17,7 +17,6 @@ import (
 	zoneevent "github.com/huykingsofm/project-b/server/game/sim/state/zone/event"
 	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
-	"github.com/huykingsofm/project-b/server/game/testkit"
 	"github.com/huykingsofm/project-b/shared/text"
 )
 
@@ -133,26 +132,36 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
-			zonelayerevent.ProjectileAppeared{
-				EntityID: 12, Pos: at, Radius: 42, Flight: state.ProjectileFlight{
-					Origin: to, Toward: at, StartUnits: 42, RangeUnits: 443, DistanceUnits: 62,
-					SpeedPerSecond: 406, SkillID: 3,
+			zonelayerevent.SkillEntityAppeared{Entity: state.EntityView{
+				ID: 12, Kind: state.SkillEntityKindID, Pos: at, Radius: 42,
+				SkillID: action.DragonFlightSkillID, CasterEntityID: 8,
+				SkillEntityMilliseconds: 150,
+				SkillEntityDetail: action.DragonFlightEntityDetail{
+					Origin: to, Toward: at, StartUnits: 42, RangeUnits: 443, RadiusUnits: 42,
+					SpeedPerSecond: 406, TravelledUnits: 20,
 				},
-			},
+			}},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityAppeared{
 				EntityAppeared: &gamev1.EntityAppeared{Entity: &gamev1.Entity{
-					EntityId: 12, Kind: gamev1.EntityKind_ENTITY_KIND_PROJECTILE, Pos: vec(at),
-					Radius: 42, Detail: &gamev1.Entity_Projectile{
-						Projectile: &gamev1.ProjectileDetail{
-							Origin: vec(to), Toward: vec(at), StartUnits: 42, RangeUnits: 443,
-							DistanceUnits: 62, SpeedPerSecond: 406, SkillId: 3,
+					EntityId: 12, Kind: gamev1.EntityKind_ENTITY_KIND_SKILL_ENTITY, Pos: vec(at),
+					Radius: 42, Detail: &gamev1.Entity_SkillEntity{
+						SkillEntity: &gamev1.SkillEntityDetail{
+							SkillId: uint32(action.DragonFlightSkillID), CasterEntityId: 8,
+							MillisecondsSinceStart: 150,
+							Detail: &gamev1.SkillEntityDetail_DragonFlight{
+								DragonFlight: &gamev1.DragonFlightEntity{
+									Origin: vec(to), Toward: vec(at), StartUnits: 42,
+									RangeUnits: 443, DistanceUnits: 62, SpeedPerSecond: 406,
+									RadiusUnits: 42,
+								},
+							},
 						},
 					},
 				}},
 			}},
 		},
 		{
-			zonelayerevent.ProjectileDisappeared{EntityID: 12, At: at},
+			zonelayerevent.SkillEntityDisappeared{EntityID: 12, At: at},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
 				EntityDisappeared: &gamev1.EntityDisappeared{EntityId: 12, At: vec(at)},
 			}},
@@ -261,13 +270,11 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 		{
 			zonelayerevent.CharacterSkillSlotChanged{
 				CharacterID: 5, SlotIndex: 1, InventoryItemID: 9,
-				Skill: action.NewNormalAttackSkill(64, 10_000, 1_000),
+				Skill: state.Skill{ID: action.NormalAttackSkillID},
 			},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_SkillSlotChanged{
 				SkillSlotChanged: &gamev1.SkillSlotChanged{SlotIndex: 1, Slot: &gamev1.SkillSlot{
-					InventoryItemId: 9, Skill: &gamev1.SkillDetail{
-						SkillId: 1, RangeUnits: 64, CooldownMilliseconds: 1_000, Castable: true,
-					},
+					InventoryItemId: 9, Skill: &gamev1.SkillDetail{SkillId: 1},
 				}},
 			}},
 		},
@@ -432,7 +439,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 			Progress: state.CharacterProgress{Level: 1},
 		}},
 		OwnSkillSlots: []zonelayer.SkillSlotView{
-			{InventoryItemID: 4, Skill: action.MagicFocusSkill{}}, {},
+			{InventoryItemID: 4, Skill: state.Skill{ID: action.MagicFocusSkillID}}, {},
 		},
 		OwnUsableItemSlots: []state.ItemID{0, 11},
 		OwnItemCooldowns:   []zonelayer.ItemCooldownView{{ItemID: 11, MillisecondsLeft: 950}},
@@ -667,55 +674,80 @@ func TestTheLookTheRealmAndTheWeaponOfACharacterAreToldToEveryoneWhoSeesIt(t *te
 	}
 }
 
-func TestTheSkillsOfACharacterAreToldToTheClientWithTheirNumbers(t *testing.T) {
+func TestTheSkillsOfACharacterAreToldToTheClientByTheirIDAlone(t *testing.T) {
 	var e protobufencoder.Encoder
-	skills := state.Skills{
-		action.NewNormalAttackSkill(48, 8_000, 16_000),
-	}
+	dragonFlight, _ := action.NewSkill("dragon_flight")
+	skills := state.Skills{state.Skill{ID: action.NormalAttackSkillID}, dragonFlight}
 	entered := zonelayerevent.CharacterEntered{EntityID: 8, CharacterID: 5, Skills: skills}
 	fromEvent := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity()
 	seen := zonelayerevent.EntityEnteredSight{Entity: state.EntityView{
 		ID: 8, Kind: state.CharacterKindID, CharacterID: 5, Skills: skills,
 	}}
 	fromView := messageOf(t, e.EncodeEvent(0, 2, seen), 2).GetEntityAppeared().GetEntity()
+	want := []*gamev1.SkillDetail{
+		{SkillId: uint32(action.NormalAttackSkillID)},
+		{SkillId: uint32(action.DragonFlightSkillID)},
+	}
 	for name, entity := range map[string]*gamev1.Entity{"event": fromEvent, "view": fromView} {
 		told := entity.GetCharacter().GetSkills()
-		if len(told) != 1 || told[0].GetSkillId() != uint32(action.NormalAttackSkillID) ||
-			told[0].GetRangeUnits() != 48 || told[0].GetCooldownMilliseconds() != 16_000 {
-			t.Errorf("%s: the skills that are told are %v, want the normal attack of 48 and 16000",
-				name, told)
+		if len(told) != len(want) || !proto.Equal(told[0], want[0]) ||
+			!proto.Equal(told[1], want[1]) {
+			t.Errorf("%s: the skills that are told are %v, want %v", name, told, want)
 		}
 	}
 }
 
-func TestASkillThatThrowsAProjectileIsToldWithWhereItStartsAndHowFastItFlies(t *testing.T) {
+func TestAnActivityIsToldWhenItStartsWhenItEndsAndToWhoeverSeesTheCharacter(t *testing.T) {
 	var e protobufencoder.Encoder
-	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(t))
-	entered := zonelayerevent.CharacterEntered{
-		EntityID: 8, CharacterID: 5, Skills: state.Skills{dragonFlight},
+	started := messageOf(t, e.EncodeEvent(0, 1, zonelayerevent.ActivityStarted{
+		EntityID: 8, Number: 4, Activity: action.DragonFlightChargeActivity{Toward: at}, Facing: 3,
+		Milliseconds: 1500,
+	}), 1).GetActivityStarted()
+	activity := started.GetActivity()
+	if started.GetEntityId() != 8 || started.GetFacing() != 3 || activity.GetNumber() != 4 ||
+		activity.GetKind() != uint32(action.DragonFlightChargeActivityKindID) ||
+		activity.GetMillisecondsLeft() != 1500 {
+		t.Errorf("the start of a charge is told as %v", started)
 	}
-	told := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity().
-		GetCharacter().GetSkills()
-	if len(told) != 1 || told[0].GetProjectileStartUnits() != 42 ||
-		told[0].GetProjectileSpeedPerSecond() != 406 || told[0].GetRangeUnits() != 443 {
-		t.Fatalf("dragon flight is told as %v, want a start of 42, 406 a second and 443", told)
+
+	walk := messageOf(t, e.EncodeEvent(0, 2, zonelayerevent.ActivityStarted{
+		EntityID: 8, Number: 5, Activity: action.WalkActivity{},
+	}), 2).GetActivityStarted().GetActivity()
+	if walk.GetKind() != uint32(action.WalkActivityKindID) || walk.GetMillisecondsLeft() != 0 {
+		t.Errorf("a walk is told as %v, want no end", walk)
+	}
+
+	ended := messageOf(t, e.EncodeEvent(0, 3, zonelayerevent.ActivityEnded{
+		EntityID: 8, Number: 4, Kind: action.DragonFlightChargeActivityKindID,
+		Reason: state.ActivityBroken,
+	}), 3).GetActivityEnded()
+	if ended.GetNumber() != 4 ||
+		ended.GetReason() != gamev1.ActivityEndReason_ACTIVITY_END_REASON_BROKEN {
+		t.Errorf("a broken charge is told as %v", ended)
+	}
+
+	seen := zonelayerevent.EntityEnteredSight{Entity: state.EntityView{
+		ID: 8, Kind: state.CharacterKindID, CharacterID: 5,
+		Activities: state.ActivityViews{{
+			Number: 6, Activity: action.DragonFlightChargeActivity{Toward: to},
+			MillisecondsLeft: 900, MillisecondsRun: 600,
+		}},
+	}}
+	activities := messageOf(t, e.EncodeEvent(0, 4, seen), 4).GetEntityAppeared().GetEntity().
+		GetCharacter().GetActivities()
+	if len(activities) != 1 || activities[0].GetNumber() != 6 ||
+		activities[0].GetMillisecondsLeft() != 900 || activities[0].GetMillisecondsRun() != 600 {
+		t.Errorf("a character seen while it charges is told with %v", activities)
 	}
 }
 
-func TestTheAreaThatASkillHitsIsToldAndTheNormalAttackHasNone(t *testing.T) {
+func TestACommandThatAnActivityRefusesIsToldWithTheKindThatRefusedIt(t *testing.T) {
 	var e protobufencoder.Encoder
-	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(t))
-	entered := zonelayerevent.CharacterEntered{
-		EntityID: 8, CharacterID: 5,
-		Skills: state.Skills{action.NewNormalAttackSkill(48, 8_000, 16_000), dragonFlight},
-	}
-	told := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity().
-		GetCharacter().GetSkills()
-	if len(told) != 2 || told[0].GetArea() != nil {
-		t.Fatalf("the skills are told as %v, want the normal attack with no area", told)
-	}
-	line := told[1].GetArea().GetLine()
-	if line.GetStartUnits() != 42 || line.GetEndUnits() != 443 || line.GetRadiusUnits() != 42 {
-		t.Fatalf("dragon flight hits %v, want a line from 42 to 443, 42 wide", told[1].GetArea())
+	resolved := messageOf(t, e.EncodeEvent(0, 1, zonelayerevent.CommandResolved{
+		CharacterID: 5, Seq: 12, RefusedBy: action.DragonFlightChargeActivityKindID,
+	}), 1).GetCommandResolved()
+	if resolved.GetSeq() != 12 ||
+		resolved.GetRefusedByActivityKind() != uint32(action.DragonFlightChargeActivityKindID) {
+		t.Errorf("a refused command is told as %v", resolved)
 	}
 }

@@ -96,14 +96,13 @@ func TestAStateComesBackAsItWasWrittenAndACutOneIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	reader := binary.NewReader(writer.B)
-	got, err := hidden.DecodeState(reader, 1, action.SkillDecoder{})
+	got, err := hidden.DecodeState(reader, 1)
 	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, hiddenState) ||
 		got.Hash() != hiddenState.Hash() {
 		t.Fatalf("got %+v, error %v, %d left; want %+v", got, err, reader.Left(), hiddenState)
 	}
 	for cut := range len(writer.B) {
-		if _, err := hidden.DecodeState(binary.NewReader(writer.B[:cut]), 1,
-			action.SkillDecoder{}); err == nil {
+		if _, err := hidden.DecodeState(binary.NewReader(writer.B[:cut]), 1); err == nil {
 			t.Fatalf("%d of %d bytes were read", cut, len(writer.B))
 		}
 	}
@@ -119,7 +118,7 @@ func hiddenCharacter(
 		t.Fatal(err)
 	}
 	character.SetPlayerID(player)
-	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 16_000)})
+	character.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	return hidden.HiddenCharacter{
 		Character:                character,
 		From:                     hidden.From{ZoneLayerID: layerID, Position: hiddenAt},

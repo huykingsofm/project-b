@@ -13,7 +13,7 @@ import (
 // DecodeState reads what State.Encode wrote, of the data version given, with the decoder for the
 // skills of the characters.
 func DecodeState(
-	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version,
 ) (*State, error) {
 	hiddenState := NewState(reader.Uint[sim.StateID]())
 	hiddenState.tick = reader.Uvarint()
@@ -28,7 +28,7 @@ func DecodeState(
 		return nil, fmt.Errorf("%w: %d hidden characters", binary.ErrShort, count)
 	}
 	for range count {
-		hiddenCharacter, err := DecodeHiddenCharacter(reader, version, skillDecoder)
+		hiddenCharacter, err := DecodeHiddenCharacter(reader, version)
 		if err != nil {
 			return nil, err
 		}
@@ -43,9 +43,9 @@ func DecodeState(
 
 // DecodeHiddenCharacter reads what HiddenCharacter.Encode wrote.
 func DecodeHiddenCharacter(
-	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version,
 ) (HiddenCharacter, error) {
-	character, err := zonelayer.DecodeCharacter(reader, version, skillDecoder)
+	character, err := zonelayer.DecodeCharacter(reader, version)
 	if err != nil {
 		return HiddenCharacter{}, err
 	}

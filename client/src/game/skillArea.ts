@@ -1,8 +1,7 @@
 import type { Point } from '../world/geometry.js';
-import type { SkillArea } from '../world/model.js';
 
 // AreaOnGround is where the area of a skill lies on the ground, in units: a band between two
-// points, with round ends, or a circle.
+// points, with round ends, or a circle. Each skill works its own out (skills/).
 export type AreaOnGround =
   | { shape: 'band'; from: Point; to: Point; radiusUnits: number }
   | { shape: 'circle'; at: Point; radiusUnits: number };
@@ -10,28 +9,16 @@ export type AreaOnGround =
 // POINTS_OF_A_HALF_CIRCLE is how many points an outline has along each half circle.
 const POINTS_OF_A_HALF_CIRCLE = 16;
 
-// areaOnGround is where the area of a skill lies when its caster stands at a place and the player
-// aims at a point, with the range of the skill, all in units. A line turns toward the point (to
-// the right when the point is the place of the caster); a circle at the point is held in the range.
-export function areaOnGround(area: SkillArea, caster: Point, aimedAt: Point, rangeUnits: number): AreaOnGround {
-  switch (area.shape) {
-    case 'line': {
-      const toward = directionOf(caster, aimedAt);
-      return {
-        shape: 'band',
-        from: moved(caster, toward, area.startUnits),
-        to: moved(caster, toward, area.endUnits),
-        radiusUnits: area.radiusUnits,
-      };
-    }
-    case 'at_point': {
-      const away = Math.hypot(aimedAt.x - caster.x, aimedAt.y - caster.y);
-      const at = away <= rangeUnits ? aimedAt : moved(caster, directionOf(caster, aimedAt), rangeUnits);
-      return { shape: 'circle', at, radiusUnits: area.radiusUnits };
-    }
-    case 'around_caster':
-      return { shape: 'circle', at: caster, radiusUnits: area.radiusUnits };
-  }
+// bandToward is the band from startUnits to endUnits away from the caster on the way to the point
+// that is aimed, radiusUnits wide on each side: to the right when the point is the place of the
+// caster.
+export function bandToward(
+  caster: Point, aimedAt: Point, startUnits: number, endUnits: number, radiusUnits: number,
+): AreaOnGround {
+  const toward = directionOf(caster, aimedAt);
+  return {
+    shape: 'band', from: moved(caster, toward, startUnits), to: moved(caster, toward, endUnits), radiusUnits,
+  };
 }
 
 // outlineOf is the points around an area on the ground, in order: a band is its two sides and a
@@ -59,12 +46,13 @@ function halfCircle(centre: Point, radius: number, startAngle: number): Point[] 
 
 // directionOf is the direction from a place to a point, one unit long; to the right when they are
 // the same.
-function directionOf(from: Point, to: Point): Point {
+export function directionOf(from: Point, to: Point): Point {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   if (length === 0) return { x: 1, y: 0 };
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
 }
 
-function moved(from: Point, direction: Point, distance: number): Point {
+// moved is the point `distance` units from a place in the direction.
+export function moved(from: Point, direction: Point, distance: number): Point {
   return { x: from.x + direction.x * distance, y: from.y + direction.y * distance };
 }

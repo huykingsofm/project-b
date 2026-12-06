@@ -37,9 +37,11 @@ const (
 	CharacterSkillSlotChangedID
 	CharacterUsableItemSlotChangedID
 	CharacterItemCooldownStartedID
-	ProjectileAppearedID
-	ProjectileDisappearedID
+	SkillEntityAppearedID
+	SkillEntityDisappearedID
 	CharacterSkillCooldownStartedID
+	ActivityStartedID
+	ActivityEndedID
 )
 
 // ID names a kind of event of a zonelayer, so that a client or an encoder can tell the kinds apart

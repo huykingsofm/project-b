@@ -87,7 +87,7 @@ func (exitEntity ExitEntity) Arrival() state.Vec { return exitEntity.arrival }
 
 // decodeExitEntity reads what Encode wrote, of the data version given.
 func decodeExitEntity(
-	reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, _ state.SkillEntityDetailDecoder,
 ) (state.Entity, error) {
 	exitEntity := ExitEntity{entityID: state.EntityID(reader.Uvarint())}
 	exitEntity.area.Min = state.DecodeVec(reader, version)

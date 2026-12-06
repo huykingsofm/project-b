@@ -1,4 +1,4 @@
-.PHONY: ci fmt fix vet lint proto proto-check test hooks client-proto client-check client-ci
+.PHONY: refresh-catalog ci fmt fix vet lint proto proto-check test hooks client-proto client-check client-ci
 
 # The Go packages that git tracks (the ones in the index too, so a file that is staged is checked): the
 # checks that go through the packages take these, and not ./..., so a Go file that git ignores (in
@@ -70,11 +70,16 @@ cleanup:
 run-server:
 	go run ./server/cmd/game -dir ./.tmp/world-1 -world world/world-1.json -addr 127.0.0.1:8080 -environment development
 
-run-client:
+# Writes the catalog of each medium of the world on the disk, for `npm run dev` to serve as the CDN
+# would. It never puts anything on the CDN.
+refresh-catalog:
 	go run ./tools/worldpush -world world/world-1.json -local .tmp/world-catalog
+
+run-client: refresh-catalog
 	cd client && npm ci && npx vite --host 127.0.0.1 --port 5173
 
 # Serves, on this machine only, a page that shows every picture, song and sound of the world with
-# its key and what uses it: http://127.0.0.1:5180
+# its key and what uses it, and every skill with its words, numbers, area, activity and rules,
+# pictures and items: http://127.0.0.1:5180
 review:
 	go run ./tools/assetreview -world world/world-1.json

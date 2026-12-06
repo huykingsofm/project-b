@@ -9,5 +9,5 @@ import (
 // DecodeHiddenState reads the state of a hidden engine with the skills of this game: it is what the
 // registry of the engines is given for the state of a hidden engine.
 func DecodeHiddenState(reader *binary.Reader, version codec.Version) (*hiddenstate.State, error) {
-	return hiddenstate.DecodeState(reader, version, SkillDecoder{})
+	return hiddenstate.DecodeState(reader, version)
 }

@@ -252,7 +252,7 @@ func TestAMoveToLooksTheWayOfItsStretchTheWholeWayAndDoesNotFlickerAtItsEnd(t *t
 	}
 }
 
-func TestAMoveToThatIsReplacedByAnOrderStopsAtTheNextTick(t *testing.T) {
+func TestAMoveToWhoseWalkAnotherIntentEndedStopsAtTheNextTick(t *testing.T) {
 	for name, replace := range map[string]func(st *zonelayerstate.State){
 		"a later move": func(zoneLayerState *zonelayerstate.State) {
 			(action.ZoneLayerCharacterMoveToAction{
@@ -263,7 +263,12 @@ func TestAMoveToThatIsReplacedByAnOrderStopsAtTheNextTick(t *testing.T) {
 						Stable: testStable{zone: nil},
 					}, sim.NewPlan[*zonelayerstate.State]())
 		},
-		"an attack": func(zoneLayerState *zonelayerstate.State) { zoneLayerState.GiveOrder(1) },
+		"an attack": func(zoneLayerState *zonelayerstate.State) {
+			(action.ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 1, TargetID: 99}).
+				Apply(&sim.Context{Tick: 11}, zoneLayerState,
+					&sim.ActionRegistry[*zonelayerstate.State]{},
+					sim.NewPlan[*zonelayerstate.State]())
+		},
 	} {
 		moveTestWorld, reg := newMoveTestWorld(t, true)
 		(action.ZoneLayerCharacterMoveToAction{
@@ -336,7 +341,7 @@ func newCharacter(
 		EquipmentSlotCount: testEquipmentSlotCount, SkillSlotCount: testSkillSlotCount,
 		UsableItemSlotCount: testUsableItemSlotCount,
 		Skills: state.Skills{
-			action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 16_000),
+			state.Skill{ID: action.NormalAttackSkillID},
 		},
 	}, state.Group{}, 0)
 	if err != nil {

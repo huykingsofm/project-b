@@ -27,7 +27,7 @@ func aRabbitInAuto(group state.Group, targets state.AutoTargetKinds) zonelayerst
 		Stats: state.CharacterStats{
 			MaxHealth: 10, PhysicalAttack: 6, SpeedPerSecond: 120, Radius: 16, SightUnits: 512,
 		},
-		Skills:      state.Skills{action.NewNormalAttackSkill(48, 8000, 16_000)},
+		Skills:      state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 		CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,

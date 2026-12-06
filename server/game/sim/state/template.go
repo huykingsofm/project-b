@@ -38,14 +38,14 @@ type CharacterTemplate struct {
 
 // DecodeCharacterTemplate reads what Encode wrote, with the decoder for the skills in it.
 func DecodeCharacterTemplate(
-	reader *binary.Reader, version codec.Version, skillDecoder SkillDecoder,
+	reader *binary.Reader, version codec.Version,
 ) (CharacterTemplate, error) {
 	t := CharacterTemplate{Species: Species(reader.Uint[uint8]()), Name: reader.String()}
 	stats, err := DecodeCharacterStats(reader)
 	if err != nil {
 		return CharacterTemplate{}, err
 	}
-	skills, err := DecodeSkills(reader, skillDecoder)
+	skills, err := DecodeSkills(reader)
 	if err != nil {
 		return CharacterTemplate{}, err
 	}

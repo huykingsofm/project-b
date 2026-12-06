@@ -10,10 +10,11 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// DecodeState reads what State.Encode wrote, of the data version given, with the decoder for the
-// skills of its characters and spawners.
+// DecodeState reads what State.Encode wrote, of the data version given, with the decoders for the
+// activities of its characters and for the details of the things of the skills.
 func DecodeState(
-	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version,
+	activityDecoder state.ActivityDecoder, skillEntityDetailDecoder state.SkillEntityDetailDecoder,
 ) (*State, error) {
 	zoneID, worldID := reader.Uint[sim.StateID](), reader.Uint[sim.StateID]()
 	zoneLayerState := NewState(zoneID, worldID)
@@ -25,7 +26,7 @@ func DecodeState(
 		return nil, err
 	}
 	for range length {
-		heldEntity, err := entity.Decode(reader, version, heldKinds, skillDecoder)
+		heldEntity, err := entity.Decode(reader, version, heldKinds, skillEntityDetailDecoder)
 		if err != nil {
 			return nil, err
 		}
@@ -37,7 +38,7 @@ func DecodeState(
 	}
 	for range length {
 		id := reader.Uint[state.CharacterID]()
-		character, err := DecodeCharacter(reader, version, skillDecoder)
+		character, err := DecodeCharacter(reader, version)
 		if err != nil {
 			return nil, err
 		}
@@ -78,11 +79,22 @@ func DecodeState(
 		return nil, err
 	}
 	for range length {
-		spawner, err := decodeSpawner(reader, version, skillDecoder)
+		spawner, err := decodeSpawner(reader, version)
 		if err != nil {
 			return nil, err
 		}
 		zoneLayerState.spawners.Set(spawner.ID(), spawner)
+	}
+	if length, err = count(reader); err != nil {
+		return nil, err
+	}
+	for range length {
+		characterID := reader.Uint[state.CharacterID]()
+		activities, err := decodeCharacterActivities(reader, version, activityDecoder)
+		if err != nil {
+			return nil, err
+		}
+		zoneLayerState.activities.Set(characterID, activities)
 	}
 	return zoneLayerState, reader.Err()
 }
@@ -92,7 +104,7 @@ func DecodeState(
 // heldKinds are the kinds of entity that a zonelayer holds: the ones that its decode accepts.
 var heldKinds = []state.KindID{
 	state.CharacterKindID, state.ItemKindID, state.StaticKindID, state.RabbitCorpseKindID,
-	state.ProjectileKindID,
+	state.SkillEntityKindID,
 }
 
 func count(reader *binary.Reader) (uint64, error) {

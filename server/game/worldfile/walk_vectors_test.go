@@ -21,7 +21,7 @@ import (
 // client read (client/test/walkVectors.test.ts). A rule of the server that changes makes this test
 // fail until the file is made again with `go test ./server/game/worldfile -run WalkVectors
 // -update`, and the client test fails until it follows the rule.
-var updateWalkVectors = flag.Bool("update", false, "write the walk vectors again")
+var updateVectors = flag.Bool("update", false, "write the vectors that the client reads again")
 
 const (
 	walkVectorsFile = "testdata/walk_vectors.json"
@@ -65,7 +65,7 @@ func TestTheWalkVectorsThatTheClientReplaysAreTheWalksOfTheServer(t *testing.T) 
 	}
 	out.WriteString("]\n")
 
-	if *updateWalkVectors {
+	if *updateVectors {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
 			t.Fatal(err)
 		}

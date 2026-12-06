@@ -20,7 +20,7 @@ func ScenarioConfigDocument(kept map[string]string) map[string]string {
 	if document == nil {
 		document = map[string]string{}
 	}
-	document["player.skill.normal_attack.cooldown_milliseconds"] = "5000"
+	document["skills.normal_attack.cooldown_milliseconds"] = "5000"
 	return document
 }
 

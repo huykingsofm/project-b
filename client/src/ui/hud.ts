@@ -54,13 +54,14 @@ export class Hud {
     sender: CommandSender,
     useSlot: (slotIndex: number) => void,
     skillCooldownOf: (skillId: number) => Cooldown | undefined,
+    skillInactive: (skillId: number, now: number) => boolean,
   ) {
     root.id = 'game-hud';
     root.classList.add('hud');
     root.hidden = true;
     const drag = new ItemDrag();
     this.panels = new ItemPanels(catalog, words, tooltip, sender, drag);
-    this.slots = new SlotRows(catalog, tooltip, sender, drag, useSlot, skillCooldownOf);
+    this.slots = new SlotRows(catalog, tooltip, sender, drag, useSlot, skillCooldownOf, skillInactive);
     const stage = element('div', 'hud-stage');
     const dock = element('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());

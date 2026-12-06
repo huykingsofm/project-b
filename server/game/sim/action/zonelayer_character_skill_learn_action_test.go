@@ -108,14 +108,14 @@ func TestAMovedSkillIsUnlearnedFromItsNewSlot(t *testing.T) {
 }
 
 func TestAPassiveSkillIsNotCast(t *testing.T) {
-	zoneLayerState, reg := aCastWorld(t, state.Skills{action.MagicFocusSkill{}})
+	zoneLayerState, reg := aCastWorld(t, state.Skills{state.Skill{ID: action.MagicFocusSkillID}})
 
 	plan := castBy(zoneLayerState, reg, action.MagicFocusSkillID)
 
 	if plan.Len() != 0 {
 		t.Fatalf("the plan has %d actions, want none", plan.Len())
 	}
-	if order := zoneLayerState.GiveOrder(1); order != 1 {
-		t.Fatalf("the next order is %d, want 1: no order was given", order)
+	if running := zoneLayerState.CharacterActivities(1); len(running) != 0 {
+		t.Fatalf("the character does %v, want nothing", running)
 	}
 }

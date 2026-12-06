@@ -1,46 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { areaOnGround, outlineOf } from '../src/game/skillArea.js';
+import { bandToward, outlineOf } from '../src/game/skillArea.js';
 
 const caster = { x: 100, y: 100 };
 
-describe('areaOnGround', () => {
-  it('turns a line toward the point that is aimed, from its start to its end', () => {
-    const line = { shape: 'line', startUnits: 42, endUnits: 443, radiusUnits: 42 } as const;
-
-    expect(areaOnGround(line, caster, { x: 100, y: 0 }, 443)).toEqual({
+describe('bandToward', () => {
+  it('turns a band toward the point that is aimed, from its start to its end', () => {
+    expect(bandToward(caster, { x: 100, y: 0 }, 42, 443, 42)).toEqual({
       shape: 'band', from: { x: 100, y: 58 }, to: { x: 100, y: -343 }, radiusUnits: 42,
     });
   });
 
-  it('points a line to the right when the point is where the caster stands', () => {
-    const line = { shape: 'line', startUnits: 0, endUnits: 10, radiusUnits: 2 } as const;
-
-    expect(areaOnGround(line, caster, caster, 10)).toEqual({
+  it('points a band to the right when the point is where the caster stands', () => {
+    expect(bandToward(caster, caster, 0, 10, 2)).toEqual({
       shape: 'band', from: caster, to: { x: 110, y: 100 }, radiusUnits: 2,
-    });
-  });
-
-  it('puts a circle at the point that is aimed when it is in the range', () => {
-    const area = { shape: 'at_point', radiusUnits: 30 } as const;
-
-    expect(areaOnGround(area, caster, { x: 150, y: 100 }, 200)).toEqual({
-      shape: 'circle', at: { x: 150, y: 100 }, radiusUnits: 30,
-    });
-  });
-
-  it('holds a circle at the edge of the range when the point is past it', () => {
-    const area = { shape: 'at_point', radiusUnits: 30 } as const;
-
-    expect(areaOnGround(area, caster, { x: 100, y: 900 }, 200)).toEqual({
-      shape: 'circle', at: { x: 100, y: 300 }, radiusUnits: 30,
-    });
-  });
-
-  it('puts a circle around the caster wherever the point is', () => {
-    const area = { shape: 'around_caster', radiusUnits: 80 } as const;
-
-    expect(areaOnGround(area, caster, { x: 500, y: 500 }, 200)).toEqual({
-      shape: 'circle', at: caster, radiusUnits: 80,
     });
   });
 });

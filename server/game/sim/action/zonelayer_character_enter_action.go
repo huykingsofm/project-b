@@ -30,7 +30,7 @@ type ZoneLayerCharacterEnterAction struct {
 func decodeZoneLayerCharacterEnterAction(
 	reader *binary.Reader, version codec.Version,
 ) (ZoneLayerCharacterEnterAction, error) {
-	character, err := zonelayerstate.DecodeCharacter(reader, version, SkillDecoder{})
+	character, err := zonelayerstate.DecodeCharacter(reader, version)
 	if err != nil {
 		return ZoneLayerCharacterEnterAction{}, err
 	}

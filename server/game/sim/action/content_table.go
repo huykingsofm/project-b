@@ -38,10 +38,6 @@ var modifierUnitsByKind = map[state.ModifierKind]string{
 	state.FlatModifierKind: flatUnit, state.BasisPointsModifierKind: basisPointsUnit,
 }
 
-// playerConfigPrefix is the prefix of the configuration of a player, whose numbers of a skill are
-// the ones a description tells.
-const playerConfigPrefix = "player"
-
 // contentKinds are the kinds of the things of the content that the tables of the game hold, each
 // with how its things are made from the configuration. A new kind is a row (R0).
 var contentKinds = []func(configuration config.ReadOnlySnapshot) []text.ContentThing{
@@ -66,40 +62,6 @@ var itemPropertiesByGroup = map[state.ItemGroup]func(
 	state.UsableItemGroup:       usableItemProperties,
 	state.MaterialItemGroup: func(kind itemKind, cfg config.ReadOnlySnapshot) []text.Property {
 		return []text.Property{stackLimitProperty(kind, cfg)}
-	},
-}
-
-// skillPropertiesByID are the properties of each kind of skill, from a skill of a player (R0).
-var skillPropertiesByID = map[state.SkillID]func(
-	skill state.Skill, configuration config.ReadOnlySnapshot,
-) []text.Property{
-	NormalAttackSkillID: func(skill state.Skill, _ config.ReadOnlySnapshot) []text.Property {
-		attack, _ := skill.(NormalAttackSkill)
-		return []text.Property{
-			shownProperty("range", text.Quantity(int64(attack.rangeUnits), unitsUnit)),
-			hiddenProperty("scale", text.Quantity(int64(attack.damageScaleBasisPoints),
-				basisPointsUnit)),
-			shownProperty("cooldown", text.Quantity(int64(attack.cooldownMilliseconds),
-				millisecondsUnit)),
-			hiddenProperty("damage",
-				text.Thing(damageContentKind, damageKindNames[PhysicalDamage])),
-		}
-	},
-	DragonFlightSkillID: func(skill state.Skill, _ config.ReadOnlySnapshot) []text.Property {
-		flight, _ := skill.(DragonFlightSkill)
-		return []text.Property{
-			shownProperty("range", text.Quantity(int64(flight.rangeUnits), unitsUnit)),
-			hiddenProperty("scale", text.Quantity(int64(flight.damageScaleBasisPoints),
-				basisPointsUnit)),
-			shownProperty("cooldown", text.Quantity(int64(flight.cooldownMilliseconds),
-				millisecondsUnit)),
-			hiddenProperty("damage", text.Thing(damageContentKind, damageKindNames[MagicDamage])),
-			hiddenProperty("speed", text.Quantity(int64(flight.speedPerSecond), unitsPerSecond)),
-		}
-	},
-	// what magic focus does is the modifiers of the item that teaches it
-	MagicFocusSkillID: func(_ state.Skill, configuration config.ReadOnlySnapshot) []text.Property {
-		return modifierProperties(itemModifiersOf(magicFocusSkillName, configuration))
 	},
 }
 
@@ -130,10 +92,10 @@ func itemContentThings(configuration config.ReadOnlySnapshot) []text.ContentThin
 func skillContentThings(configuration config.ReadOnlySnapshot) []text.ContentThing {
 	var things []text.ContentThing
 	for _, name := range SkillNames() {
-		skill, _ := NewSkill(name, playerConfigPrefix, configuration)
+		skillID, _ := SkillIDByName(name)
 		things = append(things, text.ContentThing{
-			Kind: skillContentKind, Number: uint32(skill.ID()), Name: name,
-			Properties: skillPropertiesByID[skill.ID()](skill, configuration),
+			Kind: skillContentKind, Number: uint32(skillID), Name: name,
+			Properties: skillDefinitionsByID[skillID].properties(configuration),
 		})
 	}
 	slices.SortFunc(things, byNumber)
@@ -174,12 +136,18 @@ func damageContentThings(config.ReadOnlySnapshot) []text.ContentThing {
 // byNumber orders the things of a kind by their numbers.
 func byNumber(a, b text.ContentThing) int { return cmp.Compare(a.Number, b.Number) }
 
-// equipmentItemProperties are the properties of an item that is worn: the modifiers that it gives
-// and its slot.
+// equipmentItemProperties are the properties of an item that is worn: the modifiers that it gives,
+// its slot, and for a weapon what it adds to the reach of the normal attack.
 func equipmentItemProperties(kind itemKind, configuration config.ReadOnlySnapshot) []text.Property {
-	return append(modifierProperties(itemModifiersOf(kind.name, configuration)),
+	properties := append(modifierProperties(itemModifiersOf(kind.name, configuration)),
 		shownProperty("slot", text.Thing(equipmentSlotContentKind,
 			equipmentSlotNames[kind.equipmentSlot])))
+	if kind.equipmentSlot != weaponEquipmentSlot {
+		return properties
+	}
+	return append(properties, shownProperty("attack_range", text.Quantity(
+		int64(configuredWeaponAttackRangeUnits(kind.name, configuration)), unitsUnit,
+	)))
 }
 
 // usableItemProperties are the properties of an item that is used: what it does, how long the

@@ -21,7 +21,7 @@ func aPersonThatCanAuto(
 		Stats: state.CharacterStats{
 			MaxHealth: 100, PhysicalAttack: 5, SpeedPerSecond: 200, Radius: 24, SightUnits: 512,
 		},
-		Skills: state.Skills{action.NewNormalAttackSkill(64, 10_000, 1000)},
+		Skills: state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 		Auto: state.AutoMode{
 			ActivityRange: 1024, EngageRange: 512, ChaseRange: 768, ReactionTicks: 10,
 		},

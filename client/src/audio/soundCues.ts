@@ -32,10 +32,10 @@ interface EntityMemory {
 
 // SoundCues finds, frame after frame, what in the zonelayer of the player makes a sound: a step when
 // a character starts to walk and for each STEP_UNITS that it walks after, the cast and the hit of a skill (the swing of a character,
-// a projectile of another that is thrown, a loss of health), a death, an item that falls on the
+// a thing of a skill that another cast, a loss of health), a death, an item that falls on the
 // ground (when it lands, after it flew from where a monster died), and, for the player alone, an
 // item that comes into the bag and one that is used. What a zonelayer holds when the player first
-// sees it, or that comes into sight, makes no sound, but for a projectile or an item that appears.
+// sees it, or that comes into sight, makes no sound, but for a thing of a skill or an item that appears.
 export class SoundCues {
   private layer: ZoneLayerModel | undefined;
   private readonly memories = new Map<bigint, EntityMemory>();
@@ -75,14 +75,15 @@ export class SoundCues {
     return cues;
   }
 
-  // appearanceCues are the sounds of an entity that the player sees for the first time: a projectile
-  // that another threw, and an item that lies on the ground (one that flies is heard when it lands).
+  // appearanceCues are the sounds of an entity that the player sees for the first time: a thing of a
+  // skill that another cast, and an item that lies on the ground (one that flies is heard when it
+  // lands).
   private appearanceCues(layer: ZoneLayerModel, entity: Entity, memory: EntityMemory): SoundCue[] {
     const at = { x: entity.x, y: entity.y };
-    if (entity.projectile !== undefined) {
-      const thrownByPlayer = layer.resolved.some((command) => command.entityIds.includes(entity.id));
-      const cast = this.catalog.soundsOfSkill(entity.projectile.skillId).cast;
-      return thrownByPlayer || cast === undefined ? [] : [{ soundId: cast, at, own: false }];
+    if (entity.skillEntity !== undefined) {
+      const castByPlayer = layer.resolved.some((command) => command.entityIds.includes(entity.id));
+      const cast = this.catalog.soundsOfSkill(entity.skillEntity.skillId).cast;
+      return castByPlayer || cast === undefined ? [] : [{ soundId: cast, at, own: false }];
     }
     if (entity.item !== undefined && memory.landed) return [{ soundId: AUDIO_SOUNDS.itemLand, at, own: false }];
     return [];

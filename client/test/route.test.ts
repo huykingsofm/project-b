@@ -79,11 +79,14 @@ function started() {
   world.zoneLayers.set(1n, layer);
   const sender = { send: (_message: ClientMessage) => 1 };
   const mover = new Mover(sender, { path: (from, to) => [{ x: (from.x + to.x) / 2, y: from.y + 5 }, to] }, 50);
-  const settings = { cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512, maxTextBytes: 200 };
+  const settings = {
+    cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512, maxTextBytes: 200,
+    configNumbers: new Map<string, number>(),
+  };
   const intent = new Intent(
     world, sender, {
       characterAt: () => undefined, itemAt: () => undefined, groundAt: (x, y) => ({ x, y }),
-      drawnSelf: () => undefined,
+      pointedGround: () => undefined, drawnSelf: () => undefined,
     }, mover, settings, new KeyBindings(),
   );
   return { intent, mover, self };

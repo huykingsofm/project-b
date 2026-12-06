@@ -87,7 +87,7 @@ func (spawnerEntity SpawnerEntity) Encode(writer *binary.Writer) {
 
 // DecodeSpawnerEntity reads what Encode wrote, with the decoder for the skills of the template.
 func DecodeSpawnerEntity(
-	reader *binary.Reader, version codec.Version, skills state.SkillDecoder,
+	reader *binary.Reader, version codec.Version,
 ) (SpawnerEntity, error) {
 	spawnerEntity := SpawnerEntity{entityID: state.EntityID(reader.Uvarint())}
 	var err error
@@ -95,7 +95,7 @@ func DecodeSpawnerEntity(
 		return SpawnerEntity{}, err
 	}
 	if spawnerEntity.template, err = state.DecodeCharacterTemplate(
-		reader, version, skills,
+		reader, version,
 	); err != nil {
 		return SpawnerEntity{}, err
 	}
@@ -106,7 +106,7 @@ func DecodeSpawnerEntity(
 }
 
 func decodeSpawnerEntity(
-	reader *binary.Reader, version codec.Version, skills state.SkillDecoder,
+	reader *binary.Reader, version codec.Version, _ state.SkillEntityDetailDecoder,
 ) (state.Entity, error) {
-	return DecodeSpawnerEntity(reader, version, skills)
+	return DecodeSpawnerEntity(reader, version)
 }

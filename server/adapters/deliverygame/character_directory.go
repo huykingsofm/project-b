@@ -280,36 +280,34 @@ func (d *CharacterDirectory) playersOf(id state.CharacterID) []state.PlayerID {
 	return nil
 }
 
-// OwnersSeeing returns the owners of a zonelayer whose sight reaches any of the points, each once:
-// the ones that the events about those points are told to. An owner is a group, when the
-// character sees by its group, and the character otherwise. The index finds the bodies within the
-// farthest sight of a point, and the sight of each chooses among them.
+// OwnersSeeing returns the owners of a zonelayer whose sight touches any of the areas, each once:
+// the ones that the events about what the areas cover (a footprint) are told to. An owner is a
+// group, when the character sees by its group, and the character otherwise. The index finds the
+// bodies within the farthest sight of an area, and the sight of each chooses among them.
 func (d *CharacterDirectory) OwnersSeeing(
-	zoneLayer sim.StateID, points ...state.Vec,
+	zoneLayer sim.StateID, areas ...state.Rect,
 ) []state.SightOwner {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
-	var seeing []state.SightOwner
-	for _, at := range points {
-		seeing = d.appendOwnersSeeing(seeing, zoneLayer, at)
-	}
-	return state.SightOwners(seeing).Distinct()
+	return state.SightOwners(d.appendOwnersSeeing(nil, zoneLayer, areas)).Distinct()
 }
 
-// appendOwnersSeeing adds to `into` the owners that see the point. The caller holds the lock.
+// appendOwnersSeeing adds to `into` the owners that see any of the areas. The caller holds the
+// lock.
 func (d *CharacterDirectory) appendOwnersSeeing(
-	into []state.SightOwner, zoneLayer sim.StateID, at state.Vec,
+	into []state.SightOwner, zoneLayer sim.StateID, areas []state.Rect,
 ) []state.SightOwner {
 	if index := d.viewers[zoneLayer]; index != nil {
-		for viewer := range index.Seeing(at) {
+		for viewer := range index.Seeing(areas...) {
 			into = append(into, viewer.Owner())
 		}
 	}
 	return into
 }
 
-// WatchersOfMove returns the owners that an EntityMoved is told to: the ones that saw the entity
-// where it was, and the ones that see it where it is, and the owner of the character whose body it
+// WatchersOfMove returns the owners that an EntityMoved is told to: the ones that saw a part of the
+// entity where it was, and the ones that see a part of it where it is (by its footprints), and the
+// owner of the character whose body it
 // is. The ones that see it only where it is are told the whole entity as well, by the events of the
 // zonelayer. The list is the one that the directory keeps, which the caller only reads.
 func (d *CharacterDirectory) WatchersOfMove(
@@ -323,7 +321,7 @@ func (d *CharacterDirectory) WatchersOfMove(
 	// the first move since the watchers were forgotten: the ones that see it where it ended are
 	// kept, with the owner of its own character, and the ones that saw it where it began are told
 	// of this move only, since the events of sight tell the others when they lose it
-	kept := d.appendOwnersSeeing(nil, from, moved.Path[len(moved.Path)-1])
+	kept := d.appendOwnersSeeing(nil, from, moved.Footprint)
 	if own, isBody := d.bodies[bodyKey{from, moved.EntityID}]; isBody {
 		if viewer, ok := d.viewer(from, own); ok {
 			kept = append(kept, viewer.Owner())
@@ -336,7 +334,9 @@ func (d *CharacterDirectory) WatchersOfMove(
 		d.watchers[from] = map[state.EntityID][]state.SightOwner{}
 	}
 	d.watchers[from][moved.EntityID] = kept
-	return state.SightOwners(d.appendOwnersSeeing(slices.Clone(kept), from, moved.From)).Distinct()
+	return state.SightOwners(
+		d.appendOwnersSeeing(slices.Clone(kept), from, moved.FromFootprint),
+	).Distinct()
 }
 
 // followWatchers takes into the watchers what an event says of who sees whom. The caller holds the

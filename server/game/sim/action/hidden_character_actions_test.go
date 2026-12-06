@@ -239,7 +239,7 @@ func hiddenTestLayer(health int32) *zonelayerstate.State {
 	character.SetHealth(health)
 	layer.AddCharacterEntity(character, hiddenTestAt)
 	attack, _ := character.SkillByID(action.NormalAttackSkillID)
-	layer.SetCharacterSkill(1, attack.WithReadyAtTick(110))
+	layer.SetCharacterSkill(1, state.Skill{ID: attack.ID, ReadyAtTick: 110})
 	return layer
 }
 
@@ -252,7 +252,7 @@ func hiddenTestCharacter(t *testing.T) hiddenstate.HiddenCharacter {
 	character.SetPlayerID(31)
 	layer.AddCharacterEntity(character, hiddenTestAt)
 	attack, _ := character.SkillByID(action.NormalAttackSkillID)
-	layer.SetCharacterSkill(1, attack.WithReadyAtTick(100))
+	layer.SetCharacterSkill(1, state.Skill{ID: attack.ID, ReadyAtTick: 100})
 	layer.AddCharacterModifier(1, state.Modifier{
 		Stat: state.StatPhysicalAttack, Amount: 10, Kind: state.FlatModifierKind,
 		ExpiresAtTick: 30, Audience: state.OwnModifierAudience,
@@ -313,5 +313,5 @@ func hiddenTestRegistry[S sim.State](
 // character between zonelayers.
 func attackReadyAt(character zonelayerstate.Character) uint64 {
 	attack, _ := character.SkillByID(action.NormalAttackSkillID)
-	return attack.ReadyAtTick()
+	return attack.ReadyAtTick
 }

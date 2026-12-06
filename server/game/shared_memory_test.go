@@ -20,7 +20,7 @@ func TestACallerThatKeepsTheCharacterItSentCanReadItWhileTheEngineChangesItsSkil
 ) {
 	c, _, _ := testkit.NewWorld(t, 1, 0)
 	kept := testkit.NewCharacter(1, "An", 100, 1000, 0)
-	kept.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 5)})
+	kept.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	target := testkit.NewCharacter(2, "Binh", 1000, 1000, 0)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -54,8 +54,8 @@ func TestACallerThatKeepsTheCharacterItSentCanReadItWhileTheEngineChangesItsSkil
 	cancel()
 	wg.Wait()
 
-	kept2, _ := kept.SkillByID(action.NormalAttackSkillID)
-	if got := kept2.(action.NormalAttackSkill).ReadyAtTick(); got != 0 {
+	keptSkill, _ := kept.SkillByID(action.NormalAttackSkillID)
+	if got := keptSkill.ReadyAtTick; got != 0 {
 		t.Fatalf("the engine used the skill of the character that was sent: ready at %d", got)
 	}
 }

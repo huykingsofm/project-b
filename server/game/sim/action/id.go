@@ -30,7 +30,7 @@ const (
 	WorldCharacterForgetActionID
 	WorldPlayerCharacterCreateActionID
 	ZoneLayerCharacterMoveToReplaceActionID
-	ZoneLayerCharacterCommandResolveActionID
+	_ // retired: the action that told a move had taken effect, which the move tells itself now
 	ZoneLayerPopulateActionID
 	WorldCharacterCreateActionID
 	ZoneLayerCharacterAutoModeRunActionID
@@ -57,7 +57,7 @@ const (
 	ZoneLayerCharacterUsableItemSlotSetActionID
 	ZoneLayerCharacterItemUseActionID
 	ZoneLayerCharacterDragonFlightTriggerActionID
-	ZoneLayerProjectileEntityMoveActionID
+	ZoneLayerSkillEntityDragonFlightMoveActionID
 	WorldClockSyncActionID
 	ZoneClockSyncActionID
 	ZoneLayerClockSyncActionID
@@ -69,4 +69,5 @@ const (
 	HiddenCharacterShowActionID
 	WorldPlayerJoinActionID
 	HiddenCharacterRemoveActionID
+	ZoneLayerCharacterDragonFlightChargeExpireActionID
 )

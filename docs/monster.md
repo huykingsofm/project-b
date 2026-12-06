@@ -24,7 +24,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | Variable | Meaning |
 |---|---|
 | `monster.rabbit.stats.*` | the stats of a rabbit: health, attacks, defenses, speed, sight, radius, visibility and the rest ([skill](skill.md)) |
-| `monster.rabbit.skills`, `monster.rabbit.skill.normal_attack.range_units`, `.damage_scale_basis_points`, `.cooldown_milliseconds` | the skills that it owns when it is made, and the numbers that they have for it (the normal attack: 48 units, 80 percent, 1,500 ms) |
+| `monster.rabbit.skills` | the skills that it owns when it is made; their numbers are those of every owner (`skills.<name>.*`, [skill](skill.md#numbers)) |
 | `monster.rabbit.stats.speed_per_second` | units a second; how far that is in a tick is rounded (`state.RoundedPerTick`) |
 | `monster.rabbit.stats.visibility` | who is told of a rabbit and of its corpse: `"sight"` for the ones whose sight reaches it, `"all"` for everyone who watches the zonelayer, wherever they are and whatever their group ([sight](sight.md)) |
 | `monster.rabbit.corpse_ms` | how long the corpse lies, in milliseconds |

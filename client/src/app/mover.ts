@@ -1,6 +1,8 @@
 import { moveTo, MOVE_TO_KIND, STAND_KIND, type CommandSender } from '../game/commands.js';
 import type { Point } from '../world/geometry.js';
+import { moveRefusedBy } from '../skills/activities.js';
 import type { Entity } from '../world/model.js';
+import type { Refusals } from './casting.js';
 import { Route } from './route.js';
 import { Walking } from './walking.js';
 
@@ -19,16 +21,20 @@ export interface Forecast {
 
 // Mover sends the character to a place and keeps it on its way there: it works out the way, sends
 // it, has the prediction work out what the move does, and sends the character again from where the
-// server last said it was when it stops before it gets there.
+// server last said it was when it stops before it gets there. A walk that an activity of the
+// character refuses (a rooted one) is not sent, and the player is told.
 export class Mover {
   private readonly walking: Walking;
   private readonly route = new Route();
+  // lastMoveSeq is the number of the last way that was sent
+  private lastMoveSeq = 0;
 
   constructor(
     private readonly sender: CommandSender,
     private readonly pather: Pather,
     tickMs: number,
     private readonly forecast?: Forecast,
+    private readonly refusals?: Refusals,
   ) {
     this.walking = new Walking(tickMs);
   }
@@ -37,6 +43,12 @@ export class Mover {
   // the place nearest to it that the character can reach. A point with no way to it sends nothing.
   // When showRoute is true the way is kept to be shown (routeAhead); any other order drops it.
   goTo(self: Entity, to: Point, now: number, showRoute = false): void {
+    const refusedBy = moveRefusedBy(self.activities);
+    if (refusedBy !== 0) {
+      this.forget();
+      this.refusals?.refused(refusedBy);
+      return;
+    }
     const points = this.pather.path(this.forecast?.startOfNext(now) ?? self, to, self.radius);
     const destination = points[points.length - 1];
     if (destination === undefined) {
@@ -59,6 +71,10 @@ export class Mover {
   // keepOn sends the character again to its destination when it has stopped on the way to it, from
   // where the server last said it was.
   keepOn(self: Entity, now: number): void {
+    if (moveRefusedBy(self.activities) !== 0) {
+      this.forget();
+      return;
+    }
     const destination = this.walking.update(self, now);
     if (destination === undefined) return;
     const points = this.pather.path(this.forecast?.startOfNext(now) ?? self, destination, self.radius);
@@ -75,6 +91,12 @@ export class Mover {
     this.route.clear();
   }
 
+  // refused says that the server refused the command with the number seq: when it is the last way
+  // that was sent, the character is not on its way any more.
+  refused(seq: number): void {
+    if (seq === this.lastMoveSeq) this.forget();
+  }
+
   // forget drops the destination: the character is not kept on its way there any more.
   forget(): void {
     this.walking.end();
@@ -83,6 +105,7 @@ export class Mover {
 
   private sendMove(points: Point[], now: number): void {
     const seq = this.sender.send(moveTo(points));
+    this.lastMoveSeq = seq;
     this.forecast?.sent(MOVE_TO_KIND, { points }, seq, now);
   }
 }

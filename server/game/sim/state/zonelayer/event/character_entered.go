@@ -25,6 +25,7 @@ type CharacterEntered struct {
 	MajorRealm  uint8         // its major realm, which with the look gives its body
 	// the kind of the weapon that it wears, 0 for none (Character.WeaponItemID)
 	WeaponItemID state.ItemID
+	Footprint    state.Footprint  // what the body covers
 	Visibility   state.Visibility // who is told of the body
 }
 
@@ -32,5 +33,5 @@ func (CharacterEntered) ID() ID { return CharacterEnteredID }
 
 // Audience is whoever can see the body where it appeared.
 func (event CharacterEntered) Audience() state.Audience {
-	return state.AudienceSeenBy(event.Visibility, event.Pos)
+	return state.AudienceSeenBy(event.Visibility, event.Footprint...)
 }

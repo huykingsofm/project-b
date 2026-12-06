@@ -6,9 +6,11 @@ import {
   EntityKind,
   ItemGroup as ItemGroupMessage,
   ServerMessageSchema,
+  type Activity as ActivityMessage,
   type InventorySlot as InventorySlotMessage,
-  type SkillArea as SkillAreaMessage,
   type SkillDetail as SkillDetailMessage,
+  type SkillEntityDetail as SkillEntityDetailMessage,
+  type Vec as VecMessage,
   type SkillSlot as SkillSlotMessage,
   type CharacterProgress as CharacterProgressMessage,
   type CharacterStats as CharacterStatsMessage,
@@ -34,7 +36,8 @@ import {
   type CharacterStats,
   type Entity,
   type ItemGroup,
-  type SkillArea,
+  type ShownActivity,
+  type SkillEntityDetail,
   type SkillDetail,
   type StaticDetail,
   type WorldModel,
@@ -52,7 +55,6 @@ export interface DecoderEvents {
 // How many steps of the trail of the player's character, and how many resolved commands, are kept.
 const TRAIL_KEPT = 256;
 const RESOLVED_KEPT = 64;
-
 // The readers of the state of an engine and the handlers of the events of a zonelayer, by the case
 // of the message that they take: a new message is a new entry.
 type Body = NonNullable<ServerMessage['body']>;
@@ -93,7 +95,7 @@ const ITEM_GROUPS: ReadonlyMap<ItemGroupMessage, ItemGroup> = new Map([
 
 const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K, Body>> } = {
   entityAppeared: ({ layer, world, now }, value) => {
-    const incoming = value.entity === undefined ? undefined : entityOf(value.entity);
+    const incoming = value.entity === undefined ? undefined : entityOf(value.entity, now);
     if (incoming === undefined) return;
     if (value.from !== undefined) incoming.appeared = { from: { x: value.from.x, y: value.from.y }, at: now };
     giveKnown(layer, incoming);
@@ -153,9 +155,29 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     if (entity.static !== undefined) refreshOccupancy(world, layer);
   },
   commandResolved: ({ layer, tick }, value) => {
-    layer.resolved.push({ seq: value.seq, tick, entityIds: [...value.entityIds] });
+    // what the client predicted for the command is the server's to tell now: an activity that it
+    // started comes in its own event, in the same tick
+    const self = layer.entities.get(layer.viewerEntityId);
+    if (self?.activities !== undefined) {
+      self.activities = self.activities.filter((activity) => activity.predictedSeq !== value.seq);
+    }
+    layer.resolved.push({
+      seq: value.seq, tick, entityIds: [...value.entityIds],
+      refusedByActivityKind: value.refusedByActivityKind,
+    });
     layer.resolvedCount++;
     if (layer.resolved.length > RESOLVED_KEPT) layer.resolved.shift();
+  },
+  activityStarted: ({ layer, now }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity === undefined || value.activity === undefined) return;
+    entity.facing = value.facing;
+    entity.activities = [...(entity.activities ?? []), activityOf(value.activity, now)];
+  },
+  activityEnded: ({ layer }, value) => {
+    const entity = layer.entities.get(value.entityId);
+    if (entity === undefined) return;
+    entity.activities = entity.activities?.filter((activity) => activity.number !== value.number);
   },
   attackStarted: ({ layer, now }, value) => {
     const attacker = layer.entities.get(value.attackerEntityId);
@@ -253,7 +275,7 @@ export class Decoder implements SyncSink {
       layer.known.set(member.characterId, { stats: statsOf(member.stats), progress: progressOf(member.progress) });
     }
     for (const message of state.entities) {
-      const incoming = entityOf(message);
+      const incoming = entityOf(message, this.now());
       if (incoming === undefined) continue;
       giveKnown(layer, incoming);
       layer.entities.set(incoming.id, incoming);
@@ -390,34 +412,50 @@ function skillSlotOf(message: SkillSlotMessage | undefined): SkillSlot {
 }
 
 function skillOf(message: SkillDetailMessage): SkillDetail {
+  return { skillId: message.skillId };
+}
+
+// activityOf is an activity that the server told at the time, in milliseconds of the clock of the
+// client: it started as long before as it has run.
+function activityOf(message: ActivityMessage, now: number): ShownActivity {
   return {
-    skillId: message.skillId,
-    rangeUnits: message.rangeUnits,
-    cooldownMilliseconds: message.cooldownMilliseconds,
-    castable: message.castable,
-    projectileStartUnits: message.projectileStartUnits,
-    projectileSpeedPerSecond: message.projectileSpeedPerSecond,
-    area: skillAreaOf(message.area),
+    number: message.number,
+    kind: message.kind,
+    startedAt: now - Number(message.millisecondsRun),
+    endsAt: message.millisecondsLeft === 0n ? undefined : now + Number(message.millisecondsLeft),
+    predictedSeq: 0,
   };
 }
 
-function skillAreaOf(message: SkillAreaMessage | undefined): SkillArea | undefined {
-  const shape = message?.shape;
-  switch (shape?.case) {
-    case 'line':
-      return {
-        shape: 'line',
-        startUnits: shape.value.startUnits,
-        endUnits: shape.value.endUnits,
-        radiusUnits: shape.value.radiusUnits,
+// skillEntityOf is a thing of a skill that the server told at the time, with what its skill told of
+// it: it started as long before as it has lasted.
+function skillEntityOf(message: SkillEntityDetailMessage, now: number): SkillEntityDetail {
+  const skillEntity: SkillEntityDetail = {
+    skillId: message.skillId,
+    casterEntityId: message.casterEntityId,
+    startedAt: now - Number(message.millisecondsSinceStart),
+  };
+  const detail = message.detail;
+  switch (detail.case) {
+    case 'dragonFlight':
+      skillEntity.shape = {
+        skill: 'dragonFlight',
+        flight: {
+          origin: pointOf(detail.value.origin),
+          toward: pointOf(detail.value.toward),
+          startUnits: detail.value.startUnits,
+          rangeUnits: detail.value.rangeUnits,
+          speedPerSecond: detail.value.speedPerSecond,
+        },
+        radiusUnits: detail.value.radiusUnits,
       };
-    case 'atPoint':
-      return { shape: 'at_point', radiusUnits: shape.value.radiusUnits };
-    case 'aroundCaster':
-      return { shape: 'around_caster', radiusUnits: shape.value.radiusUnits };
-    default:
-      return undefined;
+      break;
   }
+  return skillEntity;
+}
+
+function pointOf(message: VecMessage | undefined): { x: number; y: number } {
+  return { x: message?.x ?? 0, y: message?.y ?? 0 };
 }
 
 // staticOf is what is known of a static entity from what the server told of it.
@@ -500,7 +538,7 @@ function statsOf(message: CharacterStatsMessage | undefined): CharacterStats {
 }
 
 // entityOf is the entity of a message, or none for one of a kind that the client does not know.
-function entityOf(message: EntityMessage): Entity | undefined {
+function entityOf(message: EntityMessage, now: number): Entity | undefined {
   const entity: Entity = {
     id: message.entityId,
     x: message.pos?.x ?? 0,
@@ -526,6 +564,7 @@ function entityOf(message: EntityMessage): Entity | undefined {
       lookId: detail.lookId,
       majorRealm: detail.majorRealm,
     };
+    entity.activities = detail.activities.map((activity) => activityOf(activity, now));
     return entity;
   }
   if (message.kind === EntityKind.RABBIT_CORPSE) {
@@ -536,16 +575,8 @@ function entityOf(message: EntityMessage): Entity | undefined {
     entity.static = staticOf(message.detail.value, message.detail.value.typeId);
     return entity;
   }
-  if (message.kind === EntityKind.PROJECTILE && message.detail.case === 'projectile') {
-    const flight = message.detail.value;
-    entity.projectile = {
-      origin: { x: flight.origin?.x ?? 0, y: flight.origin?.y ?? 0 },
-      toward: { x: flight.toward?.x ?? 0, y: flight.toward?.y ?? 0 },
-      startUnits: flight.startUnits,
-      skillId: flight.skillId,
-      rangeUnits: flight.rangeUnits,
-      speedPerSecond: flight.speedPerSecond,
-    };
+  if (message.kind === EntityKind.SKILL_ENTITY && message.detail.case === 'skillEntity') {
+    entity.skillEntity = skillEntityOf(message.detail.value, now);
     return entity;
   }
   if (message.kind === EntityKind.ITEM && message.detail.case === 'item') {

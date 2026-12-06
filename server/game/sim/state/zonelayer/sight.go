@@ -14,13 +14,26 @@ func SightSquare(at state.Vec, sight int32) state.Rect {
 	return state.Rect{Min: at, Max: at}.Grown(sight)
 }
 
-// Sees reports whether a viewer at a position that sees `sight` units sees something at a position:
-// that position is within the sight of the viewer, so the sight is a circle, and only the centre
-// of what is seen counts, however large it is.
-func Sees(at state.Vec, sight int32, target state.Vec) bool {
-	reach := int64(sight)
-	deltaX, deltaY := int64(target.X)-int64(at.X), int64(target.Y)-int64(at.Y)
-	return deltaX*deltaX+deltaY*deltaY <= reach*reach
+// SeesFootprint reports whether a viewer at a position that sees `sight` units sees an entity of
+// the footprint: some position of one of its rectangles is within its sight, so the sight is a
+// circle and the entity is seen as soon as a part of it is (state.FootprintOf).
+func SeesFootprint(at state.Vec, sight int32, footprint []state.Rect) bool {
+	for _, area := range footprint {
+		if SeesSome(at, sight, area) {
+			return true
+		}
+	}
+	return false
+}
+
+// SeesEntity is SeesFootprint of the footprint of the entity (state.FootprintOf), without making
+// it for an entity whose footprint is its bounding box: what a move of a viewer asks of every
+// entity that it may see.
+func SeesEntity(at state.Vec, sight int32, entity state.Entity) bool {
+	if footprinted, ok := entity.(state.Footprinted); ok {
+		return SeesFootprint(at, sight, footprinted.Footprint())
+	}
+	return SeesSome(at, sight, entity.BoundingBox())
 }
 
 // SeesWhole reports whether a viewer at a position that sees `sight` units sees every position of
@@ -37,6 +50,50 @@ func SeesWhole(at state.Vec, sight int32, box state.Rect) bool {
 func SeesSome(at state.Vec, sight int32, box state.Rect) bool {
 	reach := int64(sight)
 	return box.DistanceSquaredFrom(at) <= reach*reach
+}
+
+// AreasCovering is the smallest rectangle that holds all the areas, grown by `by` units, and false
+// when there is no area.
+func AreasCovering(areas []state.Rect, by int32) (state.Rect, bool) {
+	if len(areas) == 0 {
+		return state.Rect{}, false
+	}
+	covering := areas[0]
+	for _, area := range areas[1:] {
+		covering.Min.X = min(covering.Min.X, area.Min.X)
+		covering.Min.Y = min(covering.Min.Y, area.Min.Y)
+		covering.Max.X = max(covering.Max.X, area.Max.X)
+		covering.Max.Y = max(covering.Max.Y, area.Max.Y)
+	}
+	return covering.Grown(by), true
+}
+
+// everyPositionSeesSome reports whether a viewer anywhere in the box that sees `sight` units sees a
+// part of one of the areas: one area is that near to every position of the box.
+func everyPositionSeesSome(box state.Rect, sight int32, areas []state.Rect) bool {
+	reach := int64(sight) * int64(sight)
+	for _, area := range areas {
+		gapX := max(int64(area.Min.X)-int64(box.Min.X), int64(box.Max.X)-int64(area.Max.X), 0)
+		gapY := max(int64(area.Min.Y)-int64(box.Min.Y), int64(box.Max.Y)-int64(area.Max.Y), 0)
+		if gapX*gapX+gapY*gapY <= reach {
+			return true
+		}
+	}
+	return false
+}
+
+// noPositionSeesAny reports whether no viewer in the box that sees `sight` units sees a part of
+// any of the areas.
+func noPositionSeesAny(box state.Rect, sight int32, areas []state.Rect) bool {
+	reach := int64(sight) * int64(sight)
+	for _, area := range areas {
+		gapX := max(int64(area.Min.X)-int64(box.Max.X), int64(box.Min.X)-int64(area.Max.X), 0)
+		gapY := max(int64(area.Min.Y)-int64(box.Max.Y), int64(box.Min.Y)-int64(area.Max.Y), 0)
+		if gapX*gapX+gapY*gapY <= reach {
+			return false
+		}
+	}
+	return true
 }
 
 // sameSight reports whether the positions of the box are all on one side of the circle at `before`

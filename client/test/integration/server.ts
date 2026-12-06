@@ -35,10 +35,8 @@ function shortenedWorld(worldFile: string, tickMs: number): string {
   for (const name of ['player.stats.speed_per_second', 'terrain.road.speed_delta_per_second']) {
     world.config[name] = Math.round((world.config[name] ?? 0) / ratio);
   }
-  for (const species of ['player', 'monster.rabbit']) {
-    const name = `${species}.skill.normal_attack.cooldown_milliseconds`;
-    world.config[name] = Math.round((world.config[name] ?? 0) * ratio);
-  }
+  const cooldown = 'skills.normal_attack.cooldown_milliseconds';
+  world.config[cooldown] = Math.round((world.config[cooldown] ?? 0) * ratio);
   for (const zone of world.zones) {
     zone.tickMs = tickMs;
     zone.regenEveryMs = Math.round(zone.regenEveryMs * ratio);

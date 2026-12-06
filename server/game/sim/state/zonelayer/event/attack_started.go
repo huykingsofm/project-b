@@ -9,12 +9,12 @@ import (
 // when the attack is taken, before the damage lands, and also when it misses: whoever can see the
 // one that attacks, or the one that is attacked, sees it start.
 type AttackStarted struct {
-	AttackerID  state.EntityID
-	TargetID    state.EntityID
-	Facing      state.Facing // of the attacker
-	AttackerPos state.Vec
-	TargetPos   state.Vec
-	Hit         bool // the target was in range, so the attack hits
+	AttackerID state.EntityID
+	TargetID   state.EntityID
+	Facing     state.Facing // of the attacker
+	// Footprint is what the attacker and the target cover: whoever sees a part of either is told
+	Footprint state.Footprint
+	Hit       bool // the target was in range, so the attack hits
 	// Visibility is the one of the two entities that more of the others see
 	Visibility state.Visibility
 }
@@ -23,5 +23,5 @@ func (AttackStarted) ID() ID { return AttackStartedID }
 
 // Audience is whoever sees the attacker or the target.
 func (event AttackStarted) Audience() state.Audience {
-	return state.AudienceSeenBy(event.Visibility, event.AttackerPos, event.TargetPos)
+	return state.AudienceSeenBy(event.Visibility, event.Footprint...)
 }

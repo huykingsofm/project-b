@@ -11,31 +11,43 @@ import (
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
-// anAttackWorld is a zonelayer with a target at (900, 800) and attackers whose normal attack
-// reaches the range that each of them is given, standing 80 units from it, which is 56 from the
-// nearest unit of its body (the radius is 24).
+// anAttackWorld is a zonelayer with a target at (900, 800) and attackers standing 80 units from
+// it, which is 56 from the nearest unit of its body (the radius is 24), each armed as it is given:
+// with the normal attack and a sword, which adds 16 units to its least range of 48, with the normal
+// attack alone, or with no skill.
 func anAttackWorld(
-	t *testing.T, ranges map[state.CharacterID]int32,
+	t *testing.T, arms map[state.CharacterID]string,
 ) (*zonelayerstate.State, *sim.ActionRegistry[*zonelayerstate.State]) {
 	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
 	zoneLayerState.AddCharacterEntity(
 		aFighter(9, state.CharacterStats{MaxHealth: 100}, nil), state.Vec{X: 900, Y: 800},
 	)
-	for id, reach := range ranges {
-		var skills state.Skills
-		if reach >= 0 {
-			skills = state.Skills{
-				action.NewNormalAttackSkill(reach, state.BasisPointsPerWhole, 16_000),
-			}
+	for id, arm := range arms {
+		attacker, err := zonelayerstate.NewCharacterOfTemplate(id, state.CharacterTemplate{
+			Name: "fighter", InventorySlotCount: 4, EquipmentSlotCount: 8,
+			Stats: state.CharacterStats{
+				MaxHealth: 100, PhysicalAttack: 5, SpeedPerSecond: 200, Radius: 24,
+			},
+		}, state.Group{}, 0)
+		if err != nil {
+			t.Fatal(err)
 		}
-		zoneLayerState.AddCharacterEntity(
-			aFighter(id, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 5}, skills),
-			state.Vec{X: 820, Y: 800},
-		)
+		if arm != "nothing" {
+			attacker.SetSkills(state.Skills{{ID: action.NormalAttackSkillID}})
+		}
+		zoneLayerState.AddCharacterEntity(attacker, state.Vec{X: 820, Y: 800})
+		if arm == "a sword" {
+			zoneLayerState.AddItemToCharacter(id, action.SwordItemID, 1, 1)
+			attacker, _ = zoneLayerState.CharacterByID(id)
+			sword, _ := attacker.Inventory().Slot(0)
+			zoneLayerState.EquipCharacterItem(id, sword.InventoryItemID(), 0, nil)
+		}
 	}
 	zoneLayerState.TakeEvents()
 	return zoneLayerState, &sim.ActionRegistry[*zonelayerstate.State]{
-		StartConfig: testkit.ConfigSnapshot(t),
+		StartConfig: testkit.ConfigSnapshotWith(t, map[string]string{
+			"skills.normal_attack.min_range_units": "48",
+		}),
 	}
 }
 
@@ -62,11 +74,14 @@ func attackBy(
 	return told, planned
 }
 
-func TestTheNormalAttackReachesAsFarAsTheSkillOfTheCharacterThatUsesIt(t *testing.T) {
-	zoneLayerState, reg := anAttackWorld(t, map[state.CharacterID]int32{1: 64, 2: 48})
+func TestTheNormalAttackReachesItsLeastRangeAndTheRangeOfTheWeaponWorn(t *testing.T) {
+	zoneLayerState, reg := anAttackWorld(t, map[state.CharacterID]string{
+		1: "a sword", 2: "the normal attack",
+	})
 	if told, planned := attackBy(zoneLayerState, reg, 1); len(told) != 1 || !told[0].Hit ||
 		planned != 1 {
-		t.Fatalf("a reach of 64 at 56 units: told %+v, %d damages, want a hit", told, planned)
+		t.Fatalf("a reach of 48 + 16 at 56 units: told %+v, %d damages, want a hit", told,
+			planned)
 	}
 	if told, planned := attackBy(zoneLayerState, reg, 2); len(told) != 1 || told[0].Hit ||
 		planned != 0 {
@@ -75,7 +90,7 @@ func TestTheNormalAttackReachesAsFarAsTheSkillOfTheCharacterThatUsesIt(t *testin
 }
 
 func TestACharacterThatDoesNotOwnTheNormalAttackHitsNothing(t *testing.T) {
-	zoneLayerState, reg := anAttackWorld(t, map[state.CharacterID]int32{1: -1})
+	zoneLayerState, reg := anAttackWorld(t, map[state.CharacterID]string{1: "nothing"})
 	told, planned := attackBy(zoneLayerState, reg, 1)
 	if len(told) != 0 || planned != 0 {
 		t.Fatalf("a character with no skill: told %+v, %d damages; want nothing", told, planned)
@@ -107,10 +122,12 @@ func TestTheSkillThatWasUsedIsReadyAgainAfterItsCooldownInTicksRoundedUp(t *test
 	// 120 ms is 2.4 ticks of 50 ms, which is 3
 	zoneLayerState.AddCharacterEntity(aFighter(
 		1, state.CharacterStats{MaxHealth: 100, PhysicalAttack: 5},
-		state.Skills{action.NewNormalAttackSkill(64, state.BasisPointsPerWhole, 120)},
+		state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 	), state.Vec{X: 820, Y: 800})
 	zoneLayerState.TakeEvents()
-	reg := &sim.ActionRegistry[*zonelayerstate.State]{StartConfig: testkit.ConfigSnapshot(t)}
+	reg := &sim.ActionRegistry[*zonelayerstate.State]{StartConfig: testkit.ConfigSnapshotWith(
+		t, map[string]string{"skills.normal_attack.cooldown_milliseconds": "120"},
+	)}
 
 	for _, testCase := range []struct {
 		tick uint64
@@ -122,7 +139,7 @@ func TestTheSkillThatWasUsedIsReadyAgainAfterItsCooldownInTicksRoundedUp(t *test
 	}
 	character, _ := zoneLayerState.CharacterByID(1)
 	used, _ := character.SkillByID(action.NormalAttackSkillID)
-	if ready := used.(action.NormalAttackSkill).ReadyAtTick(); ready != 11 {
+	if ready := used.ReadyAtTick; ready != 11 {
 		t.Fatalf("the skill is ready at tick %d, want 11 (the last hit was at 8)", ready)
 	}
 }

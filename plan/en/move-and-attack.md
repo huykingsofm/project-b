@@ -18,7 +18,7 @@ A skill, the normal attack included, is a command to the server, and the rule of
 | `MoveTo(points)` | the character goes through the points; a new `MoveTo` replaces the old one |
 | `Attack(target)` | the normal attack; it replaces any move the character is on |
 
-An attack and a move replace each other: the last order is the one that holds. Each order takes a number from the character (`GiveOrder`), and an order that goes on over many ticks ends when the character holds a later number.
+An attack and a move replace each other: the last order is the one that holds. A walk is an activity of the character, with a number, and a later walk or an attack ends it ([skill activities](skill-activities.md)).
 
 ### `MoveTo` goes through the points of the client
 
@@ -30,7 +30,7 @@ A server that moves characters on its own (monsters, NPCs) will need a way finde
 
 ### The normal attack
 
-- **Range:** from the middle of the attacker to the edge of the target, the range of the normal attack that the attacker owns (64 units for a person, 48 for a rabbit: `<species>.skill.normal_attack.range_units`). The edge of a body is its square, so the distance is the one from a point to a square, compared as squares of integers. A target out of range is ignored by the server without an answer; it takes no damage and the client is told nothing.
+- **Range:** from the middle of the attacker to the edge of the target, the range of the normal attack: `skills.normal_attack.min_range_units` (48) plus the `attack_range_units` of the weapon worn (16 for the sword), a formula that the client and the server both have ([skill activities](skill-activities.md)). The edge of a body is its square, so the distance is the one from a point to a square, compared as squares of integers. A target out of range is ignored by the server without an answer; it takes no damage and the client is told nothing.
 - **Cooldown:** 16 ticks, 0.8 s (`zonelayer.normal_attack.cooldown_ticks`). The attack itself takes one tick.
 - **Damage:** the attack of the attacker times the scale of the skill, less the defense of the target, never less than 0 ([docs/skill.md](../../docs/skill.md)); a damage of 0 changes nothing.
 - **Events:** an accepted attack emits `AttackStarted` (attacker, target, facing) and then the hit as a `HealthChanged`. A rejected attack emits nothing.
@@ -58,7 +58,7 @@ The server holds the facing of each character body, in 16 directions (the sixtee
 
 - **The cell:** the walls are told in cells of 16 units (4 by 4 to a tile of 64), set by `world.cell_unit`; a body is stopped within 16 units of a wall, and a step is shorter than a cell. The tiles stay the unit of the layout and of the art ([docs/tilemap.md](../../docs/tilemap.md)). The client finds its way on the cells and checks every step on them.
 - **The event of the attack:** `AttackStarted` is told for every attack that reaches the action with a target in the zonelayer: a hit in range (`hit`), and a miss out of range (not `hit`); an attack in the cooldown is not told. The cooldown that a hit begins is told to the attacker alone (`SkillCooldownStarted`, as for every skill), and the client of the attacker goes on cooldown by it, and every client shows the effect of the hit on the target when `hit` is true.
-- **The numbers the client is told:** the variables of the configuration that are `Public` (the cooldown of the attack, the size of a tile and of a cell) are in `Welcome`, and the range of the attack is told with the character (`CharacterDetail.skills`); the world file gives every value ([docs/config.md](../../docs/config.md), [docs/world_file.md](../../docs/world_file.md)). The client keeps none of these numbers: it keeps the algorithm of the rules, and reads the numbers (and the limits of `Welcome`: the points of a move, the length of a chat line) when it logs in.
+- **The numbers the client is told:** the variables of the configuration that are `Public` (the cooldown of the attack, the size of a tile and of a cell) are in `Welcome`, the numbers of the skills among them (`skills.<name>.*`); the world file gives every value ([docs/config.md](../../docs/config.md), [docs/world_file.md](../../docs/world_file.md)). The client keeps none of these numbers: it keeps the algorithm of the rules, and reads the numbers (and the limits of `Welcome`: the points of a move, the length of a chat line) when it logs in.
 
 ## What changed after (2026-11-30)
 

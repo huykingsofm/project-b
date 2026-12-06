@@ -57,7 +57,7 @@ func BenchmarkMethods(b *testing.B) {
 		}
 	})
 	b.Run("SetCharacterSkill", func(b *testing.B) {
-		used := action.NewNormalAttackSkill(64, 10_000, 1_000)
+		used := state.Skill{ID: action.NormalAttackSkillID}
 		for b.Loop() {
 			zoneLayerState.SetCharacterSkill(75, used)
 		}
@@ -175,7 +175,9 @@ func BenchmarkMethods(b *testing.B) {
 			Audience: state.OwnModifierAudience,
 		}}
 		for b.Loop() {
-			zoneLayerState.LearnCharacterSkill(75, worn, action.MagicFocusSkill{}, focus)
+			zoneLayerState.LearnCharacterSkill(
+				75, worn, state.Skill{ID: action.MagicFocusSkillID}, focus,
+			)
 			zoneLayerState.UnlearnCharacterSkill(75, worn)
 			zoneLayerState.TakeEvents()
 		}
@@ -203,16 +205,19 @@ func BenchmarkMethods(b *testing.B) {
 			zoneLayerState.TakeEvents()
 		}
 	})
-	b.Run("AddProjectileEntity, AdvanceProjectileEntity and RemoveProjectileEntity", func(
-		b *testing.B,
-	) {
+	b.Run("AddSkillEntity, ChangeSkillEntity and RemoveSkillEntity", func(b *testing.B) {
+		dragons := action.DragonFlightEntityDetail{
+			Origin: state.Vec{X: 100, Y: 100}, Toward: state.Vec{X: 900, Y: 100}, StartUnits: 42,
+			RangeUnits: 443, RadiusUnits: 42, SpeedPerSecond: 406, UnitsPerTick: 20,
+		}
+		flown := dragons.Advanced()
 		b.ReportAllocs()
 		for b.Loop() {
-			id := zoneLayerState.AddProjectileEntity(
-				3, state.Vec{X: 100, Y: 100}, state.Vec{X: 900, Y: 100}, 42, 42, 443, 406,
+			id := zoneLayerState.AddSkillEntity(
+				action.DragonFlightSkillID, 1, dragons.Position(), 42, dragons,
 			)
-			zoneLayerState.AdvanceProjectileEntity(id)
-			zoneLayerState.RemoveProjectileEntity(id)
+			zoneLayerState.ChangeSkillEntity(id, flown.Position(), 42, flown)
+			zoneLayerState.RemoveSkillEntity(id)
 			zoneLayerState.TakeEvents()
 		}
 	})

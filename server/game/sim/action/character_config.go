@@ -9,10 +9,9 @@ import (
 // What a character is when it is made, in the configuration of the world, for each species
 // (player_config.go, monster_rabbit_config.go).
 // Each species has its stats (`<species>.stats.*`), the names of the skills that it owns when it
-// is made (`skills`, of package skill), its auto mode, and the items that a monster may drop
-// (`loot`). The numbers of each skill for the species are read by the skill from
-// `<species>.skill.<name>.<number>`, and those of each item of the loot from
-// `<species>.loot.<item>.<number>`; they are not declared (config.Lazy).
+// is made (`skills`), its auto mode, and the items that a monster may drop (`loot`). The numbers of
+// a skill are the same for every species (`skills.<name>.<number>`, skill_table.go); those of each
+// item of the loot are read from `<species>.loot.<item>.<number>`, not declared (config.Lazy).
 
 // characterDefinitionsBySpecies is what the configuration says of each species: a new species is a
 // new entry, and nothing that reads the table changes (R0).
@@ -70,27 +69,28 @@ type characterDefinition struct {
 	spawnerLimitsOf func(configuration config.ReadOnlySnapshot, tickMs uint32) (int32, uint64)
 	// skillNames is the names of the skills that the species owns when it is made, lootItemNames
 	// the names of the items that it may drop when it dies (nil: none), and configPrefix the start
-	// of the names in the configuration that give the numbers of both
+	// of the names in the configuration of the species (the chances of its loot); the numbers of a
+	// skill are the skill's, whoever owns it (skillNumber)
 	skillNames    config.Var[[]string]
 	lootItemNames *config.Var[[]string]
 	configPrefix  string
 }
 
 // startingSkillsOf is the skills that a character of the species owns when it is made, in the
-// order that the configuration names them, with the numbers that the configuration gives them. A
-// name that is no skill is left out and logged, and so is a second skill of a kind.
+// order that the configuration names them. A name that is no skill is left out and logged, and so
+// is a second skill of a kind.
 func (definition characterDefinition) startingSkillsOf(
 	configuration config.ReadOnlySnapshot,
 ) state.Skills {
 	var skills state.Skills
 	for _, name := range definition.skillNames.Get(configuration) {
-		made, known := NewSkill(name, definition.configPrefix, configuration)
+		made, known := NewSkill(name)
 		if !known {
 			logging.Warn("action: the configuration names a skill that is none, it is left out",
 				"species", definition.configPrefix, "skill", name)
 			continue
 		}
-		if _, owned := skills.ByID(made.ID()); !owned {
+		if _, owned := skills.ByID(made.ID); !owned {
 			skills = append(skills, made)
 		}
 	}

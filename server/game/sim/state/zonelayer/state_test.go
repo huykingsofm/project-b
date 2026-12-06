@@ -147,21 +147,6 @@ func TestAnAttackTurnsTheAttackerToTheTargetAndIsTold(t *testing.T) {
 	}
 }
 
-func TestAnOrderNumberCountsUpForEachOrderOfACharacter(t *testing.T) {
-	zoneLayerState := newState()
-	zoneLayerState.AddCharacterEntity(newCharacter(1, "a", 10, 3, 12), state.Vec{X: tile, Y: tile})
-	first, second := zoneLayerState.GiveOrder(1), zoneLayerState.GiveOrder(1)
-	if first != 1 || second != 2 {
-		t.Fatalf("the numbers are %d and %d, want 1 and 2", first, second)
-	}
-	if character, _ := zoneLayerState.CharacterByID(1); character.OrderNumber() != 2 {
-		t.Fatalf("the character holds the order %d, want 2", character.OrderNumber())
-	}
-	if zoneLayerState.GiveOrder(99) != 0 {
-		t.Fatal("a character that is not there was given an order")
-	}
-}
-
 func TestACharacterIsNotRemovedAsAnItem(t *testing.T) {
 	zoneLayerState := newState()
 	id := zoneLayerState.AddCharacterEntity(newCharacter(1, "a", 10, 1000, 0),
@@ -218,7 +203,7 @@ func TestOnlyADamageableEntityLosesHealth(t *testing.T) {
 func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) {
 	zoneLayerState := newState()
 	armed := newCharacter(1, "a", 10, 1000, 0)
-	armed.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 5)})
+	armed.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	zoneLayerState.AddCharacterEntity(armed, state.Vec{X: 1500, Y: 1500})
 	zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, state.Vec{X: 3500, Y: 3500}, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "hi", 0))
@@ -227,7 +212,9 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 	chatBefore := zoneLayerState.ChatMessageCount()
 	copied := zoneLayerState.Clone().(*zonelayer.State)
 
-	zoneLayerState.SetCharacterSkill(1, action.NewNormalAttackSkill(64, 10_000, 99))
+	zoneLayerState.SetCharacterSkill(
+		1, state.Skill{ID: action.NormalAttackSkillID, ReadyAtTick: 99},
+	)
 	zoneLayerState.DamageEntity(state.EntityID(1), 3, 0)
 	zoneLayerState.AddItemEntity(8, 1, state.Vec{X: 4500, Y: 4500}, state.Vec{X: 4500, Y: 4500}, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "again", 0))
@@ -236,14 +223,14 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 	}
 
 	copiedHash := copied.Hash()
-	copied.SetCharacterSkill(1, action.NewNormalAttackSkill(64, 10_000, 7))
+	copied.SetCharacterSkill(1, state.Skill{ID: action.NormalAttackSkillID, ReadyAtTick: 5})
 	copied.RemoveItemEntity(state.EntityID(2))
 	if zoneLayerState.Hash() == copiedHash {
 		t.Fatal("the test did not change the state apart from the copy")
 	}
 	character, _ := zoneLayerState.CharacterByID(1)
 	owned, _ := character.SkillByID(action.NormalAttackSkillID)
-	if owned.(action.NormalAttackSkill).CooldownMilliseconds() != 99 {
+	if owned.ReadyAtTick != 99 {
 		t.Fatal("a change of the copy changed the skill of the state")
 	}
 	if _, ok := zoneLayerState.ItemEntityByID(state.EntityID(2)); !ok {
@@ -315,7 +302,7 @@ func TestACharacterWithANegativeRadiusIsAnErrorNotACharacter(t *testing.T) {
 func TestAClonedStateSharesNoMemoryWithTheState(t *testing.T) {
 	zoneLayerState := newState()
 	character := newCharacter(1, "a", 10, 1000, 0)
-	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 5)})
+	character.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	zoneLayerState.AddCharacterEntity(character, state.Vec{X: 1500, Y: 1500})
 	zoneLayerState.AddItemEntity(7, 1, state.Vec{X: 3500, Y: 3500}, state.Vec{X: 3500, Y: 3500}, 0)
 	zoneLayerState.SendMessage(zonelayer.NewChatMessage(1, "hi", 0))
@@ -325,9 +312,12 @@ func TestAClonedStateSharesNoMemoryWithTheState(t *testing.T) {
 }
 
 func TestTheTypesOfTheZoneLayerStateObeyTheRuleOfData(t *testing.T) {
-	// an Entity and a Skill are implemented only by value types
+	// an Entity, a Skill and an Activity are implemented only by value types
 	rules := aliasing.Rules{
-		Interfaces: []reflect.Type{reflect.TypeFor[state.Entity](), reflect.TypeFor[state.Skill]()},
+		Interfaces: []reflect.Type{
+			reflect.TypeFor[state.Entity](), reflect.TypeFor[state.Skill](),
+			reflect.TypeFor[state.Activity](),
+		},
 		// the columns of a table are copied by its Clone, and Disjoint checks that on a real value
 		Skip: []string{
 			"zonelayer.State.events",

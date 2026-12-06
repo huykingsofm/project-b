@@ -13,35 +13,23 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Finds: the [`ZoneLayerCharacterMoveToAction`](#zonelayercharactermovetoaction) entries of the plan (`FindByID` with `ZoneLayerCharacterMoveToActionID`)
 - When busy: does nothing; never sets itself again
 - Steps:
-  1. Cancels every move of the character that is still to run and has an order number (it began in an earlier tick and sets itself again for this one).
+  1. Cancels every move of the character that is still to run and has an activity number (it began in an earlier tick and sets itself again for this one).
   2. Of the moves of the character that have none (the moves of the commands that came in this tick), cancels all but the last.
-- A move that is not in the plan of this tick (it waits for its zone) is not found: it ends by its order number.
-- Example: the character walks (order 3) and a `MoveTo` arrives at tick 20. The plan of tick 20 holds the old move, this action and the new move: the old move is cancelled, the new one takes order 4 and takes the one step of the tick. Two `MoveTo` in one tick: the last one steps, the first is cancelled.
-
-### ZoneLayerCharacterCommandResolveAction
-
-- Kind: order
-- Priority: `PriorityOrder` (runs before every intent)
-- Command: made first by a command that carries a number (`Seq`, not 0): today `ZoneLayerCharacterMoveToCommand`; any command that a client predicts adds it the same way
-- Fields: `CharacterID`, `Seq` (the number that the client gave the command)
-- When busy: does nothing; never sets itself again
-- Steps:
-  1. Nothing if the character is not in the zonelayer.
-  2. `ResolveCharacterCommand` with the character and `Seq`: it tells the character, and only it, in this tick.
-- The tick of the frame that holds the event is the tick the command took effect in, which the client uses to work what it predicted again from that tick.
-- Example: a move with `Seq` 7 is taken in tick 20: the character is told `CommandResolved{7}` in the frame of tick 20, and the move steps in the same tick.
+- A move that is not in the plan of this tick (it waits for its zone) is not found: it ends by its activity number, since the new walk breaks the old one (`broken_by_move`).
+- Example: the character walks (activity 3) and a `MoveTo` arrives at tick 20. The plan of tick 20 holds the old move, this action and the new move: the old move is cancelled, the new one ends activity 3, starts activity 4 and takes the one step of the tick. Two `MoveTo` in one tick: the last one steps, the first is cancelled.
 
 ### ZoneLayerCharacterMoveToAction
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points, Seq}`, after [`ZoneLayerCharacterCommandResolveAction`](#zonelayercharactercommandresolveaction) (when `Seq` is not 0) and [`ZoneLayerCharacterMoveToReplaceAction`](#zonelayercharactermovetoreplaceaction)
-- Fields: `CharacterID`, `Walk` (a [`tilemap.Walk`](../tilemap.md#walk): the points to go through, the last is where the move ends, and how far the character is along them), `OrderNumber` (0 for the first run)
+- Command: `ZoneLayerCharacterMoveToCommand{CharacterID, Points, Seq}`, after [`ZoneLayerCharacterMoveToReplaceAction`](#zonelayercharactermovetoreplaceaction)
+- Fields: `CharacterID`, `ActivityNumber` (0 for the first run), `Seq` (the number that the client gave the command, 0 for none), `Walk` (a [`tilemap.Walk`](../tilemap.md#walk): the points to go through, the last is where the move ends, and how far the character is along them)
 - Reads: map, from the published zone; if missing, sets itself for the next tick
-- When busy: a later order (a move or an attack) has a later number, and the run ends at its next tick
+- When busy: an activity of the character that is `rooted` refuses the walk; a later walk or a skill ends the walk (its activity is `broken_by_move` and `broken_by_skill`), and the run does nothing at its next tick
 - Steps:
   1. Nothing if the character is not in the zonelayer, has no health or no speed.
-  2. First run (`OrderNumber` 0): `GiveOrder` takes the next number. Any other run: nothing if the character holds a later number.
+  2. First run (`ActivityNumber` 0): `beginCharacterMove` ([skill activities](../skill.md#activities)): a `rooted` activity refuses the walk, and a `Seq` is told `CommandResolved{Seq, refused by the kind}`; else every `broken_by_move` activity ends, a `WalkActivity` starts and its number is kept, and a `Seq` is told `CommandResolved{Seq}`. Any other run: nothing if the walk does not run any more (`CharacterActivity`).
+     - The walk ends (`finished`) when no point is left, a step is blocked, or the character has no health or no speed.
   3. Reads the map.
   4. The step of the tick is the speed of the character in units a second with what the ground at its position adds, over the ticks in a second, rounded (`state.RoundedPerTick`) (`speedPerTickAt`, see [terrain](../tilemap.md#terrain)); `TileMap.StepWalk`: the tick of the walk (see [tilemap](../tilemap.md#walk)); nothing more when the character went nowhere (a step was blocked, or no point is left).
   5. `MoveEntityAlong` the positions of the tick, with the facing of the last stretch (`FacingOf(began, point)`): it turns the body that way and tells one `EntityMoved` with the whole path. `ToSelf` while a point is left.
@@ -54,35 +42,36 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterSkillCastCommand{CharacterID, SkillID, TargetCharacterID, TargetPoint, Seq}` (`CastSkill` of the protocol; every skill that is cast goes through it, the normal attack included)
 - Fields: `CharacterID`, `SkillID`, and the target: `TargetCharacterID` (a character of the zonelayer) or `TargetPoint` (a place, for a skill that is aimed at one); the skill reads the one it is for
-- Config: none; the numbers are those of the skill that the character owns ([skill](../skill.md))
+- Config: none; the numbers are the public values `skills.<name>.*` ([skill](../skill.md#numbers))
 - Steps:
-  1. Nothing if the character is not in the zonelayer or has no health.
-  2. Nothing if the character does not own the skill, if the skill is not cast (`Castable()` false: a passive skill), if the skill has no action for the zonelayer (it does not have `ZoneLayerAction`), or if the character has no body: no order is given, and a cast with a `Seq` is told `CommandResolved{Seq}` with no entity.
-  3. `GiveOrder`: the cast is an order, so a move that the character is on ends at its next tick, whatever comes of the skill.
-  4. Adds to the plan the action that the skill gives (`ZoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint, Seq})`), which tells a cast with a `Seq` once what it made: `CommandResolved{Seq, [projectile]}`, or no entity when it made nothing; for the normal attack it is a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), for dragon flight a [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction).
-- Example: a character that owns the normal attack casts it on the character 9: order 2 is given, and one trigger action of the character on 9 is in the plan. A character that owns no skill, or casts the passive skill: no order and nothing in the plan.
+  1. Nothing if the character is not in the zonelayer, has no health, does not own the skill, or has no body, or if the skill is not cast (`SkillCastable` false: a passive skill): no order is given, and a cast with a `Seq` is told `CommandResolved{Seq}` with no entity.
+  2. Adds to the plan the action that the definition of the skill gives (`skillDefinitionsByID[SkillID].zoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint, Seq})`): for the normal attack a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), for dragon flight a [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction), and so on.
+- The action of the skill tells a cast with a `Seq` once what became of it: `CommandResolved{Seq, [the skill entity it made]}`, no entity when it made none, or `RefusedBy` the kind of the activity that refused it.
+- What the activities of the character allow is asked by the action of the skill, not here: each skill asks it itself (`beginCharacterSkill`), so a charge can take its own second press.
+- Example: a character that owns the normal attack casts it on the character 9: one trigger action of the character on 9 is in the plan. A character that owns no skill, or casts the passive skill: nothing in the plan, and `CommandResolved` with no entity.
 
 ### ZoneLayerCharacterNormalAttackTriggerAction
 
 - Kind: made
 - Priority: `PriorityResolve`
-- Fields: `CharacterID`, `TargetID`
-- Created by: `NormalAttackSkill.ZoneLayerAction`, from [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterNormalAttackTriggerActionID`)
-- When busy: the skill does nothing while it is not ready
+- Fields: `CharacterID`, `TargetID`, `Seq`
+- Created by: the definition of the normal attack, from [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterNormalAttackTriggerActionID`)
+- Activities: it is instant and starts none; first it asks `beginCharacterSkill`: a `busy` activity refuses it (a `Seq` is told the kind), else every `broken_by_skill` activity ends (a walk, a channel, a charge)
 - Steps:
-  1. Reads the normal attack that the character owns now (not a copy from the cast); nothing if it has none.
+  1. Reads the normal attack that the character owns now (not a copy from the cast); nothing if it has none, or no body.
   2. Nothing when the target is not in the zonelayer or has no health.
-  3. A miss (`StartEntityAttack` with `hit` false) when the body of the target is farther than the range from the middle of the attacker; no cooldown.
+  3. A miss (`StartEntityAttack` with `hit` false) when the body of the target is farther than the range from the middle of the attacker; no cooldown. The range is `skills.normal_attack.min_range_units` plus the `item.<name>.attack_range_units` of the weapon worn ([skill](../skill.md#normal-attack)).
   4. Nothing when the skill is not ready yet (its tick is after this one).
   5. Else `StartEntityAttack` with `hit` true, `SetCharacterSkill` with the skill that is ready again after its cooldown (in ticks, rounded up), and a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) added to the plan.
-- Example: a normal attack with a cooldown of 800 ms in a zonelayer of 50 ms ticks: tick 10 hits a target 38 units away and the skill is ready at tick 26, `AttackStarted`, the damage lands in the same tick. Tick 12: nothing. Tick 26: hits again. A target 100 units away: `AttackStarted` with `hit` and `cooldown` false, no damage and no cooldown, and the move of the attacker is over.
+  6. A `Seq` is told `CommandResolved` with no entity.
+- Example: a least range of 48 and a sword of 16: a reach of 64. A target whose body is 56 units from the middle of the attacker is hit; with no weapon it is a miss. A cooldown of 800 ms in ticks of 50 ms: tick 10 hits and the skill is ready at tick 26; tick 12 does nothing.
 
 ### ZoneLayerCharacterDamageAction
 
 - Kind: made
 - Priority: `PriorityResolve`
 - Fields: `CasterCharacterID`, `TargetCharacterID`, `SkillID` (the skill whose hit it is, told with the loss of health), `Kind` (`PhysicalDamage` or `MagicDamage`: the attack and the defense that it reads), `DamageScaleBasisPoints` (how much of the attack of the caster the skill asked for)
-- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), when the attack hits (physical, the normal attack), and [`ZoneLayerProjectileEntityMoveAction`](#zonelayerprojectileentitymoveaction), for each character that a projectile hits (magic, the skill of the projectile); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
+- Created by: [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction) (physical), and, with magic damage, [`ZoneLayerSkillEntityDragonFlightMoveAction`](#zonelayerskillentitydragonflightmoveaction), [`ZoneLayerCharacterChargedBlastReleaseAction`](#zonelayercharacterchargedblastreleaseaction), [`ZoneLayerCharacterChannelBeamPulseAction`](#zonelayercharacterchannelbeampulseaction) and the blast of the growing ring ([`ZoneLayerSkillEntityGrowingBlastGrowAction`](#zonelayerskillentitygrowingblastgrowaction), [`ZoneLayerCharacterGrowingBlastTriggerAction`](#zonelayercharactergrowingblasttriggeraction)); found in the plan by ID only (`FindByID` with `ZoneLayerCharacterDamageActionID`)
 - Steps:
   1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer, or for a kind that is none.
   2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`, the attack and the defense of the kind (`damageStatsByKind`): [skill](../skill.md#damage); nothing if it is 0.
@@ -94,30 +83,41 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 - Kind: made
 - Priority: `PriorityIntent`
-- Fields: `CharacterID`, `TargetPoint`
-- Created by: `DragonFlightSkill.ZoneLayerAction`, from [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) with a point
-- When busy: the skill does nothing while it is not ready
+- Fields: `CharacterID`, `TargetPoint`, `Seq`
+- Created by: the definition of dragon flight, from [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) with a point. The client sends a cast when the key is pressed (the charge) and a second one when the key is let go or the player clicks (the release)
 - Steps:
-  1. Reads the dragon flight that the character owns now; nothing if it has none, has no body or no health, or the point is where the body stands (a line with no direction).
-  2. Nothing when the skill is not ready yet.
-  3. `SetCharacterSkill` with the skill ready again after its cooldown (`state.TickAfter`: in ticks, rounded up).
-  4. `AddProjectileEntity` of the dragon flight from where the body stands toward the point, with the numbers of the skill ([skill](../skill.md#dragon-flight)).
-  5. Sets a [`ZoneLayerProjectileEntityMoveAction`](#zonelayerprojectileentitymoveaction) of the projectile for the next tick.
-- Example: a cast at tick 10 in a zonelayer of 50 ms ticks: the projectile is at 42 units from the caster, the skill is ready at tick 70 (3 s), and a second cast at tick 69 does nothing.
+  1. Nothing if the character is not found, does not own the skill, has no body or no health.
+  2. A `dragon_flight` activity runs (the second cast, the release): the charge ends (`finished`), the whole cooldown starts, and the dragons are put in the world (`AddSkillEntity` with a `DragonFlightEntityDetail`) from where the body stands toward the point (toward the point of the charge when the point is where the body stands), with the range charged (`dragonFlightChargedRangeUnits`: from `range_units` to `max_range_units`, evenly over `charge_milliseconds`, the time from the start of the charge to this tick). A [`ZoneLayerSkillEntityDragonFlightMoveAction`](#zonelayerskillentitydragonflightmoveaction) of the dragons is set for the next tick. A `Seq` is told the dragons.
+  3. Else nothing when the point is where the body stands or the skill is not ready.
+  4. `beginCharacterSkill`: a `busy` activity refuses it, and a `Seq` is told the kind; else every `broken_by_skill` activity ends.
+  5. Starts a `DragonFlightChargeActivity{Toward, StartTick, HoldEndTick}`, `HoldEndTick` being `hold_milliseconds` after this tick, and sets a [`ZoneLayerCharacterDragonFlightChargeExpireAction`](#zonelayercharacterdragonflightchargeexpireaction) for that tick (at least the next one). A `Seq` is told no entity: nothing is in the world yet.
+- No cooldown starts with the charge; it starts with the release, or a part of it when the charge is broken.
+- Example: ticks of 50 ms, a press at tick 10 and a release at tick 30: 1,000 ms of a charge of 2,000 ms from 400 to 665 units, a range of 532 (400 + 265 * 1000 / 2000, rounded toward 0); the skill is ready at tick 90 (3 s). A release at tick 60 or later flies 665 units.
 
-### ZoneLayerProjectileEntityMoveAction
+### ZoneLayerCharacterDragonFlightChargeExpireAction
+
+- Kind: made
+- Priority: `PriorityIntent`
+- Fields: `CharacterID`, `ActivityNumber`
+- Created by: [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction), set for the end of the hold
+- Steps:
+  1. Breaks the charge with the number (`breakCharacterActivity`); nothing when it does not run any more (it was released, or a walk broke it).
+  2. The `whenBroken` of the kind sets `broken_cooldown_percent` of the cooldown, as a walk that breaks the charge does.
+- Example: a hold of 3,000 ms in ticks of 50 ms, pressed at tick 10 and never let go: the charge is broken at tick 70, and with a cooldown of 3 s and 50% the skill is ready at tick 100.
+
+### ZoneLayerSkillEntityDragonFlightMoveAction
 
 - Kind: made, standing
 - Priority: `PriorityResolve`
-- Fields: `EntityID`, `CasterCharacterID`, `DamageScaleBasisPoints`, `HitCharacterIDs` (the characters that the projectile has hit; a copy is made by `Clone`)
-- Created by: [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction), and by itself for the next tick
-- Standing: `ToSelfAt` the next tick until the projectile reaches the end of its range; the hits are in the action, not in the state
+- Fields: `EntityID`, `CasterCharacterID`, `DamageScaleBasisPoints`, `HitCharacterIDs` (the characters that the dragons have hit; a copy is made by `Clone`)
+- Created by: [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction), at the release, and by itself for the next tick
+- Standing: `ToSelfAt` the next tick until the dragons reach the end of their range; the hits are in the action, not in the state
 - Steps:
-  1. Nothing if the projectile is not in the zonelayer.
-  2. `AdvanceProjectileEntity`: a stretch further on its line.
-  3. `CharacterIDsTouchedAlong` the stretch, from where it was to where it is, both included: for each character that is not the caster and is not in `HitCharacterIDs`, in the order of the IDs, a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) of magic damage, of the skill of the projectile, is added to the plan, and the character is kept as hit.
-  4. At the end of its range: `RemoveProjectileEntity`. Else it sets itself again for the next tick, with the hits.
-- Example: 406 units a second in ticks of 50 ms are 20 units a tick; from 42 to 443 units, 21 ticks. A character on the line at 100 units from the caster is hit in the third tick, once, and not again in the fourth though the projectile still touches it; one whose body is 46 units from the line, with a radius of 42, is not hit.
+  1. Nothing if the skill entity is not in the zonelayer or is not of dragon flight.
+  2. `ChangeSkillEntity` with the detail one tick further (`Advanced`: `UnitsPerTick`, and no further than the end of the range); its footprint follows it.
+  3. `CharacterIDsTouchedAlong` the stretch, from where it was to where it is, both included: for each character that is not the caster and is not in `HitCharacterIDs`, in the order of the IDs, a [`ZoneLayerCharacterDamageAction`](#zonelayercharacterdamageaction) of magic damage of dragon flight is added to the plan, and the character is kept as hit.
+  4. At the end of its range (`Spent`): `RemoveSkillEntity`. Else it sets itself again for the next tick, with the hits.
+- Example: 406 units a second in ticks of 50 ms are 20 units a tick (rounded); released with no charge, from 42 to the range of 400 units, 18 ticks, the last one shorter. A character on the line at 100 units from the caster is hit in the third tick, once, and not again in the fourth though the dragons still touch it; one whose body is 46 units from the line, with a radius of 42, is not hit.
 
 ### ZoneLayerCharacterShieldGrantAction
 
@@ -322,10 +322,10 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Priority: `PriorityIntent`
 - Command: `ZoneLayerCharacterSkillLearnCommand{CharacterID, InventoryItemID}`
 - Fields: `CharacterID`, `InventoryItemID`
-- Config: `<species>.skill.<name>.*` (the numbers of the skill) and `item.<name>.modifiers` ([item](../entity/item.md#skills-and-items-that-are-used))
+- Config: `item.<name>.modifiers` ([item](../entity/item.md#skills-and-items-that-are-used))
 - Steps:
   1. Nothing if the character holds no such stack or its kind teaches no skill (`item_table.go`).
-  2. The skill of the kind is made (`NewSkill`) with the prefix of the species of the character; a skill that the game does not have yet (`dragon_flight`) is logged and not learned.
+  2. The skill of the kind is made (`NewSkill`: its ID, ready at once); a skill that the game does not have is logged and not learned.
   3. `LearnCharacterSkill` with the modifiers of the item: the skill goes to the first empty slot of the skills, and the stack stays in the inventory. Nothing when the stack already taught a skill that the character has, the character owns a skill of the kind, or no slot is empty (the client does not send it then). The character is told the slot, the modifiers and its stats.
 - Example: the passive skill learned from the stack 5: the slot 0 holds the stack 5 and the passive skill, and the magic attack is 10 more.
 

@@ -2,7 +2,9 @@
 
 // The page reads /media.json (the catalogs of the art and the audio of the world, as the client
 // is given them, and the names of the numbers they are told by) and shows each picture, song and
-// sound with its key and what in the game uses it. A new medium is a row of MEDIA.
+// sound with its key and what in the game uses it. It reads /skills.json and shows each skill with
+// its words, its numbers and owners, its activity and the rules that its tags make, its pictures
+// and the items that teach it. A new medium is a row of MEDIA.
 
 const FRAME_MS = 125;
 const SHEET_FRAME_MS = 50;
@@ -15,11 +17,25 @@ const MEDIA = [
   { id: 'pictures', label: 'Pictures', show: showPictures },
   { id: 'songs', label: 'Songs', show: showSongs },
   { id: 'sounds', label: 'Sounds', show: showSounds },
+  { id: 'skills', label: 'Skills', show: showSkills },
 ];
+
+// TAG_RULES are what each tag of an activity means to the activities that come while it runs, and
+// to the ones that run when it comes (R0: a new tag is a row).
+const TAG_RULES = {
+  move: 'is a walk: it ends every running activity tagged broken_by_move',
+  skill: 'is a skill: it ends every running activity tagged broken_by_skill',
+  rooted: 'refuses a walk while it runs (the client is told why)',
+  busy: 'refuses a skill and an attack while it runs (the client is told why)',
+  broken_by_move: 'ends when a walk starts',
+  broken_by_skill: 'ends when a skill or an attack starts',
+  dragon_flight: 'names the charge of dragon flight: its key lets the dragons go',
+};
 
 const animations = new Set();
 let current = MEDIA[0].id;
 let media;
+let skills;
 
 document.getElementById('reload').addEventListener('click', () => load());
 document.getElementById('search').addEventListener('input', filter);
@@ -38,6 +54,9 @@ async function load() {
     const response = await fetch('media.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(await response.text());
     media = await response.json();
+    const skillsResponse = await fetch('skills.json', { cache: 'no-store' });
+    if (!skillsResponse.ok) throw new Error(await skillsResponse.text());
+    skills = await skillsResponse.json();
     problem.hidden = true;
   } catch (error) {
     problem.textContent = `The world cannot be read: ${error.message}`;
@@ -274,6 +293,119 @@ function audioCard(key, url, uses, wide) {
   return card;
 }
 
+// --- skills ---
+
+// showSkills shows each skill as a section of tables: what the player reads of it in each language,
+// its numbers, which every owner reads from the configuration, its activity with the rules
+// of its tags, the pictures of its effects, and the items that teach it.
+function showSkills(sections) {
+  if (skills === undefined) return;
+  const part = element('section');
+  const heading = element('h2', { textContent: 'skills ' });
+  heading.append(element('small', { textContent: String(skills.skills.length) }));
+  part.append(heading);
+  for (const skill of skills.skills) part.append(skillArticle(skill));
+  sections.append(part);
+}
+
+function skillArticle(skill) {
+  const article = element('article', { className: 'card skill' });
+  const languages = Object.keys(skills.languages).sort();
+  const nameIn = (code, key) => skills.languages[code]?.[key] ?? `(no ${key})`;
+  article.dataset.search = [
+    skill.name, ...languages.map((code) => nameIn(code, skill.nameKey)),
+    skill.activity?.name ?? 'instant', ...(skill.activity?.tags ?? []),
+  ].join(' ').toLowerCase();
+
+  const title = element('div', { className: 'skill-title' });
+  if (skill.icon) title.append(pictureImage(skill.icon, 'skill-icon'));
+  const names = element('div');
+  names.append(element('h3', { textContent: `${skill.id}. ${skill.name}` }));
+  names.append(element('div', { className: 'muted', textContent: languages.map((code) => nameIn(code, skill.nameKey)).join(' · ') }));
+  title.append(names);
+  const badges = element('div', { className: 'badges' });
+  badges.append(badge(skill.castable ? 'cast' : 'passive'));
+  badges.append(badge(skill.activity ? `activity: ${skill.activity.name}` : 'instant'));
+  title.append(badges);
+  article.append(title);
+
+  article.append(subheading('Words'), table(['language', 'name', 'description'],
+    languages.map((code) => [code, nameIn(code, skill.nameKey), nameIn(code, skill.descriptionKey)])));
+
+  article.append(subheading(`Numbers, owned by ${skill.owners.join(', ')}`), table(['field', 'value', 'from', 'key'],
+    skill.numbers.map((number) => [number.field, number.value,
+      number.configured ? 'world' : 'missing', number.key])));
+
+  if (skill.properties.length > 0) {
+    article.append(subheading('Properties of the description'), table(['property', 'value', 'shown as a line'],
+      skill.properties.map((property) => [property.name, property.value, property.shown ? 'yes' : 'no'])));
+  }
+
+  article.append(subheading('Activity and rules'));
+  if (skill.activity) {
+    const activity = skill.activity;
+    article.append(table(['kind', 'name', 'settles when broken'],
+      [[activity.id, activity.name, activity.settlesWhenBroken ? 'yes' : 'no']]));
+    article.append(table(['tag', 'rule'], activity.tags.map((tag) => [tag, TAG_RULES[tag] ?? '(no rule written)'])));
+  } else {
+    article.append(element('p', { className: 'muted', textContent:
+      'Instant: it starts no activity. A running activity tagged busy refuses it; it ends every running activity tagged broken_by_skill.' }));
+  }
+
+  article.append(subheading('Pictures'));
+  const pictures = element('div', { className: 'grid' });
+  const pictureKeys = [skill.icon, ...skill.effects].filter(Boolean);
+  for (const key of pictureKeys) {
+    const picture = media.art.pictures[key];
+    if (picture !== undefined) pictures.append(pictureCard(key, picture, [`skill ${skill.name}`]));
+  }
+  if (pictureKeys.length === 0) pictures.append(element('p', { className: 'muted', textContent: 'none' }));
+  article.append(pictures);
+
+  article.append(subheading('Taught by'));
+  if (skill.taughtBy.length === 0) {
+    article.append(element('p', { className: 'muted', textContent: 'no item' }));
+  } else {
+    const items = element('div', { className: 'items' });
+    for (const item of skill.taughtBy) {
+      const row = element('div', { className: 'item' });
+      if (item.icon) row.append(pictureImage(item.icon, 'item-icon'));
+      row.append(element('span', { textContent: `${item.name} · ${languages.map((code) => nameIn(code, item.nameKey)).join(' · ')}` }));
+      items.append(row);
+    }
+    article.append(items);
+  }
+  return article;
+}
+
+function pictureImage(key, className) {
+  const picture = media.art.pictures[key];
+  const image = element('img', { className, alt: key, title: key });
+  if (picture !== undefined) image.src = picture.url;
+  return image;
+}
+
+function badge(text) {
+  return element('span', { className: 'badge', textContent: text });
+}
+
+function subheading(text) {
+  return element('h4', { textContent: text });
+}
+
+function table(headings, rows) {
+  const result = element('table');
+  const head = element('tr');
+  for (const heading of headings) head.append(element('th', { textContent: heading }));
+  result.append(head);
+  for (const cells of rows) {
+    const row = element('tr');
+    for (const cell of cells) row.append(element('td', { textContent: String(cell) }));
+    result.append(row);
+  }
+  return result;
+}
+
 // --- parts of the page ---
 
 function section(sections, title, count) {
@@ -313,7 +445,7 @@ function filter() {
   const words = document.getElementById('search').value.toLowerCase().split(/\s+/).filter(Boolean);
   for (const part of document.querySelectorAll('#sections section')) {
     let shown = 0;
-    for (const card of part.querySelectorAll('.card')) {
+    for (const card of part.querySelectorAll(':scope > .grid > .card, :scope > .card')) {
       const match = words.every((word) => card.dataset.search.includes(word));
       card.hidden = !match;
       if (match) shown += 1;
@@ -339,11 +471,20 @@ async function copyText(text) {
   copyText.timer = setTimeout(() => { toast.hidden = true; }, 1200);
 }
 
+// animate draws the frame of the time of each animation that is on the screen: the ones that are
+// scrolled away are not drawn, so a long page of them stays quick.
 function animate(now) {
   for (const animation of animations) {
-    if (animation.canvas.isConnected && !animation.canvas.closest('[hidden]')) animation.draw(now);
+    if (animation.canvas.isConnected && !animation.canvas.closest('[hidden]') && onScreen(animation.canvas)) {
+      animation.draw(now);
+    }
   }
   requestAnimationFrame(animate);
+}
+
+function onScreen(canvas) {
+  const box = canvas.getBoundingClientRect();
+  return box.bottom > 0 && box.top < window.innerHeight && box.width > 0;
 }
 
 function selectOf(names) {

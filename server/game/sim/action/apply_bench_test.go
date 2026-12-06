@@ -144,10 +144,6 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 				CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 2000, Y: 2000}}),
 			},
 		), 10)
-	benchApply(b, "CommandResolve", layer, stable,
-		sim.Action[*zonelayerstate.State](
-			action.ZoneLayerCharacterCommandResolveAction{CharacterID: 1, Seq: 9},
-		), 10)
 	benchApply(b, "MoveReplace", layer, stable,
 		sim.Action[*zonelayerstate.State](
 			action.ZoneLayerCharacterMoveToReplaceAction{CharacterID: 1},
@@ -234,7 +230,8 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 			CharacterID: 1, SlotIndex: 0, ItemID: action.HealingPillItemID,
 		}), 10)
 	learned := holding.Clone().(*zonelayerstate.State)
-	learned.LearnCharacterSkill(1, focus, action.MagicFocusSkill{}, []state.Modifier{{
+	focusSkill := state.Skill{ID: action.MagicFocusSkillID}
+	learned.LearnCharacterSkill(1, focus, focusSkill, []state.Modifier{{
 		Stat: state.StatMagicAttack, Amount: 10, Kind: state.FlatModifierKind,
 	}})
 	benchApply(b, "SkillUnlearn", learned, stable,
@@ -245,25 +242,38 @@ func BenchmarkApplyZoneLayerActions(b *testing.B) {
 		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterSkillSlotMoveAction{
 			CharacterID: 1, InventoryItemID: focus, ToSlotIndex: 5,
 		}), 10)
-	// a copy whose character 1 has learned dragon flight, and one with a projectile thrown from it
-	// through the character 2
+	// a copy whose character 1 has learned dragon flight, one where it charges it, and one with
+	// its dragons sent from it through the character 2
 	casting := layer.Clone().(*zonelayerstate.State)
 	casting.AddItemToCharacter(1, action.DragonFlightItemID, 1, 1)
-	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(b))
+	dragonFlight, _ := action.NewSkill("dragon_flight")
 	casting.LearnCharacterSkill(
 		1, benchInventoryItemID(b, casting, action.DragonFlightItemID), dragonFlight, nil,
 	)
-	benchApply(b, "DragonFlightTrigger", casting, stable,
+	toward := state.Vec{X: 2500, Y: 2500}
+	benchApply(b, "DragonFlightTrigger press", casting, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterDragonFlightTriggerAction{
-			CharacterID: 1, TargetPoint: state.Vec{X: 2500, Y: 2500},
+			CharacterID: 1, TargetPoint: toward,
+		}), 10)
+	charging := casting.Clone().(*zonelayerstate.State)
+	charging.StartCharacterActivity(1, action.DragonFlightChargeActivity{
+		Toward: toward, StartTick: 0, HoldEndTick: 60,
+	}, toward)
+	benchApply(b, "DragonFlightTrigger release", charging, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerCharacterDragonFlightTriggerAction{
+			CharacterID: 1, TargetPoint: toward,
 		}), 10)
 	flying := casting.Clone().(*zonelayerstate.State)
-	projectile := flying.AddProjectileEntity(
-		3, state.Vec{X: 1500, Y: 2500}, state.Vec{X: 2500, Y: 2500}, 42, 42, 443, 406,
+	dragons := action.DragonFlightEntityDetail{
+		Origin: state.Vec{X: 1500, Y: 2500}, Toward: toward, StartUnits: 42, RangeUnits: 443,
+		RadiusUnits: 42, SpeedPerSecond: 406, UnitsPerTick: 20,
+	}
+	dragonsID := flying.AddSkillEntity(
+		action.DragonFlightSkillID, 1, dragons.Position(), dragons.RadiusUnits, dragons,
 	)
-	benchApply(b, "ProjectileEntityMove", flying, stable,
-		sim.Action[*zonelayerstate.State](action.ZoneLayerProjectileEntityMoveAction{
-			EntityID: projectile, CasterCharacterID: 1, DamageScaleBasisPoints: 15_000,
+	benchApply(b, "SkillEntityDragonFlightMove", flying, stable,
+		sim.Action[*zonelayerstate.State](action.ZoneLayerSkillEntityDragonFlightMoveAction{
+			EntityID: dragonsID, CasterCharacterID: 1, DamageScaleBasisPoints: 15_000,
 		}), 10)
 	benchApply(b, "ItemEntityAdd", layer, stable,
 		sim.Action[*zonelayerstate.State](action.ZoneLayerItemEntityAddAction{

@@ -18,7 +18,6 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneChatSendAction{}, action.ZoneCharacterEnterAction{},
 		action.ZoneLayerChatSendAction{}, action.ZoneLayerCharacterEnterAction{},
 		action.ZoneLayerCharacterMoveToAction{}, action.ZoneLayerCharacterMoveToReplaceAction{},
-		action.ZoneLayerCharacterCommandResolveAction{},
 		action.ZoneLayerCharacterSkillCastAction{SkillID: action.NormalAttackSkillID},
 		action.ZoneLayerCharacterNormalAttackTriggerAction{},
 		action.ZoneLayerCharacterDamageAction{},
@@ -45,7 +44,8 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerCharacterUsableItemSlotSetAction{},
 		action.ZoneLayerCharacterItemUseAction{},
 		action.ZoneLayerCharacterDragonFlightTriggerAction{},
-		action.ZoneLayerProjectileEntityMoveAction{},
+		action.ZoneLayerSkillEntityDragonFlightMoveAction{},
+		action.ZoneLayerCharacterDragonFlightChargeExpireAction{},
 		action.WorldClockSyncAction{}, action.ZoneClockSyncAction{},
 		action.ZoneLayerClockSyncAction{}, action.ZoneLayerCharacterCorpseLayAction{},
 		action.WorldHiddenAddAction{}, action.HiddenClockSyncAction{},
@@ -55,22 +55,29 @@ func anActionOfEachKind() []sim.BaseAction {
 	}
 }
 
-// registerSize is how many names the constant block of a file declares.
-func registerSize(t *testing.T, file string) int {
+// registerSize is how many names the constant block of a file declares, and the numbers, from 1,
+// of the ones that are retired (the blank name), which no action has.
+func registerSize(t *testing.T, file string) (int, []sim.ActionID) {
 	t.Helper()
 	parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	matched := 0
+	var retired []sim.ActionID
 	for _, declaration := range parsed.Decls {
 		if genDecl, ok := declaration.(*ast.GenDecl); ok && genDecl.Tok == token.CONST {
 			for _, spec := range genDecl.Specs {
-				matched += len(spec.(*ast.ValueSpec).Names)
+				for _, name := range spec.(*ast.ValueSpec).Names {
+					matched++
+					if name.Name == "_" {
+						retired = append(retired, sim.ActionID(matched))
+					}
+				}
 			}
 		}
 	}
-	return matched
+	return matched, retired
 }
 
 func TestEveryActionReturnsItsOwnIDFromTheRegisterAndEveryNumberOfItIsUsed(t *testing.T) {
@@ -79,19 +86,16 @@ func TestEveryActionReturnsItsOwnIDFromTheRegisterAndEveryNumberOfItIsUsed(t *te
 		got = append(got, action.ID())
 	}
 	slices.Sort(got)
-	registered := registerSize(t, "id.go")
-	if len(got) != registered {
-		t.Fatalf(
-			"%d actions and %d IDs in the register: each action has an ID of its own and each ID "+
-				"an action",
-			len(got),
-			registered,
-		)
-	}
-	for index, id := range got {
-		if id != sim.ActionID(index+1) {
-			t.Fatalf("the IDs of the actions are %v, want 1 to %d, each once", got, registered)
+	registered, retired := registerSize(t, "id.go")
+	var want []sim.ActionID
+	for id := range sim.ActionID(registered) {
+		if !slices.Contains(retired, id+1) {
+			want = append(want, id+1)
 		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the IDs of the actions are %v, want %v: each number of the register that is "+
+			"not retired is the ID of one action", got, want)
 	}
 }
 

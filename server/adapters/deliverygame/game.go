@@ -35,8 +35,8 @@ var tagsOfClaimKind = map[uint16]func(d *CharacterDirectory, id uint64) []state.
 }
 
 // channelKeysOfAudience says, for each kind of audience, the channels of an engine that an event of
-// that audience goes to. Whoever sees a point is, in a zonelayer, the characters whose sight
-// reaches it, by the channel of each; in another engine it is everyone who subscribes to it. A new
+// that audience goes to. Whoever sees an area is, in a zonelayer, the characters whose sight
+// touches it, by the channel of each; in another engine it is everyone who subscribes to it. A new
 // kind of audience is a new entry.
 var channelKeysOfAudience = map[state.AudienceKind]func(
 	g *Game, from sim.StateID, a state.Audience,
@@ -45,7 +45,7 @@ var channelKeysOfAudience = map[state.AudienceKind]func(
 		return publicChannelKeys
 	},
 	state.InSightOfKind: func(g *Game, from sim.StateID, a state.Audience) []delivery.ChannelKey {
-		return g.keysOfOwners(g.directory.OwnersSeeing(from, a.Points...))
+		return g.keysOfOwners(g.directory.OwnersSeeing(from, a.Areas...))
 	},
 	state.SightOwnersKind: func(g *Game, _ sim.StateID, a state.Audience) []delivery.ChannelKey {
 		return g.keysOfOwners(a.Owners)

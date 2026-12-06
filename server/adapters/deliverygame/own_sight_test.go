@@ -13,7 +13,8 @@ import (
 // zonelayer tells it of itself: until then it sees nothing.
 func TestTheDirectoryLearnsHowFarACharacterSeesFromWhatItIsToldOfItself(t *testing.T) {
 	directory := deliverygame.NewCharacterDirectory()
-	at, near := state.Vec{X: 1000, Y: 1000}, state.Vec{X: 1300, Y: 1000}
+	at := state.Vec{X: 1000, Y: 1000}
+	near := state.Rect{Min: state.Vec{X: 1300, Y: 1000}, Max: state.Vec{X: 1300, Y: 1000}}
 	directory.ApplyEvent(testkit.Layer1, zonelayerevent.CharacterEntered{
 		CharacterID: 1, EntityID: 1, ZoneID: testkit.Zone1, Pos: at,
 		Stats: state.CharacterStats{Radius: 24},

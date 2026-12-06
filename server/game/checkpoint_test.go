@@ -229,7 +229,7 @@ func fillWithPlayers(
 		if err != nil {
 			t.Fatal(err)
 		}
-		ch.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
+		ch.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 		at := state.Vec{X: int32(1000 + 40*i), Y: 2500}
 		l.State().AddCharacterEntity(ch, at)
 		l.State().AddItemEntity(state.ItemID(i%9+1), 3, at, at, 500)

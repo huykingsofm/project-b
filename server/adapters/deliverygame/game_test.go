@@ -312,7 +312,11 @@ func TestAnEventOfWhatAGroupSeesGoesToTheChannelOfTheGroupOnceAndAConnectionOfIt
 	game.ApplyEvent(testkit.World, worldevent.PlayerCharacterCreated{PlayerID: 33, CharacterID: 3})
 
 	appeared := func(x int32) zonelayerevent.ItemAppeared {
-		return zonelayerevent.ItemAppeared{Pos: state.Vec{X: x}, Visibility: state.VisibleInSight}
+		at := state.Vec{X: x}
+		return zonelayerevent.ItemAppeared{
+			Pos: at, Footprint: state.Footprint{{Min: at, Max: at}},
+			Visibility: state.VisibleInSight,
+		}
 	}
 	first := slices.Clone(game.Resolve(testkit.Layer1, appeared(100)))
 	second := slices.Clone(game.Resolve(testkit.Layer1, appeared(3100)))

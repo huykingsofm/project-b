@@ -14,7 +14,7 @@ import (
 
 // DecodeState reads what State.Encode wrote, of the data version given.
 func DecodeState(
-	reader *binary.Reader, version codec.Version, skillDecoder state.SkillDecoder,
+	reader *binary.Reader, version codec.Version,
 ) (*State, error) {
 	zoneState := &State{
 		worldID: reader.Uint[sim.StateID](), tick: reader.Uvarint(),
@@ -37,7 +37,8 @@ func DecodeState(
 		return nil, err
 	}
 	for range length {
-		heldEntity, err := entity.Decode(reader, version, heldKinds, skillDecoder)
+		// a zone holds no thing of a skill, so it has no decoder of their details
+		heldEntity, err := entity.Decode(reader, version, heldKinds, nil)
 		if err != nil {
 			return nil, err
 		}

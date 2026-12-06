@@ -2,6 +2,7 @@ package action_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -29,7 +30,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		panic(err)
 	}
 	character.SetHealth(80)
-	character.SetSkills(state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)})
+	character.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	at := state.Vec{X: -300, Y: 9000}
 	area := tilemap.AreaOf(tilemap.Cell{X: 12, Y: 0}, tilemap.Cell{X: 15, Y: 11})
 	tiles, err := tilemap.New(16, 12, state.Vec{X: 96, Y: 96}, tilemaptest.Block(8, 0, 4, 4))
@@ -50,12 +51,11 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.ZoneLayerCharacterEnterActionID: action.ZoneLayerCharacterEnterAction{
 			Character: character, At: at},
 		action.ZoneLayerCharacterMoveToActionID: action.ZoneLayerCharacterMoveToAction{
-			CharacterID: 3, Walk: tilemap.NewWalk([]state.Vec{{X: 900, Y: 450}}), OrderNumber: 4,
+			CharacterID: 3, Walk: tilemap.NewWalk([]state.Vec{{X: 900, Y: 450}}), ActivityNumber: 4,
+			Seq: 12,
 		},
 		action.ZoneLayerCharacterMoveToReplaceActionID: action.
 			ZoneLayerCharacterMoveToReplaceAction{CharacterID: 3},
-		action.ZoneLayerCharacterCommandResolveActionID: action.
-			ZoneLayerCharacterCommandResolveAction{CharacterID: 3, Seq: 12},
 		action.ZoneLayerCharacterSkillCastActionID: normalAttack,
 		action.ZoneLayerCharacterNormalAttackTriggerActionID: action.
 			ZoneLayerCharacterNormalAttackTriggerAction{CharacterID: 3, TargetID: 4, Seq: 12},
@@ -138,7 +138,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldPlayerJoinActionID: action.WorldPlayerJoinAction{
 			PlayerID: 1 << 40, CharacterID: 3,
 		},
-		action.ZoneLayerProjectileEntityMoveActionID: action.ZoneLayerProjectileEntityMoveAction{
+		action.ZoneLayerSkillEntityDragonFlightMoveActionID: action.
+			ZoneLayerSkillEntityDragonFlightMoveAction{
 			EntityID: 12, CasterCharacterID: 3, DamageScaleBasisPoints: 15_000,
 			HitCharacterIDs: []state.CharacterID{4, 1 << 40},
 		},
@@ -220,7 +221,11 @@ func codecs(t testing.TB) *sim.Codecs {
 func TestEveryActionOfTheRegisterHasACodecAndComesBackAsItWas(t *testing.T) {
 	actions, codecs := everyAction(), codecs(t)
 	last := action.ZoneLayerCorpseEntityRemoveActionID
+	_, retired := registerSize(t, "id.go")
 	for id := sim.ActionID(1); id <= last; id++ {
+		if slices.Contains(retired, id) {
+			continue
+		}
 		action, ok := actions[id]
 		if !ok {
 			t.Fatalf("the action with the ID %d has no sample in this test", id)
@@ -404,7 +409,7 @@ func aTemplate() state.CharacterTemplate {
 			Visibility: state.VisibleToAll,
 		},
 		Skills: state.Skills{
-			action.NewNormalAttackSkill(48, 8000, 16_000),
+			state.Skill{ID: action.NormalAttackSkillID},
 		},
 		CorpseTicks: 100, InventorySlotCount: 40,
 		Auto: state.AutoMode{

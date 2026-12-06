@@ -105,7 +105,9 @@ func TestAZonelayerWithStaticEntitiesComesBackFromItsBytesWithTheCellsTheyBlock(
 	if err := zoneLayerState.Encode(&writer); err != nil {
 		t.Fatal(err)
 	}
-	got, err := zonelayer.DecodeState(binary.NewReader(writer.B), 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeState(
+		binary.NewReader(writer.B), 1, action.ActivityDecoder{}, action.SkillEntityDetailDecoder{},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

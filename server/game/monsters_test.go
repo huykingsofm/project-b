@@ -43,7 +43,7 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 		t.Fatalf("the zonelayer has %d monsters, want the 3 that the spawner has", len(monsters))
 	}
 	group := monsters[0].Group()
-	rabbitSkills := state.Skills{action.NewNormalAttackSkill(48, 8_000, 16_000)}
+	rabbitSkills := state.Skills{state.Skill{ID: action.NormalAttackSkillID}}
 	for _, m := range monsters {
 		if m.Stats() != (state.CharacterStats{
 			MaxHealth: 10, PhysicalAttack: 6, CriticalDamageBasisPoints: 10_000,
@@ -79,7 +79,7 @@ func TestASpawnerFillsItsAreaWithMonstersOfOneGroupAndTheyGoAfterAPerson(t *test
 			person = p
 		}
 	}
-	personSkills := state.Skills{action.NewNormalAttackSkill(64, 10_000, 16_000)}
+	personSkills := state.Skills{state.Skill{ID: action.NormalAttackSkillID}}
 	if person.Stats() != (state.CharacterStats{
 		MaxHealth: 100, PhysicalAttack: 1, CriticalDamageBasisPoints: 10_000, SpeedPerSecond: 3,
 		SightUnits: 1024, Radius: 12,

@@ -72,9 +72,9 @@ func (corpseEntity CorpseEntity) Encode(writer *binary.Writer) {
 // decodeCorpseEntity reads a corpse of the kind.
 func decodeCorpseEntity(
 	kind state.KindID,
-) func(*binary.Reader, codec.Version, state.SkillDecoder) (state.Entity, error) {
+) func(*binary.Reader, codec.Version, state.SkillEntityDetailDecoder) (state.Entity, error) {
 	return func(
-		reader *binary.Reader, version codec.Version, _ state.SkillDecoder,
+		reader *binary.Reader, version codec.Version, _ state.SkillEntityDetailDecoder,
 	) (state.Entity, error) {
 		corpseEntity := CorpseEntity{
 			entityID: state.EntityID(

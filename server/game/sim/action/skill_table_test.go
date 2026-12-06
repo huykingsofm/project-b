@@ -1,8 +1,8 @@
 package action_test
 
 import (
-	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
@@ -12,42 +12,59 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-func TestTheNormalAttackIsMadeFromTheConfigurationWithTheDefaultsForWhatIsNotSaid(t *testing.T) {
+func TestEverySkillReadsItsNumbersFromTheConfigurationOfTheSkill(t *testing.T) {
 	configuration := testkit.ConfigSnapshotWith(t, map[string]string{
-		"monster.mouse.skill.normal_attack.range_units":           "48",
-		"monster.mouse.skill.normal_attack.cooldown_milliseconds": "1500",
+		"skills.normal_attack.min_range_units": "30",
 	})
-	made, known := action.NewSkill("normal_attack", "monster.mouse", configuration)
-	if !known {
-		t.Fatal("the normal attack is not a known skill")
+	numbers, known := action.SkillNumberViews("normal_attack", configuration)
+	want := []action.SkillNumberView{
+		{Name: "skills.normal_attack.min_range_units", Value: 30},
+		{Name: "skills.normal_attack.damage_scale_basis_points", Value: 10_000},
+		{Name: "skills.normal_attack.cooldown_milliseconds", Value: 16_000},
 	}
-	want := action.NewNormalAttackSkill(48, state.BasisPointsPerWhole, 1_500)
-	if !reflect.DeepEqual(made, want) {
-		t.Fatalf("made %+v, want %+v: the damage scale is not said, so it is the whole", made, want)
+	if !known || !slices.Equal(numbers, want) {
+		t.Fatalf("the numbers of the normal attack are %+v, %v: want %+v", numbers, known, want)
+	}
+	if _, known := action.SkillNumberViews("fireball", configuration); known {
+		t.Fatal("fireball has numbers")
+	}
+	for _, name := range action.SkillNames() {
+		numbers, _ := action.SkillNumberViews(name, configuration)
+		for _, number := range numbers {
+			if !strings.HasPrefix(number.Name, "skills."+name+".") {
+				t.Errorf("the skill %q reads %q, which is not one of its own", name, number.Name)
+			}
+		}
 	}
 }
 
 func TestANameThatIsNoSkillIsSaidSo(t *testing.T) {
-	configuration := testkit.ConfigSnapshot(t)
-	if made, known := action.NewSkill("fireball", "monster.rabbit", configuration); known {
+	if made, known := action.NewSkill("fireball"); known {
 		t.Fatalf("made %+v for a name that is no skill", made)
 	}
-	want := []string{"dragon_flight", "magic_focus", "normal_attack"}
+	want := []string{
+		"dragon_flight", "magic_focus", "normal_attack",
+	}
 	if got := action.SkillNames(); !slices.Equal(got, want) {
 		t.Fatalf("the names are %v, want %v", got, want)
 	}
 	if _, known := action.SkillIDByName("fireball"); known {
 		t.Fatal("fireball has a number")
 	}
+	if action.SkillCastable(action.MagicFocusSkillID) || !action.SkillCastable(
+		action.NormalAttackSkillID,
+	) {
+		t.Fatal("magic focus is cast, or the normal attack is not")
+	}
 }
 
 func TestEverySkillAndItemIsFoundByItsName(t *testing.T) {
 	for _, name := range action.SkillNames() {
 		id, known := action.SkillIDByName(name)
-		made, _ := action.NewSkill(name, "player", testkit.ConfigSnapshot(t))
-		if !known || id != made.ID() {
-			t.Errorf("the skill %q has the number %d, %v; it is made with %d", name, id, known,
-				made.ID())
+		made, _ := action.NewSkill(name)
+		if !known || id != made.ID || made.ReadyAtTick != 0 {
+			t.Errorf("the skill %q has the number %d, %v; it is made as %+v", name, id, known,
+				made)
 		}
 	}
 	names := action.ItemNames()
@@ -93,51 +110,36 @@ func TestTheKindsOfItemTellTheGroupTheSlotAndTheSkillInTheOrderOfTheirNumbers(t 
 }
 
 func TestSkillsReadBackAsTheyWereWrittenWithTheirCooldown(t *testing.T) {
-	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(t))
 	skills := state.Skills{
-		action.NewNormalAttackSkill(48, 8_000, 1_500).WithReadyAtTick(9),
-		dragonFlight.WithReadyAtTick(7), action.MagicFocusSkill{},
+		{ID: action.NormalAttackSkillID, ReadyAtTick: 9},
+		{ID: action.DragonFlightSkillID, ReadyAtTick: 7},
+		{ID: action.MagicFocusSkillID},
 	}
 	var writer binary.Writer
 	skills.Encode(&writer)
 	reader := binary.NewReader(writer.B)
-	got, err := state.DecodeSkills(reader, action.SkillDecoder{})
+	got, err := state.DecodeSkills(reader)
 	if err != nil || reader.Left() != 0 {
 		t.Fatalf("error %v, %d bytes left", err, reader.Left())
 	}
-	if !reflect.DeepEqual(got, skills) {
+	if !slices.Equal(got, skills) {
 		t.Fatalf("read %+v, want %+v", got, skills)
 	}
-}
-
-func TestBytesThatAreCutOrNameNoSkillAreRefused(t *testing.T) {
-	var writer binary.Writer
-	state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}.Encode(&writer)
 	for cut := range len(writer.B) {
-		if _, err := state.DecodeSkills(
-			binary.NewReader(writer.B[:cut]), action.SkillDecoder{},
-		); err == nil {
+		if _, err := state.DecodeSkills(binary.NewReader(writer.B[:cut])); err == nil {
 			t.Fatalf("the bytes cut to %d of %d were read", cut, len(writer.B))
 		}
-	}
-	unknown := binary.Writer{}
-	unknown.Uvarint(1)
-	unknown.Uvarint(99)
-	if _, err := state.DecodeSkills(
-		binary.NewReader(unknown.B), action.SkillDecoder{},
-	); err == nil {
-		t.Fatal("the number 99 was read as a skill")
 	}
 }
 
 func TestReplacedSwapsTheSkillOfTheSameKindAndLeavesTheOriginalAlone(t *testing.T) {
-	original := state.Skills{action.NewNormalAttackSkill(48, 8_000, 1_500)}
-	replacement := action.NewNormalAttackSkill(64, 10_000, 1_000)
+	original := state.Skills{{ID: action.NormalAttackSkillID, ReadyAtTick: 3}}
+	replacement := state.Skills{{ID: action.NormalAttackSkillID, ReadyAtTick: 8}}[0]
 	replaced := original.Replaced(replacement)
-	if got, _ := replaced.ByID(action.NormalAttackSkillID); !reflect.DeepEqual(got, replacement) {
+	if got, _ := replaced.ByID(action.NormalAttackSkillID); got != replacement {
 		t.Fatalf("the skill is %+v, want %+v", got, replacement)
 	}
-	if got, _ := original.ByID(action.NormalAttackSkillID); reflect.DeepEqual(got, replacement) {
+	if got, _ := original.ByID(action.NormalAttackSkillID); got == replacement {
 		t.Fatal("the original list was changed")
 	}
 	if got := (state.Skills(nil)).Replaced(replacement); len(got) != 0 {
@@ -145,18 +147,18 @@ func TestReplacedSwapsTheSkillOfTheSameKindAndLeavesTheOriginalAlone(t *testing.
 	}
 }
 
-func TestTheHashOfSkillsFollowsTheCooldownThatIsLeft(t *testing.T) {
+func TestTheHashOfSkillsFollowsTheTickTheyAreReady(t *testing.T) {
 	hashOf := func(skills state.Skills) uint64 {
 		hasher := sim.NewHasher()
 		skills.Hash(&hasher)
 		return hasher.Sum()
 	}
-	ready := action.NewNormalAttackSkill(64, 10_000, 1_000)
-	if hashOf(state.Skills{ready}) != hashOf(state.Skills{ready.Clone()}) {
+	ready := state.Skills{{ID: action.NormalAttackSkillID, ReadyAtTick: 10}}
+	if hashOf(ready) != hashOf(ready.Clone()) {
 		t.Fatal("a clone hashes differently from its original")
 	}
-	fasterOne := action.NewNormalAttackSkill(64, 10_000, 900)
-	if hashOf(state.Skills{ready}) == hashOf(state.Skills{fasterOne}) {
-		t.Fatal("a skill with another cooldown hashes the same")
+	later := state.Skills{{ID: action.NormalAttackSkillID, ReadyAtTick: 11}}
+	if hashOf(ready) == hashOf(later) {
+		t.Fatal("a skill ready at another tick hashes the same")
 	}
 }

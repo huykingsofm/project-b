@@ -56,6 +56,7 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 				view.SharesSight = character.group.IsSharing()
 				view.Species = character.species
 				view.Skills = character.skills.Clone()
+				view.Activities = zoneLayerState.activityViewsOf(characterID)
 			}
 		}
 	},
@@ -68,10 +69,17 @@ var entityViewFillerByKind = map[state.KindID]entityViewFiller{
 		view.Radius = item.Radius()
 		view.ItemID, view.Count = item.ItemID(), item.Count()
 	},
-	state.ProjectileKindID: func(_ *State, placed state.Entity, view *state.EntityView) {
-		projectile := placed.(entity.ProjectileEntity)
-		view.Radius = projectile.Radius()
-		view.Flight = projectile.Flight()
+	state.SkillEntityKindID: func(
+		zoneLayerState *State, placed state.Entity, view *state.EntityView,
+	) {
+		skillEntity := placed.(entity.SkillEntity)
+		view.Radius = skillEntity.Radius()
+		view.SkillID = skillEntity.SkillID()
+		view.CasterEntityID, _ = zoneLayerState.bodies.GetByV1(skillEntity.CasterID())
+		view.SkillEntityDetail = skillEntity.Detail()
+		view.SkillEntityMilliseconds = (zoneLayerState.tick - min(
+			skillEntity.StartTick(), zoneLayerState.tick,
+		)) * uint64(zoneLayerState.tickMs)
 	},
 }
 
@@ -90,18 +98,21 @@ type State struct {
 	// spawners are where monsters appear, by the ID that its zone gave each
 	spawners stablemap.Map[state.EntityID, Spawner]
 
+	// activities are what each character does now that lasts, in the order they started: a
+	// character that does nothing has no entry
+	activities stablemap.Map[state.CharacterID, CharacterActivities]
+
 	// bodies links each character to the entity that is its body, and back.
 	bodies stablebimap.BiMap[state.CharacterID, state.EntityID]
 	// lastEntityID is the number that the last entity of the zonelayer was given, counted up from
 	// 1: it is never given again.
 	lastEntityID uint64
 
-	// grid files each entity in the one cell that its position is in, however large its box is, and
-	// viewers files each character in the cell of its body: to find the entities in an area, and
-	// the characters whose sight may reach it, without looking at all of them. They are made from
-	// the entities and the characters and kept with them, so they are not written: Decode makes
-	// them again.
-	grid    spatialgrid.Points[state.EntityID, struct{}]
+	// grid files the footprint of each entity in every cell that it touches, and viewers files each
+	// character in the cell of its body: to find the entities in an area, and the characters whose
+	// sight may reach it, without looking at all of them. They are made from the entities and the
+	// characters and kept with them, so they are not written: Decode makes them again.
+	grid    spatialgrid.Boxes[state.EntityID]
 	viewers Viewers
 
 	// occupied counts, for each cell of the map, the static entities that block it: the cells that
@@ -131,9 +142,7 @@ func NewState(zoneID, worldID sim.StateID) *State {
 		logging.Error("zonelayer: the column of visibilities was not declared", "err", err)
 	}
 	var err error
-	if zoneLayerState.grid, err = spatialgrid.NewPoints[state.EntityID, struct{}](
-		GridCellUnits,
-	); err != nil {
+	if zoneLayerState.grid, err = spatialgrid.NewBoxes[state.EntityID](GridCellUnits); err != nil {
 		logging.Error("zonelayer: the grid of the entities was not made", "err", err)
 	}
 	if zoneLayerState.viewers, err = NewViewers(); err != nil {
@@ -285,12 +294,13 @@ func (zoneLayerState *State) NearestCharacter(
 		if !SeesSome(at, within, rectOf(cell)) {
 			continue
 		}
-		for _, point := range list {
-			characterID, isBody := zoneLayerState.bodies.GetByV2(point.Key)
+		for _, filed := range list {
+			characterID, isBody := zoneLayerState.bodies.GetByV2(filed.Key)
 			if !isBody {
 				continue
 			}
-			bodyAt := state.Vec{X: point.X, Y: point.Y}
+			body, _ := zoneLayerState.entities.Get(filed.Key)
+			bodyAt := body.Position()
 			deltaX, deltaY := int64(bodyAt.X)-int64(at.X), int64(bodyAt.Y)-int64(at.Y)
 			distance := deltaX*deltaX + deltaY*deltaY
 			if distance > bestDistance ||
@@ -340,17 +350,17 @@ func (zoneLayerState *State) SetCharacterSkill(
 	if character == nil {
 		return
 	}
-	before, owned := character.skills.ByID(usedSkill.ID())
+	before, owned := character.skills.ByID(usedSkill.ID)
 	if !owned {
 		return
 	}
 	character.skills = character.skills.Replaced(usedSkill)
-	readyAt := usedSkill.ReadyAtTick()
-	if readyAt <= zoneLayerState.tick || before.ReadyAtTick() == readyAt {
+	readyAt := usedSkill.ReadyAtTick
+	if readyAt <= zoneLayerState.tick || before.ReadyAtTick == readyAt {
 		return
 	}
 	zoneLayerState.events.Add(event.CharacterSkillCooldownStarted{
-		CharacterID: characterID, SkillID: usedSkill.ID(),
+		CharacterID: characterID, SkillID: usedSkill.ID,
 		Milliseconds: state.MillisecondsLeft(readyAt, zoneLayerState.tick, zoneLayerState.tickMs),
 	})
 }
@@ -382,6 +392,7 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 			Facing: heldEntity.Facing(), Group: character.group,
 			Species:    character.species,
 			Skills:     character.skills.Clone(),
+			Footprint:  state.FootprintOf(heldEntity),
 			Visibility: state.VisibilityOf(heldEntity),
 		},
 	)
@@ -426,9 +437,7 @@ func (zoneLayerState *State) AddItemEntity(
 	zoneLayerState.addToGrid(itemEntity)
 	zoneLayerState.events.Add(event.ItemAppeared{
 		EntityID: itemEntity.ID(), ItemID: itemID, Count: count, Pos: at, From: from,
-		Visibility: state.VisibilityOf(
-			itemEntity,
-		),
+		Footprint: state.FootprintOf(itemEntity), Visibility: state.VisibilityOf(itemEntity),
 	})
 	return itemEntity.ID()
 }
@@ -442,74 +451,80 @@ func (zoneLayerState *State) RemoveItemEntity(entityID state.EntityID) (entity.I
 	zoneLayerState.entities.Delete(entityID)
 	zoneLayerState.dropFromGrid(item)
 	zoneLayerState.events.Add(event.ItemDisappeared{
-		EntityID: entityID, At: item.Position(), Visibility: state.VisibilityOf(item),
+		EntityID: entityID, At: item.Position(), Footprint: state.FootprintOf(item),
+		Visibility: state.VisibilityOf(item),
 	})
 	return item, true
 }
 
-// AddProjectileEntity throws a projectile of the skill: it puts it where it starts on its line and
-// returns its entity.
-func (zoneLayerState *State) AddProjectileEntity(
-	skillID state.SkillID, origin, toward state.Vec,
-	radius, startUnits, rangeUnits, speedPerSecond int32,
+// AddSkillEntity puts a thing of the skill of the caster in the world at the position, reaching
+// radius from it, with its detail, tells whoever sees a part of it, and returns its entity.
+func (zoneLayerState *State) AddSkillEntity(
+	skillID state.SkillID, casterID state.CharacterID, at state.Vec, radius int32,
+	detail state.SkillEntityDetail,
 ) state.EntityID {
 	zoneLayerState.lastEntityID++
 	id := state.EntityID(zoneLayerState.lastEntityID)
-	projectile := entity.NewProjectileEntity(
-		id, skillID, origin, toward, radius, startUnits, rangeUnits, speedPerSecond,
-		state.RoundedPerTick(speedPerSecond, zoneLayerState.tickMs),
+	skillEntity := entity.NewSkillEntity(
+		id, skillID, casterID, zoneLayerState.tick, at, radius, detail,
 	)
-	zoneLayerState.entities.Set(id, projectile)
-	zoneLayerState.addToGrid(projectile)
-	zoneLayerState.events.Add(event.ProjectileAppeared{
-		EntityID: id, Pos: projectile.Position(), Radius: radius,
-		Flight: projectile.Flight(), Visibility: state.VisibilityOf(projectile),
+	zoneLayerState.entities.Set(id, skillEntity)
+	zoneLayerState.addToGrid(skillEntity)
+	zoneLayerState.events.Add(event.SkillEntityAppeared{
+		Entity: zoneLayerState.entityView(skillEntity), Footprint: skillEntity.Footprint(),
+		Visibility: state.VisibilityOf(skillEntity),
 	})
 	return id
 }
 
-// ProjectileEntityByID is the projectile with the ID, and false when there is none.
-func (zoneLayerState *State) ProjectileEntityByID(
-	entityID state.EntityID,
-) (entity.ProjectileEntity, bool) {
+// SkillEntityByID is the thing of a skill with the ID, and false when there is none.
+func (zoneLayerState *State) SkillEntityByID(entityID state.EntityID) (entity.SkillEntity, bool) {
 	heldEntity, ok := zoneLayerState.entities.Get(entityID)
 	if !ok {
-		return entity.ProjectileEntity{}, false
+		return entity.SkillEntity{}, false
 	}
-	projectile, isProjectile := heldEntity.(entity.ProjectileEntity)
-	return projectile, isProjectile
+	skillEntity, isSkillEntity := heldEntity.(entity.SkillEntity)
+	return skillEntity, isSkillEntity
 }
 
-// AdvanceProjectileEntity flies a projectile one tick further on its line, no further than the end
-// of its range, and returns it as it is now. It is told as a move to the new position; a projectile
-// at the end of its range does not move and is returned as it is.
-func (zoneLayerState *State) AdvanceProjectileEntity(
-	entityID state.EntityID,
-) (entity.ProjectileEntity, bool) {
-	projectile, ok := zoneLayerState.ProjectileEntityByID(entityID)
+// ChangeSkillEntity makes a thing of a skill what an action of its skill made of it at the tick:
+// at the position, reaching radius, with the detail. A thing that went to another position is told
+// as a move there; whoever newly sees a part of it is told all of it, and whoever no longer sees
+// any part is told that it left. Its clients work out what changes by time alone from what they
+// were told, so nothing else is told. It reports whether the entity is a thing of a skill.
+func (zoneLayerState *State) ChangeSkillEntity(
+	entityID state.EntityID, at state.Vec, radius int32, detail state.SkillEntityDetail,
+) bool {
+	before, ok := zoneLayerState.SkillEntityByID(entityID)
 	if !ok {
-		return entity.ProjectileEntity{}, false
+		return false
 	}
-	advanced := projectile.Advanced()
-	if advanced.Position() != projectile.Position() {
-		facing, _ := state.FacingOf(projectile.Position(), advanced.Position())
-		zoneLayerState.placeMovedEntity(
-			projectile, advanced, []state.Vec{advanced.Position()}, facing,
-		)
+	after := before.Changed(at, radius, detail)
+	if at != before.Position() {
+		facing, _ := state.FacingOf(before.Position(), at)
+		zoneLayerState.placeMovedEntity(before, after, []state.Vec{at}, facing)
+		return true
 	}
-	return advanced, true
+	zoneLayerState.entities.Set(entityID, after)
+	zoneLayerState.addToGrid(after)
+	zoneLayerState.tellSightChanged(
+		before, after, state.FootprintOf(before), state.FootprintOf(after),
+	)
+	return true
 }
 
-// RemoveProjectileEntity takes a projectile out. It reports whether the entity was one.
-func (zoneLayerState *State) RemoveProjectileEntity(entityID state.EntityID) bool {
-	projectile, ok := zoneLayerState.ProjectileEntityByID(entityID)
+// RemoveSkillEntity takes a thing of a skill out, and tells whoever sees a part of it. It reports
+// whether the entity was one.
+func (zoneLayerState *State) RemoveSkillEntity(entityID state.EntityID) bool {
+	skillEntity, ok := zoneLayerState.SkillEntityByID(entityID)
 	if !ok {
 		return false
 	}
 	zoneLayerState.entities.Delete(entityID)
-	zoneLayerState.dropFromGrid(projectile)
-	zoneLayerState.events.Add(event.ProjectileDisappeared{
-		EntityID: entityID, At: projectile.Position(), Visibility: state.VisibilityOf(projectile),
+	zoneLayerState.dropFromGrid(skillEntity)
+	zoneLayerState.events.Add(event.SkillEntityDisappeared{
+		EntityID: entityID, At: skillEntity.Position(), Footprint: skillEntity.Footprint(),
+		Visibility: state.VisibilityOf(skillEntity),
 	})
 	return true
 }
@@ -665,21 +680,24 @@ func (zoneLayerState *State) placeMovedEntity(
 	if characterID, isBody := zoneLayerState.bodies.GetByV2(entityID); isBody {
 		zoneLayerState.fileViewer(characterID)
 	}
+	from, to := state.FootprintOf(before), state.FootprintOf(moved)
 	zoneLayerState.events.Add(event.EntityMoved{
-		EntityID: entityID, From: before.Position(), Path: path,
-		Facing: facing, Visibility: state.VisibilityOf(before),
+		EntityID: entityID, From: before.Position(), Path: path, Facing: facing,
+		FromFootprint: from, Footprint: to, Visibility: state.VisibilityOf(before),
 	})
-	zoneLayerState.tellSightChanged(before, moved)
+	zoneLayerState.tellSightChanged(before, moved, from, to)
 }
 
-// ResolveCharacterCommand tells the character that its command with the number seq took effect in
-// this tick, and which entities it made. The client uses it to keep what it predicted of the
+// ResolveCharacterCommand tells the character that its command with the number seq was dealt with
+// in this tick: it took effect and made the entities, or the activity of the kind refusedBy (not
+// 0) that the character does refused it. The client uses it to keep what it predicted of the
 // command or to put it right.
 func (zoneLayerState *State) ResolveCharacterCommand(
 	characterID state.CharacterID, seq uint32, entityIDs []state.EntityID,
+	refusedBy state.ActivityKindID,
 ) {
 	zoneLayerState.events.Add(event.CommandResolved{
-		CharacterID: characterID, Seq: seq, EntityIDs: entityIDs,
+		CharacterID: characterID, Seq: seq, EntityIDs: entityIDs, RefusedBy: refusedBy,
 	})
 }
 
@@ -703,26 +721,115 @@ func (zoneLayerState *State) StartEntityAttack(
 	}
 	zoneLayerState.events.Add(event.AttackStarted{
 		AttackerID: attackerID, TargetID: targetID, Facing: body.Facing(),
-		AttackerPos: body.Position(), TargetPos: target.Position(),
+		Footprint:  append(state.FootprintOf(body), state.FootprintOf(target)...),
 		Hit:        hit,
 		Visibility: state.MoreVisible(state.VisibilityOf(body), state.VisibilityOf(target)),
 	})
 }
 
-// GiveOrder numbers a new order for a character, and returns the number: every order that was
-// given before has a number that is no longer the last, which is how it knows it was replaced. It
-// returns 0 when the zonelayer has no such character.
-func (zoneLayerState *State) GiveOrder(characterID state.CharacterID) uint64 {
+// StartCharacterActivity gives the activity the next number of the character, adds it to what the
+// character does, turns the body toward the point `toward` (the zero vector keeps the way it
+// looks), and tells whoever sees the body. It returns the number, and 0 when the character has no
+// body here.
+func (zoneLayerState *State) StartCharacterActivity(
+	characterID state.CharacterID, activity state.Activity, toward state.Vec,
+) uint64 {
 	character := zoneLayerState.characters.Ptr(characterID)
-	if character == nil {
+	body, found := zoneLayerState.CharacterEntityByCharacterID(characterID)
+	if character == nil || !found {
 		return 0
 	}
-	character.orderNumber++
-	return character.orderNumber
+	character.lastActivityNumber++
+	number := character.lastActivityNumber
+	running, _ := zoneLayerState.activities.Get(characterID)
+	running = append(running, RunningActivity{
+		Number: number, StartTick: zoneLayerState.tick, Activity: activity,
+	})
+	zoneLayerState.activities.Set(characterID, running)
+	turned, ok := state.FacingOf(body.Position(), toward)
+	if ok {
+		body = body.FacedTo(turned)
+		zoneLayerState.entities.Set(body.ID(), body)
+	}
+	zoneLayerState.events.Add(event.ActivityStarted{
+		EntityID: body.ID(), Number: number, Activity: activity.Clone(), Facing: body.Facing(),
+		Footprint: state.FootprintOf(body), Visibility: state.VisibilityOf(body),
+		Milliseconds: state.MillisecondsLeft(
+			activity.EndTick(), zoneLayerState.tick, zoneLayerState.tickMs,
+		),
+	})
+	return number
+}
+
+// CharacterActivity is a copy of the activity with the number that the character does, and false
+// when it ended or the character is not here.
+func (zoneLayerState *State) CharacterActivity(
+	characterID state.CharacterID, number uint64,
+) (state.Activity, bool) {
+	running, _ := zoneLayerState.activities.Get(characterID)
+	for _, activity := range running {
+		if activity.Number == number {
+			return activity.Activity.Clone(), true
+		}
+	}
+	return nil, false
+}
+
+// CharacterActivities are a copy of the activities that the character does, in the order they
+// started.
+func (zoneLayerState *State) CharacterActivities(
+	characterID state.CharacterID,
+) CharacterActivities {
+	running, _ := zoneLayerState.activities.Get(characterID)
+	return running.Clone()
+}
+
+// SetCharacterActivity keeps what the activity with the number holds now (a channel with a pulse
+// less), and tells no one. It reports false when the activity does not run.
+func (zoneLayerState *State) SetCharacterActivity(
+	characterID state.CharacterID, number uint64, activity state.Activity,
+) bool {
+	running, _ := zoneLayerState.activities.Get(characterID)
+	for index := range running {
+		if running[index].Number == number {
+			running[index].Activity = activity
+			return true
+		}
+	}
+	return false
+}
+
+// EndCharacterActivity takes the activity with the number out of what the character does, and tells
+// whoever sees the body why it ended. It returns the activity as it was, and false when it did not
+// run.
+func (zoneLayerState *State) EndCharacterActivity(
+	characterID state.CharacterID, number uint64, reason state.ActivityEndReason,
+) (state.Activity, bool) {
+	running, _ := zoneLayerState.activities.Get(characterID)
+	index := slices.IndexFunc(running, func(activity RunningActivity) bool {
+		return activity.Number == number
+	})
+	if index < 0 {
+		return nil, false
+	}
+	ended := running[index].Activity
+	running = slices.Delete(running, index, index+1)
+	if len(running) == 0 {
+		zoneLayerState.activities.Delete(characterID)
+	} else {
+		zoneLayerState.activities.Set(characterID, running)
+	}
+	if body, found := zoneLayerState.CharacterEntityByCharacterID(characterID); found {
+		zoneLayerState.events.Add(event.ActivityEnded{
+			EntityID: body.ID(), Number: number, Kind: ended.Kind(), Reason: reason,
+			Footprint: state.FootprintOf(body), Visibility: state.VisibilityOf(body),
+		})
+	}
+	return ended, true
 }
 
 // DamageEntity takes health from an entity that can be damaged by the skill, never below zero, and
-// reports whether it died.
+// reports whether it died. A character that dies stops every activity that it does.
 func (zoneLayerState *State) DamageEntity(
 	entityID state.EntityID, amount int32, skillID state.SkillID,
 ) bool {
@@ -742,7 +849,7 @@ func (zoneLayerState *State) DamageEntity(
 			Change:     after.Health() - damageableEntity.Health(),
 			Health:     after.Health(),
 			SkillID:    skillID,
-			At:         heldEntity.Position(),
+			Footprint:  state.FootprintOf(heldEntity),
 			Visibility: state.VisibilityOf(heldEntity),
 		},
 	)
@@ -750,8 +857,15 @@ func (zoneLayerState *State) DamageEntity(
 		return false
 	}
 	zoneLayerState.events.Add(event.EntityDied{
-		EntityID: entityID, At: heldEntity.Position(), Visibility: state.VisibilityOf(heldEntity),
+		EntityID: entityID, At: heldEntity.Position(), Footprint: state.FootprintOf(heldEntity),
+		Visibility: state.VisibilityOf(heldEntity),
 	})
+	if characterID, isBody := zoneLayerState.bodies.GetByV2(entityID); isBody {
+		running, _ := zoneLayerState.activities.Get(characterID)
+		for _, activity := range slices.Clone(running) {
+			zoneLayerState.EndCharacterActivity(characterID, activity.Number, state.ActivityBroken)
+		}
+	}
 	return true
 }
 
@@ -779,7 +893,7 @@ func (zoneLayerState *State) HealEntity(entityID state.EntityID, amount int32) b
 			EntityID:   entityID,
 			Change:     after.Health() - damageableEntity.Health(),
 			Health:     after.Health(),
-			At:         heldEntity.Position(),
+			Footprint:  state.FootprintOf(heldEntity),
 			Visibility: state.VisibilityOf(heldEntity),
 		},
 	)
@@ -878,8 +992,8 @@ func (zoneLayerState *State) EntityIDsOfKind(kind state.KindID) []state.EntityID
 func (zoneLayerState *State) ChatMessageCount() int { return zoneLayerState.chat.Len() }
 
 // Encode writes the data of the state: the IDs of its zone and world and its tick, its entities,
-// its characters, what was said, which character has which body, and the number the next entity
-// gets. The events are not data
+// its characters, what was said, which character has which body, the number the next entity
+// gets, the spawners and the activities that run. The events are not data
 // (R9) and are not written. It returns an error, and the writer holds a partial state, when an
 // entity cannot be written.
 func (zoneLayerState *State) Encode(writer *binary.Writer) error {
@@ -922,6 +1036,11 @@ func (zoneLayerState *State) Encode(writer *binary.Writer) error {
 	for _, spawner := range zoneLayerState.spawners.All() {
 		spawner.encode(writer)
 	}
+	writer.Uvarint(uint64(zoneLayerState.activities.Len()))
+	for characterID, activities := range zoneLayerState.activities.All() {
+		writer.Uvarint(uint64(characterID))
+		activities.encode(writer)
+	}
 	return nil
 }
 
@@ -952,6 +1071,10 @@ func (zoneLayerState *State) Hash() uint64 {
 		hasher.U64(uint64(spawner.pending))
 		hasher.U64(spawner.pendingSince)
 	}
+	for characterID, activities := range zoneLayerState.activities.All() {
+		hasher.U64(uint64(characterID))
+		activities.hash(&hasher)
+	}
 	return hasher.Sum()
 }
 
@@ -966,7 +1089,8 @@ func (zoneLayerState *State) AddCorpseEntity(
 	zoneLayerState.entities.Set(id, heldEntity)
 	zoneLayerState.addToGrid(heldEntity)
 	zoneLayerState.events.Add(event.CorpseAppeared{
-		EntityID: id, Kind: kind, Pos: at, Visibility: state.VisibilityOf(heldEntity),
+		EntityID: id, Kind: kind, Pos: at, Footprint: state.FootprintOf(heldEntity),
+		Visibility: state.VisibilityOf(heldEntity),
 	})
 	return id
 }
@@ -984,7 +1108,8 @@ func (zoneLayerState *State) RemoveCorpseEntity(entityID state.EntityID) bool {
 	zoneLayerState.entities.Delete(entityID)
 	zoneLayerState.dropFromGrid(corpse)
 	zoneLayerState.events.Add(event.CorpseDisappeared{
-		EntityID: entityID, At: corpse.Position(), Visibility: state.VisibilityOf(corpse),
+		EntityID: entityID, At: corpse.Position(), Footprint: state.FootprintOf(corpse),
+		Visibility: state.VisibilityOf(corpse),
 	})
 	return true
 }
@@ -1079,10 +1204,28 @@ func (zoneLayerState *State) clone() *State {
 		bodies:       zoneLayerState.bodies.Clone(),
 		lastEntityID: zoneLayerState.lastEntityID,
 		spawners:     zoneLayerState.spawners.Clone(),
+		activities:   zoneLayerState.activities.Clone(),
 		grid:         zoneLayerState.grid.Clone(),
 		viewers:      zoneLayerState.viewers.Clone(),
 		occupancy:    zoneLayerState.occupancy.Clone(),
 	}
+}
+
+// activityViewsOf is what a viewer is told of the activities that the character does.
+func (zoneLayerState *State) activityViewsOf(characterID state.CharacterID) []state.ActivityView {
+	running, _ := zoneLayerState.activities.Get(characterID)
+	views := make([]state.ActivityView, 0, len(running))
+	for _, activity := range running {
+		views = append(views, state.ActivityView{
+			Number: activity.Number, Activity: activity.Activity.Clone(),
+			MillisecondsLeft: state.MillisecondsLeft(
+				activity.Activity.EndTick(), zoneLayerState.tick, zoneLayerState.tickMs,
+			),
+			MillisecondsRun: (zoneLayerState.tick - min(activity.StartTick, zoneLayerState.tick)) *
+				uint64(zoneLayerState.tickMs),
+		})
+	}
+	return views
 }
 
 // monsterArrived counts a monster of the spawner that is in the zonelayer.
@@ -1117,11 +1260,12 @@ func (zoneLayerState *State) removeCharacterEntity(
 	}
 	// who sees the body is worked out while its character still sees: a group may see it by that
 	// character alone, and would not be told after it is gone
-	seenBy := zoneLayerState.ownersSeeing(body.Position())
+	seenBy := zoneLayerState.ownersSeeing(state.FootprintOf(body))
 	zoneLayerState.entities.Delete(entityID)
 	zoneLayerState.dropFromGrid(body)
 	zoneLayerState.viewers.Remove(characterID)
 	zoneLayerState.characters.Delete(characterID)
+	zoneLayerState.activities.Delete(characterID)
 	zoneLayerState.bodies.UnlinkByV1(characterID)
 	zoneLayerState.monsterGone(character.spawnerID)
 	if members := zoneLayerState.groupMembers(character.group.ID, characterID); len(members) > 0 {
@@ -1139,10 +1283,11 @@ func (zoneLayerState *State) removeCharacterEntity(
 	return character, true
 }
 
-// ownersSeeing returns the owners of a sight that reach the position, in order and each once.
-func (zoneLayerState *State) ownersSeeing(at state.Vec) state.SightOwners {
+// ownersSeeing returns the owners of a sight that reach a part of the footprint, in order and each
+// once.
+func (zoneLayerState *State) ownersSeeing(footprint []state.Rect) state.SightOwners {
 	var owners state.SightOwners
-	for viewer := range zoneLayerState.viewers.Seeing(at) {
+	for viewer := range zoneLayerState.viewers.Seeing(footprint...) {
 		owners = append(owners, viewer.Owner())
 	}
 	return owners.Distinct()
@@ -1170,9 +1315,9 @@ func circleAt(at state.Vec, sight int32) sightCircle {
 	return sightCircle{at: at, sight: sight, present: true}
 }
 
-// sees says whether the circle reaches the position.
-func (sightCircle sightCircle) sees(target state.Vec) bool {
-	return sightCircle.present && Sees(sightCircle.at, sightCircle.sight, target)
+// seesEntity says whether the circle reaches a part of the footprint of the entity.
+func (sightCircle sightCircle) seesEntity(entity state.Entity) bool {
+	return sightCircle.present && SeesEntity(sightCircle.at, sightCircle.sight, entity)
 }
 
 // square is the square that holds the circle.
@@ -1181,9 +1326,9 @@ func (sightCircle sightCircle) square() state.Rect {
 }
 
 // entityIDsSeenBy returns the IDs of the entities that the viewer whose body is `own` is told of,
-// by ID: the ones that everyone is told of, the ones whose position is within one of the circles of
-// its sight (its own, and the ones of the characters of its group that share their sight with it),
-// and its own body.
+// by ID: the ones that everyone is told of, the ones whose footprint is touched by one of the
+// circles of its sight (its own, and the ones of the characters of its group that share their
+// sight with it), and its own body.
 func (zoneLayerState *State) entityIDsSeenBy(
 	own state.EntityID, circles []sightCircle,
 ) []state.EntityID {
@@ -1199,9 +1344,9 @@ func (zoneLayerState *State) entityIDsSeenBy(
 					continue
 				}
 				whole := SeesWhole(circle.at, circle.sight, rect)
-				for _, point := range list {
-					if whole || circle.sees(state.Vec{X: point.X, Y: point.Y}) {
-						ids = append(ids, point.Key)
+				for _, filed := range list {
+					if whole || SeesSome(circle.at, circle.sight, rectOf(filed.Box)) {
+						ids = append(ids, filed.Key)
 					}
 				}
 			}
@@ -1239,10 +1384,10 @@ func (zoneLayerState *State) circlesOfSightOf(character Character) []sightCircle
 }
 
 // groupsSeeing returns the groups, each once and in order, that have a character whose own sight
-// reaches the position.
-func (zoneLayerState *State) groupsSeeing(at state.Vec) []state.GroupID {
+// reaches a part of the footprint.
+func (zoneLayerState *State) groupsSeeing(footprint []state.Rect) []state.GroupID {
 	var groups []state.GroupID
-	for viewer := range zoneLayerState.viewers.Seeing(at) {
+	for viewer := range zoneLayerState.viewers.Seeing(footprint...) {
 		if viewer.Group != 0 {
 			groups = append(groups, viewer.Group)
 		}
@@ -1251,12 +1396,12 @@ func (zoneLayerState *State) groupsSeeing(at state.Vec) []state.GroupID {
 	return slices.Compact(groups)
 }
 
-// otherCharacterOfGroupSees says whether a character of the group, other than `except`, sees the
-// position by its own sight.
+// otherCharacterOfGroupSees says whether a character of the group, other than `except`, sees a
+// part of the footprint by its own sight.
 func (zoneLayerState *State) otherCharacterOfGroupSees(
-	group state.GroupID, except state.CharacterID, at state.Vec,
+	group state.GroupID, except state.CharacterID, footprint []state.Rect,
 ) bool {
-	for viewer := range zoneLayerState.viewers.Seeing(at) {
+	for viewer := range zoneLayerState.viewers.Seeing(footprint...) {
 		if viewer.Group == group && viewer.ID != except {
 			return true
 		}
@@ -1265,17 +1410,21 @@ func (zoneLayerState *State) otherCharacterOfGroupSees(
 }
 
 // tellSightChanged tells the clients that an entity that is seen only by the ones in sight went
-// from one position to another: the owners whose sight reached its position before and no longer
-// does are told that it left, and the ones whose sight reaches it now and did not are told the
-// whole entity. An owner is a character that sees by itself, or a group: a group sees a position
-// when a character of it does. When the entity is the body of a character, the owner of that
-// character is told in the same way of what its sight no longer reaches and what it newly reaches.
-// Nothing is kept of what an owner was told: it is worked out from where both were, so a body that
-// goes in and out of sight between two ticks is not told.
-func (zoneLayerState *State) tellSightChanged(before, after state.Entity) {
-	from, to := before.Position(), after.Position()
+// from one footprint to another (it moved, it grew): the owners whose sight reached a part of it
+// before and no longer does are told that it left, and the ones whose sight reaches a part of it
+// now and did not are told the whole entity. An owner is a character that sees by itself, or a
+// group: a group sees a position when a character of it does. When the entity is the body of a
+// character, the owner of that character is told in the same way of what its sight no longer
+// reaches and what it newly reaches. Nothing is kept of what an owner was told: it is worked out
+// from where both were, so a body that goes in and out of sight between two ticks is not told.
+// from and to are the footprints of before and after (state.FootprintOf), which the caller told
+// in its event already; they are only read.
+func (zoneLayerState *State) tellSightChanged(
+	before, after state.Entity, from, to state.Footprint,
+) {
 	bodyOf, isBody := zoneLayerState.bodies.GetByV2(after.ID())
-	if state.VisibilityOf(after) != state.VisibleToAll {
+	// the same footprint is seen by the same owners (a change of the stats but the radius)
+	if state.VisibilityOf(after) != state.VisibleToAll && !slices.Equal(from, to) {
 		var bodyGroup state.GroupID
 		if isBody {
 			character, _ := zoneLayerState.characters.Get(bodyOf)
@@ -1296,7 +1445,8 @@ func (zoneLayerState *State) tellSightChanged(before, after state.Entity) {
 				}
 				continue
 			}
-			was, now := Sees(viewer.At, viewer.Sight, from), Sees(viewer.At, viewer.Sight, to)
+			was := SeesFootprint(viewer.At, viewer.Sight, from)
+			now := SeesFootprint(viewer.At, viewer.Sight, to)
 			switch {
 			case now && !was:
 				entered = append(entered, viewer.Owner())
@@ -1332,8 +1482,8 @@ func (zoneLayerState *State) tellSightChanged(before, after state.Entity) {
 	}
 	character, _ := zoneLayerState.characters.Get(bodyOf)
 	zoneLayerState.tellSightMoved(
-		bodyOf, circleAt(from, zoneLayerState.statsOf(character).SightUnits),
-		circleAt(to, zoneLayerState.statsOf(character).SightUnits),
+		bodyOf, circleAt(before.Position(), zoneLayerState.statsOf(character).SightUnits),
+		circleAt(after.Position(), zoneLayerState.statsOf(character).SightUnits),
 	)
 }
 
@@ -1345,6 +1495,9 @@ func (zoneLayerState *State) tellSightChanged(before, after state.Entity) {
 func (zoneLayerState *State) tellSightMoved(
 	characterID state.CharacterID, before, after sightCircle,
 ) {
+	if before == after {
+		return
+	}
 	bodyID, _ := zoneLayerState.bodies.GetByV1(characterID)
 	character, _ := zoneLayerState.characters.Get(characterID)
 	owner := character.SightOwner()
@@ -1364,37 +1517,37 @@ func (zoneLayerState *State) tellSightMoved(
 	default:
 		return
 	}
+	var candidates []state.EntityID
 	for cell, list := range zoneLayerState.grid.Cells(gridBox(covering)) {
-		rect := rectOf(cell)
-		if zoneLayerState.sameSightOfCircles(rect, before, after) {
+		if zoneLayerState.sameSightOfCircles(rectOf(cell), before, after) {
 			continue
 		}
-		for _, point := range list {
-			at := state.Vec{X: point.X, Y: point.Y}
-			wasSeen, nowSeen := before.sees(at), after.sees(at)
-			if wasSeen == nowSeen || point.Key == bodyID {
-				continue
+		for _, filed := range list {
+			if filed.Key != bodyID {
+				candidates = append(candidates, filed.Key)
 			}
-			heldEntity, _ := zoneLayerState.entities.Get(point.Key)
-			if state.VisibilityOf(heldEntity) == state.VisibleToAll {
-				continue
-			}
-			if owner.IsGroup() && zoneLayerState.otherCharacterOfGroupSees(
-				owner.Group, characterID, at,
-			) {
-				continue
-			}
-			if nowSeen {
-				zoneLayerState.events.Add(
-					event.EntityEnteredSight{
-						Entity: zoneLayerState.entityView(heldEntity), Owners: owners,
-					},
-				)
-			} else {
-				zoneLayerState.events.Add(
-					event.EntityLeftSight{EntityID: point.Key, Owners: owners},
-				)
-			}
+		}
+	}
+	slices.Sort(candidates)
+	for _, entityID := range slices.Compact(candidates) {
+		heldEntity, _ := zoneLayerState.entities.Get(entityID)
+		wasSeen, nowSeen := before.seesEntity(heldEntity), after.seesEntity(heldEntity)
+		if wasSeen == nowSeen || state.VisibilityOf(heldEntity) == state.VisibleToAll {
+			continue
+		}
+		if owner.IsGroup() && zoneLayerState.otherCharacterOfGroupSees(
+			owner.Group, characterID, state.FootprintOf(heldEntity),
+		) {
+			continue
+		}
+		if nowSeen {
+			zoneLayerState.events.Add(
+				event.EntityEnteredSight{
+					Entity: zoneLayerState.entityView(heldEntity), Owners: owners,
+				},
+			)
+		} else {
+			zoneLayerState.events.Add(event.EntityLeftSight{EntityID: entityID, Owners: owners})
 		}
 	}
 }
@@ -1532,11 +1685,11 @@ func (zoneLayerState *State) tellStatsChanged(
 	zoneLayerState.fileViewer(characterID)
 	oldBody, _ := zoneLayerState.entities.Get(bodyID)
 	body := oldBody.(entity.CharacterEntity).WithStats(stats)
-	zoneLayerState.dropFromGrid(oldBody)
 	zoneLayerState.entities.Set(bodyID, body)
 	zoneLayerState.addToGrid(body)
+	footprint := state.FootprintOf(body)
 	zoneLayerState.events.Add(event.CharacterPublicChanged{
-		CharacterID: characterID, EntityID: bodyID, At: body.Position(),
+		CharacterID: characterID, EntityID: bodyID, Footprint: footprint,
 		Stats: stats.Only(state.PublicStats), Energy: body.Energy(),
 		WeaponItemID: character.WeaponItemID(),
 		Visibility: state.MoreVisible(
@@ -1544,6 +1697,7 @@ func (zoneLayerState *State) tellStatsChanged(
 		),
 	})
 	zoneLayerState.tellKnown(characterID)
+	zoneLayerState.tellSightChanged(oldBody, body, state.FootprintOf(oldBody), footprint)
 	zoneLayerState.tellSightMoved(
 		characterID, circleAt(body.Position(), before.SightUnits),
 		circleAt(body.Position(), stats.SightUnits),
@@ -1732,7 +1886,7 @@ var modifierAudiences = map[state.ModifierAudience]func(*State, Character) state
 	) state.Audience {
 		bodyID, _ := zoneLayerState.bodies.GetByV1(character.characterID)
 		body, _ := zoneLayerState.entities.Get(bodyID)
-		return state.AudienceSeenBy(state.VisibilityOf(body), body.Position())
+		return state.AudienceSeenBy(state.VisibilityOf(body), state.FootprintOf(body)...)
 	},
 }
 
@@ -1761,14 +1915,14 @@ func (zoneLayerState *State) LearnCharacterSkill(
 		return false
 	}
 	_, held := character.inventory.SlotIndexOf(id)
-	_, owned := character.skills.ByID(skill.ID())
+	_, owned := character.skills.ByID(skill.ID)
 	slotIndex := slices.IndexFunc(character.skillSlots, SkillSlot.IsEmpty)
 	if !held || owned || slotIndex < 0 || character.teaches(id) {
 		return false
 	}
 	before := zoneLayerState.statsOf(*character)
 	character.skills = append(character.skills, skill)
-	character.skillSlots[slotIndex] = SkillSlot{inventoryItemID: id, skillID: skill.ID()}
+	character.skillSlots[slotIndex] = SkillSlot{inventoryItemID: id, skillID: skill.ID}
 	zoneLayerState.tellSkillSlot(characterID, slotIndex)
 	for _, modifier := range modifiers {
 		modifier.Source = id
@@ -1799,7 +1953,7 @@ func (zoneLayerState *State) UnlearnCharacterSkill(
 	skillID := character.skillSlots[slotIndex].skillID
 	character.skills = slices.DeleteFunc(
 		slices.Clone(character.skills),
-		func(owned state.Skill) bool { return owned.ID() == skillID },
+		func(owned state.Skill) bool { return owned.ID == skillID },
 	)
 	character.skillSlots[slotIndex] = SkillSlot{}
 	zoneLayerState.tellSkillSlot(characterID, slotIndex)
@@ -1946,7 +2100,9 @@ func (zoneLayerState *State) AddStaticEntity(spec state.StaticSpec) state.Entity
 	zoneLayerState.entities.Set(staticEntity.ID(), staticEntity)
 	zoneLayerState.addToGrid(staticEntity)
 	zoneLayerState.occupy(staticEntity, 1)
-	zoneLayerState.events.Add(event.StaticEntityAppeared{EntityID: staticEntity.ID(), Spec: spec})
+	zoneLayerState.events.Add(event.StaticEntityAppeared{
+		EntityID: staticEntity.ID(), Spec: spec, Footprint: state.FootprintOf(staticEntity),
+	})
 	return staticEntity.ID()
 }
 
@@ -1972,11 +2128,12 @@ func (zoneLayerState *State) MoveStaticEntity(entityID state.EntityID, origin st
 	zoneLayerState.entities.Set(entityID, moved)
 	zoneLayerState.addToGrid(moved)
 	zoneLayerState.occupy(moved, 1)
+	from, to := state.FootprintOf(heldEntity), state.FootprintOf(moved)
 	zoneLayerState.events.Add(event.EntityMoved{
 		EntityID: entityID, From: heldEntity.Position(), Path: state.Path{origin},
-		Visibility: state.VisibilityOf(moved),
+		FromFootprint: from, Footprint: to, Visibility: state.VisibilityOf(moved),
 	})
-	zoneLayerState.tellSightChanged(heldEntity, moved)
+	zoneLayerState.tellSightChanged(heldEntity, moved, from, to)
 	return true
 }
 
@@ -1993,7 +2150,9 @@ func (zoneLayerState *State) ChangeStaticCollision(
 	changed := heldEntity.WithCollision(collision)
 	zoneLayerState.entities.Set(entityID, changed)
 	zoneLayerState.occupy(changed, 1)
-	zoneLayerState.events.Add(event.StaticEntityChanged{EntityID: entityID, Spec: changed.Spec()})
+	zoneLayerState.events.Add(event.StaticEntityChanged{
+		EntityID: entityID, Spec: changed.Spec(), Footprint: state.FootprintOf(changed),
+	})
 	return true
 }
 
@@ -2025,10 +2184,21 @@ type ReadOnlyZoneLayerState interface {
 	CellBlocked(c tilemap.Cell) bool
 }
 
-// addToGrid puts an entity in the cell that its position is in.
+// addToGrid files the footprint of an entity in every cell that it touches, in place of what the
+// entity had filed. A footprint that is the bounding box is filed without being made.
 func (zoneLayerState *State) addToGrid(entity state.Entity) {
-	at := entity.Position()
-	zoneLayerState.grid.Set(entity.ID(), at.X, at.Y, struct{}{})
+	footprinted, ok := entity.(state.Footprinted)
+	if !ok {
+		box := [1]spatialgrid.Box{gridBox(entity.BoundingBox())}
+		zoneLayerState.grid.Set(entity.ID(), box[:])
+		return
+	}
+	footprint := footprinted.Footprint()
+	boxes := make([]spatialgrid.Box, len(footprint))
+	for index, area := range footprint {
+		boxes[index] = gridBox(area)
+	}
+	zoneLayerState.grid.Set(entity.ID(), boxes)
 }
 
 // dropFromGrid takes an entity out of the grid.

@@ -81,7 +81,7 @@ Benchmarks: [channels](benchmark/channels.md).
 
 ## spatialgrid
 
-`shared/spatialgrid`. An index of points by the cells of a grid, to find the points in an area without looking at all of them. The package imports only the standard library; it knows points and keys, not what they stand for.
+`shared/spatialgrid`. Two indexes by the cells of a grid, to find what is in an area without looking at all of it: `Points`, a point for each key (the bodies of the characters that see), and `Boxes`, the boxes that a key covers, each filed in every cell that it touches (the footprints of the entities, [sight](sight.md)). The package imports only the standard library; it knows points, boxes and keys, not what they stand for.
 
 ### Entry points
 
@@ -92,8 +92,12 @@ Benchmarks: [channels](benchmark/channels.md).
 | `p.Get(key)`, `p.Remove(key)` | the `Point[K, V]` (`Key`, `X`, `Y`, `Value`) of a key, when it is in; takes a key out (false when it was not there), and a cell left empty is given up |
 | `p.Cells(area)` | an `iter.Seq2[Box, []Point[K, V]]`: each cell that holds points and that the area (a `Box`, both corners included) touches, with the box of the cell (both corners included) and all its points, by key, in the area or not; a caller takes the whole cell, or none of it, or looks at each point; the points are not to be changed or kept |
 | `p.Len()`, `p.Clone()` | how many points; a copy that shares nothing |
+| `spatialgrid.NewBoxes[K](cellSize)` | an empty `Boxes[K]`, the same sizes |
+| `b.Set(key, boxes)`, `b.Get(key)`, `b.Remove(key)` | gives a key its boxes in place of the ones it had (no box takes it out); the boxes of a key; takes it out |
+| `b.Cells(area)` | each cell that holds boxes and that the area touches, with the box of the cell and the `BoxEntry`s filed in it (`Key`, `Box`), by key and then by the order of the boxes of the key; a key whose boxes touch several cells is given in each, so a caller that wants each key once keeps the ones it took |
+| `b.Len()`, `b.Clone()` | how many keys; a copy that shares nothing |
 
-- Each point is in one cell, however large the thing it stands for, so a query gives each point once and looks up no key. The area to ask for is grown by the reach of what is looked for.
+- Each point of `Points` is in one cell, however large the thing it stands for, so a query gives each point once and looks up no key; a thing that is seen by its whole shape goes in `Boxes`. The area to ask for is grown by the reach of what is looked for.
 - The order of `Cells` is a function of the points and nothing else: by cell, by row and then by column, and in a cell by key. No Go map is in it, so a replay reads the same order.
 - It is made of sorted arrays, so `Set` and `Remove` are a binary search and a move of a few elements. A cell that nothing is in takes no room, so the size of the map does not matter.
 - The index must not change while the cells of `Cells` are read. Not safe for a writer and a reader at the same time; what another goroutine reads is a `Clone`.

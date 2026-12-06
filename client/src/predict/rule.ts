@@ -35,6 +35,10 @@ export interface Prediction {
 // command as the server's. A kind is added by adding a Rule to Rules, and nothing else changes.
 export interface Rule<C> {
   readonly kind: string;
+  // afterStep says that the command takes effect after the step that the character makes in the tick
+  // the server tells (a cast, which the server works out after the walk of its tick), so that the
+  // prediction begins in the tick after it
+  readonly afterStep?: boolean;
   // predict is what the command does to the character that is in `before` at the end of the tick
   // before startTick
   predict(command: C, startTick: number, before: SelfState, world: RuleWorld): Prediction;

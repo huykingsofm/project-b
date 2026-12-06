@@ -109,6 +109,15 @@ func Load(world *worldfile.File) (*Text, error) {
 // Sources are the files of the languages, in the order of the file.
 func (text *Text) Sources() []medium.Source { return slices.Clone(text.sources) }
 
+// Words are the messages of each language by their keys, by the code of the language.
+func (text *Text) Words() map[string]map[string]string {
+	words := make(map[string]map[string]string, len(text.sources))
+	for index, source := range text.sources {
+		words[source.ID] = maps.Clone(text.words[index])
+	}
+	return words
+}
+
 // Catalog is the catalog of the words, with the URL of each language from urlOf.
 func (text *Text) Catalog(urlOf func(medium.Source) string) Catalog {
 	catalog := Catalog{Languages: map[string]CatalogFile{}}

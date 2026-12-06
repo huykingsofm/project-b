@@ -1,6 +1,7 @@
 package action
 
 import (
+	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
@@ -10,7 +11,9 @@ import (
 
 // ZoneLayerCharacterNormalAttackTriggerAction is the normal attack: a character hitting a target,
 // another character of the zonelayer, with the normal attack skill that it owns, which it reads
-// when it runs. It does nothing when the character does not own the skill, when the target is not
+// when it runs. It first asks what the character does (beginCharacterSkill): an activity that keeps
+// it busy refuses the attack, and the player is told; else the activities that a skill breaks end
+// (a walk). It does nothing when the character does not own the skill, when the target is not
 // in the zonelayer or has no health, and when the skill is not ready. When the target is out of
 // range it tells the attack as a miss, which costs no cooldown. The hit itself is the smallest unit
 // of an attack, a ZoneLayerCharacterDamageAction that it adds to the plan behind itself, so
@@ -50,13 +53,22 @@ func (
 }
 
 // Apply hits the target and keeps the skill, or does nothing, and tells the cast that it made
-// nothing.
+// nothing, or that an activity refused it.
 func (action ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 	context *sim.Context, zoneLayerState *zonelayerstate.State,
-	_ *sim.ActionRegistry[*zonelayerstate.State],
+	registry *sim.ActionRegistry[*zonelayerstate.State],
 	plan *sim.Plan[*zonelayerstate.State],
 ) {
-	action.hit(context, zoneLayerState, plan)
+	configuration := registry.Config()
+	if _, found := zoneLayerState.CharacterByID(action.CharacterID); found {
+		if refusedBy := beginCharacterSkill(
+			context, configuration, zoneLayerState, action.CharacterID,
+		); refusedBy != 0 {
+			refuseCharacterCommand(zoneLayerState, action.CharacterID, action.Seq, refusedBy)
+			return
+		}
+	}
+	action.hit(context, configuration, zoneLayerState, plan)
 	resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
 }
 
@@ -69,79 +81,67 @@ func (action ZoneLayerCharacterNormalAttackTriggerAction) Encode(writer *binary.
 
 // hit hits the target and keeps the skill, or does nothing.
 func (action ZoneLayerCharacterNormalAttackTriggerAction) hit(
-	context *sim.Context, zoneLayerState *zonelayerstate.State,
-	plan *sim.Plan[*zonelayerstate.State],
+	context *sim.Context, configuration config.ReadOnlySnapshot,
+	zoneLayerState *zonelayerstate.State, plan *sim.Plan[*zonelayerstate.State],
 ) {
 	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
-	owned, owns := caster.SkillByID(NormalAttackSkillID)
-	attack, isNormalAttack := owned.(NormalAttackSkill)
+	skill, owns := caster.SkillByID(NormalAttackSkillID)
 	source, hasSource := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
 	victim, hasVictim := zoneLayerState.CharacterEntityByCharacterID(action.TargetID)
 	target, isCharacter := zoneLayerState.CharacterByID(action.TargetID)
-	if !found || !owns || !isNormalAttack || !hasSource || !hasVictim || !isCharacter ||
-		target.Health() <= 0 {
+	if !found || !owns || !hasSource || !hasVictim || !isCharacter || target.Health() <= 0 {
 		return
 	}
-	reach := int64(attack.rangeUnits)
+	reach := int64(normalAttackRangeUnits(configuration, caster))
 	if victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach {
 		// the attack is told all the same, as a miss that costs no cooldown
 		zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), false)
 		return
 	}
-	if attack.readyAtTick > context.Tick {
+	if skill.ReadyAtTick > context.Tick {
 		return
 	}
 	zoneLayerState.StartEntityAttack(source.ID(), victim.ID(), true)
-	zoneLayerState.SetCharacterSkill(
-		action.CharacterID, attack.readyAfter(context.Tick, zoneLayerState.TickLengthMs()),
-	)
+	zoneLayerState.SetCharacterSkill(action.CharacterID, skillReadyAfter(
+		skill, normalAttackSkillDefinition.cooldownMilliseconds(configuration, caster),
+		context.Tick, zoneLayerState.TickMs(),
+	))
 	plan.Append(ZoneLayerCharacterDamageAction{
 		CasterCharacterID: action.CharacterID, TargetCharacterID: action.TargetID,
 		SkillID: NormalAttackSkillID, Kind: PhysicalDamage,
-		DamageScaleBasisPoints: attack.damageScaleBasisPoints,
+		DamageScaleBasisPoints: normalAttackDamageScaleBasisPoints.Get(configuration),
 	})
 }
 
-// zoneLayerSkillReach and zoneLayerSkillReadiness are what the auto mode reads of a skill that it
-// uses: how far it reaches and when it is ready.
-type (
-	zoneLayerSkillReach interface{ RangeUnits() int32 }
-
-	zoneLayerSkillReadiness interface{ ReadyAtTick() uint64 }
-)
-
 // zoneLayerCharacterSkillReachOf is how far the skill of the character reaches, in units, from the
-// middle of the character to the nearest unit of the body of the target, and false when the
-// character does not own the skill or the skill has no reach.
+// middle of the character to the nearest unit of the body of the target (the formula of the range
+// of the skill), and false when the character does not own the skill or the skill has no reach.
 func zoneLayerCharacterSkillReachOf(
-	zoneLayerState *zonelayerstate.State, characterID state.CharacterID, skillID state.SkillID,
+	configuration config.ReadOnlySnapshot, zoneLayerState *zonelayerstate.State,
+	characterID state.CharacterID, skillID state.SkillID,
 ) (int32, bool) {
 	character, found := zoneLayerState.CharacterByID(characterID)
-	if !found {
+	_, owns := character.SkillByID(skillID)
+	rangeUnits := skillDefinitionsByID[skillID].rangeUnits
+	if !found || !owns || rangeUnits == nil {
 		return 0, false
 	}
-	owned, owns := character.SkillByID(skillID)
-	if !owns {
-		return 0, false
-	}
-	reaching, hasReach := owned.(zoneLayerSkillReach)
-	if !hasReach {
-		return 0, false
-	}
-	return reaching.RangeUnits(), true
+	return rangeUnits(configuration, character), true
 }
 
 // zoneLayerCharacterCanCast says whether the character can use the skill on the target now: it owns
 // the skill, the target is within reach of it, and the skill is ready. It is the one place that
 // reads a skill for what a character does by itself.
 func zoneLayerCharacterCanCast(
-	context *sim.Context, zoneLayerState *zonelayerstate.State, attackerID,
-	targetID state.CharacterID,
+	context *sim.Context, configuration config.ReadOnlySnapshot,
+	zoneLayerState *zonelayerstate.State, attackerID, targetID state.CharacterID,
 	skillID state.SkillID,
 ) bool {
 	source, ok := zoneLayerState.CharacterEntityByCharacterID(attackerID)
 	victim, found := zoneLayerState.CharacterEntityByCharacterID(targetID)
-	reachUnits, owns := zoneLayerCharacterSkillReachOf(zoneLayerState, attackerID, skillID)
+	reachUnits, owns := zoneLayerCharacterSkillReachOf(
+		configuration, zoneLayerState, attackerID, skillID,
+	)
 	if !ok || !found || !owns {
 		return false
 	}
@@ -150,7 +150,6 @@ func zoneLayerCharacterCanCast(
 		return false
 	}
 	character, _ := zoneLayerState.CharacterByID(attackerID)
-	owned, _ := character.SkillByID(skillID)
-	ready, hasReadiness := owned.(zoneLayerSkillReadiness)
-	return !hasReadiness || ready.ReadyAtTick() <= context.Tick
+	skill, _ := character.SkillByID(skillID)
+	return skill.ReadyAtTick <= context.Tick
 }

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/huykingsofm/project-b/platform/sim"
-	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -72,13 +71,13 @@ func TestAnExitComesBackAsItWasWrittenAndCutBytesAndOtherKindsAreAnError(t *test
 		t.Fatal(err)
 	}
 	reader := binary.NewReader(writer.B)
-	got, err := entity.Decode(reader, 1, zoneKinds, action.SkillDecoder{})
+	got, err := entity.Decode(reader, 1, zoneKinds, nil)
 	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, anExit()) {
 		t.Fatalf("came back as %+v, error %v, %d bytes left", got, err, reader.Left())
 	}
 	for prefixLength := range writer.B {
 		cut := binary.NewReader(writer.B[:prefixLength])
-		if _, err := entity.Decode(cut, 1, zoneKinds, action.SkillDecoder{}); err == nil {
+		if _, err := entity.Decode(cut, 1, zoneKinds, nil); err == nil {
 			t.Fatalf("%d of %d bytes were read", prefixLength, len(writer.B))
 		}
 	}
@@ -87,7 +86,7 @@ func TestAnExitComesBackAsItWasWrittenAndCutBytesAndOtherKindsAreAnError(t *test
 	}
 	var item binary.Writer
 	item.Uvarint(uint64(state.ItemKindID)) // a kind that a zone does not hold
-	_, err = entity.Decode(binary.NewReader(item.B), 1, zoneKinds, action.SkillDecoder{})
+	_, err = entity.Decode(binary.NewReader(item.B), 1, zoneKinds, nil)
 	if !errors.Is(err, entity.ErrKindNotHeld) {
 		t.Fatalf("an item in a zone: %v", err)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 )
 
 // itemKind is what the game knows of a kind of item: the name that the configuration calls it by
@@ -33,7 +34,7 @@ var (
 		BracersItemID:      equipmentKind("bracers", bracersEquipmentSlot),
 		BootsItemID:        equipmentKind("boots", bootsEquipmentSlot),
 		BeltItemID:         equipmentKind("belt", beltEquipmentSlot),
-		DragonFlightItemID: skillKind("dragon_flight", state.ActiveSkillItemGroup),
+		DragonFlightItemID: skillKind(dragonFlightSkillName, state.ActiveSkillItemGroup),
 		MagicFocusItemID:   skillKind(magicFocusSkillName, state.PassiveSkillItemGroup),
 		HealingPillItemID: {
 			name: "healing_pill", group: state.UsableItemGroup, use: healItemUse,
@@ -103,6 +104,24 @@ func oneItemInAStack(string, config.ReadOnlySnapshot) uint32 { return 1 }
 
 func configuredItemStackLimit(name string, configuration config.ReadOnlySnapshot) uint32 {
 	return config.Lazy(configuration, "item."+name+".stack_limit", parseItemNumber, 1)
+}
+
+// weaponAttackRangeUnits is what the weapon that the character wears adds to the reach of its
+// normal attack (`item.<name>.attack_range_units`), 0 when it wears none.
+func weaponAttackRangeUnits(
+	configuration config.ReadOnlySnapshot, character zonelayerstate.Character,
+) int32 {
+	weapon := character.WeaponItemID()
+	if weapon == 0 {
+		return 0
+	}
+	return int32(configuredWeaponAttackRangeUnits(itemKindsByID[weapon].name, configuration))
+}
+
+// configuredWeaponAttackRangeUnits is what the configuration says a weapon of the name adds to the
+// reach of a normal attack, 0 when it says nothing.
+func configuredWeaponAttackRangeUnits(name string, configuration config.ReadOnlySnapshot) uint32 {
+	return config.Lazy(configuration, "item."+name+".attack_range_units", parseItemNumber, 0)
 }
 
 func itemIDsByNameOf(kinds map[state.ItemID]itemKind) map[string]state.ItemID {

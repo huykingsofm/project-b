@@ -79,11 +79,13 @@
   "item.healing_pill.description": "A pill that restores {heal} health.",
   "item.rabbit_fur.description": "Soft rabbit fur, good for sewing.",
   "skill.normal_attack.description": "A plain blow, dealing {scale} of the {damage} attack.",
-  "skill.dragon_flight.description": "Two dragons fly to the point, dealing {scale} of the {damage} attack to everyone in their path.",
+  "skill.dragon_flight.description": "Press to gather, hold to reach farther: the reach grows from {range} to {max_range} over {charge}. Release, or click, and two dragons fly toward the mouse, dealing {scale} of the {damage} attack to everyone in their path. Moving, or holding past {hold}, breaks it, and the cooldown is then {broken_cooldown}.",
   "skill.magic_focus.description": "Keep the breath still; raises the magic attack while it is learned.",
   "property.slot.line": "Slot: {value}",
   "property.skill.line": "Teaches: {value}",
   "property.heal.line": "Heals: {value}",
   "property.cooldown.line": "Cooldown: {value}",
-  "property.range.line": "Range: {value}"
+  "property.range.line": "Range: {value}",
+  "property.max_range.line": "Farthest range: {value}",
+  "property.attack_range.line": "Reach: +{value}"
 }

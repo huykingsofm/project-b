@@ -18,7 +18,7 @@ Conventions and how to run: [index](index.md). Behavior: [`TileMap.Go`](../tilem
 |---|---|---|---|
 | CanGo | 16.3 | 0 | 0 |
 | StepWalk | 101.7 | 16 | 1 |
-| MoveEntityAlong | 186 | 136 | 5 |
+| MoveEntityAlong | 665 | 328 | 10 |
 | TerrainAt | 4.3 | 0 | 0 |
 | MoveTo, off the road | 138 | 64 | 1 |
 | MoveTo, on the road | 184 | 64 | 1 |

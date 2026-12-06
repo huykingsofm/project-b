@@ -13,8 +13,8 @@ const (
 	// PlayersKind is a list of players, which may be one. It is for what is between players and not
 	// between characters, which a character that has no player could not receive.
 	PlayersKind
-	// InSightOfKind is whoever sees any of some points of the map. How far an observer sees is
-	// decided where the audience is resolved, not by the event.
+	// InSightOfKind is whoever sees a part of any of some areas of the map. How far an observer
+	// sees is decided where the audience is resolved, not by the event.
 	InSightOfKind
 	// SightOwnersKind is a list of sight owners: each is a group whose characters share their
 	// sight, or a character that sees by itself, and an event that goes to an owner goes to all
@@ -37,7 +37,7 @@ type Audience struct {
 	Kind       AudienceKind
 	Characters []CharacterID // for CharactersKind
 	Players    []PlayerID    // for PlayersKind
-	Points     []Vec         // for InSightOfKind
+	Areas      []Rect        // for InSightOfKind
 	Owners     []SightOwner  // for SightOwnersKind
 }
 
@@ -59,17 +59,18 @@ func AudienceSightOwners(owners ...SightOwner) Audience {
 	return Audience{Kind: SightOwnersKind, Owners: owners}
 }
 
-// AudienceInSightOf is whoever sees any of the points: a viewer sees a point when it is within its
-// sight of it.
-func AudienceInSightOf(points ...Vec) Audience {
-	return Audience{Kind: InSightOfKind, Points: points}
+// AudienceInSightOf is whoever sees a part of any of the areas: a viewer sees an area when a
+// position of it is within its sight. An area is the footprint of an entity (FootprintOf), or a
+// point as a rectangle of one position.
+func AudienceInSightOf(areas ...Rect) Audience {
+	return Audience{Kind: InSightOfKind, Areas: areas}
 }
 
 // Clone returns an audience that shares nothing with this one.
 func (audience Audience) Clone() Audience {
 	audience.Characters = slices.Clone(audience.Characters)
 	audience.Players = slices.Clone(audience.Players)
-	audience.Points = slices.Clone(audience.Points)
+	audience.Areas = slices.Clone(audience.Areas)
 	audience.Owners = slices.Clone(audience.Owners)
 	return audience
 }

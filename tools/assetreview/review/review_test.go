@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -80,6 +81,46 @@ func TestThePageIsServed(t *testing.T) {
 		if body, status := get(t, server.URL+path); status != http.StatusOK || body == "" {
 			t.Fatalf("%s is answered %d", path, status)
 		}
+	}
+}
+
+func TestTheSkillsAreToldWithTheirNumbersAreaActivityAndItems(t *testing.T) {
+	server, _ := aWorld(t, theAudio)
+	body, status := get(t, server.URL+"/skills.json")
+	if status != http.StatusOK {
+		t.Fatalf("the skills are answered %d: %s", status, body)
+	}
+	var skills review.Skills
+	if err := json.Unmarshal([]byte(body), &skills); err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]review.Skill{}
+	for _, skill := range skills.Skills {
+		byName[skill.Name] = skill
+	}
+	if len(byName) != len(action.SkillNames()) {
+		t.Fatalf("the skills told are %v, want every skill of %v", byName, action.SkillNames())
+	}
+	flight := byName["dragon_flight"]
+	if flight.Activity == nil || !slices.Contains(flight.Activity.Tags, "busy") ||
+		!flight.Activity.SettlesWhenBroken {
+		t.Errorf("dragon flight has the activity %+v, want one that is busy and settles",
+			flight.Activity)
+	}
+	if !slices.Contains(flight.Owners, "player") ||
+		!slices.ContainsFunc(flight.Numbers, func(number review.Number) bool {
+			return number.Field == "charge_milliseconds" && number.Value > 0
+		}) {
+		t.Errorf("dragon flight has the owners %v and the numbers %+v, want a player and "+
+			"its charge", flight.Owners, flight.Numbers)
+	}
+	if len(flight.TaughtBy) != 1 || flight.TaughtBy[0].Name != "dragon_flight" {
+		t.Errorf("dragon flight is taught by %+v, want its item", flight.TaughtBy)
+	}
+	attack := byName["normal_attack"]
+	if attack.Activity != nil || !slices.Contains(attack.Owners, "monster.rabbit") {
+		t.Errorf("the normal attack is told as %+v, want an instant skill a rabbit owns too",
+			attack)
 	}
 }
 

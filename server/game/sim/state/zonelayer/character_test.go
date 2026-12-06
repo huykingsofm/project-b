@@ -19,7 +19,7 @@ func playedCharacter() zonelayer.Character {
 	character.SetHealth(80)
 	character.SetPlayerID(31)
 	character.SetLookID(4)
-	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
+	character.SetSkills(state.Skills{state.Skill{ID: action.NormalAttackSkillID}})
 	return character
 }
 
@@ -28,7 +28,7 @@ func TestACharacterComesBackAsItWasWrittenWithItsSkills(t *testing.T) {
 	var writer binary.Writer
 	character.Encode(&writer)
 	reader := binary.NewReader(writer.B)
-	got, err := zonelayer.DecodeCharacter(reader, 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeCharacter(reader, 1)
 	if err != nil || reader.Left() != 0 || !reflect.DeepEqual(got, character) {
 		t.Fatalf("got %+v, error %v, %d left; want %+v", got, err, reader.Left(), character)
 	}
@@ -39,7 +39,7 @@ func TestACharacterCutOffOrWithASkillThatIsNoneIsAnErrorAndNeverAPanic(t *testin
 	playedCharacter().Encode(&writer)
 	for cut := range len(writer.B) {
 		cutReader := binary.NewReader(writer.B[:cut])
-		if _, err := zonelayer.DecodeCharacter(cutReader, 1, action.SkillDecoder{}); err == nil {
+		if _, err := zonelayer.DecodeCharacter(cutReader, 1); err == nil {
 			t.Fatalf("cut at %d of %d bytes was read", cut, len(writer.B))
 		}
 	}
@@ -64,7 +64,7 @@ func TestACharacterCutOffOrWithASkillThatIsNoneIsAnErrorAndNeverAPanic(t *testin
 	big.Uvarint(0) // no corpse
 	new(state.AutoMode).Encode(&big)
 	bigReader := binary.NewReader(big.B)
-	if _, err := zonelayer.DecodeCharacter(bigReader, 1, action.SkillDecoder{}); err == nil {
+	if _, err := zonelayer.DecodeCharacter(bigReader, 1); err == nil {
 		t.Fatal("a skill that is none was read")
 	}
 }
@@ -76,7 +76,7 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 			MaxHealth: 10, PhysicalAttack: 5, PhysicalDefense: 1, SpeedPerSecond: 120, Radius: 16,
 			Visibility: state.VisibleToAll,
 		},
-		Skills:      state.Skills{action.NewNormalAttackSkill(48, 8000, 16_000)},
+		Skills:      state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 		CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
@@ -92,7 +92,7 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 	character.SetAutoHome(state.Vec{X: 700, Y: -40})
 	var writer binary.Writer
 	character.Encode(&writer)
-	got, err := zonelayer.DecodeCharacter(binary.NewReader(writer.B), 1, action.SkillDecoder{})
+	got, err := zonelayer.DecodeCharacter(binary.NewReader(writer.B), 1)
 	if err != nil {
 		t.Fatal(err)
 	}
