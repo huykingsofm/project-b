@@ -30,7 +30,8 @@ func aRabbitInAuto(group state.Group, targets state.AutoTargetKinds) zonelayerst
 		Skills:      state.Skills{state.Skill{ID: action.NormalAttackSkillID}},
 		CorpseTicks: 100,
 		Auto: state.AutoMode{
-			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
+			Enabled: true, PatrolRange: 192, PatrolMovePercent: 50, PatrolMaxDistance: 120,
+			ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
 			TargetKinds: targets, ReactionTicks: autoReaction,
 		},
 	}

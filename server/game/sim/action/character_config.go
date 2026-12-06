@@ -27,8 +27,8 @@ var characterDefinitionsBySpecies = map[state.Species]characterDefinition{
 	state.SpeciesRabbit: {
 		spawnerLimitsOf: monsterRabbitSpawnerLimitsOf,
 		forms: []formDefinition{{
-			templateOf:    monsterRabbitTemplateOf,
-			skillNames:    monsterRabbitSkills,
+			templateOf:    monsterRabbitVars.templateOfSpecies(state.SpeciesRabbit),
+			skillNames:    monsterRabbitVars.skills,
 			lootItemNames: &monsterRabbitLoot,
 			configPrefix:  "monster.rabbit",
 		}},

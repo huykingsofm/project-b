@@ -416,7 +416,8 @@ func aTemplate() state.CharacterTemplate {
 		},
 		CorpseTicks: 100, InventorySlotCount: 40,
 		Auto: state.AutoMode{
-			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, ActivityRange: 512,
+			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, PatrolMovePercent: 50,
+			PatrolMaxDistance: 120, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,
 			TargetKinds:   state.TargetOtherGroups | state.TargetPlayers,
 			ReactionTicks: 20, Focus: 3,

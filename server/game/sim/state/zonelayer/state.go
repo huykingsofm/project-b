@@ -2318,6 +2318,8 @@ func hashAutoMode(hasher *sim.Hasher, autoMode state.AutoMode) {
 	hasher.U64(uint64(uint32(autoMode.Home.X)))
 	hasher.U64(uint64(uint32(autoMode.Home.Y)))
 	hasher.U64(uint64(uint32(autoMode.PatrolRange)))
+	hasher.U64(uint64(uint32(autoMode.PatrolMovePercent)))
+	hasher.U64(uint64(uint32(autoMode.PatrolMaxDistance)))
 	hasher.U64(uint64(uint32(autoMode.ActivityRange)))
 	hasher.U64(uint64(uint32(autoMode.EngageRange)))
 	hasher.U64(uint64(uint32(autoMode.ChaseRange)))

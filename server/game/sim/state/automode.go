@@ -71,7 +71,12 @@ type AutoMode struct {
 	// and of the activity range.
 	Home Vec
 	// PatrolRange is how far from Home the character walks about when it has nothing else to do.
-	PatrolRange int32
+	// At each reaction with nothing else to do, it walks to a place near it with a chance of
+	// PatrolMovePercent in a hundred, no farther than PatrolMaxDistance units from where it is, and
+	// stays where it is otherwise.
+	PatrolRange       int32
+	PatrolMovePercent int32
+	PatrolMaxDistance int32
 	// ActivityRange is how far from Home the character goes at most, after a target too; it is not
 	// less than the patrol range and the engage range.
 	ActivityRange int32
@@ -107,23 +112,25 @@ type AutoMode struct {
 // DecodeAutoMode reads what Encode wrote.
 func DecodeAutoMode(reader *binary.Reader, version codec.Version) (AutoMode, error) {
 	autoMode := AutoMode{
-		Enabled:         reader.Bool(),
-		Home:            DecodeVec(reader, version),
-		PatrolRange:     reader.Int[int32](),
-		ActivityRange:   reader.Int[int32](),
-		EngageRange:     reader.Int[int32](),
-		ChaseRange:      reader.Int[int32](),
-		TargetKinds:     AutoTargetKinds(reader.Uint[uint8]()),
-		ReactionTicks:   reader.Uint[uint32](),
-		Focus:           reader.Uint[CharacterID](),
-		Round:           reader.Uint[uint32](),
-		HitReaction:     HitReactionKind(reader.Uint8()),
-		AlarmTicks:      reader.Uint[uint32](),
-		RunWhen:         RunWhenKind(reader.Uint8()),
-		ThreatRange:     reader.Int[int32](),
-		FleeMinDistance: reader.Int[int32](),
-		FleeFrom:        DecodeVec(reader, version),
-		AlarmUntilTick:  reader.Uvarint(),
+		Enabled:           reader.Bool(),
+		Home:              DecodeVec(reader, version),
+		PatrolRange:       reader.Int[int32](),
+		PatrolMovePercent: reader.Int[int32](),
+		PatrolMaxDistance: reader.Int[int32](),
+		ActivityRange:     reader.Int[int32](),
+		EngageRange:       reader.Int[int32](),
+		ChaseRange:        reader.Int[int32](),
+		TargetKinds:       AutoTargetKinds(reader.Uint[uint8]()),
+		ReactionTicks:     reader.Uint[uint32](),
+		Focus:             reader.Uint[CharacterID](),
+		Round:             reader.Uint[uint32](),
+		HitReaction:       HitReactionKind(reader.Uint8()),
+		AlarmTicks:        reader.Uint[uint32](),
+		RunWhen:           RunWhenKind(reader.Uint8()),
+		ThreatRange:       reader.Int[int32](),
+		FleeMinDistance:   reader.Int[int32](),
+		FleeFrom:          DecodeVec(reader, version),
+		AlarmUntilTick:    reader.Uvarint(),
 	}
 	return autoMode, reader.Err()
 }
@@ -133,6 +140,8 @@ func (autoMode AutoMode) Encode(writer *binary.Writer) {
 	writer.Bool(autoMode.Enabled)
 	autoMode.Home.Encode(writer)
 	writer.Varint(int64(autoMode.PatrolRange))
+	writer.Varint(int64(autoMode.PatrolMovePercent))
+	writer.Varint(int64(autoMode.PatrolMaxDistance))
 	writer.Varint(int64(autoMode.ActivityRange))
 	writer.Varint(int64(autoMode.EngageRange))
 	writer.Varint(int64(autoMode.ChaseRange))

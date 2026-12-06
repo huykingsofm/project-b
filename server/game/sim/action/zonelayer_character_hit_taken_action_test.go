@@ -46,7 +46,8 @@ func aPigletTemplate() state.CharacterTemplate {
 			Radius:                 24, SightUnits: 256,
 		},
 		Auto: state.AutoMode{
-			Enabled: true, PatrolRange: 1200, ActivityRange: 32_000, ReactionTicks: 4,
+			Enabled: true, PatrolRange: 1200, PatrolMovePercent: 10, PatrolMaxDistance: 300,
+			ActivityRange: 32_000, ReactionTicks: 4,
 			HitReaction: state.HitReactionFlee, AlarmTicks: 60, RunWhen: state.RunThreatened,
 			ThreatRange: 100, FleeMinDistance: 200,
 		},
@@ -230,5 +231,55 @@ func TestAPigThatBecomesAStudentIsStillTheOneMonsterOfItsSpawner(t *testing.T) {
 		spawner.Alive() != 1 || spawner.Missing() != 0 {
 		t.Fatalf("form %d, the spawner has %d alive and lacks %d",
 			pig.FormID(), spawner.Alive(), spawner.Missing())
+	}
+}
+
+// movesSetBy runs the auto mode of the pig once, at the tick, and says the moves that it set.
+func movesSetBy(
+	zoneLayerState *zonelayerstate.State, registry *sim.ActionRegistry[*zonelayerstate.State],
+	tick uint64,
+) int {
+	registry.TakeSelf()
+	reactOnce(zoneLayerState, registry, tick)
+	moves := 0
+	for _, scheduled := range registry.TakeSelf() {
+		if _, ok := scheduled.Action.(action.ZoneLayerCharacterMoveToAction); ok {
+			moves++
+		}
+	}
+	return moves
+}
+
+func TestAPigPlansItsFlightOnceAndPlansNoWalkWhileAWalkIsOn(t *testing.T) {
+	zoneLayerState, registry := aPigWorld(t)
+	hitThePig(zoneLayerState, registry, 10)
+	if moves := movesSetBy(zoneLayerState, registry, 11); moves != 1 {
+		t.Fatalf("the pig that was hit set %d moves, want the flight", moves)
+	}
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(hitPig)
+	zoneLayerState.StartCharacterActivity(hitPig, action.WalkActivity{}, body.Position())
+	for tick := uint64(12); tick < 40; tick += 4 {
+		if moves := movesSetBy(zoneLayerState, registry, tick); moves != 0 {
+			t.Fatalf("at tick %d the pig set %d moves while its flight is on", tick, moves)
+		}
+	}
+}
+
+func TestAPigThatWalksAboutKeepsItsWalkAndPlansANewOneWhenItStops(t *testing.T) {
+	zoneLayerState, registry := aPigWorld(t)
+	zoneLayerState.MoveEntityAlong(2, []state.Vec{{X: 300, Y: 800}}, 0)
+	planned := 0
+	for tick := uint64(11); tick < 411; tick += 4 {
+		planned += movesSetBy(zoneLayerState, registry, tick)
+	}
+	if planned == 0 {
+		t.Fatal("the pig that stands never walked about")
+	}
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(hitPig)
+	zoneLayerState.StartCharacterActivity(hitPig, action.WalkActivity{}, body.Position())
+	for tick := uint64(411); tick < 811; tick += 4 {
+		if moves := movesSetBy(zoneLayerState, registry, tick); moves != 0 {
+			t.Fatalf("at tick %d the pig planned a walk while it walks", tick)
+		}
 	}
 }

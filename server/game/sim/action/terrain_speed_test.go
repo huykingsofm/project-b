@@ -96,35 +96,6 @@ func TestAMoveToTakesTheGroundOfWhereTheCharacterIsAtTheStartOfEachTick(t *testi
 	}
 }
 
-func TestAnAutoCharacterOnARoadGoesFartherInAReactionThanOffIt(t *testing.T) {
-	farthest := func(tiles *tilemap.TileMap) float64 {
-		zoneLayerState, reg := anAutoWorld(
-			t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 1500, Y: 1500}, state.Group{},
-		)
-		reg.Stable = testStable{zone: zonestate.NewState(9, tiles)}
-		var farthest float64
-		for tick := uint64(100); tick < 100+300*autoReaction; tick += autoReaction {
-			rabbit, _ := zoneLayerState.CharacterEntityByCharacterID(autoMonster)
-			_, moves := runAuto(zoneLayerState, reg, tick)
-			for _, move := range moves {
-				points := move.Walk.Points()
-				farthest = max(farthest, distance(rabbit.Position(), points[len(points)-1]))
-			}
-		}
-		return farthest
-	}
-	// a rabbit goes 6 units in a tick (120 a second), 7 on a road, and a reaction is 20 ticks
-	off := farthest(roadMap(t, 0, 0, 1, 1))
-	on := farthest(roadMap(t, 30, 30, 40, 40))
-	if off > 6*autoReaction+16 {
-		t.Fatalf("off the road a walk was %.0f units, more than a reaction", off)
-	}
-	if on <= 6*autoReaction+16 || on > 7*autoReaction+16 {
-		t.Fatalf("on the road the farthest walk was %.0f units, want between %d and %d",
-			on, 6*autoReaction+16, 7*autoReaction+16)
-	}
-}
-
 // BenchmarkMoveToOnARoad is one tick of a walk of a person, which reads the ground at where it
 // starts: on a road, and off it.
 func BenchmarkMoveToOnARoad(b *testing.B) {

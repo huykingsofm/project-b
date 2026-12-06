@@ -8,7 +8,8 @@ import (
 // monsterFormVars are the variables of the configuration that make a monster in one form of its
 // species, all beginning with the prefix of the form (`monster.pig.piglet`): its stats
 // (`<prefix>.stats.*`), its progress, the names of its skills, how long its corpse lies, and its
-// auto mode (`<prefix>.auto.*`): the ranges in units, from the place where it is made (the patrol
+// auto mode (`<prefix>.auto.*`): the ranges in units (and the chance of a walk about in percent
+// and how far it goes at most, in units), from the place where it is made (the patrol
 // range and the activity range) or from where it is (the chase range), the reaction in ticks of
 // the zone, whom it goes after (as state.AutoTargetKinds), and what it does when it is hit
 // (state.HitReactionKind, and for a flight how long it lasts and how many percent faster it runs).
@@ -19,6 +20,8 @@ type monsterFormVars struct {
 
 	corpseMilliseconds config.Var[int]
 	patrolRange        config.Var[int]
+	patrolMovePercent  config.Var[int]
+	patrolMaxDistance  config.Var[int]
 	activityRange      config.Var[int]
 	engageRange        config.Var[int]
 	chaseRange         config.Var[int]
@@ -44,9 +47,13 @@ func newMonsterFormVars(prefix string) monsterFormVars {
 
 		corpseMilliseconds: config.NewVar[int](prefix+".corpse_ms", config.Range(0, 600_000)),
 		patrolRange:        rangeInUnits("patrol_range"),
-		activityRange:      rangeInUnits("activity_range"),
-		engageRange:        rangeInUnits("engage_range"),
-		chaseRange:         rangeInUnits("chase_range"),
+		patrolMovePercent: config.NewVar[int](
+			prefix+".auto.patrol_move_percent", config.Range(0, 100),
+		),
+		patrolMaxDistance: rangeInUnits("patrol_max_distance"),
+		activityRange:     rangeInUnits("activity_range"),
+		engageRange:       rangeInUnits("engage_range"),
+		chaseRange:        rangeInUnits("chase_range"),
 		reactionTicks: config.NewVar[int](
 			prefix+".auto.reaction_ticks", config.Range(1, 100_000),
 		),
@@ -89,14 +96,16 @@ func (vars monsterFormVars) templateOf(
 		Progress:    vars.progress.progressOf(configuration),
 		CorpseTicks: uint32(vars.corpseMilliseconds.Get(configuration)) / tickLength,
 		Auto: state.AutoMode{
-			Enabled:       true,
-			PatrolRange:   int32(vars.patrolRange.Get(configuration)),
-			ActivityRange: int32(vars.activityRange.Get(configuration)),
-			EngageRange:   int32(vars.engageRange.Get(configuration)),
-			ChaseRange:    int32(vars.chaseRange.Get(configuration)),
-			TargetKinds:   state.AutoTargetKinds(vars.targetKindsBitmask.Get(configuration)),
-			ReactionTicks: uint32(vars.reactionTicks.Get(configuration)),
-			HitReaction:   state.HitReactionKind(vars.hitReaction.Get(configuration)),
+			Enabled:           true,
+			PatrolRange:       int32(vars.patrolRange.Get(configuration)),
+			PatrolMovePercent: int32(vars.patrolMovePercent.Get(configuration)),
+			PatrolMaxDistance: int32(vars.patrolMaxDistance.Get(configuration)),
+			ActivityRange:     int32(vars.activityRange.Get(configuration)),
+			EngageRange:       int32(vars.engageRange.Get(configuration)),
+			ChaseRange:        int32(vars.chaseRange.Get(configuration)),
+			TargetKinds:       state.AutoTargetKinds(vars.targetKindsBitmask.Get(configuration)),
+			ReactionTicks:     uint32(vars.reactionTicks.Get(configuration)),
+			HitReaction:       state.HitReactionKind(vars.hitReaction.Get(configuration)),
 			AlarmTicks: (uint32(vars.alarmMilliseconds.Get(configuration)) + tickLength - 1) /
 				tickLength,
 			RunWhen:         state.RunWhenKind(vars.runWhen.Get(configuration)),
