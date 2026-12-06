@@ -11,20 +11,20 @@ import (
 
 // catalogLooks is the pictures of each look of the art file, by its number from 1 in the looks of
 // the configuration.
-func (a *Art) catalogLooks() map[string]LookArt {
+func (a *Art) catalogLooks() map[string]CatalogLook {
 	names := a.lookNames()
-	looks := map[string]LookArt{}
+	looks := map[string]CatalogLook{}
 	for _, look := range a.file.Looks {
 		if index := slices.Index(names, look.Name); index >= 0 {
-			looks[strconv.Itoa(index+1)] = look
+			looks[strconv.Itoa(index+1)] = a.catalogLook(look)
 		}
 	}
 	return looks
 }
 
 // checkLooks is what is wrong with the pictures of the looks: a name that is no look or is named
-// twice, a portrait that is none, a look with no body or a cell below 0, and, in a world with an
-// art file, a look with no pictures.
+// twice, a portrait that is none or not one for each tier, a manifest that does not hold together
+// (actor.go), and, in a world with an art file, a look with no pictures.
 func (a *Art) checkLooks(seen map[string]bool) []string {
 	var problems []string
 	names := a.lookNames()
@@ -36,22 +36,20 @@ func (a *Art) checkLooks(seen map[string]bool) []string {
 			))
 		}
 		named[look.Name] = true
-		if !seen[look.Portrait] {
+		if len(look.Portraits) != len(ActorTiers) {
 			problems = append(problems, fmt.Sprintf(
-				"the look %q has the portrait %q, which is none", look.Name, look.Portrait,
+				"the look %q has %d portraits, want one for each of the %d tiers", look.Name,
+				len(look.Portraits), len(ActorTiers),
 			))
 		}
-		if len(look.Bodies) == 0 {
-			problems = append(problems, fmt.Sprintf("the look %q has no body", look.Name))
-		}
-		for _, body := range look.Bodies {
-			if body.Row < 0 || body.Column < 0 {
+		for _, portrait := range look.Portraits {
+			if !seen[portrait] {
 				problems = append(problems, fmt.Sprintf(
-					"the look %q has the body at row %d, column %d", look.Name, body.Row,
-					body.Column,
+					"the look %q has the portrait %q, which is none", look.Name, portrait,
 				))
 			}
 		}
+		problems = append(problems, a.checkActor(look, seen)...)
 	}
 	if a.world.Art == "" {
 		return problems

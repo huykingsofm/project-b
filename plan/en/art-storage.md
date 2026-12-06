@@ -24,8 +24,9 @@ The client cannot draw the HUD before it has read `/world/art.json` from the ser
 
    | Branch | IDs | How it is drawn | Loaded |
    |---|---|---|---|
-   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/combat`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/style-0-base-1`, `ui/cursor` | the URL | before the login |
-   | `character/human/` | `character/human/body/east` (one for each of the nine views), `character/human/gear` | an atlas: the size of a cell, the columns | when the player enters |
+   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/combat`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/nam_1/luyen-khi`, `ui/cursor` | the URL | before the login |
+   | `character/human/` | `character/human/gear` | an atlas: the size of a cell, the columns | when the player enters |
+   | `actor/` | `actor/nam_1/luyen-khi/south` (one for each look, tier and heading) | the URL; the clips are in the `looks` of the catalog | when a person is first drawn, and freed after a while; never all at once |
    | `character/monster/` | `character/monster/rabbit` | an atlas: the size of a cell, the clips (rows, columns, frames) | when the player enters (later: when a monster of the species is first seen) |
    | `ground/tileset/` | `ground/tileset/terrain-1` | the size of a tile, the columns, the padding | when the player enters (later: with the zone) |
    | `ground/sprite/` | `ground/sprite/bridge-1-1` | the anchor | when the player enters (later: with the zone) |
@@ -83,7 +84,7 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
 | Choice | Options | Proposed |
 |---|---|---|
 | Who owns the pictures | the server's world tells them; or the client's catalog, the server telling IDs | the catalog (decided by the owner on 2026-12-04) |
-| How a picture is named | a path whose first parts are its kind, with tables from the numbers of the server; or a flat name | a path by kind, with `character/human/` for the bodies and the gear that every human uses, a player or not (decided by the owner on 2026-12-04) |
+| How a picture is named | a path whose first parts are its kind, with tables from the numbers of the server; or a flat name | a path by kind, with `character/human/` for the gear that every human uses, a player or not (decided by the owner on 2026-12-04) |
 | Where the pictures are in the bucket | in `images/`, beside the folders of the other media; or at the root | `images/` (decided by the owner on 2026-12-04) |
 | Where the hash goes | in the keys of the catalog, the files of the world unchanged; or written into the art and map files | the catalog (the files that the owner writes are not rewritten by a tool) |
 | How the client finds the catalog | at a fixed key with `no-cache`; or at a key with its hash, given to the client when it is built | a fixed key: a new world or picture needs no new build of the client |

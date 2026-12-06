@@ -15,7 +15,7 @@ type Catalog struct {
 	Items  map[string]ItemArt  `json:"items"`
 	Skills map[string]SkillArt `json:"skills"`
 	// Looks are the pictures of each look that a player chooses from, by its number from 1.
-	Looks map[string]LookArt `json:"looks"`
+	Looks map[string]CatalogLook `json:"looks"`
 }
 
 // CatalogPicture is a picture of the catalog: its URL and how it is drawn, as its branch says (a

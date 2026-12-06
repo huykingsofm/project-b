@@ -106,7 +106,8 @@ canvas { display: block; }
 .login-look-bodies { display: flex; gap: 6px; }
 .login-look-body { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .login-look-body img { width: 22px; height: 22px; }
-.login-look-cell { background-repeat: no-repeat; }
+.login-look-cell { overflow: hidden; }
+.login-look-frame { transform-origin: top left; background-repeat: no-repeat; }
 .login-look-name { font-size: 14px; opacity: 0.9; }
 .login-look-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .login .login-look { padding: 2px; aspect-ratio: 1; background: #0009; border: 1px solid #fff3; }

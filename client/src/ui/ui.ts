@@ -219,18 +219,24 @@ export class Ui {
   }
 }
 
-// bodyElement is a body of the login: its cell of the picture of the bodies, under the icon of its
-// realm.
+// bodyElement is a body of the login: its frame of the atlas, under the icon of its realm.
 function bodyElement(body: ShownBody): HTMLElement {
   const shown = element('div', 'login-look-body');
   const icon = document.createElement('img');
   icon.alt = '';
   icon.src = body.realmIconUrl;
+  // the cell is cut from the picture at its own size, and drawn smaller by the scale of the look
   const cell = element('div', 'login-look-cell');
-  cell.style.width = `${body.cellPixels}px`;
-  cell.style.height = `${body.cellPixels}px`;
-  cell.style.backgroundImage = `url(${body.pictureUrl})`;
-  cell.style.backgroundPosition = `-${body.column * body.cellPixels}px -${body.row * body.cellPixels}px`;
+  const size = body.cellPixels * body.scale;
+  cell.style.width = `${size}px`;
+  cell.style.height = `${size}px`;
+  const frame = element('div', 'login-look-frame');
+  frame.style.width = `${body.cellPixels}px`;
+  frame.style.height = `${body.cellPixels}px`;
+  frame.style.transform = `scale(${body.scale})`;
+  frame.style.backgroundImage = `url(${body.pictureUrl})`;
+  frame.style.backgroundPosition = `-${body.column * body.cellPixels}px -${body.row * body.cellPixels}px`;
+  cell.append(frame);
   shown.append(icon, cell);
   return shown;
 }

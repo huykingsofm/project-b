@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Atlas } from '../src/render/catalog.js';
-import { headHeightOf, MONSTER_HOP, monsterFrameOf, scaleOf } from '../src/render/monsterFrame.js';
+import { headHeightOf, MONSTER_HOP, monsterFrameOf, scaleOf, CAST_MS } from '../src/render/monsterFrame.js';
 import { columnOf, rowOf, rowOfFacing } from '../src/render/monsterSheet.js';
-import { CAST_MS } from '../src/render/pose.js';
 
 // SHEET is how the sheet of the rabbit is cut.
 const SHEET: Atlas = {

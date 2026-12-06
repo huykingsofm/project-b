@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from '../src/render/catalog.js';
+import { aLook } from './looks.js';
 
 const catalog = new Catalog({
   pictures: {
@@ -16,8 +17,8 @@ const catalog = new Catalog({
   },
   skills: { '3': { name: 'dragon_flight', icon: 'ui/icon/skill/dragon-flight' } },
   looks: {
-    '2': { name: 'look_2', portrait: 'ui/cursor', bodies: [{ row: 0, column: 1 }] },
-    '1': { name: 'look_1', portrait: 'ui/cursor', bodies: [{ row: 0, column: 0 }] },
+    '2': aLook('look_2'),
+    '1': aLook('look_1'),
   },
 });
 
@@ -26,6 +27,14 @@ describe('Catalog', () => {
     expect(catalog.lookIds()).toEqual([1, 2]);
     expect(catalog.lookArt(2)?.name).toBe('look_2');
     expect(catalog.lookArt(3)).toBeUndefined();
+  });
+
+  it('tells the tier of a look for a major realm, and the last tier for a realm past the last', () => {
+    const look = aLook('look_1');
+    expect(catalog.tierOf(look, 0)).toBe(0);
+    expect(catalog.tierOf(look, 3)).toBe(3);
+    expect(catalog.tierOf(look, 99)).toBe(5);
+    expect(catalog.tierOf(look, -1)).toBe(0);
   });
 
   it('gives the URL that the catalog tells for an ID', () => {

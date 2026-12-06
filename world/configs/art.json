@@ -216,76 +216,76 @@
   ],
   "pictures": [
     {
-      "id": "character/human/body/east",
-      "image": "character/human/body/east.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_1/pham-nhan",
+      "image": "ui/portrait/nam_1/pham-nhan.png"
     },
     {
-      "id": "character/human/body/ene",
-      "image": "character/human/body/ene.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_1/luyen-khi",
+      "image": "ui/portrait/nam_1/luyen-khi.png"
     },
     {
-      "id": "character/human/body/ese",
-      "image": "character/human/body/ese.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_1/truc-co",
+      "image": "ui/portrait/nam_1/truc-co.png"
     },
     {
-      "id": "character/human/body/nne",
-      "image": "character/human/body/nne.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_1/kim-dan",
+      "image": "ui/portrait/nam_1/kim-dan.png"
     },
     {
-      "id": "character/human/body/north",
-      "image": "character/human/body/north.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_1/nguyen-anh",
+      "image": "ui/portrait/nam_1/nguyen-anh.png"
     },
     {
-      "id": "character/human/body/northeast",
-      "image": "character/human/body/northeast.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_1/hoa-than",
+      "image": "ui/portrait/nam_1/hoa-than.png"
     },
     {
-      "id": "character/human/body/south",
-      "image": "character/human/body/south.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_2/pham-nhan",
+      "image": "ui/portrait/nam_2/pham-nhan.png"
     },
     {
-      "id": "character/human/body/southeast",
-      "image": "character/human/body/southeast.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_2/luyen-khi",
+      "image": "ui/portrait/nam_2/luyen-khi.png"
     },
     {
-      "id": "character/human/body/sse",
-      "image": "character/human/body/sse.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 5
-      }
+      "id": "ui/portrait/nam_2/truc-co",
+      "image": "ui/portrait/nam_2/truc-co.png"
+    },
+    {
+      "id": "ui/portrait/nam_2/kim-dan",
+      "image": "ui/portrait/nam_2/kim-dan.png"
+    },
+    {
+      "id": "ui/portrait/nam_2/nguyen-anh",
+      "image": "ui/portrait/nam_2/nguyen-anh.png"
+    },
+    {
+      "id": "ui/portrait/nam_2/hoa-than",
+      "image": "ui/portrait/nam_2/hoa-than.png"
+    },
+    {
+      "id": "ui/portrait/nam_3/pham-nhan",
+      "image": "ui/portrait/nam_3/pham-nhan.png"
+    },
+    {
+      "id": "ui/portrait/nam_3/luyen-khi",
+      "image": "ui/portrait/nam_3/luyen-khi.png"
+    },
+    {
+      "id": "ui/portrait/nam_3/truc-co",
+      "image": "ui/portrait/nam_3/truc-co.png"
+    },
+    {
+      "id": "ui/portrait/nam_3/kim-dan",
+      "image": "ui/portrait/nam_3/kim-dan.png"
+    },
+    {
+      "id": "ui/portrait/nam_3/nguyen-anh",
+      "image": "ui/portrait/nam_3/nguyen-anh.png"
+    },
+    {
+      "id": "ui/portrait/nam_3/hoa-than",
+      "image": "ui/portrait/nam_3/hoa-than.png"
     },
     {
       "id": "character/human/gear",
@@ -538,86 +538,6 @@
     {
       "id": "ui/minimap/frame",
       "image": "ui/minimap/frame.webp"
-    },
-    {
-      "id": "ui/portrait/style-0-base-0",
-      "image": "ui/portrait/style-0-base-0.webp"
-    },
-    {
-      "id": "ui/portrait/style-0-base-1",
-      "image": "ui/portrait/style-0-base-1.webp"
-    },
-    {
-      "id": "ui/portrait/style-0-base-2",
-      "image": "ui/portrait/style-0-base-2.webp"
-    },
-    {
-      "id": "ui/portrait/style-0-base-3",
-      "image": "ui/portrait/style-0-base-3.webp"
-    },
-    {
-      "id": "ui/portrait/style-0-base-4",
-      "image": "ui/portrait/style-0-base-4.webp"
-    },
-    {
-      "id": "ui/portrait/style-1-base-0",
-      "image": "ui/portrait/style-1-base-0.webp"
-    },
-    {
-      "id": "ui/portrait/style-1-base-1",
-      "image": "ui/portrait/style-1-base-1.webp"
-    },
-    {
-      "id": "ui/portrait/style-1-base-2",
-      "image": "ui/portrait/style-1-base-2.webp"
-    },
-    {
-      "id": "ui/portrait/style-1-base-3",
-      "image": "ui/portrait/style-1-base-3.webp"
-    },
-    {
-      "id": "ui/portrait/style-1-base-4",
-      "image": "ui/portrait/style-1-base-4.webp"
-    },
-    {
-      "id": "ui/portrait/style-2-base-0",
-      "image": "ui/portrait/style-2-base-0.webp"
-    },
-    {
-      "id": "ui/portrait/style-2-base-1",
-      "image": "ui/portrait/style-2-base-1.webp"
-    },
-    {
-      "id": "ui/portrait/style-2-base-2",
-      "image": "ui/portrait/style-2-base-2.webp"
-    },
-    {
-      "id": "ui/portrait/style-2-base-3",
-      "image": "ui/portrait/style-2-base-3.webp"
-    },
-    {
-      "id": "ui/portrait/style-2-base-4",
-      "image": "ui/portrait/style-2-base-4.webp"
-    },
-    {
-      "id": "ui/portrait/style-3-base-0",
-      "image": "ui/portrait/style-3-base-0.webp"
-    },
-    {
-      "id": "ui/portrait/style-3-base-1",
-      "image": "ui/portrait/style-3-base-1.webp"
-    },
-    {
-      "id": "ui/portrait/style-3-base-2",
-      "image": "ui/portrait/style-3-base-2.webp"
-    },
-    {
-      "id": "ui/portrait/style-3-base-3",
-      "image": "ui/portrait/style-3-base-3.webp"
-    },
-    {
-      "id": "ui/portrait/style-3-base-4",
-      "image": "ui/portrait/style-3-base-4.webp"
     },
     {
       "id": "ui/icon/item/active-skill-book",
@@ -1025,204 +945,40 @@
   ],
   "looks": [
     {
-      "name": "look_1",
-      "portrait": "ui/portrait/style-0-base-0",
-      "bodies": [
-        {
-          "row": 0,
-          "column": 0
-        }
-      ]
+      "name": "nam_1",
+      "portraits": [
+        "ui/portrait/nam_1/pham-nhan",
+        "ui/portrait/nam_1/luyen-khi",
+        "ui/portrait/nam_1/truc-co",
+        "ui/portrait/nam_1/kim-dan",
+        "ui/portrait/nam_1/nguyen-anh",
+        "ui/portrait/nam_1/hoa-than"
+      ],
+      "manifest": "character/human/nam_1/manifest.json"
     },
     {
-      "name": "look_2",
-      "portrait": "ui/portrait/style-0-base-1",
-      "bodies": [
-        {
-          "row": 0,
-          "column": 1
-        }
-      ]
+      "name": "nam_2",
+      "portraits": [
+        "ui/portrait/nam_2/pham-nhan",
+        "ui/portrait/nam_2/luyen-khi",
+        "ui/portrait/nam_2/truc-co",
+        "ui/portrait/nam_2/kim-dan",
+        "ui/portrait/nam_2/nguyen-anh",
+        "ui/portrait/nam_2/hoa-than"
+      ],
+      "manifest": "character/human/nam_2/manifest.json"
     },
     {
-      "name": "look_3",
-      "portrait": "ui/portrait/style-0-base-2",
-      "bodies": [
-        {
-          "row": 0,
-          "column": 2
-        }
-      ]
-    },
-    {
-      "name": "look_4",
-      "portrait": "ui/portrait/style-0-base-3",
-      "bodies": [
-        {
-          "row": 0,
-          "column": 3
-        }
-      ]
-    },
-    {
-      "name": "look_5",
-      "portrait": "ui/portrait/style-0-base-4",
-      "bodies": [
-        {
-          "row": 0,
-          "column": 4
-        }
-      ]
-    },
-    {
-      "name": "look_6",
-      "portrait": "ui/portrait/style-1-base-0",
-      "bodies": [
-        {
-          "row": 1,
-          "column": 0
-        }
-      ]
-    },
-    {
-      "name": "look_7",
-      "portrait": "ui/portrait/style-1-base-1",
-      "bodies": [
-        {
-          "row": 1,
-          "column": 1
-        }
-      ]
-    },
-    {
-      "name": "look_8",
-      "portrait": "ui/portrait/style-1-base-2",
-      "bodies": [
-        {
-          "row": 1,
-          "column": 2
-        }
-      ]
-    },
-    {
-      "name": "look_9",
-      "portrait": "ui/portrait/style-1-base-3",
-      "bodies": [
-        {
-          "row": 1,
-          "column": 3
-        }
-      ]
-    },
-    {
-      "name": "look_10",
-      "portrait": "ui/portrait/style-1-base-4",
-      "bodies": [
-        {
-          "row": 1,
-          "column": 4
-        }
-      ]
-    },
-    {
-      "name": "look_11",
-      "portrait": "ui/portrait/style-2-base-0",
-      "bodies": [
-        {
-          "row": 2,
-          "column": 0
-        }
-      ]
-    },
-    {
-      "name": "look_12",
-      "portrait": "ui/portrait/style-2-base-1",
-      "bodies": [
-        {
-          "row": 2,
-          "column": 1
-        }
-      ]
-    },
-    {
-      "name": "look_13",
-      "portrait": "ui/portrait/style-2-base-2",
-      "bodies": [
-        {
-          "row": 2,
-          "column": 2
-        }
-      ]
-    },
-    {
-      "name": "look_14",
-      "portrait": "ui/portrait/style-2-base-3",
-      "bodies": [
-        {
-          "row": 2,
-          "column": 3
-        }
-      ]
-    },
-    {
-      "name": "look_15",
-      "portrait": "ui/portrait/style-2-base-4",
-      "bodies": [
-        {
-          "row": 2,
-          "column": 4
-        }
-      ]
-    },
-    {
-      "name": "look_16",
-      "portrait": "ui/portrait/style-3-base-0",
-      "bodies": [
-        {
-          "row": 3,
-          "column": 0
-        }
-      ]
-    },
-    {
-      "name": "look_17",
-      "portrait": "ui/portrait/style-3-base-1",
-      "bodies": [
-        {
-          "row": 3,
-          "column": 1
-        }
-      ]
-    },
-    {
-      "name": "look_18",
-      "portrait": "ui/portrait/style-3-base-2",
-      "bodies": [
-        {
-          "row": 3,
-          "column": 2
-        }
-      ]
-    },
-    {
-      "name": "look_19",
-      "portrait": "ui/portrait/style-3-base-3",
-      "bodies": [
-        {
-          "row": 3,
-          "column": 3
-        }
-      ]
-    },
-    {
-      "name": "look_20",
-      "portrait": "ui/portrait/style-3-base-4",
-      "bodies": [
-        {
-          "row": 3,
-          "column": 4
-        }
-      ]
+      "name": "nam_3",
+      "portraits": [
+        "ui/portrait/nam_3/pham-nhan",
+        "ui/portrait/nam_3/luyen-khi",
+        "ui/portrait/nam_3/truc-co",
+        "ui/portrait/nam_3/kim-dan",
+        "ui/portrait/nam_3/nguyen-anh",
+        "ui/portrait/nam_3/hoa-than"
+      ],
+      "manifest": "character/human/nam_3/manifest.json"
     }
   ]
 }

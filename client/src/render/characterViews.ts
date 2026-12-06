@@ -2,22 +2,22 @@ import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { steadyFacing } from '../game/facing.js';
 import type { Point } from '../world/geometry.js';
 import { SPECIES_PERSON, type Entity } from '../world/model.js';
-import { appearanceOf } from './appearance.js';
-import { CharacterRig } from './characterRig.js';
-import { formNumberOf } from './catalog.js';
+import { activityTagged } from '../skills/activities.js';
+import { ActorRig } from './actorRig.js';
+import type { ActorState } from './actorClip.js';
+import { formNumberOf, type LookArt } from './catalog.js';
 import { monsterFrameOf, scaleOf } from './monsterFrame.js';
 import { MonsterRig } from './monsterRig.js';
 import { columnOf, rowOfFacing } from './monsterSheet.js';
 import { facingOf } from './directions.js';
 import type { Effects } from './effects.js';
 import type { Placer } from './placer.js';
-import { poseOf } from './pose.js';
 import type { Projection } from './projection.js';
 import type { WorldArt } from './worldArt.js';
 
 interface EntityView {
   root: Container;
-  rig: CharacterRig | MonsterRig;
+  rig: ActorRig | MonsterRig;
   shadow: Graphics;
   name: Text;
   bar: Graphics;
@@ -31,14 +31,17 @@ interface EntityView {
   facing: number;
   // worn is the kind of the weapon that the rig was last drawn holding
   worn: number;
+  // deadSince is when the character was first seen dead, or nothing while it lives
+  deadSince: number | undefined;
   // form is the form of its species that the rig of a monster was made for
   form: number;
 }
 
-// CharacterViews are the drawn characters: one for each character of the zonelayer, put together from
-// the layers of the art, with its name and its health, in the pose that what it does says.
 // CORPSE_FALL_MS is how long a corpse that was just laid takes to fall over, in milliseconds.
 const CORPSE_FALL_MS = 300;
+
+// IDLE_ACTOR_MS is how long the atlas of a person stays loaded after the last time that it was drawn.
+const IDLE_ACTOR_MS = 60_000;
 
 // CharacterWords are what the names over the heads are written with: the name of a species in the
 // language of the player, and the family of the font of the language.
@@ -47,6 +50,9 @@ export interface CharacterWords {
   readonly language: { readonly fonts: { readonly text: string } };
 }
 
+// CharacterViews are the drawn characters: one for each character of the zonelayer, with its name and
+// its health, a person as the clip of its atlas that what it does says (actorClip.ts), a monster as
+// the frame of the atlas of its form.
 export class CharacterViews {
   private readonly views = new Map<bigint, EntityView>();
   private readonly corpses = new Map<bigint, Sprite>();
@@ -88,29 +94,14 @@ export class CharacterViews {
     const facing = view.facing;
     const castAge = entity.swing === undefined ? undefined : now - entity.swing.at;
     const phase = Number(detail.id % 7n) / 7;
-    if (view.rig instanceof CharacterRig && detail.weaponItemId !== view.worn) {
-      view.worn = detail.weaponItemId;
-      view.rig.wear(detail.weaponItemId === 0 ? -1 : this.art.catalog.itemArt(detail.weaponItemId).gearCell ?? -1);
-    }
     if (view.rig instanceof MonsterRig) {
       const input = {
         travel: view.travel, moving: at.moving, running: detail.running, castAge, seconds: now / 1000, phase,
       };
       view.rig.show(facing, facingOf(facing), monsterFrameOf(input, view.rig.atlas));
     } else {
-      const pose = poseOf({
-        travel: view.travel,
-        moving: at.moving,
-        running: detail.running,
-        castAge,
-        seconds: now / 1000,
-        phase,
-      });
-      view.rig.show(facingOf(facing), pose);
+      this.showPerson(entity, view, view.rig, at.moving, castAge, now);
     }
-    // a monster that died stands for a tick, until its corpse falls in its place; a person fades
-    const fades = entity.dead && !(view.rig instanceof MonsterRig);
-    view.rig.root.alpha = fades ? 0.35 : 1;
     // a monster has no name of its own: it is called by its form
     view.name.text = detail.name !== '' || this.words === undefined
       ? detail.name : this.words.nameOf('form', formNumberOf(detail.species, detail.formId));
@@ -118,18 +109,20 @@ export class CharacterViews {
     if (font !== undefined && String(view.name.style.fontFamily) !== String(font)) view.name.style.fontFamily = font;
     view.name.alpha = entity.dead ? 0.5 : 1;
     drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
-    if (entity.hit !== undefined && entity.hit !== view.lastHit) {
+    const impact = this.impactMs();
+    if (entity.hit !== undefined && entity.hit !== view.lastHit && now >= entity.hit.at + impact) {
       view.lastHit = entity.hit;
-      if (this.effects.isFresh(entity.hit.at, now)) this.effects.damage(at.x, at.y, entity.hit.change, now);
+      if (this.effects.isFresh(entity.hit.at + impact, now)) this.effects.damage(at.x, at.y, entity.hit.change, now);
     }
-    if (entity.struckAt !== undefined && entity.struckAt !== view.lastStruck) {
+    if (entity.struckAt !== undefined && entity.struckAt !== view.lastStruck && now >= entity.struckAt + impact) {
       view.lastStruck = entity.struckAt;
-      if (this.effects.isFresh(entity.struckAt, now)) this.effects.hit(at.x, at.y, now);
+      if (this.effects.isFresh(entity.struckAt + impact, now)) this.effects.hit(at.x, at.y, now);
     }
   }
 
   // keepOnly drops the views of the characters that are not among the entities any more.
   keepOnly(entities: ReadonlyMap<bigint, Entity>): void {
+    this.art.releaseIdleActors(IDLE_ACTOR_MS);
     for (const [id, view] of this.views) {
       if (!entities.has(id)) {
         view.root.destroy({ children: true });
@@ -203,6 +196,62 @@ export class CharacterViews {
     if (this.highlighted === entity.id) rig.setHighlighted(true);
   }
 
+  // impactMs is how long after an attack begins that its blow lands: what the hit shows is held back
+  // by it, to meet the blow that is drawn. All the looks swing the same.
+  private impactMs(): number {
+    const look = this.art.catalog.lookArt(this.art.catalog.lookIds()[0] ?? 0);
+    return look?.tiers[0]?.[0]?.clips.attack?.impactMs ?? 0;
+  }
+
+  // lookOf is the look that a person is drawn with: the look that its player chose, or the first
+  // look of the catalog for a person that has none.
+  private lookOf(entity: Entity): LookArt {
+    const catalog = this.art.catalog;
+    const look = catalog.lookArt(entity.character?.lookId ?? 0) ?? catalog.lookArt(catalog.lookIds()[0] ?? 0);
+    if (look === undefined) throw new Error('the catalog has no look');
+    return look;
+  }
+
+  private actorRigOf(entity: Entity): ActorRig {
+    const look = this.lookOf(entity);
+    const realm = entity.character?.majorRealm ?? 0;
+    return new ActorRig(this.art, look, this.art.catalog.tierOf(look, realm), realm);
+  }
+
+  // showPerson puts a person in the clip that its state plays.
+  private showPerson(
+    entity: Entity, view: EntityView, rig: ActorRig, moving: boolean, castAge: number | undefined, now: number,
+  ): void {
+    const detail = entity.character;
+    if (detail === undefined) return;
+    const catalog = this.art.catalog;
+    const look = this.lookOf(entity);
+    rig.setTier(catalog.tierOf(look, detail.majorRealm), detail.majorRealm);
+    const weapon = detail.weaponItemId === 0 ? undefined : catalog.itemArt(detail.weaponItemId);
+    const armed = weapon !== undefined && weapon.name === look.weapon.item && weapon.gearCell !== undefined;
+    if (detail.weaponItemId !== view.worn) {
+      view.worn = detail.weaponItemId;
+      rig.wear(armed ? weapon.gearCell ?? -1 : -1);
+    }
+    if (!entity.dead) view.deadSince = undefined;
+    else view.deadSince ??= now;
+    const impact = this.impactMs();
+    const charge = activityTagged(entity.activities, 'dragon_flight');
+    const struckAge = entity.struckAt === undefined ? undefined : now - entity.struckAt - impact;
+    const state: ActorState = {
+      dead: entity.dead,
+      deadAge: view.deadSince === undefined ? 0 : now - view.deadSince,
+      struckAge: struckAge !== undefined && struckAge >= 0 ? struckAge : undefined,
+      chargeAge: charge === undefined ? undefined : now - charge.startedAt,
+      swingAge: castAge,
+      moving,
+      running: detail.running,
+      travel: view.travel,
+      armed,
+    };
+    rig.show(view.facing, state);
+  }
+
   private make(entity: Entity, isSelf: boolean, now: number): EntityView {
     const root = new Container();
     const shadow = new Graphics();
@@ -212,24 +261,22 @@ export class CharacterViews {
     if (isSelf) shadow.ellipse(0, 0, 22, 9).stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
     const rig = isMonster
       ? new MonsterRig(this.art, this.art.catalog.atlasOfForm(species, entity.character?.formId ?? 0))
-      : new CharacterRig(this.art, appearanceOf(
-        this.art.catalog.lookArt(entity.character?.lookId ?? 0), entity.character?.majorRealm ?? 0,
-      ));
+      : this.actorRigOf(entity);
     const name = new Text({
       text: '',
       style: { fontSize: 12, fill: isSelf ? 0xfff1a8 : 0xffffff, stroke: { color: 0x000000, width: 3 } },
     });
     name.anchor.set(0.5, 1);
-    name.position.set(0, isMonster ? -MONSTER_NAME_HEIGHT : -62);
+    name.position.set(0, isMonster ? -MONSTER_NAME_HEIGHT : -50);
     const bar = new Graphics();
-    bar.position.set(-20, isMonster ? -MONSTER_BAR_HEIGHT : -60);
+    bar.position.set(-20, isMonster ? -MONSTER_BAR_HEIGHT : -48);
     root.addChild(shadow, rig.root, name, bar);
     if (rig instanceof MonsterRig) placeLabels(rig, name, bar);
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);
     const view: EntityView = {
       root, rig, shadow, name, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, facing: entity.facing,
-      worn: -1, form: entity.character?.formId ?? 0, 
+      worn: -1, deadSince: undefined, form: entity.character?.formId ?? 0,
     };
     this.views.set(entity.id, view);
     return view;

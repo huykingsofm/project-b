@@ -1,12 +1,11 @@
 import { itemLanded } from '../game/items.js';
-import { STRIDE } from '../render/pose.js';
 import type { Entity, ZoneLayerModel } from '../world/model.js';
 import { AUDIO_SOUNDS, type AudioCatalog } from './audioCatalog.js';
 import type { SoundCue } from './soundMixer.js';
 
 // STEP_UNITS is how far, in units of the ground, a character walks between two steps that are heard:
 // one for each turn of the walk that is drawn, on the same foot, so that a walk is heard calm.
-export const STEP_UNITS = STRIDE;
+export const STEP_UNITS = 96;
 // JUMP_UNITS is how far a character moves at once, in units, for it to be taken as a jump (an exit)
 // and not a walk: no step is heard.
 const JUMP_UNITS = 200;
