@@ -68,7 +68,8 @@ cleanup:
 	rm -rf ./.tmp
 
 run-server:
-	go run ./server/cmd/game -dir ./.tmp/world-1 -world world/world-1.json -addr 127.0.0.1:8080
+	go run ./server/cmd/game -dir ./.tmp/world-1 -world world/world-1.json -addr 127.0.0.1:8080 \
+		-environment development
 
 run-client:
 	go run ./tools/worldpush -world world/world-1.json -local .tmp/world-catalog

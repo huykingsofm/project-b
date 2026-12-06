@@ -12,6 +12,8 @@ import (
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/gateway/gatewaytest"
 	"github.com/huykingsofm/project-b/server/gateway/gatewaytest/toygateway"
+	"github.com/huykingsofm/project-b/server/service/auth"
+	"github.com/huykingsofm/project-b/server/service/auth/authmemory"
 )
 
 func pingFrame(clientTimeMs uint64) *transportv1.ClientFrame {
@@ -47,41 +49,79 @@ func loginSubscribed(t *testing.T, g *toygateway.Gateway) *gatewaytest.Client {
 	t.Helper()
 	g.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 	if c.Receive().GetSubscribed() == nil {
 		t.Fatal("the connection was not told that it subscribes")
 	}
 	return c
 }
 
-func TestAGuestIsWelcomedWithTheTickAndTheLimitsAndAToken(t *testing.T) {
+func TestATemporaryAccountIsWelcomedWithTheTickAndTheLimitsAndNoCharacter(t *testing.T) {
 	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
 
-	welcome := c.SendHello("An")
+	welcome := c.SendTemporaryHello("An")
 
 	limits := welcome.GetLimits()
 	if welcome.GetProtocolVersion() != gateway.ProtocolVersion ||
-		welcome.GetCommandWindowMs() != 50 ||
-		welcome.GetToken() == "" || limits.GetMaxFrameBytes() != 16<<10 ||
+		welcome.GetCommandWindowMs() != 50 || welcome.GetHasCharacter() ||
+		limits.GetMaxFrameBytes() != 16<<10 ||
 		limits.GetMaxCommandsPerTick() != 8 || limits.GetMaxTextBytes() != 200 {
 		t.Fatalf("the welcome is %v", welcome)
 	}
 }
 
-func TestATokenComesBackAsTheSamePlayer(t *testing.T) {
+func TestATokenComesBackAsTheSameGuestAndIsToldItsCharacter(t *testing.T) {
 	g := toygateway.Start(t, nil)
-	first := gatewaytest.Dial(t, g.URL)
-	token := first.SendHello("An").GetToken()
+	token := gatewaytest.NewGuestToken(t)
+	first := gatewaytest.Dial(t, g.URL).SendGuestHello(token)
+	player := g.World.Players()[0]
+	if err := g.Accounts.LinkCharacter(player, 5); err != nil {
+		t.Fatal(err)
+	}
 
-	back := gatewaytest.Dial(t, g.URL).SendHelloWithToken(token)
+	back := gatewaytest.Dial(t, g.URL).SendGuestHello(token)
 
-	if back.GetToken() != token {
-		t.Fatalf("the token is %q, want %q", back.GetToken(), token)
+	if first.GetHasCharacter() || !back.GetHasCharacter() {
+		t.Fatalf("the welcomes say %v then %v, want no character then one",
+			first.GetHasCharacter(), back.GetHasCharacter())
 	}
 	if players := g.World.Players(); len(players) != 2 || players[0] != players[1] {
 		t.Fatalf("the claims were asked for %v, want the same player twice", players)
 	}
+}
+
+func TestATemporaryAccountIsRefusedWhenTheServerMakesNone(t *testing.T) {
+	g := toygateway.StartWithAccounts(t, auth.New(authmemory.New(), auth.Options{}), nil)
+	c := gatewaytest.Dial(t, g.URL)
+
+	c.Send(gatewaytest.Hello(&transportv1.Hello_Temporary{
+		Temporary: &transportv1.Temporary{Name: "An"},
+	}))
+
+	if code := c.ReceiveClose(); code != gateway.CloseCredentials {
+		t.Fatalf("the connection was closed with %d, want %d", code, gateway.CloseCredentials)
+	}
+}
+
+func TestATemporaryAccountIsForgottenWhenItsConnectionCloses(t *testing.T) {
+	g := toygateway.Start(t, nil)
+	c := gatewaytest.Dial(t, g.URL)
+	c.SendTemporaryHello("An")
+	player := g.World.Players()[0]
+	if err := g.Accounts.LinkCharacter(player, 5); err != nil {
+		t.Fatal(err)
+	}
+
+	c.Close()
+
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); {
+		if _, linked, _ := g.Accounts.CharacterOf(player); !linked {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("the temporary account kept its character after its connection closed")
 }
 
 func TestAConnectionIsClosedWithTheCodeOfWhatIsWrongWithIt(t *testing.T) {
@@ -94,11 +134,15 @@ func TestAConnectionIsClosedWithTheCodeOfWhatIsWrongWithIt(t *testing.T) {
 			hello.GetHello().ProtocolVersion = 2
 			c.Send(hello)
 		}, gateway.CloseVersion},
-		"a token that is not known": {func(c *gatewaytest.Client) {
-			c.Send(gatewaytest.Hello(&transportv1.Hello_Token{Token: "no one"}))
+		"a token that is not one": {func(c *gatewaytest.Client) {
+			c.Send(gatewaytest.Hello(&transportv1.Hello_Guest{
+				Guest: &transportv1.Guest{Token: "no one"},
+			}))
 		}, gateway.CloseCredentials},
 		"a name that is empty": {func(c *gatewaytest.Client) {
-			c.Send(gatewaytest.Hello(&transportv1.Hello_Guest{Guest: &transportv1.Guest{}}))
+			c.Send(gatewaytest.Hello(&transportv1.Hello_Temporary{
+				Temporary: &transportv1.Temporary{},
+			}))
 		}, gateway.CloseCredentials},
 		"no credentials": {func(c *gatewaytest.Client) {
 			c.Send(gatewaytest.Hello(nil))
@@ -110,9 +154,9 @@ func TestAConnectionIsClosedWithTheCodeOfWhatIsWrongWithIt(t *testing.T) {
 			c.SendBytes([]byte{0xff, 0xff, 0xff})
 		}, gateway.CloseInvalidFrame},
 		"Hello twice": {func(c *gatewaytest.Client) {
-			c.SendHello("An")
-			guest := &transportv1.Hello_Guest{Guest: &transportv1.Guest{Name: "An"}}
-			c.Send(gatewaytest.Hello(guest))
+			c.SendTemporaryHello("An")
+			temporary := &transportv1.Hello_Temporary{Temporary: &transportv1.Temporary{Name: "An"}}
+			c.Send(gatewaytest.Hello(temporary))
 		}, gateway.CloseInvalidFrame},
 	}
 	for what, test := range cases {
@@ -138,7 +182,7 @@ func TestAConnectionThatSaysNothingIsClosedWhenTheTimeForHelloIsUp(t *testing.T)
 func TestAFrameLargerThanTheLimitClosesTheConnection(t *testing.T) {
 	g := toygateway.Start(t, func(c *gateway.Config) { c.MaxFrameBytes = 100 })
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 
 	c.Send(gameFrame(1, bytes.Repeat([]byte("x"), 150)))
 
@@ -150,7 +194,7 @@ func TestAFrameLargerThanTheLimitClosesTheConnection(t *testing.T) {
 func TestAPingIsAnsweredWithTheTimeOfTheClient(t *testing.T) {
 	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 
 	c.Send(pingFrame(1234))
 
@@ -181,7 +225,7 @@ func TestAStateIsGivenForTheGenerationThatTheConnectionWasToldAndTheClockOfTheSy
 	deliverytest.PublishToy(g.Store, toygateway.ToyEngine, 5, 42)
 	g.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 	subscribed := c.Receive().GetSubscribed()
 
 	c.Send(stateRequestFrame(subscribed.GetEngineId(), subscribed.GetGeneration(), 0))
@@ -211,7 +255,7 @@ func TestACommandGoesToTheWorldWithTheClaimsOfTheConnectionAndARefusalComesBackW
 ) {
 	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 	c.Send(gameFrame(7, []byte("move")))
 	c.Send(pingFrame(1)) // the pong comes after the command was given
 	c.Receive()
@@ -238,7 +282,7 @@ func TestACommandOverTheLimitOfATickIsRefusedAndTheConnectionStaysOpen(t *testin
 		c.CommandWindow = 10 * time.Second // the whole test is one window
 	})
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 
 	for seq := uint32(1); seq <= 5; seq++ {
 		c.Send(gameFrame(seq, []byte("move")))
@@ -261,7 +305,7 @@ func TestAConnectionOverTheLimitInManyTicksInARowIsClosed(t *testing.T) {
 		c.CommandWindow = 20 * time.Millisecond
 	})
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 	stop := time.After(4 * time.Second)
 
 	for {
@@ -283,10 +327,11 @@ func TestAConnectionOverTheLimitInManyTicksInARowIsClosed(t *testing.T) {
 func TestANewerConnectionTakesTheClaimsAndTheOlderOneIsClosedWithNoRelease(t *testing.T) {
 	g := toygateway.Start(t, nil)
 	older := gatewaytest.Dial(t, g.URL)
-	token := older.SendHello("An").GetToken()
+	token := gatewaytest.NewGuestToken(t)
+	older.SendGuestHello(token)
 
 	newer := gatewaytest.Dial(t, g.URL)
-	newer.SendHelloWithToken(token)
+	newer.SendGuestHello(token)
 
 	if code := older.ReceiveClose(); code != gateway.CloseReplaced {
 		t.Fatalf("the older connection was closed with %d, want %d", code, gateway.CloseReplaced)
@@ -306,8 +351,8 @@ func TestAConnectionThatSaysNothingIsClosedAndOneThatPingsStaysOpen(t *testing.T
 		c.HeartbeatPeriod = 100 * time.Millisecond
 	})
 	silent, alive := gatewaytest.Dial(t, g.URL), gatewaytest.Dial(t, g.URL)
-	silent.SendHello("An")
-	alive.SendHello("Binh")
+	silent.SendTemporaryHello("An")
+	alive.SendTemporaryHello("Binh")
 
 	for range 10 {
 		time.Sleep(50 * time.Millisecond)
@@ -325,7 +370,7 @@ func TestAConnectionThatSaysNothingIsClosedAndOneThatPingsStaysOpen(t *testing.T
 func TestEveryConnectionIsClosedWhenTheGatewayStops(t *testing.T) {
 	g := toygateway.Start(t, nil)
 	c := gatewaytest.Dial(t, g.URL)
-	c.SendHello("An")
+	c.SendTemporaryHello("An")
 
 	g.Stop()
 
@@ -342,9 +387,9 @@ func TestAConnectionThatDoesNotReadIsClosedAndItsClaimsAreReleasedWhileTheOthers
 	g.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
 	g.Game.SetSubscriptions(toygateway.PlayerClaim(2), toygateway.PublicChannel)
 	slow, reader := gatewaytest.Dial(t, g.URL), gatewaytest.Dial(t, g.URL)
-	slow.SendHello("An")
+	slow.SendTemporaryHello("An")
 	slow.Receive()
-	reader.SendHello("Binh")
+	reader.SendTemporaryHello("Binh")
 	reader.Receive()
 	slow.Pause()
 

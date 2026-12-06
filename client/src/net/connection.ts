@@ -10,6 +10,7 @@ import {
   PingSchema,
   ServerFrameSchema,
   StateRequestSchema,
+  TemporarySchema,
 } from '../proto/transport/v1/transport_pb.js';
 import { CloseCode, type Transport } from './transport.js';
 
@@ -17,8 +18,9 @@ export const PROTOCOL_VERSION = 1;
 
 type ClientBody = NonNullable<MessageInitShape<typeof ClientFrameSchema>['body']>;
 
-// Credentials are who the client says it is: a guest with a name, or a token that it was given.
-export type Credentials = { guest: string } | { token: string };
+// Credentials are who the client says it is: a temporary account with a name (only a server of
+// development makes one), or a guest with the token that the browser made and keeps.
+export type Credentials = { temporary: string } | { guest: string };
 
 export interface CloseInfo {
   code: number;
@@ -86,9 +88,9 @@ export class Connection {
           protocolVersion: PROTOCOL_VERSION,
           client: 'project-b-client',
           credentials:
-            'guest' in credentials
-              ? { case: 'guest', value: create(GuestSchema, { name: credentials.guest }) }
-              : { case: 'token', value: credentials.token },
+            'temporary' in credentials
+              ? { case: 'temporary', value: create(TemporarySchema, { name: credentials.temporary }) }
+              : { case: 'guest', value: create(GuestSchema, { token: credentials.guest }) },
         });
         transport.send(toBinary(ClientFrameSchema, create(ClientFrameSchema, { body: { case: 'hello', value: hello } })));
       };

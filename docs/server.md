@@ -15,6 +15,8 @@ go run ./server/cmd/game -dir /var/lib/game -world test/world-test-small.json -a
 | `-addr` | `:8080` | where it listens: the WebSocket is at `/ws` and `GET /healthz` answers `ok`; the server gives no picture: the client reads them from the catalog ([world file](world_file.md#the-catalog)) |
 | `-tick` | `50ms` | the tick of the engines whose state says none (the coordinator), and the window in which the commands of a connection are counted, which the clients are told in `Welcome`; the world, the zones and the zonelayers have the ticks that the [world file](world_file.md) gives |
 | `-seed` | `1` | the seed of a new cluster; a cluster that is made again has to be started with the seed it was made with, or the replay refuses it |
+| `-environment` | `production` | `development` makes temporary accounts too (`Hello.temporary`); `production` refuses them with 4002 ([accounts](../plan/en/accounts.md)); any other value stops the start |
+| `-accounts-database` | `<dir>/accounts.sqlite3` | the file of sqlite3 of the accounts (`authsqlite`), made when it is not there |
 
 It prints `listening <address>` on the standard output when it takes connections, and the log on the standard error.
 
@@ -23,7 +25,7 @@ It prints `listening <address>` on the standard output when it takes connections
 1. It reads the world file and checks it (every declared variable has a value and no other is named), and makes the config store from it.
 2. It makes what the cluster needs before it exists: the store of the published states, the directory of the characters, the game of the delivery, the hub (the emitter of every engine), and the remover of guest characters.
 3. A `-dir` that holds the log of an engine is a cluster that ran: it is cut to the recovery line and replayed (`replay.Recover`), then handed over (`Handover`). One that holds none is a new cluster: the coordinator engine makes the world, and `worldfile.File.Make` makes the world of the file ([world file](world_file.md)). The configuration of the file is loaded first, and it must give every variable: the store, the initial configuration of the cluster and the values that `Welcome` tells the clients all come from it (a `-dir` that holds a cluster is replayed with the same file).
-4. The cluster is given to the senders of commands, and the directory is read from the copies that the engines published: who plays whom, and where each character is. Every character that a person played is asked to leave the world, since no connection holds any now.
+4. The cluster is given to the senders of commands, and the directory is read from the copies that the engines published: who plays whom, and where each character is. Every character that a person played is asked to leave the world, since no connection holds any now. The accounts are opened (`authsqlite.Open`) and every temporary account is deleted.
 5. The hub, the gateway, the HTTP server and the cluster run, and the engines are sent the real time ([below](#the-real-time)).
 
 ## The real time

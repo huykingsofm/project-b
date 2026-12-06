@@ -1,6 +1,6 @@
 # The client
 
-`client/`. The web client of the game: it logs in as a guest, enters the world, and shows what the server tells it. It is a demo of what the server does today (moving to a point, the normal attack, chat); the design and its limits are in [plan/en/client.md](../plan/en/client.md). The server is in [server](server.md), the protocol in [protocol](protocol.md).
+`client/`. The web client of the game: it logs in as a temporary account (a server of development: `make run-server` passes `-environment development`), enters the world, and shows what the server tells it. It is a demo of what the server does today (moving to a point, the normal attack, chat); the design and its limits are in [plan/en/client.md](../plan/en/client.md). The server is in [server](server.md), the protocol in [protocol](protocol.md).
 
 ## Run it
 

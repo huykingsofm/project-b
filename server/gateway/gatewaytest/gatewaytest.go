@@ -5,12 +5,24 @@ package gatewaytest
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/service/auth"
 )
+
+// NewGuestToken is a token of a guest as a client makes it: 32 random bytes in base64url.
+func NewGuestToken(t testing.TB) string {
+	t.Helper()
+	random := make([]byte, 32)
+	if _, err := rand.Read(random); err != nil {
+		t.Fatal(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(random)
+}
 
 // Served is a gateway that runs on a server of the test, whatever hub and world it is made of.
 type Served struct {

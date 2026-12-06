@@ -66,9 +66,8 @@ func startARealWorld(t *testing.T) aRealWorld {
 	commands := gatewaygamecluster.NewCommandSender(testkit.World)
 	commands.SetCluster(cluster.Cluster)
 	world := gatewaygame.New(directory, commands, gatewaygame.Config{})
-	served := gatewaytest.Serve(
-		t, gateway.Config{MaxCommandsPerTick: 100}, hub, auth.New(authmemory.New()), world,
-	)
+	accounts := auth.New(authmemory.New(), auth.Options{AllowTemporary: true})
+	served := gatewaytest.Serve(t, gateway.Config{MaxCommandsPerTick: 100}, hub, accounts, world)
 	return aRealWorld{cluster: cluster, hub: hub, url: served.URL}
 }
 
@@ -86,7 +85,7 @@ func (w aRealWorld) settle(t *testing.T) {
 func (w aRealWorld) login(t *testing.T, name string) *gatewaytest.Client {
 	t.Helper()
 	c := gatewaytest.Dial(t, w.url)
-	c.SendHello(name)
+	c.SendTemporaryHello(name)
 	return c
 }
 
