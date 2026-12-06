@@ -40,10 +40,14 @@ func terrainSpeedDeltaAt(
 }
 
 // speedPerTickAt is how far the character goes in a tick of the zonelayer when it stands at the
-// position: its speed, with what the ground there adds.
+// position: its speed, as much of it as its activities leave (activityMoveSpeedPercent), with
+// what the ground there adds.
 func speedPerTickAt(
 	configuration config.ReadOnlySnapshot, zoneLayerState *zonelayerstate.State,
 	tiles tilemap.ReadOnlyTileMap, character zonelayerstate.Character, at state.Vec,
 ) int32 {
-	return zoneLayerState.SpeedPerTickWith(character, terrainSpeedDeltaAt(configuration, tiles, at))
+	return zoneLayerState.SpeedPerTickWith(
+		character, activityMoveSpeedPercent(configuration, zoneLayerState, character.CharacterID()),
+		terrainSpeedDeltaAt(configuration, tiles, at),
+	)
 }

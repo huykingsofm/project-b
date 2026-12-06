@@ -33,8 +33,8 @@ export class CastOnCharacterOrder implements Order {
     return this.skill.client.rangeUnits(this.skill.caster, self.activities, now);
   }
 
-  ready(now: number): boolean {
-    return this.cooldowns.ready(this.skill.detail.skillId, now);
+  ready(self: Entity, now: number): boolean {
+    return this.cooldowns.ready(this.skill.detail.skillId, now) && this.skill.client.refusedBy(self.activities) === 0;
   }
 
   act(self: Entity, target: Entity, now: number): boolean {

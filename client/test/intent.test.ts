@@ -21,6 +21,7 @@ const SETTINGS = {
     ['skills.dragon_flight.charge_milliseconds', 2000], ['skills.dragon_flight.hold_milliseconds', 3000],
     ['skills.dragon_flight.start_units', 42], ['skills.dragon_flight.speed_per_second', 406],
     ['skills.dragon_flight.radius_units', 42], ['skills.dragon_flight.cooldown_milliseconds', 3000],
+    ['skills.dragon_flight.charge_move_speed_percent', 50],
   ]),
 };
 
@@ -523,6 +524,40 @@ describe('Intent', () => {
       intent.keyUp('w', 3200);
 
       expect(kinds(sent)).toEqual(['castSkill']);
+    });
+
+    it('keeps the walk going when it is pressed, and keeps itself held when a walk is ordered', () => {
+      const { intent, sent } = withDragonFlight();
+      intent.rightClick(300, 250, 0);
+      expect(kinds(sent)).toEqual(['moveTo']);
+
+      intent.key('w', 100);
+      expect(intent.aiming?.detail.skillId).toBe(3);
+      intent.rightClick(400, 250, 200);
+      intent.keyUp('w', 300);
+
+      // the cast did not forget the walk (the mover would send it again), the new walk did not let
+      // the charge go, and the key up let the dragons go
+      expect(kinds(sent)).toEqual(['moveTo', 'castSkill', 'moveTo', 'castSkill']);
+    });
+
+    it('goes to a character that is clicked while it charges, keeps the charge, and attacks when the charge ends', () => {
+      const { intent, sent, self } = withDragonFlight();
+      intent.key('w', 100);
+      expect(kinds(sent)).toEqual(['castSkill']);
+
+      intent.rightClick(1000, 0, 200);
+      expect(kinds(sent)).toEqual(['castSkill', 'moveTo']);
+      expect(intent.aiming?.detail.skillId).toBe(3);
+      const to = (sent[1]?.body.value as { points: Array<{ x: number; y: number }> }).points[0] ?? { x: 0, y: 0 };
+      self.x = to.x; // the character is in reach, and still charges: nothing is sent
+      intent.update(300);
+      expect(kinds(sent)).toEqual(['castSkill', 'moveTo']);
+
+      self.activities = []; // the charge ended
+      intent.update(400);
+      expect(kinds(sent)).toEqual(['castSkill', 'moveTo', 'castSkill']);
+      expect(sent.at(-1)?.body).toMatchObject({ case: 'castSkill', value: { skillId: 1 } });
     });
 
     it('is cast by the key that the player set for its slot, and not by the old one', () => {

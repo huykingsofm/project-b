@@ -13,6 +13,12 @@ const NAME = 'dragon_flight';
 const DRAGONS = 'effect/skill/dragon-flight';
 const DRAGON_FRAMES_PER_SECOND = 120;
 const DRAGON_LIFT_PIXELS = 24 * 0.590681;
+// where the art comes in from the origin of the flight, and how long the body of a dragon is, in
+// units: `DRAGON_FRONT_ALONG` times `DRAGON_ALONG_SCALE` of clientdraft/src/dragon-flight.js, and the
+// number `skills.dragon_flight.body_units` of the world file, which the footprint of the dragons
+// follows.
+const DRAGON_ENTRY_UNITS = 118 * 0.590681 * 1.25;
+const DRAGON_BODY_UNITS = 208;
 // The mark at the feet of a caster that charges, which is all the others see of the charge.
 const CHARGE_MARK_UNITS = 36;
 
@@ -43,8 +49,8 @@ function rangeNow(caster: SkillCaster, activities: readonly ShownActivity[] | un
 
 // DRAGON_FLIGHT charges, then throws two dragons toward the mouse, through what they hit. The key
 // starts the charge at once, and the range grows while it is held; its release, or a left click,
-// lets the dragons go with the range reached, and starts the cooldown. A walk, or holding past its
-// time, breaks the charge with a part of the cooldown. Only the player sees the circle of the range
+// lets the dragons go with the range reached, and starts the cooldown. The caster walks while it charges, slower; holding past its
+// time breaks the charge with a part of the cooldown. Only the player sees the circle of the range
 // grow and the line of the flight; the others see that the caster charges. The dragons are a thing
 // in the world.
 export const DRAGON_FLIGHT: ClientSkill = {
@@ -52,6 +58,7 @@ export const DRAGON_FLIGHT: ClientSkill = {
   aims: 'point',
   presses: 'hold',
   repeats: false,
+  keepsWalk: true,
   cooldownAtPress: (activities) => ownCharge(activities) !== undefined,
   refusedBy: (activities) => (ownCharge(activities) === undefined ? skillRefusedBy(activities) : 0),
   rangeUnits: rangeNow,
@@ -90,6 +97,8 @@ export const DRAGON_FLIGHT: ClientSkill = {
       art: DRAGONS,
       framesPerSecond: DRAGON_FRAMES_PER_SECOND,
       liftPixels: DRAGON_LIFT_PIXELS,
+      entryUnits: DRAGON_ENTRY_UNITS,
+      bodyUnits: DRAGON_BODY_UNITS,
       flightOf: (entity) => (entity.skillEntity?.shape?.skill === 'dragonFlight' ? entity.skillEntity.shape.flight : undefined),
     },
   },

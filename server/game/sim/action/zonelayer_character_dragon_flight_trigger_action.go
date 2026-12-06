@@ -82,7 +82,7 @@ func (action ZoneLayerCharacterDragonFlightTriggerAction) Apply(
 		resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
 		return
 	}
-	if refusedBy := beginCharacterSkill(
+	if refusedBy := beginCharacterSkillKeepingWalk(
 		context, configuration, zoneLayerState, action.CharacterID,
 	); refusedBy != 0 {
 		refuseCharacterCommand(zoneLayerState, action.CharacterID, action.Seq, refusedBy)
@@ -140,6 +140,7 @@ func (action ZoneLayerCharacterDragonFlightTriggerAction) release(
 		RangeUnits:  dragonFlightChargedRangeUnits(configuration, chargedMilliseconds),
 		RadiusUnits: dragonFlightRadiusUnits.Get(configuration), SpeedPerSecond: speed,
 		UnitsPerTick: state.RoundedPerTick(speed, tickMs),
+		BodyUnits:    dragonFlightBodyUnits.Get(configuration),
 	}
 	dragonsID := zoneLayerState.AddSkillEntity(
 		DragonFlightSkillID, action.CharacterID, detail.Position(), detail.RadiusUnits, detail,

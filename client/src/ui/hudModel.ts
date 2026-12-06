@@ -56,10 +56,11 @@ export function fromBasisPoints(basisPoints: number): number {
 }
 
 // statValues are the numbers that the grid shows, each rounded to a whole number. The speed is in
-// units a second, with what the ground under the character adds to it (`speedDelta`, also units a
-// second), and the sight in cells of the zone (0 when its size is not known).
+// units a second: the speed that the server tells, cut to the percent that its activities keep
+// (`speedPercent`, 100 for none), with what the ground under the character adds to it
+// (`speedDelta`, also units a second); and the sight in cells of the zone (0 when its size is not known).
 export function statValues(
-  detail: CharacterDetail, cellUnit: number, speedDelta: number,
+  detail: CharacterDetail, cellUnit: number, speedDelta: number, speedPercent: number,
 ): Record<HudStatId, number> {
   const { stats } = detail;
   return {
@@ -71,7 +72,8 @@ export function statValues(
     'critical-damage': fromBasisPoints(stats.criticalDamageBasisPoints),
     accuracy: fromBasisPoints(stats.accuracy),
     dodge: fromBasisPoints(stats.dodge),
-    speed: stats.speedPerSecond > 0 ? Math.max(0, stats.speedPerSecond + speedDelta) : 0,
+    speed: stats.speedPerSecond > 0
+      ? Math.max(0, Math.round((stats.speedPerSecond * speedPercent) / 100 + speedDelta)) : 0,
     sight: cellUnit > 0 ? Math.round(stats.sightUnits / cellUnit) : 0,
     enlightenment: stats.enlightenment,
     luck: stats.luck,
@@ -90,9 +92,11 @@ export function share(value: number, full: number): number {
 
 // hudKey is a text that is the same for two states of the character that the HUD shows the same.
 // The ID is a bigint, which JSON cannot write, so it goes in as text.
-export function hudKey(detail: CharacterDetail, cellUnit: number, speedDelta: number): string {
+export function hudKey(
+  detail: CharacterDetail, cellUnit: number, speedDelta: number, speedPercent: number,
+): string {
   return JSON.stringify([
     detail.id.toString(), detail.health, detail.energy, detail.stats, detail.progress, cellUnit,
-    speedDelta,
+    speedDelta, speedPercent,
   ]);
 }

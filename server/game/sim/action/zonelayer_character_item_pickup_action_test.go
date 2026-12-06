@@ -148,13 +148,13 @@ func TestAPickupFillsTheStacksOfTheKindUpToItsLimitAndLeavesTheRestOnTheGround(t
 		furs, onTheGround   uint32
 		wantHeld            uint32
 		wantLeftOnTheGround []entityItem
-		// the stack is the same entity when nothing was taken, and a new one when some was left
-		wantSameEntity bool
+		// the character is told that its inventory is full when some was left
+		wantFull bool
 	}{
 		{"all of it fits", 90, 9, 99, nil, false},
-		{"what does not fit stays", 90, 20, 99,
-			[]entityItem{{action.RabbitFurItemID, 11, at}}, false},
-		{"nothing fits and nothing changes", 99, 5, 99,
+		{"what does not fit falls again", 90, 20, 99,
+			[]entityItem{{action.RabbitFurItemID, 11, at}}, true},
+		{"nothing fits and all of it falls again", 99, 5, 99,
 			[]entityItem{{action.RabbitFurItemID, 5, at}}, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -174,8 +174,32 @@ func TestAPickupFillsTheStacksOfTheKindUpToItsLimitAndLeavesTheRestOnTheGround(t
 			if got := itemsOnTheGround(pickupTestLayer); !slices.Equal(got, c.wantLeftOnTheGround) {
 				t.Fatalf("on the ground: %+v, want %+v", got, c.wantLeftOnTheGround)
 			}
-			if _, same := pickupTestLayer.ItemEntityByID(stack); same != c.wantSameEntity {
-				t.Fatalf("the stack is the same entity: %v, want %v", same, c.wantSameEntity)
+			if _, same := pickupTestLayer.ItemEntityByID(stack); same {
+				t.Fatal("the stack is still on the ground as the entity that was picked up")
+			}
+			full, flewInto, fellFrom, expiry := false, state.EntityID(0), state.Vec{}, uint64(0)
+			for _, told := range pickupTestLayer.TakeEvents() {
+				switch told := told.(type) {
+				case zonelayerevent.CharacterInventoryFull:
+					full = told.CharacterID == 1
+				case zonelayerevent.ItemDisappeared:
+					flewInto = told.PickedBy
+				case zonelayerevent.ItemAppeared:
+					fellFrom = told.From
+				}
+			}
+			for _, id := range pickupTestLayer.EntityIDsOfKind(state.ItemKindID) {
+				left, _ := pickupTestLayer.ItemEntityByID(id)
+				expiry = left.Expiry()
+			}
+			body, _ := pickupTestLayer.CharacterEntityByCharacterID(1)
+			if full != c.wantFull || flewInto != body.ID() {
+				t.Fatalf("told full %v, flew into %d: want %v and the character %d",
+					full, flewInto, c.wantFull, body.ID())
+			}
+			if c.wantFull && (fellFrom != body.Position() || expiry != 40) {
+				t.Fatalf("the rest fell from %v and lies until the tick %d, want %v and 40",
+					fellFrom, expiry, body.Position())
 			}
 		})
 	}

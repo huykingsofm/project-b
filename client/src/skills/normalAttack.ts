@@ -18,6 +18,7 @@ export const NORMAL_ATTACK: ClientSkill = {
   aims: 'character',
   presses: 'aim',
   repeats: true,
+  keepsWalk: false,
   cooldownAtPress: () => true,
   refusedBy: skillRefusedBy,
   rangeUnits: (caster) => normalAttackRangeUnitsOf(

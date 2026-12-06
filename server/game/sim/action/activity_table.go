@@ -27,10 +27,11 @@ var activityKindsByID = map[state.ActivityKindID]activityKind{
 	DragonFlightChargeActivityKindID: {
 		name: dragonFlightSkillName,
 		tags: activityTagsOf(
-			ActivityTagSkill, ActivityTagDragonFlight, ActivityTagBusy, ActivityTagBrokenByMove,
+			ActivityTagSkill, ActivityTagDragonFlight, ActivityTagBusy,
 		),
-		decode:     decodeDragonFlightChargeActivity,
-		whenBroken: settleBrokenDragonFlightCharge,
+		decode:           decodeDragonFlightChargeActivity,
+		whenBroken:       settleBrokenDragonFlightCharge,
+		moveSpeedPercent: dragonFlightChargeMoveSpeedPercent.Get,
 	},
 }
 
@@ -77,6 +78,9 @@ type activityKind struct {
 	name   string
 	tags   ActivityTags
 	decode func(*binary.Reader, codec.Version) (state.Activity, error)
+	// moveSpeedPercent is how much of its speed a character keeps while it walks in the activity
+	// (100: all of it); nil for all of it
+	moveSpeedPercent func(config.ReadOnlySnapshot) int32
 	// whenBroken settles what the activity leaves when something else ends it (a charge that a
 	// walk breaks keeps a part of its cooldown, a channel takes its band away); nil for nothing
 	whenBroken func(

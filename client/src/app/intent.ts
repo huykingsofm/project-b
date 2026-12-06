@@ -124,7 +124,8 @@ export class Intent {
   // the item.
   rightClick(screenX: number, screenY: number, now: number): void {
     this.aimed = undefined;
-    this.held = undefined;
+    // a skill that is held and keeps the walk stays held: an attack waits for its charge to end
+    if (this.held?.skill.client.keepsWalk !== true) this.held = undefined;
     const target = this.picker.characterAt(screenX, screenY);
     if (target !== undefined) {
       const attack = normalAttackOf(this.world.selfEntity()?.character?.skills ?? [], this.skillCaster());
@@ -143,7 +144,7 @@ export class Intent {
   // has the minimap show the way.
   goToOnMap(ground: Point, now: number): void {
     this.aimed = undefined;
-    this.held = undefined;
+    if (this.held?.skill.client.keepsWalk !== true) this.held = undefined;
     this.goTo(ground, now, true);
   }
 
@@ -243,7 +244,7 @@ export class Intent {
   private castAt(skill: Skill, ground: Point, now: number): void {
     const self = this.world.selfEntity();
     if (self === undefined || !this.cooldowns.ready(skill.detail.skillId, now)) return;
-    this.caster.giveUp();
+    if (!skill.client.keepsWalk) this.caster.giveUp();
     const point = { x: Math.round(ground.x), y: Math.round(ground.y) };
     this.casting.cast(skill, { point }, point, self, now);
   }

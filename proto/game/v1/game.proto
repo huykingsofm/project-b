@@ -205,6 +205,7 @@ message ServerMessage {
     SkillCooldownStarted skill_cooldown_started = 25;
     ActivityStarted activity_started = 26;
     ActivityEnded activity_ended = 27;
+    InventoryFull inventory_full = 28;
   }
 }
 
@@ -414,7 +415,15 @@ message EntityDisappeared {
   uint64 entity_id = 1;
   // where it was
   Vec at = 2;
+  // the entity of the character that picked it up, for an item: the clients show it fly into it; 0
+  // for anything else, and for an item whose time was up
+  uint64 into_entity_id = 3;
 }
+
+// InventoryFull tells the player that what its character picked up did not all fit in its
+// inventory: all of it, or the rest of a stack, lies on the ground again, falling from the
+// character. Only the player is told.
+message InventoryFull {}
 
 // CommandResolved tells the player that its command with the number seq was dealt with, in the tick
 // of the frame it comes in: the entities that it made (the dragons), or the activity that refused

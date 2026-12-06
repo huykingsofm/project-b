@@ -19,8 +19,9 @@ export interface Order {
   inReach(self: Entity, target: Entity, now: number): boolean;
   // approach is where the character goes to have the target in reach, at the time
   approach(self: Entity, target: Entity, now: number): Point;
-  // ready says whether it can be done at the time
-  ready(now: number): boolean;
+  // ready says whether it can be done at the time: not cooling down, and no activity of the
+  // character refuses it (a charge that runs: the order waits for it to end)
+  ready(self: Entity, now: number): boolean;
   // act does it at the time, and says whether the order goes on, to do it again when it is ready
   act(self: Entity, target: Entity, now: number): boolean;
 }
@@ -72,7 +73,7 @@ export class Caster {
     }
     if (order.inReach(self, target, now)) {
       this.chase = undefined;
-      if (order.ready(now) && !order.act(self, target, now)) this.giveUp();
+      if (order.ready(self, now) && !order.act(self, target, now)) this.giveUp();
       return;
     }
     const chase = this.chase;

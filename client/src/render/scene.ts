@@ -142,6 +142,7 @@ export class Scene {
       if (entity.character === undefined) continue;
       this.views.show(entity, entity.id === layer.viewerEntityId, now);
     }
+    this.items.flyIn(layer.pickedUp, layer.entities, layer.viewerEntityId, now);
     this.flights.show(layer.entities.values(), flights?.own ?? [], flights?.takenOver ?? new Set(), now);
     this.activities.show(layer, now);
     this.showAim(self, aim, now);

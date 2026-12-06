@@ -64,6 +64,7 @@
   "ui.status.loading_pictures": "Đang tải hình ảnh…",
   "ui.status.pictures_not_loaded": "Không tải được hình ảnh. Tải lại trang để thử lại.",
   "ui.status.entering": "Đang vào…",
+  "ui.status.inventory_full": "Kho đầy, không nhặt hết được.",
   "ui.status.given_up": "Không theo kịp trạng thái của thế giới. Tải lại trang để vào lại.",
   "ui.status.closed": "{reason} Tải lại trang để vào lại.",
   "ui.status.login_refused": "Server không nhận đăng nhập. Tải lại trang để thử lại.",

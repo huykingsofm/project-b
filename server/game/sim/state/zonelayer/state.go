@@ -166,15 +166,19 @@ func (zoneLayerState *State) SpeedPerTick(character Character) int32 {
 	)
 }
 
-// SpeedPerTickWith is how far the character moves in a tick when the ground it stands on adds
-// `extraPerSecond` units a second to its speed (a negative number takes some away): the speed with
-// that added, over the ticks in a second, rounded the same way, and at least 1 and less than a
+// SpeedPerTickWith is how far the character moves in a tick when what it does keeps `percent` of
+// its speed (100: all of it; the whole units a second, the rest dropped) and the ground it stands
+// on adds `extraPerSecond` units a second to that (a negative number takes some away): the speed
+// with that, over the ticks in a second, rounded the same way, and at least 1 and less than a
 // cell, since a step is always shorter than a cell. A character that has no speed has none still.
-func (zoneLayerState *State) SpeedPerTickWith(character Character, extraPerSecond int32) int32 {
+func (zoneLayerState *State) SpeedPerTickWith(
+	character Character, percent, extraPerSecond int32,
+) int32 {
 	speed := zoneLayerState.statsOf(character).SpeedPerSecond
 	if speed <= 0 {
 		return 0
 	}
+	speed = int32(int64(speed) * int64(percent) / 100)
 	perTick := state.RoundedPerTick(speed+extraPerSecond, zoneLayerState.tickMs)
 	return max(1, min(perTick, tilemap.CellSize-1))
 }
@@ -423,10 +427,11 @@ func (zoneLayerState *State) RemoveCharacterEntityFromWorld(
 	return zoneLayerState.removeCharacterEntity(characterID, true)
 }
 
-// AddItemEntity puts count items of a kind on the ground at a position, for expiry ticks (0: for
-// ever), and returns its entity. `from` is where the items fell from, which the clients show them
-// fly from (the place of a monster that dropped them as loot); it is `at` for items that are put
-// down where they lie. It is told, not kept.
+// AddItemEntity puts count items of a kind on the ground at a position, to be taken off at the tick
+// expiry (0: never), and returns its entity. `from` is where the items fell from, which the clients
+// show them fly from (the place of a monster that dropped them as loot, or of the character whose
+// inventory was full); it is `at` for items that are put down where they lie. It is told, not
+// kept.
 func (zoneLayerState *State) AddItemEntity(
 	itemID state.ItemID, count uint32, at, from state.Vec, expiry uint64,
 ) state.EntityID {
@@ -444,6 +449,14 @@ func (zoneLayerState *State) AddItemEntity(
 
 // RemoveItemEntity takes an item off the ground and returns it.
 func (zoneLayerState *State) RemoveItemEntity(entityID state.EntityID) (entity.ItemEntity, bool) {
+	return zoneLayerState.RemoveItemEntityInto(entityID, 0)
+}
+
+// RemoveItemEntityInto takes an item off the ground, picked up by the entity, which the clients
+// show it fly into, and returns it. The entity is 0 for an item that is taken off for no one.
+func (zoneLayerState *State) RemoveItemEntityInto(
+	entityID, pickedBy state.EntityID,
+) (entity.ItemEntity, bool) {
 	item, ok := zoneLayerState.ItemEntityByID(entityID)
 	if !ok {
 		return entity.ItemEntity{}, false
@@ -451,8 +464,8 @@ func (zoneLayerState *State) RemoveItemEntity(entityID state.EntityID) (entity.I
 	zoneLayerState.entities.Delete(entityID)
 	zoneLayerState.dropFromGrid(item)
 	zoneLayerState.events.Add(event.ItemDisappeared{
-		EntityID: entityID, At: item.Position(), Footprint: state.FootprintOf(item),
-		Visibility: state.VisibilityOf(item),
+		EntityID: entityID, At: item.Position(), PickedBy: pickedBy,
+		Footprint: state.FootprintOf(item), Visibility: state.VisibilityOf(item),
 	})
 	return item, true
 }
@@ -699,6 +712,11 @@ func (zoneLayerState *State) ResolveCharacterCommand(
 	zoneLayerState.events.Add(event.CommandResolved{
 		CharacterID: characterID, Seq: seq, EntityIDs: entityIDs, RefusedBy: refusedBy,
 	})
+}
+
+// TellInventoryFull tells the character that what it picked up did not all fit in its inventory.
+func (zoneLayerState *State) TellInventoryFull(characterID state.CharacterID) {
+	zoneLayerState.events.Add(event.CharacterInventoryFull{CharacterID: characterID})
 }
 
 // StartEntityAttack turns the attacker toward the target and tells the clients that its attack

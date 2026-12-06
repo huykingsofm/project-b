@@ -62,6 +62,9 @@ export interface FlightLook {
   art: string;
   framesPerSecond: number;
   liftPixels: number;
+  // where the art comes in, from the origin of the flight, and how long its body is, in units
+  entryUnits: number;
+  bodyUnits: number;
   flightOf(entity: Entity): Flight | undefined;
 }
 

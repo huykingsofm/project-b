@@ -36,6 +36,12 @@ canvas { display: block; }
 .menu-buttons img { width: 100%; aspect-ratio: 1; pointer-events: none; }
 .menu-buttons kbd { font: 700 11px/1 'Segoe UI', system-ui, sans-serif; color: #fff0c5; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
 .menu-buttons button:hover { filter: brightness(1.12); }
+.menu-buttons button.warn { animation: menu-button-warn 0.5s ease-out; }
+@keyframes menu-button-warn {
+  0%, 100% { transform: translateX(0); filter: none; }
+  15%, 55% { transform: translateX(-4px) rotate(-4deg); filter: sepia(1) saturate(9) hue-rotate(-38deg) brightness(1.1); }
+  35%, 75% { transform: translateX(4px) rotate(4deg); filter: sepia(1) saturate(9) hue-rotate(-38deg) brightness(1.1); }
+}
 .minimap[hidden], .hud[hidden] { display: none; }
 .hud { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); }
 /* hud.css names these with the id, so each of these has the id too, or it loses */

@@ -8,6 +8,8 @@ import {
   EngineViewSchema,
   EntityAppearedSchema,
   EntityDiedSchema,
+  EntityDisappearedSchema,
+  InventoryFullSchema,
   EntityKind,
   EntitySchema,
   ItemDetailSchema,
@@ -182,6 +184,37 @@ describe('Decoder', () => {
     const entities = world.zoneLayers.get(ZONELAYER)?.entities;
     expect(entities?.get(20n)?.appeared).toEqual({ from: { x: 10, y: 20 }, at: 1000 });
     expect(entities?.get(21n)?.appeared).toBeUndefined();
+  });
+
+  it('keeps an item that was picked up to fly into the character, and an item whose time was up not', () => {
+    const { world, decoder } = started();
+    const layer = world.zoneLayers.get(ZONELAYER);
+    const item = (entityId: bigint) => create(EntitySchema, {
+      entityId, kind: EntityKind.ITEM, pos: create(VecSchema, { x: 30, y: 40 }), radius: 8,
+      detail: { case: 'item', value: create(ItemDetailSchema, { itemId: 4, count: 3 }) },
+    });
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'entityAppeared', value: create(EntityAppearedSchema, { entity: item(20n) }) })),
+      event(1, message({ case: 'entityAppeared', value: create(EntityAppearedSchema, { entity: item(21n) }) })),
+    ]);
+
+    decoder.events(ZONELAYER, 7n, [
+      event(0, message({ case: 'entityDisappeared', value: create(EntityDisappearedSchema, { entityId: 20n, intoEntityId: 11n }) })),
+      event(1, message({ case: 'entityDisappeared', value: create(EntityDisappearedSchema, { entityId: 21n }) })),
+    ]);
+
+    expect(layer?.entities.has(20n)).toBe(false);
+    expect(layer?.pickedUp).toEqual([{ itemId: 4, count: 3, from: { x: 30, y: 40 }, intoEntityId: 11n, at: 1000 }]);
+  });
+
+  it('counts the times that the server told the inventory is full', () => {
+    const { world, decoder } = started();
+    const layer = world.zoneLayers.get(ZONELAYER);
+
+    decoder.events(ZONELAYER, 6n, [event(0, message({ case: 'inventoryFull', value: create(InventoryFullSchema, {}) }))]);
+    decoder.events(ZONELAYER, 7n, [event(0, message({ case: 'inventoryFull', value: create(InventoryFullSchema, {}) }))]);
+
+    expect(layer?.inventoryFull).toEqual({ count: 2, at: 1000 });
   });
 
   it('names whoever chatted, from the characters it knows', () => {

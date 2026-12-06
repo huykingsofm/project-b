@@ -28,6 +28,9 @@ export interface ClientSkill {
   // repeats says that a cast on a character is made again each time the skill is ready, until the
   // target dies or another order comes
   repeats: boolean;
+  // keepsWalk says that a cast leaves the walk of the caster going (and an order to walk leaves its
+  // held key down): the server's `beginCharacterSkillKeepingWalk`
+  keepsWalk: boolean;
   // cooldownAtPress says whether a press, with the activities of the caster, starts the cooldown, as
   // the server starts it; one whose cooldown starts later (when its charge ends) waits for the server
   cooldownAtPress(activities: readonly ShownActivity[] | undefined): boolean;

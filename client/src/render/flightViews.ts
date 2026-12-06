@@ -15,6 +15,13 @@ const FLIGHT_Z = 10_000;
 // TAIL_SLACK_UNITS is how short of the end of its range a thing that is gone may have been for its
 // tail to be drawn going out: one that is gone sooner was stopped, and vanishes.
 const TAIL_SLACK_UNITS = 40;
+// The art is made for the longest range, with no fade at its end; each flight fades its art out at
+// the end of its own range, with a mask: a strip of a pixel for each unit, opaque for BEHIND_UNITS
+// (all of the way of the art) and then going out over FADE_UNITS, laid so that its end is where the
+// front of the art reaches the end of the range.
+const FADE_UNITS = 40;
+const BEHIND_UNITS = 2000;
+const MASK_HEIGHT = 600;
 
 // ShownFlight is a thing that flies to draw: a name that stays while it flies, its skill, its
 // flight, and how far from the origin it is.
@@ -35,6 +42,8 @@ interface FlightView {
   shownAt: number;
   // gone is when its thing was last there, once it is not
   gone: boolean;
+  // mask is what fades the art out at the end of the range of the flight
+  mask: Sprite;
 }
 
 // FlightViews draw the things of the skills that fly in the zonelayer: the player's own where the
@@ -42,6 +51,7 @@ interface FlightView {
 export class FlightViews {
   private readonly views = new Map<string, FlightView>();
   private readonly frames = new Map<string, Texture[]>();
+  private mask: Texture | undefined;
 
   constructor(
     private readonly flights: Container,
@@ -73,6 +83,7 @@ export class FlightViews {
       here.add(flying.key);
       const view = this.views.get(flying.key) ?? this.make(flying.key, look, flying.flight);
       view.flight = flying.flight;
+      this.placeMask(view);
       view.seconds = Math.max(0, flying.distance - flying.flight.startUnits) /
         Math.max(flying.flight.speedPerSecond, 1);
       view.shownAt = now;
@@ -102,7 +113,10 @@ export class FlightViews {
     if (!view.gone) {
       view.gone = true;
     }
-    if (Math.floor(seconds * view.look.framesPerSecond) >= this.framesOf(view.look.art).length) {
+    // the art goes on until the end of its body has passed the end of the range
+    const over = (flight.rangeUnits - flight.startUnits + view.look.bodyUnits) / Math.max(flight.speedPerSecond, 1);
+    if (seconds >= over ||
+      Math.floor(seconds * view.look.framesPerSecond) >= this.framesOf(view.look.art).length) {
       this.drop(key, view);
       return;
     }
@@ -131,9 +145,39 @@ export class FlightViews {
     const sprite = new Sprite();
     root.addChild(sprite);
     this.flights.addChild(root);
-    const view = { root, sprite, look, flight, seconds: 0, shownAt: 0, gone: false };
+    const mask = new Sprite(this.maskTexture());
+    root.addChild(mask);
+    root.mask = mask;
+    const view = { root, sprite, look, flight, seconds: 0, shownAt: 0, gone: false, mask };
     this.views.set(key, view);
     return view;
+  }
+
+  // placeMask sets the mask to the range of the flight: the art comes in at entryUnits from the origin
+  // and goes out at the end of the range.
+  private placeMask(view: FlightView): void {
+    const { flight, look, mask } = view;
+    const end = look.entryUnits + Math.max(flight.rangeUnits - flight.startUnits, 1);
+    mask.scale.set(1, MASK_HEIGHT / mask.texture.height);
+    mask.position.set(end - BEHIND_UNITS - FADE_UNITS, -MASK_HEIGHT / 2);
+  }
+
+  // maskTexture is the strip of the mask, made once: opaque, then going out smoothly.
+  private maskTexture(): Texture {
+    if (this.mask === undefined) {
+      const strip = document.createElement('canvas');
+      strip.width = BEHIND_UNITS + FADE_UNITS;
+      strip.height = 4;
+      const context = strip.getContext('2d');
+      if (context === null) throw new Error('flight mask: no 2d canvas');
+      for (let x = 0; x < strip.width; x++) {
+        const t = Math.min(1, Math.max(0, (x - BEHIND_UNITS) / FADE_UNITS));
+        context.fillStyle = `rgba(255,255,255,${1 - t * t * (3 - 2 * t)})`;
+        context.fillRect(x, 0, 1, strip.height);
+      }
+      this.mask = Texture.from(strip);
+    }
+    return this.mask;
   }
 
   private drop(key: string, view: FlightView): void {

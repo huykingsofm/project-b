@@ -58,8 +58,9 @@ func dropLoot(
 		entry.Action().Apply(ctx, zoneLayerState, reg, plan)
 	}
 	for _, id := range zoneLayerState.EntityIDsOfKind(state.ItemKindID) {
-		if item, _ := zoneLayerState.ItemEntityByID(id); item.Expiry() != 20 {
-			t.Fatalf("an item lies for %d ticks, want 20: 1000 ms of 50 ms ticks", item.Expiry())
+		if item, _ := zoneLayerState.ItemEntityByID(id); item.Expiry() != ctx.Tick+20 {
+			t.Fatalf("an item lies until the tick %d, want %d: 1000 ms of 50 ms ticks from now",
+				item.Expiry(), ctx.Tick+20)
 		}
 	}
 	return itemsOnTheGround(zoneLayerState)

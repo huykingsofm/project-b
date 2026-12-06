@@ -77,7 +77,8 @@ Besides the events of the game, the transport has frames of its own: `Subscribed
 | Event | Fields | Comes from |
 |---|---|---|
 | `EntityAppeared` | the whole entity: ID, kind, position, radius, and for a character its ID, name, health and maximum health, and for an item its ID and count | `CharacterEntered`, `ItemAppeared` |
-| `EntityDisappeared` | entity ID, where it was | `CharacterLeft`, `ItemDisappeared` |
+| `EntityDisappeared` | entity ID, where it was, and for an item the entity of the character that picked it up | `CharacterLeft`, `ItemDisappeared` |
+| `InventoryFull` | what the character picked up did not all fit (private to the character) | `CharacterInventoryFull` |
 | `EntityMoved` | entity ID, from, the path (the positions it went through in the tick, the last is where it is), the facing | `EntityMoved` |
 | `CommandResolved` | the number the client gave a command, the entities it made (private to the character whose command it was; the tick of the frame is the tick it took effect in) | `CommandResolved` |
 | `HealthChanged` | entity ID, the change, the health now | `EntityHealthChanged` |

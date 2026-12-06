@@ -18,7 +18,7 @@ import {
   type ServerMessage,
 } from '../src/proto/game/v1/game_pb.js';
 import {
-  DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND, WALK_ACTIVITY_KIND, moveRefusedBy, skillRefusedBy,
+  DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND, WALK_ACTIVITY_KIND, moveRefusedBy, moveSpeedPercentOf, skillRefusedBy,
 } from '../src/skills/activities.js';
 import type { SkillCaster } from '../src/skills/caster.js';
 import { DRAGON_FLIGHT } from '../src/skills/dragonFlight.js';
@@ -44,6 +44,7 @@ const caster: SkillCaster = {
     ['skills.dragon_flight.range_units', 400], ['skills.dragon_flight.max_range_units', 665],
     ['skills.dragon_flight.charge_milliseconds', 2000], ['skills.dragon_flight.hold_milliseconds', 3000],
     ['skills.dragon_flight.start_units', 42], ['skills.dragon_flight.speed_per_second', 406],
+    ['skills.dragon_flight.charge_move_speed_percent', 50],
   ]),
   weaponAttackRangeUnits: 0,
 };
@@ -160,5 +161,13 @@ describe('the rules of the activities of the player\'s character', () => {
     });
     expect(DRAGON_FLIGHT.rangeUnits(caster, charging, 9100)).toBe(665);
     expect(NORMAL_ATTACK.refusedBy(charging)).toBe(DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND);
+  });
+
+  it('slows the walk to the percent that a charge gives, and not otherwise', () => {
+    expect(moveSpeedPercentOf([running(DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND)], caster.numbers)).toBe(50);
+    expect(moveSpeedPercentOf([running(WALK_ACTIVITY_KIND)], caster.numbers)).toBe(100);
+    expect(moveSpeedPercentOf(undefined, caster.numbers)).toBe(100);
+    expect(DRAGON_FLIGHT.keepsWalk).toBe(true);
+    expect(NORMAL_ATTACK.keepsWalk).toBe(false);
   });
 });

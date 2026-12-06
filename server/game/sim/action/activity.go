@@ -72,6 +72,45 @@ func beginCharacterMove(
 	return 0
 }
 
+// activityMoveSpeedPercent is how much of its speed the character keeps while it walks, with the
+// activities that run: the activities that slow a walk (activityKind.moveSpeedPercent) each take
+// their percent of what the ones before left, the rest of the whole units dropped; 100 when none
+// does.
+func activityMoveSpeedPercent(
+	configuration config.ReadOnlySnapshot, zoneLayerState *zonelayerstate.State,
+	characterID state.CharacterID,
+) int32 {
+	percent := int64(100)
+	for _, running := range zoneLayerState.CharacterActivities(characterID) {
+		if slowed := activityKindsByID[running.Activity.Kind()].moveSpeedPercent; slowed != nil {
+			percent = percent * int64(slowed(configuration)) / 100
+		}
+	}
+	return int32(percent)
+}
+
+// beginCharacterSkillKeepingWalk is beginCharacterSkill for a skill that is cast while the
+// character walks: a walk is not one of the activities that it breaks, and goes on.
+func beginCharacterSkillKeepingWalk(
+	context *sim.Context, configuration config.ReadOnlySnapshot,
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID,
+) state.ActivityKindID {
+	if busy, found := characterActivityTagged(
+		zoneLayerState, characterID, ActivityTagBusy,
+	); found {
+		return busy.Activity.Kind()
+	}
+	for _, running := range zoneLayerState.CharacterActivities(characterID) {
+		tags := activityKindsByID[running.Activity.Kind()].tags
+		if tags.Has(ActivityTagBrokenBySkill) && !tags.Has(ActivityTagMove) {
+			breakCharacterActivity(
+				context, configuration, zoneLayerState, characterID, running.Number,
+			)
+		}
+	}
+	return 0
+}
+
 // beginCharacterSkill is what a skill or an attack asks before it is cast: an activity that keeps
 // the character busy refuses it, and its kind is returned; else every activity that a skill breaks
 // ends, and 0 is returned.

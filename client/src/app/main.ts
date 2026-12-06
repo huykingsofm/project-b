@@ -33,6 +33,7 @@ import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
 import { zoneNumberOf, type SkillDetail, type WorldModel } from '../world/model.js';
+import { moveSpeedPercentOf } from '../skills/activities.js';
 import { casterOf, type SkillCaster } from '../skills/caster.js';
 import { clientSkillOf, type Skill } from '../skills/index.js';
 import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
@@ -258,8 +259,12 @@ async function main(): Promise<void> {
     [StandRule.kind, StandRule],
   ]);
   // the speed of the player's character, in units a second, is what the server tells of it, and may
-  // change
-  const speedPerSecondOfSelf = () => session.world.selfEntity()?.character?.stats.speedPerSecond ?? 0;
+  // change, and an activity may slow it (a charge)
+  const speedPerSecondOfSelf = () => {
+    const self = session.world.selfEntity();
+    const speed = self?.character?.stats.speedPerSecond ?? 0;
+    return (speed * moveSpeedPercentOf(self?.activities, settings.configNumbers)) / 100;
+  };
   const predictor = new Predictor(session.world, clock, rules, speedPerSecondOfSelf, tickMs, {
     smoothing: smoothingFor(settings.cellUnit),
   });
@@ -290,15 +295,17 @@ async function main(): Promise<void> {
         : findPath(zone, from, to, radius, speedPerSecond, { maxPoints: settings.maxMovePoints });
     },
   };
-  // an activity of the character that refuses what the player did is told on the line of status, for
-  // a while
+  // what the player did that was refused (by an activity of the character) or only partly done (the
+  // inventory was full) is told on the line of status, for a while
+  let inventoryFullSeen = 0;
   let refusalShown: ReturnType<typeof setTimeout> | undefined;
+  const tellForAWhile = (text: () => string) => {
+    ui.setStatus(text);
+    clearTimeout(refusalShown);
+    refusalShown = setTimeout(() => ui.setStatus(), REFUSAL_SHOWN_MS);
+  };
   const refusals = {
-    refused: (activityKind: number) => {
-      ui.setStatus(() => activityRefusalText(words, activityKind));
-      clearTimeout(refusalShown);
-      refusalShown = setTimeout(() => ui.setStatus(), REFUSAL_SHOWN_MS);
-    },
+    refused: (activityKind: number) => tellForAWhile(() => activityRefusalText(words, activityKind)),
   };
   const mover = new Mover(sender, pather, tickMs, predictor, refusals);
   const intent = new Intent(
@@ -358,7 +365,7 @@ async function main(): Promise<void> {
   playAtVolume();
   preferences.onChange(playAtVolume);
   showPreferences();
-  new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, words, tooltip, [
+  const menuButtons = new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, words, tooltip, [
     {
       picture: 'ui/menu/inventory', name: 'ui.inventory', key: keyLabel(PANELS_KEY),
       press: () => overlays.toggle(hud.itemPanels),
@@ -470,7 +477,14 @@ async function main(): Promise<void> {
     const selfAt = predictor.presented() ?? selfEntity;
     const groundSpeed = selfZone === undefined || selfAt === undefined
       ? 0 : new Collision(selfZone).speedDeltaAt(selfAt);
-    hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed, layerOfSelf?.own,
+    const speedPercent = moveSpeedPercentOf(selfEntity?.activities, settings.configNumbers);
+    const full = layerOfSelf?.inventoryFull;
+    if (full !== undefined && full.count !== inventoryFullSeen) {
+      inventoryFullSeen = full.count;
+      tellForAWhile(() => words.t('ui.status.inventory_full'));
+      menuButtons.warn('ui.inventory');
+    }
+    hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed, speedPercent, layerOfSelf?.own,
       session.world.itemKinds, now);
     const drawnAt = predictor.presented() ?? undefined;
     minimap.draw(

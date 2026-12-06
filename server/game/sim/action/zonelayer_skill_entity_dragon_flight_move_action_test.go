@@ -7,9 +7,11 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
+	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
@@ -39,8 +41,10 @@ func aDragonFlightWorld(t *testing.T) (
 			aFighter(id, state.CharacterStats{MaxHealth: 100, MagicDefense: 1}, nil), at,
 		)
 	}
+	tiles := tilemaptest.New(t, 200, 100, state.Vec{X: 800, Y: 800}, nil)
 	return zoneLayerState, &sim.ActionRegistry[*zonelayerstate.State]{
-		Stable: testStable{}, StartConfig: testkit.ConfigSnapshot(t),
+		Stable:      testStable{zone: zonestate.NewState(9, tiles)},
+		StartConfig: testkit.ConfigSnapshot(t),
 	}
 }
 
@@ -215,18 +219,11 @@ func TestAReleaseAtTheCasterSendsTheDragonsTheWayThePressWasAimed(t *testing.T) 
 	}
 }
 
-func TestAWalkOrAChargeHeldTooLongBreaksItWithHalfTheCooldown(t *testing.T) {
-	walk := action.ZoneLayerCharacterMoveToAction{
-		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 790, Y: 800}}),
-	}
+func TestAChargeHeldTooLongBreaksItWithHalfTheCooldown(t *testing.T) {
 	for name, testCase := range map[string]struct {
 		byTick    map[uint64][]sim.Action[*zonelayerstate.State]
 		wantReady uint64
 	}{
-		// half of the 60 ticks of the cooldown, from the walk at 20
-		"a walk": {map[uint64][]sim.Action[*zonelayerstate.State]{
-			10: {flightAt(state.Vec{X: 1200, Y: 800})}, 20: {walk},
-		}, 50},
 		// held 3 s, 60 ticks, then half the cooldown
 		"a hold too long": {map[uint64][]sim.Action[*zonelayerstate.State]{
 			10: {flightAt(state.Vec{X: 1200, Y: 800})},
@@ -249,6 +246,65 @@ func TestAWalkOrAChargeHeldTooLongBreaksItWithHalfTheCooldown(t *testing.T) {
 			testCase.wantReady {
 			t.Errorf("%s: the skill is ready at %d, want %d", name, ready, testCase.wantReady)
 		}
+	}
+}
+
+// walkWest is a walk of the character 1 to the point (500, 800), 300 units west of its place.
+func walkWest() sim.Action[*zonelayerstate.State] {
+	return action.ZoneLayerCharacterMoveToAction{
+		CharacterID: 1, Walk: tilemap.NewWalk([]state.Vec{{X: 500, Y: 800}}),
+	}
+}
+
+func TestAWalkKeepsTheChargeAndTheDragonsLeaveFromWhereTheCasterIs(t *testing.T) {
+	zoneLayerState, reg := aDragonFlightWorld(t)
+
+	runTicks(zoneLayerState, reg, 10, 30, map[uint64][]sim.Action[*zonelayerstate.State]{
+		10: {flightAt(state.Vec{X: 1200, Y: 800})},
+		20: {walkWest()},
+		30: {flightAt(state.Vec{X: 1200, Y: 800})},
+	})
+
+	dragons, sent := dragonsOf(zoneLayerState)
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
+	if !sent || dragons.Origin.X >= 800 || dragons.Origin != body.Position() &&
+		dragons.Origin.X < body.Position().X {
+		t.Fatalf("the dragons are %+v, %v and the caster at %v: want them sent from where the "+
+			"caster walked to", dragons, sent, body.Position())
+	}
+}
+
+func TestAReleaseWhileWalkingDoesNotStopTheWalk(t *testing.T) {
+	zoneLayerState, reg := aDragonFlightWorld(t)
+
+	runTicks(zoneLayerState, reg, 10, 200, map[uint64][]sim.Action[*zonelayerstate.State]{
+		10: {flightAt(state.Vec{X: 1200, Y: 800})},
+		11: {walkWest()},
+		30: {flightAt(state.Vec{X: 1200, Y: 800})},
+	})
+
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
+	if body.Position() != (state.Vec{X: 500, Y: 800}) {
+		t.Fatalf("the caster is at %v, want it at the end of its walk (500, 800)", body.Position())
+	}
+}
+
+func TestAChargeSlowsTheWalkToThePercentOfTheConfiguration(t *testing.T) {
+	distance := func(charging bool) int32 {
+		zoneLayerState, reg := aDragonFlightWorld(t)
+		byTick := map[uint64][]sim.Action[*zonelayerstate.State]{11: {walkWest()}}
+		if charging {
+			byTick[10] = []sim.Action[*zonelayerstate.State]{flightAt(state.Vec{X: 1200, Y: 800})}
+		}
+		runTicks(zoneLayerState, reg, 10, 30, byTick)
+		body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
+		return 800 - body.Position().X
+	}
+
+	free, slowed := distance(false), distance(true)
+	// the test configuration slows a charging walk to 50 percent
+	if free <= 0 || slowed*2 < free-4 || slowed*2 > free+4 {
+		t.Fatalf("the walk went %d units free and %d charging, want half", free, slowed)
 	}
 }
 

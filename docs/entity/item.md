@@ -15,7 +15,7 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 | `BoundingBox()` | `Rect` | the square of side `2*Radius` around `Position` |
 | `ItemID()` | `ItemID` | the kind of item |
 | `Count()` | `uint32` | how many lie together |
-| `Expiry()` | `uint64` | ticks it lies on the ground before the removal; 0 never; starts again each time it is put on the ground |
+| `Expiry()` | `uint64` | the tick of its removal; 0 never; a stack that is put on the ground again keeps the tick of the stack it came from |
 | `MovedTo(pos)` | `Entity` | the same stack at another position |
 
 - Hash: common part, then item, count, expiry.
@@ -25,8 +25,8 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 
 | Method | Effect | Events |
 |---|---|---|
-| `AddItemEntity(itemID, count, at, from, expiry)` | puts a stack on the ground with a new entity ID; returns the ID; `from` is only told, not kept (`at` for a stack put down where it lies) | `ItemAppeared` |
-| `RemoveItemEntity(id)` | takes the stack off the ground | `ItemDisappeared` |
+| `AddItemEntity(itemID, count, at, from, expiry)` (`expiry` is the tick of its removal) | puts a stack on the ground with a new entity ID; returns the ID; `from` is only told, not kept (`at` for a stack put down where it lies) | `ItemAppeared` |
+| `RemoveItemEntity(id)`, `RemoveItemEntityInto(id, pickedBy)` | takes the stack off the ground, picked by the entity (0: by none) | `ItemDisappeared` |
 | `ItemEntityByID(id)` | the stack | |
 
 ## Life of an item
@@ -34,7 +34,7 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 1. On the ground: [`ZoneLayerItemEntityAddAction`](../action/zonelayer.md#zonelayeritementityaddaction), which calls `AddItemEntity` and sets the removal; every place that puts an item on the ground goes through it.
    The loot of a monster that died comes this way ([monster](../monster.md#loot)).
 2. Picked up: [`ZoneLayerCharacterItemPickupAction`](../action/zonelayer.md#zonelayercharacteritempickupaction) takes it off the ground and puts it in the inventory of the character in the same action.
-3. What does not fit stays on the ground: [`ZoneLayerItemEntityAddAction`](../action/zonelayer.md#zonelayeritementityaddaction) with the same kind, position and expiry and the count left, a new entity ID, and the expiry starts again. When nothing fits nothing changes.
+3. What does not fit, all of it or the rest of a stack, falls again: [`ZoneLayerItemEntityAddAction`](../action/zonelayer.md#zonelayeritementityaddaction) with the same kind and position, the count left and the time that the item had left, a new entity ID, from where the character stands; the character is told `CharacterInventoryFull`. The stack is always taken off first (`ItemDisappeared` with the entity of the character, `PickedBy`), for the clients to show it fly into the character.
 4. Expiry ends: [`ZoneLayerItemEntityRemoveAction`](../action/zonelayer.md#zonelayeritementityremoveaction) takes it off the ground if it is still there.
 
 ## Kinds
