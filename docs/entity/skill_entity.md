@@ -31,7 +31,7 @@ The fields are private; it is made with `NewSkillEntity(id, skillID, casterID, s
 
 | Skill | Detail | Footprint | What its client is told |
 |---|---|---|---|
-| dragon flight | the line (origin, point), the start and the range, the radius, the speed and the units a tick, how far it has flown | the box of its body | the line, the start, the range, the distance from the origin, the speed a second, the radius |
+| dragon flight | the line (origin, point), the start and the range, the radius, the speed and the units a tick, how far it has flown | a square of `radius_units` at its middle and for each 64 units back to `body_units` behind it | the line, the start, the range, the distance from the origin, the speed a second, the radius |
 
 ## The line
 

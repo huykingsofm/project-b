@@ -4,6 +4,7 @@ import (
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec"
 	"github.com/huykingsofm/project-b/shared/codec/binary"
@@ -21,10 +22,11 @@ var zoneLayerCharacterItemPickupActionRadius = config.NewVar[int](
 // the body meets the square of the item grown by the radius.
 //
 // The items go in the inventory of the character in the same action: the inventory is in the
-// character, which the zonelayer holds (R12). What does not fit stays on the ground: the item is
-// taken off and what is left is put back (ZoneLayerItemEntityAddAction) with the same kind,
-// position and expiry, as a new entity whose expiry starts again. When nothing fits nothing
-// changes.
+// character, which the zonelayer holds (R12). The item is always taken off, for the clients to show
+// it fly into the character. What does not fit, all of it or the rest of a stack, is put back
+// (ZoneLayerItemEntityAddAction) with the same kind and position, as a new entity that falls from
+// the character and lies for the time that the item had left, and the character is told that its
+// inventory is full.
 type ZoneLayerCharacterItemPickupAction struct {
 	CharacterID  state.CharacterID
 	ItemEntityID state.EntityID
@@ -59,7 +61,7 @@ func (action ZoneLayerCharacterItemPickupAction) Clone() sim.Action[*zonelayerst
 
 // Apply puts the item in the inventory, and what does not fit back on the ground.
 func (action ZoneLayerCharacterItemPickupAction) Apply(
-	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State],
 	plan *sim.Plan[*zonelayerstate.State],
 ) {
@@ -86,16 +88,16 @@ func (action ZoneLayerCharacterItemPickupAction) Apply(
 		return
 	}
 	fitting := min(item.Count(), character.Inventory().RoomFor(item.ItemID(), stackLimit))
-	if fitting == 0 {
-		return
+	zoneLayerState.RemoveItemEntityInto(item.ID(), body.ID())
+	if fitting > 0 {
+		zoneLayerState.AddItemToCharacter(action.CharacterID, item.ItemID(), fitting, stackLimit)
 	}
-	zoneLayerState.RemoveItemEntity(item.ID())
-	zoneLayerState.AddItemToCharacter(action.CharacterID, item.ItemID(), fitting, stackLimit)
 	if left := item.Count() - fitting; left > 0 {
 		plan.Append(ZoneLayerItemEntityAddAction{
-			ItemID: item.ItemID(), Count: left, At: item.Position(), From: item.Position(),
-			Expiry: item.Expiry(),
+			ItemID: item.ItemID(), Count: left, At: item.Position(), From: body.Position(),
+			Expiry: timeLeftOf(item, context.Tick),
 		})
+		zoneLayerState.TellInventoryFull(action.CharacterID)
 	}
 }
 
@@ -103,4 +105,13 @@ func (action ZoneLayerCharacterItemPickupAction) Apply(
 func (action ZoneLayerCharacterItemPickupAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.CharacterID))
 	action.ItemEntityID.Encode(writer)
+}
+
+// timeLeftOf is how many ticks an item has left to lie on the ground at the tick, at least 1; 0 for
+// an item that lies for ever.
+func timeLeftOf(item entity.ItemEntity, tick uint64) uint64 {
+	if item.Expiry() == 0 {
+		return 0
+	}
+	return max(item.Expiry(), tick+1) - tick
 }

@@ -120,7 +120,7 @@ The effect is the "Long kích" of `clientdraft` (`src/dragon-*.js`, the atlas `s
 
 ### Picking up
 
-- The pick-up stays as it is (an item within `zonelayer.pickup.radius` of the body), and adds to the inventory of the character in the same action. What does not fit stays on the ground (put back with a new entity ID).
+- The pick-up stays as it is (an item within `zonelayer.pickup.radius` of the body), and adds to the inventory of the character in the same action. The stack is always taken off, and the clients show it fly into the character (`EntityDisappeared.into_entity_id`). What does not fit, all of it or the rest, is put back with a new entity ID and the time it had left, falling from the character like loot, and the player is told `InventoryFull`: the line of status says so and the button of the inventory turns red and shakes.
 - The client: the right mouse on an item walks to it when it is out of reach and then sends `PickUp`; the key `F` (of the client only) does the same for the nearest item within 400 units that the client sees. The client finds the way and sends it, as for an attack.
 
 ### The protocol

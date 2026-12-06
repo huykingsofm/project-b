@@ -24,6 +24,10 @@ var (
 	)
 	dragonFlightStartUnits             = skillNumber(dragonFlightSkillName, "start_units")
 	dragonFlightRadiusUnits            = skillNumber(dragonFlightSkillName, "radius_units")
+	dragonFlightBodyUnits              = skillNumber(dragonFlightSkillName, "body_units")
+	dragonFlightChargeMoveSpeedPercent = skillNumber(
+		dragonFlightSkillName, "charge_move_speed_percent",
+	)
 	dragonFlightSpeedPerSecond         = skillNumber(dragonFlightSkillName, "speed_per_second")
 	dragonFlightDamageScaleBasisPoints = skillNumber(
 		dragonFlightSkillName, "damage_scale_basis_points",
@@ -41,8 +45,9 @@ var dragonFlightSkillDefinition = skillDefinition{
 	numbers: []config.Var[int32]{
 		dragonFlightRangeUnits, dragonFlightMaxRangeUnits, dragonFlightChargeMilliseconds,
 		dragonFlightHoldMilliseconds, dragonFlightBrokenCooldownPercent, dragonFlightStartUnits,
-		dragonFlightRadiusUnits, dragonFlightSpeedPerSecond, dragonFlightDamageScaleBasisPoints,
-		dragonFlightCooldownMilliseconds,
+		dragonFlightRadiusUnits, dragonFlightBodyUnits, dragonFlightSpeedPerSecond,
+		dragonFlightDamageScaleBasisPoints, dragonFlightCooldownMilliseconds,
+		dragonFlightChargeMoveSpeedPercent,
 	},
 	zoneLayerAction: func(castContext CastContext) sim.Action[*zonelayerstate.State] {
 		return ZoneLayerCharacterDragonFlightTriggerAction{

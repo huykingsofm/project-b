@@ -193,10 +193,11 @@ export class Hud {
 
   // show updates what is shown, and hides the panel when the player has no character. cellUnit is
   // the size of a cell of its zone, in units, and speedDelta what the ground under it adds to its
-  // speed, in units a second; own is what it holds, kinds the kinds of item, and now the time in
+  // speed, in units a second, and speedPercent the part of it that its activities leave (100 for
+  // none); own is what it holds, kinds the kinds of item, and now the time in
   // milliseconds of the clock of the client.
   show(
-    detail: CharacterDetail | undefined, cellUnit: number, speedDelta: number,
+    detail: CharacterDetail | undefined, cellUnit: number, speedDelta: number, speedPercent: number,
     own: OwnItems | undefined, kinds: ReadonlyMap<number, ItemKind>, now: number,
   ): void {
     this.root.hidden = detail === undefined;
@@ -207,11 +208,11 @@ export class Hud {
       this.slots.show(own, kinds, now);
     }
     const { progress, stats } = detail;
-    const key = hudKey(detail, cellUnit, speedDelta);
+    const key = hudKey(detail, cellUnit, speedDelta, speedPercent);
     if (key === this.shown) return;
     this.shown = key;
 
-    for (const [id, value] of Object.entries(statValues(detail, cellUnit, speedDelta))) {
+    for (const [id, value] of Object.entries(statValues(detail, cellUnit, speedDelta, speedPercent))) {
       const cell = this.stats.get(id as HudStatId);
       if (cell !== undefined) cell.textContent = String(value);
     }

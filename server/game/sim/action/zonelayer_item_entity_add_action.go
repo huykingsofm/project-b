@@ -11,8 +11,8 @@ import (
 // ZoneLayerItemEntityAddAction puts a stack of items on the ground of the zonelayer and sets the
 // removal of it (ZoneLayerItemEntityRemoveAction) for the end of its expiry. It is how an item
 // comes to the ground anywhere: the loot of a monster that died, and what a pickup leaves because
-// the inventory is full, which keeps its kind, position and expiry, gets a new entity, and whose
-// expiry starts again. From is where the items fell from (where the monster died, for its loot),
+// the inventory is full, which keeps its kind and position, gets a new entity and the time that the
+// item had left. From is where the items fell from (where the monster died, for its loot),
 // which the clients show them fly from; it is At for items put down where they lie.
 type ZoneLayerItemEntityAddAction struct {
 	ItemID state.ItemID
@@ -61,11 +61,15 @@ func (action ZoneLayerItemEntityAddAction) Apply(
 	if action.Count == 0 {
 		return
 	}
-	id := zoneLayerState.AddItemEntity(
-		action.ItemID, action.Count, action.At, action.From, action.Expiry,
-	)
+	var expiresAt uint64
 	if action.Expiry > 0 {
-		registry.ToSelfAt(context.Tick+action.Expiry, ZoneLayerItemEntityRemoveAction{EntityID: id})
+		expiresAt = context.Tick + action.Expiry
+	}
+	id := zoneLayerState.AddItemEntity(
+		action.ItemID, action.Count, action.At, action.From, expiresAt,
+	)
+	if expiresAt > 0 {
+		registry.ToSelfAt(expiresAt, ZoneLayerItemEntityRemoveAction{EntityID: id})
 	}
 }
 

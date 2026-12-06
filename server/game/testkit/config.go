@@ -32,6 +32,8 @@ var gameValues = map[string]string{
 	"skills.dragon_flight.broken_cooldown_percent":      "50",
 	"skills.dragon_flight.start_units":                  "42",
 	"skills.dragon_flight.radius_units":                 "42",
+	"skills.dragon_flight.body_units":                   "208",
+	"skills.dragon_flight.charge_move_speed_percent":    "50",
 	"skills.dragon_flight.speed_per_second":             "406",
 	"skills.dragon_flight.damage_scale_basis_points":    "15000",
 	"skills.dragon_flight.cooldown_milliseconds":        "3000",

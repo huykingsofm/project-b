@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { ITEM_FALL_MS, itemLanded } from '../game/items.js';
 import type { Point } from '../world/geometry.js';
-import type { Entity } from '../world/model.js';
+import type { Entity, PickedUpItem } from '../world/model.js';
 import { outlineFilter } from './outline.js';
 import type { Placer } from './placer.js';
 import type { WorldArt } from './worldArt.js';
@@ -12,6 +12,11 @@ const ITEM_SIZE = 28;
 const PICK_REACH = 24;
 // ITEM_FALL_HEIGHT is how high an item of loot flies at the top of its arc, in pixels of the ground.
 const ITEM_FALL_HEIGHT = 40;
+
+// ITEM_FLY_IN_MS is how long a picked up item flies into the character that picked it, and
+// ITEM_FLY_IN_LIFT is how high above the feet of the character it ends, in pixels of the ground.
+const ITEM_FLY_IN_MS = 260;
+const ITEM_FLY_IN_LIFT = 28;
 
 interface ItemView {
   root: Container;
@@ -29,6 +34,9 @@ interface ItemView {
 // arc from where its monster died, over its shadow, and is not picked until it lands.
 export class ItemViews {
   private readonly views = new Map<bigint, ItemView>();
+  // flying are the views of the items that were picked up, which fly into the character, by the
+  // record of the model
+  private readonly flying = new Map<PickedUpItem, ItemView>();
   // highlighted is the item whose outline is on, if any
   private highlighted: bigint | undefined;
 
@@ -61,6 +69,35 @@ export class ItemViews {
     view.count.text = detail.count > 1 ? String(detail.count) : '';
   }
 
+  // flyIn draws the items that were picked up flying into the character that picked them, from where
+  // they lay, smaller as they go, and takes each out of the list, and its view away, when it got
+  // there or when the character is not drawn any more.
+  flyIn(
+    picked: PickedUpItem[], entities: ReadonlyMap<bigint, Entity>, viewerEntityId: bigint, now: number,
+  ): void {
+    for (let index = picked.length - 1; index >= 0; index--) {
+      const item = picked[index];
+      if (item === undefined) continue;
+      const into = entities.get(item.intoEntityId);
+      const part = (now - item.at) / ITEM_FLY_IN_MS;
+      if (into === undefined || part >= 1) {
+        this.flying.get(item)?.root.destroy({ children: true });
+        this.flying.delete(item);
+        picked.splice(index, 1);
+        continue;
+      }
+      const view = this.flying.get(item) ?? this.makeFlying(item);
+      const from = this.placer.screenOfGround(item.from);
+      const to = this.placer.screenOf(into, into.id === viewerEntityId, now);
+      const eased = part * part;
+      const at = { x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased };
+      view.root.position.set(at.x, at.y);
+      view.root.zIndex = Math.max(from.y, to.y) + 1;
+      view.body.y = -ITEM_FLY_IN_LIFT * eased;
+      view.body.scale.set(1 - 0.5 * eased);
+    }
+  }
+
   // keepOnly drops the views of the items that are not among the entities any more.
   keepOnly(entities: ReadonlyMap<bigint, Entity>): void {
     for (const [id, view] of this.views) {
@@ -74,6 +111,7 @@ export class ItemViews {
   // clear forgets every view, when what they were put in is made again.
   clear(): void {
     this.views.clear();
+    this.flying.clear();
     this.highlighted = undefined;
   }
 
@@ -104,6 +142,22 @@ export class ItemViews {
   }
 
   private make(id: bigint, itemId: number): ItemView {
+    const view = this.build(itemId);
+    this.views.set(id, view);
+    return view;
+  }
+
+  // makeFlying makes the view of an item that was picked up.
+  private makeFlying(item: PickedUpItem): ItemView {
+    const view = this.build(item.itemId);
+    view.landed = false;
+    view.shadow.visible = false;
+    view.count.text = item.count > 1 ? String(item.count) : '';
+    this.flying.set(item, view);
+    return view;
+  }
+
+  private build(itemId: number): ItemView {
     const root = new Container();
     const sprite = new Sprite(this.art.texture(this.art.catalog.itemArt(itemId).ground));
     sprite.anchor.set(0.5);
@@ -121,8 +175,6 @@ export class ItemViews {
     body.addChild(sprite, count);
     root.addChild(shadow, body);
     this.layer.addChild(root);
-    const view = { root, body, shadow, count, landed: true };
-    this.views.set(id, view);
-    return view;
+    return { root, body, shadow, count, landed: true };
   }
 }

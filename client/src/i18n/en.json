@@ -63,6 +63,7 @@
   "ui.login.new_guest_question": "Make a new guest? The character of the old one is lost for good.",
   "ui.status.loading_pictures": "Loading the pictures…",
   "ui.status.pictures_not_loaded": "The pictures could not be loaded. Reload the page to try again.",
+  "ui.status.inventory_full": "The inventory is full: not everything was picked up.",
   "ui.status.entering": "Entering…",
   "ui.status.given_up": "The state of the world could not be followed. Reload the page to enter again.",
   "ui.status.closed": "{reason} Reload the page to enter again.",

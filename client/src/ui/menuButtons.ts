@@ -16,6 +16,8 @@ export interface MenuButton {
 // MenuButtons is the row of square buttons at the bottom right corner, side by side, each shown by
 // its picture with its key under it.
 export class MenuButtons {
+  private readonly elements = new Map<ClientKey, HTMLButtonElement>();
+
   constructor(
     root: HTMLElement, catalog: Catalog, words: Words, tooltip: Tooltip, buttons: readonly MenuButton[],
   ) {
@@ -35,7 +37,18 @@ export class MenuButtons {
       key.textContent = button.key;
       element.append(picture, key);
       element.addEventListener('click', button.press);
+      element.addEventListener('animationend', () => element.classList.remove('warn'));
       root.append(element);
+      this.elements.set(button.name, element);
     }
+  }
+
+  // warn makes the button of the name turn red and shake for a moment, again if it already does.
+  warn(name: ClientKey): void {
+    const element = this.elements.get(name);
+    if (element === undefined) return;
+    element.classList.remove('warn');
+    void element.offsetWidth;
+    element.classList.add('warn');
   }
 }

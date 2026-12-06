@@ -89,8 +89,9 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Nothing if the character is not found, does not own the skill, has no body or no health.
   2. A `dragon_flight` activity runs (the second cast, the release): the charge ends (`finished`), the whole cooldown starts, and the dragons are put in the world (`AddSkillEntity` with a `DragonFlightEntityDetail`) from where the body stands toward the point (toward the point of the charge when the point is where the body stands), with the range charged (`dragonFlightChargedRangeUnits`: from `range_units` to `max_range_units`, evenly over `charge_milliseconds`, the time from the start of the charge to this tick). A [`ZoneLayerSkillEntityDragonFlightMoveAction`](#zonelayerskillentitydragonflightmoveaction) of the dragons is set for the next tick. A `Seq` is told the dragons.
   3. Else nothing when the point is where the body stands or the skill is not ready.
-  4. `beginCharacterSkill`: a `busy` activity refuses it, and a `Seq` is told the kind; else every `broken_by_skill` activity ends.
+  4. `beginCharacterSkillKeepingWalk`: a `busy` activity refuses it, and a `Seq` is told the kind; else every `broken_by_skill` activity that is not a walk ends: the walk goes on.
   5. Starts a `DragonFlightChargeActivity{Toward, StartTick, HoldEndTick}`, `HoldEndTick` being `hold_milliseconds` after this tick, and sets a [`ZoneLayerCharacterDragonFlightChargeExpireAction`](#zonelayercharacterdragonflightchargeexpireaction) for that tick (at least the next one). A `Seq` is told no entity: nothing is in the world yet.
+- The charge slows the walk of the caster to `charge_move_speed_percent` (`activityMoveSpeedPercent`, read by the walk at each step).
 - No cooldown starts with the charge; it starts with the release, or a part of it when the charge is broken.
 - Example: ticks of 50 ms, a press at tick 10 and a release at tick 30: 1,000 ms of a charge of 2,000 ms from 400 to 665 units, a range of 532 (400 + 265 * 1000 / 2000, rounded toward 0); the skill is ready at tick 90 (3 s). A release at tick 60 or later flies 665 units.
 
@@ -101,8 +102,8 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Fields: `CharacterID`, `ActivityNumber`
 - Created by: [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction), set for the end of the hold
 - Steps:
-  1. Breaks the charge with the number (`breakCharacterActivity`); nothing when it does not run any more (it was released, or a walk broke it).
-  2. The `whenBroken` of the kind sets `broken_cooldown_percent` of the cooldown, as a walk that breaks the charge does.
+  1. Breaks the charge with the number (`breakCharacterActivity`); nothing when it does not run any more (it was released).
+  2. The `whenBroken` of the kind sets `broken_cooldown_percent` of the cooldown, as any broken charge does.
 - Example: a hold of 3,000 ms in ticks of 50 ms, pressed at tick 10 and never let go: the charge is broken at tick 70, and with a cooldown of 3 s and 50% the skill is ready at tick 100.
 
 ### ZoneLayerSkillEntityDragonFlightMoveAction
@@ -225,10 +226,10 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Nothing if the character is not in the zonelayer or has no health.
   2. Nothing if no item entity has that ID, or its `ItemID` is no kind.
   3. Nothing if the `BoundingBox` of the character's body does not touch the item's `BoundingBox` grown by the radius on every side (a square).
-  4. Nothing if the inventory has no room for one of the kind (`Inventory.RoomFor`): the stack stays as it is.
-  5. `RemoveItemEntity`, then `AddItemToCharacter` with what fits: the inventory is in the `Character`, in this zonelayer, so nothing is sent.
-  6. What does not fit is appended to the plan as a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) with the same kind, place and expiry: a new entity ID, and the expiry starts again.
-- Example: a stack of 20 rabbit furs (99 a slot) at (2500, 2500); character 1 at (1500, 2500) has every slot but one full of swords and 90 furs in the last; it picks up at tick 10: 9 go in the inventory, 11 lie on the ground again as a new entity in the same tick. Character 3 going for the stack in the same tick finds it gone.
+  4. How much fits is `Inventory.RoomFor`, none when the inventory has no room for one of the kind.
+  5. `RemoveItemEntityInto` with the entity of the body (the clients show the stack fly into it), then `AddItemToCharacter` with what fits (nothing when none does): the inventory is in the `Character`, in this zonelayer, so nothing is sent.
+  6. What does not fit is appended to the plan as a [`ZoneLayerItemEntityAddAction`](#zonelayeritementityaddaction) with the same kind and place, from where the body stands, and the ticks that the item had left (at least 1): a new entity ID, and the character is told `CharacterInventoryFull`.
+- Example: a stack of 20 rabbit furs (99 a slot) at (2500, 2500); character 1 at (1500, 2500) has every slot but one full of swords and 90 furs in the last; it picks up at tick 10: 9 go in the inventory, 11 fall again from the character as a new entity in the same tick, and the character is told its inventory is full. With 99 furs in the last slot, all 20 fall again. Character 3 going for the stack in the same tick finds it gone.
 
 ### ZoneLayerItemEntityAddAction
 

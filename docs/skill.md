@@ -80,14 +80,14 @@ Design: [skill activities](../plan/en/skill-activities.md).
 
 - An activity is something a character does that lasts (`state.Activity`, a value, R13): a walk, a charge. The normal attack is instant and starts none.
 - The zonelayer state keeps the activities that run, by character, each with a number and the tick it started (`StartCharacterActivity`, `CharacterActivity`, `SetCharacterActivity`, `EndCharacterActivity`, [character](entity/character.md)); an action that is set for a later tick carries the number and does nothing once the activity has ended.
-- Each kind (`action/activity_kind_id.go`) declares its tags by hand in `activityKindsByID` (`activity_table.go`), and what it settles when it is broken (`whenBroken`):
+- Each kind (`action/activity_kind_id.go`) declares its tags by hand in `activityKindsByID` (`activity_table.go`), what it settles when it is broken (`whenBroken`), and the percent of the walk speed it keeps (`moveSpeedPercent`, none for 100; the charge keeps `charge_move_speed_percent`):
 
 | ID | Kind | Tags | When broken |
 |---|---|---|---|
 | 1 | walk | `move`, `broken_by_move`, `broken_by_skill` | |
-| 2 | dragon flight charge | `skill`, `dragon_flight`, `busy`, `broken_by_move` | sets `broken_cooldown_percent` of the cooldown |
+| 2 | dragon flight charge | `skill`, `dragon_flight`, `busy` | sets `broken_cooldown_percent` of the cooldown |
 
-- What comes asks the tags and decides itself, with the helpers of `activity.go`: a walk calls `beginCharacterMove` (refused by `rooted`, else it breaks `broken_by_move`), a skill or an attack calls `beginCharacterSkill` (refused by `busy`, else it breaks `broken_by_skill`). A refusal is told to the player in `CommandResolved` with the kind that refused, and the client takes back what it showed.
+- What comes asks the tags and decides itself, with the helpers of `activity.go`: a walk calls `beginCharacterMove` (refused by `rooted`, else it breaks `broken_by_move`), a skill or an attack calls `beginCharacterSkill` (refused by `busy`, else it breaks `broken_by_skill`), and a skill that lets the caster walk on calls `beginCharacterSkillKeepingWalk` (the same, but the walk, which has the tag `move`, is not broken: the client declares it with `keepsWalk`). The speed of a step is cut by the least `moveSpeedPercent` of the activities of the character (`activityMoveSpeedPercent`), before the ground adds its own. A refusal is told to the player in `CommandResolved` with the kind that refused, and the client takes back what it showed.
 - The clients are told `ActivityStarted` (with the milliseconds it has run, and the milliseconds it has run) and `ActivityEnded` (`finished` or `broken`) by whoever sees the character, and the activities of a character that comes into sight ([protocol](protocol.md)).
 
 ### Skill entities
@@ -118,21 +118,25 @@ Dragons thrown at a point after a charge. Pressing the key starts the charge (`D
 | `max_range_units` | how far they fly after a full charge (665) |
 | `charge_milliseconds` | how long it takes to charge fully (2,000) |
 | `hold_milliseconds` | how long the key can be held; then the charge is broken (3,000) |
+| `charge_move_speed_percent` | the part of its speed that the caster walks at while it charges (50) |
 | `broken_cooldown_percent` | the part of the cooldown that a broken charge costs (50) |
 | `start_units` | how far from the caster they start (42) |
 | `radius_units` | how far from their middle they hit a body (42) |
+| `body_units` | how far behind their middle their body trails (208): the footprint, and so who sees them, covers it |
 | `speed_per_second` | units a second, worked out in units a tick, rounded with a half up (406) |
 | `damage_scale_basis_points` | how much of the magic attack they deal (15,000) |
 | `cooldown_milliseconds` | the cooldown, from the throw (3,000) |
 
 - The range grows evenly from `range_units` to `max_range_units` over `charge_milliseconds` (the formula `dragon_flight.range_units`), and stays at the most until the hold ends.
-- A walk, or a hold that runs out, breaks the charge: no dragons, and `broken_cooldown_percent` of the cooldown. A skill or an attack is refused while it charges.
+- A hold that runs out breaks the charge: no dragons, and `broken_cooldown_percent` of the cooldown. A skill or an attack is refused while it charges. A walk does not break it: the caster walks at `charge_move_speed_percent` of its speed, a press keeps the walk that goes, a right click while the key is held walks on, and the release keeps the walk too. The dragons leave from where the caster is at the release.
 - Only the client of the caster draws the growing ring of the range and the line to the mouse; the others see the charge as an activity of the character.
 
-### Known problem: the size of the flight animation
+### The size of the flight animation
 
-- The art of the flight is a sequence of frames indexed by the seconds flown (`render/flightViews.ts`), clamped to the last frame. It was drawn for one length (the range with no charge, 400 units), but the range grows to `max_range_units` (665), so a far destination is not reached by the picture: the dragons stop animating (hold the last frame) before the end of the flight.
-- Not solved. The ways: (1) loop the middle frames until the flight ends, (2) stretch the sequence in time to the length of the flight, (3) draw new art for the longest flight. Whoever fixes it must test the shortest and the longest range, and see the animation on the client of the caster and of a viewer.
+- The art of the flight is one sheet of 246 frames at 120 a second (2.05 s), indexed by the seconds flown (`render/flightViews.ts`). Each frame has the position of the dragons in it, so the art agrees with the server only while the speed is the same: it is baked at `speed_per_second` (406) and for the longest range (`max_range_units`, 665). Its source is `clientdraft/src/dragon-flight.js` (`DRAGON_SPEED`, `DRAGON_END_DISTANCE`) and `clientdraft/tools/dragon-illustration.js`.
+- A change of `speed_per_second` or of `max_range_units` makes the art wrong (the dragons stop being drawn before the end of the flight, or are drawn past it): bake the sheet again with the new numbers, pack it (`clientdraft/tools/pack_phoenix_atlas.py --skill dragon`), and copy the frames to `art.json`.
+- A shorter range (less charge) is drawn as far as it reaches, then the art fades out in 0.3 s (`FADE_SECONDS`), where the baked fade is at the end of the longest range.
+- Stretching the sequence in time, or looping its middle frames, does not work: the position is in each frame, so the art would leave the server's dragons.
 
 ### Not built yet
 
@@ -155,7 +159,7 @@ Read this before a new skill, and add to it each time a bug is found.
 4. **A held key whose charge ended** (the hold ran out, a walk broke it) must be let go, and must show no range again at once. `Intent.update` releases a held skill when its activity is gone; the key up then sends nothing.
 5. **An inactive skill must look and act inactive**: while it cools down or an activity refuses it, its slot is dimmed (`skillInactive`, `toggleData(cell, 'dimmed', ...)`), its key aims nothing and the slot on hover shows no range. Without it a second press of a charging skill shows the range again.
 6. **Rounding.** Integer division rounds toward 0 in Go and in TypeScript (`Math.trunc`); a speed per tick rounds with a half up. Every formula that both sides use has cases in `skill_formula_vectors.json` (regenerate with `go test ./server/game/worldfile -run SkillFormulaVectors -update`).
-7. **A skill entity needs a footprint** that covers all of it, or whoever sees only a part of it does not see it ([sight](sight.md)).
+7. **A skill entity needs a footprint** that covers all of what is drawn, not only the point it is at, or the client of whoever sees the drawn body loses it while it is still on the screen. The dragons were a square of 84 units around the head, so they went out of the 512 of sight while their body was within it, and the art stopped before the end of the range; the footprint now follows the body (`body_units`, a square for each 64 units). Check that the largest range plus the body fit in the sight, or the footprint's distance from the caster.
 8. **Never delete files that are not in git** (the art, the new client files): there is no way back. Move them first.
 9. **The numbers are public**: a number the client needs must be in the configuration of the skill and in the list `numbers` of the definition, or the client reads 0.
 10. **A skill that is removed leaves much behind**: the number of its ID, its activity kind, the book and the loot, the art entries, the words (en and vi), the sound, the sheet of the review page (`TAG_RULES` in `tools/assetreview`), the test worlds, the proto messages and the generated code in Go and in TypeScript. Search the name in the whole repository.
@@ -176,12 +180,12 @@ Ask all of this before writing code, and write the answers in the design:
 1. How is it aimed: at a character, at a point, or not aimed? Does a click out of the range refuse, or hold the point in the range?
 2. How is it pressed: the key then a click, the key held and let go, the key again to end it? What does a second press do?
 3. Where does the cooldown start: at the press, at the end of the charge, at the end of the effect? What does a broken charge cost (`broken_cooldown_percent`)?
-4. Is it an activity? Its tags: `rooted`, `busy`, `broken_by_move`, `broken_by_skill`. What does a walk do to it, and what does it do to a skill or an attack pressed meanwhile (refuse, or break)?
+4. Is it an activity? Its tags: `rooted`, `busy`, `broken_by_move`, `broken_by_skill`. What does a walk do to it (break it, or leave it and slow the walk with `moveSpeedPercent`), and what does it do to a skill or an attack pressed meanwhile (refuse, or break)?
 5. What refuses it, and what is the text told to the player (en and vi)?
 6. The range: a number or a formula (does it grow with a charge or a stat)? The formula must be in Go and TypeScript with vectors.
 7. The area: a circle, a line, a band; its numbers; does it hit the caster, allies, the same target twice?
 8. What does the caster see and what does a viewer see? Is it seen by whoever sees only a part of it, even without the caster (a skill entity), or only by who sees the caster (an activity)?
-9. The art: how many frames, how large, and for which length? Does the art still fit the longest range and the largest area (see the known problem of dragon flight)? Is the art in git (R: not yet) and which `ui` IDs?
+9. The art: how many frames, how large, and for which length? Does the art still fit the longest range and the largest area (see [the size of the flight animation](#the-size-of-the-flight-animation))? Is the art in git (R: not yet) and which `ui` IDs?
 10. The sound for the cast, the hit and the end.
 11. The damage kind and scale; the numbers and their values in each world file (the real world and the two test worlds).
 12. How the player gets it: a book (an item), who drops it, how often, its price; and which slot it takes.

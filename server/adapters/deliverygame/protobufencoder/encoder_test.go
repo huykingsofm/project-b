@@ -179,6 +179,20 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
+			zonelayerevent.ItemDisappeared{EntityID: 9, At: at, PickedBy: 4},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityDisappeared{
+				EntityDisappeared: &gamev1.EntityDisappeared{
+					EntityId: 9, At: vec(at), IntoEntityId: 4,
+				},
+			}},
+		},
+		{
+			zonelayerevent.CharacterInventoryFull{CharacterID: 5},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_InventoryFull{
+				InventoryFull: &gamev1.InventoryFull{},
+			}},
+		},
+		{
 			zonelayerevent.EntityMoved{EntityID: 8, From: at, Path: []state.Vec{to}},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
 				EntityMoved: &gamev1.EntityMoved{

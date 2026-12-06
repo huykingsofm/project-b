@@ -37,7 +37,9 @@ The events of a channel at a tick are encoded once (`Encoder.EncodeEvent`), as t
 | `zonelayer.StaticEntityChanged` | `StaticChanged` (the new `StaticDetail`) |
 | `zonelayer.SkillEntityAppeared` | `EntityAppeared`, with an `Entity` of the kind `SKILL_ENTITY`, its radius and a `SkillEntityDetail`: the `skill_id`, the `caster_entity_id` (0 when it is gone), the `milliseconds_since_start` at the frame it comes in, and the detail of its skill in a `oneof` (`DragonFlightEntity`: `origin`, `toward`, `start_units`, `range_units`, `distance_units`, `speed_per_second`, `radius_units`; `GrowingBlastEntity`: `radius_units`, `max_radius_units`, `grow_milliseconds`; `ChannelBeamEntity`: `origin`, `toward`, `start_units`, `end_units`, `radius_units`); what changes by time alone the client works out from it ([skill entity](entity/skill_entity.md)); told to whoever sees a part of its footprint ([sight](sight.md)) |
 | `zonelayer.SkillEntityDisappeared` | `EntityDisappeared`: at the end of its range or the end of its activity |
-| `zonelayer.CharacterLeft`, `ItemDisappeared`, `StaticEntityRemoved`, `EntityLeftSight` | `EntityDisappeared` |
+| `zonelayer.CharacterLeft`, `StaticEntityRemoved`, `EntityLeftSight` | `EntityDisappeared` |
+| `zonelayer.ItemDisappeared` | `EntityDisappeared`, with `into_entity_id`, the entity of the character that picked the item up (0 when its time was up) |
+| `zonelayer.CharacterInventoryFull` | `InventoryFull`: what the character picked up did not all fit and lies on the ground again; told to the character only |
 | `zonelayer.CharacterPublicChanged` | `PublicChanged` (`entity_id`, the public `CharacterStats`, the `energy` and the `weapon_item_id`): told to whoever sees the body |
 | `zonelayer.CharacterGroupChanged`, `CharacterGroupLeft` | `GroupChanged` (`character_id`, `group_id`, the shared `CharacterStats`, the `CharacterProgress`), `GroupLeft`: told to the other characters of the group |
 | `zonelayer.CharacterOwnChanged` | `OwnChanged` (all the `CharacterStats` and the `CharacterProgress`): told to the character only |

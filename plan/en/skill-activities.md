@@ -129,10 +129,10 @@ Demo, the sight of Bình 200 units around (300, 0), so x from 100 to 500:
 
 ### 10. Dragon flight that charges
 
-- **Press** the key: the charge starts at once, an activity with the tags `skill, dragon_flight, busy, broken_by_move`. Its range grows evenly from `range_units` (400) to `max_range_units` (665) in `charge_milliseconds` (2000), then stays, while the key is held, at most `hold_milliseconds` (3000).
+- **Press** the key: the charge starts at once, an activity with the tags `skill, dragon_flight, busy`. Its range grows evenly from `range_units` (400) to `max_range_units` (665) in `charge_milliseconds` (2000), then stays, while the key is held, at most `hold_milliseconds` (3000).
 - While it charges, the client of the player draws the circle of the range as it grows and the line of the flight toward the mouse, at each frame; the others see only that the caster charges.
 - **Release** the key, or click the left mouse: the dragons fly toward the mouse with the range that the charge reached (the server works it out from the ticks it charged), and the cooldown starts.
-- A walk, or the end of `hold_milliseconds`, breaks the charge: its `whenBroken` sets the cooldown to `broken_cooldown_percent` (50) of the cooldown of its formula at that time.
+- A walk does not break the charge: the caster walks on at `charge_move_speed_percent` (50) of its speed, and the release does not stop the walk. The end of `hold_milliseconds` breaks the charge: its `whenBroken` sets the cooldown to `broken_cooldown_percent` (50) of the cooldown of its formula at that time.
 - The repeats of a held key by the system are ignored.
 - The dragons are a `SkillEntity`.
 

@@ -155,11 +155,11 @@ func TestTheSpeedOfACharacterInATickIsRoundedToTheNearestUnitAndAHalfGoesUp(t *t
 			t.Fatal(err)
 		}
 		zoneLayerState := zonelayer.NewState(1, 9).WithTickMs(c.tickMs)
-		if got := zoneLayerState.SpeedPerTickWith(character, 0); got != c.wantOnFoot {
+		if got := zoneLayerState.SpeedPerTickWith(character, 100, 0); got != c.wantOnFoot {
 			t.Errorf("%d a second in %d ms goes %d, want %d", c.perSecond, c.tickMs, got,
 				c.wantOnFoot)
 		}
-		if got := zoneLayerState.SpeedPerTickWith(character, c.perRoad); got != c.wantOnRoad {
+		if got := zoneLayerState.SpeedPerTickWith(character, 100, c.perRoad); got != c.wantOnRoad {
 			t.Errorf("%d a second and %d on a road in %d ms goes %d, want %d", c.perSecond,
 				c.perRoad, c.tickMs, got, c.wantOnRoad)
 		}
@@ -178,6 +178,24 @@ func TestTheSpeedOfACharacterInATickIsWhatItGoesInASecondOverTheTicksInASecond(t
 		zoneLayerState := zonelayer.NewState(1, 9).WithTickMs(elapsed)
 		if got := zoneLayerState.SpeedPerTick(character); got != want {
 			t.Errorf("in a tick of %d ms the character goes %d units, want %d", elapsed, got, want)
+		}
+	}
+}
+
+func TestAnActivityThatCutsTheSpeedToAPercentCutsItBeforeTheGroundAdds(t *testing.T) {
+	character, err := zonelayer.NewCharacter(
+		1, "a", state.CharacterStats{SpeedPerSecond: 200, Radius: 12},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zoneLayerState := zonelayer.NewState(1, 9).WithTickMs(50)
+
+	// half of 200 a second is 100 a second: 5 units in 50 ms, and 20 a second more on a road is 6
+	for _, c := range []struct{ percent, extra, want int32 }{{50, 0, 5}, {50, 20, 6}, {33, 0, 3}} {
+		got := zoneLayerState.SpeedPerTickWith(character, c.percent, c.extra)
+		if got != c.want {
+			t.Errorf("%d percent, %d more: %d a tick, want %d", c.percent, c.extra, got, c.want)
 		}
 	}
 }

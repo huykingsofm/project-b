@@ -124,9 +124,15 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     takeKnown(layer, layer.viewerCharacterId, statsOf(value.stats), progressOf(value.progress));
     if (layer.viewerCharacterId !== 0n) layer.sight = statsOf(value.stats).sightUnits;
   },
-  entityDisappeared: ({ layer, world }, value) => {
+  entityDisappeared: ({ layer, world, now }, value) => {
     const gone = layer.entities.get(value.entityId);
     layer.entities.delete(value.entityId);
+    if (gone?.item !== undefined && value.intoEntityId !== 0n) {
+      layer.pickedUp.push({
+        itemId: gone.item.itemId, count: gone.item.count, from: { x: gone.x, y: gone.y },
+        intoEntityId: value.intoEntityId, at: now,
+      });
+    }
     if (gone?.static !== undefined) refreshOccupancy(world, layer);
   },
   staticChanged: ({ layer, world }, value) => {
@@ -178,6 +184,9 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     const entity = layer.entities.get(value.entityId);
     if (entity === undefined) return;
     entity.activities = entity.activities?.filter((activity) => activity.number !== value.number);
+  },
+  inventoryFull: ({ layer, now }) => {
+    layer.inventoryFull = { count: (layer.inventoryFull?.count ?? 0) + 1, at: now };
   },
   attackStarted: ({ layer, now }, value) => {
     const attacker = layer.entities.get(value.attackerEntityId);

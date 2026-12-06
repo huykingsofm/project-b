@@ -264,6 +264,23 @@ export class ZoneLayerModel {
   resolvedCount = 0;
   // own is what the character of the viewer holds, as the server tells the viewer alone
   readonly own = new OwnItems();
+  // pickedUp are the items that were just picked up, which fly into the character that picked
+  // them; the scene takes each out when it has flown
+  readonly pickedUp: PickedUpItem[] = [];
+  // inventoryFull is the last time that the server told the viewer that what its character picked
+  // up did not all fit: `count` goes up with each, so a reader knows a new one
+  inventoryFull?: { count: number; at: number };
+}
+
+// PickedUpItem is an item that was taken off the ground by a character: its kind and count, where
+// it lay, the entity that it flies into and the time it was picked, in milliseconds of the clock of
+// the client.
+export interface PickedUpItem {
+  itemId: number;
+  count: number;
+  from: Point;
+  intoEntityId: bigint;
+  at: number;
 }
 
 export interface TrailStep {

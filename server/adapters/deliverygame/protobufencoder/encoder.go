@@ -279,7 +279,13 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 	case zonelayerevent.CharacterLeft:
 		return disappeared(e.EntityID, e.At)
 	case zonelayerevent.ItemDisappeared:
-		return disappeared(e.EntityID, e.At)
+		message := disappeared(e.EntityID, e.At)
+		message.GetEntityDisappeared().IntoEntityId = uint64(e.PickedBy)
+		return message
+	case zonelayerevent.CharacterInventoryFull:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_InventoryFull{
+			InventoryFull: &gamev1.InventoryFull{},
+		}}
 	case zonelayerevent.EntityMoved:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_EntityMoved{
 			EntityMoved: &gamev1.EntityMoved{

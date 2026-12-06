@@ -15,9 +15,8 @@ type ItemEntity struct {
 	pos      state.Vec
 	rad      int32
 
-	// what it is, how many of that kind lie together, and how many ticks it lies on the ground
-	// before ZoneLayerItemEntityRemoveAction takes it off (0 means never; it starts again each
-	// time the item is put on the ground)
+	// what it is, how many of that kind lie together, and the tick at which
+	// ZoneLayerItemEntityRemoveAction takes it off (0 means never)
 	itemID state.ItemID
 	count  uint32
 	expiry uint64
