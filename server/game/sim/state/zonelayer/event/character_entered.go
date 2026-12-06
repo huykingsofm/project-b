@@ -18,11 +18,14 @@ type CharacterEntered struct {
 	Energy      int32                // of the body
 	Stats       state.CharacterStats // the public ones only; the others are 0
 	Facing      state.Facing
-	Group       state.Group      // the group that the character is in, with ID 0 when it is in none
-	Species     state.Species    // what the character is
-	Skills      state.Skills     // the skills that the character owns
-	Look        state.Look       // what it wears that everyone is told of (Character.Look)
-	Visibility  state.Visibility // who is told of the body
+	Group       state.Group   // the group that the character is in, with ID 0 when it is in none
+	Species     state.Species // what the character is
+	Skills      state.Skills  // the skills that the character owns
+	LookID      state.LookID  // the look that its player chose
+	MajorRealm  uint8         // its major realm, which with the look gives its body
+	// the kind of the weapon that it wears, 0 for none (Character.WeaponItemID)
+	WeaponItemID state.ItemID
+	Visibility   state.Visibility // who is told of the body
 }
 
 func (CharacterEntered) ID() ID { return CharacterEnteredID }

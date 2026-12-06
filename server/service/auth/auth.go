@@ -75,6 +75,9 @@ type Store interface {
 	FindOrMakeGuestAccount(hash TokenHash) (PlayerID, error)
 	// LinkCharacter says that the player plays the character; a player that has a link keeps it.
 	LinkCharacter(player PlayerID, character CharacterID) error
+	// UnlinkCharacter deletes the link of the player to its character; it does nothing for a
+	// player that has none.
+	UnlinkCharacter(player PlayerID) error
 	// CharacterOf returns the character that the player plays, if it has one.
 	CharacterOf(player PlayerID) (CharacterID, bool, error)
 	// KindOf returns the kind of the account of the player, and false when it has none.
@@ -140,6 +143,11 @@ func (s *Service) ForgetEveryTemporary() error { return s.store.DeleteTemporaryA
 // LinkCharacter says that the player plays the character.
 func (s *Service) LinkCharacter(player PlayerID, character CharacterID) error {
 	return s.store.LinkCharacter(player, character)
+}
+
+// UnlinkCharacter deletes the link of the player to its character: the world no longer knows it.
+func (s *Service) UnlinkCharacter(player PlayerID) error {
+	return s.store.UnlinkCharacter(player)
 }
 
 // CharacterOf returns the character that the player plays, if it has one.

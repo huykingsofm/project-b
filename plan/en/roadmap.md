@@ -56,6 +56,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 7 | Sound effects | soft sounds made by `tools/sfxgen` for the steps, the cast and the hit of each skill, a death, a pick-up, an item that lands, an item that is used and the panels, named in the audio file and put by `tools/worldpush`; the client hears another's softer by its distance and to its side, and keeps few at once; the server tells the skill of a projectile and of a hit; a volume of the sound effects: [art-storage.md](art-storage.md#music), [client](../../docs/client.md#sound-effects) | `done`; the sounds go to the CDN when the owner says |
 | 8 | Translation | every word a player reads translated, vi and en now: `Text` (a key and its parameters) on the wire and in the client, the properties of the content in `ContentView`, one tooltip `describe`, the profiles of the languages, `world/` in Git and `worldpush` for every medium: [i18n.md](i18n.md) | `agreed` |
 | 9 | Accounts | the temporary account for development, the guest account kept in sqlite3 with its token in a cookie, the hidden engine that holds a character while its player is away and brings it back to its place, its cooldowns and modifiers running on in real time: [accounts.md](accounts.md) | `agreed` |
+| 10 | Looks and skill areas | the look chosen at the login and kept by the server, the body from the realm, the weapon alone drawn: [looks.md](looks.md); the area that a skill hits, drawn while it is aimed: [skill-areas.md](skill-areas.md) | `agreed` |
 
 ## Later
 

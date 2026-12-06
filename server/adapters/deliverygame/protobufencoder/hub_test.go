@@ -58,7 +58,9 @@ func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	cluster.World.SendCommand(command.WorldPlayerJoinCommand{PlayerID: 31, Name: "An"})
+	testkit.EnterPlayers(
+		t, cluster, command.WorldPlayerCharacterCreateCommand{PlayerID: 31, Name: "An", LookID: 1},
+	)
 	testkit.Steps(t, cluster, 8)
 	hub.WaitUntilCaughtUp()
 	var views []*gamev1.EngineView

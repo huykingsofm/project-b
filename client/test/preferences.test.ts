@@ -25,6 +25,7 @@ describe('the preferences of the player', () => {
       panPixelsPerSecond: 1200,
       keys: { skill: ['q', 'w', 'e', 'r', 't', 'y'], usable: ['z', '2', '3', '4', '5', '6'] },
       sound: DEFAULT_SOUND,
+      overlays: {},
     });
   });
 
@@ -99,5 +100,26 @@ describe('the preferences of the player', () => {
     expect(preferences.language).toBe('vi');
     expect(saved.map((kept) => kept.language)).toEqual(['vi']);
     expect(new Preferences({ load: () => ({ language: 'vi' }), save: () => undefined }, 'en').language).toBe('vi');
+  });
+
+  it('keep how far each overlay was moved, and start it in its middle', () => {
+    const saved: KeptPreferences[] = [];
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) }, 'vi');
+
+    expect(preferences.overlayOffset('settings')).toEqual({ x: 0, y: 0 });
+    preferences.setOverlayOffset('settings', { x: -40, y: 25 });
+
+    expect(preferences.overlayOffset('settings')).toEqual({ x: -40, y: 25 });
+    expect(saved.at(-1)?.overlays).toEqual({ settings: { x: -40, y: 25 } });
+  });
+
+  it('read again the offsets of the overlays that were kept, leaving out one that is wrong', () => {
+    const preferences = new Preferences({
+      load: () => ({ overlays: { items: { x: 12, y: -8 }, settings: { x: 'far', y: 1 }, broken: 3 } }),
+      save: () => undefined,
+    }, 'vi');
+
+    expect(preferences.overlayOffset('items')).toEqual({ x: 12, y: -8 });
+    expect(preferences.overlayOffset('settings')).toEqual({ x: 0, y: 0 });
   });
 });

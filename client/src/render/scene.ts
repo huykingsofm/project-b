@@ -1,7 +1,10 @@
 import { Container, Graphics, type Application, type Texture } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
 import { litCircles } from '../world/sight.js';
-import { zoneNumberOf, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
+import {
+  zoneNumberOf, type Entity, type SkillArea, type WorldModel, type ZoneLayerModel,
+} from '../world/model.js';
+import { areaOnGround, outlineOf } from '../game/skillArea.js';
 import { type CharacterWords, CharacterViews } from './characterViews.js';
 import { CameraFocus } from './cameraFocus.js';
 import { Effects } from './effects.js';
@@ -40,6 +43,15 @@ export interface SceneOptions {
 export interface ShownFlights {
   own: readonly ShownProjectile[];
   takenOver: ReadonlySet<bigint>;
+}
+
+// ShownAim is the skill whose range the scene draws around the player's character, in units: the
+// one that is aimed, with its area at the point of the ground that the mouse is on, or the one
+// whose slot the mouse is on, with its range alone.
+export interface ShownAim {
+  rangeUnits: number;
+  area?: SkillArea;
+  aimedAt?: Point;
 }
 
 // PICK_REACH is the least distance from the body of a character, in pixels of the ground, at which a point still picks it; a body wider than that is picked within its own radius.
@@ -89,9 +101,9 @@ export class Scene {
   }
 
   // draw shows the model at the time, in milliseconds of the clock of the client.
-  // aimRange is the radius, in units, of the circle shown around the player's character, or
-  // undefined when no skill is aimed. flights are the player's own projectiles.
-  draw(world: WorldModel, now: number, aimRange?: number, flights?: ShownFlights): void {
+  // aim is the range and the area of the skill that is aimed or pointed at, or undefined when there
+  // is none. flights are the player's own projectiles.
+  draw(world: WorldModel, now: number, aim?: ShownAim, flights?: ShownFlights): void {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
@@ -123,7 +135,7 @@ export class Scene {
       this.views.show(entity, entity.id === layer.viewerEntityId, now);
     }
     this.projectiles.show(layer.entities.values(), flights?.own ?? [], flights?.takenOver ?? new Set(), now);
-    this.showAim(self, aimRange, now);
+    this.showAim(self, aim, now);
     this.showFog(layer, self, now);
     this.effects.animate(now);
   }
@@ -230,16 +242,25 @@ export class Scene {
     );
   }
 
-  // showAim draws the circle of the range of the skill that is aimed around the player's character.
-  private showAim(self: Entity | undefined, range: number | undefined, now: number): void {
+  // showAim draws the circle of the range of the skill around the player's character, light, and
+  // the area that it hits at the point that is aimed, darker.
+  private showAim(self: Entity | undefined, aim: ShownAim | undefined, now: number): void {
     this.aimRing.clear();
-    if (self === undefined || range === undefined) return;
+    if (self === undefined || aim === undefined) return;
     const at = this.placer.screenOf(self, true, now);
-    const radius = this.projection.radiusOnScreen(range);
+    const radius = this.projection.radiusOnScreen(aim.rangeUnits);
     this.aimRing
       .ellipse(at.x, at.y, radius.x, radius.y)
-      .fill({ color: 0xffffff, alpha: 0.08 })
-      .stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
+      .fill({ color: 0xffffff, alpha: 0.06 })
+      .stroke({ color: 0xfff1a8, alpha: 0.6, width: 2 });
+    if (aim.area === undefined || aim.aimedAt === undefined) return;
+    const caster = this.projection.toGround(at.x, at.y);
+    const outline = outlineOf(areaOnGround(aim.area, caster, aim.aimedAt, aim.rangeUnits))
+      .map((point) => this.projection.toScreen(point.x, point.y));
+    this.aimRing
+      .poly(outline)
+      .fill({ color: 0xffb347, alpha: 0.3 })
+      .stroke({ color: 0xffd27a, alpha: 0.95, width: 2 });
   }
 }
 

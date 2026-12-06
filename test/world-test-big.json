@@ -30,6 +30,10 @@
     "player.stats.visibility": "sight",
     "player.stats.physical_attack": 5,
     "player.stats.physical_defense": 2,
+    "player.looks": [
+      "look_1",
+      "look_2"
+    ],
     "player.skills": [
       "normal_attack"
     ],

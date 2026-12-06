@@ -125,6 +125,15 @@ func (s *Store) LinkCharacter(player auth.PlayerID, character auth.CharacterID) 
 	return nil
 }
 
+// UnlinkCharacter deletes the link of the player to its character.
+func (s *Store) UnlinkCharacter(player auth.PlayerID) error {
+	_, err := s.db.Exec(`DELETE FROM account_characters WHERE account_id = ?`, player)
+	if err != nil {
+		return fmt.Errorf("authsqlite: unlink the character of %d: %w", player, err)
+	}
+	return nil
+}
+
 // CharacterOf returns the character that the player plays.
 func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error) {
 	var character auth.CharacterID

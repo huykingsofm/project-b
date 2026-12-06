@@ -150,6 +150,20 @@ func (hiddenState *State) ShowCharacter(characterID state.CharacterID) (HiddenCh
 	return hiddenCharacter, true
 }
 
+// RemoveCharacter takes the character out for good, says so (CharacterRemoved), and reports
+// whether it held it.
+func (hiddenState *State) RemoveCharacter(characterID state.CharacterID) bool {
+	hiddenCharacter, ok := hiddenState.characters.Get(characterID)
+	if !ok {
+		return false
+	}
+	hiddenState.characters.Delete(characterID)
+	hiddenState.events.Add(event.CharacterRemoved{
+		CharacterID: characterID, PlayerID: hiddenCharacter.Character.PlayerID(),
+	})
+	return true
+}
+
 // CharacterByID returns the hidden character, in a copy that shares nothing with the state.
 func (hiddenState *State) CharacterByID(characterID state.CharacterID) (HiddenCharacter, bool) {
 	hiddenCharacter, ok := hiddenState.characters.Get(characterID)

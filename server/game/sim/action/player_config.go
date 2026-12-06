@@ -1,21 +1,26 @@
 package action
 
 import (
+	"errors"
+	"slices"
+
 	"github.com/huykingsofm/project-b/platform/config"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 )
 
 // What a person is when a player joins, in the configuration of the world: the values of the
 // character of a test world, sample content (R2) that the game of cultivation replaces with its
-// own. The stats are `player.stats.*`, the progress `player.progress.*`, and the number of slots of
-// its inventory `player.inventory.slots`; its slots of equipment are those of equipment_slot.go.
-// The auto mode is in units, from the place where the mode is turned on (the activity range) or
-// from where the character is (the chase range), and the reaction is in ticks of the zonelayer; a
-// person never walks about, so it has no patrol range.
+// own. The looks that a player chooses from are `player.looks`, at least one. The stats are
+// `player.stats.*`, the progress `player.progress.*`, and the number of slots of its inventory
+// `player.inventory.slots`; its slots of equipment are those of equipment_slot.go. The auto mode is
+// in units, from the place where the mode is turned on (the activity range) or from where the
+// character is (the chase range), and the reaction is in ticks of the zonelayer; a person never
+// walks about, so it has no patrol range.
 var (
 	playerStats    = newCharacterStatsVars("player.stats")
 	playerProgress = newCharacterProgressVars("player.progress")
 	playerSkills   = config.NewVar[[]string]("player.skills")
+	playerLooks    = config.NewVar[[]string]("player.looks", config.Check(atLeastOneLook))
 
 	playerInventorySlots = config.NewVar[int]("player.inventory.slots", config.Range(0, 1000))
 
@@ -40,16 +45,40 @@ const (
 	playerUsableItemSlotCount = 6
 )
 
+// atLeastOneLook refuses a list of the looks that has none: a player could make no character.
+func atLeastOneLook(looks []string) error {
+	if len(looks) == 0 {
+		return errors.New("a player has no look to choose")
+	}
+	return nil
+}
+
+// PlayerLookNames are the names of the looks that a player chooses from, in the order of their
+// numbers from 1.
+func PlayerLookNames(configuration config.ReadOnlySnapshot) []string {
+	return slices.Clone(playerLooks.Get(configuration))
+}
+
+// PlayerLookCount is how many looks a player chooses from: the looks are numbered from 1 to it.
+func PlayerLookCount(configuration config.ReadOnlySnapshot) int {
+	return len(playerLooks.Get(configuration))
+}
+
+// isPlayerLook says whether the look is one that a player chooses from.
+func isPlayerLook(lookID state.LookID, configuration config.ReadOnlySnapshot) bool {
+	return lookID >= 1 && int(lookID) <= PlayerLookCount(configuration)
+}
+
 func playerTemplateOf(configuration config.ReadOnlySnapshot, _ uint32) state.CharacterTemplate {
 	return state.CharacterTemplate{
-		Species:                  state.SpeciesPerson,
-		Stats:                    playerStats.statsOf(configuration),
-		Progress:                 playerProgress.progressOf(configuration),
-		InventorySlotCount:       uint32(playerInventorySlots.Get(configuration)),
-		EquipmentSlotCount:       equipmentSlotCount,
-		PublicEquipmentSlotCount: publicEquipmentSlotCount,
-		SkillSlotCount:           playerSkillSlotCount,
-		UsableItemSlotCount:      playerUsableItemSlotCount,
+		Species:             state.SpeciesPerson,
+		Stats:               playerStats.statsOf(configuration),
+		Progress:            playerProgress.progressOf(configuration),
+		InventorySlotCount:  uint32(playerInventorySlots.Get(configuration)),
+		EquipmentSlotCount:  equipmentSlotCount,
+		WeaponEquipmentSlot: weaponEquipmentSlot,
+		SkillSlotCount:      playerSkillSlotCount,
+		UsableItemSlotCount: playerUsableItemSlotCount,
 		Auto: state.AutoMode{
 			ActivityRange: int32(playerAutoActivityRange.Get(configuration)),
 			EngageRange:   int32(playerAutoEngageRange.Get(configuration)),

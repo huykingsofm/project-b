@@ -21,6 +21,7 @@ import (
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/gateway"
 	"github.com/huykingsofm/project-b/server/service/auth"
+	"github.com/huykingsofm/project-b/shared/logging"
 )
 
 var _ gateway.World = (*World)(nil)
@@ -45,12 +46,21 @@ type Config struct {
 	MaxNameLength int
 	// MaxTextBytes is how many bytes the text of a chat has at most (200)
 	MaxTextBytes int
+	// LookCount is how many looks a player chooses from, numbered from 1
+	LookCount int
 }
 
 // Directory says who plays whom and where each character is; the directory of the delivery does.
 type Directory interface {
 	CharacterOfPlayer(id state.PlayerID) (state.CharacterID, bool)
 	TagsOfCharacter(id state.CharacterID) state.Tags
+}
+
+// Accounts is what the gateway's game asks of the accounts: to forget the link of a player to a
+// character that the world no longer knows. The one that starts the server joins it to the service
+// of the accounts.
+type Accounts interface {
+	UnlinkCharacter(player auth.PlayerID) error
 }
 
 // CommandSender gives a command to an engine of the game, without waiting, and says false when the
@@ -65,12 +75,15 @@ type CommandSender interface {
 type World struct {
 	directory Directory
 	commands  CommandSender
+	accounts  Accounts
 	config    Config
 }
 
 // New makes the world of the gateway: what a connection of a player holds, and the commands that
 // its messages become.
-func New(directory Directory, commands CommandSender, config Config) *World {
+func New(
+	directory Directory, commands CommandSender, accounts Accounts, config Config,
+) *World {
 	if config.MaxMovePoints == 0 {
 		config.MaxMovePoints = 512
 	}
@@ -80,7 +93,7 @@ func New(directory Directory, commands CommandSender, config Config) *World {
 	if config.MaxTextBytes == 0 {
 		config.MaxTextBytes = 200
 	}
-	return &World{directory: directory, commands: commands, config: config}
+	return &World{directory: directory, commands: commands, accounts: accounts, config: config}
 }
 
 // ClaimsOf is the claim on the player: what it plays is found from the events of the game, not from
@@ -103,8 +116,11 @@ func (w *World) Command(
 	if err := proto.Unmarshal(message, &clientMessage); err != nil {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 	}
-	if enter := clientMessage.GetEnterWorld(); enter != nil {
-		return w.enterWorld(playerID, enter)
+	if create := clientMessage.GetCreateCharacter(); create != nil {
+		return w.createCharacter(playerID, create)
+	}
+	if clientMessage.GetJoinWorld() != nil {
+		return w.joinWorld(playerID)
 	}
 	characterID, tags, ok := w.whereIs(playerID)
 	if !ok {
@@ -140,18 +156,44 @@ func (w *World) Command(
 	return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 }
 
-// enterWorld asks the world to give the player a character, which it does only once.
-func (w *World) enterWorld(playerID state.PlayerID, enter *gamev1.EnterWorld) gateway.RefusalCode {
-	name := strings.TrimSpace(enter.GetName())
+// createCharacter asks the world to make the character of a player that has none. The directory
+// knows a new character before its player is told of it, so a player that was told has one here;
+// the world makes no second one either, when two arrive before it answers.
+func (w *World) createCharacter(
+	playerID state.PlayerID, create *gamev1.CreateCharacter,
+) gateway.RefusalCode {
+	if _, has := w.directory.CharacterOfPlayer(playerID); has {
+		return refusal(gamev1.RefusalReason_REFUSAL_REASON_HAS_CHARACTER)
+	}
+	name := strings.TrimSpace(create.GetName())
 	if !w.isAllowedName(name) {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_NAME)
 	}
-	if !w.commands.SendToWorld(command.WorldPlayerJoinCommand{
-		PlayerID: playerID, Name: name, GroupID: state.GroupID(enter.GetGroupId()),
-	}) {
-		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BUSY)
+	lookID := create.GetLookId()
+	if lookID == 0 || int(lookID) > w.config.LookCount {
+		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_LOOK)
 	}
-	return gateway.RefusalAccepted
+	return sent(w.commands.SendToWorld(command.WorldPlayerCharacterCreateCommand{
+		PlayerID: playerID, Name: name, GroupID: state.GroupID(create.GetGroupId()),
+		LookID: state.LookID(lookID),
+	}))
+}
+
+// joinWorld asks the world to bring the character of the player in. A player whose character the
+// world does not know (its states were lost) has the link of its account deleted, and is told to
+// make a new one.
+func (w *World) joinWorld(playerID state.PlayerID) gateway.RefusalCode {
+	characterID, has := w.directory.CharacterOfPlayer(playerID)
+	if !has {
+		if err := w.accounts.UnlinkCharacter(auth.PlayerID(playerID)); err != nil {
+			logging.Error("gatewaygame: the link of a lost character was not deleted",
+				"player", playerID, "err", err)
+		}
+		return refusal(gamev1.RefusalReason_REFUSAL_REASON_NO_CHARACTER)
+	}
+	return sent(w.commands.SendToWorld(command.WorldPlayerJoinCommand{
+		PlayerID: playerID, CharacterID: characterID,
+	}))
 }
 
 func (w *World) moveTo(

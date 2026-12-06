@@ -158,7 +158,7 @@ Each of these is part of the format of the log: it never changes, is never used 
 | 10 | `WorldZoneAddCommand` | the map |
 | 11 | `WorldZoneExitAddCommand` | `FromZoneID`, `Area`, `ToZoneID`, `Arrival` |
 | 12 | `ZoneLayerCharactersRemoveCommand` | the count of IDs, then each `CharacterID` |
-| 13 | `WorldPlayerJoinCommand` | `PlayerID`, `Name` |
+| 13 | `WorldPlayerCharacterCreateCommand` | `PlayerID`, `Name`, `GroupID` |
 | 14 | `WorldZoneSpawnerAddCommand` | `ZoneID`, `Place` (species, center, radius) |
 | 15 | `ZoneZoneLayerCreateCommand` | `Capacity`, `RegenEvery` |
 

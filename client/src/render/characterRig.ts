@@ -1,13 +1,13 @@
-import { ColorMatrixFilter, Container, Graphics, Matrix, Sprite } from 'pixi.js';
-import type { Appearance, Gear } from './appearance.js';
+import { Container, Graphics, Matrix, Sprite } from 'pixi.js';
+import { ringColorOf, type Appearance } from './appearance.js';
 import { BODY_CELL, bodyRegion } from './bodyLayout.js';
 import type { Facing, View } from './directions.js';
 import { outlineFilter } from './outline.js';
 import { WALK_DEPTH, type Pose } from './pose.js';
 import type { WorldArt } from './worldArt.js';
 
-// A character is drawn from layers of the art (the rig): a body of the nine views, and the cape, the
-// hat and the weapon that it wears from the sheet of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
+// A character is drawn from layers of the art (the rig): a body of the nine views, and the weapon that
+// it wears from the sheet of gear, put together by a pose. All of it is in the pixels of the cell of the art (96 by 96), with
 // the feet at the point FEET, and drawn at SCALE: a cell is a tile (64 units) wide.
 
 export const SCALE = 64 / BODY_CELL;
@@ -29,8 +29,8 @@ const GRIPS: Record<View, readonly [number, number]> = {
   north: [65, 55], nne: [65, 54], northeast: [63, 53], ene: [62, 53],
 };
 
-// BODY_PREFIX is where the atlas of the bodies of each view is in the catalog: a row for each style
-// and a column for each base. GEAR is the atlas of the gear, whose cells the catalog tells for each
+// BODY_PREFIX is where the atlas of the bodies of each view is in the catalog, whose cell a look
+// names for each realm. GEAR is the atlas of the gear, whose cells the catalog tells for each
 // kind of item that is drawn.
 const BODY_PREFIX = 'character/human/body/';
 const GEAR = 'character/human/gear';
@@ -41,23 +41,6 @@ function gearOf(art: WorldArt, index: number) {
   return art.cell(GEAR, Math.floor(index / columns), index % columns);
 }
 
-const tints = new Map<string, ColorMatrixFilter>();
-
-// tintOf is the filter that turns a body to the hue of its school and makes it richer with its
-// realm; one filter for each tint is shared.
-function tintOf(hue: number, realm: number): ColorMatrixFilter | undefined {
-  if (hue === 0 && realm === 0) return undefined;
-  const key = `${hue}/${realm}`;
-  let filter = tints.get(key);
-  if (filter === undefined) {
-    filter = new ColorMatrixFilter();
-    if (hue !== 0) filter.hue(hue, true);
-    if (realm !== 0) filter.saturate(realm * 0.17 * 1.5, true);
-    tints.set(key, filter);
-  }
-  return filter;
-}
-
 export class CharacterRig {
   // root has its origin at the feet
   readonly root = new Container();
@@ -65,12 +48,9 @@ export class CharacterRig {
   private readonly lean = new Container();
   private readonly content = new Container();
   private readonly body = new Container();
-  private readonly capeBehind = new Sprite();
-  private readonly capeFront = new Sprite();
   private readonly legLeft = new Sprite();
   private readonly legRight = new Sprite();
   private readonly torso = new Sprite();
-  private readonly hat = new Sprite();
   private readonly grip = new Container();
   private readonly weapon = new Sprite();
   private readonly size: number;
@@ -78,42 +58,29 @@ export class CharacterRig {
   private highlighted = false;
   private legLeftAt = { x: 0, y: LEGS_TOP };
   private legRightAt = { x: HALF, y: LEGS_TOP };
-  private gear: Gear = { weapon: -1, hat: -1, cape: -1 };
+  // weaponCell is the cell of the gear of the weapon that it wears, or -1 for none
+  private weaponCell = -1;
 
   constructor(private readonly art: WorldArt, private readonly look: Appearance) {
     this.size = BODY_SIZE + look.realm * REALM_GROWTH;
     this.outer.scale.set(SCALE);
     this.root.addChild(this.outer);
-    if (look.realm > 0) this.outer.addChild(this.ring());
+    const ringColor = ringColorOf(look.realm);
+    if (ringColor !== undefined) this.outer.addChild(this.ring(ringColor));
     this.outer.addChild(this.lean);
     this.lean.addChild(this.content);
-    const filter = tintOf(look.hue, look.realm);
-    if (filter !== undefined) this.body.filters = [filter];
     this.body.addChild(this.legLeft, this.legRight, this.torso);
-    this.content.addChild(this.capeBehind, this.body, this.capeFront, this.hat, this.grip);
+    this.content.addChild(this.body, this.grip);
     this.grip.addChild(this.weapon);
-    this.wear(this.gear);
+    this.wear(this.weaponCell);
   }
 
-  // wear draws the character wearing the gear, and nothing where the gear has none.
-  wear(gear: Gear): void {
-    this.gear = gear;
-    this.capeBehind.visible = false;
-    this.capeFront.visible = false;
-    this.hat.visible = gear.hat >= 0;
-    this.grip.visible = gear.weapon >= 0;
-    if (gear.cape >= 0) {
-      this.capeBehind.texture = gearOf(this.art, gear.cape);
-      this.capeFront.texture = gearOf(this.art, gear.cape);
-    }
-    if (gear.hat >= 0) {
-      this.hat.texture = gearOf(this.art, gear.hat);
-      this.hat.position.set(32, -19 + (2 - this.look.realm) * 2);
-      this.hat.width = 34;
-      this.hat.height = 34;
-    }
-    if (gear.weapon >= 0) {
-      this.weapon.texture = gearOf(this.art, gear.weapon);
+  // wear draws the character holding the weapon of the cell of the gear, or none for -1.
+  wear(weaponCell: number): void {
+    this.weaponCell = weaponCell;
+    this.grip.visible = weaponCell >= 0;
+    if (weaponCell >= 0) {
+      this.weapon.texture = gearOf(this.art, weaponCell);
       this.weapon.position.set(-9, -43);
       this.weapon.width = 42;
       this.weapon.height = 50;
@@ -130,7 +97,6 @@ export class CharacterRig {
   // show puts the character in the facing and the pose.
   show(facing: Facing, pose: Pose): void {
     const vertical = Math.abs(facing.y) === 1;
-    const rear = facing.y < 0;
     if (this.view !== facing.view) {
       this.view = facing.view;
       this.setBody(facing.view);
@@ -154,17 +120,7 @@ export class CharacterRig {
         this.slantLeg(leg, at, stride * Math.abs(facing.x), stride * facing.y * WALK_DEPTH - clearance);
       }
     }
-    if (this.gear.cape >= 0) {
-      this.capeBehind.visible = !rear;
-      this.capeFront.visible = rear;
-      this.capeBehind.position.set(13 - pose.sweep / 2, 19);
-      this.capeBehind.width = 69;
-      this.capeBehind.height = 69;
-      this.capeFront.position.set(20 - pose.sweep / 3, 21);
-      this.capeFront.width = 58;
-      this.capeFront.height = 59;
-    }
-    if (this.gear.weapon >= 0) {
+    if (this.weaponCell >= 0) {
       const south = facing.view === 'south';
       this.grip.position.set(...GRIPS[facing.view]);
       this.grip.rotation = pose.swing * (south ? -1 : 1);
@@ -190,7 +146,7 @@ export class CharacterRig {
   private setBody(view: View): void {
     const place = (sprite: Sprite, x: number, y: number, width: number, height: number) => {
       const region = bodyRegion(this.size, x, y, width, height);
-      sprite.texture = this.art.cell(BODY_PREFIX + view, this.look.style, this.look.base, region);
+      sprite.texture = this.art.cell(BODY_PREFIX + view, this.look.body.row, this.look.body.column, region);
       sprite.width = (region.width * this.size) / BODY_CELL;
       sprite.height = (region.height * this.size) / BODY_CELL;
       return region;
@@ -203,12 +159,13 @@ export class CharacterRig {
     this.torso.position.set(torso.left, torso.top);
   }
 
-  private ring(): Graphics {
+  // ring is the ring of the realm at the feet, wider and thicker for a higher realm.
+  private ring(color: number): Graphics {
     const ring = new Graphics();
     const width = this.look.realm === 1 ? 1 : 2;
     ring
       .ellipse(0, 0, RING.width + this.look.realm * RING.grow, RING.height)
-      .stroke({ color: this.look.realm === 1 ? this.look.color : 0xffd887, alpha: 0.7, width });
+      .stroke({ color, alpha: 0.7, width });
     return ring;
   }
 }

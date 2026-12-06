@@ -293,7 +293,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Config: `item.<name>.modifiers` ([item](../entity/item.md#equipment))
 - Steps:
   1. Nothing if the character holds no such stack or its kind is no equipment.
-  2. `EquipCharacterItem` with the slot of the kind (`action/equipment_slot.go`) and the modifiers of the configuration: the item goes to the slot, and what the slot held goes to the slot of the inventory that the item left, without its modifiers (a swap). The character is told both slots, the modifiers, and its stats; whoever sees it is told its look.
+  2. `EquipCharacterItem` with the slot of the kind (`action/equipment_slot.go`) and the modifiers of the configuration: the item goes to the slot, and what the slot held goes to the slot of the inventory that the item left, without its modifiers (a swap). The character is told both slots, the modifiers, and its stats; whoever sees it is told the kind of the weapon that it wears.
 - Example: a sword (the stack 5, slot 3) is worn: the weapon slot holds the stack 5, the slot 3 is empty, and the physical attack is 10 more. A second sword worn then goes to the weapon slot, and the first to the slot the second left, with its modifier gone.
 
 ### ZoneLayerCharacterItemUnequipAction

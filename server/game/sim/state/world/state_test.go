@@ -15,15 +15,15 @@ import (
 // R13: nothing in a state is shared with its clone.
 func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) {
 	worldState := world.NewState()
-	worldState.JoinPlayer(1, "An")
+	worldState.CreateCharacterOfPlayer(1, "An")
 	before := worldState.Hash()
 	copied := worldState.Clone().(*world.State)
 
-	worldState.JoinPlayer(2, "Binh")
+	worldState.CreateCharacterOfPlayer(2, "Binh")
 	if _, joined := copied.CharacterOfPlayer(2); copied.Hash() != before || joined {
 		t.Fatal("a change of the state changed its copy")
 	}
-	copied.JoinPlayer(3, "Cuong")
+	copied.CreateCharacterOfPlayer(3, "Cuong")
 	if _, joined := worldState.CharacterOfPlayer(3); joined {
 		t.Fatal("a change of the copy changed the state")
 	}
@@ -31,7 +31,7 @@ func TestAChangeAfterCloneDoesNotChangeTheCopyAndTheOtherWayRound(t *testing.T) 
 
 func TestAClonedWorldStateSharesNoMemoryWithTheState(t *testing.T) {
 	worldState := world.NewState()
-	worldState.JoinPlayer(1, "An")
+	worldState.CreateCharacterOfPlayer(1, "An")
 	worldState.SendPrivateMessage(world.NewPrivateChatMessage(1, 2, "hi", 0))
 	if err := aliasing.Disjoint(worldState, worldState.Clone()); err != nil {
 		t.Fatal(err)
@@ -46,12 +46,12 @@ func TestTheTypesOfTheWorldStateObeyTheRuleOfData(t *testing.T) {
 	}
 }
 
-func TestAPlayerGetsTheNextIDOnceAndTheSameCharacterWhenItJoinsAgain(t *testing.T) {
+func TestAPlayerGetsTheNextIDOnceAndNoSecondCharacter(t *testing.T) {
 	worldState := world.NewState()
 
-	first, isNew := worldState.JoinPlayer(5, "An")
-	second, _ := worldState.JoinPlayer(6, "Binh")
-	again, isNewAgain := worldState.JoinPlayer(5, "another name")
+	first, isNew := worldState.CreateCharacterOfPlayer(5, "An")
+	second, _ := worldState.CreateCharacterOfPlayer(6, "Binh")
+	again, isNewAgain := worldState.CreateCharacterOfPlayer(5, "another name")
 
 	if first != 1 || !isNew || second != 2 || again != 1 || isNewAgain {
 		t.Fatalf("the characters are %d (%v), %d and %d (%v); want 1, 2 and 1 again",
@@ -64,37 +64,59 @@ func TestAPlayerGetsTheNextIDOnceAndTheSameCharacterWhenItJoinsAgain(t *testing.
 		t.Fatalf("the character 1 is played by %d, %v; want 5", got, ok)
 	}
 	want := []sim.Event{
-		event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"},
-		event.PlayerJoined{PlayerID: 6, CharacterID: 2, Name: "Binh"},
-		event.PlayerJoined{PlayerID: 5, CharacterID: 1, Name: "An"},
+		event.PlayerCharacterCreated{PlayerID: 5, CharacterID: 1, Name: "An"},
+		event.PlayerCharacterCreated{PlayerID: 6, CharacterID: 2, Name: "Binh"},
 	}
 	if got := worldState.TakeEvents(); !slices.Equal(got, want) {
-		t.Fatalf("the events are %v, want %v: a player that joins again keeps its name", got, want)
+		t.Fatalf("the events are %v, want %v: no event for a player that has a character",
+			got, want)
 	}
 }
 
 func TestAForgottenCharacterFreesItsPlayerAndItsIDIsNeverGivenAgain(t *testing.T) {
 	worldState := world.NewState()
-	worldState.JoinPlayer(5, "An")
+	worldState.CreateCharacterOfPlayer(5, "An")
 	worldState.TakeEvents()
 
 	worldState.ForgetCharacter(1)
 	worldState.ForgetCharacter(1)
-	rejoined, isNew := worldState.JoinPlayer(5, "An")
+	rejoined, isNew := worldState.CreateCharacterOfPlayer(5, "An")
 
 	if _, ok := worldState.PlayerOfCharacter(1); ok {
 		t.Fatal("the character 1 is still played")
 	}
 	if rejoined != 2 || !isNew {
-		t.Fatalf("the player got %d (%v) when it joined after it left, want a new character, 2",
+		t.Fatalf("the player got %d (%v) when it made one after it left, want a new character, 2",
 			rejoined, isNew)
 	}
 	want := []sim.Event{
 		event.PlayerLeft{PlayerID: 5, CharacterID: 1},
-		event.PlayerJoined{PlayerID: 5, CharacterID: 2, Name: "An"},
+		event.PlayerCharacterCreated{PlayerID: 5, CharacterID: 2, Name: "An"},
 	}
 	if got := worldState.TakeEvents(); !slices.Equal(got, want) {
 		t.Fatalf("the events are %v, want %v: the player is told once that it left", got, want)
+	}
+}
+
+func TestTheViewOfAPlayerTellsTheCharacterThatItPlays(t *testing.T) {
+	worldState := world.NewState()
+	worldState.CreateCharacterOfPlayer(5, "An")
+	player := func(id uint64) state.Tags {
+		return state.Tags{}.WithTag(state.Tag{Kind: state.PlayerTagKind, ID: id})
+	}
+
+	for _, test := range []struct {
+		name string
+		tags state.Tags
+		want state.CharacterID
+	}{
+		{name: "a player that plays the character 1", tags: player(5), want: 1},
+		{name: "a player with no character", tags: player(6), want: 0},
+		{name: "a viewer that is no player", tags: state.Tags{}, want: 0},
+	} {
+		if got := worldState.View(test.tags).OwnCharacterID; got != test.want {
+			t.Fatalf("%s is told the character %d, want %d", test.name, got, test.want)
+		}
 	}
 }
 
@@ -111,9 +133,9 @@ func TestACharacterThatNoPlayerPlaysIsForgottenWithNoEvent(t *testing.T) {
 
 func TestPlayerIDsAreThePlayersThatHaveACharacterInTheOrderOfTheTable(t *testing.T) {
 	worldState := world.NewState()
-	worldState.JoinPlayer(5, "An")
-	worldState.JoinPlayer(6, "Binh")
-	worldState.JoinPlayer(7, "Cuong")
+	worldState.CreateCharacterOfPlayer(5, "An")
+	worldState.CreateCharacterOfPlayer(6, "Binh")
+	worldState.CreateCharacterOfPlayer(7, "Cuong")
 	// the player 5 leaves, and the player 7 takes its place in the table
 	worldState.ForgetCharacter(1)
 

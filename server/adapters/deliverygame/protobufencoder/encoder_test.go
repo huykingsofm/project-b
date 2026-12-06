@@ -330,19 +330,19 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 		},
 		{
 			zonelayerevent.CharacterPublicChanged{
-				EntityID: 8, Energy: 4, Look: state.Look{1, 0, 4},
+				EntityID: 8, Energy: 4, WeaponItemID: 4,
 			},
 			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PublicChanged{
 				PublicChanged: &gamev1.PublicChanged{
 					EntityId: 8, Stats: &gamev1.CharacterStats{}, Energy: 4,
-					Look: []uint32{1, 0, 4},
+					WeaponItemId: 4,
 				},
 			}},
 		},
 		{
-			worldevent.PlayerJoined{PlayerID: 7, CharacterID: 3, Name: "An"},
-			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerJoined{
-				PlayerJoined: &gamev1.PlayerJoined{CharacterId: 3, Name: "An"},
+			worldevent.PlayerCharacterCreated{PlayerID: 7, CharacterID: 3, Name: "An"},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerCharacterCreated{
+				PlayerCharacterCreated: &gamev1.PlayerCharacterCreated{CharacterId: 3, Name: "An"},
 			}},
 		},
 		{
@@ -441,7 +441,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 			{
 				ID: 8, Kind: state.CharacterKindID, Pos: at, Radius: 400, CharacterID: 5,
 				Name: "Linh", Health: 90, Group: 3, SharesSight: true,
-				Stats: linhStats,
+				Stats: linhStats, LookID: 4, MajorRealm: 2, WeaponItemID: 7,
 			},
 			{ID: 9, Kind: state.ItemKindID, Pos: to, ItemID: 3, Count: 2},
 		},
@@ -472,7 +472,7 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 					Radius: 400, Detail: &gamev1.Entity_Character{
 						Character: &gamev1.CharacterDetail{
 							CharacterId: 5, Name: "Linh", Health: 90, GroupId: 3, SharesSight: true,
-							Stats: linhProtocolStats,
+							Stats: linhProtocolStats, LookId: 4, MajorRealm: 2, WeaponItemId: 7,
 						},
 					},
 				},
@@ -503,11 +503,12 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		}},
 	}}}
 
-	worldBytes, err := encoder.EncodeWorldView(0, world.WorldView{})
+	worldBytes, err := encoder.EncodeWorldView(0, world.WorldView{OwnCharacterID: 7})
 	if err != nil {
 		t.Fatal(err)
 	}
 	wantWorld := &gamev1.EngineView{Body: &gamev1.EngineView_World{World: &gamev1.WorldView{
+		OwnCharacterId: 7,
 		ItemKinds: []*gamev1.ItemKind{
 			{ItemId: 1, Group: gamev1.ItemGroup_ITEM_GROUP_EQUIPMENT, EquipmentSlotIndex: 2},
 			{ItemId: 9, Group: gamev1.ItemGroup_ITEM_GROUP_ACTIVE_SKILL, SkillId: 3},
@@ -651,6 +652,21 @@ func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
 	}
 }
 
+func TestTheLookTheRealmAndTheWeaponOfACharacterAreToldToEveryoneWhoSeesIt(t *testing.T) {
+	entered := zonelayerevent.CharacterEntered{
+		EntityID: 8, CharacterID: 5, LookID: 4, MajorRealm: 2, WeaponItemID: 7,
+	}
+
+	var e protobufencoder.Encoder
+	detail := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity().
+		GetCharacter()
+
+	if detail.GetLookId() != 4 || detail.GetMajorRealm() != 2 || detail.GetWeaponItemId() != 7 {
+		t.Fatalf("the character is told as %v, want the look 4, the realm 2, the weapon 7",
+			detail)
+	}
+}
+
 func TestTheSkillsOfACharacterAreToldToTheClientWithTheirNumbers(t *testing.T) {
 	var e protobufencoder.Encoder
 	skills := state.Skills{
@@ -683,5 +699,23 @@ func TestASkillThatThrowsAProjectileIsToldWithWhereItStartsAndHowFastItFlies(t *
 	if len(told) != 1 || told[0].GetProjectileStartUnits() != 42 ||
 		told[0].GetProjectileSpeedPerSecond() != 406 || told[0].GetRangeUnits() != 443 {
 		t.Fatalf("dragon flight is told as %v, want a start of 42, 406 a second and 443", told)
+	}
+}
+
+func TestTheAreaThatASkillHitsIsToldAndTheNormalAttackHasNone(t *testing.T) {
+	var e protobufencoder.Encoder
+	dragonFlight, _ := action.NewSkill("dragon_flight", "player", testkit.ConfigSnapshot(t))
+	entered := zonelayerevent.CharacterEntered{
+		EntityID: 8, CharacterID: 5,
+		Skills: state.Skills{action.NewNormalAttackSkill(48, 8_000, 16_000), dragonFlight},
+	}
+	told := messageOf(t, e.EncodeEvent(0, 1, entered), 1).GetEntityAppeared().GetEntity().
+		GetCharacter().GetSkills()
+	if len(told) != 2 || told[0].GetArea() != nil {
+		t.Fatalf("the skills are told as %v, want the normal attack with no area", told)
+	}
+	line := told[1].GetArea().GetLine()
+	if line.GetStartUnits() != 42 || line.GetEndUnits() != 443 || line.GetRadiusUnits() != 42 {
+		t.Fatalf("dragon flight hits %v, want a line from 42 to 443, 42 wide", told[1].GetArea())
 	}
 }

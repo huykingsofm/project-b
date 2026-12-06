@@ -120,9 +120,9 @@ func (Encoder) EncodeZoneView(_ sim.StateID, view zone.ZoneView) ([]byte, error)
 	}})
 }
 
-// EncodeWorldView writes the state of the world as a game.v1.EngineView, with the kinds of item
-// and the things of the content.
-func (encoder Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte, error) {
+// EncodeWorldView writes the state of the world as a game.v1.EngineView, with the kinds of item,
+// the things of the content, and the character of the viewer.
+func (encoder Encoder) EncodeWorldView(_ sim.StateID, view world.WorldView) ([]byte, error) {
 	kinds := make([]*gamev1.ItemKind, 0, len(encoder.ItemKinds))
 	for _, kind := range encoder.ItemKinds {
 		kinds = append(kinds, &gamev1.ItemKind{
@@ -131,7 +131,10 @@ func (encoder Encoder) EncodeWorldView(_ sim.StateID, _ world.WorldView) ([]byte
 		})
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_World{
-		World: &gamev1.WorldView{ItemKinds: kinds, Content: contentViewOf(encoder.ContentThings)},
+		World: &gamev1.WorldView{
+			ItemKinds: kinds, Content: contentViewOf(encoder.ContentThings),
+			OwnCharacterId: uint64(view.OwnCharacterID),
+		},
 	}})
 }
 
@@ -147,7 +150,8 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Health: e.Health, Energy: e.Energy, Species: uint32(e.Species),
 				Skills:  skillDetailsOf(e.Skills),
 				GroupId: uint64(e.Group.ID), SharesSight: e.Group.IsSharing(),
-				Stats: statsOf(e.Stats), Look: lookOf(e.Look),
+				Stats: statsOf(e.Stats), WeaponItemId: uint32(e.WeaponItemID),
+				LookId: uint32(e.LookID), MajorRealm: uint32(e.MajorRealm),
 			}},
 		})
 	case zonelayerevent.CorpseAppeared:
@@ -195,7 +199,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PublicChanged{
 			PublicChanged: &gamev1.PublicChanged{
 				EntityId: uint64(e.EntityID), Stats: statsOf(e.Stats), Energy: e.Energy,
-				Look: lookOf(e.Look),
+				WeaponItemId: uint32(e.WeaponItemID),
 			},
 		}}
 	case zonelayerevent.CharacterGroupChanged:
@@ -320,9 +324,9 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Exit: exitOf(e.EntityID, e.Area, e.ToZoneID, e.Arrival),
 			},
 		}}
-	case worldevent.PlayerJoined:
-		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerJoined{
-			PlayerJoined: &gamev1.PlayerJoined{
+	case worldevent.PlayerCharacterCreated:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_PlayerCharacterCreated{
+			PlayerCharacterCreated: &gamev1.PlayerCharacterCreated{
 				CharacterId: uint64(e.CharacterID), Name: text(e.Name),
 			},
 		}}
@@ -387,18 +391,6 @@ func inventorySlotOf(
 	return &gamev1.InventorySlot{
 		InventoryItemId: uint64(inventoryItemID), ItemId: uint32(itemID), Count: count,
 	}
-}
-
-// lookOf is what a character wears that everyone is told of, in the protocol.
-func lookOf(look state.Look) []uint32 {
-	if len(look) == 0 {
-		return nil
-	}
-	itemIDs := make([]uint32, len(look))
-	for index, itemID := range look {
-		itemIDs[index] = uint32(itemID)
-	}
-	return itemIDs
 }
 
 // modifierKinds and modifierRemovalReasons are the kinds of modifier and the reasons of a removal
@@ -471,7 +463,8 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 			Health: view.Health, Energy: view.Energy, Species: uint32(view.Species),
 			Skills:  skillDetailsOf(view.Skills),
 			GroupId: uint64(view.Group), SharesSight: view.SharesSight, Stats: statsOf(view.Stats),
-			Look: lookOf(view.Look),
+			WeaponItemId: uint32(view.WeaponItemID), LookId: uint32(view.LookID),
+			MajorRealm: uint32(view.MajorRealm),
 		}}
 	case state.RabbitCorpseKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
@@ -528,8 +521,9 @@ func vecsOf(vs []state.Vec) []*gamev1.Vec {
 // player wrote may not be.
 func text(s string) string { return strings.ToValidUTF8(s, "�") }
 
-// skillWithRange, skillWithCooldown and skillWithProjectile are what a client is told of the
-// skills that have them: the numbers of a projectile are what the client predicts its flight by.
+// skillWithRange, skillWithCooldown, skillWithProjectile and skillWithArea are what a client is
+// told of the skills that have them: the numbers of a projectile are what the client predicts its
+// flight by, and the area is what it draws while the skill is aimed.
 type (
 	skillWithRange      interface{ RangeUnits() int32 }
 	skillWithCooldown   interface{ CooldownMilliseconds() int32 }
@@ -537,7 +531,27 @@ type (
 		ProjectileStartUnits() int32
 		ProjectileSpeedPerSecond() int32
 	}
+	skillWithArea interface{ Area() state.SkillArea }
 )
+
+// skillAreaByShape is what a client is told of each shape of the area of a skill (R0).
+var skillAreaByShape = map[state.SkillAreaShape]func(area state.SkillArea) *gamev1.SkillArea{
+	state.SkillAreaLine: func(area state.SkillArea) *gamev1.SkillArea {
+		return &gamev1.SkillArea{Shape: &gamev1.SkillArea_Line{Line: &gamev1.SkillLine{
+			StartUnits: area.StartUnits, EndUnits: area.EndUnits, RadiusUnits: area.RadiusUnits,
+		}}}
+	},
+	state.SkillAreaAtPoint: func(area state.SkillArea) *gamev1.SkillArea {
+		return &gamev1.SkillArea{Shape: &gamev1.SkillArea_AtPoint{
+			AtPoint: &gamev1.SkillCircle{RadiusUnits: area.RadiusUnits},
+		}}
+	},
+	state.SkillAreaAroundCaster: func(area state.SkillArea) *gamev1.SkillArea {
+		return &gamev1.SkillArea{Shape: &gamev1.SkillArea_AroundCaster{
+			AroundCaster: &gamev1.SkillCircle{RadiusUnits: area.RadiusUnits},
+		}}
+	},
+}
 
 // skillDetailsOf is the skills that a character owns, as the client is told them (skillDetailOf).
 func skillDetailsOf(skills state.Skills) []*gamev1.SkillDetail {
@@ -549,7 +563,7 @@ func skillDetailsOf(skills state.Skills) []*gamev1.SkillDetail {
 }
 
 // skillDetailOf is a skill as the client is told it: its kind, whether it is cast, and the reach,
-// the cooldown and the projectile of a skill that has them; nil for no skill.
+// the cooldown, the projectile and the area of a skill that has them; nil for no skill.
 func skillDetailOf(owned state.Skill) *gamev1.SkillDetail {
 	if owned == nil {
 		return nil
@@ -564,6 +578,11 @@ func skillDetailOf(owned state.Skill) *gamev1.SkillDetail {
 	if throwing, throws := owned.(skillWithProjectile); throws {
 		detail.ProjectileStartUnits = throwing.ProjectileStartUnits()
 		detail.ProjectileSpeedPerSecond = throwing.ProjectileSpeedPerSecond()
+	}
+	if hitting, hitsAnArea := owned.(skillWithArea); hitsAnArea {
+		if areaOf, known := skillAreaByShape[hitting.Area().Shape]; known {
+			detail.Area = areaOf(hitting.Area())
+		}
 	}
 	return detail
 }

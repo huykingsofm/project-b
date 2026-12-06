@@ -61,7 +61,7 @@ func TestCharactersThatStandInTheZonelayerLeaveTheWorldAndTheWorldIsToldToForget
 
 func TestTheWorldForgetsThePlayerOfACharacterThatLeft(t *testing.T) {
 	worldState := worldstate.NewState()
-	characterID, _ := worldState.JoinPlayer(5, "An")
+	characterID, _ := worldState.CreateCharacterOfPlayer(5, "An")
 	forget := action.WorldCharacterForgetAction{CharacterID: characterID}
 
 	forget.Apply(&sim.Context{Tick: 10}, worldState, &sim.ActionRegistry[*worldstate.State]{},

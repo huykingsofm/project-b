@@ -132,6 +132,12 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			},
 		},
 		action.HiddenCharacterShowActionID: action.HiddenCharacterShowAction{CharacterID: 1 << 40},
+		action.HiddenCharacterRemoveActionID: action.HiddenCharacterRemoveAction{
+			CharacterID: 1 << 40,
+		},
+		action.WorldPlayerJoinActionID: action.WorldPlayerJoinAction{
+			PlayerID: 1 << 40, CharacterID: 3,
+		},
 		action.ZoneLayerProjectileEntityMoveActionID: action.ZoneLayerProjectileEntityMoveAction{
 			EntityID: 12, CasterCharacterID: 3, DamageScaleBasisPoints: 15_000,
 			HitCharacterIDs: []state.CharacterID{4, 1 << 40},
@@ -168,7 +174,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldCharacterForgetActionID: action.WorldCharacterForgetAction{
 			CharacterID: 3,
 		},
-		action.WorldPlayerJoinActionID: action.WorldPlayerJoinAction{PlayerID: 1 << 40, Name: "An"},
+		action.WorldPlayerCharacterCreateActionID: action.WorldPlayerCharacterCreateAction{
+			PlayerID: 1 << 40, Name: "An", GroupID: 7, LookID: 1,
+		},
 		action.WorldCharacterCreateActionID: action.WorldCharacterCreateAction{
 			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,
 		},

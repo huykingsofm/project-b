@@ -25,6 +25,7 @@ type Character struct {
 	characterID state.CharacterID
 	name        string
 	playerID    state.PlayerID
+	lookID      state.LookID
 	health      int32
 	energy      int32
 	stats       state.CharacterStats
@@ -38,9 +39,9 @@ type Character struct {
 	inventory Inventory
 
 	// the stacks that the character wears, one in each slot of equipment (an empty slot has a count
-	// of 0), of which the first publicEquipmentSlots are told to everyone who sees it (its look)
-	equipment            []InventorySlot
-	publicEquipmentSlots uint32
+	// of 0), of which the slot of the weapon is told to everyone who sees it
+	equipment           []InventorySlot
+	weaponEquipmentSlot uint32
 
 	// what changes its stats for as long as it has them, and the ID of the last one it was given
 	modifiers      []state.Modifier
@@ -99,6 +100,7 @@ func DecodeCharacter(
 		characterID: reader.Uint[state.CharacterID](),
 		name:        reader.String(),
 		playerID:    reader.Uint[state.PlayerID](),
+		lookID:      reader.Uint[state.LookID](),
 		health:      reader.Int[int32](),
 		energy:      reader.Int[int32](),
 		orderNumber: reader.Uvarint(),
@@ -138,7 +140,7 @@ func DecodeCharacter(
 	if character.equipment, err = decodeEquipment(reader); err != nil {
 		return Character{}, err
 	}
-	character.publicEquipmentSlots = reader.Uint[uint32]()
+	character.weaponEquipmentSlot = reader.Uint[uint32]()
 	if character.modifiers, err = decodeModifiers(reader); err != nil {
 		return Character{}, err
 	}
@@ -176,6 +178,7 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.characterID))
 	writer.String(character.name)
 	writer.Uvarint(uint64(character.playerID))
+	writer.Uvarint(uint64(character.lookID))
 	writer.Varint(int64(character.health))
 	writer.Varint(int64(character.energy))
 	writer.Uvarint(character.orderNumber)
@@ -192,7 +195,7 @@ func (character Character) Encode(writer *binary.Writer) {
 	for _, slot := range character.equipment {
 		slot.encode(writer)
 	}
-	writer.Uvarint(uint64(character.publicEquipmentSlots))
+	writer.Uvarint(uint64(character.weaponEquipmentSlot))
 	writer.Uvarint(uint64(len(character.modifiers)))
 	for _, modifier := range character.modifiers {
 		modifier.Encode(writer)
@@ -218,6 +221,7 @@ func (character Character) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(character.characterID))
 	hasher.String(character.name)
 	hasher.U64(uint64(character.playerID))
+	hasher.U64(uint64(character.lookID))
 	character.stats.Hash(hasher)
 	hasher.U64(uint64(character.group.ID))
 	hasher.Bool(character.group.ShareSight)
@@ -238,7 +242,7 @@ func (character Character) hashSlots(hasher *sim.Hasher) {
 	for _, slot := range character.equipment {
 		slot.hash(hasher)
 	}
-	hasher.U64(uint64(character.publicEquipmentSlots))
+	hasher.U64(uint64(character.weaponEquipmentSlot))
 	hasher.U64(uint64(len(character.modifiers)))
 	for _, modifier := range character.modifiers {
 		modifier.Hash(hasher)
@@ -291,19 +295,17 @@ func (character Character) FinalStats(tick uint64) state.CharacterStats {
 // the caller.
 func (character Character) Equipment() []InventorySlot { return slices.Clone(character.equipment) }
 
-// Look is the kinds of item in the slots of equipment that everyone who sees the character is told
-// of, in order, 0 for an empty one.
-func (character Character) Look() state.Look {
-	count := min(int(character.publicEquipmentSlots), len(character.equipment))
-	if count == 0 {
-		return nil
+// WeaponItemID is the kind of the weapon that the character wears, which everyone who sees it is
+// told of, 0 for none.
+func (character Character) WeaponItemID() state.ItemID {
+	if int(character.weaponEquipmentSlot) >= len(character.equipment) {
+		return 0
 	}
-	look := make(state.Look, count)
-	for index, slot := range character.equipment[:count] {
-		look[index] = slot.itemID
-	}
-	return look
+	return character.equipment[character.weaponEquipmentSlot].itemID
 }
+
+// LookID is the look that the player of the character chose, 0 for none.
+func (character Character) LookID() state.LookID { return character.lookID }
 
 // Modifiers returns the modifiers of the character, in a slice made for the caller.
 func (character Character) Modifiers() []state.Modifier {
@@ -492,6 +494,9 @@ func (character Character) OrderNumber() uint64 { return character.orderNumber }
 // SetPlayerID sets the person who plays the character.
 func (character *Character) SetPlayerID(playerID state.PlayerID) { character.playerID = playerID }
 
+// SetLookID sets the look that the player of the character chose.
+func (character *Character) SetLookID(lookID state.LookID) { character.lookID = lookID }
+
 // SetHealth sets the health of the character, before it enters a zonelayer.
 func (character *Character) SetHealth(health int32) { character.health = health }
 
@@ -523,7 +528,7 @@ func NewCharacterOfTemplate(
 	if t.EquipmentSlotCount > 0 {
 		character.equipment = make([]InventorySlot, t.EquipmentSlotCount)
 	}
-	character.publicEquipmentSlots = t.PublicEquipmentSlotCount
+	character.weaponEquipmentSlot = t.WeaponEquipmentSlot
 	if t.SkillSlotCount > 0 {
 		character.skillSlots = make([]SkillSlot, t.SkillSlotCount)
 	}

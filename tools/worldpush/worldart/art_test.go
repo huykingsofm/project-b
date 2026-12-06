@@ -33,7 +33,10 @@ var theArt = `{
 	"items": ` + strings.Replace(itemsArt("ui/icon/item"),
 	`"name": "sword", "icon": "ui/icon/item"`,
 	`"name": "sword", "gearCell": 0, "icon": "ui/icon/item"`, 1) + `,
-	"skills": [{"name": "dragon_flight", "icon": "ui/icon/item"}]}`
+	"skills": [{"name": "dragon_flight", "icon": "ui/icon/item"}],
+	"looks": [
+		{"name": "look_1", "portrait": "ui/cursor", "bodies": [{"row": 0, "column": 0}]},
+		{"name": "look_2", "portrait": "ui/cursor", "bodies": [{"row": 3, "column": 4}]}]}`
 
 const theEntities = `{"static": [
 	{"id": 1, "name": "oak", "art": "oak",
@@ -131,6 +134,11 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	if hat := catalog.Items[strconv.Itoa(int(action.HatItemID))]; hat.GearCell != nil {
 		t.Errorf("the hat has the cell %d of the gear", *hat.GearCell)
 	}
+	if second := catalog.Looks["2"]; second.Name != "look_2" || second.Portrait != "ui/cursor" ||
+		len(second.Bodies) != 1 || second.Bodies[0] != (worldart.BodyCell{Row: 3, Column: 4}) ||
+		len(catalog.Looks) != 2 {
+		t.Errorf("the looks are %+v", catalog.Looks)
+	}
 	dragonFlight := catalog.Skills[strconv.Itoa(int(action.DragonFlightSkillID))]
 	if dragonFlight.Icon != "ui/icon/item" || len(catalog.Skills) != 1 {
 		t.Errorf("the skills are %+v", catalog.Skills)
@@ -211,8 +219,29 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 			`the skill "fireball" of the art is no skill`,
 		},
 		"an icon of a skill that is none": {
-			with("art.json", `"icon": "ui/icon/item"}]}`, `"icon": "ui/icon/none"}]}`),
+			with("art.json", `"icon": "ui/icon/item"}],`, `"icon": "ui/icon/none"}],`),
 			`the skill "dragon_flight" has the icon "ui/icon/none", which is none`,
+		},
+		"a look that is none": {
+			with("art.json", `"name": "look_2"`, `"name": "look_9"`),
+			`the look "look_9" of the art is no look`,
+		},
+		"a look of the configuration with no pictures": {
+			with("art.json", `"name": "look_2"`, `"name": "look_1"`),
+			`the look "look_2" has no pictures`,
+		},
+		"a portrait of a look that is none": {
+			with("art.json", `"portrait": "ui/cursor", "bodies": [{"row": 3`,
+				`"portrait": "ui/none", "bodies": [{"row": 3`),
+			`the look "look_2" has the portrait "ui/none", which is none`,
+		},
+		"a look with no body": {
+			with("art.json", `[{"row": 3, "column": 4}]`, `[]`),
+			`the look "look_2" has no body`,
+		},
+		"a body below 0": {
+			with("art.json", `{"row": 3, "column": 4}`, `{"row": -1, "column": 4}`),
+			`the look "look_2" has the body at row -1, column 4`,
 		},
 		"a frame of a sheet with no width": {
 			with("art.json", `[7, 0, 10, 22,`, `[7, 0, 0, 22,`),

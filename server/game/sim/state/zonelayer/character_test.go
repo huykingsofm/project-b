@@ -18,6 +18,7 @@ func playedCharacter() zonelayer.Character {
 	}
 	character.SetHealth(80)
 	character.SetPlayerID(31)
+	character.SetLookID(4)
 	character.SetSkills(state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)})
 	return character
 }
@@ -46,6 +47,7 @@ func TestACharacterCutOffOrWithASkillThatIsNoneIsAnErrorAndNeverAPanic(t *testin
 	big.Uvarint(1)
 	big.String("x")
 	big.Uvarint(0) // no player
+	big.Uvarint(0) // no look
 	for range 4 {  // health, radius, speed and sight
 		big.Varint(1)
 	}

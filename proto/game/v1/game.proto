@@ -38,7 +38,7 @@ enum RefusalReason {
   REFUSAL_REASON_UNSPECIFIED = 0;
   // the bytes are not a ClientMessage, or it says nothing
   REFUSAL_REASON_BAD_MESSAGE = 100;
-  // the name for EnterWorld is empty, too long, or has a control character
+  // the name for CreateCharacter is empty, too long, or has a control character
   REFUSAL_REASON_BAD_NAME = 101;
   // a move has no point, or more points than a move may have
   REFUSAL_REASON_BAD_MOVE = 102;
@@ -48,13 +48,19 @@ enum RefusalReason {
   REFUSAL_REASON_NOT_IN_WORLD = 104;
   // the engine that takes the command has no room for it
   REFUSAL_REASON_BUSY = 105;
+  // CreateCharacter from a player that has a character: it sends JoinWorld instead
+  REFUSAL_REASON_HAS_CHARACTER = 106;
+  // JoinWorld from a player that has no character: it sends CreateCharacter first
+  REFUSAL_REASON_NO_CHARACTER = 107;
+  // the look for CreateCharacter is not one of the looks of the world
+  REFUSAL_REASON_BAD_LOOK = 108;
 }
 
 // ClientMessage is a command of a player: an intent, never a position or a result. The acting
 // character is never in it: the session holds it.
 message ClientMessage {
   oneof body {
-    EnterWorld enter_world = 1;
+    CreateCharacter create_character = 1;
     MoveTo move_to = 2;
     CastSkill cast_skill = 3;
     PickUp pick_up = 4;
@@ -71,6 +77,7 @@ message ClientMessage {
     MoveSkillSlot move_skill_slot = 15;
     SetUsableItemSlot set_usable_item_slot = 16;
     UseItem use_item = 17;
+    JoinWorld join_world = 18;
   }
 }
 
@@ -94,12 +101,20 @@ message SetAuto {
   AutoKind kind = 1;
 }
 
-message EnterWorld {
+// CreateCharacter makes the character of a player that has none, out of the world until JoinWorld.
+// The player is told it with PlayerCharacterCreated, or with WorldView.own_character_id.
+message CreateCharacter {
   string name = 1;
   // the group that the character joins, which the client works out from what the player typed; 0 is
   // no group. The server does not check it yet.
   uint64 group_id = 2;
+  // the look that the player chose, one of the content things of the kind look
+  uint32 look_id = 3;
 }
+
+// JoinWorld brings the character of the player into the world: a new one at the spawn of the first
+// zone, one that comes back at its zonelayer and its place.
+message JoinWorld {}
 
 // MoveTo sends the character through the points, at its speed, in order: the client works out the
 // points, and the server steps straight toward each, so the last one is where the move ends and a
@@ -168,7 +183,7 @@ message ServerMessage {
     ChatMessage chat_message = 6;
     PrivateChatMessage private_chat_message = 7;
     ExitAdded exit_added = 9;
-    PlayerJoined player_joined = 10;
+    PlayerCharacterCreated player_character_created = 10;
     AttackStarted attack_started = 11;
     CommandResolved command_resolved = 12;
     StaticChanged static_changed = 13;
@@ -248,8 +263,8 @@ message PublicChanged {
   uint64 entity_id = 1;
   CharacterStats stats = 2;
   int32 energy = 3;
-  // what it wears that everyone is told of, as in CharacterDetail
-  repeated uint32 look = 4;
+  // the kind of the weapon that it wears, as in CharacterDetail
+  uint32 weapon_item_id = 4;
 }
 
 // GroupChanged says what the characters of a group know of a character of it is now this: the stats
@@ -325,9 +340,12 @@ message CharacterDetail {
   // whether its group shares its sight: the characters of the group see what it sees
   bool shares_sight = 7;
   CharacterStats stats = 8;
-  // the kinds of item that it wears in the slots that change its look, in order: the weapon, the
-  // hat and the cape; 0 for an empty slot, and none for a character that wears nothing
-  repeated uint32 look = 10;
+  // the kind of the weapon that it wears, 0 for none: the only thing that it wears that is drawn
+  uint32 weapon_item_id = 10;
+  // the look that its player chose (a content thing of the kind look), 0 for none, and its major
+  // realm: what its head and its body look like is the two together
+  uint32 look_id = 11;
+  uint32 major_realm = 12;
 }
 
 message SkillDetail {
@@ -343,6 +361,33 @@ message SkillDetail {
   // it flies, in units a second; 0 for a skill that throws none. It flies to range_units.
   sint32 projectile_start_units = 5;
   sint32 projectile_speed_per_second = 6;
+  // what it hits, which the client draws while it is aimed; none for a skill that hits the
+  // character that it is cast on, and for one that is not cast
+  SkillArea area = 7;
+}
+
+// SkillArea is the shape of what a skill hits, in units.
+message SkillArea {
+  oneof shape {
+    SkillLine line = 1;
+    // a circle at the point that the skill is cast at
+    SkillCircle at_point = 2;
+    // a circle around the caster
+    SkillCircle around_caster = 3;
+  }
+}
+
+// SkillLine is a band from the caster toward the point that the skill is cast at, from start_units
+// to end_units away, radius_units wide on each side, its ends round.
+message SkillLine {
+  int32 start_units = 1;
+  int32 end_units = 2;
+  int32 radius_units = 3;
+}
+
+// SkillCircle is a circle of radius_units.
+message SkillCircle {
+  int32 radius_units = 1;
 }
 
 message ItemDetail {
@@ -605,9 +650,9 @@ message SkillCooldownStarted {
   SkillCooldown cooldown = 1;
 }
 
-// PlayerJoined says which character the player plays in the world: the answer to EnterWorld, told
-// to that player alone, also when it asked to enter again.
-message PlayerJoined {
+// PlayerCharacterCreated says the character that was made for the player: the answer to
+// CreateCharacter, told to that player alone. The client sends JoinWorld after it.
+message PlayerCharacterCreated {
   uint64 character_id = 1;
   string name = 2;
 }
@@ -686,10 +731,11 @@ message Terrain {
 
 // WorldView is what the world tells a viewer: the kinds of item, so that the client offers only
 // what each kind can do, and every thing of the content with its properties, which the
-// descriptions of the client name.
+// descriptions of the client name; and the character of the viewer, 0 when it has none.
 message WorldView {
   repeated ItemKind item_kinds = 1;
   ContentView content = 2;
+  uint64 own_character_id = 3;
 }
 
 // ContentView is every thing of the content (a kind of item, a skill, a species, a stat, a slot of

@@ -15,6 +15,8 @@ const REFUSAL_KEYS: ReadonlyMap<number, ClientKey> = new Map<number, ClientKey>(
   [RefusalReason.BAD_TEXT, 'refusal.bad_text'],
   [RefusalReason.NOT_IN_WORLD, 'refusal.not_in_world'],
   [RefusalReason.BUSY, 'refusal.busy'],
+  [RefusalReason.HAS_CHARACTER, 'refusal.has_character'],
+  [RefusalReason.NO_CHARACTER, 'refusal.no_character'],
 ]);
 
 // CLOSE_KEYS are the words of why a connection ended, by its close code (R0).

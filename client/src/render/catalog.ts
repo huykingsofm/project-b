@@ -45,6 +45,21 @@ export interface ItemArt {
   gearCell?: number;
 }
 
+// LookArt is how a look that a player chooses is drawn: the ID of its portrait (the avatar, which
+// shows its head), and its body for each major realm from 0, a cell of the atlases of the bodies; a
+// realm past the last takes the last.
+export interface LookArt {
+  name: string;
+  portrait: string;
+  bodies: BodyCell[];
+}
+
+// BodyCell is a cell of the atlases of the bodies, by its row and its column from 0.
+export interface BodyCell {
+  row: number;
+  column: number;
+}
+
 export interface ArtType {
   name: string;
   // sprite is the ID of the picture that draws the type, or nothing for a type that is not drawn
@@ -76,6 +91,8 @@ export interface CatalogDocument {
   // has one, by its number
   items: Record<string, ItemArt>;
   skills: Record<string, { name: string; icon: string }>;
+  // looks are the pictures of each look that a player chooses, by its number from 1
+  looks: Record<string, LookArt>;
 }
 
 // Catalog answers what the catalog tells; an ID that it does not tell is an error that names it.
@@ -116,6 +133,16 @@ export class Catalog {
   // skillIcon is the ID of the icon of the skill with the number, or nothing when it has none
   skillIcon(skillId: number): string | undefined {
     return this.document.skills[String(skillId)]?.icon;
+  }
+
+  // lookArt is the pictures of the look with the number, or nothing for a look that it does not know
+  lookArt(lookId: number): LookArt | undefined {
+    return this.document.looks[String(lookId)];
+  }
+
+  // lookIds are the numbers of the looks that a player chooses from, in order.
+  lookIds(): number[] {
+    return Object.keys(this.document.looks).map(Number).sort((a, b) => a - b);
   }
 
   // minimapOf is the URL of the picture of the whole map of the zone with the number, counted from

@@ -48,7 +48,8 @@ func characterWithSkills() zonelayerstate.Character {
 // examples has a command of every kind.
 var examples = []sim.BaseCommand{
 	command.WorldChatPrivateSendCommand{FromID: 10, ToID: 20, Text: "psst"},
-	command.WorldPlayerJoinCommand{PlayerID: 1 << 40, Name: "An"},
+	command.WorldPlayerCharacterCreateCommand{PlayerID: 1 << 40, Name: "An", GroupID: 7, LookID: 1},
+	command.WorldPlayerJoinCommand{PlayerID: 1 << 40, CharacterID: 3},
 	command.ZoneCharacterEnterCommand{Character: characterWithSkills()},
 	command.ZoneCharacterEnterCommand{
 		Character: aCharacter(1, "An"),
@@ -93,6 +94,7 @@ var examples = []sim.BaseCommand{
 	command.HiddenClockSyncCommand{UnixMs: 1_800_000_000_003},
 	command.ZoneLayerCharacterHideCommand{CharacterID: 1 << 40},
 	command.HiddenCharacterShowCommand{CharacterID: 1 << 40},
+	command.HiddenCharacterRemoveCommand{CharacterID: 1 << 40},
 	command.WorldZoneSpawnerAddCommand{
 		ZoneID: 3,
 		Place: state.SpawnerPlace{
@@ -357,7 +359,7 @@ func TestTheIDsOfTheCommandsAreFixedForTheFormatOfTheLog(t *testing.T) {
 	if command.WorldChatPrivateSendCommandID != 1 || command.ZoneCharacterEnterCommandID != 2 ||
 		command.ZoneLayerCharacterMoveToCommandID != 4 ||
 		command.ZoneLayerCharacterShieldGrantCommandID != 9 ||
-		command.WorldPlayerJoinCommandID != 13 {
+		command.WorldPlayerCharacterCreateCommandID != 13 {
 		t.Fatal("the ID of a command changed")
 	}
 }

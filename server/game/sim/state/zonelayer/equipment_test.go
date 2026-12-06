@@ -13,10 +13,10 @@ import (
 	"github.com/huykingsofm/project-b/shared/testing/aliasing"
 )
 
-// the slots of equipment of these tests, of which the first two are seen by all
+// the slots of equipment of these tests, of which the second holds the weapon, seen by all
 const (
-	equipmentTestSlotCount       = 3
-	equipmentTestPublicSlotCount = 2
+	equipmentTestSlotCount  = 3
+	equipmentTestWeaponSlot = 1
 )
 
 // swordAttack is the modifier of a sword of these tests: 10 more physical attack.
@@ -34,10 +34,10 @@ func newEquipmentTestState(t *testing.T, swords uint32) (
 	character, err := zonelayer.NewCharacterOfTemplate(inventoryTestCharacter,
 		state.CharacterTemplate{
 			Name: "An", Stats: state.CharacterStats{MaxHealth: 10, PhysicalAttack: 5},
-			Skills:                   state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)},
-			InventorySlotCount:       inventoryTestSlotCount,
-			EquipmentSlotCount:       equipmentTestSlotCount,
-			PublicEquipmentSlotCount: equipmentTestPublicSlotCount,
+			Skills:              state.Skills{action.NewNormalAttackSkill(64, 10_000, 1_000)},
+			InventorySlotCount:  inventoryTestSlotCount,
+			EquipmentSlotCount:  equipmentTestSlotCount,
+			WeaponEquipmentSlot: equipmentTestWeaponSlot,
 		}, state.Group{}, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func finalOf(zoneLayerState *zonelayer.State) state.CharacterStats {
 	return character.FinalStats(zoneLayerState.Tick())
 }
 
-func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing.T) {
+func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsWeapon(t *testing.T) {
 	zoneLayerState, ids := newEquipmentTestState(t, 1)
 
 	if !equipSword(zoneLayerState, ids[0], 1) {
@@ -114,8 +114,8 @@ func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing
 				told = append(told, "modifier")
 			}
 		case event.CharacterPublicChanged:
-			if slices.Equal(e.Look, state.Look{0, sword}) {
-				told = append(told, "look")
+			if e.WeaponItemID == sword {
+				told = append(told, "weapon")
 			}
 		case event.CharacterOwnChanged:
 			if e.Stats.PhysicalAttack == 15 {
@@ -124,7 +124,7 @@ func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing
 		}
 	}
 	if wantTold := []string{
-		"inventory", "equipment", "modifier", "look", "stats",
+		"inventory", "equipment", "modifier", "weapon", "stats",
 	}; !slices.Equal(told, wantTold) {
 		t.Fatalf("the events told %v, want %v", told, wantTold)
 	}
@@ -135,9 +135,8 @@ func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsLook(t *testing
 			view.OwnStats)
 	}
 	for _, seen := range view.Entities {
-		if seen.CharacterID == inventoryTestCharacter &&
-			!slices.Equal(seen.Look, state.Look{0, sword}) {
-			t.Fatalf("the body is seen with the look %v", seen.Look)
+		if seen.CharacterID == inventoryTestCharacter && seen.WeaponItemID != sword {
+			t.Fatalf("the body is seen with the weapon %d", seen.WeaponItemID)
 		}
 	}
 }
