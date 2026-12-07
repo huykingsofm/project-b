@@ -532,6 +532,10 @@
       "image": "ui/menu/inventory.webp"
     },
     {
+      "id": "ui/menu/meditate",
+      "image": "ui/menu/meditate.webp"
+    },
+    {
       "id": "ui/menu/settings",
       "image": "ui/menu/settings.webp"
     },

@@ -11,13 +11,17 @@
     background: linear-gradient(0deg,#211a16a6,transparent 40%), linear-gradient(260deg,#30231b3d,transparent 55%);
   }
   #game-hud .hud-panels {
-    width: min(100%,680px); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px;
+    position: relative; width: min(100%,680px); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px;
   }
-  #game-hud .hud-equipment, #game-hud .hud-bag, #game-hud .hud-skills, #game-hud .hud-resources, #game-hud .hud-combat {
+  #game-hud .hud-equipment, #game-hud .hud-bag, #game-hud .hud-potential-window, #game-hud .hud-skills, #game-hud .hud-resources, #game-hud .hud-combat {
     background: repeating-linear-gradient(174deg,#edc27a06 0 1px,transparent 1px 7px), linear-gradient(110deg,#42281c,#261a16 58%,#3e281b);
     border: 2px solid #bd8f53; border-radius: 13px; box-shadow: 0 0 0 2px #372016,inset 0 0 0 2px #513520,0 8px 20px #21130e95;
   }
-  #game-hud .hud-equipment, #game-hud .hud-bag { min-width: 0; padding: 4px; }
+  #game-hud .hud-equipment, #game-hud .hud-bag, #game-hud .hud-potential-window { min-width: 0; padding: 4px; }
+  #game-hud .hud-potential-window { position: absolute; right: calc(100% + 12px); top: 0; width: 220px; }
+  #game-hud .hud-potential-window[hidden] { display: none; }
+  #game-hud .hud-potential-window .hud-potential { margin: 10px; font-size: 13px; gap: 6px; }
+  #game-hud .hud-potential-title { margin: 0 auto 0 0; font: 700 22px var(--font-title, serif), 'Times New Roman', serif; text-shadow: 0 2px #392314; }
   #game-hud .hud-title {
     display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 0 7px 0 12px;
     background: linear-gradient(180deg,#614026,#432a1d); border-bottom: 1px solid #a27544; border-radius: 7px 7px 1px 1px;
@@ -131,16 +135,14 @@
   #game-hud .hud-dock > .hud-portrait-column { grid-column: 2; grid-row: 1; }
   #game-hud .hud-dock > .hud-skill-column { grid-column: 3; grid-row: 1; display: grid; gap: 6px; align-content: start; min-width: 0; }
   #game-hud .hud-combat-main { display: grid; gap: 6px; padding: 6px 7px; }
-  #game-hud .hud-potential { display: grid; gap: 3px; font: 600 11px/1.2 var(--font-text, system-ui), 'Segoe UI', system-ui, sans-serif; color: #f3e6c9; }
+  #game-hud .hud-potential { align-self: start; display: grid; gap: 3px; font: 600 11px/1.2 var(--font-text, system-ui), 'Segoe UI', system-ui, sans-serif; color: #f3e6c9; }
   #game-hud .hud-potential-head, #game-hud .hud-potential-group { display: flex; align-items: center; gap: 4px; }
   #game-hud .hud-potential-head { justify-content: space-between; }
   #game-hud .hud-potential-name { flex: 1; }
-  #game-hud .hud-potential-button, #game-hud .hud-seclusion {
+  #game-hud .hud-potential-button {
     padding: 1px 6px; border: 1px solid #6b563a; border-radius: 4px; color: #f3e6c9; background: #251b16; font: inherit; cursor: pointer;
   }
   #game-hud .hud-potential-button:disabled { opacity: 0.4; cursor: default; }
-  #game-hud .hud-seclusion { margin-top: 2px; }
-  #game-hud .hud-seclusion-on { background: #3b5b6d; }
   #game-hud .hud-resources { display: grid; gap: 3px; width: 100%; padding: 6px; }
   #game-hud .hud-hp { --ink: linear-gradient(180deg,#de7b67,#ac4634); }
   #game-hud .hud-mp { --ink: linear-gradient(180deg,#80b9e1,#4377a8); }

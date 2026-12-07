@@ -1,6 +1,6 @@
 import type { Cooldown } from '../game/cooldown.js';
 import type { Catalog } from '../render/catalog.js';
-import { resetPotential, setSeclusion, spendPotential, type CommandSender } from '../game/commands.js';
+import type { CommandSender } from '../game/commands.js';
 import { experienceToGoUpAt, qiToGoUpAt, type Cultivation } from '../game/cultivation.js';
 import type { SlotKeys } from '../game/keyBindings.js';
 import type { CharacterDetail, ItemKind, SkillDetail } from '../world/model.js';
@@ -41,10 +41,6 @@ export class Hud {
   private readonly energyText = element('span', 'hud-resource-text');
   private readonly stamina = element('div', 'hud-resource hud-sp hud-track');
   private readonly staminaText = element('span', 'hud-resource-text');
-  private readonly potentialPoints = element('span', 'hud-potential-points');
-  private readonly potentialButtons: HTMLButtonElement[] = [];
-  private readonly seclusionButton = element('button', 'hud-seclusion');
-  private secluded = false;
   private readonly panels: ItemPanels;
   private readonly slots: SlotRows;
   private shown = '';
@@ -69,7 +65,7 @@ export class Hud {
     root.classList.add('hud');
     root.hidden = true;
     const drag = new ItemDrag();
-    this.panels = new ItemPanels(catalog, words, tooltip, sender, drag);
+    this.panels = new ItemPanels(catalog, words, tooltip, sender, drag, cultivation);
     this.slots = new SlotRows(catalog, tooltip, sender, drag, useSlot, skillCooldownOf, skillInactive);
     const stage = element('div', 'hud-stage');
     const dock = element('div', 'hud-dock');
@@ -132,59 +128,10 @@ export class Hud {
       grid.append(row);
     }
     const main = element('div', 'hud-combat-main');
-    main.append(grid, this.makePotentialPanel());
+    main.append(grid);
     this.statPanel.id = 'hud-stat-panel';
     this.statPanel.append(main);
     return this.statPanel;
-  }
-
-  // makePotentialPanel is the points of potential with a button to put them in each group, one to
-  // take them back, and the button of the seclusion.
-  private makePotentialPanel(): HTMLElement {
-    const panel = element('div', 'hud-potential');
-    const head = element('div', 'hud-potential-head');
-    const reset = element('button', 'hud-potential-button');
-    reset.type = 'button';
-    reset.addEventListener('click', () => this.sender.send(resetPotential()));
-    this.potentialButtons.push(reset);
-    head.append(this.potentialPoints, reset);
-    panel.append(head);
-    for (const group of this.cultivation.groups) {
-      const row = element('div', 'hud-potential-group');
-      const name = element('span', 'hud-potential-name');
-      const one = element('button', 'hud-potential-button');
-      const all = element('button', 'hud-potential-button');
-      one.type = all.type = 'button';
-      one.addEventListener('click', () => this.sender.send(spendPotential(group.name, 1)));
-      all.addEventListener('click', () => {
-        const points = this.detail?.progress.potentialPoints ?? 0;
-        if (points > 0) this.sender.send(spendPotential(group.name, points));
-      });
-      this.potentialButtons.push(one, all);
-      this.words.bind(() => {
-        name.textContent = this.words.thingName('potential_group', group.name);
-        one.textContent = this.words.t('ui.potential.spend_one');
-        all.textContent = this.words.t('ui.potential.spend_all');
-      });
-      row.append(name, one, all);
-      panel.append(row);
-    }
-    this.words.bind(() => {
-      reset.textContent = this.words.t('ui.potential.reset');
-      this.seclusionButton.textContent = this.words.t(this.secluded ? 'ui.seclusion.stop' : 'ui.seclusion.start');
-    });
-    this.seclusionButton.type = 'button';
-    this.seclusionButton.addEventListener('click', () => this.sender.send(setSeclusion(!this.secluded)));
-    panel.append(this.seclusionButton);
-    return panel;
-  }
-
-  // showSeclusion says whether the character is in seclusion now, which the button of it reads.
-  showSeclusion(secluded: boolean): void {
-    if (secluded === this.secluded) return;
-    this.secluded = secluded;
-    this.seclusionButton.textContent = this.words.t(secluded ? 'ui.seclusion.stop' : 'ui.seclusion.start');
-    this.seclusionButton.classList.toggle('hud-seclusion-on', secluded);
   }
 
   private makePortrait(): HTMLElement {
@@ -297,11 +244,7 @@ export class Hud {
     this.spiritArc.style.setProperty('--amount', String(share(
       progress.spiritualQi, qiToGoUpAt(this.cultivation, progress.majorRealm, progress.minorRealm),
     )));
-    this.potentialPoints.textContent = this.words.t('ui.potential.points', { points: progress.potentialPoints });
-    for (const button of this.potentialButtons) {
-      button.disabled = button === this.potentialButtons[0]
-        ? progress.potentialSpentPoints === 0 : progress.potentialPoints === 0;
-    }
+    this.panels.showPotential(progress.potentialPoints, progress.potentialSpentPoints);
 
     fill(this.health, this.healthText, detail.health, stats.maxHealth);
     fill(this.energy, this.energyText, detail.energy, stats.maxEnergy);

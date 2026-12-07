@@ -2,7 +2,8 @@ import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { steadyFacing } from '../game/facing.js';
 import type { Point } from '../world/geometry.js';
 import { SPECIES_PERSON, type Entity } from '../world/model.js';
-import { activityTagged } from '../skills/activities.js';
+import type { ClientKey } from '../i18n/clientWords.js';
+import { ACTIVITY_KINDS, activityTagged } from '../skills/activities.js';
 import { ActorRig } from './actorRig.js';
 import type { ActorState } from './actorClip.js';
 import { formNumberOf, type LookArt } from './catalog.js';
@@ -20,6 +21,8 @@ interface EntityView {
   rig: ActorRig | MonsterRig;
   shadow: Graphics;
   name: Text;
+  // status is what the character does that is told over its name (meditating), empty for none
+  status: Text;
   bar: Graphics;
   lastHit: object | undefined;
   lastStruck: number | undefined;
@@ -47,6 +50,7 @@ const IDLE_ACTOR_MS = 60_000;
 // language of the player, and the family of the font of the language.
 export interface CharacterWords {
   nameOf(kind: 'form', formNumber: number): string;
+  t(key: ClientKey): string;
   readonly language: { readonly fonts: { readonly text: string } };
 }
 
@@ -108,6 +112,11 @@ export class CharacterViews {
     const font = this.words === undefined ? undefined : [this.words.language.fonts.text, 'sans-serif'];
     if (font !== undefined && String(view.name.style.fontFamily) !== String(font)) view.name.style.fontFamily = font;
     view.name.alpha = entity.dead ? 0.5 : 1;
+    const statusKey = entity.activities?.map((each) => ACTIVITY_KINDS.get(each.kind)?.statusKey).find((key) => key !== undefined);
+    view.status.text = statusKey === undefined || this.words === undefined ? '' : this.words.t(statusKey);
+    view.status.style.fontFamily = view.name.style.fontFamily;
+    view.status.position.y = view.name.position.y - STATUS_ABOVE_NAME;
+    view.status.alpha = view.name.alpha;
     drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
     const impact = this.impactMs();
     if (entity.hit !== undefined && entity.hit !== view.lastHit && now >= entity.hit.at + impact) {
@@ -266,16 +275,21 @@ export class CharacterViews {
       text: '',
       style: { fontSize: 12, fill: isSelf ? 0xfff1a8 : 0xffffff, stroke: { color: 0x000000, width: 3 } },
     });
+    const status = new Text({
+      text: '',
+      style: { fontSize: 11, fill: 0x9fe3ff, stroke: { color: 0x000000, width: 3 } },
+    });
+    status.anchor.set(0.5, 1);
     name.anchor.set(0.5, 1);
     name.position.set(0, isMonster ? -MONSTER_NAME_HEIGHT : -50);
     const bar = new Graphics();
     bar.position.set(-20, isMonster ? -MONSTER_BAR_HEIGHT : -48);
-    root.addChild(shadow, rig.root, name, bar);
+    root.addChild(shadow, rig.root, name, status, bar);
     if (rig instanceof MonsterRig) placeLabels(rig, name, bar);
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);
     const view: EntityView = {
-      root, rig, shadow, name, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, facing: entity.facing,
+      root, rig, shadow, name, status, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, facing: entity.facing,
       worn: -1, deadSince: undefined, form: entity.character?.formId ?? 0,
     };
     this.views.set(entity.id, view);
@@ -289,6 +303,8 @@ export class CharacterViews {
 const MONSTER_NAME_HEIGHT = 38;
 const MONSTER_BAR_HEIGHT = 36;
 const HEAD_TO_BAR = 7;
+// STATUS_ABOVE_NAME is how far over the name the status of a character is written, in pixels.
+const STATUS_ABOVE_NAME = 14;
 const HEAD_TO_NAME = 9;
 
 // placeLabels puts the name and the bar of a monster over its head.

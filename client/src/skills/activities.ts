@@ -28,6 +28,9 @@ export type ActivityTag =
 export interface ActivityKind {
   tags: ReadonlySet<ActivityTag>;
   nameKey: ClientKey;
+  // statusKey is the words written over the head of a character that is in the activity, none for
+  // an activity that is not told over the head
+  statusKey?: ClientKey;
   skillId: number;
   // moveSpeedPercent is the percent of its speed that a character keeps walking while it is in the
   // activity (the server's `moveSpeedPercent`), none for an activity that does not slow the walk
@@ -50,6 +53,7 @@ export const ACTIVITY_KINDS: ReadonlyMap<number, ActivityKind> = new Map<number,
   [SECLUSION_ACTIVITY_KIND, {
     tags: new Set<ActivityTag>(['seclusion', 'broken_by_move', 'broken_by_skill']),
     nameKey: 'activity.seclusion',
+    statusKey: 'activity.seclusion',
     skillId: 0,
   }],
 ]);

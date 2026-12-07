@@ -27,7 +27,7 @@ import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
-import { groupIdOf, setRun } from '../game/commands.js';
+import { groupIdOf, setRun, setSeclusion } from '../game/commands.js';
 import { lookChoicesOf } from '../ui/lookChoices.js';
 import { CAMERA_KEY, keyLabel, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
 import { findPath } from '../game/pathfinding.js';
@@ -385,6 +385,13 @@ async function main(): Promise<void> {
       press: () => overlays.toggle(hud.itemPanels),
     },
     {
+      picture: 'ui/menu/meditate', name: 'ui.seclusion', key: '',
+      press: () => {
+        const secluded = activityTagged(session.world.selfEntity()?.activities, 'seclusion') !== undefined;
+        sender.send(setSeclusion(!secluded));
+      },
+    },
+    {
       picture: 'ui/menu/settings', name: 'ui.settings', key: keyLabel(SETTINGS_KEY),
       press: () => overlays.toggle(settingsPanel),
     },
@@ -490,7 +497,6 @@ async function main(): Promise<void> {
     }
     hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed, speedPercent, layerOfSelf?.own,
       session.world.itemKinds, now);
-    hud.showSeclusion(activityTagged(selfEntity?.activities, 'seclusion') !== undefined);
     const drawnAt = predictor.presented() ?? undefined;
     minimap.draw(
       session.world, enemies, drawnAt, scene.groundViewport(),

@@ -1,10 +1,12 @@
 import {
-  deleteItem, equipItem, learnSkill, moveItem, splitItem, unequipItem, unlearnSkill, useItem,
+  deleteItem, equipItem, learnSkill, moveItem, resetPotential, spendPotential, splitItem, unequipItem,
+  unlearnSkill, useItem,
   type CommandSender,
 } from '../game/commands.js';
 import {
   firstEmptyInventorySlotIndex, isLearned, itemActionsOf, type ItemAction,
 } from '../game/items.js';
+import type { Cultivation } from '../game/cultivation.js';
 import type { Catalog } from '../render/catalog.js';
 import type { ItemKind } from '../world/model.js';
 import type { InventorySlot, OwnItems } from '../world/ownItems.js';
@@ -36,12 +38,16 @@ export class ItemPanels {
   readonly bars: HTMLElement[] = [];
   private readonly equipmentCells = new Map<number, HTMLElement>();
   private readonly grid = element('div', 'hud-items');
+  private readonly potentialWindow = element('section', 'hud-potential-window');
   private inventoryCells: HTMLElement[] = [];
   private readonly menu = element('div', 'hud-menu');
   private readonly dialog = element('div', 'hud-dialog');
   private own: OwnItems | undefined;
   private kinds: ReadonlyMap<number, ItemKind> = new Map();
   private shownVersion = -1;
+  private readonly potentialPoints = element('span', 'hud-potential-points');
+  private readonly potentialButtons: HTMLButtonElement[] = [];
+  private unspentPotential = 0;
 
   constructor(
     private readonly catalog: Catalog,
@@ -49,13 +55,17 @@ export class ItemPanels {
     private readonly tooltip: Tooltip,
     private readonly sender: CommandSender,
     private readonly drag: ItemDrag,
+    private readonly cultivation: Cultivation,
   ) {
     this.root.hidden = true;
     this.menu.hidden = true;
     this.dialog.hidden = true;
     this.menu.setAttribute('role', 'menu');
     this.dialog.setAttribute('role', 'dialog');
-    this.root.append(this.makeEquipment(), this.makeInventory(), this.menu, this.dialog);
+    this.potentialWindow.hidden = true;
+    this.root.append(
+      this.makeEquipment(), this.makeInventory(), this.makePotentialWindow(), this.menu, this.dialog,
+    );
     document.addEventListener('pointerdown', (event) => {
       if (!this.menu.contains(event.target as Node)) this.menu.hidden = true;
     });
@@ -81,6 +91,7 @@ export class ItemPanels {
   // close hides the panels, with the menu and the question of an item.
   close(): void {
     this.root.hidden = true;
+    this.potentialWindow.hidden = true;
     this.menu.hidden = true;
     this.dialog.hidden = true;
   }
@@ -109,7 +120,15 @@ export class ItemPanels {
     this.words.bind(() => {
       name.textContent = this.words.t('ui.equipment');
     });
-    title.append(name);
+    const opener = element('button', 'hud-open');
+    opener.type = 'button';
+    this.words.bind(() => {
+      opener.textContent = this.words.t('ui.potential');
+    });
+    opener.addEventListener('click', () => {
+      this.potentialWindow.hidden = !this.potentialWindow.hidden;
+    });
+    title.append(name, opener);
     this.bars.push(title);
     const fitting = element('div', 'hud-fitting');
     const column = (indexes: readonly number[]) => {
@@ -119,6 +138,77 @@ export class ItemPanels {
     };
     fitting.append(column(LEFT_EQUIPMENT_SLOTS), element('div', 'hud-avatar'), column(RIGHT_EQUIPMENT_SLOTS));
     panel.append(title, fitting);
+    return panel;
+  }
+
+  // showPotential puts the points of potential that the character has to spend and the ones that it
+  // spent, and lets the buttons act only where there is something to do.
+  showPotential(unspent: number, spent: number): void {
+    this.unspentPotential = unspent;
+    this.potentialPoints.textContent = this.words.t('ui.potential.points', { points: unspent });
+    this.potentialButtons.forEach((button, index) => {
+      button.disabled = index === 0 ? spent === 0 : unspent === 0;
+    });
+  }
+
+  // makePotentialWindow is the window of the potential: its own frame, standing at the left of the
+  // equipment, opened by the button in the title of the equipment and closed by its own ×; it
+  // closes with the panels. Dragging its title moves the panels with it.
+  private makePotentialWindow(): HTMLElement {
+    const title = element('header', 'hud-title');
+    const name = element('h2', 'hud-potential-title');
+    this.words.bind(() => {
+      name.textContent = this.words.t('ui.potential');
+    });
+    const close = element('button', 'hud-close');
+    close.type = 'button';
+    close.textContent = '×';
+    this.words.bind(() => {
+      close.setAttribute('aria-label', this.words.t('ui.close'));
+    });
+    this.tooltip.attach(close, () => ({ of: 'word', title: 'ui.close' }));
+    close.addEventListener('click', () => {
+      this.potentialWindow.hidden = true;
+    });
+    title.append(name, close);
+    this.bars.push(title);
+    this.potentialWindow.append(title, this.makePotentialPanel());
+    return this.potentialWindow;
+  }
+
+  // makePotentialPanel is the points of potential with a button to put them in each group, and one
+  // to take them back.
+  private makePotentialPanel(): HTMLElement {
+    const panel = element('div', 'hud-potential');
+    const head = element('div', 'hud-potential-head');
+    const reset = element('button', 'hud-potential-button');
+    reset.type = 'button';
+    reset.addEventListener('click', () => this.sender.send(resetPotential()));
+    this.potentialButtons.push(reset);
+    head.append(this.potentialPoints, reset);
+    panel.append(head);
+    for (const group of this.cultivation.groups) {
+      const row = element('div', 'hud-potential-group');
+      const name = element('span', 'hud-potential-name');
+      const one = element('button', 'hud-potential-button');
+      const all = element('button', 'hud-potential-button');
+      one.type = all.type = 'button';
+      one.addEventListener('click', () => this.sender.send(spendPotential(group.name, 1)));
+      all.addEventListener('click', () => {
+        if (this.unspentPotential > 0) this.sender.send(spendPotential(group.name, this.unspentPotential));
+      });
+      this.potentialButtons.push(one, all);
+      this.words.bind(() => {
+        name.textContent = this.words.thingName('potential_group', group.name);
+        one.textContent = this.words.t('ui.potential.spend_one');
+        all.textContent = this.words.t('ui.potential.spend_all');
+      });
+      row.append(name, one, all);
+      panel.append(row);
+    }
+    this.words.bind(() => {
+      reset.textContent = this.words.t('ui.potential.reset');
+    });
     return panel;
   }
 
