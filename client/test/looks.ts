@@ -11,8 +11,8 @@ export function aClip(row: number, frames: number, extra: Partial<ActorClip> = {
 }
 
 export function clipsOfAnAtlas(): Record<string, ActorClip> {
-  const sockets = (frames: number): Array<[number, number, number, number]> =>
-    Array.from({ length: frames }, (_, frame) => [10 + frame, 20, -15, frame % 2]);
+  const sockets = (frames: number): Array<[number, number, number, number, number]> =>
+    Array.from({ length: frames }, (_, frame) => [10 + frame, 20, -15, frame % 2, 0]);
   return {
     walk: aClip(0, 4, { loop: true, stride: 100 }),
     run: aClip(1, 4, { loop: true, stride: 60 }),

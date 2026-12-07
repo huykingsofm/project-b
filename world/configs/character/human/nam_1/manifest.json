@@ -258,7 +258,7 @@
               {
                 "grip": [
                   76,
-                  78
+                  86
                 ],
                 "rotationDeg": -15.0,
                 "flipX": false,
@@ -565,8 +565,8 @@
             "weaponSockets": [
               {
                 "grip": [
-                  70,
-                  83
+                  74,
+                  84
                 ],
                 "rotationDeg": 1.61,
                 "flipX": false,
@@ -873,8 +873,8 @@
             "weaponSockets": [
               {
                 "grip": [
-                  76,
-                  83
+                  68,
+                  82
                 ],
                 "rotationDeg": 12,
                 "flipX": false,
@@ -2105,8 +2105,8 @@
             "weaponSockets": [
               {
                 "grip": [
-                  80,
-                  73
+                  65,
+                  81
                 ],
                 "rotationDeg": 339.25,
                 "flipX": true,
@@ -2413,7 +2413,7 @@
             "weaponSockets": [
               {
                 "grip": [
-                  72,
+                  75,
                   81
                 ],
                 "rotationDeg": 358.39,
@@ -2721,8 +2721,8 @@
             "weaponSockets": [
               {
                 "grip": [
-                  73,
-                  88
+                  77,
+                  87
                 ],
                 "rotationDeg": 375.0,
                 "flipX": true,
@@ -3342,7 +3342,7 @@
                 ],
                 "rotationDeg": 50.75,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -3645,12 +3645,12 @@
             "weaponSockets": [
               {
                 "grip": [
-                  71,
-                  89
+                  65,
+                  84
                 ],
                 "rotationDeg": 75.09,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -3958,7 +3958,7 @@
                 ],
                 "rotationDeg": -105.0,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -4266,7 +4266,7 @@
                 ],
                 "rotationDeg": -75.09,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -4574,7 +4574,7 @@
                 ],
                 "rotationDeg": -50.75,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -8312,7 +8312,7 @@
                 ],
                 "rotationDeg": 50.75,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -8620,7 +8620,7 @@
                 ],
                 "rotationDeg": 75.09,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -8928,7 +8928,7 @@
                 ],
                 "rotationDeg": -105.0,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -9236,7 +9236,7 @@
                 ],
                 "rotationDeg": -75.09,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -9544,7 +9544,7 @@
                 ],
                 "rotationDeg": -50.75,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -13242,7 +13242,7 @@
                 ],
                 "rotationDeg": 50.75,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -13550,7 +13550,7 @@
                 ],
                 "rotationDeg": 75.09,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -13858,7 +13858,7 @@
                 ],
                 "rotationDeg": -105.0,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -14166,7 +14166,7 @@
                 ],
                 "rotationDeg": -75.09,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -14474,7 +14474,7 @@
                 ],
                 "rotationDeg": -50.75,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -18172,7 +18172,7 @@
                 ],
                 "rotationDeg": 50.75,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -18480,7 +18480,7 @@
                 ],
                 "rotationDeg": 75.09,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -18788,7 +18788,7 @@
                 ],
                 "rotationDeg": -105.0,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -19096,7 +19096,7 @@
                 ],
                 "rotationDeg": -75.09,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -19404,7 +19404,7 @@
                 ],
                 "rotationDeg": -50.75,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -23102,7 +23102,7 @@
                 ],
                 "rotationDeg": 50.75,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -23410,7 +23410,7 @@
                 ],
                 "rotationDeg": 75.09,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -23718,7 +23718,7 @@
                 ],
                 "rotationDeg": -105.0,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -24026,7 +24026,7 @@
                 ],
                 "rotationDeg": -75.09,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -24334,7 +24334,7 @@
                 ],
                 "rotationDeg": -50.75,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -28032,7 +28032,7 @@
                 ],
                 "rotationDeg": 50.75,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -28340,7 +28340,7 @@
                 ],
                 "rotationDeg": 75.09,
                 "flipX": true,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -28648,7 +28648,7 @@
                 ],
                 "rotationDeg": -105.0,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -28956,7 +28956,7 @@
                 ],
                 "rotationDeg": -75.09,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },
@@ -29264,7 +29264,7 @@
                 ],
                 "rotationDeg": -50.75,
                 "flipX": false,
-                "layer": "inFrontOfBody"
+                "layer": "behindBody"
               }
             ]
           },

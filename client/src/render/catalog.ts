@@ -56,7 +56,7 @@ export interface ItemArt {
 // last frame, or on `holdFrame` when its `end` is `hold`. `impactMs` is when a blow lands, `stride`
 // the distance in units that one turn of a gait covers, and `sockets` (when the sword is drawn
 // over the clip) one for each frame: the x and y of the grip in the cell, the rotation in degrees,
-// and 1 when the sword is flipped.
+// 1 when the sword is flipped, and 1 when it is drawn under the body instead of over it.
 export interface ActorClip {
   row: number;
   column: number;
@@ -67,7 +67,7 @@ export interface ActorClip {
   holdFrame?: number;
   impactMs?: number;
   stride?: number;
-  sockets?: Array<[number, number, number, number]>;
+  sockets?: Array<[number, number, number, number, number]>;
 }
 
 // ActorAtlas is the ID of the picture of one atlas (a look at a tier, seen from a heading) and how

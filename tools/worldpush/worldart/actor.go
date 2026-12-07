@@ -29,7 +29,8 @@ var ActorHeadings = []string{
 	"west", "wnw", "northwest", "nnw", "north", "nne", "northeast", "ene",
 }
 
-// The clips that every atlas has, and the layer that a sword is drawn on.
+// The clips that every atlas has, and the layers that a sword is drawn on, with the number that a
+// socket of the catalog tells each by: 0 over the body, 1 under it.
 var (
 	requiredClips = []string{
 		"walk", "run", "attack", "hurt", "corpse", "stand", "armedStand", "charge",
@@ -37,7 +38,7 @@ var (
 	knownEnds = []string{"", "stand", "armedStand", "hold"}
 )
 
-const swordLayer = "inFrontOfBody"
+var swordLayers = map[string]float64{"inFrontOfBody": 0, "behindBody": 1}
 
 // ActorAtlasID is the ID of the picture of the atlas of the look, tier and heading.
 func ActorAtlasID(lookName, tier, heading string) string {
@@ -116,7 +117,7 @@ type ActorClip struct {
 	HoldFrame   int          `json:"holdFrame,omitempty"`
 	ImpactMs    int          `json:"impactMs,omitempty"`
 	Stride      float64      `json:"stride,omitempty"`
-	Sockets     [][4]float64 `json:"sockets,omitempty"`
+	Sockets     [][5]float64 `json:"sockets,omitempty"`
 }
 
 // UnmarshalJSON reads a clip with its sockets folded into the four numbers of each.
@@ -136,15 +137,17 @@ func (c *ActorClip) UnmarshalJSON(data []byte) error {
 	}
 	*c = ActorClip(raw.plain)
 	for _, socket := range raw.WeaponSockets {
-		if socket.Layer != swordLayer {
-			return fmt.Errorf("a socket is on the layer %q, want %q", socket.Layer, swordLayer)
+		layer, known := swordLayers[socket.Layer]
+		if !known {
+			return fmt.Errorf("a socket is on the layer %q, want inFrontOfBody or behindBody",
+				socket.Layer)
 		}
 		flip := 0.0
 		if socket.FlipX {
 			flip = 1
 		}
-		c.Sockets = append(c.Sockets, [4]float64{
-			socket.Grip[0], socket.Grip[1], socket.RotationDeg, flip,
+		c.Sockets = append(c.Sockets, [5]float64{
+			socket.Grip[0], socket.Grip[1], socket.RotationDeg, flip, layer,
 		})
 	}
 	return nil

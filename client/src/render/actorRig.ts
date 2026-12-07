@@ -94,12 +94,13 @@ export class ActorRig {
   private putWeapon(clip: ActorClip, frame: number, bodyTexture: Texture): void {
     const socket = this.weaponCell >= 0 ? clip.sockets?.[frame] : undefined;
     this.weapon.visible = socket !== undefined;
-    this.hand.visible = socket !== undefined;
+    this.hand.visible = socket !== undefined && socket[4] === 0;
     if (socket === undefined) return;
-    const [gripX, gripY, degrees, flip] = socket;
+    const [gripX, gripY, degrees, flip, behind] = socket;
     const x = gripX - this.look.anchor[0];
     const y = gripY - this.look.anchor[1];
     const scale = this.look.weapon.uniformScale;
+    this.content.setChildIndex(this.weapon, behind === 1 ? 0 : 1);
     this.weapon.position.set(x, y);
     this.weapon.rotation = (degrees * Math.PI) / 180;
     this.weapon.scale.set(flip === 1 ? -scale : scale, scale);

@@ -164,7 +164,7 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 		len(second.Tiers) != 6 || len(second.Tiers[5]) != 16 ||
 		second.Tiers[1][4].Picture != "actor/look_2/luyen-khi/south" ||
 		attack.Row != 2 || len(attack.Sockets) != 2 ||
-		attack.Sockets[0] != [4]float64{3, 4, -15, 1} ||
+		attack.Sockets[0] != [5]float64{3, 4, -15, 1, 0} ||
 		len(catalog.Looks) != 2 {
 		t.Errorf("the looks are %+v", catalog.Looks)
 	}
