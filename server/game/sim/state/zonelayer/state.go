@@ -323,6 +323,38 @@ func (zoneLayerState *State) NearestCharacter(
 	return best, found
 }
 
+// NearestItemEntity is the item on the ground nearest to a position, within `within` units of it
+// from the middle of the item, among the ones that `accept` says yes to; of two at the same
+// distance, the one with the lower ID.
+func (zoneLayerState *State) NearestItemEntity(
+	at state.Vec, within int32, accept func(item entity.ItemEntity) bool,
+) (entity.ItemEntity, bool) {
+	var best entity.ItemEntity
+	bestDistance, found := int64(within)*int64(within), false
+	for cell, list := range zoneLayerState.grid.Cells(gridBox(SightSquare(at, within))) {
+		if !SeesSome(at, within, rectOf(cell)) {
+			continue
+		}
+		for _, filed := range list {
+			item, isItem := zoneLayerState.ItemEntityByID(filed.Key)
+			if !isItem {
+				continue
+			}
+			itemAt := item.Position()
+			deltaX, deltaY := int64(itemAt.X)-int64(at.X), int64(itemAt.Y)-int64(at.Y)
+			distance := deltaX*deltaX + deltaY*deltaY
+			if distance > bestDistance ||
+				(found && distance == bestDistance && item.ID() > best.ID()) {
+				continue
+			}
+			if accept(item) {
+				best, bestDistance, found = item, distance, true
+			}
+		}
+	}
+	return best, found
+}
+
 // SetAutoFocus sets the character that a character goes after in auto mode, 0 for none. It reports
 // whether the character is in the zonelayer.
 func (zoneLayerState *State) SetAutoFocus(characterID, focus state.CharacterID) bool {
@@ -2340,6 +2372,9 @@ func hashAutoMode(hasher *sim.Hasher, autoMode state.AutoMode) {
 	hasher.U64(uint64(autoMode.RunWhen))
 	hasher.U64(uint64(uint32(autoMode.ThreatRange)))
 	hasher.U64(uint64(uint32(autoMode.FleeMinDistance)))
+	hasher.U64(uint64(autoMode.PickupGroups))
+	hasher.Bool(autoMode.SkipOwnedSkillBooks)
+	hasher.Bool(autoMode.ItemsFirst)
 	hasher.U64(uint64(uint32(autoMode.FleeFrom.X)))
 	hasher.U64(uint64(uint32(autoMode.FleeFrom.Y)))
 	hasher.U64(autoMode.AlarmUntilTick)

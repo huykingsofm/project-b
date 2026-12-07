@@ -47,7 +47,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 | `monster.rabbit.stats.sight_units` | how far a rabbit sees, in units: it goes after nothing beyond it ([sight](sight.md)) |
 | `monster.rabbit.auto.patrol_range`, `.patrol_move_percent`, `.patrol_max_distance`, `.activity_range`, `.engage_range`, `.chase_range` | the ranges of its auto mode, in units, and the chance in percent that it walks about at a reaction and how far it goes at most |
 | `monster.rabbit.auto.reaction_ticks` | ticks between two reactions |
-| `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the characters of another group, 2 the monsters, 4 the people |
+| `monster.rabbit.auto.target_kinds_bitmask` | whom it goes after, as a sum of bits: 1 the people of another group or of none, 2 the monsters, 4 the people of its own group |
 | `monster.<species>.<form>.auto.hit_reaction`, `.alarm_milliseconds`, `.run_when`, `.threat_range`, `.flee_min_distance` | for every form (`monster.pig.piglet.*`, `monster.pig.student.*`, and the form 0 of the rabbit at `monster.rabbit.*`): what a hit makes it do (0 none, 1 flee), how long the alarm lasts, when it runs (0 never, 1 while it has a target, 2 while alarmed or a person is near), how near a person is a threat, and the shortest way that it runs away along, in units |
 | `monster.pig.piglet.transform.hits_taken` | how many hits make a piglet a student |
 | `monster.rabbit.spawner.max_alive` | how many rabbits a spawner keeps alive at most |
@@ -63,15 +63,9 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 ## Auto mode of a person
 
-- The same action and data as a monster's, turned on and off by [`ZoneLayerCharacterAutoModeSetAction`](action/zonelayer.md#zonelayercharacterautomodesetaction), from the client message `SetAuto` of an `AutoKind`:
-
-| Kind | `state.AutoTargetKinds` | Goes after |
-|---|---|---|
-| `AUTO_KIND_NORMAL` | `AutoTargetsNormal` | monsters |
-| `AUTO_KIND_COMBAT` | `AutoTargetsCombat` | every enemy: monsters, and people of another group or of none |
-| `AUTO_KIND_AGGRESSIVE` | `AutoTargetsAggressive` | anyone, people of its own group too |
-| `AUTO_KIND_OFF` | none | the mode is off |
-
+- The same action and data as a monster's, turned on and off by [`ZoneLayerCharacterAutoModeSetAction`](action/zonelayer.md#zonelayercharacterautomodesetaction), from the client message `SetAuto {on, target_kinds, pickup_groups, skip_owned_skill_books, items_first}`. A number with a bit that is no kind is refused as a bad message.
+- `target_kinds` (`state.AutoTargetKinds`) is the sum of the kinds that it goes after: `TargetOtherGroupPlayers` (1, a person of another group or of none), `TargetMonsters` (2) and `TargetOwnGroupPlayers` (4). A character is a target when the kind that it is to the one that looks is chosen.
+- `pickup_groups` (`state.AutoPickupGroups`) is the sum of the groups of item that it picks up: `PickupEquipment` (1), `PickupSkillBooks` (2, the active and the passive skills), `PickupUsable` (4) and `PickupMaterial` (8). `skip_owned_skill_books` leaves a skill book when the inventory holds one or the skill is learned; equipment and the rest are taken whatever the character has. `items_first` goes to an item before a target; else an item is gone after only when it has no target. An item that the inventory has no room for is left. It walks to within half the pickup radius of the item and picks it up with [`ZoneLayerCharacterItemPickupAction`](action/zonelayer.md#zonelayercharacteritempickupaction), as an action of its plan, so the pick-up does not turn the mode off. It sees only what is within its sight and the activity range of its home. A monster has no pick-up (its `PickupGroups` is 0).
 - It has no patrol range, so it stays where it was turned on (its home) and goes back there when it has no target.
 - Its ranges and its reaction are `player.auto.activity_range`, `.engage_range`, `.chase_range` (units) and `.reaction_ticks`.
 - It uses each skill that it owns that is ready and in reach.

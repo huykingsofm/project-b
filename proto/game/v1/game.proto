@@ -86,24 +86,24 @@ message ClientMessage {
   }
 }
 
-// AutoKind is what the character does by itself, and whom it goes after: it never walks about,
-// goes after a target that it sees and uses the skills that it owns, and goes back where it began
-// when it has none. Any other order of the player (a move, an attack, a pick up, an exit) turns it
-// off.
-enum AutoKind {
-  AUTO_KIND_UNSPECIFIED = 0;
-  AUTO_KIND_OFF = 1;
-  // monsters only
-  AUTO_KIND_NORMAL = 2;
-  // every enemy: monsters, and people of another group or of none
-  AUTO_KIND_COMBAT = 3;
-  // anyone, people of its own group too
-  AUTO_KIND_AGGRESSIVE = 4;
-}
-
-// SetAuto turns the auto mode of the character on for the kind, or off.
+// SetAuto turns the auto mode of the character on or off, with what it does while it is on: it
+// never walks about, goes after a target that it sees and uses the skills that it owns, picks up
+// the items that it is told to, and goes back where it began when it has nothing to do. Any other
+// order of the player that steers the character (a move, an attack, a pick up, an exit) turns it
+// off. The kinds of target and the groups of item are bitmasks; a change while it is on takes
+// effect at once.
 message SetAuto {
-  AutoKind kind = 1;
+  bool on = 1;
+  // the sum of the kinds of target: 1 a person of another group (or of none), 2 a monster, 4 a
+  // person of its own group
+  uint32 target_kinds = 2;
+  // the sum of the groups of item that it picks up: 1 equipment, 2 skill books, 4 usable items,
+  // 8 materials
+  uint32 pickup_groups = 3;
+  // do not pick up a skill book that the character holds or whose skill it has learned
+  bool skip_owned_skill_books = 4;
+  // go to the items that it picks up before it goes after a target
+  bool items_first = 5;
 }
 
 // CreateCharacter makes the character of a player that has none, out of the world until JoinWorld.

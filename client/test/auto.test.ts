@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Auto, AUTO_MODES, type ModeMemory } from '../src/app/auto.js';
+import { AUTO_PICKUP_BITS, AUTO_TARGET_BITS, Auto, DEFAULT_AUTO_CHOICES, choicesFrom, type ChoiceMemory } from '../src/app/auto.js';
 import { castSkill, chat, moveTo } from '../src/game/commands.js';
-import { AutoKind, ChatScope, type ClientMessage } from '../src/proto/game/v1/game_pb.js';
+import { ChatScope, type ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { NORMAL_ATTACK_SKILL_ID } from '../src/world/model.js';
 
-function started(memory?: ModeMemory) {
+function started(memory?: ChoiceMemory) {
   const sent: ClientMessage[] = [];
   const cancelled: string[] = [];
   const auto = new Auto(
@@ -13,21 +13,15 @@ function started(memory?: ModeMemory) {
     memory,
   );
   const shown: boolean[] = [];
-  const modes: string[] = [];
-  auto.onChange((on, mode) => {
-    shown.push(on);
-    modes.push(mode.name);
-  });
-  return { auto, sent, cancelled, shown, modes };
+  auto.onChange((on) => shown.push(on));
+  return { auto, sent, cancelled, shown };
 }
 
-const modeNamed = (name: string) => AUTO_MODES.find((mode) => mode.name === name)!;
-
-const kindsOf = (sent: ClientMessage[]) =>
-  sent.map((message) => (message.body.case === 'setAuto' ? message.body.value.kind : undefined));
+const setsOf = (sent: ClientMessage[]) =>
+  sent.map((message) => (message.body.case === 'setAuto' ? message.body.value : undefined));
 
 describe('Auto', () => {
-  it('turns on in the peaceful mode at first, drops the course of the player, and turns off', () => {
+  it('turns on with the default choices, drops the course of the player, and turns off', () => {
     const { auto, sent, cancelled, shown } = started();
 
     auto.toggle();
@@ -37,7 +31,11 @@ describe('Auto', () => {
     auto.toggle();
     expect(auto.isOn).toBe(false);
     expect(cancelled).toHaveLength(1);
-    expect(kindsOf(sent)).toEqual([AutoKind.NORMAL, AutoKind.OFF]);
+    const [on, off] = setsOf(sent);
+    expect([on?.on, on?.targetKinds, on?.pickupGroups, on?.skipOwnedSkillBooks, on?.itemsFirst]).toEqual([
+      true, AUTO_TARGET_BITS.monsters, 15, true, false,
+    ]);
+    expect(off?.on).toBe(false);
     expect(shown).toEqual([true, false]);
   });
 
@@ -66,35 +64,44 @@ describe('Auto', () => {
     expect(shown).toEqual([]);
   });
 
-  it('keeps a mode picked while off, and turns on in it', () => {
-    const { auto, sent, shown, modes } = started();
+  it('keeps a choice made while off, and turns on with it', () => {
+    const { auto, sent } = started();
 
-    auto.choose(modeNamed('frenzy'));
+    auto.choose({ ...auto.choices, targetKinds: AUTO_TARGET_BITS.ownGroupPlayers, itemsFirst: true });
     expect(auto.isOn).toBe(false);
     expect(sent).toEqual([]);
-    expect([shown, modes]).toEqual([[false], ['frenzy']]);
 
     auto.toggle();
-    expect(kindsOf(sent)).toEqual([AutoKind.AGGRESSIVE]);
+    const [set] = setsOf(sent);
+    expect([set?.targetKinds, set?.itemsFirst]).toEqual([AUTO_TARGET_BITS.ownGroupPlayers, true]);
   });
 
-  it('goes on at once in a mode picked while on', () => {
+  it('sends a choice made while on at once', () => {
     const { auto, sent } = started();
     auto.toggle();
 
-    auto.choose(modeNamed('combat'));
+    auto.choose({ ...auto.choices, pickupGroups: AUTO_PICKUP_BITS.usable });
 
     expect(auto.isOn).toBe(true);
-    expect(kindsOf(sent)).toEqual([AutoKind.NORMAL, AutoKind.COMBAT]);
+    const sets = setsOf(sent);
+    expect(sets).toHaveLength(2);
+    expect([sets[1]?.on, sets[1]?.pickupGroups]).toEqual([true, AUTO_PICKUP_BITS.usable]);
   });
 
-  it('starts in the mode it remembers, remembers the one picked, and forgets a name it does not know', () => {
-    const saved: string[] = [];
-    const remembering = started({ load: () => 'combat', save: (name) => saved.push(name) });
-    expect(remembering.auto.mode.name).toBe('combat');
-    remembering.auto.choose(modeNamed('peaceful'));
-    expect(saved).toEqual(['peaceful']);
+  it('starts with the choices it remembers and remembers each change', () => {
+    const saved: unknown[] = [];
+    const kept = { ...DEFAULT_AUTO_CHOICES, pickupGroups: AUTO_PICKUP_BITS.equipment };
+    const remembering = started({ load: () => kept, save: (choices) => saved.push(choices) });
+    expect(remembering.auto.choices).toEqual(kept);
 
-    expect(started({ load: () => 'lost', save: () => undefined }).auto.mode.name).toBe('peaceful');
+    remembering.auto.choose(DEFAULT_AUTO_CHOICES);
+    expect(saved).toEqual([DEFAULT_AUTO_CHOICES]);
+  });
+
+  it('takes the default for what is missing or of another shape in what was kept', () => {
+    expect(choicesFrom(undefined)).toEqual(DEFAULT_AUTO_CHOICES);
+    expect(choicesFrom({ targetKinds: 99, pickupGroups: 'all', itemsFirst: true })).toEqual({
+      ...DEFAULT_AUTO_CHOICES, itemsFirst: true,
+    });
   });
 });

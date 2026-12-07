@@ -23,7 +23,6 @@ import {
   ResetPotentialSchema,
   UnlearnSkillSchema,
   UseItemSchema,
-  type AutoKind,
   type ChatScope,
   type ClientMessage,
 } from '../proto/game/v1/game_pb.js';
@@ -98,10 +97,19 @@ export function chat(scope: ChatScope, text: string): ClientMessage {
   });
 }
 
-// setAuto turns the auto mode of the character on for the kind, or off.
-export function setAuto(kind: AutoKind): ClientMessage {
+// AutoChoices are what the player tells the auto: whom it goes after and what it picks up, as the
+// bitmasks that the server reads (SetAuto).
+export interface AutoChoices {
+  readonly targetKinds: number;
+  readonly pickupGroups: number;
+  readonly skipOwnedSkillBooks: boolean;
+  readonly itemsFirst: boolean;
+}
+
+// setAuto turns the auto mode of the character on or off, with the choices.
+export function setAuto(on: boolean, choices: AutoChoices): ClientMessage {
   return create(ClientMessageSchema, {
-    body: { case: 'setAuto', value: create(SetAutoSchema, { kind }) },
+    body: { case: 'setAuto', value: create(SetAutoSchema, { on, ...choices }) },
   });
 }
 

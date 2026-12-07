@@ -62,6 +62,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 13 | Gait and stamina | walk and run for every character, the stamina of a player (Shift, `SetRun`), the unit of 1/100 of a point for health, energy and stamina, the pig that runs from a person: [gait-and-stamina.md](gait-and-stamina.md) | `built` |
 | 14 | Human sprites | the three drawn characters (Nam 1 to 3) in place of the layered body and the coded pose: the manifests in the art file and the catalog, a rig that plays a clip by state (walk, run, attack, hurt, corpse, charge), the loading of a look at a tier, the portraits; only the three looks are chosen: [human-sprites.md](human-sprites.md) | `built` |
 | 15 | Cultivation | the ladders of realms for each kind of character, the pool of spiritual qi of a zone and its absorbing, the reward of a kill, experience, level and potential points with their reset, seclusion, and their HUD: [cultivation.md](cultivation.md) | `pending approval` |
+| 16 | Auto config | the auto as a tab of the settings: the kinds of target and the groups of item to pick up as bitmasks, the switch to skip the skill books it has, items first, the server that picks up, the button only on and off: [auto-config.md](auto-config.md) | `pending approval` |
 
 ## Later
 

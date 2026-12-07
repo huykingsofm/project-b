@@ -1,25 +1,25 @@
 import { setAuto } from '../game/commands.js';
-import type { CommandSender } from '../game/commands.js';
-import { AutoKind, type ClientMessage } from '../proto/game/v1/game_pb.js';
+import type { AutoChoices, CommandSender } from '../game/commands.js';
+import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 
 // The orders of the player that the server answers by turning the auto mode off, by the case of
 // their message: whatever steers the character. A line of chat is not one.
 const ORDERS_THAT_STEER = new Set<string | undefined>(['moveTo', 'castSkill', 'pickUp', 'takeExit']);
 
-// AutoMode is a mode that the player picks for the auto: its name, which names its pictures and
-// its label, and the kind that the server is asked for.
-export interface AutoMode {
-  readonly name: string;
-  readonly kind: AutoKind;
-}
+// The bits of whom the auto goes after and of what it picks up, as the server counts them
+// (state.AutoTargetKinds and state.AutoPickupGroups).
+export const AUTO_TARGET_BITS = { otherGroupPlayers: 1, monsters: 2, ownGroupPlayers: 4 } as const;
+export const AUTO_PICKUP_BITS = { equipment: 1, skillBooks: 2, usable: 4, material: 8 } as const;
 
-// AUTO_MODES are the modes in the order of the menu: farming in peace goes after monsters only,
-// farming with combat after every enemy, and frenzy after anyone.
-export const AUTO_MODES: readonly AutoMode[] = [
-  { name: 'peaceful', kind: AutoKind.NORMAL },
-  { name: 'combat', kind: AutoKind.COMBAT },
-  { name: 'frenzy', kind: AutoKind.AGGRESSIVE },
-];
+// DEFAULT_AUTO_CHOICES go after monsters and pick up everything, but a skill book that the
+// character has, and walk to an item only when there is no target.
+export const DEFAULT_AUTO_CHOICES: AutoChoices = {
+  targetKinds: AUTO_TARGET_BITS.monsters,
+  pickupGroups: AUTO_PICKUP_BITS.equipment | AUTO_PICKUP_BITS.skillBooks | AUTO_PICKUP_BITS.usable |
+    AUTO_PICKUP_BITS.material,
+  skipOwnedSkillBooks: true,
+  itemsFirst: false,
+};
 
 // What the auto needs of the player's own orders: to drop the way and the chase when the mode goes
 // on, since the character is steered by the server from then on.
@@ -27,59 +27,71 @@ export interface Course {
   cancelCourse(): void;
 }
 
-// ModeMemory keeps the name of the mode that the player picked, for the next time the game opens.
-export interface ModeMemory {
-  load(): string | undefined;
-  save(name: string): void;
+// ChoiceMemory keeps what the player chose, for the next time the game opens. `load` gives what
+// was kept, whatever it is; Auto takes from it only what it can read.
+export interface ChoiceMemory {
+  load(): unknown;
+  save(choices: AutoChoices): void;
 }
 
-// Auto is whether the player's character is in auto mode, and in which mode, as the player knows
-// it: the player turns it on and off, and picks the mode, which a later turn on uses when it is
-// off; an order that steers the character turns it off, as the server does. The server holds the
-// truth and never tells it, since nothing but the player's own orders change it. The first mode is
-// the one remembered, or the first of AUTO_MODES.
+// choicesFrom reads what a memory kept, taking the default for each choice that is missing or of
+// another shape.
+export function choicesFrom(kept: unknown): AutoChoices {
+  const read = (kept ?? {}) as Partial<Record<keyof AutoChoices, unknown>>;
+  const mask = (value: unknown, fallback: number, all: number) =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= all ? value : fallback;
+  const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
+  return {
+    targetKinds: mask(read.targetKinds, DEFAULT_AUTO_CHOICES.targetKinds, 7),
+    pickupGroups: mask(read.pickupGroups, DEFAULT_AUTO_CHOICES.pickupGroups, 15),
+    skipOwnedSkillBooks: flag(read.skipOwnedSkillBooks, DEFAULT_AUTO_CHOICES.skipOwnedSkillBooks),
+    itemsFirst: flag(read.itemsFirst, DEFAULT_AUTO_CHOICES.itemsFirst),
+  };
+}
+
+// Auto is whether the player's character is in auto mode, as the player knows it, and the choices
+// of what it does: the player turns it on and off, and changes the choices, which a change while it
+// is on sends at once; an order that steers the character turns it off, as the server does. The
+// server holds the truth and never tells it, since nothing but the player's own orders change it.
 export class Auto {
   private on = false;
-  private current: AutoMode;
-  private listener: ((on: boolean, mode: AutoMode) => void) | undefined;
+  private current: AutoChoices;
+  private listener: ((on: boolean) => void) | undefined;
 
   constructor(
     private readonly sender: CommandSender,
     private readonly course: Course,
-    private readonly memory?: ModeMemory,
+    private readonly memory?: ChoiceMemory,
   ) {
-    const remembered = memory?.load();
-    this.current = AUTO_MODES.find((mode) => mode.name === remembered) ?? AUTO_MODES[0]!;
+    this.current = choicesFrom(memory?.load());
   }
 
   get isOn(): boolean {
     return this.on;
   }
 
-  get mode(): AutoMode {
+  get choices(): AutoChoices {
     return this.current;
   }
 
-  // onChange tells whoever shows the auto when it turns on or off, or changes its mode.
-  onChange(listener: (on: boolean, mode: AutoMode) => void): void {
+  // onChange tells whoever shows the auto when it turns on or off.
+  onChange(listener: (on: boolean) => void): void {
     this.listener = listener;
   }
 
-  // toggle turns the auto on in its mode, or off.
+  // toggle turns the auto on with its choices, or off.
   toggle(): void {
     if (!this.on) this.course.cancelCourse();
-    this.sender.send(setAuto(this.on ? AutoKind.OFF : this.current.kind));
+    this.sender.send(setAuto(!this.on, this.current));
     this.set(!this.on);
   }
 
-  // choose picks the mode: the auto that is on goes on in it at once, and one that is off stays off
-  // and uses it when it is turned on.
-  choose(mode: AutoMode): void {
-    if (mode === this.current) return;
-    this.current = mode;
-    this.memory?.save(mode.name);
-    if (this.on) this.sender.send(setAuto(mode.kind));
-    this.listener?.(this.on, this.current);
+  // choose keeps the choices: the auto that is on goes on with them at once, and one that is off
+  // uses them when it is turned on.
+  choose(choices: AutoChoices): void {
+    this.current = choices;
+    this.memory?.save(choices);
+    if (this.on) this.sender.send(setAuto(true, choices));
   }
 
   // noticeOrder is told of each message that the client sends, and turns the mode off for one that
@@ -90,6 +102,6 @@ export class Auto {
 
   private set(on: boolean): void {
     this.on = on;
-    this.listener?.(on, this.current);
+    this.listener?.(on);
   }
 }

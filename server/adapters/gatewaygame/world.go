@@ -26,14 +26,16 @@ import (
 
 var _ gateway.World = (*World)(nil)
 
-// autoTargetKindsByAutoKind is whom the character goes after in each kind of auto mode that a
-// player chooses; off goes after no one.
-var autoTargetKindsByAutoKind = map[gamev1.AutoKind]state.AutoTargetKinds{
-	gamev1.AutoKind_AUTO_KIND_OFF:        0,
-	gamev1.AutoKind_AUTO_KIND_NORMAL:     state.AutoTargetsNormal,
-	gamev1.AutoKind_AUTO_KIND_COMBAT:     state.AutoTargetsCombat,
-	gamev1.AutoKind_AUTO_KIND_AGGRESSIVE: state.AutoTargetsAggressive,
-}
+// the sums of every kind of target and every group of item that SetAuto may carry: a number above
+// them has a bit that is no kind
+const (
+	autoTargetKindsMask = uint32(
+		state.TargetOtherGroupPlayers | state.TargetMonsters | state.TargetOwnGroupPlayers,
+	)
+	autoPickupGroupsMask = uint32(
+		state.PickupEquipment | state.PickupSkillBooks | state.PickupUsable | state.PickupMaterial,
+	)
+)
 
 // Config is the limits of what a client may ask. A value that is zero takes the one in the
 // comment.
@@ -159,12 +161,16 @@ func (w *World) Command(
 			CharacterID: characterID,
 		})
 	case *gamev1.ClientMessage_SetAuto:
-		targetKinds, known := autoTargetKindsByAutoKind[body.SetAuto.GetKind()]
-		if !known {
+		set := body.SetAuto
+		if set.GetTargetKinds() > autoTargetKindsMask ||
+			set.GetPickupGroups() > autoPickupGroupsMask {
 			return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 		}
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterAutoModeSetCommand{
-			CharacterID: characterID, TargetKinds: targetKinds,
+			CharacterID: characterID, On: set.GetOn(),
+			TargetKinds:         state.AutoTargetKinds(set.GetTargetKinds()),
+			PickupGroups:        state.AutoPickupGroups(set.GetPickupGroups()),
+			SkipOwnedSkillBooks: set.GetSkipOwnedSkillBooks(), ItemsFirst: set.GetItemsFirst(),
 		})
 	}
 	if itemCommand, isItem := itemCommandOf(characterID, &clientMessage); isItem {

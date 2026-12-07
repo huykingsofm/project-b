@@ -211,7 +211,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 8, Round: 3,
 		},
 		action.ZoneLayerCharacterAutoModeSetActionID: action.ZoneLayerCharacterAutoModeSetAction{
-			CharacterID: 8, TargetKinds: state.AutoTargetsCombat,
+			CharacterID: 8, On: true, TargetKinds: monstersAndOthers,
+			PickupGroups:        state.PickupEquipment | state.PickupMaterial,
+			SkipOwnedSkillBooks: true, ItemsFirst: true,
 		},
 		action.ZoneLayerSpawnerAddActionID: action.ZoneLayerSpawnerAddAction{
 			Spawner: entity.NewSpawnerEntity(
@@ -442,8 +444,10 @@ func aTemplate() state.CharacterTemplate {
 			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, PatrolMovePercent: 50,
 			PatrolMaxDistance: 120, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,
-			TargetKinds:   state.TargetOtherGroups | state.TargetPlayers,
+			TargetKinds:   state.TargetOtherGroupPlayers,
 			ReactionTicks: 20, Focus: 3,
+			PickupGroups:        state.PickupSkillBooks | state.PickupMaterial,
+			SkipOwnedSkillBooks: true, ItemsFirst: true,
 		},
 	}
 }

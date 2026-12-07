@@ -3,6 +3,7 @@ package action
 import (
 	"github.com/huykingsofm/project-b/platform/sim"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/server/game/sim/state/entity"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
@@ -35,6 +36,10 @@ const (
 //     dropped.
 //   - With no focus, it takes the nearest target within its engage range and within the activity
 //     range of its home, wherever it is.
+//   - With no focus (or before the focus, with ItemsFirst), it goes to the nearest item that it
+//     picks up (autoWantsItem) within its sight and the activity range of its home, and picks it up
+//     when its body is within the pickup radius; with no way to the item it does as it does with
+//     none.
 //   - With no focus and no target, and out of its patrol range, the character goes back to it.
 //   - With a focus, it uses on it each skill that it owns that is within reach and ready (in the
 //     order that it owns them), and when it uses none goes toward it, to within half the widest
@@ -145,6 +150,10 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 	// and a flight that is on (a walk in the run gait) is not planned again, whatever the threat
 	// does
 	walks := characterWalks(zoneLayerState, action.CharacterID)
+	wantedItem, wantsItem := entity.ItemEntity{}, false
+	if !fleeing && (auto.ItemsFirst || focus == 0) {
+		wantedItem, wantsItem = action.nearestWantedItem(registry, zoneLayerState, character, here)
+	}
 	flightIsOn := walks && character.Gait() == state.GaitRun
 	gait := state.GaitWalk
 	if runRulesByKind[auto.RunWhen](alarmed, threatened, focus != 0) {
@@ -153,11 +162,15 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 	zoneLayerState.SetCharacterGait(action.CharacterID, gait, 0)
 	character, _ = zoneLayerState.CharacterByID(action.CharacterID)
 	speed = speedPerTickAt(registry.Config(), zoneLayerState, tiles, character, here)
+	goesToItem := wantsItem && action.pursueItem(
+		registry, wantedItem, body, plan, goTo,
+	)
 	switch {
 	case fleeing:
 		if !flightIsOn {
 			action.runAway(here, fleeFrom, speed, pathTo, follow, character)
 		}
+	case goesToItem:
 	case focus != 0:
 		skills := character.Skills()
 		cast := false
@@ -203,6 +216,42 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 			goTo(place)
 		}
 	}
+}
+
+// nearestWantedItem is the nearest item that the character picks up (autoWantsItem) within its
+// sight and within the activity range of its home.
+func (action ZoneLayerCharacterAutoModeRunAction) nearestWantedItem(
+	registry *sim.ActionRegistry[*zonelayerstate.State], zoneLayerState *zonelayerstate.State,
+	character zonelayerstate.Character, here state.Vec,
+) (entity.ItemEntity, bool) {
+	auto := character.Auto()
+	if auto.PickupGroups == 0 {
+		return entity.ItemEntity{}, false
+	}
+	return zoneLayerState.NearestItemEntity(
+		here, character.FinalStats(zoneLayerState.Tick()).SightUnits,
+		func(item entity.ItemEntity) bool {
+			near := distanceSquared(auto.Home, item.Position()) <= rangeSquared(auto.ActivityRange)
+			return near && autoWantsItem(registry.Config(), character, item)
+		},
+	)
+}
+
+// pursueItem picks the item up when the body is within the pickup radius of it, and else walks
+// toward it. It says false when there is no way to the item, so that the character does what it
+// does without an item at this reaction.
+func (action ZoneLayerCharacterAutoModeRunAction) pursueItem(
+	registry *sim.ActionRegistry[*zonelayerstate.State], item entity.ItemEntity,
+	body entity.CharacterEntity, plan *sim.Plan[*zonelayerstate.State], goTo func(state.Vec) bool,
+) bool {
+	radius := int32(zoneLayerCharacterItemPickupActionRadius.Get(registry.Config()))
+	if item.BoundingBox().Grown(radius).Intersects(body.BoundingBox()) {
+		plan.Append(ZoneLayerCharacterItemPickupAction{
+			CharacterID: action.CharacterID, ItemEntityID: item.ID(),
+		})
+		return true
+	}
+	return goTo(tilemap.PointAlong(item.Position(), body.Position(), radius/2))
 }
 
 // characterWalks says whether the character is going through the points of a move.

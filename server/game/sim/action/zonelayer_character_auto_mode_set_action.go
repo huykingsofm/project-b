@@ -8,16 +8,23 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// ZoneLayerCharacterAutoModeSetAction turns the auto mode of a character on for the kinds of
-// target, or off (no kind of target). Turned on from off, the place where the character is becomes
-// its home, it has no focus, the mode goes into a new round, and the first
+// ZoneLayerCharacterAutoModeSetAction turns the auto mode of a character on, with the kinds of
+// target and the groups of item that it picks up, or off (On false, which the actions that steer
+// the character do with the other fields at their zero). Turned on from off, the place where the
+// character is becomes its home, it has no focus, the mode goes into a new round, and the first
 // ZoneLayerCharacterAutoModeRunAction of the round is set for the next tick. Turned on when it is
-// on, only the kinds of target change. The ranges and the reaction of the mode are the ones that
-// the character has (what it was made with), and it does nothing for a character that has no
-// reaction.
+// on, only the choices change (the kinds of target, what it picks up). The ranges and the reaction
+// of the mode are the ones that the character has (what it was made with), and it does nothing for
+// a character that has no reaction.
 type ZoneLayerCharacterAutoModeSetAction struct {
 	CharacterID state.CharacterID
+	On          bool
 	TargetKinds state.AutoTargetKinds
+	// PickupGroups, SkipOwnedSkillBooks and ItemsFirst are the choices of what it picks up and
+	// of what comes first (state.AutoMode).
+	PickupGroups        state.AutoPickupGroups
+	SkipOwnedSkillBooks bool
+	ItemsFirst          bool
 }
 
 // decodeZoneLayerCharacterAutoModeSetAction reads what Encode wrote.
@@ -25,8 +32,12 @@ func decodeZoneLayerCharacterAutoModeSetAction(
 	reader *binary.Reader, _ codec.Version,
 ) (ZoneLayerCharacterAutoModeSetAction, error) {
 	action := ZoneLayerCharacterAutoModeSetAction{
-		CharacterID: reader.Uint[state.CharacterID](),
-		TargetKinds: state.AutoTargetKinds(reader.Uint[uint8]()),
+		CharacterID:         reader.Uint[state.CharacterID](),
+		On:                  reader.Bool(),
+		TargetKinds:         state.AutoTargetKinds(reader.Uint[uint8]()),
+		PickupGroups:        state.AutoPickupGroups(reader.Uint8()),
+		SkipOwnedSkillBooks: reader.Bool(),
+		ItemsFirst:          reader.Bool(),
 	}
 	return action, reader.Err()
 }
@@ -57,7 +68,7 @@ func (action ZoneLayerCharacterAutoModeSetAction) Apply(
 	}
 	auto := character.Auto()
 	switch {
-	case action.TargetKinds == 0:
+	case !action.On:
 		if !auto.Enabled {
 			return
 		}
@@ -66,11 +77,11 @@ func (action ZoneLayerCharacterAutoModeSetAction) Apply(
 	case auto.ReactionTicks == 0:
 		return
 	case auto.Enabled:
-		auto.TargetKinds = action.TargetKinds
+		action.choose(&auto)
 		zoneLayerState.SetAutoMode(action.CharacterID, auto)
 	default:
 		auto.Enabled, auto.Focus, auto.Home = true, 0, body.Position()
-		auto.TargetKinds = action.TargetKinds
+		action.choose(&auto)
 		auto.Round++
 		zoneLayerState.SetAutoMode(action.CharacterID, auto)
 		registry.ToSelfAt(
@@ -80,8 +91,20 @@ func (action ZoneLayerCharacterAutoModeSetAction) Apply(
 	}
 }
 
+// choose puts the choices of the action in the mode.
+func (action ZoneLayerCharacterAutoModeSetAction) choose(auto *state.AutoMode) {
+	auto.TargetKinds = action.TargetKinds
+	auto.PickupGroups = action.PickupGroups
+	auto.SkipOwnedSkillBooks = action.SkipOwnedSkillBooks
+	auto.ItemsFirst = action.ItemsFirst
+}
+
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
 func (action ZoneLayerCharacterAutoModeSetAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.CharacterID))
+	writer.Bool(action.On)
 	writer.Uvarint(uint64(action.TargetKinds))
+	writer.Uint8(uint8(action.PickupGroups))
+	writer.Bool(action.SkipOwnedSkillBooks)
+	writer.Bool(action.ItemsFirst)
 }

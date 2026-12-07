@@ -1,6 +1,8 @@
 import {
   DEFAULT_KEYS, keyLabel, NO_KEY, type KeyedSlot, type KeyRefusal, type SlotKeys, type SlotRow,
 } from '../game/keyBindings.js';
+import { AUTO_PICKUP_BITS, AUTO_TARGET_BITS, type Auto } from '../app/auto.js';
+import type { AutoChoices } from '../game/commands.js';
 import type { SoundPreferences } from '../app/preferences.js';
 import { PAN_SPEED } from '../render/cameraFocus.js';
 import { askToConfirm } from './confirmQuestion.js';
@@ -28,8 +30,8 @@ export interface SettingsChoices {
 }
 
 // SETTINGS_TABS are the tabs of the panel, in order: the general ones (the language), the control
-// of the camera, the keys of the slots, and the sound.
-const SETTINGS_TABS = ['general', 'control', 'keys', 'sound'] as const;
+// of the camera, the auto, the keys of the slots, and the sound.
+const SETTINGS_TABS = ['general', 'control', 'auto', 'keys', 'sound'] as const;
 
 // SettingsTab is a tab of the panel.
 type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -84,6 +86,7 @@ export class SettingsPanel {
   private readonly mute = document.createElement('input');
   private readonly languageButtons = new Map<string, HTMLButtonElement>();
   private readonly keyButtons = new Map<string, HTMLButtonElement>();
+  private readonly autoBoxes: Array<() => void> = [];
   private readonly message = element('p', 'settings-message');
   private waiting: { slot: KeyedSlot; stop: () => void } | undefined;
 
@@ -92,6 +95,7 @@ export class SettingsPanel {
     private readonly words: Words,
     private readonly tooltip: Tooltip,
     private readonly logOut: () => void,
+    private readonly auto: Pick<Auto, 'choices' | 'choose'>,
   ) {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
@@ -124,6 +128,7 @@ export class SettingsPanel {
     });
     this.pages.set('general', this.makeGeneral());
     this.pages.set('control', this.makeControl());
+    this.pages.set('auto', this.makeAuto());
     this.pages.set('keys', this.makeKeys());
     this.pages.set('sound', this.makeSound());
     this.root.append(title, tabs, ...this.pages.values());
@@ -221,6 +226,61 @@ export class SettingsPanel {
       note.textContent = this.words.t('ui.settings.pan_speed_note');
     });
     page.append(label, note);
+    return page;
+  }
+
+  // makeAuto is the tab of the auto: whom it goes after and what it picks up, boxes that change the
+  // choices at once, and whether items come first.
+  private makeAuto(): HTMLElement {
+    const page = element('div', 'settings-page');
+    const heading = (key: ClientKey) => {
+      const name = element('h3', 'settings-heading');
+      this.words.bind(() => {
+        name.textContent = this.words.t(key);
+      });
+      page.append(name);
+    };
+    const box = (key: ClientKey, isOn: () => boolean, change: (on: boolean) => AutoChoices) => {
+      const label = element('label', 'settings-row');
+      const name = element('span', '');
+      this.words.bind(() => {
+        name.textContent = this.words.t(key);
+      });
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.addEventListener('change', () => this.auto.choose(change(input.checked)));
+      this.autoBoxes.push(() => {
+        input.checked = isOn();
+      });
+      label.append(input, name);
+      page.append(label);
+    };
+    const bitBox = (
+      key: ClientKey, field: 'targetKinds' | 'pickupGroups', bit: number,
+    ) => box(
+      key,
+      () => (this.auto.choices[field] & bit) !== 0,
+      (on) => ({ ...this.auto.choices, [field]: on ? this.auto.choices[field] | bit : this.auto.choices[field] & ~bit }),
+    );
+    heading('ui.settings.auto.targets');
+    bitBox('ui.settings.auto.target.monsters', 'targetKinds', AUTO_TARGET_BITS.monsters);
+    bitBox('ui.settings.auto.target.other_group_players', 'targetKinds', AUTO_TARGET_BITS.otherGroupPlayers);
+    bitBox('ui.settings.auto.target.own_group_players', 'targetKinds', AUTO_TARGET_BITS.ownGroupPlayers);
+    heading('ui.settings.auto.pickup');
+    bitBox('ui.settings.auto.pickup.equipment', 'pickupGroups', AUTO_PICKUP_BITS.equipment);
+    bitBox('ui.settings.auto.pickup.skill_books', 'pickupGroups', AUTO_PICKUP_BITS.skillBooks);
+    bitBox('ui.settings.auto.pickup.usable', 'pickupGroups', AUTO_PICKUP_BITS.usable);
+    bitBox('ui.settings.auto.pickup.material', 'pickupGroups', AUTO_PICKUP_BITS.material);
+    box(
+      'ui.settings.auto.skip_owned_skill_books',
+      () => this.auto.choices.skipOwnedSkillBooks,
+      (on) => ({ ...this.auto.choices, skipOwnedSkillBooks: on }),
+    );
+    box(
+      'ui.settings.auto.items_first',
+      () => this.auto.choices.itemsFirst,
+      (on) => ({ ...this.auto.choices, itemsFirst: on }),
+    );
     return page;
   }
 
@@ -357,6 +417,7 @@ export class SettingsPanel {
       this.volumeValues[volume].textContent = `${percent} %`;
     }
     this.mute.checked = sound.muted;
+    for (const show of this.autoBoxes) show();
     const keys = this.choices.keys.current;
     for (const row of Object.keys(DEFAULT_KEYS) as SlotRow[]) {
       keys[row].forEach((key, index) => {

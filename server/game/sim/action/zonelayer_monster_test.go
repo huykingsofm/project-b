@@ -28,7 +28,7 @@ func aSpawnerWorld(
 		StartConfig: testkit.ConfigSnapshot(t),
 		Stable:      testStable{zone: zonestate.NewState(9, tiles)},
 	}
-	template := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	template := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, anyPeople)
 	spec := state.SpawnerSpec{
 		Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
 		MaxAlive: 3, RefillEveryTicks: 5,
@@ -92,7 +92,7 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 	zoneLayerState, reg := aSpawnerWorld(t)
 	runSpawn(zoneLayerState, reg, 10, true)
 	reg.TakeSelf() // the next turn of the spawner
-	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, anyPeople)
 	zoneLayerState.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
 	spawner, _ := zoneLayerState.SpawnerByID(1)
 	if spawner.Alive() != 1 || spawner.Pending() != 2 {
@@ -156,7 +156,7 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 
 func TestAMonsterThatIsHitAgainInTheTickThatItDiedIsLaidOnce(t *testing.T) {
 	zoneLayerState, reg := aSpawnerWorld(t)
-	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, anyPeople)
 	zoneLayerState.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
 	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
 	reg.TakeSelf()
@@ -175,7 +175,7 @@ func TestAMonsterThatIsHitAgainInTheTickThatItDiedIsLaidOnce(t *testing.T) {
 
 func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
 	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 940, Y: 800})
 	kill := action.ZoneLayerCharacterDamageAction{

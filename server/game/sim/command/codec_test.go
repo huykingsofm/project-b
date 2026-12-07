@@ -64,7 +64,9 @@ var examples = []sim.BaseCommand{
 		CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetPoint: state.Vec{X: -5, Y: 9},
 	},
 	command.ZoneLayerCharacterAutoModeSetCommand{
-		CharacterID: 1, TargetKinds: state.AutoTargetsAggressive,
+		CharacterID: 1, On: true, TargetKinds: state.TargetMonsters | state.TargetOwnGroupPlayers,
+		PickupGroups:        state.PickupSkillBooks | state.PickupUsable,
+		SkipOwnedSkillBooks: true, ItemsFirst: true,
 	},
 	command.ZoneLayerChatSendCommand{FromID: 1, Text: "xin chào"},
 	command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: anEntityID(9)},

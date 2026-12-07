@@ -38,7 +38,7 @@ import { zoneNumberOf, type SkillDetail, type WorldModel } from '../world/model.
 import { activityTagged, moveSpeedPercentOf } from '../skills/activities.js';
 import { casterOf, type SkillCaster } from '../skills/caster.js';
 import { clientSkillOf, type Skill } from '../skills/index.js';
-import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
+import { Auto, type ChoiceMemory } from './auto.js';
 import type { CharacterChoice } from './entering.js';
 import { Intent } from './intent.js';
 import { debugOn, exposeForDebug } from './debugHandle.js';
@@ -291,10 +291,10 @@ async function main(): Promise<void> {
   });
   // mouse is where the pointer is on the canvas, none when it is off it
   let mouse: Point | undefined;
-  let auto: Auto | undefined;
+  let playerAuto: Auto;
   const sender = {
     send: (message: ClientMessage) => {
-      auto?.noticeOrder(message);
+      playerAuto.noticeOrder(message);
       return session.connection.sendCommand(message);
     },
   };
@@ -340,6 +340,7 @@ async function main(): Promise<void> {
   if (debugOn(window.location.search)) {
     exposeForDebug({ world: session.world, predictor, mover, intent, clock, ownFlights, scene });
   }
+  playerAuto = new Auto(sender, intent, browserChoiceMemory);
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, sender,
     settings.cultivation,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
@@ -352,7 +353,7 @@ async function main(): Promise<void> {
     session.connection.close();
     location.reload();
   };
-  const settingsPanel = new SettingsPanel(preferences, words, tooltip, logOut);
+  const settingsPanel = new SettingsPanel(preferences, words, tooltip, logOut, playerAuto);
   document.body.append(settingsPanel.root);
   const overlays = new Overlays([hud.itemPanels, settingsPanel]);
   // each overlay stands over the HUD in the middle, or where the player dragged it by its bar
@@ -393,19 +394,9 @@ async function main(): Promise<void> {
     if (button === 'right') intent.goToOnMap(ground, performance.now());
     else scene.jumpCameraTo(ground);
   });
-  const autoModes = AUTO_MODES.map((mode) => ({ name: mode.name, label: AUTO_MODE_LABELS[mode.name] ?? 'ui.auto' }));
-  const autoButton = new AutoButton(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, autoModes);
-  const playerAuto = new Auto(sender, intent, browserModeMemory);
-  auto = playerAuto;
+  const autoButton = new AutoButton(document.body.appendChild(document.createElement('div')), catalog, words, tooltip);
   autoButton.onClick(() => playerAuto.toggle());
-  autoButton.onChoose((index) => {
-    const mode = AUTO_MODES[index];
-    if (mode !== undefined) playerAuto.choose(mode);
-  });
-  const showAuto = (on: boolean, mode: AutoMode) =>
-    autoButton.show(on, autoModes[AUTO_MODES.indexOf(mode)] ?? { name: mode.name, label: 'ui.auto' });
-  playerAuto.onChange(showAuto);
-  showAuto(false, playerAuto.mode);
+  playerAuto.onChange((on) => autoButton.show(on));
   // describedEntity is the character of the scene that the tooltip describes, while the pointer
   // rests on it
   let describedEntity: bigint | undefined;
@@ -482,7 +473,7 @@ async function main(): Promise<void> {
       soundMixer.play({ soundId: open ? AUDIO_SOUNDS.panelOpen : AUDIO_SOUNDS.panelClose, own: true }, now);
     });
     panelsWereOpen = panelsOpen;
-    if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = auto?.isOn ?? false;
+    if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = playerAuto.isOn;
     enemies.update(layerOfSelf);
     const selfZone = session.world.zoneOfSelf();
     const selfEntity = session.world.selfEntity();
@@ -566,31 +557,25 @@ function mistOf(search: string): number {
 }
 
 
-// AUTO_MODE_LABELS are the words of each mode of the auto, by its name.
-const AUTO_MODE_LABELS: Readonly<Record<string, ClientKey>> = {
-  peaceful: 'ui.auto.mode.peaceful',
-  combat: 'ui.auto.mode.combat',
-  frenzy: 'ui.auto.mode.frenzy',
-};
+// AUTO_CHOICES_KEY is where the browser keeps what the player chose for the auto.
+const AUTO_CHOICES_KEY = 'auto-choices';
 
-// AUTO_MODE_KEY is where the browser keeps the name of the mode of the auto that the player picked.
-const AUTO_MODE_KEY = 'auto-mode';
-
-// browserModeMemory keeps the mode of the auto in the storage of the browser; a browser that keeps
-// nothing (a private window, blocked storage) forgets it, and the first mode is used.
-const browserModeMemory: ModeMemory = {
+// browserChoiceMemory keeps the choices of the auto in the storage of the browser; a browser that
+// keeps nothing (a private window, blocked storage) forgets them, and the defaults are used.
+const browserChoiceMemory: ChoiceMemory = {
   load: () => {
     try {
-      return window.localStorage.getItem(AUTO_MODE_KEY) ?? undefined;
+      const kept = window.localStorage.getItem(AUTO_CHOICES_KEY);
+      return kept === null ? undefined : JSON.parse(kept);
     } catch {
       return undefined;
     }
   },
-  save: (name) => {
+  save: (choices) => {
     try {
-      window.localStorage.setItem(AUTO_MODE_KEY, name);
+      window.localStorage.setItem(AUTO_CHOICES_KEY, JSON.stringify(choices));
     } catch {
-      // the browser keeps nothing: the mode is forgotten when the page closes
+      // the browser keeps nothing: the choices are forgotten when the page closes
     }
   },
 };

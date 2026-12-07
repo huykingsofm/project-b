@@ -440,6 +440,7 @@ The player taking back its spent points: what was added is taken off the stats e
   2. Sets itself again `ReactionTicks` ticks later.
   3. The focus is dropped when it is not a target, is out of the chase range of where the character is, out of its sight, or out of the activity range of its home.
   4. With no focus, the nearest target within the engage range, the sight and the activity range of its home becomes the focus, wherever the character is.
+  4b. Not fleeing, with `PickupGroups`: when it has no focus, or `ItemsFirst` is on, the nearest item within its sight and the activity range of its home that it picks up (a group that is chosen; the inventory has room for one of the kind; a skill book that is not skipped, see [monster](../monster.md#auto-mode-of-a-person)) is the item that it goes to. Within `zonelayer.pickup.radius` of it, a [`ZoneLayerCharacterItemPickupAction`](#zonelayercharacteritempickupaction) is added to the plan; else it walks to half the radius from the item by `TileMap.FindPath` at each reaction. With no way to the item it goes on as it would with none. The item comes before steps 5 to 8.
   5. With a focus: a [`ZoneLayerCharacterSkillCastAction`](#zonelayercharacterskillcastaction) is added to the plan for each skill the character owns that has the target within reach and is ready, in the order that it owns them; when there is none, the character goes toward the target, to half the widest reach of its skills from it, by the way that `TileMap.FindPath` works out, and lets the target go when there is no way.
   6. While it is alarmed or a person is within the threat range, it runs away (a flight is planned once: while a walk in the run gait is on, no other is planned). A walk that is on (`WalkActivity`) is never planned again, except the walk to a focus, which is planned at each reaction.
   7. With no focus and no target, no walk on, and out of the patrol range, goes back toward the middle of it.
@@ -450,13 +451,13 @@ The player taking back its spent points: what was added is taken off the stats e
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Fields: `CharacterID`, `TargetKinds` (no kind turns the mode off)
-- Command: `ZoneLayerCharacterAutoModeSetCommand{CharacterID, TargetKinds}`; the commands that steer the character (a move, a skill, a pick up, an exit) begin with this action turned off, a line of chat does not
+- Fields: `CharacterID`, `On`, `TargetKinds`, `PickupGroups`, `SkipOwnedSkillBooks`, `ItemsFirst` (`On` false turns the mode off; the commands that steer the character send it with the rest at zero)
+- Command: `ZoneLayerCharacterAutoModeSetCommand{CharacterID, On, TargetKinds, PickupGroups, SkipOwnedSkillBooks, ItemsFirst}`; the commands that steer the character (a move, a skill, a pick up, an exit) begin with this action turned off, a line of chat does not
 - Steps:
   1. Nothing when the character is not in the zonelayer.
   2. Off: nothing when the mode is off; else the mode is off and the focus is dropped.
   3. On, from off: the character has to have a reaction; its home is where it is, it has no focus, the mode goes into the next round, and a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) of the round is set for the next tick.
-  4. On, when it is on: only the kinds of target change.
+  4. On, when it is on: only the choices change (the kinds of target and what it picks up); the home, the focus and the round stay.
 - Example: a person with the combat mode on at tick 5 gets its first run at tick 6; a move at tick 9 turns the mode off, and the run set for tick 16 ends because the mode is off; the mode turned on at tick 20 is in round 2, and a run of round 1 that is still waiting ends.
 
 ### ZoneLayerSpawnerAddAction

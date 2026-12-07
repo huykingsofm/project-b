@@ -206,7 +206,7 @@ func TestACommandThatTheGameDoesNotTakeIsRefusedWithItsReason(t *testing.T) {
 		},
 		{
 			gametest.Command(12, &gamev1.ClientMessage{Body: &gamev1.ClientMessage_SetAuto{
-				SetAuto: &gamev1.SetAuto{Kind: 99},
+				SetAuto: &gamev1.SetAuto{On: true, TargetKinds: 99},
 			}}),
 			gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE,
 		},
