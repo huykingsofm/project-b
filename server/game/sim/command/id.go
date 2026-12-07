@@ -45,4 +45,7 @@ const (
 	WorldPlayerJoinCommandID
 	HiddenCharacterRemoveCommandID
 	ZoneLayerCharacterRunSetCommandID
+	ZoneLayerCharacterSeclusionSetCommandID
+	ZoneLayerCharacterPotentialSpendCommandID
+	ZoneLayerCharacterPotentialResetCommandID
 )

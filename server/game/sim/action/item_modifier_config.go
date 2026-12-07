@@ -31,6 +31,7 @@ var statsByName = map[string]state.StatSet{
 	"dodge":                        state.StatDodge,
 	"walk_speed_per_second":        state.StatWalkSpeedPerSecond,
 	"run_speed_bonus_per_second":   state.StatRunSpeedBonusPerSecond,
+	"max_stamina":                  state.StatMaxStamina,
 	"sight_units":                  state.StatSightUnits,
 	"radius":                       state.StatRadius,
 	"enlightenment":                state.StatEnlightenment,

@@ -69,6 +69,9 @@ type State struct {
 	zoneLayers stablemap.Map[sim.StateID, ZoneLayerSlot]
 	chat       ring.Ring[ChatMessage]
 
+	// spiritualQi is the qi of the zone, shared by its zonelayers
+	spiritualQi SpiritualQiPool
+
 	// statics are the static entities that every zonelayer of the zone puts on its map when it is
 	// made: the zone keeps what the map starts with. The list is never changed.
 	statics []state.StaticSpec
@@ -96,6 +99,32 @@ func (zoneState *State) WithStatics(statics []state.StaticSpec) *State {
 	zoneState.statics = statics
 	return zoneState
 }
+
+// WithSpiritualQi gives the zone an empty pool of spiritual qi that makes perSecond units a second
+// and holds capacity at most, and returns the state.
+func (zoneState *State) WithSpiritualQi(perSecond, capacity uint32) *State {
+	zoneState.spiritualQi = NewSpiritualQiPool(perSecond, capacity)
+	return zoneState
+}
+
+// MakeSpiritualQi adds to the pool the units that it makes in milliseconds, up to its capacity.
+func (zoneState *State) MakeSpiritualQi(milliseconds uint64) {
+	zoneState.spiritualQi.Make(uint64(zoneState.spiritualQi.PerSecond()) * milliseconds / 1000)
+}
+
+// RecordSpiritualQiDemand keeps what a zonelayer of the zone asks for, in units.
+func (zoneState *State) RecordSpiritualQiDemand(zoneLayerID sim.StateID, units uint64) {
+	zoneState.spiritualQi.RecordDemand(zoneLayerID, units)
+}
+
+// ShareSpiritualQi shares the pool among the zonelayers that asked, and returns what each is
+// given (SpiritualQiPool.Share).
+func (zoneState *State) ShareSpiritualQi() []SpiritualQiGrant {
+	return zoneState.spiritualQi.Share()
+}
+
+// SpiritualQiHeld is the units of spiritual qi that the zone holds.
+func (zoneState *State) SpiritualQiHeld() uint32 { return zoneState.spiritualQi.Held() }
 
 // Statics are the static entities that a zonelayer of the zone starts with.
 func (zoneState *State) Statics() []state.StaticSpec { return zoneState.statics }
@@ -327,6 +356,7 @@ func (zoneState *State) Encode(writer *binary.Writer) error {
 		writer.Uvarint(row.tick)
 	}
 	writer.Uvarint(zoneState.lastEntityID)
+	zoneState.spiritualQi.Encode(writer)
 	return nil
 }
 
@@ -338,6 +368,7 @@ func (zoneState *State) Hash() uint64 {
 	hasher.U64(uint64(zoneState.tickMs))
 	zoneState.clock.Hash(&hasher)
 	hasher.U64(zoneState.lastEntityID)
+	zoneState.spiritualQi.Hash(&hasher)
 	for _, staticEntity := range zoneState.statics {
 		hasher.U64(uint64(staticEntity.TypeID))
 		hasher.U64(uint64(uint32(staticEntity.Origin.X)))
@@ -368,6 +399,7 @@ func (zoneState *State) clone() *State {
 		zoneLayers:   zoneState.zoneLayers.Clone(),
 		chat:         zoneState.chat.Clone(),
 		lastEntityID: zoneState.lastEntityID,
+		spiritualQi:  zoneState.spiritualQi.Clone(),
 	}
 }
 

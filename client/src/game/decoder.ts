@@ -113,6 +113,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     entity.character.energy = value.energy;
     entity.character.weaponItemId = value.weaponItemId;
     entity.character.formId = value.formId;
+    entity.character.majorRealm = value.majorRealm;
     entity.radius = entity.character.stats.radius;
   },
   gaitChanged: ({ layer }, value) => {
@@ -539,6 +540,8 @@ function progressOf(message: CharacterProgressMessage | undefined): CharacterPro
     minorRealm: message?.minorRealm ?? 0,
     experience: message?.experience ?? 0,
     level: message?.level ?? 0,
+    potentialPoints: message?.potentialPoints ?? 0,
+    potentialSpentPoints: message?.potentialSpentPoints ?? 0,
   };
 }
 

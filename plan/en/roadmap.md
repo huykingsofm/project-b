@@ -61,6 +61,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 12 | Forms | a character that changes its shape (stats, skills, auto mode, picture) by a table of triggers, a table of reactions to a hit, the flight of a pig, and the pig with its sheets of 16 directions: [forms.md](forms.md) | `agreed` |
 | 13 | Gait and stamina | walk and run for every character, the stamina of a player (Shift, `SetRun`), the unit of 1/100 of a point for health, energy and stamina, the pig that runs from a person: [gait-and-stamina.md](gait-and-stamina.md) | `built` |
 | 14 | Human sprites | the three drawn characters (Nam 1 to 3) in place of the layered body and the coded pose: the manifests in the art file and the catalog, a rig that plays a clip by state (walk, run, attack, hurt, corpse, charge), the loading of a look at a tier, the portraits; only the three looks are chosen: [human-sprites.md](human-sprites.md) | `built` |
+| 15 | Cultivation | the ladders of realms for each kind of character, the pool of spiritual qi of a zone and its absorbing, the reward of a kill, experience, level and potential points with their reset, seclusion, and their HUD: [cultivation.md](cultivation.md) | `pending approval` |
 
 ## Later
 

@@ -14,6 +14,9 @@ import (
 type WorldZoneAddCommand struct {
 	Tiles  *tilemap.TileMap
 	TickMs uint32 // how long a tick of the zone is, in milliseconds
+	// SpiritualQiPerSecond and SpiritualQiCapacity are the units of spiritual qi that the zone
+	// makes in a second and holds at most (0: none)
+	SpiritualQiPerSecond, SpiritualQiCapacity uint32
 	// Statics are the static entities that each zonelayer of the zone starts with.
 	Statics []state.StaticSpec
 }
@@ -31,7 +34,10 @@ func decodeWorldZoneAddCommand(
 		return WorldZoneAddCommand{}, err
 	}
 	tickMs := uint32(reader.Uvarint())
-	return WorldZoneAddCommand{Tiles: tiles, Statics: statics, TickMs: tickMs}, reader.Err()
+	return WorldZoneAddCommand{
+		Tiles: tiles, Statics: statics, TickMs: tickMs,
+		SpiritualQiPerSecond: reader.Uint[uint32](), SpiritualQiCapacity: reader.Uint[uint32](),
+	}, reader.Err()
 }
 
 func (WorldZoneAddCommand) ID() sim.CommandID { return WorldZoneAddCommandID }
@@ -40,6 +46,8 @@ func (command WorldZoneAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldZoneAddAction{
 			Tiles: command.Tiles, Statics: command.Statics, TickMs: command.TickMs,
+			SpiritualQiPerSecond: command.SpiritualQiPerSecond,
+			SpiritualQiCapacity:  command.SpiritualQiCapacity,
 		},
 	}
 }
@@ -49,5 +57,7 @@ func (command WorldZoneAddCommand) Encode(writer *binary.Writer) error {
 	command.Tiles.Encode(writer)
 	state.EncodeStaticSpecs(writer, command.Statics)
 	writer.Uvarint(uint64(command.TickMs))
+	writer.Uvarint(uint64(command.SpiritualQiPerSecond))
+	writer.Uvarint(uint64(command.SpiritualQiCapacity))
 	return nil
 }

@@ -17,6 +17,9 @@ type WorldZoneAddAction struct {
 	Tiles   *tilemap.TileMap
 	Statics []state.StaticSpec
 	TickMs  uint32 // how long a tick of the zone is, in milliseconds
+	// SpiritualQiPerSecond and SpiritualQiCapacity are the units of spiritual qi that the zone
+	// makes in a second and holds at most (0: none)
+	SpiritualQiPerSecond, SpiritualQiCapacity uint32
 }
 
 // decodeWorldZoneAddAction reads what Encode wrote.
@@ -32,7 +35,10 @@ func decodeWorldZoneAddAction(
 		return WorldZoneAddAction{}, err
 	}
 	tickMs := uint32(reader.Uvarint())
-	return WorldZoneAddAction{Tiles: tiles, Statics: statics, TickMs: tickMs}, reader.Err()
+	return WorldZoneAddAction{
+		Tiles: tiles, Statics: statics, TickMs: tickMs,
+		SpiritualQiPerSecond: reader.Uint[uint32](), SpiritualQiCapacity: reader.Uint[uint32](),
+	}, reader.Err()
 }
 
 func (action WorldZoneAddAction) ID() sim.ActionID { return WorldZoneAddActionID }
@@ -47,6 +53,8 @@ func (action WorldZoneAddAction) Clone() sim.Action[*worldstate.State] {
 		Tiles: action.Tiles.Clone(), Statics: state.CloneStaticSpecs(
 			action.Statics,
 		), TickMs: action.TickMs,
+		SpiritualQiPerSecond: action.SpiritualQiPerSecond,
+		SpiritualQiCapacity:  action.SpiritualQiCapacity,
 	}
 }
 
@@ -60,8 +68,14 @@ func (action WorldZoneAddAction) Apply(
 		context.Self, action.Tiles,
 	).WithStatics(action.Statics).WithTickMs(action.TickMs).WithClock(state.Clock{
 		UnixMs: worldState.UnixMsAt(context.Tick),
-	})
-	registry.RequestCreateEngine([]byte{worldstate.TagZone}, zone)
+	}).WithSpiritualQi(action.SpiritualQiPerSecond, action.SpiritualQiCapacity)
+	var start []sim.Action[*zonestate.State]
+	if action.SpiritualQiPerSecond > 0 {
+		start = append(start, ZoneSpiritualQiShareAction{
+			Every: spiritualQiPeriodTicks(registry.Config(), action.TickMs),
+		})
+	}
+	registry.RequestCreateEngine([]byte{worldstate.TagZone}, zone, start...)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
@@ -69,4 +83,6 @@ func (action WorldZoneAddAction) Encode(writer *binary.Writer) {
 	action.Tiles.Encode(writer)
 	state.EncodeStaticSpecs(writer, action.Statics)
 	writer.Uvarint(uint64(action.TickMs))
+	writer.Uvarint(uint64(action.SpiritualQiPerSecond))
+	writer.Uvarint(uint64(action.SpiritualQiCapacity))
 }

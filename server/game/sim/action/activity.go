@@ -54,6 +54,17 @@ func breakCharacterActivity(
 	}
 }
 
+// breakCharacterActivitiesByOtherAction ends the activities that anything else the character
+// does ends (a use or a pick-up of an item, a change of what it wears, a hit it takes).
+func breakCharacterActivitiesByOtherAction(
+	context *sim.Context, configuration config.ReadOnlySnapshot,
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID,
+) {
+	breakCharacterActivitiesTagged(
+		context, configuration, zoneLayerState, characterID, ActivityTagBrokenByOtherAction,
+	)
+}
+
 // beginCharacterMove is what a walk asks before it starts: an activity that roots the character
 // refuses it, and its kind is returned; else every activity that a walk breaks ends, and 0 is
 // returned.

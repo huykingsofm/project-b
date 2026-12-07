@@ -84,6 +84,30 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 
 The player holding Shift (`Run` true) or letting it go: the character goes in the run gait or the walk gait. A character with stamina that walks starts to run only with `character.run.start_stamina_units` of it. It does nothing for a character that no player plays (a monster takes its gait from its auto mode). Made by `ZoneLayerCharacterRunSetCommand`.
 
+### ZoneLayerCharacterKillRewardGrantAction
+
+What a kill gives the killer ([cultivation](../../plan/en/cultivation.md)): the `SpiritualQi` of the victim's step and the `Experience` of its species, sent in the plan of the Damage action that kills. The qi climbs the ladder of the killer's species (each step takes its `qi_to_go_up` and keeps the rest; the last step goes on adding up) and the experience climbs its levels (5 points of potential for each level). A step that is reached adds its `stats` to the stats, and a major realm its `entry_stats` too.
+
+### ZoneLayerCharacterSeclusionSetAction
+
+The player starting (`On` true) or ending its seclusion, an activity that makes the character take in the spiritual qi of its zone ([ZoneLayerSpiritualQiGrantShareAction](#zonelayerspiritualqigrantshareaction)). A walk, a skill, using, picking up, wearing or taking off an item, or a hit that the character takes ends it; it is refused while the character does something busy. Made by `ZoneLayerCharacterSeclusionSetCommand`.
+
+### ZoneLayerSpiritualQiDemandSendAction
+
+Every `zone.spiritual_qi.period_milliseconds`, tells the zone how much spiritual qi the absorbers of the zonelayer want in a period: the enlightenment of each, in qi units a second, over the period (`<species>.absorbs_when`: never, always, or in seclusion).
+
+### ZoneLayerSpiritualQiGrantShareAction
+
+The part of the qi of the zone that the zonelayer is given ([ZoneSpiritualQiShareAction](zone.md#zonespiritualqishareaction)): shared among its absorbers by their enlightenment, the rest to the first. A grant with no absorber is dropped.
+
+### ZoneLayerCharacterPotentialSpendAction
+
+The player putting `Points` of potential in the group `GroupName` (`potential.groups`): each point adds what the group says to the base stats, and what was added is kept in the progress. It does nothing for an unknown group, no points, more points than the character has, or a sight past the farthest. Made by `ZoneLayerCharacterPotentialSpendCommand`.
+
+### ZoneLayerCharacterPotentialResetAction
+
+The player taking back its spent points: what was added is taken off the stats exactly, and the points are given back. Made by `ZoneLayerCharacterPotentialResetCommand`.
+
 ### ZoneLayerCharacterHitTakenAction
 
 - Kind: made

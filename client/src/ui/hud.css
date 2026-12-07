@@ -131,6 +131,16 @@
   #game-hud .hud-dock > .hud-portrait-column { grid-column: 2; grid-row: 1; }
   #game-hud .hud-dock > .hud-skill-column { grid-column: 3; grid-row: 1; display: grid; gap: 6px; align-content: start; min-width: 0; }
   #game-hud .hud-combat-main { display: grid; gap: 6px; padding: 6px 7px; }
+  #game-hud .hud-potential { display: grid; gap: 3px; font: 600 11px/1.2 var(--font-text, system-ui), 'Segoe UI', system-ui, sans-serif; color: #f3e6c9; }
+  #game-hud .hud-potential-head, #game-hud .hud-potential-group { display: flex; align-items: center; gap: 4px; }
+  #game-hud .hud-potential-head { justify-content: space-between; }
+  #game-hud .hud-potential-name { flex: 1; }
+  #game-hud .hud-potential-button, #game-hud .hud-seclusion {
+    padding: 1px 6px; border: 1px solid #6b563a; border-radius: 4px; color: #f3e6c9; background: #251b16; font: inherit; cursor: pointer;
+  }
+  #game-hud .hud-potential-button:disabled { opacity: 0.4; cursor: default; }
+  #game-hud .hud-seclusion { margin-top: 2px; }
+  #game-hud .hud-seclusion-on { background: #3b5b6d; }
   #game-hud .hud-resources { display: grid; gap: 3px; width: 100%; padding: 6px; }
   #game-hud .hud-hp { --ink: linear-gradient(180deg,#de7b67,#ac4634); }
   #game-hud .hud-mp { --ink: linear-gradient(180deg,#80b9e1,#4377a8); }

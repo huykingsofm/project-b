@@ -50,6 +50,8 @@
 | `DeleteItem`, `SplitItem`, `MoveItem` | `ZoneLayerCharacterItemDeleteCommand`, `ZoneLayerCharacterItemSplitCommand`, `ZoneLayerCharacterItemMoveCommand` to the zonelayer, with the `InventoryItemID` of the stack (and the count, the slot) |
 | `EquipItem`, `UnequipItem` | `ZoneLayerCharacterItemEquipCommand` (the `InventoryItemID`), `ZoneLayerCharacterItemUnequipCommand` (the slot of the equipment) to the zonelayer |
 | `LearnSkill`, `UnlearnSkill`, `MoveSkillSlot` | `ZoneLayerCharacterSkillLearnCommand`, `ZoneLayerCharacterSkillUnlearnCommand`, `ZoneLayerCharacterSkillSlotMoveCommand` to the zonelayer, with the `InventoryItemID` of the stack that teaches the skill (and the slot) |
+| `SetSeclusion` | `ZoneLayerCharacterSeclusionSetCommand` to the zonelayer: `on` starts or ends the seclusion |
+| `SpendPotential`, `ResetPotential` | `ZoneLayerCharacterPotentialSpendCommand` (the group by name and the points), `ZoneLayerCharacterPotentialResetCommand` to the zonelayer |
 | `SetRun` | `ZoneLayerCharacterRunSetCommand` to the zonelayer: Shift held (`run` true) or let go |
 | `UseItem`, `SetUsableItemSlot` | `ZoneLayerCharacterItemUseCommand` (the `InventoryItemID`), `ZoneLayerCharacterUsableItemSlotSetCommand` (the slot and the kind) to the zonelayer |
 

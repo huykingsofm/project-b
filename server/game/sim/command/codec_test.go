@@ -85,6 +85,11 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharacterUsableItemSlotSetCommand{CharacterID: 2, SlotIndex: 5, ItemID: 11},
 	command.ZoneLayerCharacterItemUseCommand{CharacterID: 2, InventoryItemID: 1 << 40},
 	command.ZoneLayerCharacterRunSetCommand{CharacterID: 2, Run: true},
+	command.ZoneLayerCharacterSeclusionSetCommand{CharacterID: 2, On: true},
+	command.ZoneLayerCharacterPotentialSpendCommand{
+		CharacterID: 2, GroupName: "strength", Points: 4,
+	},
+	command.ZoneLayerCharacterPotentialResetCommand{CharacterID: 2},
 	command.ZoneLayerCharactersRemoveCommand{CharacterIDs: []state.CharacterID{3, 1 << 40, 9}},
 	command.ZoneLayerCharactersRemoveCommand{},
 	command.WorldZoneAddCommand{Tiles: aMap()},

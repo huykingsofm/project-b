@@ -106,7 +106,8 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 		CasterCharacterID: killerID, TargetCharacterID: autoMonster, Kind: action.PhysicalDamage,
 		DamageScaleBasisPoints: 10_000,
 	}).Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, plan)
-	if _, held := zoneLayerState.CharacterByID(autoMonster); !held || plan.Len() != 0 {
+	// the plan holds the reward of the killer, and no loot yet
+	if _, held := zoneLayerState.CharacterByID(autoMonster); !held || plan.Len() != 1 {
 		t.Fatal("a monster that died left, or dropped its loot, in the tick that it died")
 	}
 	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 {
@@ -120,6 +121,12 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 	laying[0].Action.Apply(&sim.Context{Tick: 51}, zoneLayerState, reg, plan)
 	if _, held := zoneLayerState.CharacterByID(autoMonster); held {
 		t.Fatal("a monster that died is still a character of the zonelayer the next tick")
+	}
+	reward, planned := plan.Next(8)
+	if want := (action.ZoneLayerCharacterKillRewardGrantAction{
+		KillerCharacterID: killerID, SpiritualQi: 300, Experience: 10,
+	}); !planned || reward.Action() != want {
+		t.Fatalf("what comes first in the tick is %+v, want the reward of the killer", reward)
 	}
 	loot, planned := plan.Next(8)
 	if want := (action.ZoneLayerCharacterLootDropAction{
@@ -180,8 +187,8 @@ func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 	if _, held := zoneLayerState.CharacterByID(autoPlayer); !held {
 		t.Fatal("a person that died left the zonelayer")
 	}
-	if plan.Len() != 0 {
-		t.Fatal("a person that died dropped loot")
+	if plan.Len() != 1 {
+		t.Fatal("a person that died dropped loot, or gave its killer no reward")
 	}
 	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 ||
 		len(reg.TakeSelf()) != 0 {

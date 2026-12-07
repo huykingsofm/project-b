@@ -24,7 +24,7 @@ The rules read the final stats (`Character.FinalStats(tick)`): the stats with th
 
 ## Progress and who knows what
 
-`state.CharacterProgress` is how far a character has come: `SpiritualQi` and `Experience` (32 bits), `MajorRealm` and `MinorRealm` (the cultivation: a major realm and the minor one in it, each at most 100) and `Level` (at most 100,000,000). It is not a stat: it grows as the character plays (`SetCharacterProgress`), and no rule raises it yet.
+`state.CharacterProgress` is how far a character has come: `SpiritualQi` and `Experience` (32 bits), `MajorRealm` and `MinorRealm` (the cultivation: a major realm and the minor one in it, each at most 100) and `Level` (at most 100,000,000). It is not a stat: it grows as the character plays (`SetCharacterProgress`): kills and seclusion raise the qi and the experience, and the potential points (`PotentialPoints`, `PotentialSpentPoints`, `PotentialAdded`) are spent on the groups of `potential.groups` ([cultivation](../plan/en/cultivation.md)).
 
 What is known of a character depends on who asks, and each kind of information has its own event (`zonelayer/event`):
 

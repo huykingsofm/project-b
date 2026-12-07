@@ -78,3 +78,10 @@ Crossing to another zone is not a zone action: see [`ZoneLayerCharacterExitToAct
 - Steps:
   1. `AddExit`: an area that is empty or not in the map of the zone, or a target that is not a zone, adds nothing; otherwise the zone has an exit entity with the next number, and the events get `ExitAdded`.
 
+### ZoneSpiritualQiShareAction
+
+Every `zone.spiritual_qi.period_milliseconds`, makes the qi of the zone (`spiritualQi` of the world file: `perSecond` and `capacity`) and answers the demands that its zonelayers recorded: each gets its demand when the pool holds enough, and else its part of what the pool holds, in proportion to its demand, as a `ZoneLayerSpiritualQiGrantShareAction`.
+
+### ZoneSpiritualQiDemandRecordAction
+
+The demand of a zonelayer, in qi units, that the zone keeps until it shares.

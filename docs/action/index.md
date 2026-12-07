@@ -148,6 +148,14 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerCharacterDamageAction](zonelayer.md#zonelayercharacterdamageaction) | made |
 | zonelayer | [ZoneLayerCharacterHitTakenAction](zonelayer.md#zonelayercharacterhittakenaction) | made |
 | zonelayer | [ZoneLayerCharacterRunSetAction](zonelayer.md#zonelayercharacterrunsetaction) | made |
+| zone | [ZoneSpiritualQiShareAction](zone.md#zonespiritualqishareaction) | system |
+| zone | [ZoneSpiritualQiDemandRecordAction](zone.md#zonespiritualqidemandrecordaction) | message |
+| zonelayer | [ZoneLayerSpiritualQiDemandSendAction](zonelayer.md#zonelayerspiritualqidemandsendaction) | system |
+| zonelayer | [ZoneLayerSpiritualQiGrantShareAction](zonelayer.md#zonelayerspiritualqigrantshareaction) | message |
+| zonelayer | [ZoneLayerCharacterKillRewardGrantAction](zonelayer.md#zonelayercharacterkillrewardgrantaction) | made |
+| zonelayer | [ZoneLayerCharacterSeclusionSetAction](zonelayer.md#zonelayercharacterseclusionsetaction) | intent |
+| zonelayer | [ZoneLayerCharacterPotentialSpendAction](zonelayer.md#zonelayercharacterpotentialspendaction) | intent |
+| zonelayer | [ZoneLayerCharacterPotentialResetAction](zonelayer.md#zonelayercharacterpotentialresetaction) | intent |
 | zonelayer | [ZoneLayerCharacterDragonFlightTriggerAction](zonelayer.md#zonelayercharacterdragonflighttriggeraction) | made |
 | zonelayer | [ZoneLayerCharacterDragonFlightChargeExpireAction](zonelayer.md#zonelayercharacterdragonflightchargeexpireaction) | made |
 | zonelayer | [ZoneLayerSkillEntityDragonFlightMoveAction](zonelayer.md#zonelayerskillentitydragonflightmoveaction) | made, standing |

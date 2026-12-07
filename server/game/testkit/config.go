@@ -43,6 +43,20 @@ var gameValues = map[string]string{
 	"player.progress.minor_realm":                            "0",
 	"player.progress.experience":                             "0",
 	"player.progress.level":                                  "0",
+	"zone.spiritual_qi.period_milliseconds":                  "1000",
+	"potential.groups":                                       potentialGroupsText,
+	"cultivation.person.absorbs_when":                        "2",
+	"cultivation.rabbit.absorbs_when":                        "1",
+	"cultivation.pig.absorbs_when":                           "0",
+	"cultivation.person.ladder":                              cultivationPersonLadderText,
+	"cultivation.person.levels":                              cultivationPersonLevelsText,
+	"cultivation.person.experience_when_killed":              `20`,
+	"cultivation.rabbit.ladder":                              cultivationRabbitLadderText,
+	"cultivation.rabbit.levels":                              cultivationRabbitLevelsText,
+	"cultivation.rabbit.experience_when_killed":              `10`,
+	"cultivation.pig.ladder":                                 `[]`,
+	"cultivation.pig.levels":                                 cultivationPigLevelsText,
+	"cultivation.pig.experience_when_killed":                 `0`,
 	"player.stats.max_energy":                                "0",
 	"zonelayer.regen.health_units":                           "100",
 	"zonelayer.regen.stamina_units":                          "1000",
@@ -234,3 +248,30 @@ func ConfigStore(t testing.TB) *config.Store {
 	t.Helper()
 	return configtest.Store(t, gameValues)
 }
+
+// potentialGroupsText is the value of `potential.groups`.
+const potentialGroupsText = `[{"name":"strength","stats":[{"stat":"max_health","per_point":10},` +
+	`{"stat":"physical_attack","per_point":2}]},{"name":"agility",` +
+	`"stats":[{"stat":"sight_units","per_point":16}]}]`
+
+// cultivationPersonLadderText is the value of `cultivation.person.ladder`.
+const cultivationPersonLadderText = `[{"name":"mortal",` +
+	`"entry_stats":{},"steps":[{"name":"","qi_to_go_up":1000,` +
+	`"qi_when_killed":0,"stats":{}}]},{"name":"qi_refining",` +
+	`"entry_stats":{"max_health":1000},"steps":[{"name":"early",` +
+	`"qi_to_go_up":2000,"qi_when_killed":500,"stats":{}},{"name":"late",` +
+	`"qi_to_go_up":0,"qi_when_killed":800,"stats":{"max_health":500}}]}]`
+
+// cultivationPersonLevelsText is the value of `cultivation.person.levels`.
+const cultivationPersonLevelsText = `{"experience_to_go_up":[100,200],"points_per_level":5}`
+
+// cultivationRabbitLadderText is the value of `cultivation.rabbit.ladder`.
+const cultivationRabbitLadderText = `[{"name":"mortal",` +
+	`"entry_stats":{},"steps":[{"name":"","qi_to_go_up":0,` +
+	`"qi_when_killed":300,"stats":{}}]}]`
+
+// cultivationRabbitLevelsText is the value of `cultivation.rabbit.levels`.
+const cultivationRabbitLevelsText = `{"experience_to_go_up":[],"points_per_level":0}`
+
+// cultivationPigLevelsText is the value of `cultivation.pig.levels`.
+const cultivationPigLevelsText = `{"experience_to_go_up":[],"points_per_level":0}`

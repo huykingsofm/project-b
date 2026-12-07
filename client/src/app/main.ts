@@ -35,7 +35,7 @@ import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
 import { zoneNumberOf, type SkillDetail, type WorldModel } from '../world/model.js';
-import { moveSpeedPercentOf } from '../skills/activities.js';
+import { activityTagged, moveSpeedPercentOf } from '../skills/activities.js';
 import { casterOf, type SkillCaster } from '../skills/caster.js';
 import { clientSkillOf, type Skill } from '../skills/index.js';
 import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
@@ -341,6 +341,7 @@ async function main(): Promise<void> {
     exposeForDebug({ world: session.world, predictor, mover, intent, clock, ownFlights, scene });
   }
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, sender,
+    settings.cultivation,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
     (skillId) => intent.skillCooldownOf(skillId),
     (skillId, now) => intent.skillInactive(skillId, now));
@@ -498,6 +499,7 @@ async function main(): Promise<void> {
     }
     hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed, speedPercent, layerOfSelf?.own,
       session.world.itemKinds, now);
+    hud.showSeclusion(activityTagged(selfEntity?.activities, 'seclusion') !== undefined);
     const drawnAt = predictor.presented() ?? undefined;
     minimap.draw(
       session.world, enemies, drawnAt, scene.groundViewport(),

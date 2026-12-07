@@ -1596,8 +1596,9 @@ func (zoneLayerState *State) sameSightOfCircles(box state.Rect, before, after si
 	}
 }
 
-// SetCharacterProgress gives a character other progress, and tells it and its group. It reports
-// whether the character is in the zonelayer.
+// SetCharacterProgress gives a character other progress, and tells it and its group, and whoever
+// sees its body when its major realm changed. It reports whether the character is in the
+// zonelayer.
 func (zoneLayerState *State) SetCharacterProgress(
 	characterID state.CharacterID, progress state.CharacterProgress,
 ) bool {
@@ -1605,7 +1606,13 @@ func (zoneLayerState *State) SetCharacterProgress(
 	if character == nil {
 		return false
 	}
+	majorRealmChanged := character.progress.MajorRealm != progress.MajorRealm
 	character.progress = progress
+	if _, hasBody := zoneLayerState.bodies.GetByV1(characterID); majorRealmChanged && hasBody {
+		// everyone who sees the body is told its realm, with its public stats
+		zoneLayerState.tellStatsChanged(characterID, zoneLayerState.statsOf(*character))
+		return true
+	}
 	zoneLayerState.tellKnown(characterID)
 	return true
 }
@@ -1721,6 +1728,7 @@ func (zoneLayerState *State) tellStatsChanged(
 		CharacterID: characterID, EntityID: bodyID, Footprint: footprint,
 		Stats: stats.Only(state.PublicStats), Energy: body.Energy(),
 		Form: character.formID, WeaponItemID: character.WeaponItemID(),
+		MajorRealm: character.progress.MajorRealm,
 		Visibility: state.MoreVisible(
 			state.VisibilityOf(oldBody), state.VisibilityOf(body),
 		),

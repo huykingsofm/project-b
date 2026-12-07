@@ -167,6 +167,47 @@ func (characterStats CharacterStats) Only(statSet StatSet) CharacterStats {
 	return kept
 }
 
+// Plus returns the stats with each number of other added to its own; the visibility is kept.
+func (characterStats CharacterStats) Plus(other CharacterStats) CharacterStats {
+	sum := characterStats
+	sumNumbers, otherNumbers := sum.numbers(), other.numbers()
+	for index := range sumNumbers {
+		*sumNumbers[index] += *otherNumbers[index]
+	}
+	return sum
+}
+
+// Minus returns the stats with each number of other taken off its own; the visibility is kept.
+func (characterStats CharacterStats) Minus(other CharacterStats) CharacterStats {
+	difference := characterStats
+	differenceNumbers, otherNumbers := difference.numbers(), other.numbers()
+	for index := range differenceNumbers {
+		*differenceNumbers[index] -= *otherNumbers[index]
+	}
+	return difference
+}
+
+// PlusStat returns the stats with amount added to the one stat; they are kept as they are when stat
+// is no one stat of the numbers (a set, none, or the visibility).
+func (characterStats CharacterStats) PlusStat(stat StatSet, amount int32) CharacterStats {
+	index, isNumber := statNumberIndexOf(stat)
+	if !isNumber {
+		return characterStats
+	}
+	sum := characterStats
+	*sum.numbers()[index] += amount
+	return sum
+}
+
+// Times returns the stats with each number multiplied by factor; the visibility is kept.
+func (characterStats CharacterStats) Times(factor int32) CharacterStats {
+	product := characterStats
+	for _, number := range product.numbers() {
+		*number *= factor
+	}
+	return product
+}
+
 // statNumberCount is how many of the stats are numbers: all but the visibility, which is the last.
 const statNumberCount = 17
 

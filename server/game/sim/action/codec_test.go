@@ -102,6 +102,29 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.ZoneLayerCharacterRunSetActionID: action.ZoneLayerCharacterRunSetAction{
 			CharacterID: 3, Run: true,
 		},
+		action.ZoneLayerCharacterKillRewardGrantActionID: action.
+			ZoneLayerCharacterKillRewardGrantAction{
+			KillerCharacterID: 3, SpiritualQi: 500, Experience: 20,
+		},
+		action.ZoneLayerCharacterSeclusionSetActionID: action.ZoneLayerCharacterSeclusionSetAction{
+			CharacterID: 3, On: true,
+		},
+		action.ZoneLayerCharacterPotentialSpendActionID: action.
+			ZoneLayerCharacterPotentialSpendAction{
+			CharacterID: 3, GroupName: "strength", Points: 4,
+		},
+		action.ZoneLayerCharacterPotentialResetActionID: action.
+			ZoneLayerCharacterPotentialResetAction{CharacterID: 3},
+		action.ZoneSpiritualQiShareActionID: action.ZoneSpiritualQiShareAction{Every: 20},
+		action.ZoneSpiritualQiDemandRecordActionID: action.ZoneSpiritualQiDemandRecordAction{
+			ZoneLayerID: 9, Units: 4_000,
+		},
+		action.ZoneLayerSpiritualQiDemandSendActionID: action.ZoneLayerSpiritualQiDemandSendAction{
+			Every: 20,
+		},
+		action.ZoneLayerSpiritualQiGrantShareActionID: action.ZoneLayerSpiritualQiGrantShareAction{
+			Amount: 1_000,
+		},
 		action.ZoneLayerCharacterSkillSlotMoveActionID: action.
 			ZoneLayerCharacterSkillSlotMoveAction{
 			CharacterID: 3, InventoryItemID: 9, ToSlotIndex: 5,

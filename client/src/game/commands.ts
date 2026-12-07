@@ -18,6 +18,9 @@ import {
   SplitItemSchema,
   UnequipItemSchema,
   SetRunSchema,
+  SetSeclusionSchema,
+  SpendPotentialSchema,
+  ResetPotentialSchema,
   UnlearnSkillSchema,
   UseItemSchema,
   type AutoKind,
@@ -176,5 +179,27 @@ export function setUsableItemSlot(slotIndex: number, itemId: number): ClientMess
 export function useItem(inventoryItemId: bigint): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'useItem', value: create(UseItemSchema, { inventoryItemId }) },
+  });
+}
+
+// setSeclusion says that the player's character secludes itself to take in the spiritual qi of its
+// zone (true), or ends it (false).
+export function setSeclusion(on: boolean): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'setSeclusion', value: create(SetSeclusionSchema, { on }) },
+  });
+}
+
+// spendPotential puts points of potential in the group of the name.
+export function spendPotential(group: string, points: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'spendPotential', value: create(SpendPotentialSchema, { group, points }) },
+  });
+}
+
+// resetPotential takes back every point that the character spent.
+export function resetPotential(): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'resetPotential', value: create(ResetPotentialSchema, {}) },
   });
 }

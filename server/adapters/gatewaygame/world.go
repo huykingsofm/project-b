@@ -145,6 +145,19 @@ func (w *World) Command(
 		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterRunSetCommand{
 			CharacterID: characterID, Run: body.SetRun.GetRun(),
 		})
+	case *gamev1.ClientMessage_SetSeclusion:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterSeclusionSetCommand{
+			CharacterID: characterID, On: body.SetSeclusion.GetOn(),
+		})
+	case *gamev1.ClientMessage_SpendPotential:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialSpendCommand{
+			CharacterID: characterID, GroupName: body.SpendPotential.GetGroup(),
+			Points: body.SpendPotential.GetPoints(),
+		})
+	case *gamev1.ClientMessage_ResetPotential:
+		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialResetCommand{
+			CharacterID: characterID,
+		})
 	case *gamev1.ClientMessage_SetAuto:
 		targetKinds, known := autoTargetKindsByAutoKind[body.SetAuto.GetKind()]
 		if !known {

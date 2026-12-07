@@ -82,6 +82,7 @@ function started() {
   const settings = {
     cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512, maxTextBytes: 200,
     configNumbers: new Map<string, number>(),
+    cultivation: { qiToGoUp: [], experienceToGoUp: [], groups: [] },
   };
   const intent = new Intent(
     world, sender, {

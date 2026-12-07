@@ -198,6 +198,7 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			PublicChanged: &gamev1.PublicChanged{
 				EntityId: uint64(e.EntityID), Stats: statsOf(e.Stats), Energy: e.Energy,
 				WeaponItemId: uint32(e.WeaponItemID), FormId: uint32(e.Form),
+				MajorRealm: uint32(e.MajorRealm),
 			},
 		}}
 	case zonelayerevent.CharacterGaitChanged:
@@ -482,11 +483,14 @@ func statsOf(stats state.CharacterStats) *gamev1.CharacterStats {
 
 func progressOf(progress state.CharacterProgress) *gamev1.CharacterProgress {
 	return &gamev1.CharacterProgress{
-		SpiritualQi: uint32(progress.SpiritualQi),
-		MajorRealm:  uint32(progress.MajorRealm),
-		MinorRealm:  uint32(progress.MinorRealm),
-		Experience:  uint32(progress.Experience),
-		Level:       progress.Level,
+		SpiritualQi:          uint32(progress.SpiritualQi),
+		MajorRealm:           uint32(progress.MajorRealm),
+		MinorRealm:           uint32(progress.MinorRealm),
+		Experience:           uint32(progress.Experience),
+		Level:                progress.Level,
+		PotentialPoints:      progress.PotentialPoints,
+		PotentialSpentPoints: progress.PotentialSpentPoints,
+		PotentialAdded:       statsOf(progress.PotentialAdded),
 	}
 }
 

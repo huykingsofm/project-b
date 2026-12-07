@@ -18,6 +18,7 @@ import (
 // first of which (form 0) is the one that is made.
 var characterDefinitionsBySpecies = map[state.Species]characterDefinition{
 	state.SpeciesPerson: {
+		cultivation: newSpeciesCultivationVars("cultivation.person", true),
 		forms: []formDefinition{{
 			templateOf:   playerTemplateOf,
 			skillNames:   playerSkills,
@@ -25,6 +26,7 @@ var characterDefinitionsBySpecies = map[state.Species]characterDefinition{
 		}},
 	},
 	state.SpeciesRabbit: {
+		cultivation:     newSpeciesCultivationVars("cultivation.rabbit", false),
 		spawnerLimitsOf: monsterRabbitSpawnerLimitsOf,
 		forms: []formDefinition{{
 			templateOf:    monsterRabbitVars.templateOfSpecies(state.SpeciesRabbit),
@@ -34,6 +36,7 @@ var characterDefinitionsBySpecies = map[state.Species]characterDefinition{
 		}},
 	},
 	state.SpeciesPig: {
+		cultivation:     newSpeciesCultivationVars("cultivation.pig", false),
 		spawnerLimitsOf: monsterPigSpawnerLimitsOf,
 		forms:           monsterPigForms,
 	},
@@ -81,9 +84,10 @@ func monsterSpawnerSpecOf(
 	}, true
 }
 
-// characterDefinition is how the configuration makes the characters of one species: its forms, by
-// their numbers.
+// characterDefinition is how the configuration makes the characters of one species: how they
+// cultivate, and its forms, by their numbers.
 type characterDefinition struct {
+	cultivation speciesCultivationVars
 	// spawnerLimitsOf is nil for a species that no spawner makes
 	spawnerLimitsOf func(configuration config.ReadOnlySnapshot, tickMs uint32) (int32, uint64)
 	forms           []formDefinition

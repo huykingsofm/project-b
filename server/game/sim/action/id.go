@@ -72,4 +72,12 @@ const (
 	ZoneLayerCharacterDragonFlightChargeExpireActionID
 	ZoneLayerCharacterHitTakenActionID
 	ZoneLayerCharacterRunSetActionID
+	ZoneLayerCharacterKillRewardGrantActionID
+	ZoneSpiritualQiShareActionID
+	ZoneSpiritualQiDemandRecordActionID
+	ZoneLayerSpiritualQiDemandSendActionID
+	ZoneLayerSpiritualQiGrantShareActionID
+	ZoneLayerCharacterSeclusionSetActionID
+	ZoneLayerCharacterPotentialSpendActionID
+	ZoneLayerCharacterPotentialResetActionID
 )

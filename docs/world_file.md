@@ -20,7 +20,7 @@
 | `config` | the JSON value of every variable of the [configuration](config.md), by name; the variable that is `Fixed` (`world.cell_unit`) must have the value that the program is built with |
 | `tickMs` | how long a tick of the world engine is, in milliseconds |
 | `entities`, `art`, `audio`, `text`, `fonts` | the paths of the entities file, the art file, the audio file, the text file and the fonts file (all but `entities` may be left out) |
-| `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never) |
+| `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never), `spiritualQi` (`perSecond` and `capacity`, in whole points: the pool of spiritual qi that the zone makes and that its characters take in; none for a zone with no qi) |
 | `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`, `pig`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
 

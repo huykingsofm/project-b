@@ -42,9 +42,12 @@ func (action ZoneLayerCharacterItemUnequipAction) Clone() sim.Action[*zonelayers
 
 // Apply takes the item off.
 func (action ZoneLayerCharacterItemUnequipAction) Apply(
-	_ *sim.Context, zoneLayerState *zonelayerstate.State,
-	_ *sim.ActionRegistry[*zonelayerstate.State], _ *sim.Plan[*zonelayerstate.State],
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
+	registry *sim.ActionRegistry[*zonelayerstate.State], _ *sim.Plan[*zonelayerstate.State],
 ) {
+	breakCharacterActivitiesByOtherAction(
+		context, registry.Config(), zoneLayerState, action.CharacterID,
+	)
 	zoneLayerState.UnequipCharacterItem(action.CharacterID, int(action.SlotIndex))
 }
 

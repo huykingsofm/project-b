@@ -18,6 +18,12 @@ const (
 	ActivityTagBrokenBySkill
 	// ActivityTagDragonFlight is the charge of dragon flight.
 	ActivityTagDragonFlight
+	// ActivityTagSeclusion is a character in seclusion.
+	ActivityTagSeclusion
+	// ActivityTagBrokenByOtherAction is an activity that anything else that the character does
+	// ends, besides a walk and a skill: using or picking up an item, changing what it wears, or
+	// being hit.
+	ActivityTagBrokenByOtherAction
 )
 
 // activityTagNames are the names of the tags, by the tag, as a review of the content shows them.
@@ -25,6 +31,7 @@ var activityTagNames = map[ActivityTag]string{
 	ActivityTagMove: "move", ActivityTagSkill: "skill", ActivityTagRooted: "rooted",
 	ActivityTagBusy: "busy", ActivityTagBrokenByMove: "broken_by_move",
 	ActivityTagBrokenBySkill: "broken_by_skill", ActivityTagDragonFlight: "dragon_flight",
+	ActivityTagSeclusion: "seclusion", ActivityTagBrokenByOtherAction: "broken_by_other_action",
 }
 
 // ActivityTag is one tag of a kind of activity. Tags are in the code, never in a state: each kind

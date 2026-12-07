@@ -64,6 +64,9 @@ func DecodeState(
 		zoneState.chat.Add(row)
 	}
 	zoneState.lastEntityID = reader.Uvarint()
+	if zoneState.spiritualQi, err = DecodeSpiritualQiPool(reader); err != nil {
+		return nil, err
+	}
 	return zoneState, reader.Err()
 }
 

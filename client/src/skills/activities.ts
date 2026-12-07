@@ -9,6 +9,7 @@ import { DRAGON_FLIGHT_SKILL_ID, type ShownActivity } from '../world/model.js';
 
 export const WALK_ACTIVITY_KIND = 1;
 export const DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND = 2;
+export const SECLUSION_ACTIVITY_KIND = 3;
 
 // ActivityTag is a tag that a kind of activity declares: what it is (move, skill, the skill it is
 // of), what it refuses (rooted: a walk; busy: a skill or an attack), and what breaks it.
@@ -19,7 +20,8 @@ export type ActivityTag =
   | 'busy'
   | 'broken_by_move'
   | 'broken_by_skill'
-  | 'dragon_flight';
+  | 'dragon_flight'
+  | 'seclusion';
 
 // ActivityKind is a kind of activity: its tags, the words of its name, and the skill that it is of,
 // whose look draws it (0 for none).
@@ -44,6 +46,11 @@ export const ACTIVITY_KINDS: ReadonlyMap<number, ActivityKind> = new Map<number,
     nameKey: 'activity.dragon_flight',
     skillId: DRAGON_FLIGHT_SKILL_ID,
     moveSpeedPercent: (numbers) => skillNumber(numbers, 'dragon_flight', 'charge_move_speed_percent'),
+  }],
+  [SECLUSION_ACTIVITY_KIND, {
+    tags: new Set<ActivityTag>(['seclusion', 'broken_by_move', 'broken_by_skill']),
+    nameKey: 'activity.seclusion',
+    skillId: 0,
   }],
 ]);
 

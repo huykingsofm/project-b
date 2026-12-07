@@ -136,6 +136,15 @@ type Zone struct {
 	// RegenEveryMs is how long it takes to heal the characters of a zonelayer, in milliseconds (0:
 	// never); it must be a whole number of ticks of the zone.
 	RegenEveryMs uint64 `json:"regenEveryMs"`
+	// SpiritualQi is the qi that the zone makes: whole points of it a second, and the most it
+	// holds, shared by all its zonelayers (0: none).
+	SpiritualQi SpiritualQi `json:"spiritualQi"`
+}
+
+// SpiritualQi is the spiritual qi that a zone makes and holds, in whole points.
+type SpiritualQi struct {
+	PerSecond uint32 `json:"perSecond"`
+	Capacity  uint32 `json:"capacity"`
 }
 
 // Spawner is a place where monsters of a species appear: a circle of units round a center, in a
@@ -470,6 +479,8 @@ func (f *File) Make(c *cluster.Cluster) error {
 		}
 		commands = append(commands, command.WorldZoneAddCommand{
 			Tiles: tiles, Statics: statics, TickMs: zone.TickMs,
+			SpiritualQiPerSecond: zone.SpiritualQi.PerSecond * state.PointUnits,
+			SpiritualQiCapacity:  zone.SpiritualQi.Capacity * state.PointUnits,
 		})
 	}
 	if err := send(world, commands); err != nil {

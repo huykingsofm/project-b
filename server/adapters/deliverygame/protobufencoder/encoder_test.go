@@ -447,6 +447,8 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 		OwnStats: state.CharacterStats{MaxHealth: 100, Luck: 4},
 		OwnProgress: state.CharacterProgress{
 			SpiritualQi: 7, MajorRealm: 2, MinorRealm: 1, Experience: 9, Level: 5,
+			PotentialPoints: 3, PotentialSpentPoints: 2,
+			PotentialAdded: state.CharacterStats{MaxHealth: 20},
 		},
 		GroupMembers: []zonelayer.GroupMemberView{{
 			CharacterID: 6, Stats: state.CharacterStats{SightUnits: 90},
@@ -476,10 +478,14 @@ func TestTheViewsOfTheThreeEnginesAreTheirEngineView(t *testing.T) {
 			OwnStats: &gamev1.CharacterStats{MaxHealth: 100, Luck: 4},
 			OwnProgress: &gamev1.CharacterProgress{
 				SpiritualQi: 7, MajorRealm: 2, MinorRealm: 1, Experience: 9, Level: 5,
+				PotentialPoints: 3, PotentialSpentPoints: 2,
+				PotentialAdded: &gamev1.CharacterStats{MaxHealth: 20},
 			},
 			GroupMembers: []*gamev1.GroupMember{{
 				CharacterId: 6, Stats: &gamev1.CharacterStats{SightUnits: 90},
-				Progress: &gamev1.CharacterProgress{Level: 1},
+				Progress: &gamev1.CharacterProgress{
+					Level: 1, PotentialAdded: &gamev1.CharacterStats{},
+				},
 			}},
 			OwnSkillSlots: []*gamev1.SkillSlot{
 				{InventoryItemId: 4, Skill: &gamev1.SkillDetail{SkillId: 2}}, {},

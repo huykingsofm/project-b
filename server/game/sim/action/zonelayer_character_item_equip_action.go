@@ -44,13 +44,16 @@ func (action ZoneLayerCharacterItemEquipAction) Clone() sim.Action[*zonelayersta
 
 // Apply puts the item on.
 func (action ZoneLayerCharacterItemEquipAction) Apply(
-	_ *sim.Context, zoneLayerState *zonelayerstate.State,
+	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State], _ *sim.Plan[*zonelayerstate.State],
 ) {
 	character, found := zoneLayerState.CharacterByID(action.CharacterID)
 	if !found {
 		return
 	}
+	breakCharacterActivitiesByOtherAction(
+		context, registry.Config(), zoneLayerState, action.CharacterID,
+	)
 	inventory := character.Inventory()
 	index, held := inventory.SlotIndexOf(action.InventoryItemID)
 	if !held {

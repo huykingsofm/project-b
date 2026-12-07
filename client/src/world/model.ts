@@ -71,6 +71,9 @@ export interface CharacterProgress {
   minorRealm: number;
   experience: number;
   level: number;
+  // the points of potential to spend, and the ones that were spent
+  potentialPoints: number;
+  potentialSpentPoints: number;
 }
 
 // KnownOfCharacter is what the viewer knows of a character beyond what everyone who sees it knows:

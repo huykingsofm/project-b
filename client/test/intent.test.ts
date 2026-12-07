@@ -15,6 +15,7 @@ const ATTACK_COOLDOWN_MS = 800;
 const SETTINGS = {
   cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512,
   maxTextBytes: 200 as number | undefined,
+  cultivation: { qiToGoUp: [], experienceToGoUp: [], groups: [] },
   configNumbers: new Map<string, number>([
     ['skills.normal_attack.min_range_units', 64], ['skills.normal_attack.cooldown_milliseconds', ATTACK_COOLDOWN_MS],
     ['skills.dragon_flight.range_units', 400], ['skills.dragon_flight.max_range_units', 665],

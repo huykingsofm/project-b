@@ -27,5 +27,6 @@ export function aStats(given: Partial<CharacterStats> = {}): CharacterStats {
 
 // aProgress is the progress of a character with nothing but what is given: every other number is 0.
 export function aProgress(given: Partial<CharacterProgress> = {}): CharacterProgress {
-  return { spiritualQi: 0, majorRealm: 0, minorRealm: 0, experience: 0, level: 0, ...given };
+  return { spiritualQi: 0, majorRealm: 0, minorRealm: 0, experience: 0, level: 0, potentialPoints: 0, potentialSpentPoints: 0,
+    ...given };
 }

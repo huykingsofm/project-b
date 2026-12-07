@@ -31,6 +31,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [forms.md](forms.md) | A character that changes its shape where it stands: a form is a whole template; the tables of triggers and of reactions to a hit; the pig (a piglet that turns into a student pig and runs from whoever hits it); agreed |
 | [gait-and-stamina.md](gait-and-stamina.md) | Walk and run for every character, stamina for the player (Shift, a yellow bar), health, energy and stamina counted in hundredths of a point, the pig that runs from a person; built |
 | [human-sprites.md](human-sprites.md) | The three drawn male characters in place of the layered body and the coded pose: the manifests of the designer in the catalog, a rig that plays clips by state, the loading by look and tier, the portraits; built |
+| [cultivation.md](cultivation.md) | The ladders of cultivation of each kind of character, the spiritual qi of a zone and how it is absorbed, experience and level, potential points and their reset, seclusion; pending approval |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item

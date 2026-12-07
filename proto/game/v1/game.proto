@@ -80,6 +80,9 @@ message ClientMessage {
     UseItem use_item = 17;
     JoinWorld join_world = 18;
     SetRun set_run = 19;
+    SetSeclusion set_seclusion = 20;
+    SpendPotential spend_potential = 21;
+    ResetPotential reset_potential = 22;
   }
 }
 
@@ -289,6 +292,8 @@ message PublicChanged {
   uint32 weapon_item_id = 4;
   // the form of its species that it is in, as in CharacterDetail
   uint32 form_id = 5;
+  // its major realm, as in CharacterDetail
+  uint32 major_realm = 6;
 }
 
 // GroupChanged says what the characters of a group know of a character of it is now this: the stats
@@ -322,6 +327,11 @@ message CharacterProgress {
   uint32 minor_realm = 3;
   uint32 experience = 4;
   uint32 level = 5;
+  // the points of potential that it has to spend, and the ones it spent
+  uint32 potential_points = 6;
+  uint32 potential_spent_points = 7;
+  // what the spent points added to its stats, which a reset takes off
+  CharacterStats potential_added = 8;
 }
 
 // CharacterStats are the numbers that a character is by, and that anything can change while it
@@ -665,6 +675,21 @@ message UnlearnSkill {
 message SetRun {
   bool run = 1;
 }
+
+// SetSeclusion says whether the player's character secludes itself: it sits and takes in the
+// spiritual qi of the zone until it walks, casts a skill, uses or picks up an item, or is hit.
+message SetSeclusion {
+  bool on = 1;
+}
+
+// SpendPotential puts points of potential in a group of stats (`potential.groups` of the Welcome).
+message SpendPotential {
+  string group = 1;
+  uint32 points = 2;
+}
+
+// ResetPotential takes back every point of potential that the character spent.
+message ResetPotential {}
 
 message MoveSkillSlot {
   uint64 inventory_item_id = 1;
