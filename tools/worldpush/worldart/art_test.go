@@ -37,15 +37,9 @@ var theArt = `{
 		{"id": "ui/icon/item", "image": "ui/item.png"},
 		{"id": "effect/dragon", "image": "effect/dragon.webp",
 		 "frames": [[0, 0, 7, 22, 88, -11], [7, 0, 10, 22, 88, -11]]}],
-	"items": ` + strings.Replace(itemsArt("ui/icon/item"),
-	`"name": "sword", "icon": "ui/icon/item"`,
-	`"name": "sword", "gearCell": 0, "icon": "ui/icon/item"`, 1) + `,
+	"items": ` + itemsArt("ui/icon/item") + `,
 	"skills": [{"name": "dragon_flight", "icon": "ui/icon/item"}],
-	"looks": [
-		{"name": "look_1", "portraits": ` + worldarttest.SixPortraits + `,
-		 "manifest": "character/human/look_1/manifest.json"},
-		{"name": "look_2", "portraits": ` + worldarttest.SixPortraits + `,
-		 "manifest": "character/human/look_2/manifest.json"}]}`
+	"looks": ` + worldarttest.Looks + `}`
 
 const theEntities = `{"static": [
 	{"id": 1, "name": "oak", "art": "oak",
@@ -124,8 +118,9 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 		dragon.Frames[1] != (worldart.Frame{7, 0, 10, 22, 88, -11}) {
 		t.Errorf("the sheet of the dragon is %+v", dragon)
 	}
-	// the 9 pictures of the list and the tilesets, and 6 tiers by 16 headings of each of 2 looks
-	if len(catalog.Pictures) != 9+2*6*16 {
+	// the 9 pictures of the list and the tilesets, and an atlas for each action and one for the
+	// sword of each of 2 looks
+	if len(catalog.Pictures) != 9+2*(len(worldart.ActorRequiredActions)+1) {
 		t.Errorf("the catalog has %d pictures", len(catalog.Pictures))
 	}
 
@@ -149,27 +144,27 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	}
 	swordID, _ := action.ItemIDByName("sword")
 	sword := catalog.Items[strconv.Itoa(int(swordID))]
-	if sword.Name != "sword" || sword.Icon != "ui/icon/item" || sword.GearCell == nil ||
-		*sword.GearCell != 0 || len(catalog.Items) != len(action.ItemNames()) {
+	if sword.Name != "sword" || sword.Icon != "ui/icon/item" ||
+		len(catalog.Items) != len(action.ItemNames()) {
 		t.Errorf("the items are %+v", catalog.Items)
 	}
-	if hat := catalog.Items[strconv.Itoa(int(action.HatItemID))]; hat.GearCell != nil {
-		t.Errorf("the hat has the cell %d of the gear", *hat.GearCell)
-	}
 	second := catalog.Looks["2"]
-	attack := second.Tiers[1][4].Clips["attack"]
-	if second.Name != "look_2" || len(second.Portraits) != 6 || second.Cell != 10 ||
-		second.Scale != 0.5 || second.Weapon.Item != "sword" ||
-		second.Weapon.SourceGrip != [2]int{2, 3} ||
-		len(second.Tiers) != 6 || len(second.Tiers[5]) != 16 ||
-		second.Tiers[1][4].Picture != "actor/look_2/luyen-khi/south" ||
-		attack.Row != 2 || len(attack.Sockets) != 2 ||
-		attack.Sockets[0] != [5]float64{3, 4, -15, 1, 0} ||
-		len(catalog.Looks) != 2 {
+	punch := second.Actions["punch-down"]
+	if second.Name != "look_2" || second.Portrait != "ui/cursor" || second.Cell != 10 ||
+		second.Anchor != [2]int{5, 7} || second.RestHeight != 6 ||
+		second.Weapon.Item != "sword" || second.Weapon.Picture != "actor/look_2/weapon" ||
+		second.Weapon.Cell != worldarttest.WeaponCell ||
+		len(second.Actions) != len(worldart.ActorRequiredActions) ||
+		punch.Picture != "actor/look_2/punch-down" || punch.Frames != 2 ||
+		punch.ImpactMs != 50 || punch.DistancePerCycle != 0 || !punch.Loop ||
+		second.Actions["walk"].DistancePerCycle != 30 ||
+		len(punch.Weapons) != 16 || len(punch.Weapons[4]) != 2 ||
+		punch.Weapons[4][0] != [7]float64{0, 1, 0, 0, 1, 3.1235, 4} ||
+		punch.Weapons[15][1][0] != 1 || len(catalog.Looks) != 2 {
 		t.Errorf("the looks are %+v", catalog.Looks)
 	}
-	if picture := catalog.Pictures["actor/look_1/hoa-than/ene"]; picture.URL !=
-		"/at/character/human/look_1/atlas/hoa-than/ene.webp" {
+	if picture := catalog.Pictures["actor/look_1/fall"]; picture.URL !=
+		"/at/character/human/look_1/short-hair/fall/atlas-body.webp" {
 		t.Errorf("the atlas is %+v", picture)
 	}
 	dragonFlight := catalog.Skills[strconv.Itoa(int(action.DragonFlightSkillID))]
@@ -192,7 +187,7 @@ func TestTheSourcesAreEveryPictureOfTheArtByID(t *testing.T) {
 		}
 		ids = append(ids, source.ID)
 	}
-	if atlases != 2*6*16 {
+	if atlases != 2*(len(worldart.ActorRequiredActions)+1) {
 		t.Errorf("the sources have %d atlases of looks", atlases)
 	}
 	want := "character/monster/piglet character/monster/rabbit character/monster/student " +
@@ -251,10 +246,6 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 			with("art.json", `"name": "boots"`, `"name": "belt"`),
 			`the item "belt" of the art is no item or is named twice`,
 		},
-		"a cell of the gear below 0": {
-			with("art.json", `"gearCell": 0`, `"gearCell": -1`),
-			`the item "sword" has the cell -1 of the gear`,
-		},
 		"a skill that is none": {
 			with("art.json", `"dragon_flight", "icon": "ui/icon/item"}`,
 				`"fireball", "icon": "ui/icon/item"}`),
@@ -273,39 +264,54 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 			`the look "look_2" has no pictures`,
 		},
 		"a portrait of a look that is none": {
-			with("art.json", worldarttest.SixPortraits,
-				strings.Replace(worldarttest.SixPortraits, `"ui/cursor"]`, `"ui/none"]`, 1)),
+			with("art.json", `"portrait": "ui/cursor", "weaponItem": "sword",
+		 "manifest": "character/human/look_1/manifest.json"`,
+				`"portrait": "ui/none", "weaponItem": "sword",
+		 "manifest": "character/human/look_1/manifest.json"`),
 			`the look "look_1" has the portrait "ui/none", which is none`,
 		},
-		"a look with a portrait too few": {
-			with("art.json", worldarttest.SixPortraits, `["ui/cursor"]`),
-			`the look "look_1" has 1 portraits, want one for each of the 6 tiers`,
+		"a sword of an item that is none": {
+			with("art.json", `"weaponItem": "sword"`, `"weaponItem": "spear"`),
+			`the manifest of the look "look_1" has the sword "spear", which is no item of the art`,
 		},
-		"a clip outside its image": {
-			with("character/human/look_2/atlas/truc-co/west.webp",
-				worldarttest.WebP(30, 80), worldarttest.WebP(30, 70)),
-			`the atlas truc-co/west of the look "look_2": the clip "combo" has 2 frames ` +
-				`from the column 0 of the row 7`,
+		"an atlas that is outside its frames": {
+			with("character/human/look_2/short-hair/walk/atlas-body.webp",
+				worldarttest.WebP(20, 160), worldarttest.WebP(20, 150)),
+			`the action "walk" of the look "look_2" has an atlas of 20 by 150 pixels, ` +
+				`want 20 by 160`,
 		},
 		"an atlas that is no WebP file": {
-			with("character/human/look_2/atlas/truc-co/west.webp",
-				worldarttest.WebP(30, 80), "png"),
-			`the atlas truc-co/west of the look "look_2"`,
+			with("character/human/look_2/short-hair/walk/atlas-body.webp",
+				worldarttest.WebP(20, 160), "png"),
+			`the action "walk" of the look "look_2"`,
 		},
-		"a clip with a time too few": {
-			with("character/human/look_2/manifest.json", `"hurt":{"column":0,"durationsMs":[50,50]`,
-				`"hurt":{"column":0,"durationsMs":[50]`),
-			`the clip "hurt" has 2 frames and 1 times`,
+		"an action with a time too few": {
+			with("character/human/look_2/manifest.json", `"durationsMs":[50,70]`,
+				`"durationsMs":[50]`),
+			`has 2 frames and 1 times in the heading "east"`,
 		},
-		"a clip that the sword is drawn on with a socket too few": {
-			with("character/human/look_2/manifest.json",
-				`"attachedClips":["attack","armedStand","charge","combo"]`,
-				`"attachedClips":["attack","armedStand","charge","combo","hurt"]`),
-			`the clip "hurt" has 0 sockets for 2 frames`,
+		"an action to return to that is none": {
+			with("character/human/look_2/manifest.json", `"returnTo":"stand"`,
+				`"returnTo":"crawl"`),
+			`returns to "crawl", which is no action`,
 		},
-		"a sword that is no item with a cell of the gear": {
-			with("character/human/look_2/manifest.json", `"id":"sword"`, `"id":"belt"`),
-			`the manifest of the look "look_2" has the sword "belt"`,
+		"a gait with no distance": {
+			with("character/human/look_2/manifest.json", `"distancePerCycle":30`,
+				`"distancePerCycle":0`),
+			`has the distance 0 for a turn`,
+		},
+		"a frame with no place for the sword": {
+			with("character/human/look_2/manifest.json", `"layer":"overBody"`, `"layer":"above"`),
+			`has no place for the sword in the frame 1 of "east"`,
+		},
+		"an action that the look has not": {
+			with("character/human/look_2/manifest.json", `"meditate":`, `"dance":`),
+			`has no action "meditate"`,
+		},
+		"an atlas of the sword of another size": {
+			with("character/human/look_2/short-hair/weapons/atlas-16.webp",
+				worldarttest.WebP(32, 12), worldarttest.WebP(32, 10)),
+			`the sword of the look "look_2" is 32 by 10 pixels, want 32 by 12`,
 		},
 		"a frame of a sheet with no width": {
 			with("art.json", `[7, 0, 10, 22,`, `[7, 0, 0, 22,`),

@@ -7,7 +7,7 @@ Status: `done` (approved by the owner on 2026-12-04; the pictures went to the CD
 | Pictures | Told by | Served by |
 |---|---|---|
 | **Of the world**: the tilesets of the ground, the sprites of the things, the minimap of each map | the art file and the map files of the world ([world file](../../docs/world_file.md)); the server checks them and gives the clients their URLs in `GET /world/art.json` | the server: `GET /world/assets/<path>` from the `cwd` of the world |
-| **Of the client**: the bodies, the gear, the rabbit, the mist, the HUD (portraits, icons, buttons, markers, the frame of the minimap), the cursor | the code of the client: paths written in `render/assets.ts`, `ui/hud.ts`, `ui/minimap.ts`, `ui/autoButton.ts`, `render/mist.ts`, `hud.css` and `index.html` | Vite, from `client/public/assets/` (and they are in Git) |
+| **Of the client**: the rabbit, the mist, the HUD (portraits, icons, buttons, markers, the frame of the minimap), the cursor | the code of the client: paths written in `render/assets.ts`, `ui/hud.ts`, `ui/minimap.ts`, `ui/autoButton.ts`, `render/mist.ts`, `hud.css` and `index.html` | Vite, from `client/public/assets/` (and they are in Git) |
 
 The client cannot draw the HUD before it has read `/world/art.json` from the server, and the server knows the address of every picture although it draws none.
 
@@ -24,9 +24,8 @@ The client cannot draw the HUD before it has read `/world/art.json` from the ser
 
    | Branch | IDs | How it is drawn | Loaded |
    |---|---|---|---|
-   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/combat`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/nam_1/luyen-khi`, `ui/cursor` | the URL | before the login |
-   | `character/human/` | `character/human/gear` | an atlas: the size of a cell, the columns | when the player enters |
-   | `actor/` | `actor/nam_1/luyen-khi/south` (one for each look, tier and heading) | the URL; the clips are in the `looks` of the catalog | when a person is first drawn, and freed after a while; never all at once |
+   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/combat`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/nam_1`, `ui/cursor` | the URL | before the login |
+   | `actor/` | `actor/nam_1/walk`, `actor/nam_1/weapon` (one for each action of a look, and its sword) | the URL; the actions are in the `looks` of the catalog | when the player enters |
    | `character/monster/` | `character/monster/rabbit` | an atlas: the size of a cell, the clips (rows, columns, frames) | when the player enters (later: when a monster of the species is first seen) |
    | `ground/tileset/` | `ground/tileset/terrain-1` | the size of a tile, the columns, the padding | when the player enters (later: with the zone) |
    | `ground/sprite/` | `ground/sprite/bridge-1-1` | the anchor | when the player enters (later: with the zone) |
@@ -84,7 +83,7 @@ Each step is one pull request, passing `make ci` and `make client-ci`.
 | Choice | Options | Proposed |
 |---|---|---|
 | Who owns the pictures | the server's world tells them; or the client's catalog, the server telling IDs | the catalog (decided by the owner on 2026-12-04) |
-| How a picture is named | a path whose first parts are its kind, with tables from the numbers of the server; or a flat name | a path by kind, with `character/human/` for the gear that every human uses, a player or not (decided by the owner on 2026-12-04) |
+| How a picture is named | a path whose first parts are its kind, with tables from the numbers of the server; or a flat name | a path by kind (decided by the owner on 2026-12-04) |
 | Where the pictures are in the bucket | in `images/`, beside the folders of the other media; or at the root | `images/` (decided by the owner on 2026-12-04) |
 | Where the hash goes | in the keys of the catalog, the files of the world unchanged; or written into the art and map files | the catalog (the files that the owner writes are not rewritten by a tool) |
 | How the client finds the catalog | at a fixed key with `no-cache`; or at a key with its hash, given to the client when it is built | a fixed key: a new world or picture needs no new build of the client |

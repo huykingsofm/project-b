@@ -6,6 +6,8 @@ package worldart
 import (
 	"errors"
 	"fmt"
+	"github.com/huykingsofm/project-b/platform/config"
+	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"os"
@@ -30,7 +32,7 @@ const (
 const ImagesFolder = "images/"
 
 // pictureBranches are the branches that a picture of the list of the art file may be under.
-var pictureBranches = []string{"ui/", "character/human/", MonsterBranch, "effect/"}
+var pictureBranches = []string{"ui/", MonsterBranch, "effect/"}
 
 // MinimapID is the ID of the picture of the whole map of the zone with the number, counted from 1.
 func MinimapID(zoneNumber int) string { return MinimapBranch + "zone-" + strconv.Itoa(zoneNumber) }
@@ -43,7 +45,7 @@ type Art struct {
 	world   *worldfile.File
 	file    ArtFile
 	sources []medium.Source
-	// manifests are the manifests of the looks, by the name of the look (actor.go)
+	// manifests are the manifests of the looks, by the name of the look
 	manifests map[string]manifest
 }
 
@@ -58,9 +60,11 @@ func Load(world *worldfile.File) (*Art, error) {
 			return nil, err
 		}
 	}
-	if err := a.loadManifests(); err != nil {
+	manifests, err := readManifests(world.Directory(), a.file.Looks)
+	if err != nil {
 		return nil, err
 	}
+	a.manifests = manifests
 	a.sources = a.collectSources()
 	if problems := a.check(); len(problems) > 0 {
 		return nil, errors.New("the art of the world does not hold together: " +
@@ -116,7 +120,7 @@ func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 			URL: urlByID[p.ID], Atlas: p.Atlas, Frames: p.Frames,
 		}
 	}
-	for _, source := range a.actorSources() {
+	for _, source := range actorSources(a.world.Directory(), a.file.Looks, a.manifests) {
 		catalog.Pictures[source.ID] = CatalogPicture{URL: urlByID[source.ID]}
 	}
 	for _, name := range worldfile.SpeciesNames() {
@@ -182,7 +186,7 @@ func (a *Art) collectSources() []medium.Source {
 	for _, p := range a.file.Pictures {
 		add(p.ID, p.Image)
 	}
-	sources = append(sources, a.actorSources()...)
+	sources = append(sources, actorSources(a.world.Directory(), a.file.Looks, a.manifests)...)
 	for number := 1; number <= len(a.world.Zones); number++ {
 		if art := a.world.MapArt(number); art != nil && art.Minimap != "" {
 			add(MinimapID(number), art.Minimap)
@@ -256,6 +260,137 @@ func (a *Art) check() []string {
 	problems = append(problems, a.checkItems(seen)...)
 	problems = append(problems, a.checkSkills(seen)...)
 	return append(problems, a.checkLooks(seen)...)
+}
+
+// catalogItems is the pictures of each kind of item of the art file, by its ItemID.
+func (a *Art) catalogItems() map[string]ItemArt {
+	items := map[string]ItemArt{}
+	for _, item := range a.file.Items {
+		if itemID, known := action.ItemIDByName(item.Name); known {
+			items[strconv.Itoa(int(itemID))] = item
+		}
+	}
+	return items
+}
+
+// catalogSkills is the icon of each skill of the art file, by its SkillID.
+func (a *Art) catalogSkills() map[string]SkillArt {
+	skills := map[string]SkillArt{}
+	for _, skill := range a.file.Skills {
+		if skillID, known := action.SkillIDByName(skill.Name); known {
+			skills[strconv.Itoa(int(skillID))] = skill
+		}
+	}
+	return skills
+}
+
+// checkItems is what is wrong with the pictures of the items: a name that is no item or is named
+// twice, an icon or a picture on the ground that is none, and, in a world with an art file, an
+// item with no pictures.
+func (a *Art) checkItems(seen map[string]bool) []string {
+	var problems []string
+	named := map[string]bool{}
+	for _, item := range a.file.Items {
+		if _, known := action.ItemIDByName(item.Name); !known || named[item.Name] {
+			problems = append(problems, fmt.Sprintf(
+				"the item %q of the art is no item or is named twice", item.Name,
+			))
+		}
+		named[item.Name] = true
+		for _, id := range []string{item.Icon, item.Ground} {
+			if !seen[id] {
+				problems = append(problems, fmt.Sprintf(
+					"the item %q has the picture %q, which is none", item.Name, id,
+				))
+			}
+		}
+	}
+	if a.world.Art == "" {
+		return problems
+	}
+	for _, name := range action.ItemNames() {
+		if !named[name] {
+			problems = append(problems, fmt.Sprintf("the item %q has no pictures", name))
+		}
+	}
+	return problems
+}
+
+// checkSkills is what is wrong with the icons of the skills: a name that is no skill or is named
+// twice, or an icon that is none. A skill may have no icon.
+func (a *Art) checkSkills(seen map[string]bool) []string {
+	var problems []string
+	named := map[string]bool{}
+	for _, skill := range a.file.Skills {
+		if _, known := action.SkillIDByName(skill.Name); !known || named[skill.Name] {
+			problems = append(problems, fmt.Sprintf(
+				"the skill %q of the art is no skill or is named twice", skill.Name,
+			))
+		}
+		named[skill.Name] = true
+		if !seen[skill.Icon] {
+			problems = append(problems, fmt.Sprintf(
+				"the skill %q has the icon %q, which is none", skill.Name, skill.Icon,
+			))
+		}
+	}
+	return problems
+}
+
+// catalogLooks is the pictures of each look of the art file, by its number from 1 in the looks of
+// the configuration.
+func (a *Art) catalogLooks() map[string]CatalogLook {
+	names := a.lookNames()
+	looks := map[string]CatalogLook{}
+	for _, look := range a.file.Looks {
+		if index := slices.Index(names, look.Name); index >= 0 {
+			looks[strconv.Itoa(index+1)] = catalogLook(look, a.manifests[look.Name])
+		}
+	}
+	return looks
+}
+
+// checkLooks is what is wrong with the pictures of the looks: a name that is no look or is named
+// twice, a portrait that is none, a manifest that does not hold together (actor.go), and, in a
+// world with an art file, a look with no pictures.
+func (a *Art) checkLooks(seen map[string]bool) []string {
+	var problems []string
+	names := a.lookNames()
+	named := map[string]bool{}
+	for _, look := range a.file.Looks {
+		if !slices.Contains(names, look.Name) || named[look.Name] {
+			problems = append(problems, fmt.Sprintf(
+				"the look %q of the art is no look or is named twice", look.Name,
+			))
+		}
+		named[look.Name] = true
+		if !seen[look.Portrait] {
+			problems = append(problems, fmt.Sprintf(
+				"the look %q has the portrait %q, which is none", look.Name, look.Portrait,
+			))
+		}
+		problems = append(problems, checkActor(
+			a.world.Directory(), a.file.Items, look, a.manifests[look.Name], seen)...)
+	}
+	if a.world.Art == "" {
+		return problems
+	}
+	for _, name := range names {
+		if !named[name] {
+			problems = append(problems, fmt.Sprintf("the look %q has no pictures", name))
+		}
+	}
+	return problems
+}
+
+// lookNames are the names of the looks of the configuration of the world, in the order of their
+// numbers, or none when the configuration does not hold together (the world reports it).
+func (a *Art) lookNames() []string {
+	store, err := config.NewStore(a.world.ConfigDocument())
+	if err != nil {
+		return nil
+	}
+	return action.PlayerLookNames(store.Snapshot())
 }
 
 // checkPicture is what is wrong with a picture of the list of the art file: an ID under no branch,

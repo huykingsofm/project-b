@@ -141,7 +141,7 @@ export class Ui {
   }
 
   // lookPicker is the part of the login that shows the looks, each as its portrait, and the one that
-  // is chosen large, with its body at the first realm and at the highest one; chosen is its number.
+  // is chosen large, with its standing body; chosen is its number.
   private lookPicker(looks: readonly LookChoice[]): { root: HTMLElement; chosen: () => number } {
     const root = element('div', 'login-looks');
     const preview = element('div', 'login-look-preview');
@@ -157,7 +157,7 @@ export class Ui {
     const show = () => {
       if (chosen === undefined) return;
       portrait.src = chosen.portraitUrl;
-      bodies.replaceChildren(...chosen.bodies.map(bodyElement));
+      bodies.replaceChildren(bodyElement(chosen.body));
       name.textContent = this.words.thingName('look', chosen.name);
       for (const button of grid.children) {
         button.setAttribute('aria-pressed', String(button.getAttribute('data-look') === String(chosen.lookId)));
@@ -219,24 +219,14 @@ export class Ui {
   }
 }
 
-// bodyElement is a body of the login: its frame of the atlas, under the icon of its realm.
+// bodyElement is the body of the login: its frame of the atlas.
 function bodyElement(body: ShownBody): HTMLElement {
   const shown = element('div', 'login-look-body');
-  const icon = document.createElement('img');
-  icon.alt = '';
-  icon.src = body.realmIconUrl;
-  // the cell is cut from the picture at its own size, and drawn smaller by the scale of the look
-  const cell = element('div', 'login-look-cell');
-  const size = body.cellPixels * body.scale;
-  cell.style.width = `${size}px`;
-  cell.style.height = `${size}px`;
   const frame = element('div', 'login-look-frame');
   frame.style.width = `${body.cellPixels}px`;
   frame.style.height = `${body.cellPixels}px`;
-  frame.style.transform = `scale(${body.scale})`;
   frame.style.backgroundImage = `url(${body.pictureUrl})`;
   frame.style.backgroundPosition = `-${body.column * body.cellPixels}px -${body.row * body.cellPixels}px`;
-  cell.append(frame);
-  shown.append(icon, cell);
+  shown.append(frame);
   return shown;
 }

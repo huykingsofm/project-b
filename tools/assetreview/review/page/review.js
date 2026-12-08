@@ -115,7 +115,6 @@ function pictureUses() {
   for (const item of Object.values(art.items)) {
     use(item.icon, `item ${item.name}, icon`);
     use(item.ground, `item ${item.name}, on the ground`);
-    if (item.gearCell !== undefined) use('character/human/gear', `item ${item.name}, cell ${item.gearCell}`);
   }
   for (const skill of Object.values(art.skills)) use(skill.icon, `skill ${skill.name}, icon`);
   return uses;

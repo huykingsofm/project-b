@@ -5,24 +5,18 @@ import { aLook } from './looks.js';
 
 const catalog = new Catalog({
   pictures: {
-    'ui/portrait/look_1/pham-nhan': { url: '/portrait-first.webp' },
-    'actor/look_1/pham-nhan/south': { url: '/south-first.webp' },
-    'actor/look_1/hoa-than/south': { url: '/south-last.webp' },
-    'ui/icon/realm/mortal': { url: '/mortal.webp' },
-    'ui/icon/realm/spirit-transformation': { url: '/highest.webp' },
+    'ui/portrait/look_1': { url: '/portrait.webp' },
+    'actor/look/stand': { url: '/stand.webp' },
   },
   forms: {}, types: {}, zones: {}, items: {}, skills: {},
   looks: { '1': aLook('look_1') },
 });
 
 describe('lookChoicesOf', () => {
-  it('offers each look with its portrait, and its standing body at the first realm and at the highest one', () => {
+  it('offers each look with its portrait and its standing body seen from the front', () => {
     expect(lookChoicesOf(catalog)).toEqual([{
-      lookId: 1, name: 'look_1', portraitUrl: '/portrait-first.webp',
-      bodies: [
-        { pictureUrl: '/south-first.webp', row: 5, column: 0, cellPixels: 100, scale: 0.5, realmIconUrl: '/mortal.webp' },
-        { pictureUrl: '/south-last.webp', row: 5, column: 0, cellPixels: 100, scale: 0.5, realmIconUrl: '/highest.webp' },
-      ],
+      lookId: 1, name: 'look_1', portraitUrl: '/portrait.webp',
+      body: { pictureUrl: '/stand.webp', row: 4, column: 0, cellPixels: 100 },
     }]);
   });
 });

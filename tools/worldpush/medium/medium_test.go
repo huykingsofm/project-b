@@ -72,11 +72,7 @@ func anArt(t *testing.T) medium.Medium {
 func itemsArt(id string) string {
 	var items []string
 	for _, name := range action.ItemNames() {
-		gear := ""
-		if name == "sword" {
-			gear = `"gearCell": 0, `
-		}
-		items = append(items, `{"name": "`+name+`", `+gear+`"icon": "`+id+`", "ground": "`+id+`"}`)
+		items = append(items, `{"name": "`+name+`", "icon": "`+id+`", "ground": "`+id+`"}`)
 	}
 	return "[" + strings.Join(items, ", ") + "]"
 }
@@ -125,8 +121,9 @@ func catalogIn[C any](t *testing.T, file string) C {
 
 func TestAPushPutsTheFilesOfAMediumInItsFolderThenTheCatalogOfTheirURLs(t *testing.T) {
 	art := anArt(t)
-	// the 6 pictures that the art names, and the 96 atlases of each of the 2 looks
-	const files = 6 + 2*96
+	// the 6 pictures that the art names, and the atlas of each action and of the sword of each of
+	// the 2 looks
+	files := 6 + 2*(len(worldart.ActorRequiredActions)+1)
 	program, objects, calls := objectstoretest.FakeAWS(t)
 	result, _, err := push(t, art, program, false)
 	if err != nil {

@@ -228,7 +228,7 @@ export class Hud {
       if (cell !== undefined) cell.textContent = String(value);
     }
 
-    const portrait = this.catalog.lookArt(detail.lookId)?.portraits[realmIndexOf(progress.majorRealm)];
+    const portrait = this.catalog.lookArt(detail.lookId)?.portrait;
     if (portrait !== undefined) this.portrait.src = this.catalog.url(portrait);
 
     const realmIndex = realmIndexOf(progress.majorRealm);

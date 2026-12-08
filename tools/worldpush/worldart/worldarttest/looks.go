@@ -9,33 +9,22 @@ import (
 	"github.com/huykingsofm/project-b/tools/worldpush/worldart"
 )
 
-// SixPortraits is the portraits of a look in the art file: one for each tier, all of them
-// `ui/cursor`.
-const SixPortraits = `["ui/cursor", "ui/cursor", "ui/cursor", "ui/cursor", ` +
-	`"ui/cursor", "ui/cursor"]`
-
 // Looks is the looks of the art file for the looks `look_1` and `look_2`, with the files that
 // LookFiles makes.
 const Looks = `[
-		{"name": "look_1", "portraits": ` + SixPortraits + `,
+		{"name": "look_1", "portrait": "ui/cursor", "weaponItem": "sword",
 		 "manifest": "character/human/look_1/manifest.json"},
-		{"name": "look_2", "portraits": ` + SixPortraits + `,
+		{"name": "look_2", "portrait": "ui/cursor", "weaponItem": "sword",
 		 "manifest": "character/human/look_2/manifest.json"}]`
 
-// clip is a clip of two frames in the row, with the sockets of the sword when it has them.
-func clip(row, frames int, sword bool) map[string]any {
-	clip := map[string]any{
-		"row": row, "column": 0, "frames": frames, "durationsMs": slices.Repeat([]int{50}, frames),
-		"end": "stand",
-	}
-	if sword {
-		socket := map[string]any{
-			"grip": []float64{3, 4}, "rotationDeg": -15, "flipX": true, "layer": "inFrontOfBody",
-		}
-		clip["weaponSockets"] = slices.Repeat([]any{socket}, frames)
-	}
-	return clip
-}
+// Cell is how wide and high a cell of the atlases of the looks is, in pixels.
+const Cell = 10
+
+// WeaponCell is how wide and high a cell of the atlas of the sword is, in pixels.
+var WeaponCell = [2]int{4, 6}
+
+// ActionFrames is how many frames each action of a look has.
+const ActionFrames = 2
 
 // WebP is the header of a WebP file of the extended form with the size.
 func WebP(width, height int) string {
@@ -47,35 +36,50 @@ func WebP(width, height int) string {
 	return string(header)
 }
 
-// LookFiles is the manifest of a look, with a cell of 10 pixels, and each of its atlases.
+// LookFiles is the manifest of a look, with a cell of 10 pixels, and the atlas of each of its
+// actions and of its sword. The manifest names its pictures as the designer does, PNG files, and
+// the world holds them as WebP.
 func LookFiles(name string) map[string]string {
 	files := map[string]string{}
-	realms := map[string]any{}
-	for _, tier := range worldart.ActorTiers {
+	var directions []map[string]string
+	for _, heading := range worldart.ActorHeadings {
+		directions = append(directions, map[string]string{"id": heading})
+	}
+	actions := map[string]any{}
+	for _, action := range worldart.ActorRequiredActions {
+		files["character/human/"+name+"/short-hair/"+action+"/atlas-body.webp"] =
+			WebP(ActionFrames*Cell, len(worldart.ActorHeadings)*Cell)
 		headings := map[string]any{}
 		for _, heading := range worldart.ActorHeadings {
-			atlas := "atlas/" + tier + "/" + heading + ".webp"
-			files["character/human/"+name+"/"+atlas] = WebP(30, 80)
-			clips := map[string]any{}
-			for index, name := range []string{
-				"walk", "run", "attack", "hurt", "corpse", "stand", "charge", "combo",
-			} {
-				sword := name == "attack" || name == "charge" || name == "combo"
-				clips[name] = clip(index, 2, sword)
-			}
-			clips["armedStand"] = clip(5, 1, true)
-			headings[heading] = map[string]any{"atlas": atlas, "clips": clips}
+			headings[heading] = map[string]any{"frames": []any{
+				frame("behindBody", 1), frame("overBody", 2),
+			}}
 		}
-		realms[tier] = headings
+		actions[action] = map[string]any{
+			"loop": true, "returnTo": "stand", "durationsMs": []int{50, 70},
+			"impactFrames": []int{1},
+			"atlas":        map[string]string{"body": "short-hair/" + action + "/atlas-body.png"},
+			"directions":   headings,
+		}
+		if slices.Contains(worldart.ActorGaits, action) {
+			actions[action].(map[string]any)["distancePerCycle"] = 30
+		}
 	}
+	files["character/human/"+name+"/short-hair/weapons/atlas-16.webp"] =
+		WebP(worldart.ActorWeaponColumns*WeaponCell[0], 2*WeaponCell[1])
 	manifest, _ := json.Marshal(map[string]any{
-		"cell": []int{10, 10}, "anchor": []int{5, 7}, "displayScale": 0.5, "realms": realms,
+		"cell": []int{Cell, Cell}, "anchor": []int{5, 7}, "restHeight": 6, "directions": directions,
 		"weapon": map[string]any{
-			"id": "sword", "sourceGrip": []int{2, 3}, "uniformScale": 0.5,
-			"frontHandMask": map[string]any{"radius": 4, "feather": 0.5},
-			"attachedClips": []string{"attack", "armedStand", "charge", "combo"},
+			"id": "blade", "cell": WeaponCell[:], "atlas": "short-hair/weapons/atlas-16.png",
 		},
+		"actions": actions,
 	})
 	files["character/human/"+name+"/manifest.json"] = string(manifest)
 	return files
+}
+
+func frame(layer string, scale float64) map[string]any {
+	return map[string]any{"backWeapon": map[string]any{
+		"layer": layer, "transform": []float64{scale, 0, 0, scale, 3.12345, 4},
+	}}
 }

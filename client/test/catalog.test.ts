@@ -13,7 +13,7 @@ const catalog = new Catalog({
   types: {},
   zones: { '1': { layers: null, minimap: 'minimap/zone-1' }, '2': { layers: null } },
   items: {
-    '1': { name: 'sword', icon: 'ui/icon/item/sword', ground: 'ui/icon/item-ground/equipment', gearCell: 0 },
+    '1': { name: 'sword', icon: 'ui/icon/item/sword', ground: 'ui/icon/item-ground/equipment' },
   },
   skills: { '3': { name: 'dragon_flight', icon: 'ui/icon/skill/dragon-flight' } },
   looks: {
@@ -27,14 +27,6 @@ describe('Catalog', () => {
     expect(catalog.lookIds()).toEqual([1, 2]);
     expect(catalog.lookArt(2)?.name).toBe('look_2');
     expect(catalog.lookArt(3)).toBeUndefined();
-  });
-
-  it('tells the tier of a look for a major realm, and the last tier for a realm past the last', () => {
-    const look = aLook('look_1');
-    expect(catalog.tierOf(look, 0)).toBe(0);
-    expect(catalog.tierOf(look, 3)).toBe(3);
-    expect(catalog.tierOf(look, 99)).toBe(5);
-    expect(catalog.tierOf(look, -1)).toBe(0);
   });
 
   it('gives the URL that the catalog tells for an ID', () => {
@@ -55,7 +47,7 @@ describe('Catalog', () => {
   });
 
   it('tells the pictures of a kind of item, and fails with the number of one that it has not', () => {
-    expect(catalog.itemArt(1).gearCell).toBe(0);
+    expect(catalog.itemArt(1).name).toBe('sword');
     expect(() => catalog.itemArt(2)).toThrow('item 2');
   });
 

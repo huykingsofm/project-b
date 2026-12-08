@@ -5,319 +5,346 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 
-	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 )
 
-// ActorBranch is the branch of the catalog of the pictures of the people: one atlas for each look,
-// tier and heading, as `actor/<look>/<tier>/<heading>`. A client loads them when it needs them,
-// never all at once (plan/en/human-sprites.md).
+// ActorBranch is the branch of the catalog of the pictures of the people: one atlas for each action
+// of a look and one for its sword, as `actor/<look>/<action>` and `actor/<look>/weapon`.
 const ActorBranch = "actor/"
 
-// ActorTiers are the tiers of a look in order: one for each major realm of the server from 0.
-var ActorTiers = []string{"pham-nhan", "luyen-khi", "truc-co", "kim-dan", "nguyen-anh", "hoa-than"}
+// ActorWeaponPicture is the last part of the ID of the picture of the sword of a look.
+const ActorWeaponPicture = "weapon"
 
 // ActorHeadings are the headings of an atlas in the order of the facings of the server, from 0:
-// east first, clockwise.
+// east first, clockwise. An atlas has a row for each, and the atlas of the sword a cell.
 var ActorHeadings = []string{
 	"east", "ese", "southeast", "sse", "south", "ssw", "southwest", "wsw",
 	"west", "wnw", "northwest", "nnw", "north", "nne", "northeast", "ene",
 }
 
-// The clips that every atlas has, and the layers that a sword is drawn on, with the number that a
-// socket of the catalog tells each by: 0 over the body, 1 under it.
-var (
-	requiredClips = []string{
-		"walk", "run", "attack", "hurt", "corpse", "stand", "armedStand", "charge",
-	}
-	knownEnds = []string{"", "stand", "armedStand", "hold"}
-)
+// ActorRequiredActions are the actions that a look has: the client plays each of them for a state
+// of a person, and a look without one has nothing to draw for it.
+var ActorRequiredActions = []string{
+	"stand", "walk", "run", "punch-down", "punch-forward", "hurt", "fall", "meditate",
+}
 
-var swordLayers = map[string]float64{"inFrontOfBody": 0, "behindBody": 1}
+// ActorGaits are the actions that play by how far the person goes, and say how far one turn of
+// their frames covers.
+var ActorGaits = []string{"walk", "run"}
 
-// ActorAtlasID is the ID of the picture of the atlas of the look, tier and heading.
-func ActorAtlasID(lookName, tier, heading string) string {
-	return ActorBranch + lookName + "/" + tier + "/" + heading
+// ActorWeaponColumns is how many cells of the picture of the sword are in a row: the cell of the
+// heading h is the column h % ActorWeaponColumns of the row h / ActorWeaponColumns.
+const ActorWeaponColumns = 8
+
+// swordLayers are the layers that a sword is drawn on, with the number that the catalog tells each
+// by: 0 is drawn before the body (under it), 1 after it (over it).
+var swordLayers = map[string]float64{"behindBody": 0, "overBody": 1}
+
+// ActorAtlasID is the ID of the picture of the atlas of an action of a look.
+func ActorAtlasID(lookName, action string) string {
+	return ActorBranch + lookName + "/" + action
+}
+
+// ActorWeaponID is the ID of the picture of the sword of a look.
+func ActorWeaponID(lookName string) string {
+	return ActorBranch + lookName + "/" + ActorWeaponPicture
+}
+
+// CatalogWeapon is the sword that is drawn on a person: the name of its item (a person wears it
+// when its weapon is this item), the ID of the picture of its cells (one for each heading, in rows
+// of ActorWeaponColumns), and how wide and high a cell is.
+type CatalogWeapon struct {
+	Item    string `json:"item"`
+	Picture string `json:"picture"`
+	Cell    [2]int `json:"cell"`
+}
+
+// CatalogAction is an action of a look: the ID of its atlas (a row for each heading, a column for
+// each frame), how long each frame is shown, and how it plays. ImpactMs is when a blow lands, 0
+// for an action with none; DistancePerCycle the distance in units that one turn of a gait covers.
+// Weapons is the place of the sword for each heading and each frame: its layer (CatalogLayer*) and
+// the six numbers [a, b, c, d, tx, ty] of the transform of its cell in the pixels of the cell of
+// the atlas.
+type CatalogAction struct {
+	Picture          string         `json:"picture"`
+	Frames           int            `json:"frames"`
+	DurationsMs      []int          `json:"durationsMs"`
+	Loop             bool           `json:"loop,omitempty"`
+	HoldLastFrame    bool           `json:"holdLastFrame,omitempty"`
+	ImpactMs         int            `json:"impactMs,omitempty"`
+	DistancePerCycle float64        `json:"distancePerCycle,omitempty"`
+	Weapons          [][][7]float64 `json:"weapons"`
+}
+
+// CatalogLook is how a look is drawn: its portrait, the cell of its atlases and the foot in it, how
+// high it stands, its sword, and each of its actions.
+type CatalogLook struct {
+	Name       string                   `json:"name"`
+	Portrait   string                   `json:"portrait"`
+	Cell       int                      `json:"cell"`
+	Anchor     [2]int                   `json:"anchor"`
+	RestHeight int                      `json:"restHeight"`
+	Weapon     CatalogWeapon            `json:"weapon"`
+	Actions    map[string]CatalogAction `json:"actions"`
+}
+
+type manifestDirection struct {
+	ID string `json:"id"`
+}
+
+type manifestBackWeapon struct {
+	Layer     string    `json:"layer"`
+	Transform []float64 `json:"transform"`
+}
+
+type manifestFrame struct {
+	BackWeapon manifestBackWeapon `json:"backWeapon"`
+}
+
+type manifestHeading struct {
+	Frames []manifestFrame `json:"frames"`
+}
+
+type manifestActionAtlas struct {
+	Body string `json:"body"`
+}
+
+type manifestWeapon struct {
+	ID    string `json:"id"`
+	Cell  [2]int `json:"cell"`
+	Atlas string `json:"atlas"`
+}
+
+type manifestAction struct {
+	Loop             bool                       `json:"loop"`
+	ReturnTo         string                     `json:"returnTo"`
+	HoldLastFrame    bool                       `json:"holdLastFrame"`
+	DurationsMs      []int                      `json:"durationsMs"`
+	ImpactFrames     []int                      `json:"impactFrames"`
+	DistancePerCycle float64                    `json:"distancePerCycle"`
+	Atlas            manifestActionAtlas        `json:"atlas"`
+	Headings         map[string]manifestHeading `json:"directions"`
 }
 
 // manifest is the file that the designer hands over with the atlases of a look.
 type manifest struct {
-	Cell         [2]int                              `json:"cell"`
-	Anchor       [2]int                              `json:"anchor"`
-	DisplayScale float64                             `json:"displayScale"`
-	Weapon       manifestWeapon                      `json:"weapon"`
-	Realms       map[string]map[string]manifestAtlas `json:"realms"`
+	Cell       [2]int                    `json:"cell"`
+	Anchor     [2]int                    `json:"anchor"`
+	RestHeight int                       `json:"restHeight"`
+	Directions []manifestDirection       `json:"directions"`
+	Weapon     manifestWeapon            `json:"weapon"`
+	Actions    map[string]manifestAction `json:"actions"`
 }
 
-type manifestWeapon struct {
-	ID            string   `json:"id"`
-	SourceGrip    [2]int   `json:"sourceGrip"`
-	UniformScale  float64  `json:"uniformScale"`
-	FrontHandMask handMask `json:"frontHandMask"`
-	AttachedClips []string `json:"attachedClips"`
-}
-
-type handMask struct {
-	Radius  float64 `json:"radius"`
-	Feather float64 `json:"feather"`
-}
-
-type manifestAtlas struct {
-	Atlas string               `json:"atlas"`
-	Clips map[string]ActorClip `json:"clips"`
-}
-
-// CatalogLook is how a look is drawn: its portraits (one for each tier), the cell of its atlases
-// and the foot in it, the scale that a cell is drawn at, its sword, and its atlases for each tier
-// and each heading in the order of ActorTiers and ActorHeadings.
-type CatalogLook struct {
-	Name      string                `json:"name"`
-	Portraits []string              `json:"portraits"`
-	Cell      int                   `json:"cell"`
-	Anchor    [2]int                `json:"anchor"`
-	Scale     float64               `json:"scale"`
-	Weapon    CatalogWeapon         `json:"weapon"`
-	Tiers     [][]CatalogActorAtlas `json:"tiers"`
-}
-
-// CatalogWeapon is the sword that is drawn over the body: the name of its item (a person wears it
-// when its gear cell is this item's), the point of its picture that a hand holds, the scale of its
-// picture, and the circle where the front hand is drawn over it again.
-type CatalogWeapon struct {
-	Item         string  `json:"item"`
-	SourceGrip   [2]int  `json:"sourceGrip"`
-	UniformScale float64 `json:"uniformScale"`
-	MaskRadius   float64 `json:"maskRadius"`
-	MaskFeather  float64 `json:"maskFeather"`
-}
-
-// CatalogActorAtlas is the ID of one atlas and how each clip of it is played.
-type CatalogActorAtlas struct {
-	Picture string               `json:"picture"`
-	Clips   map[string]ActorClip `json:"clips"`
-}
-
-// ActorClip is a clip of an atlas: its frames are in the row from the column, each shown for its
-// time. A clip with a loop plays again; one without stays on the frame HoldFrame when its End is
-// `hold`, else it goes to the pose that End names. ImpactMs is when a blow lands; Stride the
-// distance in units that one turn of its frames covers; Sockets, when the sword is drawn, one
-// for each frame: the grip x and y in the cell, the rotation in degrees, and 1 when it is flipped.
-type ActorClip struct {
-	Row         int          `json:"row"`
-	Column      int          `json:"column"`
-	Frames      int          `json:"frames"`
-	DurationsMs []int        `json:"durationsMs"`
-	Loop        bool         `json:"loop,omitempty"`
-	End         string       `json:"end,omitempty"`
-	HoldFrame   int          `json:"holdFrame,omitempty"`
-	ImpactMs    int          `json:"impactMs,omitempty"`
-	Stride      float64      `json:"stride,omitempty"`
-	Sockets     [][5]float64 `json:"sockets,omitempty"`
-}
-
-// UnmarshalJSON reads a clip with its sockets folded into the four numbers of each.
-func (c *ActorClip) UnmarshalJSON(data []byte) error {
-	type plain ActorClip
-	var raw struct {
-		plain
-		WeaponSockets []struct {
-			Grip        [2]float64 `json:"grip"`
-			RotationDeg float64    `json:"rotationDeg"`
-			FlipX       bool       `json:"flipX"`
-			Layer       string     `json:"layer"`
-		} `json:"weaponSockets"`
-	}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return err
-	}
-	*c = ActorClip(raw.plain)
-	for _, socket := range raw.WeaponSockets {
-		layer, known := swordLayers[socket.Layer]
-		if !known {
-			return fmt.Errorf("a socket is on the layer %q, want inFrontOfBody or behindBody",
-				socket.Layer)
-		}
-		flip := 0.0
-		if socket.FlipX {
-			flip = 1
-		}
-		c.Sockets = append(c.Sockets, [5]float64{
-			socket.Grip[0], socket.Grip[1], socket.RotationDeg, flip, layer,
-		})
-	}
-	return nil
-}
-
-// loadManifests reads the manifest of each look of the art file.
-func (a *Art) loadManifests() error {
-	a.manifests = map[string]manifest{}
-	for _, look := range a.file.Looks {
+// readManifests reads the manifest of each look of the art file.
+func readManifests(directory string, looks []LookArt) (map[string]manifest, error) {
+	manifests := map[string]manifest{}
+	for _, look := range looks {
 		var m manifest
-		data, err := os.ReadFile(filepath.Join(a.world.Directory(), look.Manifest))
+		data, err := os.ReadFile(filepath.Join(directory, look.Manifest))
 		if err == nil {
 			err = json.Unmarshal(data, &m)
 		}
 		if err != nil {
-			return fmt.Errorf("the manifest of the look %q: %w", look.Name, err)
+			return nil, fmt.Errorf("the manifest of the look %q: %w", look.Name, err)
 		}
-		a.manifests[look.Name] = m
+		manifests[look.Name] = m
 	}
-	return nil
+	return manifests, nil
 }
 
-// atlasFile is the path of an atlas, counted from the cwd of the world.
-func atlasFile(look LookArt, atlas manifestAtlas) string {
-	return path.Join(path.Dir(filepath.ToSlash(look.Manifest)), atlas.Atlas)
+// webpPath is the path of a picture of the manifest, counted from the cwd of the world: the
+// designer hands over PNG files and the world holds them as WebP, with the same path.
+func webpPath(look LookArt, file string) string {
+	folder := path.Dir(filepath.ToSlash(look.Manifest))
+	return path.Join(folder, strings.TrimSuffix(file, ".png")+".webp")
 }
 
-func (a *Art) catalogLook(look LookArt) CatalogLook {
-	m := a.manifests[look.Name]
+func catalogLook(look LookArt, m manifest) CatalogLook {
 	catalogLook := CatalogLook{
-		Name: look.Name, Portraits: look.Portraits, Cell: m.Cell[0], Anchor: m.Anchor,
-		Scale: m.DisplayScale,
+		Name: look.Name, Portrait: look.Portrait, Cell: m.Cell[0], Anchor: m.Anchor,
+		RestHeight: m.RestHeight,
 		Weapon: CatalogWeapon{
-			Item: m.Weapon.ID, SourceGrip: m.Weapon.SourceGrip,
-			UniformScale: m.Weapon.UniformScale, MaskRadius: m.Weapon.FrontHandMask.Radius,
-			MaskFeather: m.Weapon.FrontHandMask.Feather,
+			Item: look.WeaponItem, Picture: ActorWeaponID(look.Name), Cell: m.Weapon.Cell,
 		},
+		Actions: map[string]CatalogAction{},
 	}
-	for _, tier := range ActorTiers {
-		var atlases []CatalogActorAtlas
-		for _, heading := range ActorHeadings {
-			atlases = append(atlases, CatalogActorAtlas{
-				Picture: ActorAtlasID(look.Name, tier, heading),
-				Clips:   m.Realms[tier][heading].Clips,
-			})
-		}
-		catalogLook.Tiers = append(catalogLook.Tiers, atlases)
+	for name, action := range m.Actions {
+		catalogLook.Actions[name] = catalogAction(look.Name, name, action)
 	}
 	return catalogLook
 }
 
-// checkActor is what is wrong with the manifest of a look: a cell, a foot or a sword that makes no
-// sense, a tier or a heading with no atlas, an atlas that is not a WebP file, a clip that is
-// missing or does not lie in its image, a time that is not told for each frame, and a sword with
-// no socket for a frame, or with an item that has no cell of the gear.
-func (a *Art) checkActor(look LookArt, seen map[string]bool) []string {
-	m := a.manifests[look.Name]
+func catalogAction(lookName, name string, action manifestAction) CatalogAction {
+	result := CatalogAction{
+		Picture: ActorAtlasID(lookName, name), Frames: len(action.DurationsMs),
+		DurationsMs: action.DurationsMs, Loop: action.Loop, HoldLastFrame: action.HoldLastFrame,
+		DistancePerCycle: action.DistancePerCycle,
+	}
+	if len(action.ImpactFrames) > 0 {
+		for _, duration := range action.DurationsMs[:action.ImpactFrames[0]] {
+			result.ImpactMs += duration
+		}
+	}
+	for _, heading := range ActorHeadings {
+		var frames [][7]float64
+		for _, frame := range action.Headings[heading].Frames {
+			place := [7]float64{swordLayers[frame.BackWeapon.Layer]}
+			for index, number := range frame.BackWeapon.Transform {
+				place[index+1] = math.Round(number*1e4) / 1e4
+			}
+			frames = append(frames, place)
+		}
+		result.Weapons = append(result.Weapons, frames)
+	}
+	return result
+}
+
+// checkActor is what is wrong with the manifest of a look: a cell, a foot or a height that makes no
+// sense, the headings that are not the sixteen in order, an action that is missing or that has an
+// atlas that is not a WebP file of the size of its frames, a time that is not told for each frame,
+// a heading with another number of frames, an action to return to that is none, a frame with no
+// place for the sword, and a gait with no distance.
+func checkActor(
+	directory string, items []ItemArt, look LookArt, m manifest, seen map[string]bool,
+) []string {
 	who := fmt.Sprintf("the manifest of the look %q", look.Name)
 	var problems []string
-	if m.Cell[0] < 1 || m.Cell[0] != m.Cell[1] || m.DisplayScale <= 0 ||
-		m.Weapon.UniformScale <= 0 {
-		problems = append(problems, fmt.Sprintf("%s has the cell %v and the scale %v, the sword "+
-			"the scale %v", who, m.Cell, m.DisplayScale, m.Weapon.UniformScale))
+	if m.Cell[0] < 1 || m.Cell[0] != m.Cell[1] || m.RestHeight < 1 {
+		problems = append(problems, fmt.Sprintf(
+			"%s has the cell %v and the height %d", who, m.Cell, m.RestHeight,
+		))
 	}
 	if m.Anchor[0] < 0 || m.Anchor[1] < 0 || m.Anchor[0] >= m.Cell[0] || m.Anchor[1] >= m.Cell[1] {
 		problems = append(problems,
 			fmt.Sprintf("%s has the foot %v outside its cell", who, m.Anchor))
 	}
-	if !a.itemHasGear(m.Weapon.ID) {
+	if !slices.ContainsFunc(items, func(item ItemArt) bool {
+		return item.Name == look.WeaponItem
+	}) {
 		problems = append(problems, fmt.Sprintf(
-			"%s has the sword %q, which is no item of the art with a cell of the gear", who,
-			m.Weapon.ID,
+			"%s has the sword %q, which is no item of the art", who, look.WeaponItem,
 		))
 	}
-	for tier := range m.Realms {
-		if !slices.Contains(ActorTiers, tier) {
-			problems = append(problems, fmt.Sprintf("%s has the tier %q, which is none", who, tier))
-		}
+	var headings []string
+	for _, direction := range m.Directions {
+		headings = append(headings, direction.ID)
 	}
-	for _, tier := range ActorTiers {
-		for heading := range m.Realms[tier] {
-			if !slices.Contains(ActorHeadings, heading) {
-				problems = append(problems, fmt.Sprintf(
-					"%s has the heading %q in the tier %q, which is none", who, heading, tier,
-				))
-			}
+	if !slices.Equal(headings, ActorHeadings) {
+		problems = append(problems, fmt.Sprintf(
+			"%s has the headings %v, want %v", who, headings, ActorHeadings,
+		))
+	}
+	problems = append(problems, checkWeaponAtlas(directory, look, m, seen)...)
+	for _, name := range ActorRequiredActions {
+		action, ok := m.Actions[name]
+		if !ok {
+			problems = append(problems, fmt.Sprintf("%s has no action %q", who, name))
+			continue
 		}
-		for _, heading := range ActorHeadings {
-			atlas, ok := m.Realms[tier][heading]
-			if !ok || !seen[ActorAtlasID(look.Name, tier, heading)] {
-				problems = append(problems,
-					fmt.Sprintf("%s has no atlas for %s/%s", who, tier, heading))
-				continue
-			}
+		problems = append(problems, checkAction(directory, look, m, name, action, seen)...)
+	}
+	for name := range m.Actions {
+		if !slices.Contains(ActorRequiredActions, name) {
 			problems = append(problems,
-				a.checkAtlas(look, m, tier+"/"+heading, atlas)...)
+				fmt.Sprintf("%s has the action %q, which is none", who, name))
 		}
 	}
+	slices.Sort(problems) // the actions are a map: their order is not the same each time
 	return problems
 }
 
-func (a *Art) itemHasGear(name string) bool {
-	return slices.ContainsFunc(a.file.Items, func(item ItemArt) bool {
-		_, known := action.ItemIDByName(item.Name)
-		return known && item.Name == name && item.GearCell != nil
-	})
-}
-
-func (a *Art) checkAtlas(look LookArt, m manifest, where string, atlas manifestAtlas) []string {
-	who := fmt.Sprintf("the atlas %s of the look %q", where, look.Name)
-	var problems []string
-	width, height, err := webpSize(filepath.Join(a.world.Directory(), atlasFile(look, atlas)))
+func checkWeaponAtlas(directory string, look LookArt, m manifest, seen map[string]bool) []string {
+	who := fmt.Sprintf("the sword of the look %q", look.Name)
+	if !seen[ActorWeaponID(look.Name)] {
+		return []string{who + " has no atlas"}
+	}
+	width, height, err := webpSize(filepath.Join(directory, webpPath(look, m.Weapon.Atlas)))
 	if err != nil {
 		return []string{who + ": " + err.Error()}
 	}
-	cell := m.Cell[0]
-	for _, name := range requiredClips {
-		if _, ok := atlas.Clips[name]; !ok {
-			problems = append(problems, fmt.Sprintf("%s has no clip %q", who, name))
-		}
+	wide, high := m.Weapon.Cell[0]*ActorWeaponColumns,
+		m.Weapon.Cell[1]*((len(ActorHeadings)+ActorWeaponColumns-1)/ActorWeaponColumns)
+	if m.Weapon.Cell[0] < 1 || m.Weapon.Cell[1] < 1 || width != wide || height != high {
+		return []string{fmt.Sprintf(
+			"%s is %d by %d pixels, want %d by %d for the cells of %v", who, width, height, wide,
+			high, m.Weapon.Cell,
+		)}
 	}
-	for name, clip := range atlas.Clips {
-		problems = append(problems, checkClip(who, name, clip, cell, width, height)...)
-		attached := slices.Contains(m.Weapon.AttachedClips, name)
-		if attached && len(clip.Sockets) != clip.Frames {
-			problems = append(problems, fmt.Sprintf(
-				"%s: the clip %q has %d sockets for %d frames", who, name, len(clip.Sockets),
-				clip.Frames,
-			))
-		}
-	}
-	for _, name := range m.Weapon.AttachedClips {
-		if _, ok := atlas.Clips[name]; !ok {
-			problems = append(problems, fmt.Sprintf(
-				"%s has no clip %q, which the sword is drawn on", who, name,
-			))
-		}
-	}
-	slices.Sort(problems) // the clips are a map: their order is not the same each time
-	return problems
+	return nil
 }
 
-func checkClip(who, name string, clip ActorClip, cell, width, height int) []string {
+func checkAction(
+	directory string, look LookArt, m manifest, name string, action manifestAction,
+	seen map[string]bool,
+) []string {
+	who := fmt.Sprintf("the action %q of the look %q", name, look.Name)
 	var problems []string
-	if clip.Row < 0 || clip.Column < 0 || clip.Frames < 1 ||
-		(clip.Column+clip.Frames)*cell > width || (clip.Row+1)*cell > height {
-		problems = append(problems, fmt.Sprintf(
-			"%s: the clip %q has %d frames from the column %d of the row %d, outside the image of "+
-				"%d by %d pixels", who, name, clip.Frames, clip.Column, clip.Row, width, height,
-		))
-	}
-	if len(clip.DurationsMs) != clip.Frames {
-		problems = append(problems, fmt.Sprintf(
-			"%s: the clip %q has %d frames and %d times", who, name, clip.Frames,
-			len(clip.DurationsMs),
-		))
-	}
-	for _, duration := range clip.DurationsMs {
+	frames := len(action.DurationsMs)
+	for _, duration := range action.DurationsMs {
 		if duration < 1 {
-			problems = append(problems,
-				fmt.Sprintf("%s: the clip %q has a time of %d", who, name, duration))
+			problems = append(problems, fmt.Sprintf("%s has a time of %d", who, duration))
 		}
 	}
-	if !slices.Contains(knownEnds, clip.End) {
-		problems = append(problems,
-			fmt.Sprintf("%s: the clip %q ends with %q", who, name, clip.End))
+	if frames < 1 {
+		return append(problems, who+" has no frame")
 	}
-	if clip.HoldFrame < 0 || clip.HoldFrame >= max(clip.Frames, 1) {
+	if action.ReturnTo != "" {
+		if _, ok := m.Actions[action.ReturnTo]; !ok {
+			problems = append(problems, fmt.Sprintf(
+				"%s returns to %q, which is no action", who, action.ReturnTo,
+			))
+		}
+	}
+	for _, impact := range action.ImpactFrames {
+		if impact < 0 || impact >= frames {
+			problems = append(problems, fmt.Sprintf(
+				"%s has the impact frame %d of %d frames", who, impact, frames,
+			))
+		}
+	}
+	if slices.Contains(ActorGaits, name) && action.DistancePerCycle <= 0 {
 		problems = append(problems, fmt.Sprintf(
-			"%s: the clip %q holds the frame %d of %d", who, name, clip.HoldFrame, clip.Frames,
+			"%s has the distance %v for a turn", who, action.DistancePerCycle,
+		))
+	}
+	for _, heading := range ActorHeadings {
+		placed := action.Headings[heading].Frames
+		if len(placed) != frames {
+			problems = append(problems, fmt.Sprintf(
+				"%s has %d frames and %d times in the heading %q", who, len(placed), frames,
+				heading,
+			))
+		}
+		for index, frame := range placed {
+			_, known := swordLayers[frame.BackWeapon.Layer]
+			if !known || len(frame.BackWeapon.Transform) != 6 {
+				problems = append(problems, fmt.Sprintf(
+					"%s has no place for the sword in the frame %d of %q (layer %q, %d numbers)",
+					who, index, heading, frame.BackWeapon.Layer, len(frame.BackWeapon.Transform),
+				))
+			}
+		}
+	}
+	if !seen[ActorAtlasID(look.Name, name)] {
+		return append(problems, who+" has no atlas")
+	}
+	width, height, err := webpSize(filepath.Join(directory, webpPath(look, action.Atlas.Body)))
+	if err != nil {
+		return append(problems, who+": "+err.Error())
+	}
+	wide, high := frames*m.Cell[0], len(ActorHeadings)*m.Cell[1]
+	if width != wide || height != high {
+		problems = append(problems, fmt.Sprintf(
+			"%s has an atlas of %d by %d pixels, want %d by %d for %d frames of the 16 headings",
+			who, width, height, wide, high, frames,
 		))
 	}
 	return problems
@@ -352,21 +379,23 @@ func webpSize(file string) (int, int, error) {
 	return 0, 0, fmt.Errorf("%s is not a WebP file of a known form", file)
 }
 
-// actorSources is the atlas of each tier and heading of each look, for the list of sources.
-func (a *Art) actorSources() []medium.Source {
+// actorSources is the atlas of each action and the sword of each look, for the list of sources.
+func actorSources(
+	directory string, looks []LookArt, manifests map[string]manifest,
+) []medium.Source {
 	var sources []medium.Source
-	for _, look := range a.file.Looks {
-		for _, tier := range ActorTiers {
-			for _, heading := range ActorHeadings {
-				atlas, ok := a.manifests[look.Name].Realms[tier][heading]
-				if !ok {
-					continue
-				}
-				file := atlasFile(look, atlas)
-				sources = append(sources, medium.Source{
-					ID: ActorAtlasID(look.Name, tier, heading), Path: file,
-					File: filepath.Join(a.world.Directory(), file),
-				})
+	source := func(id string, look LookArt, file string) {
+		sources = append(sources, medium.Source{
+			ID: id, Path: webpPath(look, file),
+			File: filepath.Join(directory, webpPath(look, file)),
+		})
+	}
+	for _, look := range looks {
+		m := manifests[look.Name]
+		source(ActorWeaponID(look.Name), look, m.Weapon.Atlas)
+		for _, name := range ActorRequiredActions {
+			if action, ok := m.Actions[name]; ok {
+				source(ActorAtlasID(look.Name, name), look, action.Atlas.Body)
 			}
 		}
 	}

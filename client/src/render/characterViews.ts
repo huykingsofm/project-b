@@ -5,7 +5,7 @@ import { SPECIES_PERSON, type Entity } from '../world/model.js';
 import type { ClientKey } from '../i18n/clientWords.js';
 import { ACTIVITY_KINDS, activityTagged } from '../skills/activities.js';
 import { ActorRig } from './actorRig.js';
-import type { ActorState } from './actorClip.js';
+import { attackActionOf, type ActorState } from './actorClip.js';
 import { formNumberOf, type LookArt } from './catalog.js';
 import { monsterFrameOf, scaleOf } from './monsterFrame.js';
 import { MonsterRig } from './monsterRig.js';
@@ -43,9 +43,6 @@ interface EntityView {
 // CORPSE_FALL_MS is how long a corpse that was just laid takes to fall over, in milliseconds.
 const CORPSE_FALL_MS = 300;
 
-// IDLE_ACTOR_MS is how long the atlas of a person stays loaded after the last time that it was drawn.
-const IDLE_ACTOR_MS = 60_000;
-
 // CharacterWords are what the names over the heads are written with: the name of a species in the
 // language of the player, and the family of the font of the language.
 export interface CharacterWords {
@@ -55,7 +52,7 @@ export interface CharacterWords {
 }
 
 // CharacterViews are the drawn characters: one for each character of the zonelayer, with its name and
-// its health, a person as the clip of its atlas that what it does says (actorClip.ts), a monster as
+// its health, a person as the action of its look that what it does says (actorClip.ts), a monster as
 // the frame of the atlas of its form.
 export class CharacterViews {
   private readonly views = new Map<bigint, EntityView>();
@@ -118,7 +115,7 @@ export class CharacterViews {
     view.status.position.y = view.name.position.y - STATUS_ABOVE_NAME;
     view.status.alpha = view.name.alpha;
     drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
-    const impact = this.impactMs();
+    const impact = this.impactMs(entity.hit?.skillId);
     if (entity.hit !== undefined && entity.hit !== view.lastHit && now >= entity.hit.at + impact) {
       view.lastHit = entity.hit;
       if (this.effects.isFresh(entity.hit.at + impact, now)) this.effects.damage(at.x, at.y, entity.hit.change, now);
@@ -131,7 +128,6 @@ export class CharacterViews {
 
   // keepOnly drops the views of the characters that are not among the entities any more.
   keepOnly(entities: ReadonlyMap<bigint, Entity>): void {
-    this.art.releaseIdleActors(IDLE_ACTOR_MS);
     for (const [id, view] of this.views) {
       if (!entities.has(id)) {
         view.root.destroy({ children: true });
@@ -205,11 +201,12 @@ export class CharacterViews {
     if (this.highlighted === entity.id) rig.setHighlighted(true);
   }
 
-  // impactMs is how long after an attack begins that its blow lands: what the hit shows is held back
-  // by it, to meet the blow that is drawn. All the looks swing the same.
-  private impactMs(): number {
+  // impactMs is how long after a skill is cast that its blow lands: what the hit shows is held back
+  // by it, to meet the blow that is drawn. It is the blow of the action that casting the skill plays,
+  // and of the normal attack for a blow that no skill is told for.
+  private impactMs(skillId?: number): number {
     const look = this.art.catalog.lookArt(this.art.catalog.lookIds()[0] ?? 0);
-    return look?.tiers[0]?.[0]?.clips.attack?.impactMs ?? 0;
+    return look?.actions[attackActionOf(skillId)]?.impactMs ?? 0;
   }
 
   // lookOf is the look that a person is drawn with: the look that its player chose, or the first
@@ -223,8 +220,7 @@ export class CharacterViews {
 
   private actorRigOf(entity: Entity): ActorRig {
     const look = this.lookOf(entity);
-    const realm = entity.character?.majorRealm ?? 0;
-    return new ActorRig(this.art, look, this.art.catalog.tierOf(look, realm), realm);
+    return new ActorRig(this.art, look, entity.character?.majorRealm ?? 0);
   }
 
   // showPerson puts a person in the clip that its state plays.
@@ -235,28 +231,26 @@ export class CharacterViews {
     if (detail === undefined) return;
     const catalog = this.art.catalog;
     const look = this.lookOf(entity);
-    rig.setTier(catalog.tierOf(look, detail.majorRealm), detail.majorRealm);
-    const weapon = detail.weaponItemId === 0 ? undefined : catalog.itemArt(detail.weaponItemId);
-    const armed = weapon !== undefined && weapon.name === look.weapon.item && weapon.gearCell !== undefined;
+    rig.setRealm(detail.majorRealm);
     if (detail.weaponItemId !== view.worn) {
       view.worn = detail.weaponItemId;
-      rig.wear(armed ? weapon.gearCell ?? -1 : -1);
+      rig.wear(detail.weaponItemId !== 0 && catalog.itemArt(detail.weaponItemId).name === look.weapon.item);
     }
     if (!entity.dead) view.deadSince = undefined;
     else view.deadSince ??= now;
     const impact = this.impactMs();
-    const charge = activityTagged(entity.activities, 'dragon_flight');
     const struckAge = entity.struckAt === undefined ? undefined : now - entity.struckAt - impact;
     const state: ActorState = {
       dead: entity.dead,
       deadAge: view.deadSince === undefined ? 0 : now - view.deadSince,
       struckAge: struckAge !== undefined && struckAge >= 0 ? struckAge : undefined,
-      chargeAge: charge === undefined ? undefined : now - charge.startedAt,
       swingAge: castAge,
+      swingSkillId: entity.swing?.skillId,
+      meditating: activityTagged(entity.activities, 'seclusion') !== undefined,
       moving,
       running: detail.running,
       travel: view.travel,
-      armed,
+      now,
     };
     rig.show(view.facing, state);
   }
@@ -281,9 +275,10 @@ export class CharacterViews {
     });
     status.anchor.set(0.5, 1);
     name.anchor.set(0.5, 1);
-    name.position.set(0, isMonster ? -MONSTER_NAME_HEIGHT : -50);
+    const look = isMonster ? undefined : this.lookOf(entity);
+    name.position.set(0, look === undefined ? -MONSTER_NAME_HEIGHT : -(look.restHeight + HEAD_TO_NAME));
     const bar = new Graphics();
-    bar.position.set(-20, isMonster ? -MONSTER_BAR_HEIGHT : -48);
+    bar.position.set(-20, look === undefined ? -MONSTER_BAR_HEIGHT : -(look.restHeight + HEAD_TO_BAR));
     root.addChild(shadow, rig.root, name, status, bar);
     if (rig instanceof MonsterRig) placeLabels(rig, name, bar);
     this.things.addChild(root);

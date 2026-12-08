@@ -1,45 +1,40 @@
-import type { ActorClip, LookArt } from '../src/render/catalog.js';
+import { WEAPON_OVER_BODY, WEAPON_UNDER_BODY, type ActorAction, type LookArt } from '../src/render/catalog.js';
 
-// The look of a person for the tests: six tiers of sixteen atlases, each with the clips that a
-// person needs, a cell of 100 pixels drawn at half size, and a sword.
+// The look of a person for the tests: the eight actions that a person plays, a cell of 100 pixels,
+// and a sword.
 
-export const TIER_NAMES = ['pham-nhan', 'luyen-khi', 'truc-co', 'kim-dan', 'nguyen-anh', 'hoa-than'];
-
-// aClip is a clip of frames that last 100 ms each, in the row.
-export function aClip(row: number, frames: number, extra: Partial<ActorClip> = {}): ActorClip {
-  return { row, column: 0, frames, durationsMs: Array<number>(frames).fill(100), ...extra };
-}
-
-export function clipsOfAnAtlas(): Record<string, ActorClip> {
-  const sockets = (frames: number): Array<[number, number, number, number, number]> =>
-    Array.from({ length: frames }, (_, frame) => [10 + frame, 20, -15, frame % 2, 0]);
+// anAction is an action of frames that last 100 ms each, with the sword put at (10 + frame, 20)
+// under the body in the even frames and over it in the odd ones, for every heading.
+export function anAction(name: string, frames: number, extra: Partial<ActorAction> = {}): ActorAction {
+  const weapons = Array.from({ length: 16 }, () => Array.from({ length: frames }, (_, frame) => [
+    frame % 2 === 0 ? WEAPON_UNDER_BODY : WEAPON_OVER_BODY, 0.5, 0, 0, 0.5, 10 + frame, 20,
+  ] as [number, number, number, number, number, number, number]));
   return {
-    walk: aClip(0, 4, { loop: true, stride: 100 }),
-    run: aClip(1, 4, { loop: true, stride: 60 }),
-    attack: aClip(2, 4, { impactMs: 144, sockets: sockets(4) }),
-    hurt: aClip(3, 2),
-    corpse: aClip(4, 3, { end: 'hold', holdFrame: 2 }),
-    stand: aClip(5, 1, { end: 'hold' }),
-    armedStand: aClip(5, 1, { column: 1, end: 'hold', sockets: sockets(1) }),
-    charge: aClip(6, 3, { end: 'hold', holdFrame: 2, sockets: sockets(3) }),
+    picture: `actor/look/${name}`, frames, durationsMs: Array<number>(frames).fill(100), weapons, ...extra,
   };
 }
 
-const HEADINGS = [
-  'east', 'ese', 'southeast', 'sse', 'south', 'ssw', 'southwest', 'wsw',
-  'west', 'wnw', 'northwest', 'nnw', 'north', 'nne', 'northeast', 'ene',
-];
+export function actionsOfALook(): Record<string, ActorAction> {
+  return {
+    stand: anAction('stand', 2, { loop: true, durationsMs: [480, 480] }),
+    walk: anAction('walk', 4, { loop: true, distancePerCycle: 100 }),
+    run: anAction('run', 4, { loop: true, distancePerCycle: 60 }),
+    'punch-down': anAction('punch-down', 4, { impactMs: 190 }),
+    'punch-forward': anAction('punch-forward', 4, { impactMs: 150 }),
+    hurt: anAction('hurt', 2),
+    fall: anAction('fall', 2, { holdLastFrame: true }),
+    meditate: anAction('meditate', 2, { loop: true, durationsMs: [1000, 1000] }),
+  };
+}
 
 export function aLook(name: string): LookArt {
   return {
     name,
-    portraits: TIER_NAMES.map((tier) => `ui/portrait/${name}/${tier}`),
+    portrait: `ui/portrait/${name}`,
     cell: 100,
     anchor: [50, 70],
-    scale: 0.5,
-    weapon: { item: 'sword', sourceGrip: [20, 80], uniformScale: 0.5, maskRadius: 4, maskFeather: 0.5 },
-    tiers: TIER_NAMES.map((tier) => HEADINGS.map((heading) => ({
-      picture: `actor/${name}/${tier}/${heading}`, clips: clipsOfAnAtlas(),
-    }))),
+    restHeight: 60,
+    weapon: { item: 'sword', picture: `actor/${name}/weapon`, cell: [40, 56] },
+    actions: actionsOfALook(),
   };
 }

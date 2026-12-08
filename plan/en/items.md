@@ -61,7 +61,7 @@ The names a player reads are in one table of labels of the client, so i18n repla
 | cape | belt |
 
 - Equipping moves the item from the inventory to its slot and adds its modifiers; an item already there goes back to the slot the new one left (a swap). Unequipping moves it back and removes its modifiers, and is refused when the inventory is full (the client does not send it).
-- The weapon, the hat and the cape change the look: everyone who sees the character is told their `ItemID`s, and the catalog says which cell of `character/human/gear` each draws. With nothing equipped nothing is drawn there. The outfit changes no look until it has art. The body and its colors stay worked out from the ID of the character.
+- The weapon changes the look: everyone who sees the character is told its `ItemID`, and the art of the look names the item whose wearer is drawn with the sword ([human sprites](human-sprites.md)). With nothing equipped nothing is drawn there. The hat and the cape change no look until they have art.
 
 ### Modifiers
 
@@ -142,7 +142,7 @@ The server tells, privately to the character, the whole of each slot that change
 ### The pictures
 
 - The placeholder icons are taken from the pictures of `clientdraft` (none is drawn): the sword, the two items that teach a skill, the pill and the fur from `assets/item-loot.zip` (the icon with the frame of its tier), the picture of an item on the ground of each group from the same, the icons of dragon flight and of the passive sample from `skill-lab/avatars` (55 and 49), the cape from its cell of the gear, and the other equipment, which has no picture there, from `assets/hud/ben-lieu-combat/icons/`. They are put in `world/configs/ui/icon/item/<name>`, `ui/icon/item-ground/<group>` and `ui/icon/skill/<name>`, each with its ID in the art file, and the sheet of the dragons as `effect/skill/dragon-flight`, with its frames (each a rectangle of any size and where it is drawn) in the art file. When the owner draws an item, the file of its ID is replaced.
-- The art file names, for each item by the name that the configuration calls it by, its icon, its picture on the ground and, for the weapon, the hat and the cape, its cell of the gear, and, for each skill that has one, its icon. The catalog gets the tables `items` and `skills`, by `ItemID` and `SkillID`, built by `tools/worldpush` from those names; in a world with an art file, an item with no pictures is refused, as a species with no atlas is.
+- The art file names, for each item by the name that the configuration calls it by, its icon and its picture on the ground, and, for each skill that has one, its icon. The catalog gets the tables `items` and `skills`, by `ItemID` and `SkillID`, built by `tools/worldpush` from those names; in a world with an art file, an item with no pictures is refused, as a species with no atlas is.
 - They are pushed to the bucket with `tools/worldpush` and checked with `-verify`; development keeps the catalog of `worldpush -local`.
 
 ## Order of the work

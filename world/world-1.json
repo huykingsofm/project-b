@@ -50,9 +50,7 @@
     "player.stats.physical_attack": 500,
     "player.stats.physical_defense": 200,
     "player.looks": [
-      "nam_1",
-      "nam_2",
-      "nam_3"
+      "nam_1"
     ],
     "player.skills": [
       "normal_attack"

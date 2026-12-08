@@ -63,7 +63,7 @@ The server measures the ground as it is, in units (a tile is 64), and knows noth
 
 ## The art
 
-The images that the client draws are found by their IDs in the catalog that the client reads from the CDN ([art storage](art-storage.md)), and each has a typed description in `render/`: the ID, the size of a cell, the frames of each clip, the foot of the sprite, and for a character the table that says which of the nine drawn views a direction uses and whether it is mirrored (the sixteen directions are nine drawn views and seven mirrors). A character is drawn as layers composed with colors for the school (`render/characterRig.ts`): a body of the nine views, a cape, a crown and a weapon from the sheet of gear, put together by a pose that the code works out (`render/pose.ts`: how far apart the feet are, how high the body is lifted, how far it leans, the angle of the weapon). The server knows no look, so the client works it out from the ID of the character (`render/appearance.ts`: a style, a school for the base, tint and weapon, and a realm for the size, the ring, the cape and the crown).
+The images that the client draws are found by their IDs in the catalog that the client reads from the CDN ([art storage](art-storage.md)), and each has a typed description in `render/`: the ID, the size of a cell, the frames of each clip, the foot of the sprite, and for a person its actions and the place of its sword in each frame ([human sprites](human-sprites.md)): the atlas of an action has a row for each of the sixteen headings, and nothing is mirrored. The look and the realm come from the server (`CharacterDetail`); the realm gives the ring at the feet.
 
 ## The protocol code
 
@@ -96,6 +96,6 @@ The images that the client draws are found by their IDs in the catalog that the 
 | The code of the client | new, in `client/`, by the layers above; the images come from the catalog of the client ([art storage](art-storage.md)) |
 | The ratio of the view | a constant of the client, 1 (from above, as the art), in one module; the server never sees it |
 | Prediction (R8) | not in the demo; the next step, with the vectors of Go |
-| The character | one atlas for each look, tier and heading, with a clip for each thing that it does, and the sword over it; the look and the realm from the server |
+| The character | one atlas for each action of its look, with a row for each heading, and the sword as a layer at the transform of each frame; the look and the realm from the server |
 | The UI | the DOM around the canvas, plain TypeScript, no framework |
 | Where the files of the client are served | by Vite in the demo; the server serves none yet |

@@ -216,84 +216,8 @@
   ],
   "pictures": [
     {
-      "id": "ui/portrait/nam_1/pham-nhan",
-      "image": "ui/portrait/nam_1/pham-nhan.png"
-    },
-    {
-      "id": "ui/portrait/nam_1/luyen-khi",
-      "image": "ui/portrait/nam_1/luyen-khi.png"
-    },
-    {
-      "id": "ui/portrait/nam_1/truc-co",
-      "image": "ui/portrait/nam_1/truc-co.png"
-    },
-    {
-      "id": "ui/portrait/nam_1/kim-dan",
-      "image": "ui/portrait/nam_1/kim-dan.png"
-    },
-    {
-      "id": "ui/portrait/nam_1/nguyen-anh",
-      "image": "ui/portrait/nam_1/nguyen-anh.png"
-    },
-    {
-      "id": "ui/portrait/nam_1/hoa-than",
-      "image": "ui/portrait/nam_1/hoa-than.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/pham-nhan",
-      "image": "ui/portrait/nam_2/pham-nhan.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/luyen-khi",
-      "image": "ui/portrait/nam_2/luyen-khi.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/truc-co",
-      "image": "ui/portrait/nam_2/truc-co.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/kim-dan",
-      "image": "ui/portrait/nam_2/kim-dan.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/nguyen-anh",
-      "image": "ui/portrait/nam_2/nguyen-anh.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/hoa-than",
-      "image": "ui/portrait/nam_2/hoa-than.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/pham-nhan",
-      "image": "ui/portrait/nam_3/pham-nhan.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/luyen-khi",
-      "image": "ui/portrait/nam_3/luyen-khi.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/truc-co",
-      "image": "ui/portrait/nam_3/truc-co.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/kim-dan",
-      "image": "ui/portrait/nam_3/kim-dan.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/nguyen-anh",
-      "image": "ui/portrait/nam_3/nguyen-anh.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/hoa-than",
-      "image": "ui/portrait/nam_3/hoa-than.png"
-    },
-    {
-      "id": "character/human/gear",
-      "image": "character/human/gear.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 4
-      }
+      "id": "ui/portrait/nam_1",
+      "image": "ui/portrait/nam_1.png"
     },
     {
       "id": "character/monster/rabbit",
@@ -876,8 +800,7 @@
     {
       "name": "sword",
       "icon": "ui/icon/item/sword",
-      "ground": "ui/icon/item-ground/equipment",
-      "gearCell": 0
+      "ground": "ui/icon/item-ground/equipment"
     },
     {
       "name": "robe",
@@ -887,14 +810,12 @@
     {
       "name": "hat",
       "icon": "ui/icon/item/hat",
-      "ground": "ui/icon/item-ground/equipment",
-      "gearCell": 6
+      "ground": "ui/icon/item-ground/equipment"
     },
     {
       "name": "cape",
       "icon": "ui/icon/item/cape",
-      "ground": "ui/icon/item-ground/equipment",
-      "gearCell": 4
+      "ground": "ui/icon/item-ground/equipment"
     },
     {
       "name": "necklace",
@@ -950,39 +871,9 @@
   "looks": [
     {
       "name": "nam_1",
-      "portraits": [
-        "ui/portrait/nam_1/pham-nhan",
-        "ui/portrait/nam_1/luyen-khi",
-        "ui/portrait/nam_1/truc-co",
-        "ui/portrait/nam_1/kim-dan",
-        "ui/portrait/nam_1/nguyen-anh",
-        "ui/portrait/nam_1/hoa-than"
-      ],
+      "portrait": "ui/portrait/nam_1",
+      "weaponItem": "sword",
       "manifest": "character/human/nam_1/manifest.json"
-    },
-    {
-      "name": "nam_2",
-      "portraits": [
-        "ui/portrait/nam_2/pham-nhan",
-        "ui/portrait/nam_2/luyen-khi",
-        "ui/portrait/nam_2/truc-co",
-        "ui/portrait/nam_2/kim-dan",
-        "ui/portrait/nam_2/nguyen-anh",
-        "ui/portrait/nam_2/hoa-than"
-      ],
-      "manifest": "character/human/nam_2/manifest.json"
-    },
-    {
-      "name": "nam_3",
-      "portraits": [
-        "ui/portrait/nam_3/pham-nhan",
-        "ui/portrait/nam_3/luyen-khi",
-        "ui/portrait/nam_3/truc-co",
-        "ui/portrait/nam_3/kim-dan",
-        "ui/portrait/nam_3/nguyen-anh",
-        "ui/portrait/nam_3/hoa-than"
-      ],
-      "manifest": "character/human/nam_3/manifest.json"
     }
   ]
 }
