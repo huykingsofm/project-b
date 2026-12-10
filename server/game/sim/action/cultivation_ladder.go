@@ -1,9 +1,12 @@
 package action
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
+	"github.com/huykingsofm/project-b/shared/stablemap"
 )
 
 // cultivationStep is one minor realm of a major realm: its name (a key of the text of the world),
@@ -12,17 +15,17 @@ import (
 // the configuration (`max_health`, `physical_attack`, ...). The stats of the first step of a major
 // realm are not here: the major realm gives its own (cultivationMajorRealm.EntryStats).
 type cultivationStep struct {
-	Name         string         `json:"name"`
-	QiToGoUp     int            `json:"qi_to_go_up"`
-	QiWhenKilled int            `json:"qi_when_killed"`
-	Stats        map[string]int `json:"stats"`
+	Name         string      `json:"name"`
+	QiToGoUp     int         `json:"qi_to_go_up"`
+	QiWhenKilled int         `json:"qi_when_killed"`
+	Stats        statAmounts `json:"stats"`
 }
 
 // cultivationMajorRealm is a major realm: its name, what reaching its first step adds, and its
 // minor steps, at least one.
 type cultivationMajorRealm struct {
 	Name       string            `json:"name"`
-	EntryStats map[string]int    `json:"entry_stats"`
+	EntryStats statAmounts       `json:"entry_stats"`
 	Steps      []cultivationStep `json:"steps"`
 }
 
@@ -54,7 +57,7 @@ func (ladder cultivationLadder) climb(
 		if cost <= 0 || progress.SpiritualQi < uint32(cost) {
 			break
 		}
-		var gained map[string]int
+		var gained statAmounts
 		switch {
 		case int(progress.MinorRealm)+1 < len(realm.Steps):
 			progress.MinorRealm++
@@ -96,20 +99,53 @@ func (ladder cultivationLadder) check() error {
 
 // statsOfNames is the stats that the amounts by name make, the names being those of the
 // configuration; a name that is none is left out (checkStatNames refuses it before).
-func statsOfNames(amounts map[string]int) state.CharacterStats {
+func statsOfNames(amounts statAmounts) state.CharacterStats {
 	var stats state.CharacterStats
-	for name, amount := range amounts {
+	for name, amount := range amounts.All() {
 		stats = stats.PlusStat(statsByName[name], int32(amount))
 	}
 	return stats
 }
 
 // checkStatNames refuses a name that is no stat that can be given by number.
-func checkStatNames(amounts map[string]int) error {
-	for name := range amounts {
+func checkStatNames(amounts statAmounts) error {
+	for name := range amounts.All() {
 		if _, isStat := statsByName[name]; !isStat {
 			return fmt.Errorf("%q is no stat", name)
 		}
+	}
+	return nil
+}
+
+// statAmounts is an amount for each stat, by the name of the stat, in the order that the
+// configuration writes them.
+type statAmounts struct {
+	stablemap.Map[string, int]
+}
+
+// UnmarshalJSON reads an object of amounts, keeping the order of its names.
+func (amounts *statAmounts) UnmarshalJSON(data []byte) error {
+	amounts.Clear()
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
+		if err == nil && token == nil {
+			return nil
+		}
+		if err == nil {
+			err = fmt.Errorf("the amounts of stats are %v, want an object", token)
+		}
+		return err
+	}
+	for decoder.More() {
+		name, err := decoder.Token()
+		if err != nil {
+			return err
+		}
+		var amount int
+		if err := decoder.Decode(&amount); err != nil {
+			return err
+		}
+		amounts.Set(name.(string), amount)
 	}
 	return nil
 }
