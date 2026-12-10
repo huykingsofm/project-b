@@ -13,8 +13,9 @@ import { FRONT_HEADING, previewFrameOf, turnedHeading } from '../equipmentPrevie
 import type { ItemDrag } from '../itemDrag.js';
 import type { Overlay } from '../overlays.js';
 import type { Tooltip } from '../tooltip.js';
+import { makeBookCover, type BookCover } from './bookCover.js';
 import {
-  CANVAS_HEIGHT, CANVAS_WIDTH, H, SPINE, SPREADS, TOP, W, paintPage, type Spot,
+  CANVAS_HEIGHT, CANVAS_WIDTH, H, SPINE, SPREADS, TOP, W, inventoryLastRow, paintPage, type Spot,
 } from './bookPages.js';
 import { groupsOf, slotsOf, statRowsOf, type BookTexts, type BookView } from './bookView.js';
 import { drawPage, drawTurning, type PageTurn } from './pageTurn.js';
@@ -44,6 +45,8 @@ const IDLE_MS = 32;
 // CANCEL_MS to take it back.
 const TURN_MS = 860;
 const COMMIT_MS = 510;
+// COVER_MS is how long the cover takes to swing from shut to open, or back.
+const COVER_MS = 930;
 const CANCEL_MS = 280;
 
 interface Selection {
@@ -60,7 +63,8 @@ export class Book implements Overlay {
   readonly root = element('section', 'book-overlay');
   // bars are what the player drags the book by
   readonly bars: HTMLElement[] = [];
-  private readonly canvas = document.createElement('canvas');
+  private readonly canvas = element('canvas', 'book-pages');
+  private readonly lid = element('canvas', 'book-lid');
   private readonly targets = element('div', 'book-items');
   private readonly fold = element('button', 'book-fold');
   private readonly detail = element('div', 'book-detail');
@@ -89,6 +93,15 @@ export class Book implements Overlay {
   private selection: Selection | undefined;
   private heading = FRONT_HEADING;
   private turn: PageTurn | undefined;
+  // wanted says the player has the book open; shown is how it stands: the cover swings in `opening`
+  // and `closing`, and the pages can be used only when it is `open`
+  private wanted = false;
+  private shown: 'closed' | 'opening' | 'open' | 'closing' = 'closed';
+  private cover: BookCover | undefined;
+  private coverProgress = 0;
+  private coverAnimation = 0;
+  private lastShown: Parameters<Book['show']> | undefined;
+  private inventoryRow = 0;
   private pulling: { x: number; id: number; moved: boolean } | undefined;
   private animation = 0;
 
@@ -105,7 +118,11 @@ export class Book implements Overlay {
     this.drawn = context;
     this.canvas.width = CANVAS_WIDTH * 2;
     this.canvas.height = CANVAS_HEIGHT * 2;
+    this.lid.width = CANVAS_WIDTH * 2;
+    this.lid.height = CANVAS_HEIGHT * 2;
     this.canvas.setAttribute('aria-hidden', 'true');
+    this.lid.setAttribute('aria-hidden', 'true');
+    this.root.dataset.cover = 'closed';
     this.root.hidden = true;
     this.menu.hidden = true;
     this.dialog.hidden = true;
@@ -113,6 +130,7 @@ export class Book implements Overlay {
     this.dialog.setAttribute('role', 'dialog');
     this.root.append(this.makeBook(), this.makeControls(), this.menu, this.dialog);
     this.root.style.setProperty('--book-cover', `url(${this.catalog.url(COVER)})`);
+    this.pictureOf(this.catalog.url(COVER));
     document.addEventListener('pointerdown', (event) => {
       if (!this.menu.contains(event.target as Node)) this.menu.hidden = true;
     });
@@ -131,22 +149,36 @@ export class Book implements Overlay {
     });
   }
 
-  // isOpen says whether the book is shown.
+  // isOpen says whether the player has the book open: it is still on the screen while the cover
+  // swings shut.
   get isOpen(): boolean {
-    return !this.root.hidden;
+    return this.wanted;
   }
 
-  // open shows the book at the spread it was left at.
+  // open swings the cover open on the spread that the book was left at.
   open(): void {
+    if (this.wanted) return;
+    this.wanted = true;
     this.root.hidden = false;
     this.key = '';
+    if (this.lastShown !== undefined) this.show(...this.lastShown);
+    this.swingCover(1);
   }
 
-  // close hides the book, with the menu and the question of an item.
+  // close swings the cover shut over the spread, with the menu and the question of an item put away.
   close(): void {
-    this.root.hidden = true;
+    if (!this.wanted) return;
+    this.wanted = false;
     this.menu.hidden = true;
     this.dialog.hidden = true;
+    if (this.turn !== undefined) {
+      cancelAnimationFrame(this.animation);
+      this.turn = undefined;
+      this.pulling = undefined;
+      delete this.root.dataset.turning;
+      this.repaint();
+    }
+    this.swingCover(0);
   }
 
   // show reads what the character holds and is, and draws the pages again when it changed since the
@@ -155,6 +187,7 @@ export class Book implements Overlay {
     own: OwnItems, kinds: ReadonlyMap<number, ItemKind>, detail: CharacterDetail, cellUnit: number,
     speedDelta: number, speedPercent: number, now: number,
   ): void {
+    this.lastShown = [own, kinds, detail, cellUnit, speedDelta, speedPercent, now];
     this.own = own;
     this.kinds = kinds;
     this.progress = detail.progress;
@@ -163,10 +196,10 @@ export class Book implements Overlay {
     const weapon = own.equipment[WEAPON_SLOT_INDEX];
     this.armed = this.look !== undefined && weapon !== undefined && weapon.count > 0 &&
       this.catalog.itemArt(weapon.itemId).name === this.look.weaponItem;
-    if (!this.isOpen) return;
+    if (this.root.hidden) return;
     const key = JSON.stringify([
       own.version, detail.stats, detail.progress, detail.name, cellUnit, speedDelta, speedPercent,
-      this.versionOfWords, this.versionOfPictures,
+      this.versionOfWords, this.versionOfPictures, this.inventoryRow,
     ]);
     if (key !== this.key) {
       this.key = key;
@@ -174,7 +207,10 @@ export class Book implements Overlay {
       this.textures.clear();
       this.spots.clear();
       this.repaint();
-    } else if (this.current === 0 && this.turn === undefined && !this.reducedMotion.matches && now - this.lastIdle >= IDLE_MS) {
+    } else if (
+      this.shown === 'open' && this.current === 0 && this.turn === undefined &&
+      !this.reducedMotion.matches && now - this.lastIdle >= IDLE_MS
+    ) {
       this.lastIdle = now;
       this.paint();
     }
@@ -185,7 +221,8 @@ export class Book implements Overlay {
     const handle = element('div', 'book-handle');
     this.bars.push(handle);
     const book = element('div', 'book');
-    book.append(element('div', 'book-cover'), this.canvas, this.targets, this.fold);
+    book.append(element('div', 'book-cover'), this.canvas, this.lid, this.targets, this.fold);
+    this.targets.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
     this.fold.type = 'button';
     this.fold.append(element('span', ''));
     this.fold.addEventListener('pointerdown', (event) => this.startPull(event));
@@ -231,7 +268,7 @@ export class Book implements Overlay {
 
   // key_ turns the spread with the arrow keys while the book is open.
   private key_(event: KeyboardEvent): void {
-    if (!this.isOpen || (event.target as Element | null)?.closest('input') != null) return;
+    if (this.shown !== 'open' || (event.target as Element | null)?.closest('input') != null) return;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       this.goTo(this.current - 1);
@@ -289,6 +326,8 @@ export class Book implements Overlay {
       spentOf: t('ui.book.spent', { spent }),
       turnLeft: t('ui.turn.left'),
       turnRight: t('ui.turn.right'),
+      scrollUp: t('ui.book.scroll_up'),
+      scrollDown: t('ui.book.scroll_down'),
       footers: [
         t('ui.book.footer.profile'), t('ui.inventory'), t('ui.potential'),
         t('ui.book.effect.title'), t('ui.book.stats.title'), t('ui.book.agility.title'),
@@ -326,6 +365,7 @@ export class Book implements Overlay {
         };
       }),
       inventory,
+      inventoryRow: Math.min(this.inventoryRow, inventoryLastRow(inventory.length)),
       unspent: progress.potentialPoints,
       spent: progress.potentialSpentPoints,
       groups: groupsOf(
@@ -460,13 +500,35 @@ export class Book implements Overlay {
   private press(id: string): void {
     const [name, argument] = id.split(':');
     const group = this.cultivation.groups[Number(argument)];
-    if (name === 'rotate-left') this.rotate(1);
+    if (name === 'inventory-up') this.scrollInventory(-1);
+    else if (name === 'inventory-down') this.scrollInventory(1);
+    else if (name === 'rotate-left') this.rotate(1);
     else if (name === 'rotate-right') this.rotate(-1);
     else if (name === 'reset') this.sender.send(resetPotential());
     else if (name === 'spend-one' && group !== undefined) this.sender.send(spendPotential(group.name, 1));
     else if (name === 'spend-all' && group !== undefined && (this.progress?.potentialPoints ?? 0) > 0) {
       this.sender.send(spendPotential(group.name, this.progress?.potentialPoints ?? 0));
     }
+  }
+
+  // scrollInventory shows the rows of the inventory that are the rows more down (or up, with a
+  // negative number) than the ones that are shown, and draws the page again.
+  private scrollInventory(rows: number): void {
+    const last = inventoryLastRow(this.own?.inventory.length ?? 0);
+    const row = Math.max(0, Math.min(last, this.inventoryRow + rows));
+    if (row === this.inventoryRow || this.lastShown === undefined) return;
+    this.inventoryRow = row;
+    this.selection = undefined;
+    this.show(...this.lastShown);
+  }
+
+  // wheel scrolls the inventory when the wheel turns over its page.
+  private wheel(event: WheelEvent): void {
+    const bounds = this.targets.getBoundingClientRect();
+    const onInventory = this.current === 0 && event.clientX > bounds.left + bounds.width / 2;
+    if (!onInventory || this.shown !== 'open') return;
+    event.preventDefault();
+    this.scrollInventory(Math.sign(event.deltaY));
   }
 
   private rotate(step: number): void {
@@ -668,9 +730,55 @@ export class Book implements Overlay {
     this.dialog.hidden = false;
   }
 
+  // swingCover swings the cover to open (1) or shut (0) from where it is: the pages as they are now
+  // are the faces it turns to. The pages are used only when it is open; shut, the book goes.
+  private swingCover(target: 0 | 1): void {
+    cancelAnimationFrame(this.coverAnimation);
+    const art = this.pictureOf(this.catalog.url(COVER));
+    const settle = () => {
+      this.coverProgress = target;
+      this.shown = target === 1 ? 'open' : 'closed';
+      this.root.dataset.cover = this.shown;
+      this.targets.inert = target === 0;
+      this.menu.hidden = true;
+      if (target === 0) this.root.hidden = true;
+      else this.repaint();
+    };
+    if (art === undefined || this.reducedMotion.matches) {
+      settle();
+      return;
+    }
+    if (this.shown === 'open' || this.shown === 'closed') {
+      this.paint();
+      const style = this.fonts();
+      this.cover = makeBookCover(this.lid, art, {
+        kicker: this.words.t('ui.book.cover.kicker'), title: this.words.t('ui.book.cover.title'),
+        titleFont: style.titleFont,
+      });
+      this.cover.prepare(this.canvas);
+    }
+    this.shown = target === 1 ? 'opening' : 'closing';
+    this.root.dataset.cover = this.shown;
+    this.targets.inert = true;
+    const from = this.coverProgress;
+    const duration = COVER_MS * Math.abs(target - from);
+    const start = performance.now();
+    const step = (time: number) => {
+      const done = duration === 0 ? 1 : Math.min((time - start) / duration, 1);
+      this.coverProgress = from + (target - from) * (done * done * (3 - 2 * done));
+      if (done < 1) {
+        this.cover?.paint(this.coverProgress);
+        this.coverAnimation = requestAnimationFrame(step);
+        return;
+      }
+      settle();
+    };
+    this.coverAnimation = requestAnimationFrame(step);
+  }
+
   // goTo turns to the spread, one page after another when it is not the next.
   private goTo(to: number): void {
-    if (this.turn !== undefined || this.current === to || to < 0 || to >= SPREADS) return;
+    if (this.shown !== 'open' || this.turn !== undefined || this.current === to || to < 0 || to >= SPREADS) return;
     if (this.reducedMotion.matches) {
       this.current = to;
       this.selection = undefined;
@@ -715,7 +823,7 @@ export class Book implements Overlay {
   }
 
   private startPull(event: PointerEvent): void {
-    if (this.turn !== undefined || event.button !== 0 || this.reducedMotion.matches) return;
+    if (this.shown !== 'open' || this.turn !== undefined || event.button !== 0 || this.reducedMotion.matches) return;
     this.pulling = { x: event.clientX, id: event.pointerId, moved: false };
     this.fold.setPointerCapture(event.pointerId);
     this.prepareTurn(this.current === SPREADS - 1 ? this.current - 1 : this.current + 1);

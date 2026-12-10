@@ -64,6 +64,8 @@ export interface BookTexts {
   spentOf: string;
   turnLeft: string;
   turnRight: string;
+  scrollUp: string;
+  scrollDown: string;
   footers: readonly [string, string, string, string, string, string];
   seals: { profile: string; inventory: string; potential: string; stats: string; agility: string };
 }
@@ -74,6 +76,8 @@ export interface BookView {
   // equipment is by the index of the slot on the server, 0 to 7
   equipment: BookSlot[];
   inventory: (BookItem | undefined)[];
+  // inventoryRow is the first row of the inventory that the page shows
+  inventoryRow: number;
   unspent: number;
   spent: number;
   groups: BookGroup[];

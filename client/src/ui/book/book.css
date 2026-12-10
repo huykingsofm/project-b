@@ -9,6 +9,11 @@
 .book-overlay button:focus-visible { outline: 2px solid #ffe29d; outline-offset: 3px; }
 .book-overlay button:disabled { opacity: .45; cursor: default; }
 .book-wrap { position: relative; }
+/* the HUD lets the mouse through to the canvas (page.css); the book takes it back, but for the
+   picture and the layer of its buttons, which the buttons on them reach through */
+.hud .book-overlay, .hud .book-overlay * { pointer-events: auto; }
+.hud .book canvas, .hud .book-items { pointer-events: none; }
+.hud .book-spot { pointer-events: auto; }
 /* the strip of the cover along the top, which the book is dragged by */
 .book-handle { position: absolute; left: 6%; right: 12%; top: 0; height: 5%; z-index: 3; cursor: grab; touch-action: none; }
 .book { position: relative; aspect-ratio: 1080 / 608; isolation: isolate; }
@@ -48,6 +53,10 @@
 }
 .book-fold-back { right: auto; left: 7%; transform: scaleX(-1); }
 .book-fold:active { cursor: grabbing; }
+/* the cover swings on its own canvas; while it does, or when the book is shut, only it is shown */
+.book-lid { filter: drop-shadow(0 15px 15px #14251ec2); }
+.book-overlay[data-cover="open"] .book-lid { display: none; }
+.book-overlay:not([data-cover="open"]) :is(.book-cover, .book-pages, .book-items, .book-fold, .book-tabs, .book-close, .book-controls) { visibility: hidden; }
 .book-overlay[data-turning] .book-fold, .book-overlay[data-turning] .book-items { opacity: 0; }
 .book-controls {
   display: grid; grid-template-columns: 37px minmax(0, auto) 37px; justify-content: center; align-items: stretch;

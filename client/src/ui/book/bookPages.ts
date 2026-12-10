@@ -24,14 +24,20 @@ const MUTED = '#73654f';
 const LEFT_COLUMN: readonly number[] = [0, 3, 1, 2];
 const RIGHT_COLUMN: readonly number[] = [4, 5, 6, 7];
 
-// INVENTORY_COLUMNS is how many slots are in a row of the inventory page.
-export const INVENTORY_COLUMNS = 8;
+// INVENTORY_COLUMNS and INVENTORY_ROWS are how many slots the inventory page shows across and down;
+// an inventory of more rows is scrolled.
+export const INVENTORY_COLUMNS = 5;
+export const INVENTORY_ROWS = 5;
 
-// The slots of the inventory page: how large each is, how far from the next, and where the first stands.
-const INVENTORY_SLOT = 42;
-const INVENTORY_PITCH = 48;
-const INVENTORY_LEFT = 38;
-const INVENTORY_TOP = 148;
+// The slots of the inventory page: how large each is, how far from the next one across and down, and
+// where the first stands; and the buttons that scroll the rows, at the right of the slots.
+const INVENTORY_SLOT = 55;
+const INVENTORY_ACROSS = 74;
+const INVENTORY_DOWN = 64;
+const INVENTORY_LEFT = 47;
+const INVENTORY_TOP = 142;
+const SCROLL_LEFT = 414;
+const SCROLL_SIZE = 32;
 
 // Spot is a place of a page that the player presses: an area and index for a slot of items, or an id
 // for a button.
@@ -233,17 +239,40 @@ function profilePage(sheet: Sheet): void {
   footer(sheet, 1, texts.footers[0]);
 }
 
+// inventoryLastRow is the first row that the inventory page is scrolled to at most, for the number
+// of slots.
+export function inventoryLastRow(slots: number): number {
+  return Math.max(0, Math.ceil(slots / INVENTORY_COLUMNS) - INVENTORY_ROWS);
+}
+
 // inventoryPage is the second page: the slots of the inventory in rows.
 function inventoryPage(sheet: Sheet, slotLabel: (index: number) => string): void {
   const { view } = sheet;
   const { texts } = view;
   heading(sheet, texts.inventoryKicker, texts.inventoryTitle, texts.inventorySubtitle, texts.seals.inventory);
-  view.inventory.forEach((item, index) => {
-    const x = INVENTORY_LEFT + (index % INVENTORY_COLUMNS) * INVENTORY_PITCH;
-    const y = INVENTORY_TOP + Math.floor(index / INVENTORY_COLUMNS) * INVENTORY_PITCH;
-    slotFrame(sheet, item, x, y, INVENTORY_SLOT);
-    sheet.spots.push({ side: 1, x, y, w: INVENTORY_SLOT, h: INVENTORY_SLOT, label: slotLabel(index), area: 'inventory', index });
-  });
+  const first = view.inventoryRow * INVENTORY_COLUMNS;
+  for (let place = 0; place < INVENTORY_COLUMNS * INVENTORY_ROWS; place++) {
+    const index = first + place;
+    if (index >= view.inventory.length) break;
+    const x = INVENTORY_LEFT + (place % INVENTORY_COLUMNS) * INVENTORY_ACROSS;
+    const y = INVENTORY_TOP + Math.floor(place / INVENTORY_COLUMNS) * INVENTORY_DOWN;
+    slotFrame(sheet, view.inventory[index], x, y, INVENTORY_SLOT);
+    sheet.spots.push({
+      side: 1, x, y, w: INVENTORY_SLOT, h: INVENTORY_SLOT, label: slotLabel(index),
+      area: 'inventory', index,
+    });
+  }
+  const lastRow = inventoryLastRow(view.inventory.length);
+  if (lastRow > 0) {
+    const lower = INVENTORY_TOP + (INVENTORY_ROWS - 1) * INVENTORY_DOWN + INVENTORY_SLOT - SCROLL_SIZE;
+    for (const [label, glyph, y, id, disabled] of [
+      [texts.scrollUp, '▲', INVENTORY_TOP, 'inventory-up', view.inventoryRow === 0],
+      [texts.scrollDown, '▼', lower, 'inventory-down', view.inventoryRow >= lastRow],
+    ] as const) {
+      press(sheet, glyph, SCROLL_LEFT, y, SCROLL_SIZE, SCROLL_SIZE, { disabled });
+      sheet.spots.push({ side: 1, x: SCROLL_LEFT, y, w: SCROLL_SIZE, h: SCROLL_SIZE, label, id, disabled });
+    }
+  }
   footer(sheet, 2, texts.footers[1]);
 }
 

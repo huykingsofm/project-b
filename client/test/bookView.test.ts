@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { effectLines, effectText, groupsOf, slotsOf, statRowsOf } from '../src/ui/book/bookView.js';
+import { inventoryLastRow } from '../src/ui/book/bookPages.js';
 import type { CharacterDetail } from '../src/world/model.js';
 import type { OwnItems } from '../src/world/ownItems.js';
 
@@ -67,5 +68,12 @@ describe('book view', () => {
     });
     expect(right.find((row) => row.name === 'stat:sight_units')?.value).toBe('20');
     expect(right.find((row) => row.name === 'stat:walk_speed_per_second')?.value).toBe('240');
+  });
+
+  it('scrolls an inventory of more than five rows of five slots by the rows that do not fit', () => {
+    expect(inventoryLastRow(0)).toBe(0);
+    expect(inventoryLastRow(25)).toBe(0);
+    expect(inventoryLastRow(26)).toBe(1);
+    expect(inventoryLastRow(40)).toBe(3);
   });
 });
