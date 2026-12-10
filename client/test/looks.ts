@@ -37,7 +37,7 @@ export function aLook(name: string): LookArt {
     cell: 100,
     anchor: [50, 70],
     scale: 0.5,
-    weapon: { item: 'sword', sourceGrip: [20, 80], uniformScale: 0.5, maskRadius: 4, maskFeather: 0.5 },
+    weapon: { item: 'sword', sourceGrip: [20, 80], uniformScale: 0.5, maskRadius: 4 },
     tiers: TIER_NAMES.map((tier) => HEADINGS.map((heading) => ({
       picture: `actor/${name}/${tier}/${heading}`, clips: clipsOfAnAtlas(),
     }))),

@@ -93,6 +93,10 @@ export async function loadWorldArt(catalog: Catalog): Promise<WorldArt> {
       void Assets.load<Texture>(catalog.url(atlasId)).then((texture) => {
         if (actors.get(atlasId) === loading) loading.texture = texture;
         else void Assets.unload(catalog.url(atlasId));
+      }, (error: unknown) => {
+        // forget the atlas, so that the next ask loads it again
+        if (actors.get(atlasId) === loading) actors.delete(atlasId);
+        console.error(`the atlas ${atlasId} did not load`, error);
       });
     }
     actor.usedAt = performance.now();

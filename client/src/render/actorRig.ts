@@ -83,10 +83,20 @@ export class ActorRig {
     const texture = this.art.actorFrame(
       atlas.picture, (play.clip.column + play.frame) * cell, play.clip.row * cell, cell,
     );
-    if (texture === undefined) return;
+    if (texture === undefined) {
+      // an atlas that was let go leaves its frame destroyed: nothing is drawn until it loads again
+      if (this.body.texture.destroyed) this.hideAll();
+      return;
+    }
     this.body.texture = texture;
     this.body.visible = true;
     this.putWeapon(play.clip, play.frame, texture);
+  }
+
+  private hideAll(): void {
+    this.body.visible = false;
+    this.weapon.visible = false;
+    this.hand.visible = false;
   }
 
   // putWeapon draws the sword at the socket of the frame, with the front hand over it, or hides

@@ -93,7 +93,6 @@ type CatalogWeapon struct {
 	SourceGrip   [2]int  `json:"sourceGrip"`
 	UniformScale float64 `json:"uniformScale"`
 	MaskRadius   float64 `json:"maskRadius"`
-	MaskFeather  float64 `json:"maskFeather"`
 }
 
 // CatalogActorAtlas is the ID of one atlas and how each clip of it is played.
@@ -114,7 +113,7 @@ type ActorClip struct {
 	DurationsMs []int        `json:"durationsMs"`
 	Loop        bool         `json:"loop,omitempty"`
 	End         string       `json:"end,omitempty"`
-	HoldFrame   int          `json:"holdFrame,omitempty"`
+	HoldFrame   int          `json:"holdFrame"`
 	ImpactMs    int          `json:"impactMs,omitempty"`
 	Stride      float64      `json:"stride,omitempty"`
 	Sockets     [][5]float64 `json:"sockets,omitempty"`
@@ -183,7 +182,6 @@ func (a *Art) catalogLook(look LookArt) CatalogLook {
 		Weapon: CatalogWeapon{
 			Item: m.Weapon.ID, SourceGrip: m.Weapon.SourceGrip,
 			UniformScale: m.Weapon.UniformScale, MaskRadius: m.Weapon.FrontHandMask.Radius,
-			MaskFeather: m.Weapon.FrontHandMask.Feather,
 		},
 	}
 	for _, tier := range ActorTiers {

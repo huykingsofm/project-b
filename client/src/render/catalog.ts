@@ -85,7 +85,6 @@ export interface WeaponArt {
   sourceGrip: [number, number];
   uniformScale: number;
   maskRadius: number;
-  maskFeather: number;
 }
 
 // LookArt is how a look that a player chooses is drawn: the IDs of its portraits (the avatar, one
