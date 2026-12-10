@@ -24,9 +24,9 @@ The client cannot draw the HUD before it has read `/world/art.json` from the ser
 
    | Branch | IDs | How it is drawn | Loaded |
    |---|---|---|---|
-   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/combat`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/nam_1/luyen-khi`, `ui/cursor` | the URL | before the login |
+   | `ui/` | `ui/minimap/frame`, `ui/marker/self`, `ui/auto/combat`, `ui/icon/stat/speed`, `ui/icon/realm/mortal`, `ui/portrait/nam_1/qi-refining`, `ui/cursor` | the URL | before the login |
    | `character/human/` | `character/human/gear` | an atlas: the size of a cell, the columns | when the player enters |
-   | `actor/` | `actor/nam_1/luyen-khi/south` (one for each look, tier and heading) | the URL; the clips are in the `looks` of the catalog | when a person is first drawn, and freed after a while; never all at once |
+   | `actor/` | `actor/nam_1/qi-refining/south` (one for each look, tier and heading) | the URL; the clips are in the `looks` of the catalog | when a person is first drawn, and freed after a while; never all at once |
    | `character/monster/` | `character/monster/rabbit` | an atlas: the size of a cell, the clips (rows, columns, frames) | when the player enters (later: when a monster of the species is first seen) |
    | `ground/tileset/` | `ground/tileset/terrain-1` | the size of a tile, the columns, the padding | when the player enters (later: with the zone) |
    | `ground/sprite/` | `ground/sprite/bridge-1-1` | the anchor | when the player enters (later: with the zone) |

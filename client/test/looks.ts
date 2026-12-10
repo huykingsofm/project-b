@@ -3,7 +3,7 @@ import type { ActorClip, LookArt } from '../src/render/catalog.js';
 // The look of a person for the tests: six tiers of sixteen atlases, each with the clips that a
 // person needs, a cell of 100 pixels drawn at half size, and a sword.
 
-export const TIER_NAMES = ['pham-nhan', 'luyen-khi', 'truc-co', 'kim-dan', 'nguyen-anh', 'hoa-than'];
+export const TIER_NAMES = ['mortal', 'qi-refining', 'foundation', 'golden-core', 'nascent-soul', 'spirit-transformation'];
 
 // aClip is a clip of frames that last 100 ms each, in the row.
 export function aClip(row: number, frames: number, extra: Partial<ActorClip> = {}): ActorClip {

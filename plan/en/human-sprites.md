@@ -19,11 +19,11 @@ The sprites that put a person together from layers and a coded pose are replaced
 
 ## What the designer handed over
 
-Three folders under `clientdraft/assets/actor-review/pham-nhan-nam/` (`ban-giao-nam-1`, `-2`, `-3`), each a `manifest.json` (700 KB: every atlas has its own clips and sockets) and an `atlas/<realm>/<heading>.webp`, and the portraits in `avatar-nam/`.
+Three folders under `clientdraft/assets/actor-review/mortal-nam/` (`ban-giao-nam-1`, `-2`, `-3`), each a `manifest.json` (700 KB: every atlas has its own clips and sockets) and an `atlas/<realm>/<heading>.webp`, and the portraits in `avatar-nam/`.
 
 | Fact | Value |
 |---|---|
-| Tiers | 6, in this order: `pham-nhan`, `luyen-khi`, `truc-co`, `kim-dan`, `nguyen-anh`, `hoa-than`; the six major realms of the server, 0 to 5 (the HUD has the same six) |
+| Tiers | 6, in this order: `mortal`, `qi-refining`, `foundation`, `golden-core`, `nascent-soul`, `spirit-transformation`; the six major realms of the server, 0 to 5 (the HUD has the same six) |
 | Headings | 16, `headingOrder` is the facing of the server: east first, clockwise on the screen; one atlas for each, no mirror |
 | Atlases | 96 for each look, 288 in all, about 110 MB (340 to 420 KB each) |
 | Portraits | `avatar-nam/<nam-1, nam-2, nam-3>/<tier>.png`: a round head and shoulders of each tier, 256 by 256, and `chi-dau.png` (the head alone); 7 for each look, 21 in all, 2 MB |
@@ -32,7 +32,7 @@ Three folders under `clientdraft/assets/actor-review/pham-nhan-nam/` (`ban-giao-
 | A clip | `row`, `column`, `frames`, `durationsMs` (one for each frame), `loop`, `end` (`stand`, `armedStand` or `hold`), `holdFrame`; `attack` has `impactFrame` 3 and `impactMs` 144; `walk` and `run` have `stride` (96 and 72 units); `corpse` has `settleMs` and `pose` |
 | The weapon | the atlases hold no sword. `weapon` says `id` `sword`, `mode` `runtime`, the picture (`prodAtlas` is `character/human/gear`, `prodCell` `[0, 0, 96, 96]`: the cell 0 of the gear, which is the `gearCell` of the item `sword`), `sourceGrip` `[21, 81]` (the hand on that picture), `uniformScale` 0.49, `frontHandMask` (a circle of radius 4 with a feather of 0.55) and `attachedClips`: `attack`, `armedStand`, `charge`, `combo` |
 | The sockets | each frame of those four clips has a socket `{grip: [x, y], rotationDeg, flipX, layer}`: where the hand is in the 160 cell, how the sword is turned, whether it is mirrored, and the layer (all 4,896 are `inFrontOfBody`); the other clips never carry a weapon, and `attack`, `charge` and `combo` are bare-handed when none is worn |
-| Not the same everywhere | the clips are the same in every atlas but two of Nam 1 (`luyen-khi` `south` and `southeast`: `walk` and `run` have 12 frames, and the image is 1920 wide), so the clips are read for each atlas and never assumed. The sockets differ in all 288, so no two atlases share their clips |
+| Not the same everywhere | the clips are the same in every atlas but two of Nam 1 (`qi-refining` `south` and `southeast`: `walk` and `run` have 12 frames, and the image is 1920 wide), so the clips are read for each atlas and never assumed. The sockets differ in all 288, so no two atlases share their clips |
 
 ## Design
 
@@ -114,7 +114,7 @@ The bare-handed limit is gone: the atlases hold no sword, so a character with no
 | Case | Result |
 |---|---|
 | A player chooses Nam 2 | `look_id` 2; the login, the HUD and every client draw Nam 2 |
-| A character at the realm 3 | the tier `kim-dan`; a realm past 5 takes `hoa-than` |
+| A character at the realm 3 | the tier `golden-core`; a realm past 5 takes `spirit-transformation` |
 | The realm changes while it walks | the same clip, the same time, the foot unchanged, another tier |
 | It stands with the sword worn | `armedStand` with the sword at the socket; without it `stand` |
 | It attacks with no weapon | `attack` bare-handed, no sword |
@@ -123,7 +123,7 @@ The bare-handed limit is gone: the atlases hold no sword, so a character with no
 | It dies | `corpse` falls and holds the last frame; no fade |
 | It charges the dragon flight | `charge` for everyone who sees it; on release `attack` |
 | A person with another look comes into sight | its name and bar at once; its body when the atlas of its heading is in |
-| Nam 1 `luyen-khi` turns south | its own 12-frame `walk` of that atlas |
+| Nam 1 `qi-refining` turns south | its own 12-frame `walk` of that atlas |
 
 ## Order
 
@@ -161,7 +161,7 @@ One pull request, passing `make ci` and `make client-ci`.
 ## Tests
 
 - `worldpush`: a manifest with a missing tier, a missing heading, an atlas that is not a file, a clip outside its image, a `durationsMs` of the wrong length, an unknown `end`, a missing clip or a tier with no portrait is refused with the name of what is wrong; the three manifests of the handover are accepted (288 atlases).
-- The catalog: `actors` for each look, the tier past the last, the clips of the atlas of Nam 1 `luyen-khi` `south`.
+- The catalog: `actors` for each look, the tier past the last, the clips of the atlas of Nam 1 `qi-refining` `south`.
 - The client: the frame of a clip at a time (loop, `end`, hold), the frame of `walk` at a distance, the foot the same for every heading, tier and clip, the sword at the socket (position, turn, mirror, mask) and none when it is not worn, the heading index is the facing, every state has an entry in the table and the order of priority, `armedStand` from the name of the weapon, the loading of a look and tier once and its release, a person drawn after its atlases arrive.
 - The server: the content has three looks, and a look that is not among them is refused.
-- In Chrome: the seven clips of the three looks, in the four main headings and the in-between ones, from `pham-nhan` to `hoa-than`: the foot stays, the hair keeps its colour when the clip changes, the sword in the hand of every frame of an attack and a charge and none when it is not worn, the combo chain joins, the corpse holds its last frame, and the character stands again when it lives; the dead of a second tab; the memory of the page.
+- In Chrome: the seven clips of the three looks, in the four main headings and the in-between ones, from `mortal` to `spirit-transformation`: the foot stays, the hair keeps its colour when the clip changes, the sword in the hand of every frame of an attack and a charge and none when it is not worn, the combo chain joins, the corpse holds its last frame, and the character stands again when it lives; the dead of a second tab; the memory of the page.

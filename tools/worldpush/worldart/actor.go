@@ -20,7 +20,9 @@ import (
 const ActorBranch = "actor/"
 
 // ActorTiers are the tiers of a look in order: one for each major realm of the server from 0.
-var ActorTiers = []string{"pham-nhan", "luyen-khi", "truc-co", "kim-dan", "nguyen-anh", "hoa-than"}
+var ActorTiers = []string{
+	"mortal", "qi-refining", "foundation", "golden-core", "nascent-soul", "spirit-transformation",
+}
 
 // ActorHeadings are the headings of an atlas in the order of the facings of the server, from 0:
 // east first, clockwise.

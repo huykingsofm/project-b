@@ -216,76 +216,76 @@
   ],
   "pictures": [
     {
-      "id": "ui/portrait/nam_1/pham-nhan",
-      "image": "ui/portrait/nam_1/pham-nhan.png"
+      "id": "ui/portrait/nam_1/mortal",
+      "image": "ui/portrait/nam_1/mortal.png"
     },
     {
-      "id": "ui/portrait/nam_1/luyen-khi",
-      "image": "ui/portrait/nam_1/luyen-khi.png"
+      "id": "ui/portrait/nam_1/qi-refining",
+      "image": "ui/portrait/nam_1/qi-refining.png"
     },
     {
-      "id": "ui/portrait/nam_1/truc-co",
-      "image": "ui/portrait/nam_1/truc-co.png"
+      "id": "ui/portrait/nam_1/foundation",
+      "image": "ui/portrait/nam_1/foundation.png"
     },
     {
-      "id": "ui/portrait/nam_1/kim-dan",
-      "image": "ui/portrait/nam_1/kim-dan.png"
+      "id": "ui/portrait/nam_1/golden-core",
+      "image": "ui/portrait/nam_1/golden-core.png"
     },
     {
-      "id": "ui/portrait/nam_1/nguyen-anh",
-      "image": "ui/portrait/nam_1/nguyen-anh.png"
+      "id": "ui/portrait/nam_1/nascent-soul",
+      "image": "ui/portrait/nam_1/nascent-soul.png"
     },
     {
-      "id": "ui/portrait/nam_1/hoa-than",
-      "image": "ui/portrait/nam_1/hoa-than.png"
+      "id": "ui/portrait/nam_1/spirit-transformation",
+      "image": "ui/portrait/nam_1/spirit-transformation.png"
     },
     {
-      "id": "ui/portrait/nam_2/pham-nhan",
-      "image": "ui/portrait/nam_2/pham-nhan.png"
+      "id": "ui/portrait/nam_2/mortal",
+      "image": "ui/portrait/nam_2/mortal.png"
     },
     {
-      "id": "ui/portrait/nam_2/luyen-khi",
-      "image": "ui/portrait/nam_2/luyen-khi.png"
+      "id": "ui/portrait/nam_2/qi-refining",
+      "image": "ui/portrait/nam_2/qi-refining.png"
     },
     {
-      "id": "ui/portrait/nam_2/truc-co",
-      "image": "ui/portrait/nam_2/truc-co.png"
+      "id": "ui/portrait/nam_2/foundation",
+      "image": "ui/portrait/nam_2/foundation.png"
     },
     {
-      "id": "ui/portrait/nam_2/kim-dan",
-      "image": "ui/portrait/nam_2/kim-dan.png"
+      "id": "ui/portrait/nam_2/golden-core",
+      "image": "ui/portrait/nam_2/golden-core.png"
     },
     {
-      "id": "ui/portrait/nam_2/nguyen-anh",
-      "image": "ui/portrait/nam_2/nguyen-anh.png"
+      "id": "ui/portrait/nam_2/nascent-soul",
+      "image": "ui/portrait/nam_2/nascent-soul.png"
     },
     {
-      "id": "ui/portrait/nam_2/hoa-than",
-      "image": "ui/portrait/nam_2/hoa-than.png"
+      "id": "ui/portrait/nam_2/spirit-transformation",
+      "image": "ui/portrait/nam_2/spirit-transformation.png"
     },
     {
-      "id": "ui/portrait/nam_3/pham-nhan",
-      "image": "ui/portrait/nam_3/pham-nhan.png"
+      "id": "ui/portrait/nam_3/mortal",
+      "image": "ui/portrait/nam_3/mortal.png"
     },
     {
-      "id": "ui/portrait/nam_3/luyen-khi",
-      "image": "ui/portrait/nam_3/luyen-khi.png"
+      "id": "ui/portrait/nam_3/qi-refining",
+      "image": "ui/portrait/nam_3/qi-refining.png"
     },
     {
-      "id": "ui/portrait/nam_3/truc-co",
-      "image": "ui/portrait/nam_3/truc-co.png"
+      "id": "ui/portrait/nam_3/foundation",
+      "image": "ui/portrait/nam_3/foundation.png"
     },
     {
-      "id": "ui/portrait/nam_3/kim-dan",
-      "image": "ui/portrait/nam_3/kim-dan.png"
+      "id": "ui/portrait/nam_3/golden-core",
+      "image": "ui/portrait/nam_3/golden-core.png"
     },
     {
-      "id": "ui/portrait/nam_3/nguyen-anh",
-      "image": "ui/portrait/nam_3/nguyen-anh.png"
+      "id": "ui/portrait/nam_3/nascent-soul",
+      "image": "ui/portrait/nam_3/nascent-soul.png"
     },
     {
-      "id": "ui/portrait/nam_3/hoa-than",
-      "image": "ui/portrait/nam_3/hoa-than.png"
+      "id": "ui/portrait/nam_3/spirit-transformation",
+      "image": "ui/portrait/nam_3/spirit-transformation.png"
     },
     {
       "id": "character/human/gear",
@@ -947,36 +947,36 @@
     {
       "name": "nam_1",
       "portraits": [
-        "ui/portrait/nam_1/pham-nhan",
-        "ui/portrait/nam_1/luyen-khi",
-        "ui/portrait/nam_1/truc-co",
-        "ui/portrait/nam_1/kim-dan",
-        "ui/portrait/nam_1/nguyen-anh",
-        "ui/portrait/nam_1/hoa-than"
+        "ui/portrait/nam_1/mortal",
+        "ui/portrait/nam_1/qi-refining",
+        "ui/portrait/nam_1/foundation",
+        "ui/portrait/nam_1/golden-core",
+        "ui/portrait/nam_1/nascent-soul",
+        "ui/portrait/nam_1/spirit-transformation"
       ],
       "manifest": "character/human/nam_1/manifest.json"
     },
     {
       "name": "nam_2",
       "portraits": [
-        "ui/portrait/nam_2/pham-nhan",
-        "ui/portrait/nam_2/luyen-khi",
-        "ui/portrait/nam_2/truc-co",
-        "ui/portrait/nam_2/kim-dan",
-        "ui/portrait/nam_2/nguyen-anh",
-        "ui/portrait/nam_2/hoa-than"
+        "ui/portrait/nam_2/mortal",
+        "ui/portrait/nam_2/qi-refining",
+        "ui/portrait/nam_2/foundation",
+        "ui/portrait/nam_2/golden-core",
+        "ui/portrait/nam_2/nascent-soul",
+        "ui/portrait/nam_2/spirit-transformation"
       ],
       "manifest": "character/human/nam_2/manifest.json"
     },
     {
       "name": "nam_3",
       "portraits": [
-        "ui/portrait/nam_3/pham-nhan",
-        "ui/portrait/nam_3/luyen-khi",
-        "ui/portrait/nam_3/truc-co",
-        "ui/portrait/nam_3/kim-dan",
-        "ui/portrait/nam_3/nguyen-anh",
-        "ui/portrait/nam_3/hoa-than"
+        "ui/portrait/nam_3/mortal",
+        "ui/portrait/nam_3/qi-refining",
+        "ui/portrait/nam_3/foundation",
+        "ui/portrait/nam_3/golden-core",
+        "ui/portrait/nam_3/nascent-soul",
+        "ui/portrait/nam_3/spirit-transformation"
       ],
       "manifest": "character/human/nam_3/manifest.json"
     }

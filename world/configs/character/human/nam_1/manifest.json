@@ -55,17 +55,17 @@
     "ene": "Đông Đông Bắc"
   },
   "realmNames": {
-    "pham-nhan": "Phàm Nhân",
-    "luyen-khi": "Luyện Khí",
-    "truc-co": "Trúc Cơ",
-    "kim-dan": "Kim Đan",
-    "nguyen-anh": "Nguyên Anh",
-    "hoa-than": "Hóa Thần"
+    "mortal": "Phàm Nhân",
+    "qi-refining": "Luyện Khí",
+    "foundation": "Trúc Cơ",
+    "golden-core": "Kim Đan",
+    "nascent-soul": "Nguyên Anh",
+    "spirit-transformation": "Hóa Thần"
   },
   "realms": {
-    "pham-nhan": {
+    "mortal": {
       "east": {
-        "atlas": "atlas/pham-nhan/east.webp",
+        "atlas": "atlas/mortal/east.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -373,7 +373,7 @@
         }
       },
       "ese": {
-        "atlas": "atlas/pham-nhan/ese.webp",
+        "atlas": "atlas/mortal/ese.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -681,7 +681,7 @@
         }
       },
       "southeast": {
-        "atlas": "atlas/pham-nhan/southeast.webp",
+        "atlas": "atlas/mortal/southeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -989,7 +989,7 @@
         }
       },
       "sse": {
-        "atlas": "atlas/pham-nhan/sse.webp",
+        "atlas": "atlas/mortal/sse.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -1297,7 +1297,7 @@
         }
       },
       "south": {
-        "atlas": "atlas/pham-nhan/south.webp",
+        "atlas": "atlas/mortal/south.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -1605,7 +1605,7 @@
         }
       },
       "ssw": {
-        "atlas": "atlas/pham-nhan/ssw.webp",
+        "atlas": "atlas/mortal/ssw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -1913,7 +1913,7 @@
         }
       },
       "southwest": {
-        "atlas": "atlas/pham-nhan/southwest.webp",
+        "atlas": "atlas/mortal/southwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -2221,7 +2221,7 @@
         }
       },
       "wsw": {
-        "atlas": "atlas/pham-nhan/wsw.webp",
+        "atlas": "atlas/mortal/wsw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -2529,7 +2529,7 @@
         }
       },
       "west": {
-        "atlas": "atlas/pham-nhan/west.webp",
+        "atlas": "atlas/mortal/west.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -2837,7 +2837,7 @@
         }
       },
       "wnw": {
-        "atlas": "atlas/pham-nhan/wnw.webp",
+        "atlas": "atlas/mortal/wnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -3145,7 +3145,7 @@
         }
       },
       "northwest": {
-        "atlas": "atlas/pham-nhan/northwest.webp",
+        "atlas": "atlas/mortal/northwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -3453,7 +3453,7 @@
         }
       },
       "nnw": {
-        "atlas": "atlas/pham-nhan/nnw.webp",
+        "atlas": "atlas/mortal/nnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -3761,7 +3761,7 @@
         }
       },
       "north": {
-        "atlas": "atlas/pham-nhan/north.webp",
+        "atlas": "atlas/mortal/north.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -4069,7 +4069,7 @@
         }
       },
       "nne": {
-        "atlas": "atlas/pham-nhan/nne.webp",
+        "atlas": "atlas/mortal/nne.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -4377,7 +4377,7 @@
         }
       },
       "northeast": {
-        "atlas": "atlas/pham-nhan/northeast.webp",
+        "atlas": "atlas/mortal/northeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -4685,7 +4685,7 @@
         }
       },
       "ene": {
-        "atlas": "atlas/pham-nhan/ene.webp",
+        "atlas": "atlas/mortal/ene.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -4993,9 +4993,9 @@
         }
       }
     },
-    "luyen-khi": {
+    "qi-refining": {
       "east": {
-        "atlas": "atlas/luyen-khi/east.webp",
+        "atlas": "atlas/qi-refining/east.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -5303,7 +5303,7 @@
         }
       },
       "ese": {
-        "atlas": "atlas/luyen-khi/ese.webp",
+        "atlas": "atlas/qi-refining/ese.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -5611,7 +5611,7 @@
         }
       },
       "southeast": {
-        "atlas": "atlas/luyen-khi/southeast.webp",
+        "atlas": "atlas/qi-refining/southeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -5939,7 +5939,7 @@
         }
       },
       "sse": {
-        "atlas": "atlas/luyen-khi/sse.webp",
+        "atlas": "atlas/qi-refining/sse.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -6247,7 +6247,7 @@
         }
       },
       "south": {
-        "atlas": "atlas/luyen-khi/south.webp",
+        "atlas": "atlas/qi-refining/south.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -6575,7 +6575,7 @@
         }
       },
       "ssw": {
-        "atlas": "atlas/luyen-khi/ssw.webp",
+        "atlas": "atlas/qi-refining/ssw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -6883,7 +6883,7 @@
         }
       },
       "southwest": {
-        "atlas": "atlas/luyen-khi/southwest.webp",
+        "atlas": "atlas/qi-refining/southwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -7191,7 +7191,7 @@
         }
       },
       "wsw": {
-        "atlas": "atlas/luyen-khi/wsw.webp",
+        "atlas": "atlas/qi-refining/wsw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -7499,7 +7499,7 @@
         }
       },
       "west": {
-        "atlas": "atlas/luyen-khi/west.webp",
+        "atlas": "atlas/qi-refining/west.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -7807,7 +7807,7 @@
         }
       },
       "wnw": {
-        "atlas": "atlas/luyen-khi/wnw.webp",
+        "atlas": "atlas/qi-refining/wnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -8115,7 +8115,7 @@
         }
       },
       "northwest": {
-        "atlas": "atlas/luyen-khi/northwest.webp",
+        "atlas": "atlas/qi-refining/northwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -8423,7 +8423,7 @@
         }
       },
       "nnw": {
-        "atlas": "atlas/luyen-khi/nnw.webp",
+        "atlas": "atlas/qi-refining/nnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -8731,7 +8731,7 @@
         }
       },
       "north": {
-        "atlas": "atlas/luyen-khi/north.webp",
+        "atlas": "atlas/qi-refining/north.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -9039,7 +9039,7 @@
         }
       },
       "nne": {
-        "atlas": "atlas/luyen-khi/nne.webp",
+        "atlas": "atlas/qi-refining/nne.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -9347,7 +9347,7 @@
         }
       },
       "northeast": {
-        "atlas": "atlas/luyen-khi/northeast.webp",
+        "atlas": "atlas/qi-refining/northeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -9655,7 +9655,7 @@
         }
       },
       "ene": {
-        "atlas": "atlas/luyen-khi/ene.webp",
+        "atlas": "atlas/qi-refining/ene.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -9963,9 +9963,9 @@
         }
       }
     },
-    "truc-co": {
+    "foundation": {
       "east": {
-        "atlas": "atlas/truc-co/east.webp",
+        "atlas": "atlas/foundation/east.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -10273,7 +10273,7 @@
         }
       },
       "ese": {
-        "atlas": "atlas/truc-co/ese.webp",
+        "atlas": "atlas/foundation/ese.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -10581,7 +10581,7 @@
         }
       },
       "southeast": {
-        "atlas": "atlas/truc-co/southeast.webp",
+        "atlas": "atlas/foundation/southeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -10889,7 +10889,7 @@
         }
       },
       "sse": {
-        "atlas": "atlas/truc-co/sse.webp",
+        "atlas": "atlas/foundation/sse.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -11197,7 +11197,7 @@
         }
       },
       "south": {
-        "atlas": "atlas/truc-co/south.webp",
+        "atlas": "atlas/foundation/south.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -11505,7 +11505,7 @@
         }
       },
       "ssw": {
-        "atlas": "atlas/truc-co/ssw.webp",
+        "atlas": "atlas/foundation/ssw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -11813,7 +11813,7 @@
         }
       },
       "southwest": {
-        "atlas": "atlas/truc-co/southwest.webp",
+        "atlas": "atlas/foundation/southwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -12121,7 +12121,7 @@
         }
       },
       "wsw": {
-        "atlas": "atlas/truc-co/wsw.webp",
+        "atlas": "atlas/foundation/wsw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -12429,7 +12429,7 @@
         }
       },
       "west": {
-        "atlas": "atlas/truc-co/west.webp",
+        "atlas": "atlas/foundation/west.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -12737,7 +12737,7 @@
         }
       },
       "wnw": {
-        "atlas": "atlas/truc-co/wnw.webp",
+        "atlas": "atlas/foundation/wnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -13045,7 +13045,7 @@
         }
       },
       "northwest": {
-        "atlas": "atlas/truc-co/northwest.webp",
+        "atlas": "atlas/foundation/northwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -13353,7 +13353,7 @@
         }
       },
       "nnw": {
-        "atlas": "atlas/truc-co/nnw.webp",
+        "atlas": "atlas/foundation/nnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -13661,7 +13661,7 @@
         }
       },
       "north": {
-        "atlas": "atlas/truc-co/north.webp",
+        "atlas": "atlas/foundation/north.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -13969,7 +13969,7 @@
         }
       },
       "nne": {
-        "atlas": "atlas/truc-co/nne.webp",
+        "atlas": "atlas/foundation/nne.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -14277,7 +14277,7 @@
         }
       },
       "northeast": {
-        "atlas": "atlas/truc-co/northeast.webp",
+        "atlas": "atlas/foundation/northeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -14585,7 +14585,7 @@
         }
       },
       "ene": {
-        "atlas": "atlas/truc-co/ene.webp",
+        "atlas": "atlas/foundation/ene.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -14893,9 +14893,9 @@
         }
       }
     },
-    "kim-dan": {
+    "golden-core": {
       "east": {
-        "atlas": "atlas/kim-dan/east.webp",
+        "atlas": "atlas/golden-core/east.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -15203,7 +15203,7 @@
         }
       },
       "ese": {
-        "atlas": "atlas/kim-dan/ese.webp",
+        "atlas": "atlas/golden-core/ese.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -15511,7 +15511,7 @@
         }
       },
       "southeast": {
-        "atlas": "atlas/kim-dan/southeast.webp",
+        "atlas": "atlas/golden-core/southeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -15819,7 +15819,7 @@
         }
       },
       "sse": {
-        "atlas": "atlas/kim-dan/sse.webp",
+        "atlas": "atlas/golden-core/sse.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -16127,7 +16127,7 @@
         }
       },
       "south": {
-        "atlas": "atlas/kim-dan/south.webp",
+        "atlas": "atlas/golden-core/south.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -16435,7 +16435,7 @@
         }
       },
       "ssw": {
-        "atlas": "atlas/kim-dan/ssw.webp",
+        "atlas": "atlas/golden-core/ssw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -16743,7 +16743,7 @@
         }
       },
       "southwest": {
-        "atlas": "atlas/kim-dan/southwest.webp",
+        "atlas": "atlas/golden-core/southwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -17051,7 +17051,7 @@
         }
       },
       "wsw": {
-        "atlas": "atlas/kim-dan/wsw.webp",
+        "atlas": "atlas/golden-core/wsw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -17359,7 +17359,7 @@
         }
       },
       "west": {
-        "atlas": "atlas/kim-dan/west.webp",
+        "atlas": "atlas/golden-core/west.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -17667,7 +17667,7 @@
         }
       },
       "wnw": {
-        "atlas": "atlas/kim-dan/wnw.webp",
+        "atlas": "atlas/golden-core/wnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -17975,7 +17975,7 @@
         }
       },
       "northwest": {
-        "atlas": "atlas/kim-dan/northwest.webp",
+        "atlas": "atlas/golden-core/northwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -18283,7 +18283,7 @@
         }
       },
       "nnw": {
-        "atlas": "atlas/kim-dan/nnw.webp",
+        "atlas": "atlas/golden-core/nnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -18591,7 +18591,7 @@
         }
       },
       "north": {
-        "atlas": "atlas/kim-dan/north.webp",
+        "atlas": "atlas/golden-core/north.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -18899,7 +18899,7 @@
         }
       },
       "nne": {
-        "atlas": "atlas/kim-dan/nne.webp",
+        "atlas": "atlas/golden-core/nne.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -19207,7 +19207,7 @@
         }
       },
       "northeast": {
-        "atlas": "atlas/kim-dan/northeast.webp",
+        "atlas": "atlas/golden-core/northeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -19515,7 +19515,7 @@
         }
       },
       "ene": {
-        "atlas": "atlas/kim-dan/ene.webp",
+        "atlas": "atlas/golden-core/ene.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -19823,9 +19823,9 @@
         }
       }
     },
-    "nguyen-anh": {
+    "nascent-soul": {
       "east": {
-        "atlas": "atlas/nguyen-anh/east.webp",
+        "atlas": "atlas/nascent-soul/east.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -20133,7 +20133,7 @@
         }
       },
       "ese": {
-        "atlas": "atlas/nguyen-anh/ese.webp",
+        "atlas": "atlas/nascent-soul/ese.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -20441,7 +20441,7 @@
         }
       },
       "southeast": {
-        "atlas": "atlas/nguyen-anh/southeast.webp",
+        "atlas": "atlas/nascent-soul/southeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -20749,7 +20749,7 @@
         }
       },
       "sse": {
-        "atlas": "atlas/nguyen-anh/sse.webp",
+        "atlas": "atlas/nascent-soul/sse.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -21057,7 +21057,7 @@
         }
       },
       "south": {
-        "atlas": "atlas/nguyen-anh/south.webp",
+        "atlas": "atlas/nascent-soul/south.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -21365,7 +21365,7 @@
         }
       },
       "ssw": {
-        "atlas": "atlas/nguyen-anh/ssw.webp",
+        "atlas": "atlas/nascent-soul/ssw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -21673,7 +21673,7 @@
         }
       },
       "southwest": {
-        "atlas": "atlas/nguyen-anh/southwest.webp",
+        "atlas": "atlas/nascent-soul/southwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -21981,7 +21981,7 @@
         }
       },
       "wsw": {
-        "atlas": "atlas/nguyen-anh/wsw.webp",
+        "atlas": "atlas/nascent-soul/wsw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -22289,7 +22289,7 @@
         }
       },
       "west": {
-        "atlas": "atlas/nguyen-anh/west.webp",
+        "atlas": "atlas/nascent-soul/west.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -22597,7 +22597,7 @@
         }
       },
       "wnw": {
-        "atlas": "atlas/nguyen-anh/wnw.webp",
+        "atlas": "atlas/nascent-soul/wnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -22905,7 +22905,7 @@
         }
       },
       "northwest": {
-        "atlas": "atlas/nguyen-anh/northwest.webp",
+        "atlas": "atlas/nascent-soul/northwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -23213,7 +23213,7 @@
         }
       },
       "nnw": {
-        "atlas": "atlas/nguyen-anh/nnw.webp",
+        "atlas": "atlas/nascent-soul/nnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -23521,7 +23521,7 @@
         }
       },
       "north": {
-        "atlas": "atlas/nguyen-anh/north.webp",
+        "atlas": "atlas/nascent-soul/north.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -23829,7 +23829,7 @@
         }
       },
       "nne": {
-        "atlas": "atlas/nguyen-anh/nne.webp",
+        "atlas": "atlas/nascent-soul/nne.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -24137,7 +24137,7 @@
         }
       },
       "northeast": {
-        "atlas": "atlas/nguyen-anh/northeast.webp",
+        "atlas": "atlas/nascent-soul/northeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -24445,7 +24445,7 @@
         }
       },
       "ene": {
-        "atlas": "atlas/nguyen-anh/ene.webp",
+        "atlas": "atlas/nascent-soul/ene.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -24753,9 +24753,9 @@
         }
       }
     },
-    "hoa-than": {
+    "spirit-transformation": {
       "east": {
-        "atlas": "atlas/hoa-than/east.webp",
+        "atlas": "atlas/spirit-transformation/east.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -25063,7 +25063,7 @@
         }
       },
       "ese": {
-        "atlas": "atlas/hoa-than/ese.webp",
+        "atlas": "atlas/spirit-transformation/ese.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -25371,7 +25371,7 @@
         }
       },
       "southeast": {
-        "atlas": "atlas/hoa-than/southeast.webp",
+        "atlas": "atlas/spirit-transformation/southeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -25679,7 +25679,7 @@
         }
       },
       "sse": {
-        "atlas": "atlas/hoa-than/sse.webp",
+        "atlas": "atlas/spirit-transformation/sse.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -25987,7 +25987,7 @@
         }
       },
       "south": {
-        "atlas": "atlas/hoa-than/south.webp",
+        "atlas": "atlas/spirit-transformation/south.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -26295,7 +26295,7 @@
         }
       },
       "ssw": {
-        "atlas": "atlas/hoa-than/ssw.webp",
+        "atlas": "atlas/spirit-transformation/ssw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -26603,7 +26603,7 @@
         }
       },
       "southwest": {
-        "atlas": "atlas/hoa-than/southwest.webp",
+        "atlas": "atlas/spirit-transformation/southwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -26911,7 +26911,7 @@
         }
       },
       "wsw": {
-        "atlas": "atlas/hoa-than/wsw.webp",
+        "atlas": "atlas/spirit-transformation/wsw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -27219,7 +27219,7 @@
         }
       },
       "west": {
-        "atlas": "atlas/hoa-than/west.webp",
+        "atlas": "atlas/spirit-transformation/west.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -27527,7 +27527,7 @@
         }
       },
       "wnw": {
-        "atlas": "atlas/hoa-than/wnw.webp",
+        "atlas": "atlas/spirit-transformation/wnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -27835,7 +27835,7 @@
         }
       },
       "northwest": {
-        "atlas": "atlas/hoa-than/northwest.webp",
+        "atlas": "atlas/spirit-transformation/northwest.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -28143,7 +28143,7 @@
         }
       },
       "nnw": {
-        "atlas": "atlas/hoa-than/nnw.webp",
+        "atlas": "atlas/spirit-transformation/nnw.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -28451,7 +28451,7 @@
         }
       },
       "north": {
-        "atlas": "atlas/hoa-than/north.webp",
+        "atlas": "atlas/spirit-transformation/north.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -28759,7 +28759,7 @@
         }
       },
       "nne": {
-        "atlas": "atlas/hoa-than/nne.webp",
+        "atlas": "atlas/spirit-transformation/nne.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -29067,7 +29067,7 @@
         }
       },
       "northeast": {
-        "atlas": "atlas/hoa-than/northeast.webp",
+        "atlas": "atlas/spirit-transformation/northeast.webp",
         "clips": {
           "walk": {
             "row": 0,
@@ -29375,7 +29375,7 @@
         }
       },
       "ene": {
-        "atlas": "atlas/hoa-than/ene.webp",
+        "atlas": "atlas/spirit-transformation/ene.webp",
         "clips": {
           "walk": {
             "row": 0,

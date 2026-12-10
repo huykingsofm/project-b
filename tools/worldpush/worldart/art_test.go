@@ -162,14 +162,14 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 		second.Scale != 0.5 || second.Weapon.Item != "sword" ||
 		second.Weapon.SourceGrip != [2]int{2, 3} ||
 		len(second.Tiers) != 6 || len(second.Tiers[5]) != 16 ||
-		second.Tiers[1][4].Picture != "actor/look_2/luyen-khi/south" ||
+		second.Tiers[1][4].Picture != "actor/look_2/qi-refining/south" ||
 		attack.Row != 2 || len(attack.Sockets) != 2 ||
 		attack.Sockets[0] != [5]float64{3, 4, -15, 1, 0} ||
 		len(catalog.Looks) != 2 {
 		t.Errorf("the looks are %+v", catalog.Looks)
 	}
-	if picture := catalog.Pictures["actor/look_1/hoa-than/ene"]; picture.URL !=
-		"/at/character/human/look_1/atlas/hoa-than/ene.webp" {
+	if picture := catalog.Pictures["actor/look_1/spirit-transformation/ene"]; picture.URL !=
+		"/at/character/human/look_1/atlas/spirit-transformation/ene.webp" {
 		t.Errorf("the atlas is %+v", picture)
 	}
 	dragonFlight := catalog.Skills[strconv.Itoa(int(action.DragonFlightSkillID))]
@@ -282,15 +282,15 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 			`the look "look_1" has 1 portraits, want one for each of the 6 tiers`,
 		},
 		"a clip outside its image": {
-			with("character/human/look_2/atlas/truc-co/west.webp",
+			with("character/human/look_2/atlas/foundation/west.webp",
 				worldarttest.WebP(30, 80), worldarttest.WebP(30, 70)),
-			`the atlas truc-co/west of the look "look_2": the clip "combo" has 2 frames ` +
+			`the atlas foundation/west of the look "look_2": the clip "combo" has 2 frames ` +
 				`from the column 0 of the row 7`,
 		},
 		"an atlas that is no WebP file": {
-			with("character/human/look_2/atlas/truc-co/west.webp",
+			with("character/human/look_2/atlas/foundation/west.webp",
 				worldarttest.WebP(30, 80), "png"),
-			`the atlas truc-co/west of the look "look_2"`,
+			`the atlas foundation/west of the look "look_2"`,
 		},
 		"a clip with a time too few": {
 			with("character/human/look_2/manifest.json", `"hurt":{"column":0,"durationsMs":[50,50]`,

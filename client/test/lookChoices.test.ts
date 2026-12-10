@@ -5,9 +5,9 @@ import { aLook } from './looks.js';
 
 const catalog = new Catalog({
   pictures: {
-    'ui/portrait/look_1/pham-nhan': { url: '/portrait-first.webp' },
-    'actor/look_1/pham-nhan/south': { url: '/south-first.webp' },
-    'actor/look_1/hoa-than/south': { url: '/south-last.webp' },
+    'ui/portrait/look_1/mortal': { url: '/portrait-first.webp' },
+    'actor/look_1/mortal/south': { url: '/south-first.webp' },
+    'actor/look_1/spirit-transformation/south': { url: '/south-last.webp' },
     'ui/icon/realm/mortal': { url: '/mortal.webp' },
     'ui/icon/realm/spirit-transformation': { url: '/highest.webp' },
   },
