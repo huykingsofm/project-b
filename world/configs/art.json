@@ -812,6 +812,26 @@
       "image": "ui/icon/item/healing-pill.webp"
     },
     {
+      "id": "ui/icon/item/qi-refining-pill",
+      "image": "ui/icon/item/qi-refining-pill.webp"
+    },
+    {
+      "id": "ui/icon/item/foundation-pill",
+      "image": "ui/icon/item/foundation-pill.webp"
+    },
+    {
+      "id": "ui/icon/item/golden-core-pill",
+      "image": "ui/icon/item/golden-core-pill.webp"
+    },
+    {
+      "id": "ui/icon/item/nascent-soul-pill",
+      "image": "ui/icon/item/nascent-soul-pill.webp"
+    },
+    {
+      "id": "ui/icon/item/spirit-transformation-pill",
+      "image": "ui/icon/item/spirit-transformation-pill.webp"
+    },
+    {
       "id": "ui/icon/item/necklace",
       "image": "ui/icon/item/necklace.png"
     },
@@ -1176,6 +1196,31 @@
     {
       "name": "rabbit_fur",
       "icon": "ui/icon/item/rabbit-fur",
+      "ground": "ui/icon/item-ground/material"
+    },
+    {
+      "name": "qi_refining_pill",
+      "icon": "ui/icon/item/qi-refining-pill",
+      "ground": "ui/icon/item-ground/material"
+    },
+    {
+      "name": "foundation_pill",
+      "icon": "ui/icon/item/foundation-pill",
+      "ground": "ui/icon/item-ground/material"
+    },
+    {
+      "name": "golden_core_pill",
+      "icon": "ui/icon/item/golden-core-pill",
+      "ground": "ui/icon/item-ground/material"
+    },
+    {
+      "name": "nascent_soul_pill",
+      "icon": "ui/icon/item/nascent-soul-pill",
+      "ground": "ui/icon/item-ground/material"
+    },
+    {
+      "name": "spirit_transformation_pill",
+      "icon": "ui/icon/item/spirit-transformation-pill",
       "ground": "ui/icon/item-ground/material"
     }
   ],

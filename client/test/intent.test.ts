@@ -6,6 +6,7 @@ import { DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND } from '../src/skills/activities.js'
 import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { NORMAL_ATTACK_SKILL_ID, WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 import { aProgress, aStats } from './stats.js';
+import { EMPTY_CULTIVATION } from './cultivationFixture.js';
 
 const TICK = 50;
 // the cooldown of the normal attack that the character of the tests owns, in milliseconds
@@ -15,7 +16,7 @@ const ATTACK_COOLDOWN_MS = 800;
 const SETTINGS = {
   cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512,
   maxTextBytes: 200 as number | undefined,
-  cultivation: { qiToGoUp: [], experienceToGoUp: [], groups: [] },
+  cultivation: EMPTY_CULTIVATION,
   configNumbers: new Map<string, number>([
     ['skills.normal_attack.min_range_units', 64], ['skills.normal_attack.cooldown_milliseconds', ATTACK_COOLDOWN_MS],
     ['skills.dragon_flight.range_units', 400], ['skills.dragon_flight.max_range_units', 665],

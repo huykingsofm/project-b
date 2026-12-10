@@ -17,7 +17,9 @@ func aCharacterOfGroup(
 	t *testing.T, id state.CharacterID, group state.Group, progress state.CharacterProgress,
 ) zonelayer.Character {
 	t.Helper()
-	character, err := zonelayer.NewCharacter(id, "c", fullStats)
+	character, err := zonelayer.NewCharacterOfTemplate(id, state.CharacterTemplate{
+		Name: "c", Stats: fullStats, QiFromMajorRealm: 1,
+	}, state.Group{}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +53,7 @@ func viewedByCharacter(id uint64) state.Tags {
 func TestWhatACharacterKnowsIsToldToEachOfThoseWhoMayKnowIt(t *testing.T) {
 	group := state.Group{ID: 4, ShareStats: state.StatLuck}
 	zoneLayerState := newState()
-	first := aCharacterOfGroup(t, 1, group, state.CharacterProgress{Level: 3})
+	first := aCharacterOfGroup(t, 1, group, state.CharacterProgress{MajorRealm: 1, Level: 3})
 	zoneLayerState.AddCharacterEntity(first, state.Vec{X: 2000, Y: 2000})
 	zoneLayerState.TakeEvents()
 	second := aCharacterOfGroup(t, 2, group, state.CharacterProgress{MajorRealm: 2})
@@ -85,7 +87,7 @@ func TestAGroupThatSharesItsSightKnowsTheSightAndOneThatDoesNotDoesNot(t *testin
 		zoneLayerState := newState()
 		group := state.Group{ID: 4, ShareSight: sharing}
 		for id := state.CharacterID(1); id <= 2; id++ {
-			character := aCharacterOfGroup(t, id, group, state.CharacterProgress{})
+			character := aCharacterOfGroup(t, id, group, state.CharacterProgress{MajorRealm: 1})
 			at := state.Vec{X: 2000 + 100*int32(id), Y: 2000}
 			zoneLayerState.AddCharacterEntity(character, at)
 		}
@@ -136,5 +138,16 @@ func TestNewProgressIsToldToTheCharacterAndItsGroupAndALeaverIsForgotten(t *test
 	left := eventsOf[event.CharacterGroupLeft](takenEvents(zoneLayerState))
 	if len(left) != 1 || left[0].CharacterID != 1 || left[0].Members[0] != 2 {
 		t.Fatalf("the group was told %+v of the one that left", left)
+	}
+}
+
+func TestAMortalPersonHasNoEnergyWhateverItsStatsHoldAndACultivatorKeepsIt(t *testing.T) {
+	mortal := aCharacterOfGroup(t, 1, state.Group{}, state.CharacterProgress{})
+	if got := mortal.FinalStats(0).MaxEnergy; got != 0 {
+		t.Fatalf("a mortal has %d energy, want 0", got)
+	}
+	cultivator := aCharacterOfGroup(t, 2, state.Group{}, state.CharacterProgress{MajorRealm: 1})
+	if got := cultivator.FinalStats(0).MaxEnergy; got != fullStats.MaxEnergy {
+		t.Fatalf("a cultivator has %d energy, want %d", got, fullStats.MaxEnergy)
 	}
 }

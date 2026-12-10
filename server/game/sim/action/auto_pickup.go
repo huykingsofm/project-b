@@ -10,11 +10,12 @@ import (
 // autoPickupGroupsByItemGroup is the choice of the auto that picks up each group of item: the two
 // groups of skill are one choice, the skill books. A new group of item is a new entry (R0).
 var autoPickupGroupsByItemGroup = map[state.ItemGroup]state.AutoPickupGroups{
-	state.EquipmentItemGroup:    state.PickupEquipment,
-	state.ActiveSkillItemGroup:  state.PickupSkillBooks,
-	state.PassiveSkillItemGroup: state.PickupSkillBooks,
-	state.UsableItemGroup:       state.PickupUsable,
-	state.MaterialItemGroup:     state.PickupMaterial,
+	state.EquipmentItemGroup:        state.PickupEquipment,
+	state.ActiveSkillItemGroup:      state.PickupSkillBooks,
+	state.PassiveSkillItemGroup:     state.PickupSkillBooks,
+	state.UsableItemGroup:           state.PickupUsable,
+	state.MaterialItemGroup:         state.PickupMaterial,
+	state.BreakthroughPillItemGroup: state.PickupMaterial,
 }
 
 // autoWantsItem says whether a character in auto mode picks up the item: its group is chosen, the

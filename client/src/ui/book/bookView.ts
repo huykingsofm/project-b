@@ -1,4 +1,7 @@
-import type { Cultivation, PotentialGroup } from '../../game/cultivation.js';
+import {
+  MORTAL_PILL_LEVEL, breakthroughChance, breakthroughRefusal, nextStepOf, type BreakthroughRefusal,
+} from '../../game/breakthrough.js';
+import { qiToGoUpAt, stepAt, type Cultivation, type PotentialGroup } from '../../game/cultivation.js';
 import type { CharacterDetail } from '../../world/model.js';
 import type { OwnItems } from '../../world/ownItems.js';
 import { wholePoints } from '../points.js';
@@ -66,8 +69,20 @@ export interface BookTexts {
   turnRight: string;
   scrollUp: string;
   scrollDown: string;
-  footers: readonly [string, string, string, string, string, string];
-  seals: { profile: string; inventory: string; potential: string; stats: string; agility: string };
+  footers: readonly [string, string, string, string, string, string, string, string];
+  seals: {
+    profile: string; inventory: string; potential: string; stats: string; agility: string; breakthrough: string;
+  };
+  breakthroughTitle: string;
+  breakthroughSubtitle: string;
+  nextStepTitle: string;
+  nextStepSubtitle: string;
+  breakthroughButton: string;
+  pillPlace: string;
+  heldPills: string;
+  noPills: string;
+  chance: string;
+  nextStepNone: string;
 }
 
 // BookView is all that the pages show.
@@ -85,6 +100,35 @@ export interface BookView {
   statsRight: BookStat[];
   // name and realm of the character, written under the title of the first page
   who: string;
+  breakthrough: BookBreakthrough;
+}
+
+// BookPill is a stack of breakthrough pills that the character holds: its picture, how many of it
+// are not put in the breakthrough yet, and the id of the stack the server knows it by.
+export interface BookPill {
+  name: string;
+  item: BookItem;
+  left: number;
+  inventoryItemId: bigint;
+}
+
+// BookBreakthrough is what the breakthrough pages show.
+export interface BookBreakthrough {
+  currentName: string;
+  // qi and qiToGoUp are in hundredths; qiToGoUp is 0 for a step that has none
+  qi: number;
+  qiToGoUp: number;
+  // nextName is nothing at the last step of the ladder
+  nextName: string | undefined;
+  nextLines: string[];
+  // places are what the pill places hold, in order; each is the stack it was taken from
+  places: (BookItem | undefined)[];
+  held: BookPill[];
+  // chance is in basis points
+  chance: number;
+  // status is the line under the button: the wait, the last result, or why it cannot be tried
+  status: string;
+  canTry: boolean;
 }
 
 // StatNames is what the book asks of the words: the name of a stat of the content, and of a group of
@@ -175,4 +219,79 @@ export function statRowsOf(
 // slotsOf are the stacks of the inventory in the order of its slots; a slot with none is nothing.
 export function slotsOf(own: OwnItems, itemUrl: (itemId: number) => string): (BookItem | undefined)[] {
   return own.inventory.map((slot) => (slot.count > 0 ? { image: itemUrl(slot.itemId), count: slot.count } : undefined));
+}
+
+// BreakthroughInput is what the pages of the breakthrough are worked out from.
+export interface BreakthroughInput {
+  cultivation: Cultivation;
+  majorRealm: number;
+  minorRealm: number;
+  qi: number;
+  enlightenment: number;
+  dead: boolean;
+  cooldownLeftMilliseconds: number;
+  // chosen are the stacks put in the places, by the id of the stack, one entry for each pill
+  chosen: readonly bigint[];
+  // stacks are the stacks of breakthrough pills that the character holds, with the level of the pill
+  stacks: readonly { inventoryItemId: bigint; count: number; pillLevel: number; name: string; item: BookItem }[];
+  // the words
+  stepName(majorRealm: number, minorRealm: number): string;
+  statLine(stat: string, amount: number): string;
+  refusal(reason: BreakthroughRefusal | 'mortalPill', wait: string): string;
+  lastResult: string;
+  waitLabel(milliseconds: number): string;
+}
+
+// statLines are the stats of a step as lines of text, two to a line.
+function statLines(input: BreakthroughInput, stats: Readonly<Record<string, number>>): string[] {
+  const parts = Object.entries(stats).map(([stat, amount]) => input.statLine(stat, amount));
+  const lines: string[] = [];
+  for (let at = 0; at < parts.length; at += 2) lines.push(parts.slice(at, at + 2).join(' · '));
+  return lines;
+}
+
+// breakthroughOf works out the pages of the breakthrough.
+export function breakthroughOf(input: BreakthroughInput): BookBreakthrough {
+  const { cultivation } = input;
+  const current = stepAt(cultivation, input.majorRealm, input.minorRealm);
+  const next = nextStepOf(cultivation, input.majorRealm, input.minorRealm);
+  const qiToGoUp = qiToGoUpAt(cultivation, input.majorRealm, input.minorRealm);
+  const used = new Map<bigint, number>();
+  const taken = input.chosen.flatMap((id) => {
+    const stack = input.stacks.find((each) => each.inventoryItemId === id);
+    if (stack === undefined || (used.get(id) ?? 0) >= stack.count) return [];
+    used.set(id, (used.get(id) ?? 0) + 1);
+    return [stack];
+  });
+  const mortal = input.majorRealm === 0;
+  const wrongPill = mortal && taken.some((stack) => stack.pillLevel !== MORTAL_PILL_LEVEL);
+  const chance = next === undefined ? 0 : breakthroughChance(cultivation.breakthrough, {
+    baseBasisPoints: current?.breakthroughBaseBasisPoints ?? 0,
+    enlightenment: input.enlightenment,
+    qi: input.qi,
+    qiToGoUp,
+    level: next.majorRealm,
+    minorStepsEntered: next.minorRealm,
+    pillLevels: taken.map((stack) => stack.pillLevel),
+  });
+  const refusal = wrongPill ? 'mortalPill' : breakthroughRefusal(
+    input.dead, next, input.cooldownLeftMilliseconds, input.qi, qiToGoUp,
+  );
+  const wait = input.waitLabel(input.cooldownLeftMilliseconds);
+  const status = [input.lastResult, refusal === undefined ? '' : input.refusal(refusal, wait)]
+    .filter((part) => part !== '').join('  ·  ');
+  return {
+    currentName: input.stepName(input.majorRealm, input.minorRealm),
+    qi: input.qi,
+    qiToGoUp,
+    nextName: next === undefined ? undefined : input.stepName(next.majorRealm, next.minorRealm),
+    nextLines: next === undefined ? [] : statLines(input, next.stats),
+    places: Array.from({ length: cultivation.breakthrough.pillsAtMost }, (_, place) => taken[place]?.item),
+    held: input.stacks
+      .map((stack) => ({ name: stack.name, item: stack.item, left: stack.count - (used.get(stack.inventoryItemId) ?? 0), inventoryItemId: stack.inventoryItemId }))
+      .filter((pill) => pill.left > 0),
+    chance,
+    status,
+    canTry: refusal === undefined,
+  };
 }

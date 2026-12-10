@@ -20,6 +20,8 @@ type itemKind struct {
 	equipmentSlot int
 	skillName     string
 	use           *itemUse
+	// pillLevel is the level of a breakthrough pill: the major realm that it is made for
+	pillLevel uint8
 }
 
 // itemKindsByID is every kind of item, by its number, and itemIDsByName the same by its name. A new
@@ -39,7 +41,12 @@ var (
 		HealingPillItemID: {
 			name: "healing_pill", group: state.UsableItemGroup, use: healItemUse,
 		},
-		RabbitFurItemID: {name: "rabbit_fur", group: state.MaterialItemGroup},
+		RabbitFurItemID:                {name: "rabbit_fur", group: state.MaterialItemGroup},
+		QiRefiningPillItemID:           pillKind("qi_refining_pill", 1),
+		FoundationPillItemID:           pillKind("foundation_pill", 2),
+		GoldenCorePillItemID:           pillKind("golden_core_pill", 3),
+		NascentSoulPillItemID:          pillKind("nascent_soul_pill", 4),
+		SpiritTransformationPillItemID: pillKind("spirit_transformation_pill", 5),
 	}
 	itemIDsByName = itemIDsByNameOf(itemKindsByID)
 )
@@ -50,11 +57,12 @@ var (
 var stackLimitByItemGroup = map[state.ItemGroup]func(
 	name string, configuration config.ReadOnlySnapshot,
 ) uint32{
-	state.EquipmentItemGroup:    oneItemInAStack,
-	state.ActiveSkillItemGroup:  oneItemInAStack,
-	state.PassiveSkillItemGroup: oneItemInAStack,
-	state.UsableItemGroup:       configuredItemStackLimit,
-	state.MaterialItemGroup:     configuredItemStackLimit,
+	state.EquipmentItemGroup:        oneItemInAStack,
+	state.ActiveSkillItemGroup:      oneItemInAStack,
+	state.PassiveSkillItemGroup:     oneItemInAStack,
+	state.UsableItemGroup:           configuredItemStackLimit,
+	state.MaterialItemGroup:         configuredItemStackLimit,
+	state.BreakthroughPillItemGroup: configuredItemStackLimit,
 }
 
 // ItemIDByName returns the kind of item that the configuration calls by the name, and false for a
@@ -75,6 +83,7 @@ func ItemKinds() []state.ItemKind {
 		skillID, _ := SkillIDByName(kind.skillName)
 		kinds = append(kinds, state.ItemKind{
 			ItemID: itemID, Group: kind.group, EquipmentSlot: kind.equipmentSlot, SkillID: skillID,
+			PillLevel: kind.pillLevel,
 		})
 	}
 	return kinds
@@ -93,6 +102,12 @@ func itemStackLimitOf(itemID state.ItemID, configuration config.ReadOnlySnapshot
 // equipmentKind is a kind of equipment, worn in the slot.
 func equipmentKind(name string, slot int) itemKind {
 	return itemKind{name: name, group: state.EquipmentItemGroup, equipmentSlot: slot}
+}
+
+// pillKind is a kind of breakthrough pill, made for a breakthrough that reaches the major realm
+// of the level.
+func pillKind(name string, level uint8) itemKind {
+	return itemKind{name: name, group: state.BreakthroughPillItemGroup, pillLevel: level}
 }
 
 // skillKind is a kind of item of the group that teaches the skill of its own name.

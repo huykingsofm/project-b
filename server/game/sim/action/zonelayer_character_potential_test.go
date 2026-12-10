@@ -14,10 +14,14 @@ import (
 func aPlayerWithPoints(t *testing.T, points uint32) *zonelayerstate.State {
 	t.Helper()
 	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
-	character, err := zonelayerstate.NewCharacter(1, "An", state.CharacterStats{
-		MaxHealth: 10_000, PhysicalAttack: 500, SightUnits: 1_000, WalkSpeedPerSecond: 250,
-		Radius: 256,
-	})
+	character, err := zonelayerstate.NewCharacterOfTemplate(1, state.CharacterTemplate{
+		Name: "An",
+		Stats: state.CharacterStats{
+			MaxHealth: 10_000, PhysicalAttack: 500, SightUnits: 1_000, WalkSpeedPerSecond: 250,
+			Radius: 256,
+		},
+		QiFromMajorRealm: 1,
+	}, state.Group{}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,8 +118,24 @@ func inSeclusion(zoneLayerState *zonelayerstate.State) bool {
 	return false
 }
 
-func TestSeclusionStartsAndEndsOnRequest(t *testing.T) {
+// aPlayerOfTheFirstRealm is a player's character that is not a mortal, so it can go into seclusion.
+func aPlayerOfTheFirstRealm(t *testing.T) *zonelayerstate.State {
+	t.Helper()
 	zoneLayerState := aPlayerWithPoints(t, 0)
+	zoneLayerState.SetCharacterProgress(1, state.CharacterProgress{MajorRealm: 1})
+	return zoneLayerState
+}
+
+func TestAMortalCannotGoIntoSeclusion(t *testing.T) {
+	zoneLayerState := aPlayerWithPoints(t, 0)
+	setSeclusion(t, zoneLayerState, true)
+	if inSeclusion(zoneLayerState) {
+		t.Fatal("a mortal is in seclusion")
+	}
+}
+
+func TestSeclusionStartsAndEndsOnRequest(t *testing.T) {
+	zoneLayerState := aPlayerOfTheFirstRealm(t)
 	setSeclusion(t, zoneLayerState, true)
 	if !inSeclusion(zoneLayerState) {
 		t.Fatal("the character is not in seclusion")
@@ -131,7 +151,7 @@ func TestSeclusionStartsAndEndsOnRequest(t *testing.T) {
 }
 
 func TestAHitEndsSeclusion(t *testing.T) {
-	zoneLayerState := aPlayerWithPoints(t, 0)
+	zoneLayerState := aPlayerOfTheFirstRealm(t)
 	setSeclusion(t, zoneLayerState, true)
 	applyAction(t, zoneLayerState, action.ZoneLayerCharacterDamageAction{
 		CasterCharacterID: 1, TargetCharacterID: 1, Kind: action.PhysicalDamage,
@@ -143,7 +163,7 @@ func TestAHitEndsSeclusion(t *testing.T) {
 }
 
 func TestSeclusionKeepsTheWayTheBodyLooks(t *testing.T) {
-	zoneLayerState := aPlayerWithPoints(t, 0)
+	zoneLayerState := aPlayerOfTheFirstRealm(t)
 	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
 	before := body.Facing()
 	setSeclusion(t, zoneLayerState, true)

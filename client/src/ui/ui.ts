@@ -29,6 +29,7 @@ export interface LoginOptions {
 
 export class Ui {
   private readonly status = element('div', 'status');
+  private readonly respawnNotice = element('div', 'respawn-notice');
   private readonly chatLog = element('div', 'chat-log');
   private readonly chatInput = element('input', 'chat-input');
   private readonly chat = element('div', 'chat');
@@ -47,7 +48,8 @@ export class Ui {
     });
     this.chat.hidden = true;
     this.chat.append(this.chatLog, this.chatInput);
-    root.append(this.status, this.chat);
+    this.respawnNotice.hidden = true;
+    root.append(this.status, this.respawnNotice, this.chat);
     window.addEventListener('keydown', (event) => {
       if (document.activeElement !== this.chatInput && (event.key === '+' || event.key === '=')) {
         this.zoomListener?.(KEY_FACTOR);
@@ -201,6 +203,13 @@ export class Ui {
   setStatus(text?: () => string): void {
     this.statusText = text;
     this.status.textContent = text?.() ?? '';
+  }
+
+  // showRespawn says how long the character that died waits to come back, as the text of the seconds,
+  // or hides the notice with none.
+  showRespawn(secondsLeft: string | undefined): void {
+    this.respawnNotice.hidden = secondsLeft === undefined;
+    if (secondsLeft !== undefined) this.respawnNotice.textContent = this.words.t('ui.respawn.in', { seconds: secondsLeft });
   }
 
   // showChat shows the last lines of the chat, and does it again only when there is a new one.

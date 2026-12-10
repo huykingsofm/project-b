@@ -16,8 +16,12 @@ func anAbsorber(
 	species state.Species, enlightenment int32,
 ) {
 	t.Helper()
+	var qiFromMajorRealm uint32
+	if species == state.SpeciesPerson {
+		qiFromMajorRealm = 1
+	}
 	character, err := zonelayerstate.NewCharacterOfTemplate(id, state.CharacterTemplate{
-		Species: species, Name: "absorber",
+		Species: species, Name: "absorber", QiFromMajorRealm: qiFromMajorRealm,
 		Stats: state.CharacterStats{
 			MaxHealth: 10_000, WalkSpeedPerSecond: 250, Radius: 24, Enlightenment: enlightenment,
 		},
@@ -47,6 +51,7 @@ func TestAGrantGoesByEnlightenmentToWhoAbsorbsAndAPersonAbsorbsOnlyInSeclusion(t
 	const rabbit, person = state.CharacterID(1), state.CharacterID(2)
 	anAbsorber(t, zoneLayerState, rabbit, state.SpeciesRabbit, 10)
 	anAbsorber(t, zoneLayerState, person, state.SpeciesPerson, 30)
+	zoneLayerState.SetCharacterProgress(person, state.CharacterProgress{MajorRealm: 1})
 
 	shareGrant(t, zoneLayerState, 400)
 	if qiOf(zoneLayerState, rabbit) != 400 || qiOf(zoneLayerState, person) != 0 {
@@ -69,5 +74,17 @@ func TestAGrantThatFindsNoAbsorberIsDropped(t *testing.T) {
 	shareGrant(t, zoneLayerState, 400)
 	if got := qiOf(zoneLayerState, 2); got != 0 {
 		t.Fatalf("the person has %d, want 0", got)
+	}
+}
+
+func TestAMortalInSeclusionAbsorbsNothing(t *testing.T) {
+	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
+	anAbsorber(t, zoneLayerState, 2, state.SpeciesPerson, 30)
+	zoneLayerState.StartCharacterActivityInPlace(2, action.SeclusionActivity{})
+
+	shareGrant(t, zoneLayerState, 400)
+
+	if got := qiOf(zoneLayerState, 2); got != 0 {
+		t.Fatalf("a mortal has %d qi, want 0", got)
 	}
 }

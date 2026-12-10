@@ -21,4 +21,10 @@ const (
 	MagicFocusItemID
 	HealingPillItemID
 	RabbitFurItemID
+	// the breakthrough pills, one for each major realm that a breakthrough reaches
+	QiRefiningPillItemID
+	FoundationPillItemID
+	GoldenCorePillItemID
+	NascentSoulPillItemID
+	SpiritTransformationPillItemID
 )

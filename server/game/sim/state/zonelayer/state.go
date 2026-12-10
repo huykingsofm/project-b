@@ -927,12 +927,66 @@ func (zoneLayerState *State) DamageEntity(
 		Visibility: state.VisibilityOf(heldEntity),
 	})
 	if characterID, isBody := zoneLayerState.bodies.GetByV2(entityID); isBody {
+		zoneLayerState.loseSightOfDead(characterID, heldEntity)
 		running, _ := zoneLayerState.activities.Get(characterID)
 		for _, activity := range slices.Clone(running) {
 			zoneLayerState.EndCharacterActivity(characterID, activity.Number, state.ActivityBroken)
 		}
 	}
 	return true
+}
+
+// loseSightOfDead takes away what a character that has just died saw by itself (its body, `body`,
+// is as it was alive): it and its group are told what only that sight reached, and nothing is seen
+// from where it fell. The character goes on seeing what the other characters of its group see.
+func (zoneLayerState *State) loseSightOfDead(characterID state.CharacterID, body state.Entity) {
+	character, known := zoneLayerState.characters.Get(characterID)
+	if !known {
+		return
+	}
+	zoneLayerState.viewers.Remove(characterID)
+	zoneLayerState.tellSightMoved(
+		characterID, circleAt(body.Position(), zoneLayerState.statsOf(character).SightUnits),
+		sightCircle{},
+	)
+}
+
+// bodyCircle is the circle that a character sees by from its body: none for a body that is dead.
+func bodyCircle(body state.Entity, sight int32) sightCircle {
+	if damageable, ok := body.(state.DamageableEntity); ok && damageable.Health() <= 0 {
+		return sightCircle{}
+	}
+	return circleAt(body.Position(), sight)
+}
+
+// HideDeadBody takes the body of a dead character off the ground for the others: whoever sees it
+// is told that it left (its character too), and it is no more where a skill or a viewer looks for
+// it. It reports false, and changes nothing, when the character has no body here, lives, or has its
+// body hidden already.
+func (zoneLayerState *State) HideDeadBody(characterID state.CharacterID) bool {
+	body, found := zoneLayerState.CharacterEntityByCharacterID(characterID)
+	character, known := zoneLayerState.characters.Get(characterID)
+	if !found || !known || body.Health() > 0 || character.bodyHidden {
+		return false
+	}
+	seenBy := append(zoneLayerState.ownersSeeing(state.FootprintOf(body)), character.SightOwner())
+	seenBy = state.SightOwners(seenBy).Distinct()
+	character.bodyHidden = true
+	zoneLayerState.characters.Set(characterID, character)
+	zoneLayerState.dropFromGrid(body)
+	if len(seenBy) > 0 {
+		zoneLayerState.events.Add(event.EntityLeftSight{EntityID: body.ID(), Owners: seenBy})
+	}
+	return true
+}
+
+// TellRespawnScheduled tells a character that died that it comes back after the milliseconds.
+func (zoneLayerState *State) TellRespawnScheduled(
+	characterID state.CharacterID, milliseconds uint64,
+) {
+	zoneLayerState.events.Add(event.CharacterRespawnScheduled{
+		CharacterID: characterID, Milliseconds: milliseconds,
+	})
 }
 
 // RespawnCharacter gives a dead character all its health again and puts its body at the place,
@@ -943,16 +997,29 @@ func (zoneLayerState *State) RespawnCharacter(characterID state.CharacterID, at 
 	if !found || body.Health() > 0 {
 		return false
 	}
+	zoneLayerState.HideDeadBody(characterID)
 	healed := body.OnHeal(body.MaxHealth()).(entity.CharacterEntity)
-	zoneLayerState.entities.Set(body.ID(), healed)
-	zoneLayerState.events.Add(
-		event.EntityHealthChanged{
-			EntityID: body.ID(), Change: healed.Health() - body.Health(), Health: healed.Health(),
-			Footprint: state.FootprintOf(body), Visibility: state.VisibilityOf(body),
-		},
-	)
-	zoneLayerState.placeMovedEntity(healed, healed.MovedTo(at), []state.Vec{at}, healed.Facing())
+	character, _ := zoneLayerState.characters.Get(characterID)
+	zoneLayerState.bringHiddenBodyBack(character, healed.MovedTo(at).(entity.CharacterEntity))
 	return true
+}
+
+// bringHiddenBodyBack puts the body of a character, healed and at its new place, on the ground
+// again: whoever sees it there is told the whole entity, and its character sees from there.
+func (zoneLayerState *State) bringHiddenBodyBack(character Character, back entity.CharacterEntity) {
+	character.bodyHidden = false
+	zoneLayerState.characters.Set(character.characterID, character)
+	zoneLayerState.entities.Set(back.ID(), back)
+	zoneLayerState.addToGrid(back)
+	zoneLayerState.fileViewer(character.characterID)
+	zoneLayerState.events.Add(event.EntityEnteredSight{
+		Entity: zoneLayerState.entityView(back),
+		Owners: zoneLayerState.ownersSeeing(state.FootprintOf(back)),
+	})
+	zoneLayerState.tellSightMoved(
+		character.characterID, sightCircle{},
+		circleAt(back.Position(), zoneLayerState.statsOf(character).SightUnits),
+	)
 }
 
 // HealAllEntities gives every living entity that can be damaged some health, up to its most.
@@ -1035,16 +1102,29 @@ func (zoneLayerState *State) View(tags state.Tags) ZoneLayerView {
 				view.OwnSkillCooldowns = character.skillCooldownViews(
 					zoneLayerState.tick, zoneLayerState.tickMs,
 				)
+				view.OwnBreakthroughMillisecondsLeft = character.BreakthroughMillisecondsLeft(
+					zoneLayerState.tick, zoneLayerState.tickMs,
+				)
 				view.GroupMembers = zoneLayerState.groupMembersKnown(character)
 				circles = zoneLayerState.circlesOfSightOf(character)
 			}
 		}
 	}
 	for _, id := range zoneLayerState.entityIDsSeenBy(view.ViewerEntityID, circles) {
+		if zoneLayerState.isHiddenBody(id) {
+			continue
+		}
 		heldEntity, _ := zoneLayerState.entities.Get(id)
 		view.Entities = append(view.Entities, zoneLayerState.entityView(heldEntity))
 	}
 	return view
+}
+
+// isHiddenBody says whether the entity is the body of a character whose body is off the ground.
+func (zoneLayerState *State) isHiddenBody(entityID state.EntityID) bool {
+	characterID, isBody := zoneLayerState.bodies.GetByV2(entityID)
+	character, known := zoneLayerState.characters.Get(characterID)
+	return isBody && known && character.bodyHidden
 }
 
 // CharacterIDs returns the IDs of the characters in the zonelayer, in the stable order of the
@@ -1348,7 +1428,7 @@ func (zoneLayerState *State) removeCharacterEntity(
 	body, _ := zoneLayerState.entities.Get(entityID)
 	if character.group.IsSharing() {
 		zoneLayerState.tellSightMoved(
-			characterID, circleAt(body.Position(), zoneLayerState.statsOf(character).SightUnits),
+			characterID, bodyCircle(body, zoneLayerState.statsOf(character).SightUnits),
 			sightCircle{},
 		)
 	}
@@ -1459,7 +1539,10 @@ func (zoneLayerState *State) circlesOfSightOf(character Character) []sightCircle
 		return nil
 	}
 	own, _ := zoneLayerState.entities.Get(body)
-	circles := []sightCircle{circleAt(own.Position(), zoneLayerState.statsOf(character).SightUnits)}
+	var circles []sightCircle
+	if circle := bodyCircle(own, zoneLayerState.statsOf(character).SightUnits); circle.present {
+		circles = append(circles, circle)
+	}
 	if !character.group.IsSharing() {
 		return circles
 	}
@@ -1469,9 +1552,10 @@ func (zoneLayerState *State) circlesOfSightOf(character Character) []sightCircle
 		}
 		if otherBody, ok := zoneLayerState.bodies.GetByV1(other.characterID); ok {
 			heldEntity, _ := zoneLayerState.entities.Get(otherBody)
-			circles = append(circles, circleAt(
-				heldEntity.Position(), zoneLayerState.statsOf(other).SightUnits,
-			))
+			sight := zoneLayerState.statsOf(other).SightUnits
+			if circle := bodyCircle(heldEntity, sight); circle.present {
+				circles = append(circles, circle)
+			}
 		}
 	}
 	return circles
@@ -1576,8 +1660,8 @@ func (zoneLayerState *State) tellSightChanged(
 	}
 	character, _ := zoneLayerState.characters.Get(bodyOf)
 	zoneLayerState.tellSightMoved(
-		bodyOf, circleAt(before.Position(), zoneLayerState.statsOf(character).SightUnits),
-		circleAt(after.Position(), zoneLayerState.statsOf(character).SightUnits),
+		bodyOf, bodyCircle(before, zoneLayerState.statsOf(character).SightUnits),
+		bodyCircle(after, zoneLayerState.statsOf(character).SightUnits),
 	)
 }
 
@@ -1825,8 +1909,7 @@ func (zoneLayerState *State) tellStatsChanged(
 	zoneLayerState.tellGroupKnown(character)
 	zoneLayerState.tellSightChanged(oldBody, body, state.FootprintOf(oldBody), footprint)
 	zoneLayerState.tellSightMoved(
-		characterID, circleAt(body.Position(), before.SightUnits),
-		circleAt(body.Position(), stats.SightUnits),
+		characterID, bodyCircle(body, before.SightUnits), bodyCircle(body, stats.SightUnits),
 	)
 }
 
@@ -2228,6 +2311,39 @@ func (zoneLayerState *State) ConsumeCharacterItem(
 	return true
 }
 
+// TakeCharacterItems takes one item off a stack of the inventory of a character for each time
+// that the stack is named in ids (a stack may be named twice, for two items of it), and tells the
+// character the slots. It returns the kinds of the items it took, in the order of ids. It reports
+// false, and changes nothing, when the character holds no such stack or fewer items in it than
+// the times it is named.
+func (zoneLayerState *State) TakeCharacterItems(
+	characterID state.CharacterID, ids []state.InventoryItemID,
+) ([]state.ItemID, bool) {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return nil, false
+	}
+	named := map[state.InventoryItemID]uint32{}
+	for _, id := range ids {
+		named[id]++
+		index, held := character.inventory.SlotIndexOf(id)
+		if !held || character.inventory.slots[index].count < named[id] {
+			return nil, false
+		}
+	}
+	taken := make([]state.ItemID, 0, len(ids))
+	for _, id := range ids {
+		index, _ := character.inventory.SlotIndexOf(id)
+		slot := &character.inventory.slots[index]
+		taken = append(taken, slot.itemID)
+		if slot.count--; slot.count == 0 {
+			*slot = InventorySlot{}
+		}
+		zoneLayerState.tellInventorySlot(characterID, character.inventory, index)
+	}
+	return taken, true
+}
+
 // tellSkillSlot tells a character what a slot of its skills holds.
 func (zoneLayerState *State) tellSkillSlot(characterID state.CharacterID, index int) {
 	character, _ := zoneLayerState.characters.Get(characterID)
@@ -2398,6 +2514,10 @@ func (zoneLayerState *State) fileViewer(characterID state.CharacterID) {
 	if !found || !known {
 		return
 	}
+	if damageable, ok := body.(state.DamageableEntity); ok && damageable.Health() <= 0 {
+		zoneLayerState.viewers.Remove(characterID)
+		return
+	}
 	zoneLayerState.viewers.Set(
 		characterID, body.Position(), zoneLayerState.statsOf(character).SightUnits,
 		character.SightOwner().Group,
@@ -2522,4 +2642,19 @@ func hashAutoMode(hasher *sim.Hasher, autoMode state.AutoMode) {
 // wholePointsOf is how many whole points the units are, rounded up, as a client shows them.
 func wholePointsOf(units int32) int32 {
 	return (units + state.PointUnits - 1) / state.PointUnits
+}
+
+// TellBreakthroughResult tells a character that its breakthrough went through or did not, and
+// how long it waits before it tries again.
+func (zoneLayerState *State) TellBreakthroughResult(characterID state.CharacterID, success bool) {
+	character, found := zoneLayerState.characters.Get(characterID)
+	if !found {
+		return
+	}
+	zoneLayerState.events.Add(event.CharacterBreakthroughResult{
+		CharacterID: characterID, Success: success,
+		Milliseconds: character.BreakthroughMillisecondsLeft(
+			zoneLayerState.tick, zoneLayerState.tickMs,
+		),
+	})
 }

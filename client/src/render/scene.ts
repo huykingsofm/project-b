@@ -130,12 +130,12 @@ export class Scene {
     this.exits.show(zone.exits, now);
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
-    if (self !== undefined) {
-      const at = this.focus.update(now, this.placer.screenOf(self, true, now), {
-        screen: this.app.screen,
-        map: this.mapSize(zone.widthCells * zone.cellUnit, zone.heightCells * zone.cellUnit),
-        zoom: this.zoom,
-      });
+    const at = this.focus.update(now, self === undefined ? undefined : this.placer.screenOf(self, true, now), {
+      screen: this.app.screen,
+      map: this.mapSize(zone.widthCells * zone.cellUnit, zone.heightCells * zone.cellUnit),
+      zoom: this.zoom,
+    });
+    if (at !== undefined) {
       this.camera.position.set(
         this.app.screen.width / 2 - at.x * this.zoom,
         this.app.screen.height / 2 - at.y * this.zoom,

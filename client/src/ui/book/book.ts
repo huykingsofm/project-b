@@ -1,23 +1,30 @@
 import {
-  equipItem, learnSkill, moveItem, resetPotential, spendPotential, splitItem, unequipItem, unlearnSkill,
+  breakthrough, equipItem, learnSkill, moveItem, resetPotential, spendPotential, splitItem, unequipItem, unlearnSkill,
   useItem, deleteItem, type CommandSender,
 } from '../../game/commands.js';
 import { firstEmptyInventorySlotIndex, isLearned, itemActionsOf, type ItemAction } from '../../game/items.js';
+import { waitLabel } from '../../game/breakthrough.js';
+import { cooldownLeft } from '../../game/cooldown.js';
 import type { Cultivation } from '../../game/cultivation.js';
 import type { Catalog, LookArt } from '../../render/catalog.js';
 import type { Words } from '../../i18n/words.js';
 import type { CharacterDetail, ItemKind } from '../../world/model.js';
 import type { InventorySlot, OwnItems } from '../../world/ownItems.js';
 import { element } from '../element.js';
+import { frameAt } from '../../render/actorClip.js';
 import { FRONT_HEADING, previewFrameOf, turnedHeading } from '../equipmentPreview.js';
 import type { ItemDrag } from '../itemDrag.js';
 import type { Overlay } from '../overlays.js';
 import type { Tooltip } from '../tooltip.js';
 import { makeBookCover, type BookCover } from './bookCover.js';
 import {
-  CANVAS_HEIGHT, CANVAS_WIDTH, H, SPINE, SPREADS, TOP, W, inventoryLastRow, paintPage, type Spot,
+  BREAKTHROUGH_SPREAD, CANVAS_HEIGHT, CANVAS_WIDTH, H, SPINE, SPREADS, TOP, W, inventoryLastRow, paintPage, type Spot,
 } from './bookPages.js';
-import { groupsOf, slotsOf, statRowsOf, type BookTexts, type BookView } from './bookView.js';
+import {
+  breakthroughOf, effectText, groupsOf, slotsOf, statRowsOf, type BookBreakthrough, type BookTexts, type BookView,
+  type StatNames,
+} from './bookView.js';
+import { wholePoints } from '../points.js';
 import { drawPage, drawTurning, type PageTurn } from './pageTurn.js';
 import './book.css';
 
@@ -36,6 +43,8 @@ const COVER = 'ui/book/cover';
 // ACTOR_FOOT where its feet stand on the page.
 const ACTOR_HEIGHT = 150;
 const ACTOR_FOOT = { x: 230, y: 341 };
+// SITTING_FOOT is where the character sits on the page of the breakthrough
+const SITTING_FOOT = { x: 230, y: 440 };
 
 // IDLE_MS is how often the first page is drawn again while it is still, for the character that
 // stands.
@@ -102,6 +111,8 @@ export class Book implements Overlay {
   private coverAnimation = 0;
   private lastShown: Parameters<Book['show']> | undefined;
   private inventoryRow = 0;
+  // chosenPills are the stacks put in the places of the breakthrough, one entry for each pill
+  private chosenPills: bigint[] = [];
   private pulling: { x: number; id: number; moved: boolean } | undefined;
   private animation = 0;
 
@@ -199,7 +210,8 @@ export class Book implements Overlay {
     if (this.root.hidden) return;
     const key = JSON.stringify([
       own.version, detail.stats, detail.progress, detail.name, cellUnit, speedDelta, speedPercent,
-      this.versionOfWords, this.versionOfPictures, this.inventoryRow,
+      this.versionOfWords, this.versionOfPictures, this.inventoryRow, this.chosenPills.map(String),
+      Math.ceil(cooldownLeft(own.breakthroughCooldown, now) / 1000),
     ]);
     if (key !== this.key) {
       this.key = key;
@@ -208,7 +220,7 @@ export class Book implements Overlay {
       this.spots.clear();
       this.repaint();
     } else if (
-      this.shown === 'open' && this.current === 0 && this.turn === undefined &&
+      this.shown === 'open' && (this.current === 0 || this.current === BREAKTHROUGH_SPREAD) && this.turn === undefined &&
       !this.reducedMotion.matches && now - this.lastIdle >= IDLE_MS
     ) {
       this.lastIdle = now;
@@ -328,13 +340,25 @@ export class Book implements Overlay {
       turnRight: t('ui.turn.right'),
       scrollUp: t('ui.book.scroll_up'),
       scrollDown: t('ui.book.scroll_down'),
+      breakthroughTitle: t('ui.book.tab.breakthrough'),
+      breakthroughSubtitle: '',
+      nextStepTitle: t('ui.book.breakthrough.next_title'),
+      nextStepSubtitle: '',
+      breakthroughButton: t('ui.book.breakthrough.button'),
+      pillPlace: t('ui.book.breakthrough.pill_place'),
+      heldPills: t('ui.book.breakthrough.held_pills'),
+      noPills: t('ui.book.breakthrough.no_pills'),
+      chance: t('ui.book.breakthrough.chance'),
+      nextStepNone: t('ui.book.breakthrough.last_step'),
       footers: [
         t('ui.book.footer.profile'), t('ui.inventory'), t('ui.potential'),
         t('ui.book.effect.title'), t('ui.book.stats.title'), t('ui.book.agility.title'),
+        t('ui.book.tab.breakthrough'), t('ui.book.breakthrough.next_title'),
       ],
       seals: {
         profile: t('ui.book.seal.profile'), inventory: t('ui.book.seal.inventory'),
         potential: t('ui.book.seal.potential'), stats: t('ui.book.seal.stats'), agility: t('ui.book.seal.agility'),
+        breakthrough: t('ui.book.seal.breakthrough'),
       },
     };
   }
@@ -374,7 +398,43 @@ export class Book implements Overlay {
       statsLeft: rows.left,
       statsRight: rows.right,
       who: detail.name,
+      breakthrough: this.breakthroughView(own, detail, names),
     };
+  }
+
+  // breakthroughView is what the breakthrough pages show; a stack that was put in the places and is
+  // gone from the inventory leaves them.
+  private breakthroughView(own: OwnItems, detail: CharacterDetail, names: StatNames): BookBreakthrough {
+    const progress = detail.progress;
+    const stacks = own.inventory.flatMap((slot) => {
+      const kind = this.kinds.get(slot.itemId);
+      if (slot.count === 0 || kind?.group !== 'breakthroughPill') return [];
+      return [{
+        inventoryItemId: slot.inventoryItemId, count: slot.count, pillLevel: kind.pillLevel,
+        name: this.words.nameOf('item', slot.itemId), item: { image: this.catalog.url(this.catalog.itemArt(slot.itemId).icon), count: slot.count },
+      }];
+    });
+    this.chosenPills = this.chosenPills.filter((id) => stacks.some((stack) => stack.inventoryItemId === id));
+    const wait = cooldownLeft(own.breakthroughCooldown, this.now);
+    const t = (key: Parameters<Words['t']>[0], params?: Parameters<Words['t']>[1]) => this.words.t(key, params);
+    return breakthroughOf({
+      cultivation: this.cultivation, majorRealm: progress.majorRealm, minorRealm: progress.minorRealm, qi: progress.spiritualQi,
+      enlightenment: detail.stats.enlightenment, dead: detail.health <= 0, cooldownLeftMilliseconds: wait,
+      chosen: this.chosenPills, stacks,
+      stepName: (major, minor) => {
+        const realm = this.cultivation.realms[major];
+        const step = realm?.steps[minor];
+        const realmName = this.words.thingName('realm', realm?.name ?? String(major));
+        return step === undefined || step.name === '' ? realmName : `${realmName} · ${t(`ui.book.step.${step.name}` as 'ui.book.step.early')}`;
+      },
+      statLine: (stat, amount) => effectText(
+        names, this.words.language.code, stat, stat.endsWith('_basis_points') ? amount : wholePoints(amount),
+      ),
+      refusal: (reason, waitText) => t(`ui.breakthrough.refusal.${reason}` as 'ui.breakthrough.refusal.dead', { wait: waitText }),
+      lastResult: own.lastBreakthrough === undefined || wait === 0 ? '' :
+        t(own.lastBreakthrough.success ? 'ui.breakthrough.result.success' : 'ui.breakthrough.result.failure'),
+      waitLabel,
+    });
   }
 
   // texturesOf are the two pages of the spread, drawn once until what they show changes.
@@ -423,10 +483,10 @@ export class Book implements Overlay {
     const pages = this.texturesOf(spread);
     drawPage(c, pages, 0);
     drawPage(c, pages, 1);
-    if (spread === 0 && this.turn === undefined) {
+    if ((spread === 0 || spread === BREAKTHROUGH_SPREAD) && this.turn === undefined) {
       c.save();
       c.translate(SPINE - W, TOP);
-      this.drawActor(c);
+      this.drawActor(c, spread);
       c.restore();
     }
   }
@@ -435,7 +495,7 @@ export class Book implements Overlay {
   // turns.
   private withActor(spread: number): HTMLCanvasElement[] {
     const pages = this.texturesOf(spread);
-    if (spread !== 0) return pages;
+    if (spread !== 0 && spread !== BREAKTHROUGH_SPREAD) return pages;
     const first = pages[0];
     if (first === undefined) return pages;
     const copy = document.createElement('canvas');
@@ -445,29 +505,33 @@ export class Book implements Overlay {
     if (c === null) return pages;
     c.drawImage(first, 0, 0);
     c.scale(2, 2);
-    this.drawActor(c);
+    this.drawActor(c, spread);
     return [copy, ...pages.slice(1)];
   }
 
   // drawActor draws the character standing on the first page, in the units of the page.
-  private drawActor(c: CanvasRenderingContext2D): void {
+  private drawActor(c: CanvasRenderingContext2D, spread: number): void {
     const look = this.look;
-    const stand = look?.actions.stand;
+    const sitting = spread === BREAKTHROUGH_SPREAD;
+    const stand = sitting ? look?.actions.meditate : look?.actions.stand;
     if (look === undefined || stand === undefined) return;
-    const frame = previewFrameOf(look, this.heading, this.armed, this.now);
-    const image = this.pictureOf(this.catalog.url(this.armed ? stand.equippedPicture : stand.picture));
+    const frame = sitting
+      ? { column: frameAt(stand, this.now), row: FRONT_HEADING, armed: false }
+      : previewFrameOf(look, this.heading, this.armed, this.now);
+    const image = this.pictureOf(this.catalog.url(frame.armed ? stand.equippedPicture : stand.picture));
     if (image === undefined) return;
+    const foot = sitting ? SITTING_FOOT : ACTOR_FOOT;
     const scale = ACTOR_HEIGHT / look.restHeight;
     const bob = this.reducedMotion.matches ? 0 : 1.8 * Math.sin(this.now / 430);
     c.save();
     c.fillStyle = '#36584936';
     c.beginPath();
-    c.ellipse(ACTOR_FOOT.x, ACTOR_FOOT.y, 39 - bob * 0.8, 7, 0, 0, Math.PI * 2);
+    c.ellipse(foot.x, foot.y, 39 - bob * 0.8, 7, 0, 0, Math.PI * 2);
     c.fill();
     const size = look.cell * scale;
     c.drawImage(
       image, frame.column * look.cell, frame.row * look.cell, look.cell, look.cell,
-      ACTOR_FOOT.x - look.anchor[0] * scale, ACTOR_FOOT.y - look.anchor[1] * scale - bob, size, size,
+      foot.x - look.anchor[0] * scale, foot.y - look.anchor[1] * scale - bob, size, size,
     );
     c.restore();
   }
@@ -504,11 +568,28 @@ export class Book implements Overlay {
     else if (name === 'inventory-down') this.scrollInventory(1);
     else if (name === 'rotate-left') this.rotate(1);
     else if (name === 'rotate-right') this.rotate(-1);
-    else if (name === 'reset') this.sender.send(resetPotential());
+    else if (name === 'pill-remove') this.changePills((pills) => pills.filter((_, place) => place !== Number(argument)));
+    else if (name === 'pill-add') {
+      const held = this.view?.breakthrough.held[Number(argument)];
+      if (held !== undefined) this.changePills((pills) => [...pills, held.inventoryItemId]);
+    } else if (name === 'breakthrough') {
+      this.sender.send(breakthrough(this.chosenPills));
+      this.chosenPills = [];
+      if (this.lastShown !== undefined) this.show(...this.lastShown);
+    } else if (name === 'reset') this.sender.send(resetPotential());
     else if (name === 'spend-one' && group !== undefined) this.sender.send(spendPotential(group.name, 1));
     else if (name === 'spend-all' && group !== undefined && (this.progress?.potentialPoints ?? 0) > 0) {
       this.sender.send(spendPotential(group.name, this.progress?.potentialPoints ?? 0));
     }
+  }
+
+  // changePills puts the stacks in the places, within what the breakthrough takes, and draws the page.
+  private changePills(change: (pills: bigint[]) => bigint[]): void {
+    const pills = change(this.chosenPills);
+    if (pills.length > this.cultivation.breakthrough.pillsAtMost) return;
+    this.chosenPills = pills;
+    this.key = '';
+    if (this.lastShown !== undefined) this.show(...this.lastShown);
   }
 
   // scrollInventory shows the rows of the inventory that are the rows more down (or up, with a
@@ -852,7 +933,7 @@ export class Book implements Overlay {
 }
 
 // TAB_KEYS are the words of the tabs, in the order of the spreads.
-const TAB_KEYS = ['ui.book.tab.inventory', 'ui.potential', 'ui.book.tab.stats'] as const;
+const TAB_KEYS = ['ui.book.tab.inventory', 'ui.potential', 'ui.book.tab.stats', 'ui.book.tab.breakthrough'] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
 // H is read here only so that the size of the page is known to whoever reads this file.

@@ -65,6 +65,10 @@ var itemPropertiesByGroup = map[state.ItemGroup]func(
 		configuration config.ReadOnlySnapshot) []text.Property {
 		return []text.Property{stackLimitProperty(kind, configuration)}
 	},
+	state.BreakthroughPillItemGroup: func(kind itemKind,
+		configuration config.ReadOnlySnapshot) []text.Property {
+		return []text.Property{stackLimitProperty(kind, configuration)}
+	},
 }
 
 // ContentThings returns every thing of the content that the tables of the game hold (the kinds of

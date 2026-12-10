@@ -32,6 +32,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [gait-and-stamina.md](gait-and-stamina.md) | Walk and run for every character, stamina for the player (Shift, a yellow bar), health, energy and stamina counted in hundredths of a point, the pig that runs from a person; built |
 | [human-sprites.md](human-sprites.md) | The one drawn male character (Nam 1) in place of the layered body and the coded pose: the manifest of the designer in the catalog, a rig that plays an action by state, the sword as a layer, the meditation; built |
 | [cultivation.md](cultivation.md) | The ladders of cultivation of each kind of character, the spiritual qi of a zone and how it is absorbed, experience and level, potential points and their reset, seclusion; pending approval |
+| [breakthrough.md](breakthrough.md) | The breakthrough of a player to the next step: the chance by the step, the enlightenment, the surplus qi and the pills; the failure; the cooldown; the mortal that cannot hold qi or energy; the page of the book; pending approval |
 | [auto-config.md](auto-config.md) | The auto as a tab of the settings: a bitmask of whom it goes after, a bitmask of the groups of item it picks up, a switch to skip the skill books it has, a box for items first; the button only turns it on and off; pending approval |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 

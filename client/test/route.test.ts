@@ -8,6 +8,7 @@ import type { ClientMessage } from '../src/proto/game/v1/game_pb.js';
 import { MAP_RECT, minimapPoint, worldPointOf } from '../src/ui/minimapProjection.js';
 import { WorldModel, ZoneLayerModel, type Entity } from '../src/world/model.js';
 import { aProgress, aStats } from './stats.js';
+import { EMPTY_CULTIVATION } from './cultivationFixture.js';
 
 const WAY = [{ x: 10, y: 0 }, { x: 20, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 10 }];
 
@@ -82,7 +83,7 @@ function started() {
   const settings = {
     cellUnit: 16, speedDeltas: new Map<number, number>(), pickupRadius: 128, maxMovePoints: 512, maxTextBytes: 200,
     configNumbers: new Map<string, number>(),
-    cultivation: { qiToGoUp: [], experienceToGoUp: [], groups: [] },
+    cultivation: EMPTY_CULTIVATION,
   };
   const intent = new Intent(
     world, sender, {

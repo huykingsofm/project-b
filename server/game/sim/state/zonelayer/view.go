@@ -37,6 +37,8 @@ type ZoneLayerView struct {
 	OwnUsableItemSlots []state.ItemID
 	OwnItemCooldowns   []ItemCooldownView
 	OwnSkillCooldowns  []SkillCooldownView
+	// OwnBreakthroughMillisecondsLeft is how long it cannot try a breakthrough yet
+	OwnBreakthroughMillisecondsLeft uint64
 }
 
 // GroupMemberView is what a character knows of another of its group: the stats that the group

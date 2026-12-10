@@ -66,11 +66,17 @@ type Character struct {
 	spawnerID   state.EntityID
 	corpseTicks uint32
 	auto        state.AutoMode
+	// qiFromMajorRealm is the first major realm in which it holds spiritual qi and energy
+	qiFromMajorRealm uint32
 
 	// the number that the last activity of the character was given, counted up from 1: an action
 	// that goes on over many ticks carries the number of its activity, and stops when the activity
 	// with the number no longer runs. It goes with the character, so a number is never given twice.
 	lastActivityNumber uint64
+
+	// bodyHidden is whether the body of a character that died is taken off the ground for all the
+	// others to see (HideDeadBody): the body is still held, and so is the sight of its character
+	bodyHidden bool
 }
 
 // NewCharacter makes a character that has just been made, with its stats and all its health. It
@@ -137,11 +143,13 @@ func DecodeCharacter(
 	character.hitsTaken = reader.Uint[uint32]()
 	character.spawnerID = reader.Uint[state.EntityID]()
 	character.corpseTicks = reader.Uint[uint32]()
+	character.qiFromMajorRealm = reader.Uint[uint32]()
 	auto, err := state.DecodeAutoMode(reader, version)
 	if err != nil {
 		return Character{}, err
 	}
 	character.auto = auto
+	character.bodyHidden = reader.Bool()
 	inventory, err := DecodeInventory(reader)
 	if err != nil {
 		return Character{}, err
@@ -203,7 +211,9 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.hitsTaken))
 	writer.Uvarint(uint64(character.spawnerID))
 	writer.Uvarint(uint64(character.corpseTicks))
+	writer.Uvarint(uint64(character.qiFromMajorRealm))
 	character.auto.Encode(writer)
+	writer.Bool(character.bodyHidden)
 	character.inventory.Encode(writer)
 	writer.Uvarint(uint64(len(character.equipment)))
 	for _, slot := range character.equipment {
@@ -246,7 +256,9 @@ func (character Character) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(character.hitsTaken))
 	hasher.U64(uint64(character.spawnerID))
 	hasher.U64(uint64(character.corpseTicks))
+	hasher.U64(uint64(character.qiFromMajorRealm))
 	hashAutoMode(hasher, character.auto)
+	hasher.Bool(character.bodyHidden)
 	hasher.U64(character.lastActivityNumber)
 	character.skills.Hash(hasher)
 	character.inventory.Hash(hasher)
@@ -312,7 +324,17 @@ func (character Character) Stats() state.CharacterStats { return character.stats
 func (character Character) FinalStats(tick uint64) state.CharacterStats {
 	final := character.stats.Modified(character.modifiers, tick)
 	final.SightUnits = min(final.SightUnits, MaxSightUnits)
+	if character.HoldsNoQi() {
+		final.MaxEnergy = 0
+	}
 	return final
+}
+
+// HoldsNoQi says whether the character is in a major realm below the one that its species holds
+// spiritual qi from: whatever its base stats, its equipment and its points add, its energy is 0,
+// and nothing gives it qi.
+func (character Character) HoldsNoQi() bool {
+	return uint32(character.progress.MajorRealm) < character.qiFromMajorRealm
 }
 
 // Equipment returns the slots of equipment in order, the empty ones included, in a slice made for
@@ -370,9 +392,10 @@ func (character *Character) Elapse(milliseconds uint64) {
 	character.carryTimes(less, func(left uint64) uint64 { return max(less(left), 1) })
 }
 
-// carryTimes changes when each skill and each item used is ready with ofSkill and the end of each
-// modifier that ends with ofModifier.
+// carryTimes changes when each skill, each item used and the next breakthrough is ready with
+// ofSkill and the end of each modifier that ends with ofModifier.
 func (character *Character) carryTimes(ofSkill, ofModifier func(uint64) uint64) {
+	character.progress.BreakthroughReadyTick = ofSkill(character.progress.BreakthroughReadyTick)
 	for index := range character.skills {
 		character.skills[index].ReadyAtTick = ofSkill(character.skills[index].ReadyAtTick)
 	}
@@ -546,6 +569,7 @@ func NewCharacterOfTemplate(
 	character.species, character.formID = characterTemplate.Species, characterTemplate.Form
 	character.spawnerID, character.corpseTicks, character.auto = spawnerID,
 		characterTemplate.CorpseTicks, characterTemplate.Auto
+	character.qiFromMajorRealm = characterTemplate.QiFromMajorRealm
 	character.inventory = NewInventory(characterTemplate.InventorySlotCount)
 	if characterTemplate.EquipmentSlotCount > 0 {
 		character.equipment = make([]InventorySlot, characterTemplate.EquipmentSlotCount)
@@ -571,6 +595,9 @@ func (character Character) HitsTaken() uint32 { return character.hitsTaken }
 
 // SpawnerID is the spawner that made the character, 0 when none did.
 func (character Character) SpawnerID() state.EntityID { return character.spawnerID }
+
+// BodyHidden says whether the body of the character, dead, is off the ground for the others.
+func (character Character) BodyHidden() bool { return character.bodyHidden }
 
 // CorpseTicks is how many ticks the corpse of the character lies when it dies, 0 for none.
 func (character Character) CorpseTicks() uint32 { return character.corpseTicks }
@@ -636,4 +663,10 @@ func decodeList[T any](reader *binary.Reader, decode func(*binary.Reader) T) ([]
 		values[index] = decode(reader)
 	}
 	return values, reader.Err()
+}
+
+// BreakthroughMillisecondsLeft is how many milliseconds are left before the character can try a
+// breakthrough again at the tick, in ticks of `milliseconds`, 0 when it can.
+func (character Character) BreakthroughMillisecondsLeft(tick uint64, milliseconds uint32) uint64 {
+	return state.MillisecondsLeft(character.progress.BreakthroughReadyTick, tick, milliseconds)
 }

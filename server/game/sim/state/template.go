@@ -22,6 +22,9 @@ type CharacterTemplate struct {
 	Progress CharacterProgress
 	// CorpseTicks is how many ticks its corpse lies where it died, 0 for none
 	CorpseTicks uint32
+	// QiFromMajorRealm is the first major realm in which it holds spiritual qi and energy: below
+	// it, it takes in no qi and has no energy (0: from the start)
+	QiFromMajorRealm uint32
 	// Auto is what it does by itself; its home is the place where it is made
 	Auto AutoMode
 	// InventorySlotCount is how many slots its inventory has, all empty when it is made: 0 for a
@@ -61,6 +64,7 @@ func DecodeCharacterTemplate(
 	}
 	t.Progress = progress
 	t.CorpseTicks = reader.Uint[uint32]()
+	t.QiFromMajorRealm = reader.Uint[uint32]()
 	auto, err := DecodeAutoMode(reader, version)
 	if err != nil {
 		return CharacterTemplate{}, err
@@ -89,6 +93,7 @@ func (characterTemplate CharacterTemplate) Encode(writer *binary.Writer) {
 	characterTemplate.Skills.Encode(writer)
 	characterTemplate.Progress.Encode(writer)
 	writer.Uvarint(uint64(characterTemplate.CorpseTicks))
+	writer.Uvarint(uint64(characterTemplate.QiFromMajorRealm))
 	characterTemplate.Auto.Encode(writer)
 	writer.Uvarint(uint64(characterTemplate.InventorySlotCount))
 	writer.Uvarint(uint64(characterTemplate.EquipmentSlotCount))

@@ -17,37 +17,53 @@ const (
 
 // gameValues is the value of every variable of the game, as a test world has them.
 var gameValues = map[string]string{
-	"world.cell_unit":                                        "16",
-	"terrain.road.speed_delta_per_second":                    "20",
-	"player.stats.physical_attack":                           "100",
-	"player.stats.physical_defense":                          "0",
-	"player.looks":                                           `["look_1","look_2"]`,
-	"player.skills":                                          `["normal_attack"]`,
-	"skills.normal_attack.min_range_units":                   "64",
-	"skills.normal_attack.damage_scale_basis_points":         "10000",
-	"skills.normal_attack.cooldown_milliseconds":             "16000",
-	"skills.dragon_flight.range_units":                       "400",
-	"skills.dragon_flight.max_range_units":                   "665",
-	"skills.dragon_flight.charge_milliseconds":               "2000",
-	"skills.dragon_flight.hold_milliseconds":                 "3000",
-	"skills.dragon_flight.broken_cooldown_percent":           "50",
-	"skills.dragon_flight.start_units":                       "42",
-	"skills.dragon_flight.radius_units":                      "42",
-	"skills.dragon_flight.body_units":                        "208",
-	"skills.dragon_flight.charge_move_speed_percent":         "50",
-	"skills.dragon_flight.speed_per_second":                  "406",
-	"skills.dragon_flight.damage_scale_basis_points":         "15000",
-	"skills.dragon_flight.cooldown_milliseconds":             "3000",
-	"player.progress.spiritual_qi":                           "0",
-	"player.progress.major_realm":                            "0",
-	"player.progress.minor_realm":                            "0",
-	"player.progress.experience":                             "0",
-	"player.progress.level":                                  "0",
-	"zone.spiritual_qi.period_milliseconds":                  "1000",
-	"potential.groups":                                       potentialGroupsText,
-	"cultivation.person.absorbs_when":                        "2",
+	"world.cell_unit":                                "16",
+	"terrain.road.speed_delta_per_second":            "20",
+	"player.stats.physical_attack":                   "100",
+	"player.stats.physical_defense":                  "0",
+	"player.looks":                                   `["look_1","look_2"]`,
+	"player.skills":                                  `["normal_attack"]`,
+	"skills.normal_attack.min_range_units":           "64",
+	"skills.normal_attack.damage_scale_basis_points": "10000",
+	"skills.normal_attack.cooldown_milliseconds":     "16000",
+	"skills.dragon_flight.range_units":               "400",
+	"skills.dragon_flight.max_range_units":           "665",
+	"skills.dragon_flight.charge_milliseconds":       "2000",
+	"skills.dragon_flight.hold_milliseconds":         "3000",
+	"skills.dragon_flight.broken_cooldown_percent":   "50",
+	"skills.dragon_flight.start_units":               "42",
+	"skills.dragon_flight.radius_units":              "42",
+	"skills.dragon_flight.body_units":                "208",
+	"skills.dragon_flight.charge_move_speed_percent": "50",
+	"skills.dragon_flight.speed_per_second":          "406",
+	"skills.dragon_flight.damage_scale_basis_points": "15000",
+	"skills.dragon_flight.cooldown_milliseconds":     "3000",
+	"player.progress.spiritual_qi":                   "0",
+	"player.progress.major_realm":                    "0",
+	"player.progress.minor_realm":                    "0",
+	"player.progress.experience":                     "0",
+	"player.progress.level":                          "0",
+	"zone.spiritual_qi.period_milliseconds":          "1000",
+	"potential.groups":                               potentialGroupsText,
+	"cultivation.person.absorbs_when":                "2",
+	"cultivation.person.climbs_by":                   "1",
+	"cultivation.person.qi_from_major_realm":         "1",
+
+	"cultivation.person.breakthrough.enlightenment_basis_points":        "20",
+	"cultivation.person.breakthrough.surplus_basis_points":              "2000",
+	"cultivation.person.breakthrough.greatest_basis_points":             "9500",
+	"cultivation.person.breakthrough.pill_basis_points":                 "1000",
+	"cultivation.person.breakthrough.pill_minor_step_loss_basis_points": "100",
+	"cultivation.person.breakthrough.pill_higher_level_basis_points":    "1000",
+	"cultivation.person.breakthrough.pills_at_most":                     "3",
+	"cultivation.person.breakthrough.failure_health_basis_points":       "3000",
+
 	"cultivation.rabbit.absorbs_when":                        "1",
+	"cultivation.rabbit.climbs_by":                           "0",
+	"cultivation.rabbit.qi_from_major_realm":                 "0",
 	"cultivation.pig.absorbs_when":                           "0",
+	"cultivation.pig.climbs_by":                              "0",
+	"cultivation.pig.qi_from_major_realm":                    "0",
 	"cultivation.person.ladder":                              cultivationPersonLadderText,
 	"cultivation.person.levels":                              cultivationPersonLevelsText,
 	"cultivation.person.experience_when_killed":              `20`,
@@ -55,6 +71,8 @@ var gameValues = map[string]string{
 	"cultivation.rabbit.levels":                              cultivationRabbitLevelsText,
 	"cultivation.rabbit.experience_when_killed":              `10`,
 	"cultivation.deer.absorbs_when":                          "1",
+	"cultivation.deer.climbs_by":                             "0",
+	"cultivation.deer.qi_from_major_realm":                   "0",
 	"cultivation.deer.ladder":                                cultivationDeerLadderText,
 	"cultivation.deer.levels":                                cultivationDeerLevelsText,
 	"cultivation.deer.experience_when_killed":                `10`,
@@ -87,6 +105,7 @@ var gameValues = map[string]string{
 	"player.auto.chase_range":                                "768",
 	"player.auto.reaction_ticks":                             "10",
 	"player.respawn_seconds":                                 "10",
+	"player.corpse_seconds":                                  "5",
 	"player.inventory.slots":                                 "20",
 	"hidden.tick_milliseconds":                               "1000",
 	"zonelayer.pickup.radius":                                "128",
@@ -95,6 +114,11 @@ var gameValues = map[string]string{
 	"monster.rabbit.loot":                                    "[]",
 	"item.healing_pill.stack_limit":                          "20",
 	"item.rabbit_fur.stack_limit":                            "99",
+	"item.qi_refining_pill.stack_limit":                      "99",
+	"item.foundation_pill.stack_limit":                       "99",
+	"item.golden_core_pill.stack_limit":                      "99",
+	"item.nascent_soul_pill.stack_limit":                     "99",
+	"item.spirit_transformation_pill.stack_limit":            "99",
 	"item.sword.attack_range_units":                          "16",
 	"item.sword.modifiers":                                   testSwordModifiers,
 	"item.boots.modifiers":                                   testBootsModifiers,
@@ -302,10 +326,13 @@ const potentialGroupsText = `[{"name":"strength","stats":[{"stat":"max_health","
 
 // cultivationPersonLadderText is the value of `cultivation.person.ladder`.
 const cultivationPersonLadderText = `[{"name":"mortal",` +
-	`"entry_stats":{},"steps":[{"name":"","qi_to_go_up":1000,` +
-	`"qi_when_killed":0,"stats":{}}]},{"name":"qi_refining",` +
+	`"entry_stats":{},"steps":[{"name":"","qi_to_go_up":0,` +
+	`"qi_when_killed":0,"stats":{},"breakthrough_base_basis_points":5000,` +
+	`"breakthrough_cooldown_milliseconds":600000}]},{"name":"qi_refining",` +
 	`"entry_stats":{"max_health":1000},"steps":[{"name":"early",` +
-	`"qi_to_go_up":2000,"qi_when_killed":500,"stats":{}},{"name":"late",` +
+	`"qi_to_go_up":2000,"qi_when_killed":500,"stats":{},` +
+	`"breakthrough_base_basis_points":7000,"breakthrough_cooldown_milliseconds":600000},` +
+	`{"name":"late",` +
 	`"qi_to_go_up":0,"qi_when_killed":800,"stats":{"max_health":500}}]}]`
 
 // cultivationPersonLevelsText is the value of `cultivation.person.levels`.

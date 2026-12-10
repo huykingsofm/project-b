@@ -94,6 +94,18 @@ The player starting (`On` true) or ending its seclusion, an activity that makes 
 
 ### ZoneLayerSpiritualQiDemandSendAction
 
+### ZoneLayerCharacterBreakthroughAction
+
+A person trying to go up a step (`Pills`: up to `cultivation.person.breakthrough.pills_at_most` stacks of breakthrough pills, a stack named twice gives two pills). Refused, with the pills kept, when the character is dead, climbs automatically (`<species>.climbs_by` 0), is at the last step, still waits (`BreakthroughReadyTick`), has less qi than `qi_to_go_up`, or a mortal puts in a pill that is not of level 1. Otherwise it takes the pills, ends the seclusion, and rolls `context.Rand.IntN(10000)` against the chance: the step's `breakthrough_base_basis_points` + enlightenment × `enlightenment_basis_points` + the surplus qi over `qi_to_go_up` × `surplus_basis_points` + what each pill adds (see `BreakthroughChanceBasisPoints`), held to `greatest_basis_points`. Success: qi 0 and the next step with its stats. Failure: the surplus qi is halved, and a failure at the last step of a major realm takes `failure_health_basis_points` of the maximum health (it may kill, and the death respawns the person). Either way the step's `breakthrough_cooldown_milliseconds` starts and `CharacterBreakthroughResult` tells the player. Made by `ZoneLayerCharacterBreakthroughCommand`.
+
+### ZoneLayerCharacterRespawnAction
+
+A person that died `player.respawn_seconds` ago coming back at the spawn point of the zone with full health. Everything else a dead person asks is refused. The death tells the character `CharacterRespawnScheduled` (told as `RespawnScheduled`, the milliseconds until it comes back: the client does not read that number from `Welcome`).
+
+### ZoneLayerCharacterDeadBodyHideAction
+
+`player.corpse_seconds` after a person died, its body is taken off the ground (`State.HideDeadBody`): whoever saw it is told `EntityLeftSight` (the character itself and its group included), it is in no view and no spatial query, and `Character.BodyHidden` says so. The sight of a character that died is lost at once, from the death: nothing is seen from where it fell, by it or by its group, and the others are told what only that sight reached. It goes on seeing what the other characters of its group see. The respawn puts the body back with `EntityEnteredSight` and gives the sight back.
+
 Every `zone.spiritual_qi.period_milliseconds`, tells the zone how much spiritual qi the absorbers of the zonelayer want in a period: the enlightenment of each, in qi units a second, over the period (`<species>.absorbs_when`: never, always, or in seclusion).
 
 ### ZoneLayerSpiritualQiGrantShareAction

@@ -314,7 +314,7 @@ function statsPage(sheet: Sheet, title: string, subtitle: string, mark: string, 
 }
 
 // SPREADS is how many spreads the book has.
-export const SPREADS = 3;
+export const SPREADS = 4;
 
 // paintSpread draws the page of the side of the spread on a canvas of two pixels to a unit, and notes
 // the spots of the page in `spots`. paperUrl is the picture of the paper.
@@ -336,6 +336,9 @@ export function paintPage(
   } else if (spread === 1) {
     if (side === 0) potentialPage(sheet);
     else effectPage(sheet);
+  } else if (spread === 3) {
+    if (side === 0) breakthroughCurrentPage(sheet);
+    else breakthroughNextPage(sheet);
   } else if (side === 0) {
     statsPage(sheet, texts.statsTitle, texts.statsSubtitle, texts.seals.stats, view.statsLeft, 5, texts.footers[4]);
   } else {
@@ -357,3 +360,66 @@ function effectPage(sheet: Sheet): void {
   footer(sheet, 4, texts.footers[3]);
 }
 
+
+// BREAKTHROUGH_SPREAD is the spread of the breakthrough, where the character sits on its first page.
+export const BREAKTHROUGH_SPREAD = 3;
+
+// PILL_PLACE_SIZE and HELD_PILL_SIZE are the sides of a place of the breakthrough and of a held stack,
+// and HELD_PILL_COLUMNS how many held stacks fill a row.
+const PILL_PLACE_SIZE = 56;
+const HELD_PILL_SIZE = 46;
+const HELD_PILL_COLUMNS = 5;
+const HELD_PILL_ROWS = 2;
+
+// breakthroughCurrentPage is the step that the character is at, and its qi.
+function breakthroughCurrentPage(sheet: Sheet): void {
+  const { c, view } = sheet;
+  const { texts, breakthrough } = view;
+  heading(sheet, texts.cultivationKicker, texts.breakthroughTitle, breakthrough.currentName, texts.seals.breakthrough);
+  if (breakthrough.qiToGoUp > 0) {
+    const share = Math.min(breakthrough.qi / breakthrough.qiToGoUp, 1);
+    write(sheet, `${Math.floor(breakthrough.qi / 100)} / ${Math.floor(breakthrough.qiToGoUp / 100)}`, 423, 160, {
+      size: 13, weight: 700, align: 'right', color: MUTED,
+    });
+    rounded(c, 35, 170, 388, 14, 7, '#e2d3ae', '#a59061');
+    if (share > 0) rounded(c, 36, 171, Math.max(14, 386 * share), 12, 6, '#3f8f7a');
+  }
+  footer(sheet, 7, texts.footers[6]);
+}
+
+// breakthroughNextPage is the step that a breakthrough reaches, the places for the pills, the pills
+// that the character holds, the chance and the button.
+function breakthroughNextPage(sheet: Sheet): void {
+  const { view } = sheet;
+  const { texts, breakthrough } = view;
+  heading(
+    sheet, texts.cultivationKicker, texts.nextStepTitle, breakthrough.nextName ?? texts.nextStepNone, texts.seals.breakthrough,
+  );
+  breakthrough.nextLines.slice(0, 3).forEach((text, row) => write(sheet, text, 35, 152 + row * 15, { size: 11.5, color: MUTED }));
+  write(sheet, texts.pillPlace, 35, 214, { size: 12, weight: 700, color: MUTED });
+  breakthrough.places.forEach((item, place) => {
+    const x = 230 - (breakthrough.places.length * (PILL_PLACE_SIZE + 14) - 14) / 2 + place * (PILL_PLACE_SIZE + 14);
+    slotFrame(sheet, item, x, 222, PILL_PLACE_SIZE);
+    sheet.spots.push({
+      side: 1, x, y: 222, w: PILL_PLACE_SIZE, h: PILL_PLACE_SIZE, label: texts.pillPlace, id: `pill-remove:${place}`,
+      disabled: item === undefined,
+    });
+  });
+  write(sheet, texts.heldPills, 35, 304, { size: 12, weight: 700, color: MUTED });
+  if (breakthrough.held.length === 0) write(sheet, texts.noPills, 35, 332, { size: 12, color: MUTED });
+  breakthrough.held.slice(0, HELD_PILL_COLUMNS * HELD_PILL_ROWS).forEach((pill, place) => {
+    const x = 35 + (place % HELD_PILL_COLUMNS) * (HELD_PILL_SIZE + 12);
+    const y = 312 + Math.floor(place / HELD_PILL_COLUMNS) * (HELD_PILL_SIZE + 8);
+    slotFrame(sheet, { image: pill.item.image, count: pill.left }, x, y, HELD_PILL_SIZE);
+    sheet.spots.push({ side: 1, x, y, w: HELD_PILL_SIZE, h: HELD_PILL_SIZE, label: pill.name, id: `pill-add:${place}` });
+  });
+  write(sheet, `${texts.chance}  ${(breakthrough.chance / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`, 35, 440, {
+    size: 17, weight: 700, serif: true,
+  });
+  press(sheet, texts.breakthroughButton, 293, 420, 111, 32, { accented: true, disabled: !breakthrough.canTry });
+  sheet.spots.push({
+    side: 1, x: 293, y: 420, w: 111, h: 32, label: texts.breakthroughButton, id: 'breakthrough', disabled: !breakthrough.canTry,
+  });
+  write(sheet, breakthrough.status, 35, 468, { size: 12, color: MUTED, weight: 650 });
+  footer(sheet, 8, texts.footers[7]);
+}

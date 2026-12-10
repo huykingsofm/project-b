@@ -19,6 +19,7 @@ const ACTIONS_OF_GROUP: Readonly<Record<ItemGroup, readonly ItemAction[]>> = {
   passiveSkill: ['learn', 'delete'],
   usable: ['use', 'split', 'delete'],
   material: ['split', 'delete'],
+  breakthroughPill: ['split', 'delete'],
 };
 
 // itemActionsOf is what the player can ask of a stack of the inventory now: a learned item can be

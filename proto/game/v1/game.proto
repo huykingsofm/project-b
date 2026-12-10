@@ -85,6 +85,7 @@ message ClientMessage {
     SetSeclusion set_seclusion = 20;
     SpendPotential spend_potential = 21;
     ResetPotential reset_potential = 22;
+    Breakthrough breakthrough = 23;
   }
 }
 
@@ -215,6 +216,8 @@ message ServerMessage {
     GaitChanged gait_changed = 29;
     StaminaChanged stamina_changed = 30;
     StatChanged stat_changed = 31;
+    BreakthroughResult breakthrough_result = 32;
+    RespawnScheduled respawn_scheduled = 33;
   }
 }
 
@@ -703,6 +706,25 @@ message SpendPotential {
 // ResetPotential takes back every point of potential that the character spent.
 message ResetPotential {}
 
+// Breakthrough tries to take the character up a step of its cultivation with the pills in the
+// stacks of its inventory that it names (a stack named twice gives two pills).
+message Breakthrough {
+  repeated uint64 inventory_item_ids = 1;
+}
+
+// BreakthroughResult says that the breakthrough that the character tried went through or did not,
+// and how many milliseconds are left before it can try again. Only the character is told.
+message BreakthroughResult {
+  bool success = 1;
+  uint64 cooldown_milliseconds_left = 2;
+}
+
+// RespawnScheduled says that the character died and comes back at the spawn point after the
+// milliseconds. Only the character is told.
+message RespawnScheduled {
+  uint64 milliseconds_left = 1;
+}
+
 message MoveSkillSlot {
   uint64 inventory_item_id = 1;
   uint32 to_slot_index = 2;
@@ -817,6 +839,8 @@ message ZoneLayerView {
   repeated uint32 own_usable_item_slots = 13;
   repeated ItemCooldown own_item_cooldowns = 14;
   repeated SkillCooldown own_skill_cooldowns = 15;
+  // how long it cannot try a breakthrough yet
+  uint64 own_breakthrough_milliseconds_left = 16;
 }
 
 // GroupMember is what a character knows of another of its group.
@@ -933,14 +957,17 @@ enum ItemGroup {
   ITEM_GROUP_USABLE = 4;
   // it is only held
   ITEM_GROUP_MATERIAL = 5;
+  // it is put in a breakthrough, which uses it up
+  ITEM_GROUP_BREAKTHROUGH_PILL = 6;
 }
 
 // ItemKind is a kind of item: its group, the slot of the equipment that it is worn in (for
 // equipment, as in EquipmentSlotChanged) and the skill that it teaches (for an item of a skill, 0
-// otherwise).
+// otherwise) and the level of a breakthrough pill (0 otherwise).
 message ItemKind {
   uint32 item_id = 1;
   ItemGroup group = 2;
   uint32 equipment_slot_index = 3;
   uint32 skill_id = 4;
+  uint32 pill_level = 5;
 }

@@ -88,6 +88,9 @@ var examples = []sim.BaseCommand{
 	command.ZoneLayerCharacterItemUseCommand{CharacterID: 2, InventoryItemID: 1 << 40},
 	command.ZoneLayerCharacterRunSetCommand{CharacterID: 2, Run: true, Seq: 9},
 	command.ZoneLayerCharacterSeclusionSetCommand{CharacterID: 2, On: true},
+	command.ZoneLayerCharacterBreakthroughCommand{
+		CharacterID: 2, Pills: []state.InventoryItemID{4, 4, 7},
+	},
 	command.ZoneLayerCharacterPotentialSpendCommand{
 		CharacterID: 2, GroupName: "strength", Points: 4,
 	},

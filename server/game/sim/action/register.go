@@ -61,6 +61,8 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterAction(decodeZoneLayerSpiritualQiGrantShareAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterSeclusionSetAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterRespawnAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterBreakthroughAction),
+		codecs.RegisterAction(decodeZoneLayerCharacterDeadBodyHideAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterPotentialSpendAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterPotentialResetAction),
 		codecs.RegisterAction(decodeZoneLayerCharacterSkillLearnAction),

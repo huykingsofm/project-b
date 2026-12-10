@@ -37,6 +37,12 @@ export class OwnItems {
   // the character that cannot be used yet, as the server told them
   readonly itemCooldowns = new Map<number, Cooldown>();
   readonly skillCooldowns = new Map<number, Cooldown>();
+  // breakthroughCooldown is how long the character cannot try a breakthrough yet, and lastBreakthrough
+  // what the last one that it tried came to, as the server told them
+  breakthroughCooldown: Cooldown | undefined;
+  // respawnCooldown is how long the character that died waits to come back, as the server told it
+  respawnCooldown: Cooldown | undefined;
+  lastBreakthrough: { success: boolean; at: number } | undefined;
   // version goes up with each change, so a reader knows to look again
   version = 0;
 

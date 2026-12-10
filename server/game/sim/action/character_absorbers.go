@@ -21,7 +21,7 @@ func absorbersOf(
 	for _, characterID := range zoneLayerState.CharacterIDs() {
 		character, found := zoneLayerState.CharacterByID(characterID)
 		definition, defined := characterDefinitionsBySpecies[character.Species()]
-		if !found || !defined {
+		if !found || !defined || character.HoldsNoQi() {
 			continue
 		}
 		kind := state.AbsorbWhenKind(definition.cultivation.absorbsWhen.Get(configuration))

@@ -142,15 +142,17 @@ export interface SkillDetail {
 
 // ItemGroup is what a kind of item is for: it is worn, it teaches a skill that is cast or one that
 // works by being learned, it is used, or it is only held.
-export type ItemGroup = 'equipment' | 'activeSkill' | 'passiveSkill' | 'usable' | 'material';
+export type ItemGroup = 'equipment' | 'activeSkill' | 'passiveSkill' | 'usable' | 'material' | 'breakthroughPill';
 
 // ItemKind is what the server tells of a kind of item: its group, the slot of the equipment that it
-// is worn in (for equipment) and the skill that it teaches (0 for none).
+// is worn in (for equipment), the skill that it teaches (0 for none) and the level of a breakthrough
+// pill (0 for any other item).
 export interface ItemKind {
   itemId: number;
   group: ItemGroup;
   equipmentSlotIndex: number;
   skillId: number;
+  pillLevel: number;
 }
 
 export interface ItemDetail {

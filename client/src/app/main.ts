@@ -1,3 +1,4 @@
+import { cooldownLeft } from '../game/cooldown.js';
 import { Application } from 'pixi.js';
 import { watchPointer } from '../input/pointer.js';
 import type { Credentials } from '../net/connection.js';
@@ -504,6 +505,8 @@ async function main(): Promise<void> {
       tellForAWhile(() => words.t('ui.status.inventory_full'));
       menuButtons.warn('ui.inventory');
     }
+    const respawnLeft = cooldownLeft(layerOfSelf?.own.respawnCooldown, now);
+    ui.showRespawn(respawnLeft > 0 ? String(Math.ceil(respawnLeft / 1000)) : undefined);
     hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed, speedPercent, layerOfSelf?.own,
       session.world.itemKinds, now);
     const drawnAt = predictor.presented() ?? undefined;

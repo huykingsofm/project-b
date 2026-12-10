@@ -306,8 +306,8 @@ describe('Decoder', () => {
 
     decoder.state(WORLD, 1n, 1n, toBinary(EngineViewSchema, view));
 
-    expect(world.itemKinds.get(1)).toEqual({ itemId: 1, group: 'equipment', equipmentSlotIndex: 2, skillId: 0 });
-    expect(world.itemKinds.get(9)).toEqual({ itemId: 9, group: 'activeSkill', equipmentSlotIndex: 0, skillId: 3 });
+    expect(world.itemKinds.get(1)).toEqual({ itemId: 1, group: 'equipment', equipmentSlotIndex: 2, skillId: 0, pillLevel: 0 });
+    expect(world.itemKinds.get(9)).toEqual({ itemId: 9, group: 'activeSkill', equipmentSlotIndex: 0, skillId: 3, pillLevel: 0 });
   });
 
   it('keeps every thing of the content with its properties, each value by its kind', () => {

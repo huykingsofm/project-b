@@ -61,3 +61,23 @@ func (action ZoneLayerCharacterRespawnAction) Apply(
 func (action ZoneLayerCharacterRespawnAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.CharacterID))
 }
+
+// setRespawnOfPerson sets the respawn of a person that has just died for when the respawn time of
+// the player has gone by.
+func setRespawnOfPerson(
+	context *sim.Context, registry *sim.ActionRegistry[*zonelayerstate.State],
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID,
+) {
+	respawnMilliseconds := uint64(playerRespawnSeconds.Get(registry.Config())) * 1000
+	respawnTick := state.TickAfter(respawnMilliseconds, context.Tick, zoneLayerState.TickMs())
+	corpseMilliseconds := uint64(playerCorpseSeconds.Get(registry.Config())) * 1000
+	hideTick := state.TickAfter(corpseMilliseconds, context.Tick, zoneLayerState.TickMs())
+	registry.ToSelfAt(
+		max(respawnTick, context.Tick+1), ZoneLayerCharacterRespawnAction{CharacterID: characterID},
+	)
+	registry.ToSelfAt(
+		max(hideTick, context.Tick+1),
+		ZoneLayerCharacterDeadBodyHideAction{CharacterID: characterID},
+	)
+	zoneLayerState.TellRespawnScheduled(characterID, respawnMilliseconds)
+}

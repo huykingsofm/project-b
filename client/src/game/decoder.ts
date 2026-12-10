@@ -95,6 +95,7 @@ const ITEM_GROUPS: ReadonlyMap<ItemGroupMessage, ItemGroup> = new Map([
   [ItemGroupMessage.PASSIVE_SKILL, 'passiveSkill'],
   [ItemGroupMessage.USABLE, 'usable'],
   [ItemGroupMessage.MATERIAL, 'material'],
+  [ItemGroupMessage.BREAKTHROUGH_PILL, 'breakthroughPill'],
 ]);
 
 // STAT_FIELDS is the stat of each bit of the stats that the server names in a change of one stat,
@@ -275,6 +276,15 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     layer.own.itemCooldowns.set(value.cooldown.itemId, cooldownOf(now, Number(value.cooldown.millisecondsLeft)));
     layer.own.version++;
   },
+  breakthroughResult: ({ layer, now }, value) => {
+    layer.own.breakthroughCooldown = cooldownOf(now, Number(value.cooldownMillisecondsLeft));
+    layer.own.lastBreakthrough = { success: value.success, at: now };
+    layer.own.version++;
+  },
+  respawnScheduled: ({ layer, now }, value) => {
+    layer.own.respawnCooldown = cooldownOf(now, Number(value.millisecondsLeft));
+    layer.own.version++;
+  },
   skillCooldownStarted: ({ layer, now }, value) => {
     if (value.cooldown === undefined) return;
     layer.own.skillCooldowns.set(value.cooldown.skillId, cooldownOf(now, Number(value.cooldown.millisecondsLeft)));
@@ -346,6 +356,7 @@ export class Decoder implements SyncSink {
     for (const cooldown of state.ownSkillCooldowns) {
       own.skillCooldowns.set(cooldown.skillId, cooldownOf(now, Number(cooldown.millisecondsLeft)));
     }
+    own.breakthroughCooldown = cooldownOf(now, Number(state.ownBreakthroughMillisecondsLeft));
     this.world.zoneLayers.set(engine, layer);
     refreshOccupancy(this.world, layer);
   }
@@ -390,7 +401,7 @@ export class Decoder implements SyncSink {
       if (group === undefined) continue;
       this.world.itemKinds.set(kind.itemId, {
         itemId: kind.itemId, group, equipmentSlotIndex: kind.equipmentSlotIndex,
-        skillId: kind.skillId,
+        skillId: kind.skillId, pillLevel: kind.pillLevel,
       });
     }
   }

@@ -81,14 +81,7 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 		return
 	}
 	if !target.Species().IsMonster() {
-		respawnTick := state.TickAfter(
-			uint64(playerRespawnSeconds.Get(registry.Config()))*1000, context.Tick,
-			zoneLayerState.TickMs(),
-		)
-		registry.ToSelfAt(
-			max(respawnTick, context.Tick+1),
-			ZoneLayerCharacterRespawnAction{CharacterID: action.TargetCharacterID},
-		)
+		setRespawnOfPerson(context, registry, zoneLayerState, action.TargetCharacterID)
 	}
 	spiritualQi, experience := killRewardOf(target, registry.Config())
 	if spiritualQi+experience > 0 {
