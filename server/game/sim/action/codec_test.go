@@ -115,6 +115,8 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		},
 		action.ZoneLayerCharacterPotentialResetActionID: action.
 			ZoneLayerCharacterPotentialResetAction{CharacterID: 3},
+		action.ZoneLayerCharacterRespawnActionID: action.
+			ZoneLayerCharacterRespawnAction{CharacterID: 3},
 		action.ZoneSpiritualQiShareActionID: action.ZoneSpiritualQiShareAction{Every: 20},
 		action.ZoneSpiritualQiDemandRecordActionID: action.ZoneSpiritualQiDemandRecordAction{
 			ZoneLayerID: 9, Units: 4_000,

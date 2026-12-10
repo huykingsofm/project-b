@@ -81,6 +81,7 @@
     "player.auto.engage_range": 512,
     "player.auto.chase_range": 768,
     "player.auto.reaction_ticks": 10,
+    "player.respawn_seconds": 10,
     "player.inventory.slots": 40,
     "hidden.tick_milliseconds": 1000,
     "item.healing_pill.stack_limit": 20,

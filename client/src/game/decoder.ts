@@ -247,6 +247,8 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     if (entity?.character === undefined) return;
     const before = entity.character.health;
     entity.character.health = value.health;
+    // a person that respawns lives again
+    if (value.health > 0) entity.dead = false;
     // a heal is shown only when it changes the whole points that the bars show, and not the health
     // that a character heals by itself as time goes
     if (value.change > 0 && (value.regen || wholePoints(before) === wholePoints(value.health))) return;

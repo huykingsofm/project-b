@@ -22,6 +22,9 @@ var (
 	playerSkills   = config.NewVar[[]string]("player.skills")
 	playerLooks    = config.NewVar[[]string]("player.looks", config.Check(atLeastOneLook))
 
+	// playerRespawnSeconds is how long a person that died waits to come back at the spawn point
+	playerRespawnSeconds = config.NewVar[int]("player.respawn_seconds", config.Range(0, 3600))
+
 	playerInventorySlots = config.NewVar[int]("player.inventory.slots", config.Range(0, 1000))
 
 	playerAutoActivityRange = config.NewVar[int](

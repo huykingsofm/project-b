@@ -45,6 +45,10 @@ func (action ZoneLayerCharacterItemUnequipAction) Apply(
 	context *sim.Context, zoneLayerState *zonelayerstate.State,
 	registry *sim.ActionRegistry[*zonelayerstate.State], _ *sim.Plan[*zonelayerstate.State],
 ) {
+	if character, found := zoneLayerState.CharacterByID(action.CharacterID); !found ||
+		character.Health() <= 0 {
+		return
+	}
 	breakCharacterActivitiesByOtherAction(
 		context, registry.Config(), zoneLayerState, action.CharacterID,
 	)

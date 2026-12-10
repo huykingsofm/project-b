@@ -60,6 +60,7 @@ var allActions = []any{
 	action.ZoneLayerCharacterSeclusionSetAction{},
 	action.ZoneLayerCharacterPotentialSpendAction{},
 	action.ZoneLayerCharacterPotentialResetAction{},
+	action.ZoneLayerCharacterRespawnAction{},
 	action.HiddenCharacterAddAction{},
 	action.HiddenCharacterShowAction{}, action.WorldPlayerJoinAction{},
 	action.HiddenCharacterRemoveAction{},

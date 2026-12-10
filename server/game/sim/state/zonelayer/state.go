@@ -935,6 +935,26 @@ func (zoneLayerState *State) DamageEntity(
 	return true
 }
 
+// RespawnCharacter gives a dead character all its health again and puts its body at the place,
+// and tells whoever sees it. It reports false, and changes nothing, when the character has no
+// body here or is alive.
+func (zoneLayerState *State) RespawnCharacter(characterID state.CharacterID, at state.Vec) bool {
+	body, found := zoneLayerState.CharacterEntityByCharacterID(characterID)
+	if !found || body.Health() > 0 {
+		return false
+	}
+	healed := body.OnHeal(body.MaxHealth()).(entity.CharacterEntity)
+	zoneLayerState.entities.Set(body.ID(), healed)
+	zoneLayerState.events.Add(
+		event.EntityHealthChanged{
+			EntityID: body.ID(), Change: healed.Health() - body.Health(), Health: healed.Health(),
+			Footprint: state.FootprintOf(body), Visibility: state.VisibilityOf(body),
+		},
+	)
+	zoneLayerState.placeMovedEntity(healed, healed.MovedTo(at), []state.Vec{at}, healed.Facing())
+	return true
+}
+
 // HealAllEntities gives every living entity that can be damaged some health, up to its most.
 func (zoneLayerState *State) HealAllEntities(amount int32) {
 	for _, entityID := range zoneLayerState.entities.Keys() {
