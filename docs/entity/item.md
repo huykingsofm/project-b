@@ -65,7 +65,7 @@ The fields are private; the item is a value, made with `NewItemEntity(id, pos, i
 
 - `item.<name>.modifiers`: a list of `{"stat": "<a stat of player.stats>", "amount": <a whole number>, "kind": "flat" | "basis_points"}` (`flat` when left out). A list that is not valid, or none, gives no modifier, with a line in the log.
 - Wearing and taking off: [actions](../action/zonelayer.md#zonelayercharacteritemequipaction), [character](character.md#equipment-and-modifiers). A worn item is not in the inventory, so it cannot be deleted, split or moved.
-- The sample numbers (the world files): the sword 10 physical attack, the robe 10 physical defense, the hat 5 magic defense, the cape 5 dodge, the necklace 5 magic attack, the bracers 5 accuracy, the boots 5 percent of the speed (500 basis points), the belt 50 most health.
+- The sample numbers (the world files): the sword 10 physical attack, the robe 10 physical defense, the hat 5 magic defense, the cape 5 percent dodge (500 basis points), the necklace 5 magic attack, the bracers 5 percent accuracy (500 basis points), the boots 5 percent of the speed (500 basis points), the belt 50 most health.
 
 ## Skills and items that are used
 

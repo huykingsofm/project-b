@@ -14,11 +14,6 @@ export const HUD_REALMS = [
   { id: 'spirit-transformation', ink: '#f48272', showsMinorRealm: true },
 ] as const;
 
-// TODO: the experience that a level needs and the spiritual qi that a realm needs have no rule yet.
-// Until they do, each arc is filled by its number over this one.
-export const EXPERIENCE_ARC_FULL = 1000;
-export const SPIRITUAL_QI_ARC_FULL = 1000;
-
 export type HudStatId =
   | 'physical-attack' | 'magic-attack' | 'physical-defense' | 'magic-defense'
   | 'critical-rate' | 'critical-damage' | 'accuracy' | 'dodge'

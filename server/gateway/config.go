@@ -38,18 +38,18 @@ type Config struct {
 	MaxPendingFrames int
 }
 
-func (c Config) withDefaults() Config {
-	c.CommandWindow = orDefault(c.CommandWindow, 50*time.Millisecond)
-	c.HelloTimeout = orDefault(c.HelloTimeout, 5*time.Second)
-	c.HeartbeatPeriod = orDefault(c.HeartbeatPeriod, 10*time.Second)
-	c.SyncTimeout = orDefault(c.SyncTimeout, 10*time.Second)
-	c.CloseGrace = orDefault(c.CloseGrace, 2*time.Second)
-	c.MaxFrameBytes = orDefault(c.MaxFrameBytes, 16<<10)
-	c.MaxCommandsPerTick = orDefault(c.MaxCommandsPerTick, 8)
-	c.MaxTextBytes = orDefault(c.MaxTextBytes, 200)
-	c.MaxMovePoints = orDefault(c.MaxMovePoints, 512)
-	c.MaxPendingFrames = orDefault(c.MaxPendingFrames, 256)
-	return c
+func (config Config) withDefaults() Config {
+	config.CommandWindow = orDefault(config.CommandWindow, 50*time.Millisecond)
+	config.HelloTimeout = orDefault(config.HelloTimeout, 5*time.Second)
+	config.HeartbeatPeriod = orDefault(config.HeartbeatPeriod, 10*time.Second)
+	config.SyncTimeout = orDefault(config.SyncTimeout, 10*time.Second)
+	config.CloseGrace = orDefault(config.CloseGrace, 2*time.Second)
+	config.MaxFrameBytes = orDefault(config.MaxFrameBytes, 16<<10)
+	config.MaxCommandsPerTick = orDefault(config.MaxCommandsPerTick, 8)
+	config.MaxTextBytes = orDefault(config.MaxTextBytes, 200)
+	config.MaxMovePoints = orDefault(config.MaxMovePoints, 512)
+	config.MaxPendingFrames = orDefault(config.MaxPendingFrames, 256)
+	return config
 }
 
 func orDefault[T comparable](value, fallback T) T {

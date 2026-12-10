@@ -41,13 +41,13 @@ func NewEngineRegistry() *EngineRegistry {
 // Register registers a type of state, as Codecs.RegisterState does (decode reads it, and the type
 // is the one of S), and the way to make its engine. It is an error when the type or the Go type is
 // already registered.
-func (r *EngineRegistry) Register[S sim.State](
+func (engineRegistry *EngineRegistry) Register[S sim.State](
 	codecs *sim.Codecs, decode func(r *binary.Reader, version codec.Version) (S, error),
 ) error {
 	if err := codecs.RegisterState(decode); err != nil {
 		return err
 	}
-	r.add[S]()
+	engineRegistry.add[S]()
 	return nil
 }
 
@@ -55,11 +55,11 @@ func (r *EngineRegistry) Register[S sim.State](
 // environment, new: at the tick of the state, registered with the router, with the record that
 // begins its log ready. creator, creatorTick and directiveID say which engine asked for it, at
 // which tick and with which request: 0, 0 and 0 for an engine that no engine asked for.
-func (r *EngineRegistry) Make(
+func (engineRegistry *EngineRegistry) Make(
 	env *Environment, id sim.StateID, st sim.State, start []sim.BaseAction,
 	creator sim.StateID, creatorTick, directiveID uint64,
 ) (EngineHandle, error) {
-	t, ok := r.types[st.Type()]
+	t, ok := engineRegistry.types[st.Type()]
 	if !ok {
 		return nil, fmt.Errorf("the engines of the state type %d are not registered", st.Type())
 	}
@@ -69,14 +69,15 @@ func (r *EngineRegistry) Make(
 // Restore makes the engine of a checkpoint, at its tick, in the environment; its state type is read
 // from its ID. The engine in the record that begins a log (eventlog.Started.Snapshot) is made the
 // same way.
-func (r *EngineRegistry) Restore(env *Environment, checkpoint []byte) (EngineHandle, error) {
+func (engineRegistry *EngineRegistry) Restore(env *Environment, checkpoint []byte) (EngineHandle,
+	error) {
 	rd := binary.NewReader(checkpoint)
 	rd.Uvarint() // the version of the data
 	id := rd.Uint[sim.StateID]()
 	if err := rd.Err(); err != nil {
 		return nil, err
 	}
-	t, ok := r.types[id.Type()]
+	t, ok := engineRegistry.types[id.Type()]
 	if !ok {
 		return nil, fmt.Errorf("the engines of the state type %d are not registered", id.Type())
 	}
@@ -84,8 +85,8 @@ func (r *EngineRegistry) Restore(env *Environment, checkpoint []byte) (EngineHan
 }
 
 // add keeps how to make the engines of the type of S.
-func (r *EngineRegistry) add[S sim.State]() {
-	r.types[sim.StateTypeOf[S]()] = engineType{
+func (engineRegistry *EngineRegistry) add[S sim.State]() {
+	engineRegistry.types[sim.StateTypeOf[S]()] = engineType{
 		make: func(
 			env *Environment, id sim.StateID, st sim.State, start []sim.BaseAction,
 			creator sim.StateID, creatorTick, directiveID uint64,

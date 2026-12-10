@@ -93,20 +93,20 @@ func start(t *testing.T, dir string, extra ...string) running {
 }
 
 // stop sends the server SIGTERM, and requires that it ends with the code 0.
-func (r running) stop(t *testing.T) {
+func (running running) stop(t *testing.T) {
 	t.Helper()
-	if err := r.process.Process.Signal(syscall.SIGTERM); err != nil {
+	if err := running.process.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- r.process.Wait() }()
+	go func() { done <- running.process.Wait() }()
 	select {
 	case err := <-done:
 		if err != nil {
-			t.Fatalf("the server ended with %v\n%s", err, r.stderr)
+			t.Fatalf("the server ended with %v\n%s", err, running.stderr)
 		}
 	case <-time.After(20 * time.Second):
-		t.Fatalf("the server did not stop\n%s", r.stderr)
+		t.Fatalf("the server did not stop\n%s", running.stderr)
 	}
 }
 
@@ -146,11 +146,11 @@ func enterAsGuest(
 }
 
 // walkEast walks the character a tile east of where it stands, and returns where it stops.
-func walkEast(t *testing.T, c *gatewaytest.Client, at *gamev1.Vec) *gamev1.Vec {
+func walkEast(t *testing.T, client *gatewaytest.Client, at *gamev1.Vec) *gamev1.Vec {
 	t.Helper()
 	to := &gamev1.Vec{X: at.GetX() + 96, Y: at.GetY()}
-	c.Send(gametest.MoveTo(2, to))
-	gametest.ReceiveMessage(t, c, "EntityMoved", func(m *gamev1.ServerMessage) bool {
+	client.Send(gametest.MoveTo(2, to))
+	gametest.ReceiveMessage(t, client, "EntityMoved", func(m *gamev1.ServerMessage) bool {
 		return m.GetEntityMoved() != nil
 	})
 	time.Sleep(time.Second) // 96 units at 200 units a second

@@ -17,8 +17,8 @@ var std = newRegistry()
 
 // Var is a declared variable of type T. Get reads its value from a Snapshot.
 type Var[T any] struct {
-	name string
-	idx  int
+	name     string
+	position int
 }
 
 // NewVar declares a variable of type T with options (limits, flags, and a parser of its own when
@@ -50,8 +50,8 @@ func declare[T any](r *registry, name string, opts []Option[T]) Var[T] {
 		}
 		return v, nil
 	}
-	idx := r.add(declaration{name: name, fixed: s.fixed, public: s.public, parse: parse})
-	return Var[T]{name: name, idx: idx}
+	position := r.add(declaration{name: name, fixed: s.fixed, public: s.public, parse: parse})
+	return Var[T]{name: name, position: position}
 }
 
 // Name is the name the variable was declared with.
@@ -60,13 +60,13 @@ func (v Var[T]) Name() string { return v.name }
 // Get returns the value of the variable in s, or the zero value of its type when s is nil or holds
 // none. A value that is a slice or a map is shared by every reader of the snapshot: do not change
 // it.
-func (v Var[T]) Get(s ReadOnlySnapshot) T {
+func (v Var[T]) Get(readOnlySnapshot ReadOnlySnapshot) T {
 	var zero T
-	if s == nil {
+	if readOnlySnapshot == nil {
 		return zero
 	}
-	if val, ok := s.lookup(v.idx); ok {
-		if typed, isT := val.(T); isT {
+	if value, ok := readOnlySnapshot.lookup(v.position); ok {
+		if typed, isT := value.(T); isT {
 			return typed
 		}
 	}
@@ -97,28 +97,28 @@ func newRegistry() *registry { return &registry{byName: map[string]int{}} }
 
 // declarations returns the declared variables, in the order they were declared. It ends the
 // declaration of variables, as a snapshot does.
-func (r *registry) declarations() []declaration {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.frozen = true
-	return r.decls
+func (registry *registry) declarations() []declaration {
+	registry.mu.Lock()
+	defer registry.mu.Unlock()
+	registry.frozen = true
+	return registry.decls
 }
 
-func (r *registry) add(d declaration) int {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (registry *registry) add(d declaration) int {
+	registry.mu.Lock()
+	defer registry.mu.Unlock()
 	switch {
 	case d.name == "":
 		panic("config: a variable needs a name")
-	case r.frozen:
+	case registry.frozen:
 		panic(fmt.Sprintf("config: %q is declared after the first snapshot was built", d.name))
 	}
-	if _, dup := r.byName[d.name]; dup {
+	if _, dup := registry.byName[d.name]; dup {
 		panic(fmt.Sprintf("config: %q is declared twice", d.name))
 	}
-	r.byName[d.name] = len(r.decls)
-	r.decls = append(r.decls, d)
-	return len(r.decls) - 1
+	registry.byName[d.name] = len(registry.decls)
+	registry.decls = append(registry.decls, d)
+	return len(registry.decls) - 1
 }
 
 // build makes a snapshot from the document, which is the text of a JSON value by variable name and
@@ -128,11 +128,11 @@ func (r *registry) add(d declaration) int {
 // that is not declared keeps its text, after the declared ones and in the order of the names, and
 // is read by Lazy: what a mechanism reads by a name that it only knows when it runs (a skill by
 // its name) is not declared beforehand.
-func (r *registry) build(document map[string]string) (*Snapshot, error) {
-	r.mu.Lock()
-	r.frozen = true
-	decls := r.decls
-	r.mu.Unlock()
+func (registry *registry) build(document map[string]string) (*Snapshot, error) {
+	registry.mu.Lock()
+	registry.frozen = true
+	decls := registry.decls
+	registry.mu.Unlock()
 
 	vals := make([]any, len(decls))
 	var texts stablemap.Map[string, string]
@@ -161,7 +161,7 @@ func (r *registry) build(document map[string]string) (*Snapshot, error) {
 		return nil, errors.Join(errs...)
 	}
 	for _, name := range slices.Sorted(maps.Keys(document)) {
-		if _, declared := r.byName[name]; !declared {
+		if _, declared := registry.byName[name]; !declared {
 			texts.Set(name, document[name])
 		}
 	}
@@ -169,8 +169,8 @@ func (r *registry) build(document map[string]string) (*Snapshot, error) {
 }
 
 // names returns the names of the declared variables, in the order they were declared.
-func (r *registry) names() []string {
-	decls := r.declarations()
+func (registry *registry) names() []string {
+	decls := registry.declarations()
 	names := make([]string, 0, len(decls))
 	for _, d := range decls {
 		names = append(names, d.name)
@@ -179,9 +179,9 @@ func (r *registry) names() []string {
 }
 
 // declares says whether the name is a declared variable.
-func (r *registry) declares(name string) bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	_, declared := r.byName[name]
+func (registry *registry) declares(name string) bool {
+	registry.mu.Lock()
+	defer registry.mu.Unlock()
+	_, declared := registry.byName[name]
 	return declared
 }

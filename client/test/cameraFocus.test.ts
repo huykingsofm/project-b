@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CameraFocus, DOUBLE_PRESS_MS, EDGE_SHARE, PAN_PIXELS_PER_SECOND } from '../src/render/cameraFocus.js';
+import {
+  CameraFocus, DOUBLE_PRESS_MS, EDGE_RELEASE_SHARE, EDGE_SHARE, PAN_PIXELS_PER_SECOND,
+} from '../src/render/cameraFocus.js';
 
 const SPACE = { screen: { width: 1000, height: 800 }, map: { width: 5000, height: 5000 }, zoom: 1 };
 
@@ -72,6 +74,24 @@ describe('CameraFocus', () => {
     expect(camera.update(1700, { x: 1500, y: 1000 }, SPACE)).toEqual(still);
     camera.pointerAt({ x: 1000 * 0.801, y: 400 });
     expect(camera.update(1800, { x: 1500, y: 1000 }, SPACE).x).toBeGreaterThan(still.x);
+  });
+
+  it('keeps pushing after the mouse leaves the edge, until it is farther in by the release share', () => {
+    const camera = started();
+    camera.space(1000);
+    camera.space(1100);
+    camera.pointerAt({ x: 1000 * (1 - EDGE_SHARE) + 1, y: 400 });
+    const first = camera.update(1200, { x: 1500, y: 1000 }, SPACE);
+    expect(first.x).toBeGreaterThan(1000);
+    // inside the release share: still pushing
+    camera.pointerAt({ x: 1000 * (1 - EDGE_SHARE - EDGE_RELEASE_SHARE) + 1, y: 400 });
+    const second = camera.update(1300, { x: 1500, y: 1000 }, SPACE);
+    expect(second.x).toBeGreaterThan(first.x);
+    // past it: stopped, and it takes the edge share again to start
+    camera.pointerAt({ x: 1000 * (1 - EDGE_SHARE - EDGE_RELEASE_SHARE) - 1, y: 400 });
+    expect(camera.update(1400, { x: 1500, y: 1000 }, SPACE)).toEqual(second);
+    camera.pointerAt({ x: 1000 * (1 - EDGE_SHARE) - 1, y: 400 });
+    expect(camera.update(1500, { x: 1500, y: 1000 }, SPACE)).toEqual(second);
   });
 
   it('comes back to the character with one space, and stays unlocked', () => {

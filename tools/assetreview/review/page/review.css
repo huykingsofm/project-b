@@ -174,3 +174,9 @@ td:last-child { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .grid { grid-template-columns: 1fr; }
 }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.labelled { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.facts { margin: 0; font-size: 13px; color: var(--muted, #777); }
+.movement { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.movement h4 { margin: 0; }

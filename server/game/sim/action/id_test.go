@@ -53,6 +53,14 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.HiddenCharacterShowAction{}, action.WorldPlayerJoinAction{},
 		action.HiddenCharacterRemoveAction{}, action.ZoneLayerCharacterHitTakenAction{},
 		action.ZoneLayerCharacterRunSetAction{},
+		action.ZoneLayerCharacterKillRewardGrantAction{},
+		action.ZoneSpiritualQiShareAction{},
+		action.ZoneSpiritualQiDemandRecordAction{},
+		action.ZoneLayerSpiritualQiDemandSendAction{},
+		action.ZoneLayerSpiritualQiGrantShareAction{},
+		action.ZoneLayerCharacterSeclusionSetAction{},
+		action.ZoneLayerCharacterPotentialSpendAction{},
+		action.ZoneLayerCharacterPotentialResetAction{},
 	}
 }
 

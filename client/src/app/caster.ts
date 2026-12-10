@@ -6,6 +6,9 @@ import type { Mover } from './mover.js';
 // may be: a command costs the limit of commands that the server gives.
 const CHASE_RESEND_DISTANCE = 32;
 const CHASE_RESEND_MS = 100;
+// How far another place has to be from the one that was sent to be sent: a place that differs by the
+// rounding of a step is not worth a command, and a stop and a start of the character.
+const CHASE_NEW_PLACE_UNITS = 8;
 
 // An Order is what the Caster keeps the character on: a target that it goes to until it is in reach,
 // and what it does there, once or again each time it is ready. Each kind of order (a skill cast on a
@@ -31,6 +34,8 @@ interface Chase {
   sentAtX: number;
   sentAtY: number;
   sentAt: number;
+  // the place that was sent, to see when another one is worth sending
+  sentTo: Point;
 }
 
 // Caster carries out an order: it does it at once when the target is in reach and the order is
@@ -52,6 +57,12 @@ export class Caster {
     this.order = order;
     this.chase = undefined;
     this.update(now);
+  }
+
+  private send(order: Order, self: Entity, target: Entity, now: number): void {
+    const place = order.approach(self, target, now);
+    this.mover.goTo(self, place, now);
+    this.chase = { sentAtX: target.x, sentAtY: target.y, sentAt: now, sentTo: place };
   }
 
   // giveUp ends the order, since another one replaces it.
@@ -79,8 +90,17 @@ export class Caster {
     const chase = this.chase;
     const moved = chase === undefined ? Infinity : Math.hypot(target.x - chase.sentAtX, target.y - chase.sentAtY);
     if (chase === undefined || (moved >= CHASE_RESEND_DISTANCE && now - chase.sentAt >= CHASE_RESEND_MS)) {
-      this.mover.goTo(self, order.approach(self, target, now), now);
-      this.chase = { sentAtX: target.x, sentAtY: target.y, sentAt: now };
+      this.send(order, self, target, now);
+      return;
+    }
+    // the character has come to the end of its way and the target is out of reach still, since it moved
+    // less than the distance that sends the way again: it goes on to the place that is nearest now,
+    // when that is another place than the one it went to
+    if (!this.mover.onItsWay && now - chase.sentAt >= CHASE_RESEND_MS) {
+      const place = order.approach(self, target, now);
+      if (Math.hypot(place.x - chase.sentTo.x, place.y - chase.sentTo.y) >= CHASE_NEW_PLACE_UNITS) {
+        this.send(order, self, target, now);
+      }
     }
   }
 }

@@ -24,7 +24,7 @@ The rules read the final stats (`Character.FinalStats(tick)`): the stats with th
 
 ## Progress and who knows what
 
-`state.CharacterProgress` is how far a character has come: `SpiritualQi` and `Experience` (32 bits), `MajorRealm` and `MinorRealm` (the cultivation: a major realm and the minor one in it, each at most 100) and `Level` (at most 100,000,000). It is not a stat: it grows as the character plays (`SetCharacterProgress`), and no rule raises it yet.
+`state.CharacterProgress` is how far a character has come: `SpiritualQi` and `Experience` (32 bits), `MajorRealm` and `MinorRealm` (the cultivation: a major realm and the minor one in it, each at most 100) and `Level` (at most 100,000,000). It is not a stat: it grows as the character plays (`SetCharacterProgress`): kills and seclusion raise the qi and the experience, and the potential points (`PotentialPoints`, `PotentialSpentPoints`, `PotentialAdded`) are spent on the groups of `potential.groups` ([cultivation](../plan/en/cultivation.md)).
 
 What is known of a character depends on who asks, and each kind of information has its own event (`zonelayer/event`):
 
@@ -32,9 +32,9 @@ What is known of a character depends on who asks, and each kind of information h
 |---|---|---|
 | everyone who sees its body | the public stats (`state.PublicStats`: the most health, the most energy, the radius, the visibility), the health and the energy | `CharacterEntered`, `CharacterPublicChanged`, `EntityHealthChanged` |
 | the other characters of its group in the zonelayer, in sight or not | the shared stats (`Group.SharedStats()`: the public ones, `Group.ShareStats`, and the sight when the group shares its sight) and its progress | `CharacterGroupChanged`, `CharacterGroupLeft` |
-| the character itself | all of it | `CharacterOwnChanged` |
+| the character itself | all of it, at the start and when its progress changes; then each stat that changes, as it changes (`StatChange`: the stat, what it was and what it is) | `CharacterOwnChanged`, `CharacterStatChanged` |
 
-`ZoneLayerView` holds the same three: the entities with the public stats, `OwnStats` and `OwnProgress` of the viewer, and `GroupMembers`; and the slots of the inventory of the viewer, `OwnInventory` ([item](entity/item.md#inventory)), of its equipment, `OwnEquipment`, its modifiers, `OwnModifiers`, the slots of its skills and of the items that it uses, `OwnSkillSlots` and `OwnUsableItemSlots`, and the milliseconds left of the kinds of item and of the skills that it cannot use yet, `OwnItemCooldowns` and `OwnSkillCooldowns`. Everyone who sees a body is also told the look that its player chose (`LookID`), its major realm (`MajorRealm`), which with the look give its body, and the kind of the weapon that it wears (`WeaponItemID`), the only thing that it wears that is drawn. `SetCharacterStats` and `SetCharacterProgress` tell all three.
+`ZoneLayerView` holds the same three: the entities with the public stats, `OwnStats` and `OwnProgress` of the viewer, and `GroupMembers`; and the slots of the inventory of the viewer, `OwnInventory` ([item](entity/item.md#inventory)), of its equipment, `OwnEquipment`, its modifiers, `OwnModifiers`, the slots of its skills and of the items that it uses, `OwnSkillSlots` and `OwnUsableItemSlots`, and the milliseconds left of the kinds of item and of the skills that it cannot use yet, `OwnItemCooldowns` and `OwnSkillCooldowns`. Everyone who sees a body is also told the look that its player chose (`LookID`), its major realm (`MajorRealm`), which with the look give its body, and the kind of the weapon that it wears (`WeaponItemID`), the only thing that it wears that is drawn. `SetCharacterStats` and `SetCharacterProgress` tell all three; a change of stats tells the character one `CharacterStatChanged` for each stat that is not the same.
 
 ## Skills
 

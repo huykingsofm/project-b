@@ -533,28 +533,29 @@ func (character *Character) SetStats(stats state.CharacterStats) {
 // the world gave it, in the group, and made by the spawner (0: none). Its home is where it enters:
 // the zonelayer puts it there.
 func NewCharacterOfTemplate(
-	characterID state.CharacterID, t state.CharacterTemplate, group state.Group,
+	characterID state.CharacterID, characterTemplate state.CharacterTemplate, group state.Group,
 	spawnerID state.EntityID,
 ) (Character, error) {
-	character, err := NewCharacter(characterID, t.Name, t.Stats)
+	character, err := NewCharacter(characterID, characterTemplate.Name, characterTemplate.Stats)
 	if err != nil {
 		return Character{}, err
 	}
-	character.SetSkills(t.Skills.Clone())
-	character.progress = t.Progress
+	character.SetSkills(characterTemplate.Skills.Clone())
+	character.progress = characterTemplate.Progress
 	character.SetGroup(group)
-	character.species, character.formID = t.Species, t.Form
-	character.spawnerID, character.corpseTicks, character.auto = spawnerID, t.CorpseTicks, t.Auto
-	character.inventory = NewInventory(t.InventorySlotCount)
-	if t.EquipmentSlotCount > 0 {
-		character.equipment = make([]InventorySlot, t.EquipmentSlotCount)
+	character.species, character.formID = characterTemplate.Species, characterTemplate.Form
+	character.spawnerID, character.corpseTicks, character.auto = spawnerID,
+		characterTemplate.CorpseTicks, characterTemplate.Auto
+	character.inventory = NewInventory(characterTemplate.InventorySlotCount)
+	if characterTemplate.EquipmentSlotCount > 0 {
+		character.equipment = make([]InventorySlot, characterTemplate.EquipmentSlotCount)
 	}
-	character.weaponEquipmentSlot = t.WeaponEquipmentSlot
-	if t.SkillSlotCount > 0 {
-		character.skillSlots = make([]SkillSlot, t.SkillSlotCount)
+	character.weaponEquipmentSlot = characterTemplate.WeaponEquipmentSlot
+	if characterTemplate.SkillSlotCount > 0 {
+		character.skillSlots = make([]SkillSlot, characterTemplate.SkillSlotCount)
 	}
-	if t.UsableItemSlotCount > 0 {
-		character.usableItemSlots = make([]state.ItemID, t.UsableItemSlotCount)
+	if characterTemplate.UsableItemSlotCount > 0 {
+		character.usableItemSlots = make([]state.ItemID, characterTemplate.UsableItemSlotCount)
 	}
 	return character, nil
 }

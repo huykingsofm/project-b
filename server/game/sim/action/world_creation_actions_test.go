@@ -67,13 +67,14 @@ func TestTheZoneAsksForAZoneLayerThatTicksAsItDoesAndStartsByPopulatingAndAsking
 		t.Fatalf("the tags are %v and %v", requests[0].Tag, requests[1].Tag)
 	}
 	start := requests[0].StartActions
-	if len(start) != 3 || start[0] != (action.ZoneLayerPopulateAction{}) ||
+	if len(start) != 4 || start[0] != (action.ZoneLayerPopulateAction{}) ||
 		start[1] != (action.ZoneLayerSpawnersRequestAction{}) ||
-		start[2] != (action.ZoneLayerCharacterRegenAction{Every: 15}) {
-		t.Fatalf("the zonelayer starts with %+v, want populate, ask and heal", start)
+		start[2] != (action.ZoneLayerSpiritualQiDemandSendAction{Every: 1}) ||
+		start[3] != (action.ZoneLayerCharacterRegenAction{Every: 15}) {
+		t.Fatalf("the zonelayer starts with %+v, want populate, ask, ask for qi and heal", start)
 	}
-	if got := requests[1].StartActions; len(got) != 2 {
-		t.Fatalf("a zonelayer that never heals starts with %+v, want populate and ask", got)
+	if got := requests[1].StartActions; len(got) != 3 {
+		t.Fatalf("a zonelayer that never heals starts with %+v, want populate, ask, qi", got)
 	}
 }
 

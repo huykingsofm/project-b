@@ -38,25 +38,26 @@ type Environment struct {
 
 // NewEnvironment makes the environment of a cluster that runs: a router, the published states, the
 // acks, and what the options say.
-func NewEnvironment(o Options) *Environment {
+func NewEnvironment(options Options) *Environment {
 	var log eventlog.Log = eventlog.NopLog{}
-	if o.EventLog != nil {
-		log = o.EventLog
+	if options.EventLog != nil {
+		log = options.EventLog
 	}
 	var emitter Emitter = NopEmitter{}
-	if o.Emitter != nil {
-		emitter = o.Emitter
+	if options.Emitter != nil {
+		emitter = options.Emitter
 	}
 	var store stable.Store = stable.NewStateStore()
-	if o.StableStore != nil {
-		store = o.StableStore
+	if options.StableStore != nil {
+		store = options.StableStore
 	}
 	return &Environment{
 		Router: router.NewRouter(), EventLog: log, StableStore: store,
-		Codecs:         o.Codecs,
-		EngineRegistry: o.Engines, Seed: o.Seed, QueueSize: o.QueueSize, Emitter: emitter,
-		MessageBacklogWarnAt: o.MessageBacklogWarnAt, InitialConfig: o.InitialConfig,
-		AckBoard: stable.NewAckBoard(), CheckpointWriter: o.CheckpointWriter,
+		Codecs:         options.Codecs,
+		EngineRegistry: options.Engines, Seed: options.Seed, QueueSize: options.QueueSize,
+		Emitter:              emitter,
+		MessageBacklogWarnAt: options.MessageBacklogWarnAt, InitialConfig: options.InitialConfig,
+		AckBoard: stable.NewAckBoard(), CheckpointWriter: options.CheckpointWriter,
 		DirectiveRouter: router.NewDirectiveRouter(),
 	}
 }

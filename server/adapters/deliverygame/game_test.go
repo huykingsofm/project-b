@@ -73,13 +73,13 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 // subscribedTo reads what the connection is given until nothing comes for a while, and returns the
 // engines it subscribes to at the end, each with the generation, and the states it was given.
 func subscribedTo(
-	t *testing.T, c *delivery.Connection,
+	t *testing.T, connection *delivery.Connection,
 ) (map[sim.StateID]uint64, map[sim.StateID]string) {
 	t.Helper()
 	subscribing, states := map[sim.StateID]uint64{}, map[sim.StateID]string{}
 	for {
 		select {
-		case d := <-c.Out():
+		case d := <-connection.Out():
 			switch d := d.(type) {
 			case delivery.SubscribedFrame:
 				subscribing[d.Engine] = d.Generation

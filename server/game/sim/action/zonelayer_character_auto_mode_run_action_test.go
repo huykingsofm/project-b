@@ -14,6 +14,14 @@ import (
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
+// the sums of the kinds of target that the tests choose
+const (
+	anyPeople         = state.TargetOtherGroupPlayers | state.TargetOwnGroupPlayers
+	monstersAndOthers = state.TargetMonsters | state.TargetOtherGroupPlayers
+	monstersAndOwn    = state.TargetMonsters | state.TargetOwnGroupPlayers
+	anyTarget         = state.TargetMonsters | anyPeople
+)
+
 const (
 	autoReaction = 20
 	autoMonster  = state.CharacterID(1)
@@ -89,13 +97,13 @@ func focusOf(zoneLayerState *zonelayerstate.State) state.CharacterID {
 	return character.Auto().Focus
 }
 
-func distance(first, b state.Vec) float64 {
-	return math.Hypot(float64(first.X-b.X), float64(first.Y-b.Y))
+func distance(first, vec state.Vec) float64 {
+	return math.Hypot(float64(first.X-vec.X), float64(first.Y-vec.Y))
 }
 
 func TestAnAutoCharacterGoesAfterTheNearestTargetWithinItsEngageRange(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
 	_, moves := runAuto(zoneLayerState, reg, 100)
 	if focusOf(zoneLayerState) != autoPlayer {
@@ -119,9 +127,9 @@ func TestAnAutoCharacterDoesNotGoAfterWhatItDoesNotTarget(t *testing.T) {
 	}{
 		"people are not chosen": {state.TargetMonsters, someone, state.Group{}},
 		"a person of its group": {
-			state.TargetPlayers | state.TargetOtherGroups, someone, state.Group{ID: 3},
+			state.TargetOtherGroupPlayers, someone, state.Group{ID: 3},
 		},
-		"out of the engage range": {state.TargetPlayers, state.Vec{X: 1200, Y: 800}, state.Group{}},
+		"out of the engage range": {anyPeople, state.Vec{X: 1200, Y: 800}, state.Group{}},
 	} {
 		zoneLayerState, reg := anAutoWorld(
 			t, state.Group{ID: 3}, testCase.targets, testCase.person, testCase.personsGroup,
@@ -135,7 +143,7 @@ func TestAnAutoCharacterDoesNotGoAfterWhatItDoesNotTarget(t *testing.T) {
 
 func TestAnAutoCharacterOfAnotherGroupGoesAfterAPersonInNoGroupAndOneInAnotherGroup(t *testing.T) {
 	someone := state.Vec{X: 960, Y: 800}
-	targets := state.TargetPlayers | state.TargetOtherGroups
+	targets := state.TargetOtherGroupPlayers
 	for name, group := range map[string]state.Group{"none": {}, "another": {ID: 4}} {
 		zoneLayerState, reg := anAutoWorld(t, state.Group{ID: 3}, targets, someone, group)
 		runAuto(zoneLayerState, reg, 100)
@@ -147,7 +155,7 @@ func TestAnAutoCharacterOfAnotherGroupGoesAfterAPersonInNoGroupAndOneInAnotherGr
 
 func TestAnAutoCharacterHitsATargetInReachInsteadOfMoving(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 840, Y: 800}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 840, Y: 800}, state.Group{},
 	)
 	plan, moves := runAuto(zoneLayerState, reg, 100)
 	if len(moves) != 0 {
@@ -166,7 +174,7 @@ func TestAnAutoCharacterHitsATargetInReachInsteadOfMoving(t *testing.T) {
 
 func TestAnAutoCharacterLetsGoATargetOutOfItsChaseRangeAndGoesBackToItsPatrolRange(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
 	runAuto(zoneLayerState, reg, 100)
 	if focusOf(zoneLayerState) != autoPlayer {
@@ -192,7 +200,7 @@ func TestAnAutoCharacterLetsGoATargetOutOfItsChaseRangeAndGoesBackToItsPatrolRan
 
 func TestAnAutoCharacterThatIsDeadSetsNothingAgain(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
 	rabbit, _ := zoneLayerState.CharacterEntityByCharacterID(autoMonster)
 	zoneLayerState.DamageEntity(rabbit.ID(), 100, 0)
@@ -204,7 +212,7 @@ func TestAnAutoCharacterThatIsDeadSetsNothingAgain(t *testing.T) {
 
 func TestAnAutoCharacterThatHasNoTargetWalksAboutNotFartherThanItGoesInOneReaction(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 1500, Y: 1500}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 1500, Y: 1500}, state.Group{},
 	)
 	home := state.Vec{X: 800, Y: 800}
 	moved := 0
@@ -231,7 +239,7 @@ func TestAnAutoCharacterThatHasNoTargetWalksAboutNotFartherThanItGoesInOneReacti
 
 func TestAnAutoCharacterOutOfItsPatrolRangeGoesAfterAnotherTargetBeforeItGoesBack(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
 	rabbit, _ := zoneLayerState.CharacterByID(autoMonster)
 	auto := rabbit.Auto()

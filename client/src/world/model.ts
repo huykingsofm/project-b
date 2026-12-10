@@ -14,7 +14,16 @@ export interface Motion {
   points: readonly Point[];
   // startedAt is the time, in milliseconds of the clock of the client, when the server said it
   startedAt: number;
+  // tick is the tick of the server that the step was made in: it went from the first point to the last
+  // over the time from the end of the tick before to the end of this one
+  tick: number;
+  // facing is the way that the entity looked at the end of the step
+  facing: number;
 }
+
+// STEPS_KEPT is how many of the last steps of an entity are kept, for the ones of the ticks that are
+// drawn a little after they came.
+export const STEPS_KEPT = 8;
 
 // zoneNumberOf is the number of a zone in the world, counted from 1: the number that its map and
 // its art are told by, from the ID of the zone engine (the low 56 bits).
@@ -27,6 +36,8 @@ export function zoneNumberOf(zoneId: bigint): number {
 export const SPECIES_PERSON = 0;
 // SPECIES_RABBIT is the species of a rabbit, which the corpse of a rabbit is told as.
 export const SPECIES_RABBIT = 1;
+// SPECIES_DEER is the species of a deer, which the corpse of a deer is told as.
+export const SPECIES_DEER = 3;
 
 // VISIBLE_TO_ALL is the visibility of a body that everyone who watches the zonelayer is told of,
 // wherever they are; 0 is the ones that see it.
@@ -71,6 +82,9 @@ export interface CharacterProgress {
   minorRealm: number;
   experience: number;
   level: number;
+  // the points of potential to spend, and the ones that were spent
+  potentialPoints: number;
+  potentialSpentPoints: number;
 }
 
 // KnownOfCharacter is what the viewer knows of a character beyond what everyone who sees it knows:
@@ -216,6 +230,8 @@ export interface Entity {
   // (from its own place) falls over, and an item of loot flies from where its monster died
   appeared?: { from: Point; at: number };
   motion?: Motion;
+  // steps are the last steps that the server told of it, the oldest first, the last being motion
+  steps?: Motion[];
   // swing is when it last started to cast a skill, in milliseconds of the clock of the client, and
   // the skill
   swing?: { at: number; skillId: number };

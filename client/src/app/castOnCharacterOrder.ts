@@ -6,6 +6,11 @@ import type { Order } from './caster.js';
 import type { Casting } from './casting.js';
 import type { SkillCooldowns } from './skillCooldowns.js';
 
+// The skill is cast only when the target is this far inside its reach, and the character goes to this
+// far inside it: the client sees the target as it was told a moment ago, and a target that goes away
+// is farther at the server by then.
+const REACH_MARGIN_UNITS = 16;
+
 // CastOnCharacterOrder casts a skill on a character once the skill reaches it and is ready: again each
 // time it is ready for a skill that repeats (the normal attack), until the target dies.
 export class CastOnCharacterOrder implements Order {
@@ -30,7 +35,7 @@ export class CastOnCharacterOrder implements Order {
 
   // rangeUnits is how far the skill reaches at the time, by its formula.
   private rangeUnits(self: Entity, now: number): number {
-    return this.skill.client.rangeUnits(this.skill.caster, self.activities, now);
+    return Math.max(0, this.skill.client.rangeUnits(this.skill.caster, self.activities, now) - REACH_MARGIN_UNITS);
   }
 
   ready(self: Entity, now: number): boolean {

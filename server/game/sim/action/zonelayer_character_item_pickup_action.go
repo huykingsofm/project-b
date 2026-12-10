@@ -69,6 +69,9 @@ func (action ZoneLayerCharacterItemPickupAction) Apply(
 	if !ok || character.Health() <= 0 {
 		return
 	}
+	breakCharacterActivitiesByOtherAction(
+		context, registry.Config(), zoneLayerState, action.CharacterID,
+	)
 	body, ok := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
 	if !ok {
 		return

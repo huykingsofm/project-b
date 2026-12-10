@@ -53,140 +53,140 @@ func newSession(server *Server, socket *gws.Conn) *session {
 }
 
 // start gives the client the time to say Hello.
-func (s *session) start() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.helloTimer = time.AfterFunc(s.server.config.HelloTimeout, func() {
-		s.mu.Lock()
-		silent := s.conn == nil
-		s.mu.Unlock()
+func (session *session) start() {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	session.helloTimer = time.AfterFunc(session.server.config.HelloTimeout, func() {
+		session.mu.Lock()
+		silent := session.conn == nil
+		session.mu.Unlock()
 		if silent {
-			s.closeWith(CloseInvalidFrame, "no Hello came")
+			session.closeWith(CloseInvalidFrame, "no Hello came")
 		}
 	})
 }
 
-func (s *session) lastSeen() time.Time { return time.Unix(0, s.seen.Load()) }
+func (session *session) lastSeen() time.Time { return time.Unix(0, session.seen.Load()) }
 
 // handle takes one frame of the client.
-func (s *session) handle(data []byte) {
-	s.seen.Store(time.Now().UnixNano())
-	if len(data) > int(s.server.config.MaxFrameBytes) {
-		s.closeWith(CloseInvalidFrame, "the frame is too large")
+func (session *session) handle(data []byte) {
+	session.seen.Store(time.Now().UnixNano())
+	if len(data) > int(session.server.config.MaxFrameBytes) {
+		session.closeWith(CloseInvalidFrame, "the frame is too large")
 		return
 	}
 	var frame transportv1.ClientFrame
 	if err := proto.Unmarshal(data, &frame); err != nil {
-		s.closeWith(CloseInvalidFrame, "the frame is not a frame")
+		session.closeWith(CloseInvalidFrame, "the frame is not a frame")
 		return
 	}
 	if hello := frame.GetHello(); hello != nil {
-		s.hello(hello)
+		session.hello(hello)
 		return
 	}
-	if !s.isLive() {
-		s.closeWith(CloseInvalidFrame, "Hello comes first")
+	if !session.isLive() {
+		session.closeWith(CloseInvalidFrame, "Hello comes first")
 		return
 	}
 	switch {
 	case frame.GetPing() != nil:
-		s.pong(frame.GetPing())
+		session.pong(frame.GetPing())
 	case frame.GetStateRequest() != nil:
 		request := frame.GetStateRequest()
-		s.server.hub.RequestState(
-			s.connection(), sim.StateID(request.GetEngineId()), request.GetGeneration(),
+		session.server.hub.RequestState(
+			session.connection(), sim.StateID(request.GetEngineId()), request.GetGeneration(),
 			request.GetMinTick(),
 		)
 	case frame.GetGame() != nil:
-		s.command(frame.GetGame())
+		session.command(frame.GetGame())
 	default:
-		s.closeWith(CloseInvalidFrame, "the frame says nothing")
+		session.closeWith(CloseInvalidFrame, "the frame says nothing")
 	}
 }
 
 // hello logs the client in, makes its connection in the hub and gives it what its player holds.
-func (s *session) hello(hello *transportv1.Hello) {
-	if s.isLive() {
-		s.closeWith(CloseInvalidFrame, "Hello was said already")
+func (session *session) hello(hello *transportv1.Hello) {
+	if session.isLive() {
+		session.closeWith(CloseInvalidFrame, "Hello was said already")
 		return
 	}
 	if hello.GetProtocolVersion() != ProtocolVersion {
-		s.closeWith(CloseVersion, "the version of the protocol is 1")
+		session.closeWith(CloseVersion, "the version of the protocol is 1")
 		return
 	}
-	login, err := s.logIn(hello)
+	login, err := session.logIn(hello)
 	if err != nil {
 		if errors.Is(err, auth.ErrBadName) || errors.Is(err, auth.ErrBadToken) ||
 			errors.Is(err, auth.ErrTemporaryClosed) {
-			s.closeWith(CloseCredentials, "the credentials are refused")
+			session.closeWith(CloseCredentials, "the credentials are refused")
 		} else {
 			logging.Error("gateway: the login failed", "err", err)
-			s.closeWith(CloseInternal, "the login failed")
+			session.closeWith(CloseInternal, "the login failed")
 		}
 		return
 	}
-	_, hasCharacter, err := s.server.accounts.CharacterOf(login.Player)
+	_, hasCharacter, err := session.server.accounts.CharacterOf(login.Player)
 	if err != nil {
 		logging.Error("gateway: the character of the player was not read", "err", err,
 			"player", login.Player)
-		s.forgetTemporary(login)
-		s.closeWith(CloseInternal, "the login failed")
+		session.forgetTemporary(login)
+		session.closeWith(CloseInternal, "the login failed")
 		return
 	}
-	s.claims = s.server.world.ClaimsOf(login.Player)
-	conn := s.server.hub.Open()
-	if err := s.server.hub.Takeover(conn, s.claims); err != nil {
-		s.server.hub.Close(conn)
-		s.forgetTemporary(login)
-		s.closeWith(closeCodeOf(err), "the claims were not taken")
+	session.claims = session.server.world.ClaimsOf(login.Player)
+	conn := session.server.hub.Open()
+	if err := session.server.hub.Takeover(conn, session.claims); err != nil {
+		session.server.hub.Close(conn)
+		session.forgetTemporary(login)
+		session.closeWith(closeCodeOf(err), "the claims were not taken")
 		return
 	}
-	if !s.setConnection(conn, login) {
-		s.server.hub.Close(conn)
-		s.forgetTemporary(login)
+	if !session.setConnection(conn, login) {
+		session.server.hub.Close(conn)
+		session.forgetTemporary(login)
 		return
 	}
-	s.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Welcome{
+	session.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Welcome{
 		Welcome: &transportv1.Welcome{
 			ProtocolVersion: ProtocolVersion,
-			CommandWindowMs: uint32(s.server.config.CommandWindow.Milliseconds()),
+			CommandWindowMs: uint32(session.server.config.CommandWindow.Milliseconds()),
 			HasCharacter:    hasCharacter,
-			Config:          s.server.config.PublicConfig,
+			Config:          session.server.config.PublicConfig,
 			Limits: &transportv1.Limits{
-				MaxFrameBytes:      s.server.config.MaxFrameBytes,
-				MaxCommandsPerTick: s.server.config.MaxCommandsPerTick,
-				MaxTextBytes:       s.server.config.MaxTextBytes,
-				MaxMovePoints:      s.server.config.MaxMovePoints,
+				MaxFrameBytes:      session.server.config.MaxFrameBytes,
+				MaxCommandsPerTick: session.server.config.MaxCommandsPerTick,
+				MaxTextBytes:       session.server.config.MaxTextBytes,
+				MaxMovePoints:      session.server.config.MaxMovePoints,
 			},
 		},
 	}})
-	go s.pump(conn)
+	go session.pump(conn)
 }
 
-func (s *session) logIn(hello *transportv1.Hello) (auth.Login, error) {
+func (session *session) logIn(hello *transportv1.Hello) (auth.Login, error) {
 	switch {
 	case hello.GetTemporary() != nil:
-		return s.server.accounts.LoginTemporary(hello.GetTemporary().GetName())
+		return session.server.accounts.LoginTemporary(hello.GetTemporary().GetName())
 	case hello.GetGuest() != nil:
-		return s.server.accounts.LoginGuest(hello.GetGuest().GetToken())
+		return session.server.accounts.LoginGuest(hello.GetGuest().GetToken())
 	}
 	return auth.Login{}, auth.ErrBadToken
 }
 
 // forgetTemporary deletes the account of a temporary login, once its connection is gone: the hub
 // has released its claims, so the game removes its character.
-func (s *session) forgetTemporary(login auth.Login) {
+func (session *session) forgetTemporary(login auth.Login) {
 	if login.Kind != auth.AccountKindTemporary {
 		return
 	}
-	if err := s.server.accounts.ForgetTemporary(login.Player); err != nil {
+	if err := session.server.accounts.ForgetTemporary(login.Player); err != nil {
 		logging.Error("gateway: the temporary account was not deleted", "err", err,
 			"player", login.Player)
 	}
 }
 
-func (s *session) pong(ping *transportv1.Ping) {
-	s.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Pong{
+func (session *session) pong(ping *transportv1.Ping) {
+	session.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Pong{
 		Pong: &transportv1.Pong{
 			ClientTimeMs: ping.GetClientTimeMs(), ServerTimeMs: uint64(time.Now().UnixMilli()),
 		},
@@ -194,57 +194,57 @@ func (s *session) pong(ping *transportv1.Ping) {
 }
 
 // command gives the game a command, if the client is not over the limit of commands for a tick.
-func (s *session) command(command *transportv1.GameCommand) {
-	if !s.admit() {
-		s.refuse(command.GetSeq(), RefusalTooFast)
+func (session *session) command(command *transportv1.GameCommand) {
+	if !session.admit() {
+		session.refuse(command.GetSeq(), RefusalTooFast)
 		return
 	}
-	code := s.server.world.Command(s.claims, command.GetSeq(), command.GetMessage())
+	code := session.server.world.Command(session.claims, command.GetSeq(), command.GetMessage())
 	if code != RefusalAccepted {
-		s.refuse(command.GetSeq(), code)
+		session.refuse(command.GetSeq(), code)
 	}
 }
 
 // admit counts a command in the window of the tick that it came in, and says whether it is within
 // the limit. A client that is over the limit in many windows in a row is closed.
-func (s *session) admit() bool {
-	config := s.server.config
+func (session *session) admit() bool {
+	config := session.server.config
 	tick := time.Now().UnixNano() / int64(config.CommandWindow)
-	if tick != s.windowTick {
+	if tick != session.windowTick {
 		switch {
-		case tick-s.windowTick > 1 || !s.windowViolated:
-			s.violatedWindows = 0
+		case tick-session.windowTick > 1 || !session.windowViolated:
+			session.violatedWindows = 0
 		default:
-			s.violatedWindows++
+			session.violatedWindows++
 		}
-		s.windowTick, s.windowCommands, s.windowViolated = tick, 0, false
+		session.windowTick, session.windowCommands, session.windowViolated = tick, 0, false
 	}
-	s.windowCommands++
-	if s.windowCommands <= config.MaxCommandsPerTick {
+	session.windowCommands++
+	if session.windowCommands <= config.MaxCommandsPerTick {
 		return true
 	}
-	s.windowViolated = true
-	if s.violatedWindows >= windowsToClose {
-		s.closeWith(CloseTooManyCommands, "too many commands")
+	session.windowViolated = true
+	if session.violatedWindows >= windowsToClose {
+		session.closeWith(CloseTooManyCommands, "too many commands")
 	}
 	return false
 }
 
-func (s *session) refuse(seq uint32, code RefusalCode) {
-	s.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Refusal{
+func (session *session) refuse(seq uint32, code RefusalCode) {
+	session.sendFrame(&transportv1.ServerFrame{Body: &transportv1.ServerFrame_Refusal{
 		Refusal: &transportv1.Refusal{ClientSeq: seq, Code: uint32(code)},
 	}})
 }
 
 // pump writes what the hub gives the connection, in order, until the connection is closed, and
 // then closes the socket for the reason that the connection was closed for.
-func (s *session) pump(conn *delivery.Connection) {
+func (session *session) pump(conn *delivery.Connection) {
 	for {
 		select {
 		case frame := <-conn.Out():
-			s.deliver(frame)
+			session.deliver(frame)
 		case <-conn.Done():
-			s.closeWith(closeCodeOf(conn.Err()), conn.Err().Error())
+			session.closeWith(closeCodeOf(conn.Err()), conn.Err().Error())
 			return
 		}
 	}
@@ -252,139 +252,139 @@ func (s *session) pump(conn *delivery.Connection) {
 
 // deliver writes a frame of the hub, and keeps the clock of the sync of the engines: it starts
 // when the connection is told that it subscribes, and stops when it is given the state.
-func (s *session) deliver(frame delivery.Frame) {
+func (session *session) deliver(frame delivery.Frame) {
 	switch f := frame.(type) {
 	case delivery.SubscribedFrame:
-		s.startSyncClock(f.Engine)
+		session.startSyncClock(f.Engine)
 	case delivery.StateReadyFrame:
-		s.stopSyncClock(f.Engine)
+		session.stopSyncClock(f.Engine)
 	case delivery.StateRefusedFrame:
-		s.stopSyncClock(f.Engine)
+		session.stopSyncClock(f.Engine)
 	case delivery.UnsubscribedFrame:
-		s.stopSyncClock(f.Engine)
+		session.stopSyncClock(f.Engine)
 	}
 	data, err := frames.AppendServerFrame(nil, frame)
 	if err != nil {
 		logging.Error("gateway: a frame of the hub was not written", "err", err)
-		s.closeWith(CloseInternal, "a frame was not written")
+		session.closeWith(CloseInternal, "a frame was not written")
 		return
 	}
-	s.send(data)
+	session.send(data)
 }
 
-func (s *session) sendFrame(frame *transportv1.ServerFrame) {
+func (session *session) sendFrame(frame *transportv1.ServerFrame) {
 	data, err := proto.Marshal(frame)
 	if err != nil {
 		logging.Error("gateway: a frame was not made", "err", err)
-		s.closeWith(CloseInternal, "a frame was not made")
+		session.closeWith(CloseInternal, "a frame was not made")
 		return
 	}
-	s.send(data)
+	session.send(data)
 }
 
 // send writes without waiting, and closes a connection that has too many frames waiting to be
 // written, which is one that does not read.
-func (s *session) send(data []byte) {
-	if int(s.pending.Add(1)) > s.server.config.MaxPendingFrames {
-		s.closeWith(CloseQueueFull, "the queue of the connection is full")
+func (session *session) send(data []byte) {
+	if int(session.pending.Add(1)) > session.server.config.MaxPendingFrames {
+		session.closeWith(CloseQueueFull, "the queue of the connection is full")
 		return
 	}
-	s.socket.WriteAsync(gws.OpcodeBinary, data, func(err error) {
-		s.pending.Add(-1)
+	session.socket.WriteAsync(gws.OpcodeBinary, data, func(err error) {
+		session.pending.Add(-1)
 		if err != nil {
-			s.closeWith(CloseNormal, "the socket cannot be written")
+			session.closeWith(CloseNormal, "the socket cannot be written")
 		}
 	})
 }
 
 // closeWith closes the connection of the hub and tells the client why, and closes the socket by
 // force when the client does not answer in time.
-func (s *session) closeWith(code uint16, reason string) {
-	conn, first := s.shutdown()
+func (session *session) closeWith(code uint16, reason string) {
+	conn, first := session.shutdown()
 	if !first {
 		return
 	}
 	if conn != nil {
-		s.server.hub.Close(conn)
-		s.forgetTemporary(s.loggedIn())
+		session.server.hub.Close(conn)
+		session.forgetTemporary(session.loggedIn())
 	}
-	s.socket.WriteClose(code, []byte(reason))
-	time.AfterFunc(s.server.config.CloseGrace, func() { s.socket.NetConn().Close() })
+	session.socket.WriteClose(code, []byte(reason))
+	time.AfterFunc(session.server.config.CloseGrace, func() { session.socket.NetConn().Close() })
 }
 
 // onSocketClosed is what the session does when the socket is gone.
-func (s *session) onSocketClosed() {
-	if conn, first := s.shutdown(); first && conn != nil {
-		s.server.hub.Close(conn)
-		s.forgetTemporary(s.loggedIn())
+func (session *session) onSocketClosed() {
+	if conn, first := session.shutdown(); first && conn != nil {
+		session.server.hub.Close(conn)
+		session.forgetTemporary(session.loggedIn())
 	}
 }
 
 // shutdown marks the session closed, stops its timers, and returns its connection; first is
 // false when it was closed before.
-func (s *session) shutdown() (conn *delivery.Connection, first bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed {
+func (session *session) shutdown() (conn *delivery.Connection, first bool) {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	if session.closed {
 		return nil, false
 	}
-	s.closed = true
-	if s.helloTimer != nil {
-		s.helloTimer.Stop()
+	session.closed = true
+	if session.helloTimer != nil {
+		session.helloTimer.Stop()
 	}
-	for _, timer := range s.syncTimers {
+	for _, timer := range session.syncTimers {
 		timer.Stop()
 	}
-	return s.conn, true
+	return session.conn, true
 }
 
-func (s *session) isLive() bool { return s.connection() != nil }
+func (session *session) isLive() bool { return session.connection() != nil }
 
-func (s *session) connection() *delivery.Connection {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.conn
+func (session *session) connection() *delivery.Connection {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	return session.conn
 }
 
 // setConnection gives the session its connection and who it logged in as, and says false when the
 // session was closed meanwhile.
-func (s *session) setConnection(conn *delivery.Connection, login auth.Login) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed {
+func (session *session) setConnection(conn *delivery.Connection, login auth.Login) bool {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	if session.closed {
 		return false
 	}
-	s.conn, s.login = conn, login
+	session.conn, session.login = conn, login
 	return true
 }
 
 // loggedIn is who the session logged in as, once it has its connection.
-func (s *session) loggedIn() auth.Login {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.login
+func (session *session) loggedIn() auth.Login {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	return session.login
 }
 
-func (s *session) startSyncClock(engine sim.StateID) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed {
+func (session *session) startSyncClock(engine sim.StateID) {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	if session.closed {
 		return
 	}
-	if timer := s.syncTimers[engine]; timer != nil {
+	if timer := session.syncTimers[engine]; timer != nil {
 		timer.Stop()
 	}
-	s.syncTimers[engine] = time.AfterFunc(s.server.config.SyncTimeout, func() {
-		s.closeWith(CloseSyncTimeout, "the state of an engine was not asked for in time")
+	session.syncTimers[engine] = time.AfterFunc(session.server.config.SyncTimeout, func() {
+		session.closeWith(CloseSyncTimeout, "the state of an engine was not asked for in time")
 	})
 }
 
-func (s *session) stopSyncClock(engine sim.StateID) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if timer := s.syncTimers[engine]; timer != nil {
+func (session *session) stopSyncClock(engine sim.StateID) {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	if timer := session.syncTimers[engine]; timer != nil {
 		timer.Stop()
-		delete(s.syncTimers, engine)
+		delete(session.syncTimers, engine)
 	}
 }
 

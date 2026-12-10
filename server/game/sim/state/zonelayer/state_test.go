@@ -2,6 +2,7 @@ package zonelayer_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/huykingsofm/project-b/server/game/sim/action"
@@ -546,12 +547,12 @@ func TestNewStatsOfACharacterInAZonelayerChangeItsBodyAndAreToldToWhoSeeIt(t *te
 		t.Fatalf("the stats are %+v", after.Stats())
 	}
 	var told []event.CharacterPublicChanged
-	var own []event.CharacterOwnChanged
+	var own []event.CharacterStatChanged
 	for _, e := range zoneLayerState.TakeEvents() {
 		switch changed := e.(type) {
 		case event.CharacterPublicChanged:
 			told = append(told, changed)
-		case event.CharacterOwnChanged:
+		case event.CharacterStatChanged:
 			own = append(own, changed)
 		}
 	}
@@ -560,8 +561,14 @@ func TestNewStatsOfACharacterInAZonelayerChangeItsBodyAndAreToldToWhoSeeIt(t *te
 		told[0].Visibility != state.VisibleToAll {
 		t.Fatalf("the public stats were told as %+v", told)
 	}
-	if len(own) != 1 || own[0].Stats != after.Stats() {
-		t.Fatalf("the stats were told to the character as %+v", own)
+	var wantOwn []event.CharacterStatChanged
+	for _, change := range after.Stats().ChangesFrom(character.Stats()) {
+		wantOwn = append(wantOwn, event.CharacterStatChanged{
+			CharacterID: 1, Stat: change.Stat, Before: change.Before, After: change.After,
+		})
+	}
+	if len(wantOwn) != 5 || !slices.Equal(own, wantOwn) {
+		t.Fatalf("the stats were told to the character as %+v, want %+v", own, wantOwn)
 	}
 	if zoneLayerState.SetCharacterStats(99, stats) {
 		t.Fatal("the stats of a character that is not there were set")

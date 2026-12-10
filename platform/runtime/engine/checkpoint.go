@@ -97,22 +97,22 @@ func DecodeCheckpoint[S sim.State](
 // Encode writes the checkpoint: the version of the data, the state ID (which has the type of the
 // state in it), the tick, then the state, the scheduler, the random numbers, and what the peer
 // knows.
-func (c Checkpoint[S]) Encode() ([]byte, error) {
+func (checkpoint Checkpoint[S]) Encode() ([]byte, error) {
 	var w binary.Writer
 	w.Uvarint(1) // the version of the data
-	w.Uvarint(uint64(c.ID))
-	w.Uvarint(c.Tick)
-	if err := c.State.Encode(&w); err != nil {
-		return nil, fmt.Errorf("%v: the state: %w", c.ID, err)
+	w.Uvarint(uint64(checkpoint.ID))
+	w.Uvarint(checkpoint.Tick)
+	if err := checkpoint.State.Encode(&w); err != nil {
+		return nil, fmt.Errorf("%v: the state: %w", checkpoint.ID, err)
 	}
-	if err := c.ActionScheduler.Encode(&w); err != nil {
-		return nil, fmt.Errorf("%v: the scheduler: %w", c.ID, err)
+	if err := checkpoint.ActionScheduler.Encode(&w); err != nil {
+		return nil, fmt.Errorf("%v: the scheduler: %w", checkpoint.ID, err)
 	}
-	if err := c.Rand.Encode(&w); err != nil {
-		return nil, fmt.Errorf("%v: its random numbers: %w", c.ID, err)
+	if err := checkpoint.Rand.Encode(&w); err != nil {
+		return nil, fmt.Errorf("%v: its random numbers: %w", checkpoint.ID, err)
 	}
-	if err := c.Peer.Encode(&w); err != nil {
-		return nil, fmt.Errorf("%v: %w", c.ID, err)
+	if err := checkpoint.Peer.Encode(&w); err != nil {
+		return nil, fmt.Errorf("%v: %w", checkpoint.ID, err)
 	}
 	return w.B, nil
 }
@@ -121,17 +121,17 @@ func (c Checkpoint[S]) Encode() ([]byte, error) {
 // checkpoint, and registers it in the router of the environment as New does. The engine takes what
 // the checkpoint holds: the checkpoint is not used after. One whose state is not at its tick is an
 // error, and registers nothing.
-func (c Checkpoint[S]) Restore(env *Environment) (*Engine[S], error) {
-	if c.State.Tick() != c.Tick {
+func (checkpoint Checkpoint[S]) Restore(env *Environment) (*Engine[S], error) {
+	if checkpoint.State.Tick() != checkpoint.Tick {
 		return nil, fmt.Errorf(
 			"%d: %w: the state is at tick %d, and the checkpoint at %d",
-			c.ID, ErrTickMismatch, c.State.Tick(), c.Tick,
+			checkpoint.ID, ErrTickMismatch, checkpoint.State.Tick(), checkpoint.Tick,
 		)
 	}
-	e := NewEngine(c.State, c.ID, env)
-	e.tick = c.Tick
-	e.actionScheduler = c.ActionScheduler
-	e.rng = c.Rand
-	e.peer.restoreFrom(c.Peer)
+	e := NewEngine(checkpoint.State, checkpoint.ID, env)
+	e.tick = checkpoint.Tick
+	e.actionScheduler = checkpoint.ActionScheduler
+	e.rng = checkpoint.Rand
+	e.peer.restoreFrom(checkpoint.Peer)
 	return e, nil
 }

@@ -36,7 +36,9 @@ type options struct {
 }
 
 // allowsTemporaryAccounts says whether the server makes temporary accounts.
-func (o options) allowsTemporaryAccounts() bool { return o.environment == environmentDevelopment }
+func (options options) allowsTemporaryAccounts() bool {
+	return options.environment == environmentDevelopment
+}
 
 func parseOptions(args []string) (options, error) {
 	var o options

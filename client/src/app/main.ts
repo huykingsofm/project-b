@@ -27,18 +27,19 @@ import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
-import { groupIdOf, setRun } from '../game/commands.js';
+import { ExitTaker } from './exitTaker.js';
+import { groupIdOf, setRun, setSeclusion } from '../game/commands.js';
 import { lookChoicesOf } from '../ui/lookChoices.js';
-import { CAMERA_KEY, keyLabel, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
+import { CAMERA_KEY, keyLabel, MEDITATE_KEY, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
 import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
 import type { Point } from '../world/geometry.js';
 import { zoneNumberOf, type SkillDetail, type WorldModel } from '../world/model.js';
-import { moveSpeedPercentOf } from '../skills/activities.js';
+import { activityTagged, moveSpeedPercentOf } from '../skills/activities.js';
 import { casterOf, type SkillCaster } from '../skills/caster.js';
 import { clientSkillOf, type Skill } from '../skills/index.js';
-import { Auto, AUTO_MODES, type AutoMode, type ModeMemory } from './auto.js';
+import { Auto, type ChoiceMemory } from './auto.js';
 import type { CharacterChoice } from './entering.js';
 import { Intent } from './intent.js';
 import { debugOn, exposeForDebug } from './debugHandle.js';
@@ -53,7 +54,7 @@ import { Words } from '../i18n/words.js';
 import { Tooltip } from '../ui/tooltip.js';
 import { say, startSession, type Session } from './session.js';
 import { blockContextMenu, blockToolKeys } from '../input/browserTools.js';
-import { Clock } from '../predict/clock.js';
+import { Clock, OTHERS_BUFFER_TICKS } from '../predict/clock.js';
 import { MoveRule } from '../predict/moveRule.js';
 import { OwnFlights } from '../predict/ownFlights.js';
 import { Predictor } from '../predict/predictor.js';
@@ -270,11 +271,11 @@ async function main(): Promise<void> {
   ]);
   // the speed of the player's character, in units a second, is what the server tells of it, and may
   // change, and an activity may slow it (a charge)
-  const speedPerSecondOfSelf = () => {
+  const speedPerSecondOfSelf = (running?: boolean) => {
     const self = session.world.selfEntity();
     const stats = self?.character?.stats;
     const speed = (stats?.walkSpeedPerSecond ?? 0) +
-      (self?.character?.running === true ? (stats?.runSpeedBonusPerSecond ?? 0) : 0);
+      ((running ?? self?.character?.running) === true ? (stats?.runSpeedBonusPerSecond ?? 0) : 0);
     return (speed * moveSpeedPercentOf(self?.activities, settings.configNumbers)) / 100;
   };
   const predictor = new Predictor(session.world, clock, rules, speedPerSecondOfSelf, tickMs, {
@@ -284,6 +285,7 @@ async function main(): Promise<void> {
   const scene = new Scene(app, worldArt, magic, {
     tickMs,
     presentedSelf: () => predictor.presented(),
+    drawnTickAt: (now) => clock.drawnTickAt(now, OTHERS_BUFFER_TICKS),
     fogDarkness: dimOf(window.location.search),
     fogMist: mistOf(window.location.search),
     words,
@@ -291,10 +293,10 @@ async function main(): Promise<void> {
   });
   // mouse is where the pointer is on the canvas, none when it is off it
   let mouse: Point | undefined;
-  let auto: Auto | undefined;
+  let playerAuto: Auto;
   const sender = {
     send: (message: ClientMessage) => {
-      auto?.noticeOrder(message);
+      playerAuto.noticeOrder(message);
       return session.connection.sendCommand(message);
     },
   };
@@ -340,7 +342,9 @@ async function main(): Promise<void> {
   if (debugOn(window.location.search)) {
     exposeForDebug({ world: session.world, predictor, mover, intent, clock, ownFlights, scene });
   }
+  playerAuto = new Auto(sender, intent, browserChoiceMemory);
   const hud = new Hud(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, sender,
+    settings.cultivation,
     (slotIndex) => intent.useItemOfSlot(slotIndex, performance.now()),
     (skillId) => intent.skillCooldownOf(skillId),
     (skillId, now) => intent.skillInactive(skillId, now));
@@ -351,15 +355,15 @@ async function main(): Promise<void> {
     session.connection.close();
     location.reload();
   };
-  const settingsPanel = new SettingsPanel(preferences, words, tooltip, logOut);
+  const settingsPanel = new SettingsPanel(preferences, words, tooltip, logOut, playerAuto);
   document.body.append(settingsPanel.root);
-  const overlays = new Overlays([hud.itemPanels, settingsPanel]);
+  const overlays = new Overlays([hud.itemBook, settingsPanel]);
   // each overlay stands over the HUD in the middle, or where the player dragged it by its bar
   const keptOffsetOf = (name: string) => ({
     offset: preferences.overlayOffset(name),
     keep: (offset: OverlayOffset) => preferences.setOverlayOffset(name, offset),
   });
-  new OverlayPlacement(hud.itemPanelsRoot, hud.itemPanelBars, () => hud.top, keptOffsetOf('items'));
+  new OverlayPlacement(hud.itemBook.root, hud.itemBook.bars, () => hud.top, keptOffsetOf('items'));
   new OverlayPlacement(settingsPanel.root, [settingsPanel.bar], () => hud.top, keptOffsetOf('settings'));
   // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,
   // for the sound of one that opens or closes
@@ -377,10 +381,18 @@ async function main(): Promise<void> {
   playAtVolume();
   preferences.onChange(playAtVolume);
   showPreferences();
+  const toggleSeclusion = () => {
+    const secluded = activityTagged(session.world.selfEntity()?.activities, 'seclusion') !== undefined;
+    sender.send(setSeclusion(!secluded));
+  };
   const menuButtons = new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, words, tooltip, [
     {
       picture: 'ui/menu/inventory', name: 'ui.inventory', key: keyLabel(PANELS_KEY),
-      press: () => overlays.toggle(hud.itemPanels),
+      press: () => overlays.toggle(hud.itemBook),
+    },
+    {
+      picture: 'ui/menu/meditate', name: 'ui.seclusion', key: keyLabel(MEDITATE_KEY),
+      press: toggleSeclusion,
     },
     {
       picture: 'ui/menu/settings', name: 'ui.settings', key: keyLabel(SETTINGS_KEY),
@@ -392,19 +404,9 @@ async function main(): Promise<void> {
     if (button === 'right') intent.goToOnMap(ground, performance.now());
     else scene.jumpCameraTo(ground);
   });
-  const autoModes = AUTO_MODES.map((mode) => ({ name: mode.name, label: AUTO_MODE_LABELS[mode.name] ?? 'ui.auto' }));
-  const autoButton = new AutoButton(document.body.appendChild(document.createElement('div')), catalog, words, tooltip, autoModes);
-  const playerAuto = new Auto(sender, intent, browserModeMemory);
-  auto = playerAuto;
+  const autoButton = new AutoButton(document.body.appendChild(document.createElement('div')), catalog, words, tooltip);
   autoButton.onClick(() => playerAuto.toggle());
-  autoButton.onChoose((index) => {
-    const mode = AUTO_MODES[index];
-    if (mode !== undefined) playerAuto.choose(mode);
-  });
-  const showAuto = (on: boolean, mode: AutoMode) =>
-    autoButton.show(on, autoModes[AUTO_MODES.indexOf(mode)] ?? { name: mode.name, label: 'ui.auto' });
-  playerAuto.onChange(showAuto);
-  showAuto(false, playerAuto.mode);
+  playerAuto.onChange((on) => autoButton.show(on));
   // describedEntity is the character of the scene that the tooltip describes, while the pointer
   // rests on it
   let describedEntity: bigint | undefined;
@@ -434,13 +436,17 @@ async function main(): Promise<void> {
     leftClick: (x, y) => intent.leftClick(x, y, performance.now()),
     key: (key) => {
       if (key === CAMERA_KEY) scene.focus.space(performance.now());
-      else if (key === PANELS_KEY) overlays.toggle(hud.itemPanels);
+      else if (key === PANELS_KEY) overlays.toggle(hud.itemBook);
+      else if (key === MEDITATE_KEY) toggleSeclusion();
       // Esc closes the overlay that is open, and opens the settings when none is
       else if (key === SETTINGS_KEY && !overlays.closeOpen()) overlays.toggle(settingsPanel);
       else intent.key(key, performance.now());
     },
     keyUp: (key) => intent.keyUp(key, performance.now()),
-    shift: (held) => sender.send(setRun(held)),
+    shift: (held) => {
+      const seq = sender.send(setRun(held));
+      predictor.sentGait(held, seq, performance.now());
+    },
   });
   ui.onChat((text) => say(session, text));
   ui.onZoom((factor) => scene.zoomBy(factor));
@@ -453,6 +459,7 @@ async function main(): Promise<void> {
     { passive: false },
   );
   const zoneReady = new ZoneReady();
+  const exitTaker = new ExitTaker(sender);
   app.ticker.add(() => {
     const now = performance.now();
     zoneReady.prepare(session.world);
@@ -475,16 +482,17 @@ async function main(): Promise<void> {
     musicPlayer.update(now);
     soundMixer.hearFrom(session.world.selfEntity());
     for (const cue of soundCues?.cuesOf(layerOfSelf, now) ?? []) soundMixer.play(cue, now);
-    const panelsOpen = [hud.itemPanels.isOpen, settingsPanel.isOpen];
+    const panelsOpen = [hud.itemBook.isOpen, settingsPanel.isOpen];
     panelsOpen.forEach((open, index) => {
       if (open === panelsWereOpen[index]) return;
       soundMixer.play({ soundId: open ? AUDIO_SOUNDS.panelOpen : AUDIO_SOUNDS.panelClose, own: true }, now);
     });
     panelsWereOpen = panelsOpen;
-    if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = auto?.isOn ?? false;
+    if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = playerAuto.isOn;
     enemies.update(layerOfSelf);
     const selfZone = session.world.zoneOfSelf();
     const selfEntity = session.world.selfEntity();
+    exitTaker.update(selfEntity, selfZone?.exits ?? [], now);
     // the ground under the character as it is drawn, so that the speed changes the moment it steps on
     const selfAt = predictor.presented() ?? selfEntity;
     const groundSpeed = selfZone === undefined || selfAt === undefined
@@ -564,31 +572,25 @@ function mistOf(search: string): number {
 }
 
 
-// AUTO_MODE_LABELS are the words of each mode of the auto, by its name.
-const AUTO_MODE_LABELS: Readonly<Record<string, ClientKey>> = {
-  peaceful: 'ui.auto.mode.peaceful',
-  combat: 'ui.auto.mode.combat',
-  frenzy: 'ui.auto.mode.frenzy',
-};
+// AUTO_CHOICES_KEY is where the browser keeps what the player chose for the auto.
+const AUTO_CHOICES_KEY = 'auto-choices';
 
-// AUTO_MODE_KEY is where the browser keeps the name of the mode of the auto that the player picked.
-const AUTO_MODE_KEY = 'auto-mode';
-
-// browserModeMemory keeps the mode of the auto in the storage of the browser; a browser that keeps
-// nothing (a private window, blocked storage) forgets it, and the first mode is used.
-const browserModeMemory: ModeMemory = {
+// browserChoiceMemory keeps the choices of the auto in the storage of the browser; a browser that
+// keeps nothing (a private window, blocked storage) forgets them, and the defaults are used.
+const browserChoiceMemory: ChoiceMemory = {
   load: () => {
     try {
-      return window.localStorage.getItem(AUTO_MODE_KEY) ?? undefined;
+      const kept = window.localStorage.getItem(AUTO_CHOICES_KEY);
+      return kept === null ? undefined : JSON.parse(kept);
     } catch {
       return undefined;
     }
   },
-  save: (name) => {
+  save: (choices) => {
     try {
-      window.localStorage.setItem(AUTO_MODE_KEY, name);
+      window.localStorage.setItem(AUTO_CHOICES_KEY, JSON.stringify(choices));
     } catch {
-      // the browser keeps nothing: the mode is forgotten when the page closes
+      // the browser keeps nothing: the choices are forgotten when the page closes
     }
   },
 };

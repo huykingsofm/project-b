@@ -1,3 +1,4 @@
+import { cultivationOf, type Cultivation } from './cultivation.js';
 import type { Welcome } from '../proto/transport/v1/transport_pb.js';
 
 // TERRAIN_ROAD is the number of the kind of ground that a road is, which the server tells.
@@ -26,6 +27,8 @@ export interface Settings {
   // configNumbers are the public numbers of the configuration, by their names, among them the
   // numbers of the skills (`skills.<skill>.<field>`) that their formulas read
   configNumbers: ReadonlyMap<string, number>;
+  // cultivation is how a person cultivates: what its bars go up to, and the groups of its potential
+  cultivation: Cultivation;
 }
 
 // settingsOf reads the settings from Welcome. It throws a SettingsError that says what is wrong
@@ -60,6 +63,7 @@ export function settingsOf(welcome: Pick<Welcome, 'config' | 'limits'>): Setting
     maxMovePoints,
     maxTextBytes: maxText > 0 ? maxText : undefined,
     configNumbers: configNumbersOf(welcome.config),
+    cultivation: cultivationWithin(welcome.config),
   };
 }
 
@@ -75,4 +79,13 @@ function configNumbersOf(config: Readonly<Record<string, string>>): ReadonlyMap<
     }
   }
   return numbers;
+}
+
+// cultivationWithin reads the cultivation, and says what is wrong as a SettingsError.
+function cultivationWithin(config: Readonly<Record<string, string>>): Cultivation {
+  try {
+    return cultivationOf(config);
+  } catch (error) {
+    throw new SettingsError(error instanceof Error ? error.message : String(error));
+  }
 }

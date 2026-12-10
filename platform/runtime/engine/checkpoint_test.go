@@ -26,18 +26,20 @@ type offeredCheckpoint struct {
 // recordingWriter keeps the checkpoints it is offered, and writes none.
 type recordingWriter struct{ offered []offeredCheckpoint }
 
-func (w *recordingWriter) Offer(engine sim.StateID, tick uint64, encode func() ([]byte, error)) {
-	w.offered = append(w.offered, offeredCheckpoint{engine: engine, tick: tick, encode: encode})
+func (recordingWriter *recordingWriter) Offer(engine sim.StateID, tick uint64,
+	encode func() ([]byte, error)) {
+	recordingWriter.offered = append(recordingWriter.offered,
+		offeredCheckpoint{engine: engine, tick: tick, encode: encode})
 }
 
 // toyClusterThatCheckpoints is a cluster of toy engines that take a checkpoint every 5 ticks and
 // hash every 1,000, with the writer given, which may be nil.
 func toyClusterThatCheckpoints(
-	t *testing.T, w engine.CheckpointWriter, n int,
+	t *testing.T, checkpointWriter engine.CheckpointWriter, n int,
 ) (*cluster.Cluster, []*engine.Engine[*testkit.ToyState]) {
 	t.Helper()
 	env := testkit.NewToyEnv(t)
-	env.CheckpointWriter = w
+	env.CheckpointWriter = checkpointWriter
 	c := testkit.NewCluster(t, env)
 	testkit.SetConfig(t, c, map[string]string{
 		"checkpoint.every_ticks": "5", "eventlog.hash_every_ticks": "1000",
@@ -199,7 +201,7 @@ type otherToy struct{ testkit.ToyState }
 
 func (*otherToy) Type() sim.StateType { return testkit.ToyType + 1 }
 
-func (s *otherToy) Clone() sim.State { c := *s; return &c }
+func (otherToy *otherToy) Clone() sim.State { c := *otherToy; return &c }
 
 func TestRestoringACheckpointOfAnotherTypeOfStateOrCutIsAnErrorAndRegistersNothing(t *testing.T) {
 	c, engines := testkit.NewToyCluster(t, 1)

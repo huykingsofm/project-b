@@ -20,27 +20,28 @@ type toyState struct {
 	Total int64
 }
 
-func (*toyState) Type() sim.StateType { return toyType }
-func (s *toyState) Tick() uint64      { return s.tick }
-func (s *toyState) AdvanceTick()      { s.tick++ }
-func (s *toyState) Clone() sim.State  { c := *s; return &c }
-func (s *toyState) Hash() uint64 {
+func (*toyState) Type() sim.StateType       { return toyType }
+func (toyState *toyState) Tick() uint64     { return toyState.tick }
+func (toyState *toyState) AdvanceTick()     { toyState.tick++ }
+func (toyState *toyState) Clone() sim.State { c := *toyState; return &c }
+func (toyState *toyState) Hash() uint64 {
 	h := sim.NewHasher()
-	h.U64(uint64(s.id))
-	h.U64(uint64(s.Total))
+	h.U64(uint64(toyState.id))
+	h.U64(uint64(toyState.Total))
 	return h.Sum()
 }
-func (s *toyState) TakeEvents() []sim.Event { return nil }
-func (s *toyState) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(s.id))
-	w.Uvarint(s.tick)
-	w.Varint(s.Total)
+func (toyState *toyState) TakeEvents() []sim.Event { return nil }
+func (toyState *toyState) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(toyState.id))
+	writer.Uvarint(toyState.tick)
+	writer.Varint(toyState.Total)
 	return nil
 }
 
-func decodeToyState(r *binary.Reader, _ codec.Version) (*toyState, error) {
-	s := &toyState{id: sim.StateID(r.Uvarint()), tick: r.Uvarint(), Total: r.Varint()}
-	return s, r.Err()
+func decodeToyState(reader *binary.Reader, _ codec.Version) (*toyState, error) {
+	s := &toyState{id: sim.StateID(reader.Uvarint()), tick: reader.Uvarint(),
+		Total: reader.Varint()}
+	return s, reader.Err()
 }
 
 // otherState is a state of another type, for what must not be taken for a toyState.
@@ -49,13 +50,13 @@ type otherState struct{ toyState }
 const otherType sim.StateType = 1
 
 func (*otherState) Type() sim.StateType { return otherType }
-func (s *otherState) Clone() sim.State {
-	c := *s
+func (otherState *otherState) Clone() sim.State {
+	c := *otherState
 	return &c
 }
 
-func decodeOtherState(r *binary.Reader, v codec.Version) (*otherState, error) {
-	s, err := decodeToyState(r, v)
+func decodeOtherState(reader *binary.Reader, version codec.Version) (*otherState, error) {
+	s, err := decodeToyState(reader, version)
 	if err != nil {
 		return nil, err
 	}
@@ -71,24 +72,25 @@ type anonymousAction struct {
 	priority int16
 }
 
-func (a anonymousAction) ID() sim.ActionID { return testID }
-func (a anonymousAction) Priority() int16  { return a.priority }
-func (a anonymousAction) Actor() any       { return nil }
-func (a anonymousAction) Apply(*sim.Context, *toyState, *sim.ActionRegistry[*toyState],
+func (anonymousAction anonymousAction) ID() sim.ActionID { return testID }
+func (anonymousAction anonymousAction) Priority() int16  { return anonymousAction.priority }
+func (anonymousAction anonymousAction) Actor() any       { return nil }
+func (anonymousAction anonymousAction) Apply(*sim.Context, *toyState,
+	*sim.ActionRegistry[*toyState],
 	*sim.Plan[*toyState]) {
 }
-func (a anonymousAction) Clone() sim.Action[*toyState] { return a }
+func (anonymousAction anonymousAction) Clone() sim.Action[*toyState] { return anonymousAction }
 
-func (a anonymousAction) Encode(w *binary.Writer) {
-	w.String(a.name)
-	w.Varint(int64(a.priority))
+func (anonymousAction anonymousAction) Encode(writer *binary.Writer) {
+	writer.String(anonymousAction.name)
+	writer.Varint(int64(anonymousAction.priority))
 }
 
 func decodeAnonymousAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (anonymousAction, error) {
-	a := anonymousAction{name: r.String(), priority: int16(r.Varint())}
-	return a, r.Err()
+	a := anonymousAction{name: reader.String(), priority: int16(reader.Varint())}
+	return a, reader.Err()
 }
 
 // authoredAction has an author too.
@@ -97,26 +99,26 @@ type authoredAction struct {
 	author int
 }
 
-func (a *authoredAction) Actor() any { return a.author }
+func (authoredAction *authoredAction) Actor() any { return authoredAction.author }
 
 // addAction adds to the total of the toy state.
 type addAction struct{ N int64 }
 
 const addID sim.ActionID = 60002
 
-func (a addAction) ID() sim.ActionID { return addID }
-func (a addAction) Priority() int16  { return 0 }
-func (a addAction) Actor() any       { return nil }
-func (a addAction) Apply(_ *sim.Context, s *toyState, _ *sim.ActionRegistry[*toyState],
+func (addAction addAction) ID() sim.ActionID { return addID }
+func (addAction addAction) Priority() int16  { return 0 }
+func (addAction addAction) Actor() any       { return nil }
+func (addAction addAction) Apply(_ *sim.Context, s *toyState, _ *sim.ActionRegistry[*toyState],
 	_ *sim.Plan[*toyState]) {
-	s.Total += a.N
+	s.Total += addAction.N
 }
-func (a addAction) Clone() sim.Action[*toyState] { return a }
-func (a addAction) Encode(w *binary.Writer)      { w.Varint(a.N) }
+func (addAction addAction) Clone() sim.Action[*toyState] { return addAction }
+func (addAction addAction) Encode(writer *binary.Writer) { writer.Varint(addAction.N) }
 
-func decodeAddAction(r *binary.Reader, _ codec.Version) (addAction, error) {
-	a := addAction{N: r.Varint()}
-	return a, r.Err()
+func decodeAddAction(reader *binary.Reader, _ codec.Version) (addAction, error) {
+	a := addAction{N: reader.Varint()}
+	return a, reader.Err()
 }
 
 // otherAction is an action of the other type of state.
@@ -130,8 +132,8 @@ func (otherAction) Actor() any       { return nil }
 func (otherAction) Apply(*sim.Context, *otherState, *sim.ActionRegistry[*otherState],
 	*sim.Plan[*otherState]) {
 }
-func (a otherAction) Clone() sim.Action[*otherState] { return a }
-func (otherAction) Encode(*binary.Writer)            {}
+func (otherAction otherAction) Clone() sim.Action[*otherState] { return otherAction }
+func (otherAction) Encode(*binary.Writer)                      {}
 
 func decodeOtherAction(
 	_ *binary.Reader, _ codec.Version,
@@ -145,22 +147,22 @@ type addCommand struct{ N int64 }
 const addCommandID sim.CommandID = 60000
 
 func (addCommand) ID() sim.CommandID { return addCommandID }
-func (c addCommand) Encode(w *binary.Writer) error {
-	w.Varint(c.N)
+func (addCommand addCommand) Encode(writer *binary.Writer) error {
+	writer.Varint(addCommand.N)
 	return nil
 }
-func (c addCommand) Translate() []sim.Action[*toyState] {
-	return []sim.Action[*toyState]{addAction{N: c.N}}
+func (addCommand addCommand) Translate() []sim.Action[*toyState] {
+	return []sim.Action[*toyState]{addAction{N: addCommand.N}}
 }
 
-func decodeAddCommand(r *binary.Reader, _ codec.Version) (addCommand, error) {
-	c := addCommand{N: r.Varint()}
-	return c, r.Err()
+func decodeAddCommand(reader *binary.Reader, _ codec.Version) (addCommand, error) {
+	c := addCommand{N: reader.Varint()}
+	return c, reader.Err()
 }
 
 // nameOf is the name of an anonymousAction or an authoredAction.
-func nameOf(a sim.Action[*toyState]) string {
-	switch a := a.(type) {
+func nameOf(action sim.Action[*toyState]) string {
+	switch a := action.(type) {
 	case anonymousAction:
 		return a.name
 	case *authoredAction:
@@ -195,10 +197,14 @@ const (
 	testCompensateID sim.OnFailID = 60002
 )
 
-func (testDrop) ID() sim.OnFailID                                           { return testDropID }
-func (testDrop) Handle(b sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) { b.Drop() }
-func (f testDrop) Clone() sim.OnFail                                        { return f }
-func (testDrop) Encode(*binary.Writer) error                                { return nil }
+func (testDrop) ID() sim.OnFailID {
+	return testDropID
+}
+func (testDrop) Handle(bouncer sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) { bouncer.Drop() }
+func (testDrop testDrop) Clone() sim.OnFail {
+	return testDrop
+}
+func (testDrop) Encode(*binary.Writer) error { return nil }
 
 func decodeTestDrop(
 	*binary.Reader, codec.Version, sim.MessageDecoder,
@@ -209,25 +215,25 @@ func decodeTestDrop(
 type testCompensate struct{ With sim.Message }
 
 func (testCompensate) ID() sim.OnFailID { return testCompensateID }
-func (f testCompensate) Handle(b sim.Bouncer, _ sim.Message,
+func (testCompensate testCompensate) Handle(bouncer sim.Bouncer, _ sim.Message,
 	_ sim.DeliveryFailure) {
-	b.Resend(f.With)
+	bouncer.Resend(testCompensate.With)
 }
-func (f testCompensate) Clone() sim.OnFail {
-	f.With = f.With.Clone()
-	return f
+func (testCompensate testCompensate) Clone() sim.OnFail {
+	testCompensate.With = testCompensate.With.Clone()
+	return testCompensate
 }
-func (f testCompensate) Nested() sim.Message { return f.With }
-func (f testCompensate) Encode(w *binary.Writer) error {
-	if f.With == nil {
+func (testCompensate testCompensate) Nested() sim.Message { return testCompensate.With }
+func (testCompensate testCompensate) Encode(writer *binary.Writer) error {
+	if testCompensate.With == nil {
 		return sim.ErrNoCodec
 	}
-	return f.With.Encode(w)
+	return testCompensate.With.Encode(writer)
 }
 
 func decodeTestCompensate(
-	r *binary.Reader, v codec.Version, nested sim.MessageDecoder,
+	reader *binary.Reader, version codec.Version, nested sim.MessageDecoder,
 ) (sim.OnFail, error) {
-	m, err := nested(r, v)
+	m, err := nested(reader, version)
 	return testCompensate{With: m}, err
 }

@@ -103,10 +103,14 @@ func RecoveryPlanFrom(
 
 // Limits is the last tick of each engine that is kept: the recovery line. An engine that is not in
 // it has no log.
-func (p *RecoveryPlan) Limits() map[sim.StateID]uint64 { return maps.Clone(p.limits) }
+func (recoveryPlan *RecoveryPlan) Limits() map[sim.StateID]uint64 {
+	return maps.Clone(recoveryPlan.limits)
+}
 
 // Starts is the tick each engine starts at: the tick of its checkpoint, or 0.
-func (p *RecoveryPlan) Starts() map[sim.StateID]uint64 { return maps.Clone(p.starts) }
+func (recoveryPlan *RecoveryPlan) Starts() map[sim.StateID]uint64 {
+	return maps.Clone(recoveryPlan.starts)
+}
 
 // Cut brings the files under the directory of the plan to the plan: the log of each engine is cut
 // to its limit. The checkpoints of an engine above its limit hold what was cut, so they are no
@@ -117,16 +121,16 @@ func (p *RecoveryPlan) Starts() map[sim.StateID]uint64 { return maps.Clone(p.sta
 // limits, which are what is safe now. No log may be open for writing. After it, each log ends at a
 // tick that no crash takes back, and an engine that goes on is made for the log with the tick
 // after it. A plan made from logs that are not files cannot be cut.
-func (p *RecoveryPlan) Cut() error {
-	if p.dir == "" {
+func (recoveryPlan *RecoveryPlan) Cut() error {
+	if recoveryPlan.dir == "" {
 		return errors.New("a plan made from logs that are not files cannot be cut")
 	}
-	cutDir, err := nextCutDir(p.dir)
+	cutDir, err := nextCutDir(recoveryPlan.dir)
 	if err != nil {
 		return err
 	}
-	for engine, limit := range p.limits {
-		logDir := eventlog.EngineDir(p.dir, engine)
+	for engine, limit := range recoveryPlan.limits {
+		logDir := eventlog.EngineDir(recoveryPlan.dir, engine)
 		archive := filepath.Join(cutDir, filepath.Base(logDir))
 		last, err := segmentlog.LastFrameID(logDir)
 		if err != nil {
@@ -137,20 +141,20 @@ func (p *RecoveryPlan) Cut() error {
 				return fmt.Errorf("the log of %v: %w", engine, err)
 			}
 		}
-		if err := archiveCheckpointsAbove(p.dir, engine, limit, archive); err != nil {
+		if err := archiveCheckpointsAbove(recoveryPlan.dir, engine, limit, archive); err != nil {
 			return fmt.Errorf("the checkpoints of %v: %w", engine, err)
 		}
 	}
-	return WriteLineCache(p.dir, LineCache{Safe: p.limits})
+	return WriteLineCache(recoveryPlan.dir, LineCache{Safe: recoveryPlan.limits})
 }
 
 // initRecords is the record Init of each engine that a request made: the engine that asked and the
 // number it gave its request, and the tick at which it asked. An engine that no engine asked for is
 // not in it.
-func (p *RecoveryPlan) initRecords() (map[sim.StateID]eventlog.Init, error) {
+func (recoveryPlan *RecoveryPlan) initRecords() (map[sim.StateID]eventlog.Init, error) {
 	out := map[sim.StateID]eventlog.Init{}
-	for _, id := range p.logs.Engines() {
-		r, err := p.logs.Open(id, 1)
+	for _, id := range recoveryPlan.logs.Engines() {
+		r, err := recoveryPlan.logs.Open(id, 1)
 		if err != nil {
 			return nil, fmt.Errorf("the log of %v: %w", id, err)
 		}
@@ -176,17 +180,17 @@ func (p *RecoveryPlan) initRecords() (map[sim.StateID]eventlog.Init, error) {
 // false
 // when its log, as it is kept, holds none: the request still waits. It looks from the tick at which
 // the engine asked, since the response comes after.
-func (p *RecoveryPlan) directiveResponseTick(
+func (recoveryPlan *RecoveryPlan) directiveResponseTick(
 	engine sim.StateID, askedAt, request uint64,
 ) (uint64, bool, error) {
-	r, err := p.logs.Open(engine, askedAt)
+	r, err := recoveryPlan.logs.Open(engine, askedAt)
 	if err != nil {
 		return 0, false, fmt.Errorf("the log of %v: %w", engine, err)
 	}
 	defer r.Close()
 	for r.Next() {
 		rec := r.Record()
-		if rec.Tick > p.limits[engine] {
+		if rec.Tick > recoveryPlan.limits[engine] {
 			break
 		}
 		if d, ok := rec.Body.(eventlog.Directive); ok && d.Response.ID == request {
@@ -204,12 +208,12 @@ type fileCheckpoints struct {
 	starts map[sim.StateID]uint64
 }
 
-func (f fileCheckpoints) Checkpoint(id sim.StateID) ([]byte, bool, error) {
-	start := f.starts[id]
+func (fileCheckpoints fileCheckpoints) Checkpoint(id sim.StateID) ([]byte, bool, error) {
+	start := fileCheckpoints.starts[id]
 	if start == 0 {
 		return nil, false, nil
 	}
-	data, err := checkpoint.Read(f.dir, id, start)
+	data, err := checkpoint.Read(fileCheckpoints.dir, id, start)
 	if err != nil {
 		return nil, false, err
 	}

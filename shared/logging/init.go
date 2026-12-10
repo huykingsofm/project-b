@@ -27,8 +27,8 @@ var (
 //	defer closeLogs()
 //
 // Init returns an error when a log is already running or when c is nil, and then changes nothing.
-func Init(c Consumer, opts ...Option) (func(), error) {
-	if c == nil {
+func Init(consumer Consumer, opts ...Option) (func(), error) {
+	if consumer == nil {
 		return nil, ErrNoConsumer
 	}
 	o := options{warnAbove: 4096, flushEvery: time.Second}
@@ -46,7 +46,7 @@ func Init(c Consumer, opts ...Option) (func(), error) {
 	root := &queueLogger{q: q}
 	setGlobal(root)
 	stop, done := make(chan struct{}), make(chan struct{})
-	go q.run(c, o.flushEvery, stop, done)
+	go q.run(consumer, o.flushEvery, stop, done)
 
 	var once sync.Once
 	return func() {
@@ -83,10 +83,10 @@ func WithBacklogWarnAt(n int) Option {
 
 // WithFlushEvery sets how often the consumer is given the entries (one second by default); a value
 // that is not positive is ignored.
-func WithFlushEvery(d time.Duration) Option {
+func WithFlushEvery(duration time.Duration) Option {
 	return func(o *options) {
-		if d > 0 {
-			o.flushEvery = d
+		if duration > 0 {
+			o.flushEvery = duration
 		}
 	}
 }

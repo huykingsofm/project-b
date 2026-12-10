@@ -65,10 +65,10 @@ func Options(t testing.TB, seed uint64, overrides ...map[string]string) engine.O
 }
 
 // Steps runs n ticks of every engine of the cluster, and fails the test when one fails.
-func Steps(t testing.TB, c *Cluster, n int) {
+func Steps(t testing.TB, cluster *Cluster, n int) {
 	t.Helper()
 	for range n {
-		if err := c.Step(); err != nil {
+		if err := cluster.Step(); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -76,24 +76,24 @@ func Steps(t testing.TB, c *Cluster, n int) {
 
 func Enter(
 	t *testing.T,
-	c *Cluster,
+	cluster *Cluster,
 	zoneID sim.StateID,
 	characterID state.CharacterID,
 	name string,
 ) {
 	t.Helper()
-	EnterCharacter(t, c, zoneID, NewCharacter(characterID, name, 100, 1000, 0))
+	EnterCharacter(t, cluster, zoneID, NewCharacter(characterID, name, 100, 1000, 0))
 }
 
 // EnterCharacter puts a character, as it is, in the world through a zone.
 func EnterCharacter(
-	t *testing.T, c *Cluster, zoneID sim.StateID, character zonelayerstate.Character,
+	t *testing.T, cluster *Cluster, zoneID sim.StateID, character zonelayerstate.Character,
 ) {
 	t.Helper()
-	if !c.Zone(zoneID).SendCommand(command.ZoneCharacterEnterCommand{Character: character}) {
+	if !cluster.Zone(zoneID).SendCommand(command.ZoneCharacterEnterCommand{Character: character}) {
 		t.Fatal("zone queue full")
 	}
-	Steps(t, c, 4)
+	Steps(t, cluster, 4)
 }
 
 // EnterPlayers makes the character of each player and brings it into the world, as a client does
@@ -101,22 +101,22 @@ func EnterCharacter(
 // It steps the cluster while the queue of the world is full, and until the world has made every
 // character; the characters stand in a zonelayer a few ticks after it returns.
 func EnterPlayers(
-	t testing.TB, c *Cluster, creates ...command.WorldPlayerCharacterCreateCommand,
+	t testing.TB, cluster *Cluster, creates ...command.WorldPlayerCharacterCreateCommand,
 ) []state.CharacterID {
 	t.Helper()
 	for _, create := range creates {
-		for !c.World.SendCommand(create) {
-			Steps(t, c, 1)
+		for !cluster.World.SendCommand(create) {
+			Steps(t, cluster, 1)
 		}
 	}
 	characterIDs := make([]state.CharacterID, len(creates))
 	for index, create := range creates {
 		for range 100 {
-			if id, made := c.World.State().CharacterOfPlayer(create.PlayerID); made {
+			if id, made := cluster.World.State().CharacterOfPlayer(create.PlayerID); made {
 				characterIDs[index] = id
 				break
 			}
-			Steps(t, c, 1)
+			Steps(t, cluster, 1)
 		}
 		if characterIDs[index] == 0 {
 			t.Fatalf("the world made no character for the player %d", create.PlayerID)
@@ -124,23 +124,23 @@ func EnterPlayers(
 		join := command.WorldPlayerJoinCommand{
 			PlayerID: create.PlayerID, CharacterID: characterIDs[index],
 		}
-		for !c.World.SendCommand(join) {
-			Steps(t, c, 1)
+		for !cluster.World.SendCommand(join) {
+			Steps(t, cluster, 1)
 		}
 	}
 	return characterIDs
 }
 
 // WalkToTheEastExit enters a character in Zone1 and walks it to the exit.
-func WalkToTheEastExit(t *testing.T, c *Cluster, characterID state.CharacterID) {
+func WalkToTheEastExit(t *testing.T, cluster *Cluster, characterID state.CharacterID) {
 	t.Helper()
-	Enter(t, c, Zone1, characterID, "An")
-	c.ZoneLayer(Layer1).SendCommand(
+	Enter(t, cluster, Zone1, characterID, "An")
+	cluster.ZoneLayer(Layer1).SendCommand(
 		command.ZoneLayerCharacterMoveToCommand{
 			CharacterID: characterID, Points: []state.Vec{EastExitPoint},
 		},
 	)
-	Steps(t, c, 40) // 512 units, 15 units a tick at most
+	Steps(t, cluster, 40) // 512 units, 15 units a tick at most
 }
 
 // InventorySlotCount is how many slots the inventory of a character of NewCharacter has.
@@ -180,17 +180,17 @@ type Cluster struct {
 // zonelayers know each other, and the zones have their exits. The store is the configuration of
 // the cluster; nil makes an empty one.
 func Make(
-	t testing.TB, o engine.Options, store *config.Store, zones ...ZoneSpec,
+	t testing.TB, options engine.Options, store *config.Store, zones ...ZoneSpec,
 ) *Cluster {
 	t.Helper()
 	if store == nil {
 		store = ConfigStore(t)
 	}
-	orchestrator, err := cluster.NewOrchestrator(logDirectory(o), store)
+	orchestrator, err := cluster.NewOrchestrator(logDirectory(options), store)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cluster, err := cluster.NewCluster(engine.NewEnvironment(o), orchestrator, nil)
+	cluster, err := cluster.NewCluster(engine.NewEnvironment(options), orchestrator, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,13 +271,14 @@ func Make(
 // characters each) and Zone2 (Layer3, one character), each map 10 by 5 tiles, with an exit on the
 // east edge of Zone1 to Zone2 and one on the west edge of Zone2 back to Zone1. Every zonelayer
 // heals every regenEvery ticks (0: never).
-func NewCluster(t testing.TB, o engine.Options, regenEvery uint64) *Cluster {
+func NewCluster(t testing.TB, options engine.Options, regenEvery uint64) *Cluster {
 	t.Helper()
-	return NewClusterIn(t, o, nil, regenEvery)
+	return NewClusterIn(t, options, nil, regenEvery)
 }
 
 // NewClusterIn is NewCluster with the configuration store of the cluster given.
-func NewClusterIn(t testing.TB, o engine.Options, store *config.Store, regenEvery uint64) *Cluster {
+func NewClusterIn(t testing.TB, options engine.Options, store *config.Store,
+	regenEvery uint64) *Cluster {
 	t.Helper()
 	spawn := state.Vec{X: 96, Y: 160}
 	// the east edge of Zone1 leads to the west of Zone2, and the west edge of Zone2 back
@@ -289,7 +290,7 @@ func NewClusterIn(t testing.TB, o engine.Options, store *config.Store, regenEver
 		Area: tilemap.AreaOf(tilemap.Cell{X: 0, Y: 0}, tilemap.Cell{X: 3, Y: 19}), To: Zone1,
 		Arrival: state.Vec{X: 544, Y: 160},
 	}
-	return Make(t, o, store,
+	return Make(t, options, store,
 		ZoneSpec{
 			Tiles: tilemaptest.New(t, 40, 20, spawn, nil),
 			Layers: []LayerSpec{
@@ -318,25 +319,25 @@ func NewWorld(
 }
 
 // Zone returns the engine of a zone, or nil.
-func (c *Cluster) Zone(zoneID sim.StateID) *engine.Engine[*zonestate.State] {
-	e, _ := c.FindOfType[*zonestate.State](zoneID)
+func (cluster *Cluster) Zone(zoneID sim.StateID) *engine.Engine[*zonestate.State] {
+	e, _ := cluster.FindOfType[*zonestate.State](zoneID)
 	return e
 }
 
 // HiddenEngine returns the hidden engine of the world, or nil.
-func (c *Cluster) HiddenEngine() *engine.Engine[*hiddenstate.State] {
-	e, _ := c.FindOfType[*hiddenstate.State](Hidden)
+func (cluster *Cluster) HiddenEngine() *engine.Engine[*hiddenstate.State] {
+	e, _ := cluster.FindOfType[*hiddenstate.State](Hidden)
 	return e
 }
 
 // ZoneLayer returns the engine of a zonelayer, or nil.
-func (c *Cluster) ZoneLayer(zoneLayerID sim.StateID) *engine.Engine[*zonelayerstate.State] {
-	e, _ := c.FindOfType[*zonelayerstate.State](zoneLayerID)
+func (cluster *Cluster) ZoneLayer(zoneLayerID sim.StateID) *engine.Engine[*zonelayerstate.State] {
+	e, _ := cluster.FindOfType[*zonelayerstate.State](zoneLayerID)
 	return e
 }
 
 // Step runs one tick of every engine, one after the other (see stepping.Step).
-func (c *Cluster) Step() error { return stepping.Step(c.Cluster) }
+func (cluster *Cluster) Step() error { return stepping.Step(cluster.Cluster) }
 
 // LayerSpec says how many characters a zonelayer holds and how often it heals them.
 type LayerSpec struct {
@@ -368,8 +369,8 @@ type ZoneSpec struct {
 
 // logDirectory is the directory that the event log of the options writes to, and empty for a log
 // that does not write files: the orchestrator of the cluster stores its file there.
-func logDirectory(o engine.Options) string {
-	if directory, ok := o.EventLog.(interface{ Dir() string }); ok {
+func logDirectory(options engine.Options) string {
+	if directory, ok := options.EventLog.(interface{ Dir() string }); ok {
 		return directory.Dir()
 	}
 	return ""

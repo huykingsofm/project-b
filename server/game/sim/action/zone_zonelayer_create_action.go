@@ -37,8 +37,9 @@ func (action ZoneZoneLayerCreateAction) Actor() any { return nil }
 func (action ZoneZoneLayerCreateAction) Clone() sim.Action[*zonestate.State] { return action }
 
 // Apply asks for the zonelayer, which puts the static entities of the zone on its map and asks for
-// its spawners at its first tick, and heals at its first tick and every RegenEvery ticks after
-// (the action sets itself again).
+// its spawners at its first tick, asks its zone for spiritual qi every period from its first tick
+// (ZoneLayerSpiritualQiDemandSendAction), and heals at its first tick and every RegenEvery ticks
+// after (the action sets itself again).
 func (action ZoneZoneLayerCreateAction) Apply(
 	context *sim.Context, zoneState *zonestate.State,
 	registry *sim.ActionRegistry[*zonestate.State],
@@ -46,6 +47,9 @@ func (action ZoneZoneLayerCreateAction) Apply(
 ) {
 	start := []sim.Action[*zonelayerstate.State]{
 		ZoneLayerPopulateAction{}, ZoneLayerSpawnersRequestAction{},
+		ZoneLayerSpiritualQiDemandSendAction{
+			Every: spiritualQiPeriodTicks(registry.Config(), zoneState.TickMs()),
+		},
 	}
 	if action.RegenEvery > 0 {
 		start = append(start, ZoneLayerCharacterRegenAction{Every: action.RegenEvery})

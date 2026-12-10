@@ -2,11 +2,11 @@ package zonelayer
 
 import (
 	"iter"
-	"maps"
 	"slices"
 
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/shared/spatialgrid"
+	"github.com/huykingsofm/project-b/shared/stablemap"
 )
 
 // Viewer is a character that sees: where it is, how far it sees, and the group whose sight it
@@ -41,7 +41,7 @@ type Viewers struct {
 	at spatialgrid.Points[state.CharacterID, viewerValue]
 	// counts is how many characters see each distance, and least and most the nearest and the
 	// farthest of them
-	counts      map[int32]int32
+	counts      stablemap.Map[int32, int32]
 	least, most int32
 }
 
@@ -51,7 +51,7 @@ func NewViewers() (Viewers, error) {
 	if err != nil {
 		return Viewers{}, err
 	}
-	return Viewers{at: at, counts: map[int32]int32{}}, nil
+	return Viewers{at: at}, nil
 }
 
 // Set puts a character at a position, seeing `sight` units, and sharing the sight of the group (0:
@@ -62,8 +62,9 @@ func (viewers *Viewers) Set(id state.CharacterID, at state.Vec, sight int32, gro
 		viewers.uncount(previous.Value.sight)
 	}
 	if !known || previous.Value.sight != sight {
-		viewers.counts[sight]++
-		if len(viewers.counts) == 1 {
+		seeing, _ := viewers.counts.Get(sight)
+		viewers.counts.Set(sight, seeing+1)
+		if viewers.counts.Len() == 1 {
 			viewers.least, viewers.most = sight, sight
 		} else {
 			viewers.least, viewers.most = min(viewers.least, sight), max(viewers.most, sight)
@@ -148,32 +149,34 @@ func viewerOf(point spatialgrid.Point[state.CharacterID, viewerValue]) Viewer {
 	}
 }
 
-func rectOf(b spatialgrid.Box) state.Rect {
-	return state.Rect{Min: state.Vec{X: b.MinX, Y: b.MinY}, Max: state.Vec{X: b.MaxX, Y: b.MaxY}}
+func rectOf(box spatialgrid.Box) state.Rect {
+	return state.Rect{Min: state.Vec{X: box.MinX, Y: box.MinY},
+		Max: state.Vec{X: box.MaxX, Y: box.MaxY}}
 }
 
 // Clone returns an index that shares nothing with this one.
 func (viewers *Viewers) Clone() Viewers {
 	return Viewers{
-		at: viewers.at.Clone(), counts: maps.Clone(
-			viewers.counts,
-		), least: viewers.least, most: viewers.most,
+		at: viewers.at.Clone(), counts: viewers.counts.Clone(),
+		least: viewers.least, most: viewers.most,
 	}
 }
 
 // uncount takes a character of that sight out of the count, and finds the nearest and the farthest
 // again when it was the last of either.
 func (viewers *Viewers) uncount(sight int32) {
-	if viewers.counts[sight]--; viewers.counts[sight] > 0 {
+	seeing, _ := viewers.counts.Get(sight)
+	if seeing > 1 {
+		viewers.counts.Set(sight, seeing-1)
 		return
 	}
-	delete(viewers.counts, sight)
+	viewers.counts.Delete(sight)
 	if sight > viewers.least && sight < viewers.most {
 		return
 	}
 	viewers.least, viewers.most = 0, 0
 	first := true
-	for other := range viewers.counts {
+	for _, other := range viewers.counts.Keys() {
 		if first {
 			viewers.least, viewers.most, first = other, other, false
 			continue

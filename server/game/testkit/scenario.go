@@ -28,9 +28,9 @@ func ScenarioConfigDocument(kept map[string]string) map[string]string {
 // the text of the JSON value of each variable, by name. The cluster sends it to its coordinator
 // engine at its next step, when a variable changes, and the configuration is the new one from the
 // tick after the command is taken.
-func SetConfig(t testing.TB, c *Cluster, document map[string]string) {
+func SetConfig(t testing.TB, cluster *Cluster, document map[string]string) {
 	t.Helper()
-	if err := c.ConfigStore().Apply(ConfigDocumentWith(document)); err != nil {
+	if err := cluster.ConfigStore().Apply(ConfigDocumentWith(document)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -38,69 +38,72 @@ func SetConfig(t testing.TB, c *Cluster, document map[string]string) {
 // RunScenario runs a cluster through chat in each scope, a shield, an attack, a pickup, a run of
 // movement, a new document of the config, a character that enters with its skills and one that
 // crosses to another zone, long enough for every engine to record a hash.
-func RunScenario(t testing.TB, c *Cluster, s Sender) {
+func RunScenario(t testing.TB, cluster *Cluster, sender Sender) {
 	t.Helper()
-	RunScenarioKeeping(t, c, s, nil)
+	RunScenarioKeeping(t, cluster, sender, nil)
 }
 
 // RunScenarioKeeping is RunScenario for a cluster whose configuration has overrides that stay in
 // force when the scenario changes it: the change is to the whole document, so without them the
 // variables they name go back to their defaults.
 func RunScenarioKeeping(
-	t testing.TB, c *Cluster, s Sender, kept map[string]string,
+	t testing.TB, cluster *Cluster, sender Sender, kept map[string]string,
 ) {
 	t.Helper()
 	an := NewCharacter(1, "An", 100, 1000, 0)
-	c.Zone(Zone1).SendCommand(s.Via(command.ZoneCharacterEnterCommand{Character: an}))
-	Steps(t, c, 4)
-	c.Zone(Zone1).SendCommand(
-		s.Via(command.ZoneCharacterEnterCommand{Character: NewCharacter(2, "Binh", 100, 1000, 0)}),
+	cluster.Zone(Zone1).SendCommand(sender.Via(command.ZoneCharacterEnterCommand{Character: an}))
+	Steps(t, cluster, 4)
+	cluster.Zone(Zone1).SendCommand(
+		sender.Via(command.ZoneCharacterEnterCommand{Character: NewCharacter(2, "Binh", 100, 1000,
+			0)}),
 	)
-	Steps(t, c, 4)
+	Steps(t, cluster, 4)
 	// The item reaches the ground the way a message puts it there, which the log records; a change
 	// made on the state from outside the engine would be in no log, and no replay could make it.
-	c.Env.Router.Deliver(sim.NewActionMessage[*zonelayerstate.State](
+	cluster.Env.Router.Deliver(sim.NewActionMessage[*zonelayerstate.State](
 		Layer1, onfail.Drop{},
 		action.ZoneLayerItemEntityAddAction{
 			ItemID: 7, Count: 1, At: state.Vec{X: 100, Y: 170}, From: state.Vec{X: 100, Y: 170},
 		},
 	).Stamp(sim.Header{From: 99, Seq: 1}))
-	Steps(t, c, 1)
+	Steps(t, cluster, 1)
 	var itemID state.EntityID
-	for _, id := range c.ZoneLayer(Layer1).State().EntityIDsOfKind(state.ItemKindID) {
+	for _, id := range cluster.ZoneLayer(Layer1).State().EntityIDsOfKind(state.ItemKindID) {
 		itemID = id
 	}
 
-	l := c.ZoneLayer(Layer1)
-	c.World.SendCommand(
-		s.Via(command.WorldChatPrivateSendCommand{FromID: 10, ToID: 20, Text: "psst"}),
+	l := cluster.ZoneLayer(Layer1)
+	cluster.World.SendCommand(
+		sender.Via(command.WorldChatPrivateSendCommand{FromID: 10, ToID: 20, Text: "psst"}),
 	)
-	c.Zone(Zone1).SendCommand(s.Via(command.ZoneChatSendCommand{FromID: 1, Text: "hello zone"}))
-	l.SendCommand(s.Via(command.ZoneLayerChatSendCommand{FromID: 1, Text: "xin chào"}))
+	cluster.Zone(Zone1).SendCommand(sender.Via(command.ZoneChatSendCommand{FromID: 1,
+		Text: "hello zone"}))
+	l.SendCommand(sender.Via(command.ZoneLayerChatSendCommand{FromID: 1, Text: "hello"}))
 	l.SendCommand(
-		s.Via(command.ZoneLayerCharacterShieldGrantCommand{CharacterID: 2, Duration: 100}),
+		sender.Via(command.ZoneLayerCharacterShieldGrantCommand{CharacterID: 2, Duration: 100}),
 	)
 	l.SendCommand(
-		s.Via(command.ZoneLayerCharacterSkillCastCommand{
+		sender.Via(command.ZoneLayerCharacterSkillCastCommand{
 			CharacterID: 1, SkillID: action.NormalAttackSkillID, TargetCharacterID: 2,
 		}),
 	)
 	l.SendCommand(
-		s.Via(command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1, ItemEntityID: itemID}),
+		sender.Via(command.ZoneLayerCharacterItemPickupCommand{CharacterID: 1,
+			ItemEntityID: itemID}),
 	)
-	Steps(t, c, 6)
+	Steps(t, cluster, 6)
 	// a new document of the config: the engines record that they read it
-	SetConfig(t, c, ScenarioConfigDocument(kept))
+	SetConfig(t, cluster, ScenarioConfigDocument(kept))
 	l.SendCommand(
-		s.Via(command.ZoneLayerCharacterMoveToCommand{
+		sender.Via(command.ZoneLayerCharacterMoveToCommand{
 			CharacterID: 1, Points: []state.Vec{EastExitPoint},
 		}),
 	)
-	Steps(t, c, 40)
+	Steps(t, cluster, 40)
 	l.SendCommand(
-		s.Via(command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: EastExit}),
+		sender.Via(command.ZoneLayerCharacterExitToCommand{CharacterID: 1, ExitEntityID: EastExit}),
 	)
-	Steps(t, c, 60) // the zone it went to records a hash too
+	Steps(t, cluster, 60) // the zone it went to records a hash too
 }
 
 // Sender gives the commands of a scenario to the engines as they are, or after they were written to
@@ -111,17 +114,17 @@ type Sender struct {
 	Codecs    *sim.Codecs // reads the commands back, when RoundTrip is set
 }
 
-func (s Sender) Via[C sim.BaseCommand](c C) C {
-	if !s.RoundTrip {
+func (sender Sender) Via[C sim.BaseCommand](c C) C {
+	if !sender.RoundTrip {
 		return c
 	}
 	var w binary.Writer
 	if err := sim.EncodeCommand(&w, c); err != nil {
-		s.T.Fatal(err)
+		sender.T.Fatal(err)
 	}
-	got, err := s.Codecs.DecodeCommand(binary.NewReader(w.B), 1)
+	got, err := sender.Codecs.DecodeCommand(binary.NewReader(w.B), 1)
 	if err != nil {
-		s.T.Fatal(err)
+		sender.T.Fatal(err)
 	}
 	return got.(C)
 }

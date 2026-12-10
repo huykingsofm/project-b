@@ -54,12 +54,12 @@ func NewCoordinatorState(snap *config.Snapshot) *CoordinatorState {
 
 // DecodeCoordinatorState reads what Encode wrote. It returns an error for bytes that are cut, or
 // texts that no snapshot can be made of.
-func DecodeCoordinatorState(r *binary.Reader, _ codec.Version) (*CoordinatorState, error) {
-	tick := r.Uvarint()
-	if err := r.Err(); err != nil {
+func DecodeCoordinatorState(reader *binary.Reader, _ codec.Version) (*CoordinatorState, error) {
+	tick := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	snap, err := config.DecodeSnapshot(r)
+	snap, err := config.DecodeSnapshot(reader)
 	if err != nil {
 		return nil, fmt.Errorf("the snapshot of the configuration: %w", err)
 	}
@@ -70,49 +70,53 @@ func DecodeCoordinatorState(r *binary.Reader, _ codec.Version) (*CoordinatorStat
 func (*CoordinatorState) Type() StateType { return CoordinatorStateType }
 
 // Tick is the tick that the state is at.
-func (s *CoordinatorState) Tick() uint64 { return s.tick }
+func (coordinatorState *CoordinatorState) Tick() uint64 { return coordinatorState.tick }
 
 // AdvanceTick takes the state to the next tick.
-func (s *CoordinatorState) AdvanceTick() { s.tick++ }
+func (coordinatorState *CoordinatorState) AdvanceTick() { coordinatorState.tick++ }
 
 // Clone returns a copy that shares nothing that can be changed with the state: the snapshot is
 // shared, because it never changes.
-func (s *CoordinatorState) Clone() State { return &CoordinatorState{tick: s.tick, snap: s.snap} }
+func (coordinatorState *CoordinatorState) Clone() State {
+	return &CoordinatorState{tick: coordinatorState.tick, snap: coordinatorState.snap}
+}
 
 // TakeEvents returns none: the configuration says nothing to the clients.
 func (*CoordinatorState) TakeEvents() []Event { return nil }
 
 // Snapshot is the configuration, as a snapshot that no one changes: the only way to read it.
-func (s *CoordinatorState) Snapshot() config.ReadOnlySnapshot { return s.snap }
+func (coordinatorState *CoordinatorState) Snapshot() config.ReadOnlySnapshot {
+	return coordinatorState.snap
+}
 
 // ApplyConfigChange sets the variables of set to the text of their value (see
 // config.Snapshot.Apply). It returns an error, and changes nothing, when a value is wrong or a
 // fixed variable would change.
-func (s *CoordinatorState) ApplyConfigChange(set []ConfigOverride) error {
+func (coordinatorState *CoordinatorState) ApplyConfigChange(set []ConfigOverride) error {
 	texts := make(map[string]string, len(set))
 	for _, o := range set {
 		texts[o.Name] = o.Text
 	}
-	snap, err := s.snap.Apply(texts)
+	snap, err := coordinatorState.snap.Apply(texts)
 	if err != nil {
 		return fmt.Errorf("the configuration is refused: %w", err)
 	}
-	s.snap = snap
+	coordinatorState.snap = snap
 	return nil
 }
 
 // Encode writes the state: its tick and its snapshot.
-func (s *CoordinatorState) Encode(w *binary.Writer) error {
-	w.Uvarint(s.tick)
-	s.snap.Encode(w)
+func (coordinatorState *CoordinatorState) Encode(writer *binary.Writer) error {
+	writer.Uvarint(coordinatorState.tick)
+	coordinatorState.snap.Encode(writer)
 	return nil
 }
 
 // Hash is the hash of the data of the state.
-func (s *CoordinatorState) Hash() uint64 {
+func (coordinatorState *CoordinatorState) Hash() uint64 {
 	h := NewHasher()
-	h.U64(s.tick)
-	for name, text := range s.snap.Texts() {
+	h.U64(coordinatorState.tick)
+	for name, text := range coordinatorState.snap.Texts() {
 		h.String(name)
 		h.String(text)
 	}
@@ -122,7 +126,7 @@ func (s *CoordinatorState) Hash() uint64 {
 // HandleDirective takes the response of the cluster to a request of the coordinator engine, which
 // an admin asked for by a command. The engine that was made is found in the cluster; a request that
 // was refused is logged, for the admin to see.
-func (s *CoordinatorState) HandleDirective(
+func (coordinatorState *CoordinatorState) HandleDirective(
 	_ *Context, _ *ActionRegistry[*CoordinatorState], response DirectiveResponse,
 ) {
 	if response.Failure != "" {
@@ -155,22 +159,23 @@ func NewUpdateConfigCommand(
 	return c, len(c.Set) > 0
 }
 
-func decodeUpdateConfigCommand(r *binary.Reader, _ codec.Version) (UpdateConfigCommand, error) {
-	set, err := decodeChange(r)
+func decodeUpdateConfigCommand(reader *binary.Reader, _ codec.Version) (UpdateConfigCommand,
+	error) {
+	set, err := decodeChange(reader)
 	return UpdateConfigCommand{Set: set}, err
 }
 
 func (UpdateConfigCommand) ID() CommandID { return UpdateConfigCommandID }
 
 // Encode writes the fields of the command.
-func (c UpdateConfigCommand) Encode(w *binary.Writer) error {
-	encodeChange(w, c.Set)
+func (updateConfigCommand UpdateConfigCommand) Encode(writer *binary.Writer) error {
+	encodeChange(writer, updateConfigCommand.Set)
 	return nil
 }
 
 // Translate makes the action that does what the command says.
-func (c UpdateConfigCommand) Translate() []Action[*CoordinatorState] {
-	return []Action[*CoordinatorState]{UpdateConfigAction{Set: c.Set}}
+func (updateConfigCommand UpdateConfigCommand) Translate() []Action[*CoordinatorState] {
+	return []Action[*CoordinatorState]{UpdateConfigAction{Set: updateConfigCommand.Set}}
 }
 
 // UpdateConfigAction sets the variables of Set (see CoordinatorState.ApplyConfigChange). An action
@@ -179,8 +184,8 @@ type UpdateConfigAction struct {
 	Set []ConfigOverride
 }
 
-func decodeUpdateConfigAction(r *binary.Reader, _ codec.Version) (UpdateConfigAction, error) {
-	set, err := decodeChange(r)
+func decodeUpdateConfigAction(reader *binary.Reader, _ codec.Version) (UpdateConfigAction, error) {
+	set, err := decodeChange(reader)
 	return UpdateConfigAction{Set: set}, err
 }
 
@@ -191,22 +196,24 @@ func (UpdateConfigAction) Priority() int16 { return 0 }
 func (UpdateConfigAction) Actor() any { return nil }
 
 // Clone returns a copy that shares neither list with the action.
-func (a UpdateConfigAction) Clone() Action[*CoordinatorState] {
-	return UpdateConfigAction{Set: slices.Clone(a.Set)}
+func (updateConfigAction UpdateConfigAction) Clone() Action[*CoordinatorState] {
+	return UpdateConfigAction{Set: slices.Clone(updateConfigAction.Set)}
 }
 
 // Apply changes the configuration.
-func (a UpdateConfigAction) Apply(
-	_ *Context, s *CoordinatorState, _ *ActionRegistry[*CoordinatorState],
+func (updateConfigAction UpdateConfigAction) Apply(
+	_ *Context, coordinatorState *CoordinatorState, _ *ActionRegistry[*CoordinatorState],
 	_ *Plan[*CoordinatorState],
 ) {
-	if err := s.ApplyConfigChange(a.Set); err != nil {
+	if err := coordinatorState.ApplyConfigChange(updateConfigAction.Set); err != nil {
 		logging.Warn("the coordinator engine refused a change", "err", err)
 	}
 }
 
 // Encode writes the fields of the action.
-func (a UpdateConfigAction) Encode(w *binary.Writer) { encodeChange(w, a.Set) }
+func (updateConfigAction UpdateConfigAction) Encode(writer *binary.Writer) {
+	encodeChange(writer, updateConfigAction.Set)
+}
 
 // CreateEngineAction asks the cluster for an engine of the state, which runs the actions at its
 // tick 2: the cluster gives it its ID. The coordinator engine is the only engine that is not made
@@ -218,31 +225,31 @@ type CreateEngineAction struct {
 }
 
 func decodeCreateEngineAction(
-	c *Codecs, r *binary.Reader, version codec.Version,
+	codecs *Codecs, reader *binary.Reader, version codec.Version,
 ) (CreateEngineAction, error) {
-	a := CreateEngineAction{Tag: copyOf(r.Bytes())}
-	if err := r.Err(); err != nil {
+	a := CreateEngineAction{Tag: copyOf(reader.Bytes())}
+	if err := reader.Err(); err != nil {
 		return CreateEngineAction{}, err
 	}
 	var err error
-	if a.State, err = c.DecodeState(r, version); err != nil {
+	if a.State, err = codecs.DecodeState(reader, version); err != nil {
 		return CreateEngineAction{}, err
 	}
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+	n := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return CreateEngineAction{}, err
 	}
-	if n > uint64(r.Left()) { // an action takes at least one byte
+	if n > uint64(reader.Left()) { // an action takes at least one byte
 		return CreateEngineAction{}, fmt.Errorf("%w: %d start actions", binary.ErrShort, n)
 	}
 	for range n {
-		start, err := c.DecodeAction(r, version)
+		start, err := codecs.DecodeAction(reader, version)
 		if err != nil {
 			return CreateEngineAction{}, err
 		}
 		a.Start = append(a.Start, start)
 	}
-	return a, r.Err()
+	return a, reader.Err()
 }
 
 func (CreateEngineAction) ID() ActionID { return CreateEngineActionID }
@@ -252,30 +259,33 @@ func (CreateEngineAction) Priority() int16 { return 0 }
 func (CreateEngineAction) Actor() any { return nil }
 
 // Clone returns the action itself: Apply copies the state the engine is made from.
-func (a CreateEngineAction) Clone() Action[*CoordinatorState] { return a }
+func (createEngineAction CreateEngineAction) Clone() Action[*CoordinatorState] {
+	return createEngineAction
+}
 
 // Apply puts the request for the engine in the registry.
-func (a CreateEngineAction) Apply(
-	_ *Context, _ *CoordinatorState, r *ActionRegistry[*CoordinatorState],
+func (createEngineAction CreateEngineAction) Apply(
+	_ *Context, _ *CoordinatorState, actionRegistry *ActionRegistry[*CoordinatorState],
 	_ *Plan[*CoordinatorState],
 ) {
-	if a.State == nil {
+	if createEngineAction.State == nil {
 		logging.Error("the coordinator engine was asked for an engine with no state")
 		return
 	}
-	r.RequestCreateEngineOf(a.Tag, a.State, a.Start)
+	actionRegistry.RequestCreateEngineOf(createEngineAction.Tag, createEngineAction.State,
+		createEngineAction.Start)
 }
 
 // Encode writes the tag and the engine: not its ID, which EncodeAction writes first.
-func (a CreateEngineAction) Encode(w *binary.Writer) {
-	w.Bytes(a.Tag)
-	if err := EncodeState(w, a.State); err != nil {
+func (createEngineAction CreateEngineAction) Encode(writer *binary.Writer) {
+	writer.Bytes(createEngineAction.Tag)
+	if err := EncodeState(writer, createEngineAction.State); err != nil {
 		logging.Error("an action that asks for an engine could not be written", "err", err)
 		return
 	}
-	w.Uvarint(uint64(len(a.Start)))
-	for _, start := range a.Start {
-		if err := EncodeAction(w, start); err != nil {
+	writer.Uvarint(uint64(len(createEngineAction.Start)))
+	for _, start := range createEngineAction.Start {
+		if err := EncodeAction(writer, start); err != nil {
 			logging.Error("an action that asks for an engine could not be written", "err", err)
 			return
 		}
@@ -286,8 +296,8 @@ func (a CreateEngineAction) Encode(w *binary.Writer) {
 // never ended: every engine reads the configuration from it.
 type RetireEngineAction struct{ Target StateID }
 
-func decodeRetireEngineAction(r *binary.Reader, _ codec.Version) (RetireEngineAction, error) {
-	return RetireEngineAction{Target: r.Uint[StateID]()}, r.Err()
+func decodeRetireEngineAction(reader *binary.Reader, _ codec.Version) (RetireEngineAction, error) {
+	return RetireEngineAction{Target: reader.Uint[StateID]()}, reader.Err()
 }
 
 func (RetireEngineAction) ID() ActionID { return RetireEngineActionID }
@@ -297,18 +307,22 @@ func (RetireEngineAction) Priority() int16 { return 0 }
 func (RetireEngineAction) Actor() any { return nil }
 
 // Clone returns the action itself: it holds only values.
-func (a RetireEngineAction) Clone() Action[*CoordinatorState] { return a }
+func (retireEngineAction RetireEngineAction) Clone() Action[*CoordinatorState] {
+	return retireEngineAction
+}
 
 // Apply puts the request to end the engine in the registry.
-func (a RetireEngineAction) Apply(
-	_ *Context, _ *CoordinatorState, r *ActionRegistry[*CoordinatorState],
+func (retireEngineAction RetireEngineAction) Apply(
+	_ *Context, _ *CoordinatorState, actionRegistry *ActionRegistry[*CoordinatorState],
 	_ *Plan[*CoordinatorState],
 ) {
-	r.RequestRetireEngine(a.Target, nil)
+	actionRegistry.RequestRetireEngine(retireEngineAction.Target, nil)
 }
 
 // Encode writes the ID of the engine.
-func (a RetireEngineAction) Encode(w *binary.Writer) { w.Uvarint(uint64(a.Target)) }
+func (retireEngineAction RetireEngineAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(retireEngineAction.Target))
+}
 
 // CreateEngineCommand is what the code that runs the cluster sends the coordinator engine to have
 // an engine made: the same as CreateEngineAction, from outside.
@@ -319,67 +333,68 @@ type CreateEngineCommand struct {
 }
 
 func decodeCreateEngineCommand(
-	c *Codecs, r *binary.Reader, version codec.Version,
+	codecs *Codecs, reader *binary.Reader, version codec.Version,
 ) (CreateEngineCommand, error) {
-	a, err := decodeCreateEngineAction(c, r, version)
+	a, err := decodeCreateEngineAction(codecs, reader, version)
 	return CreateEngineCommand(a), err
 }
 
 func (CreateEngineCommand) ID() CommandID { return CreateEngineCommandID }
 
 // Encode writes the tag and the engine.
-func (c CreateEngineCommand) Encode(w *binary.Writer) error {
-	CreateEngineAction(c).Encode(w)
+func (createEngineCommand CreateEngineCommand) Encode(writer *binary.Writer) error {
+	CreateEngineAction(createEngineCommand).Encode(writer)
 	return nil
 }
 
 // Translate makes the action that asks for the engine.
-func (c CreateEngineCommand) Translate() []Action[*CoordinatorState] {
-	return []Action[*CoordinatorState]{CreateEngineAction(c)}
+func (createEngineCommand CreateEngineCommand) Translate() []Action[*CoordinatorState] {
+	return []Action[*CoordinatorState]{CreateEngineAction(createEngineCommand)}
 }
 
 // RetireEngineCommand is what the code that runs the cluster sends the coordinator engine to have
 // an engine ended.
 type RetireEngineCommand struct{ Target StateID }
 
-func decodeRetireEngineCommand(r *binary.Reader, _ codec.Version) (RetireEngineCommand, error) {
-	return RetireEngineCommand{Target: r.Uint[StateID]()}, r.Err()
+func decodeRetireEngineCommand(reader *binary.Reader, _ codec.Version) (RetireEngineCommand,
+	error) {
+	return RetireEngineCommand{Target: reader.Uint[StateID]()}, reader.Err()
 }
 
 func (RetireEngineCommand) ID() CommandID { return RetireEngineCommandID }
 
 // Encode writes the ID of the engine.
-func (c RetireEngineCommand) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(c.Target))
+func (retireEngineCommand RetireEngineCommand) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(retireEngineCommand.Target))
 	return nil
 }
 
 // Translate makes the action that asks for the engine to end.
-func (c RetireEngineCommand) Translate() []Action[*CoordinatorState] {
-	return []Action[*CoordinatorState]{RetireEngineAction(c)}
+func (retireEngineCommand RetireEngineCommand) Translate() []Action[*CoordinatorState] {
+	return []Action[*CoordinatorState]{RetireEngineAction(retireEngineCommand)}
 }
 
 // encodeChange writes what an action and a command of the configuration both hold.
-func encodeChange(w *binary.Writer, set []ConfigOverride) {
-	w.Uvarint(uint64(len(set)))
+func encodeChange(writer *binary.Writer, set []ConfigOverride) {
+	writer.Uvarint(uint64(len(set)))
 	for _, o := range set {
-		w.String(o.Name)
-		w.String(o.Text)
+		writer.String(o.Name)
+		writer.String(o.Text)
 	}
 }
 
 // decodeChange reads what encodeChange wrote.
-func decodeChange(r *binary.Reader) ([]ConfigOverride, error) {
+func decodeChange(reader *binary.Reader) ([]ConfigOverride, error) {
 	var set []ConfigOverride
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+	n := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	if n > uint64(r.Left()) { // an override takes at least two bytes
+	if n > uint64(reader.Left()) { // an override takes at least two bytes
 		return nil, fmt.Errorf("%w: %d overrides", binary.ErrShort, n)
 	}
 	for range n {
-		set = append(set, ConfigOverride{Name: r.String(), Text: r.String()})
+		set = append(set, ConfigOverride{Name: reader.String(), Text: reader.String()})
 	}
-	return set, r.Err()
+	return set, reader.Err()
 }

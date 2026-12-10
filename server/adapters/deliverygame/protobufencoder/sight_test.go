@@ -145,62 +145,64 @@ func newSightWorldInGroups(
 }
 
 // attach opens a connection that holds the player, before the world is asked for its character.
-func (w *sightWorld) attach(player state.PlayerID) *sightClient {
+func (sightWorld *sightWorld) attach(player state.PlayerID) *sightClient {
 	c := &sightClient{
-		w: w, player: player, conn: w.hub.Open(), engines: map[uint64]*engineRecord{},
-		moves: map[uint64]int{},
+		w: sightWorld, player: player, conn: sightWorld.hub.Open(),
+		engines: map[uint64]*engineRecord{},
+		moves:   map[uint64]int{},
 	}
 	claims := []delivery.ClaimKey{deliverygame.PlayerClaimKey(player)}
-	if err := w.hub.Takeover(c.conn, claims); err != nil {
-		w.t.Fatal(err)
+	if err := sightWorld.hub.Takeover(c.conn, claims); err != nil {
+		sightWorld.t.Fatal(err)
 	}
 	return c
 }
 
 // run steps the engines n ticks and lets every client read what it is given.
-func (w *sightWorld) run(n int) {
-	w.t.Helper()
-	testkit.Steps(w.t, w.cluster, n)
-	w.settle()
+func (sightWorld *sightWorld) run(n int) {
+	sightWorld.t.Helper()
+	testkit.Steps(sightWorld.t, sightWorld.cluster, n)
+	sightWorld.settle()
 }
 
 // settle lets the hub catch up and every client read what it is given and ask for its states, until
 // nothing more comes.
-func (w *sightWorld) settle() {
-	w.t.Helper()
+func (sightWorld *sightWorld) settle() {
+	sightWorld.t.Helper()
 	for range 2 {
-		w.hub.WaitUntilCaughtUp()
-		for _, c := range w.clients {
+		sightWorld.hub.WaitUntilCaughtUp()
+		for _, c := range sightWorld.clients {
 			c.pump()
 		}
 	}
 }
 
 // walk sends a character through a point.
-func (w *sightWorld) walk(character state.CharacterID, to state.Vec) {
-	w.cluster.ZoneLayer(w.layer).SendCommand(command.ZoneLayerCharacterMoveToCommand{
+func (sightWorld *sightWorld) walk(character state.CharacterID, to state.Vec) {
+	zoneLayer := sightWorld.cluster.ZoneLayer(sightWorld.layer)
+	zoneLayer.SendCommand(command.ZoneLayerCharacterMoveToCommand{
 		CharacterID: character, Points: []state.Vec{to},
 	})
 }
 
 // bodyOf is the entity that is the body of a character.
-func (w *sightWorld) bodyOf(character state.CharacterID) state.EntityID {
-	layer := w.store.LatestCopy(w.layer).(*zonelayer.State)
+func (sightWorld *sightWorld) bodyOf(character state.CharacterID) state.EntityID {
+	layer := sightWorld.store.LatestCopy(sightWorld.layer).(*zonelayer.State)
 	body, _ := layer.CharacterEntityByCharacterID(character)
 	return body.ID()
 }
 
 // positionOf is where the body of a character is.
-func (w *sightWorld) positionOf(character state.CharacterID) state.Vec {
-	layer := w.store.LatestCopy(w.layer).(*zonelayer.State)
+func (sightWorld *sightWorld) positionOf(character state.CharacterID) state.Vec {
+	layer := sightWorld.store.LatestCopy(sightWorld.layer).(*zonelayer.State)
 	body, _ := layer.CharacterEntityByCharacterID(character)
 	return body.Position()
 }
 
 // truth is what a client may see, by the state of the zonelayer.
-func (w *sightWorld) truth(c *sightClient) map[uint64]state.EntityView {
-	layer := w.store.LatestCopy(w.layer).(*zonelayer.State)
-	tags := state.NewTags(w.directory.TagsOfPlayer(c.player)...)
+func (sightWorld *sightWorld) truth(c *sightClient) map[uint64]state.EntityView {
+	layer := sightWorld.store.LatestCopy(sightWorld.layer).(*zonelayer.State)
+	tags := state.NewTags(sightWorld.directory.TagsOfPlayer(c.player)...)
 	want := map[uint64]state.EntityView{}
 	for _, e := range layer.View(tags).Entities {
 		want[uint64(e.ID)] = e
@@ -209,37 +211,38 @@ func (w *sightWorld) truth(c *sightClient) map[uint64]state.EntityView {
 }
 
 // check fails the test when what a client holds is not what it may see.
-func (w *sightWorld) check(c *sightClient, when string) {
-	w.t.Helper()
-	got := c.entities(w.layer)
-	want := w.truth(c)
+func (sightWorld *sightWorld) check(c *sightClient, when string) {
+	sightWorld.t.Helper()
+	got := c.entities(sightWorld.layer)
+	want := sightWorld.truth(c)
 	for id, e := range want {
 		held, ok := got[id]
 		if !ok {
-			w.t.Fatalf("%s: the player %d does not hold the entity %d (%+v) that it may see",
+			sightWorld.t.Fatalf(
+				"%s: the player %d does not hold the entity %d (%+v) that it may see",
 				when, c.player, id, e)
 		}
 		if held.GetPos().GetX() != e.Pos.X || held.GetPos().GetY() != e.Pos.Y {
-			w.t.Fatalf("%s: the player %d holds the entity %d at %v, want %+v",
+			sightWorld.t.Fatalf("%s: the player %d holds the entity %d at %v, want %+v",
 				when, c.player, id, held.GetPos(), e.Pos)
 		}
 		if e.Kind == state.CharacterKindID && held.GetCharacter().GetHealth() != e.Health {
-			w.t.Fatalf("%s: the player %d holds the health %d of the entity %d, want %d",
+			sightWorld.t.Fatalf("%s: the player %d holds the health %d of the entity %d, want %d",
 				when, c.player, held.GetCharacter().GetHealth(), id, e.Health)
 		}
 	}
 	for id := range got {
 		if _, ok := want[id]; !ok {
-			w.t.Fatalf("%s: the player %d holds the entity %d that it may not see",
+			sightWorld.t.Fatalf("%s: the player %d holds the entity %d that it may not see",
 				when, c.player, id)
 		}
 	}
 }
 
-func (w *sightWorld) checkAll(when string) {
-	w.t.Helper()
-	for _, c := range w.clients {
-		w.check(c, when)
+func (sightWorld *sightWorld) checkAll(when string) {
+	sightWorld.t.Helper()
+	for _, c := range sightWorld.clients {
+		sightWorld.check(c, when)
 	}
 }
 
@@ -269,32 +272,35 @@ type engineRecord struct {
 	seen       map[uint64]map[uint32]bool
 }
 
-func (c *sightClient) entities(engine sim.StateID) map[uint64]*gamev1.Entity {
-	if r := c.engines[uint64(engine)]; r != nil {
+func (sightClient *sightClient) entities(engine sim.StateID) map[uint64]*gamev1.Entity {
+	if r := sightClient.engines[uint64(engine)]; r != nil {
 		return r.entities
 	}
 	return nil
 }
 
-func (c *sightClient) subscribed(engine sim.StateID) int { return c.subscriptions[uint64(engine)] }
+func (sightClient *sightClient) subscribed(engine sim.StateID) int {
+	return sightClient.subscriptions[uint64(engine)]
+}
 
 // pump reads what the connection was given: what is there, and then the answers to the states that
 // it asked for.
-func (c *sightClient) pump() {
-	t := c.w.t
+func (sightClient *sightClient) pump() {
+	t := sightClient.w.t
 	t.Helper()
 	for {
 		var frame delivery.Frame
 		select {
-		case frame = <-c.conn.Out():
+		case frame = <-sightClient.conn.Out():
 		default:
-			if c.asked == 0 {
+			if sightClient.asked == 0 {
 				return
 			}
 			select {
-			case frame = <-c.conn.Out():
+			case frame = <-sightClient.conn.Out():
 			case <-time.After(5 * time.Second):
-				t.Fatalf("the player %d was not answered %d states", c.player, c.asked)
+				t.Fatalf("the player %d was not answered %d states", sightClient.player,
+					sightClient.asked)
 			}
 		}
 		bytes, err := frames.AppendServerFrame(nil, frame)
@@ -305,34 +311,34 @@ func (c *sightClient) pump() {
 		if err := proto.Unmarshal(bytes, &serverFrame); err != nil {
 			t.Fatalf("a frame is not a ServerFrame: %v", err)
 		}
-		c.take(&serverFrame)
+		sightClient.take(&serverFrame)
 	}
 }
 
-func (c *sightClient) take(frame *transportv1.ServerFrame) {
-	t := c.w.t
+func (sightClient *sightClient) take(frame *transportv1.ServerFrame) {
+	t := sightClient.w.t
 	switch body := frame.Body.(type) {
 	case *transportv1.ServerFrame_Subscribed:
 		engine := body.Subscribed.EngineId
-		if c.subscriptions == nil {
-			c.subscriptions = map[uint64]int{}
+		if sightClient.subscriptions == nil {
+			sightClient.subscriptions = map[uint64]int{}
 		}
-		c.subscriptions[engine]++
-		r := c.engines[engine]
+		sightClient.subscriptions[engine]++
+		r := sightClient.engines[engine]
 		if r == nil {
 			r = &engineRecord{entities: map[uint64]*gamev1.Entity{}}
-			c.engines[engine] = r
+			sightClient.engines[engine] = r
 		}
 		// what the client holds stays as it was until the state of the new generation comes
 		r.generation, r.synced, r.kept = body.Subscribed.Generation, false, nil
 		r.seen = map[uint64]map[uint32]bool{}
-		c.asked++
-		c.w.hub.RequestState(c.conn, sim.StateID(engine), r.generation, 0)
+		sightClient.asked++
+		sightClient.w.hub.RequestState(sightClient.conn, sim.StateID(engine), r.generation, 0)
 	case *transportv1.ServerFrame_Unsubscribed:
-		delete(c.engines, body.Unsubscribed.EngineId)
+		delete(sightClient.engines, body.Unsubscribed.EngineId)
 	case *transportv1.ServerFrame_State:
-		c.asked--
-		r := c.engines[body.State.EngineId]
+		sightClient.asked--
+		r := sightClient.engines[body.State.EngineId]
 		if r == nil || body.State.Generation != r.generation {
 			return
 		}
@@ -348,10 +354,10 @@ func (c *sightClient) take(frame *transportv1.ServerFrame) {
 		kept := r.kept
 		r.kept = nil
 		for _, batch := range kept {
-			c.apply(r, batch)
+			sightClient.apply(r, batch)
 		}
 	case *transportv1.ServerFrame_Batch:
-		r := c.engines[body.Batch.EngineId]
+		r := sightClient.engines[body.Batch.EngineId]
 		if r == nil || body.Batch.Generation != r.generation {
 			return
 		}
@@ -359,9 +365,9 @@ func (c *sightClient) take(frame *transportv1.ServerFrame) {
 			r.kept = append(r.kept, body.Batch)
 			return
 		}
-		c.apply(r, body.Batch)
+		sightClient.apply(r, body.Batch)
 	case *transportv1.ServerFrame_StateRefusal:
-		c.asked--
+		sightClient.asked--
 		// a state of a generation that is not the current one is refused: the client has been told
 		// of the new generation, and asks again
 		stale := transportv1.StateRefusalReason_STATE_REFUSAL_REASON_STALE_GENERATION
@@ -374,7 +380,7 @@ func (c *sightClient) take(frame *transportv1.ServerFrame) {
 // apply is what the client does with the events of a tick of an engine that is synced: it drops
 // what the state holds, orders the events of the tick by their numbers, and drops one that came
 // twice.
-func (c *sightClient) apply(r *engineRecord, batch *transportv1.EventBatch) {
+func (sightClient *sightClient) apply(r *engineRecord, batch *transportv1.EventBatch) {
 	if batch.Tick <= r.stateTick {
 		return
 	}
@@ -390,13 +396,13 @@ func (c *sightClient) apply(r *engineRecord, batch *transportv1.EventBatch) {
 		r.seen[batch.Tick][event.Number] = true
 		var message gamev1.ServerMessage
 		if err := proto.Unmarshal(event.Message, &message); err != nil {
-			c.w.t.Fatalf("an event is not a ServerMessage: %v", err)
+			sightClient.w.t.Fatalf("an event is not a ServerMessage: %v", err)
 		}
-		c.applyMessage(r, &message)
+		sightClient.applyMessage(r, &message)
 	}
 }
 
-func (c *sightClient) applyMessage(r *engineRecord, message *gamev1.ServerMessage) {
+func (sightClient *sightClient) applyMessage(r *engineRecord, message *gamev1.ServerMessage) {
 	switch {
 	case message.GetEntityAppeared() != nil:
 		e := message.GetEntityAppeared().Entity
@@ -405,7 +411,7 @@ func (c *sightClient) applyMessage(r *engineRecord, message *gamev1.ServerMessag
 		delete(r.entities, message.GetEntityDisappeared().EntityId)
 	case message.GetEntityMoved() != nil:
 		moved := message.GetEntityMoved()
-		c.moves[moved.EntityId]++
+		sightClient.moves[moved.EntityId]++
 		if e, ok := r.entities[moved.EntityId]; ok {
 			e.Pos = moved.Path[len(moved.Path)-1]
 		}
@@ -415,16 +421,17 @@ func (c *sightClient) applyMessage(r *engineRecord, message *gamev1.ServerMessag
 			e.GetCharacter().Health = changed.Health
 		}
 	case message.GetChatMessage() != nil:
-		c.chats = append(c.chats, message.GetChatMessage().Text)
+		sightClient.chats = append(sightClient.chats, message.GetChatMessage().Text)
 	}
 }
 
 // canSee reports whether some position of the box is within the sight of the character of a
 // client, from its body: an entity is seen as soon as a part of it is.
-func (w *sightWorld) canSee(c *sightClient, target state.Rect) bool {
-	layer := w.store.LatestCopy(w.layer).(*zonelayer.State)
+func (sightWorld *sightWorld) canSee(c *sightClient, target state.Rect) bool {
+	layer := sightWorld.store.LatestCopy(sightWorld.layer).(*zonelayer.State)
 	character, _ := layer.CharacterByID(c.character)
-	return zonelayer.SeesSome(w.positionOf(c.character), character.Stats().SightUnits, target)
+	return zonelayer.SeesSome(sightWorld.positionOf(c.character), character.Stats().SightUnits,
+		target)
 }
 
 func TestAClientHoldsWhatItsSightReachesAndNothingFartherAway(t *testing.T) {

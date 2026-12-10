@@ -28,7 +28,7 @@ func aSpawnerWorld(
 		StartConfig: testkit.ConfigSnapshot(t),
 		Stable:      testStable{zone: zonestate.NewState(9, tiles)},
 	}
-	template := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	template := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, anyPeople)
 	spec := state.SpawnerSpec{
 		Species: state.SpeciesRabbit, Center: state.Vec{X: 800, Y: 800}, Radius: 100,
 		MaxAlive: 3, RefillEveryTicks: 5,
@@ -92,7 +92,7 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 	zoneLayerState, reg := aSpawnerWorld(t)
 	runSpawn(zoneLayerState, reg, 10, true)
 	reg.TakeSelf() // the next turn of the spawner
-	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, anyPeople)
 	zoneLayerState.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
 	spawner, _ := zoneLayerState.SpawnerByID(1)
 	if spawner.Alive() != 1 || spawner.Pending() != 2 {
@@ -106,7 +106,8 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 		CasterCharacterID: killerID, TargetCharacterID: autoMonster, Kind: action.PhysicalDamage,
 		DamageScaleBasisPoints: 10_000,
 	}).Apply(&sim.Context{Tick: 50}, zoneLayerState, reg, plan)
-	if _, held := zoneLayerState.CharacterByID(autoMonster); !held || plan.Len() != 0 {
+	// the plan holds the reward of the killer, and no loot yet
+	if _, held := zoneLayerState.CharacterByID(autoMonster); !held || plan.Len() != 1 {
 		t.Fatal("a monster that died left, or dropped its loot, in the tick that it died")
 	}
 	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 {
@@ -120,6 +121,12 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 	laying[0].Action.Apply(&sim.Context{Tick: 51}, zoneLayerState, reg, plan)
 	if _, held := zoneLayerState.CharacterByID(autoMonster); held {
 		t.Fatal("a monster that died is still a character of the zonelayer the next tick")
+	}
+	reward, planned := plan.Next(8)
+	if want := (action.ZoneLayerCharacterKillRewardGrantAction{
+		KillerCharacterID: killerID, SpiritualQi: 300, Experience: 10,
+	}); !planned || reward.Action() != want {
+		t.Fatalf("what comes first in the tick is %+v, want the reward of the killer", reward)
 	}
 	loot, planned := plan.Next(8)
 	if want := (action.ZoneLayerCharacterLootDropAction{
@@ -149,7 +156,7 @@ func TestAMonsterThatDiesIsReplacedByACorpseTheNextTickThatIsRemovedLaterAndTheS
 
 func TestAMonsterThatIsHitAgainInTheTickThatItDiedIsLaidOnce(t *testing.T) {
 	zoneLayerState, reg := aSpawnerWorld(t)
-	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, state.TargetPlayers)
+	rabbit := aRabbitInAuto(state.Group{ID: 3, ShareSight: true}, anyPeople)
 	zoneLayerState.AddCharacterEntity(rabbit, state.Vec{X: 800, Y: 800})
 	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 820, Y: 800})
 	reg.TakeSelf()
@@ -168,7 +175,7 @@ func TestAMonsterThatIsHitAgainInTheTickThatItDiedIsLaidOnce(t *testing.T) {
 
 func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 	zoneLayerState, reg := anAutoWorld(
-		t, state.Group{ID: 3}, state.TargetPlayers, state.Vec{X: 960, Y: 800}, state.Group{},
+		t, state.Group{ID: 3}, anyPeople, state.Vec{X: 960, Y: 800}, state.Group{},
 	)
 	zoneLayerState.AddCharacterEntity(aKiller(), state.Vec{X: 940, Y: 800})
 	kill := action.ZoneLayerCharacterDamageAction{
@@ -180,8 +187,8 @@ func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 	if _, held := zoneLayerState.CharacterByID(autoPlayer); !held {
 		t.Fatal("a person that died left the zonelayer")
 	}
-	if plan.Len() != 0 {
-		t.Fatal("a person that died dropped loot")
+	if plan.Len() != 1 {
+		t.Fatal("a person that died dropped loot, or gave its killer no reward")
 	}
 	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 ||
 		len(reg.TakeSelf()) != 0 {

@@ -24,42 +24,42 @@ type column1[K comparable, V any, IK comparable] struct {
 	buckets stablemap.Map[IK, bucket[K]]
 }
 
-func (c *column1[K, V, IK]) add(k K, v V) {
-	ik, ok := c.keyOf(v)
+func (column1 *column1[K, V, IK]) add(k K, v V) {
+	ik, ok := column1.keyOf(v)
 	if !ok {
 		return
 	}
-	if b := c.buckets.Ptr(ik); b != nil {
+	if b := column1.buckets.Ptr(ik); b != nil {
 		b.add(k)
 		return
 	}
-	c.buckets.Set(ik, bucket[K]{k})
+	column1.buckets.Set(ik, bucket[K]{k})
 }
 
-func (c *column1[K, V, IK]) remove(k K, v V) {
-	ik, ok := c.keyOf(v)
+func (column1 *column1[K, V, IK]) remove(k K, v V) {
+	ik, ok := column1.keyOf(v)
 	if !ok {
 		return
 	}
-	if b := c.buckets.Ptr(ik); b != nil {
+	if b := column1.buckets.Ptr(ik); b != nil {
 		b.remove(k)
 		if len(*b) == 0 {
-			c.buckets.Delete(ik)
+			column1.buckets.Delete(ik)
 		}
 	}
 }
 
-func (c *column1[K, V, IK]) change(k K, old, v V) {
-	oldKey, oldOK := c.keyOf(old)
-	newKey, newOK := c.keyOf(v)
+func (column1 *column1[K, V, IK]) change(k K, old, v V) {
+	oldKey, oldOK := column1.keyOf(old)
+	newKey, newOK := column1.keyOf(v)
 	if oldOK == newOK && (!oldOK || oldKey == newKey) {
 		return
 	}
-	c.remove(k, old)
-	c.add(k, v)
+	column1.remove(k, old)
+	column1.add(k, v)
 }
 
-func (c *column1[K, V, IK]) reset() { c.buckets.Clear() }
+func (column1 *column1[K, V, IK]) reset() { column1.buckets.Clear() }
 
 func (c *column1[K, V, IK]) clone() column[K, V] {
 	n := &column1[K, V, IK]{keyOf: c.keyOf}
@@ -71,8 +71,8 @@ func (c *column1[K, V, IK]) clone() column[K, V] {
 
 // keys is a view of the keys that have the key. Do not change it, and do not keep it past the next
 // change of the column.
-func (c *column1[K, V, IK]) keys(ik IK) []K {
-	b, _ := c.buckets.Get(ik)
+func (column1 *column1[K, V, IK]) keys(ik IK) []K {
+	b, _ := column1.buckets.Get(ik)
 	return b
 }
 
@@ -86,18 +86,18 @@ type node[K, B comparable] struct {
 // calls and nothing else. Removing costs the size of the bucket (it looks for the key).
 type bucket[K comparable] []K
 
-func (b *bucket[K]) add(k K) { *b = append(*b, k) }
+func (bucket *bucket[K]) add(k K) { *bucket = append(*bucket, k) }
 
-func (b *bucket[K]) remove(k K) {
-	i := slices.Index(*b, k)
+func (bucket *bucket[K]) remove(k K) {
+	i := slices.Index(*bucket, k)
 	if i < 0 {
 		return
 	}
-	last := len(*b) - 1
-	(*b)[i] = (*b)[last]
+	last := len(*bucket) - 1
+	(*bucket)[i] = (*bucket)[last]
 	var zero K
-	(*b)[last] = zero
-	*b = (*b)[:last]
+	(*bucket)[last] = zero
+	*bucket = (*bucket)[:last]
 }
 
 // column2 is a column of two keys: for the first key, all the keys of the data, and for each
@@ -107,15 +107,15 @@ type column2[K comparable, V any, A, B comparable] struct {
 	byA   stablemap.Map[A, *node[K, B]]
 }
 
-func (c *column2[K, V, A, B]) add(k K, v V) {
-	a, b, ok := c.keyOf(v)
+func (column2 *column2[K, V, A, B]) add(k K, v V) {
+	a, b, ok := column2.keyOf(v)
 	if !ok {
 		return
 	}
-	n, ok := c.byA.Get(a)
+	n, ok := column2.byA.Get(a)
 	if !ok {
 		n = &node[K, B]{}
-		c.byA.Set(a, n)
+		column2.byA.Set(a, n)
 	}
 	n.all.add(k)
 	if s := n.byB.Ptr(b); s != nil {
@@ -125,12 +125,12 @@ func (c *column2[K, V, A, B]) add(k K, v V) {
 	n.byB.Set(b, bucket[K]{k})
 }
 
-func (c *column2[K, V, A, B]) remove(k K, v V) {
-	a, b, ok := c.keyOf(v)
+func (column2 *column2[K, V, A, B]) remove(k K, v V) {
+	a, b, ok := column2.keyOf(v)
 	if !ok {
 		return
 	}
-	n, ok := c.byA.Get(a)
+	n, ok := column2.byA.Get(a)
 	if !ok {
 		return
 	}
@@ -142,21 +142,21 @@ func (c *column2[K, V, A, B]) remove(k K, v V) {
 		}
 	}
 	if len(n.all) == 0 {
-		c.byA.Delete(a)
+		column2.byA.Delete(a)
 	}
 }
 
-func (c *column2[K, V, A, B]) change(k K, old, v V) {
-	oldA, oldB, oldOK := c.keyOf(old)
-	newA, newB, newOK := c.keyOf(v)
+func (column2 *column2[K, V, A, B]) change(k K, old, v V) {
+	oldA, oldB, oldOK := column2.keyOf(old)
+	newA, newB, newOK := column2.keyOf(v)
 	if oldOK == newOK && (!oldOK || (oldA == newA && oldB == newB)) {
 		return
 	}
-	c.remove(k, old)
-	c.add(k, v)
+	column2.remove(k, old)
+	column2.add(k, v)
 }
 
-func (c *column2[K, V, A, B]) reset() { c.byA.Clear() }
+func (column2 *column2[K, V, A, B]) reset() { column2.byA.Clear() }
 
 func (c *column2[K, V, A, B]) clone() column[K, V] {
 	out := &column2[K, V, A, B]{keyOf: c.keyOf}
@@ -170,16 +170,16 @@ func (c *column2[K, V, A, B]) clone() column[K, V] {
 	return out
 }
 
-func (c *column2[K, V, A, B]) keysOfFirst(a A) []K {
-	n, ok := c.byA.Get(a)
+func (column2 *column2[K, V, A, B]) keysOfFirst(a A) []K {
+	n, ok := column2.byA.Get(a)
 	if !ok {
 		return nil
 	}
 	return n.all
 }
 
-func (c *column2[K, V, A, B]) keysOf(a A, b B) []K {
-	n, ok := c.byA.Get(a)
+func (column2 *column2[K, V, A, B]) keysOf(a A, b B) []K {
+	n, ok := column2.byA.Get(a)
 	if !ok {
 		return nil
 	}

@@ -1,167 +1,132 @@
 # Human sprites
 
-Status: `built` (decided by the owner on 2026-12-06; the review is open) (proposed 2026-12-06 from the handover of the designer: three male characters, drawn in every pose, six tiers and sixteen headings). The designer then took the sword out of the atlases and gave it back as a layer with a socket for each frame (the handover was replaced in place on 2026-12-06, 22:50). Decided by the owner on 2026-12-06: `walk` and `run` are played by distance, `combo` stays unused, and the portraits are the ones of the handover.
+Status: `built` (decided by the owner on 2026-12-08, from the handover of the designer: one finished character, Nam 1 at 96 pixels, with an action for each state, sixteen headings, a sword that is a layer of its own, and the sitting in meditation).
 
-The sprites that put a person together from layers and a coded pose are replaced wholly by three drawn characters (Nam 1, 2 and 3). A player chooses one of the three when the character is made, and it is drawn that way in the login, in the HUD and in the world: standing, walking, running, attacking, charging, struck and dead. Nothing of the old body, gear, pose or portraits stays.
+The sprites that put a person together from layers and a coded pose, and the first handover of three male characters in six tiers, are replaced wholly by one drawn character. A player has one look to choose, and it is drawn that way in the login, in the HUD and in the world: standing, walking, running, attacking, struck, dead, and sitting in meditation. Nothing of the old bodies, tiers, gear sheet or portraits stays.
 
-## What there is today
+## Revision: the pair Nam and Nữ of the second handover (2026-12-09)
 
-| Where | What |
-|---|---|
-| `render/characterRig.ts`, `pose.ts`, `bodyLayout.ts` | a person is a body of 9 views (7 mirrored) cut into legs and torso, with the weapon of the gear sheet in the hand; its motion is a pose that code works out (`feet`, `lift`, `lean`, `swing`) |
-| `render/appearance.ts` | the cell of a look for a realm in the 20 cells of `character/human/body/<view>`; the size grows with the realm (`REALM_GROWTH`) and a ring at the feet has the colour of the realm |
-| `render/directions.ts` | 16 headings from 9 views and a mirror (used by the rabbit and the pig too) |
-| `character/human/gear` and `ItemArt.gearCell` | the cell of the gear sheet that the weapon, the hat and the cape draw |
-| `player.looks` (20 names), `look.<name>.name` | the looks of the content; the art file says for each its portrait and its `bodies` (a cell for each realm) |
-| `ui/portrait/style-<row>-base-<column>` | 20 portraits for the avatar of the HUD and of the login |
-| `tools/worldpush/worldart/looks.go`, `catalog.go` | check the looks and write `looks` of the catalog |
-| the server | tells `look_id`, `major_realm`, the gait (`running`), the swing of a cast, a hit (`struckAt`), `dead`, the activities of a caster and `weaponItemId`; it knows no picture |
+The owner replaced the four Kiếm tu of ClientDraft (below) with the pair of characters of `clientdraft/tu-tien-huong-nam-review/a1/sprite-nam-nu.zip`. The design of the atlases (a body atlas and an equipped atlas for each action) stays.
+
+- **Looks:** `player.looks` is `nam_1` and `nu_1`; the portrait is the `avatar-2x.png` of each.
+- **Cell:** 96 by 96, the foot at (48, 86), the figure 76 pixels high (`restHeight` 76).
+- **Headings:** the handover starts at south and turns towards east (`s, sse, se, ese, e, ...`); the atlases are put in the order of the facings of the server (east first, clockwise) when they are made.
+- **Actions:** `stand`, `walk` (8 frames, 90 ms), `run` (8 frames, 65 ms), `meditate` (one frame, sitting) and `hurt` (6 frames) as handed over; `punch-down` and `punch-forward` are both `attack` (8 frames, contact at frame 3, 197 ms, so the dragon strike lands at 197 ms and no longer at 150); `fall` is `knockdown` (7 frames, holds the last, ground contact at frame 4). The 2x detail of the knockdown and the one-frame `swing` guard are not used.
+- **The sword:** only Nam has one (`sword.png` with a socket for each frame and a layer for each heading). It is drawn into the `atlas-equipped` of each action by the tool that makes the files (behind or over the body as the layer says, its pivot on the socket); `attack`, `knockdown` have none, as the handover says, so their equipped atlas is the body. Nữ has none in the handover, so her equipped atlases are made with the sword and the sockets of Nam, the bodies being of one size; her actions that have no sword (`attack`, `knockdown`) stay the body.
+- **Not done:** a sword drawn for Nữ by the designer (hers is Nam's).
+
+## Revision: the four Kiếm tu of ClientDraft (2026-12-08)
+
+The owner chose the characters of ClientDraft over Nam 1. This replaces the single look, the manifest of the designer's rig and the sword as a layer of its own; the rest of the design (the table of states, the rig's foot, gaits by distance) stays.
+
+- **Looks:** `player.looks` is `nam_1`, `nu_1`, `nam_2`, `nu_2`, the four bodies of the wardrobe of ClientDraft (`assets/actor-wardrobe`, original outfit, the jade sword); the login offers the four, with their portraits (`kiem-tu-01` to `04`).
+- **Atlases:** the wardrobe atlas has 39 columns (stand 0, walk 1 to 8, run 9 to 16, bare-hand attack 17 to 24, sword swing 25 to 32, hurt 33 to 38), cell 160, foot (80, 114), 16 headings with no mirror. It is cut into the eight actions: `punch-down` is the bare-hand attack (impact frame 4, 192 ms), `punch-forward` the swing (impact frame 3, 144 ms), `fall` is `hurt` with longer last frames, and it holds, `meditate` is the standing frame (ClientDraft has no sitting clip; a designer may draw one). The figure stands 72 pixels high at 1× (`restHeight` 72).
+- **The sword:** each action has two atlases, `atlas.body` (no weapon) and `atlas.equipped` (the sword in the hand, baked into the frames); the rig draws the second while the person wears the item of `weaponItem`. The catalog tells `equippedPicture` for each action and `weaponItem` for the look; `weapon.cell`, `weapon.picture`, `weapons` (layers and transforms) are deleted, with `backWeapon` and the atlas of 8 by 2 cells.
+- **Files:** `world/configs/character/human/<look>/manifest.json` and `<action>/atlas-body.webp`, `<action>/atlas-equipped.webp`; the portrait is `ui/portrait/<look>`.
+- **Not done:** a sitting pose for meditation, and the outfits and the other nine weapons of the wardrobe.
 
 ## What the designer handed over
 
-Three folders under `clientdraft/assets/actor-review/mortal-nam/` (`ban-giao-nam-1`, `-2`, `-3`), each a `manifest.json` (700 KB: every atlas has its own clips and sockets) and an `atlas/<realm>/<heading>.webp`, and the portraits in `avatar-nam/`.
+`review/manifest.json` of the set Nam 1 (revision `short-hair`) and its folder `review/short-hair/`; every path of the manifest is counted from `review/`. `clientdraft/` is not in Git, so the manifest and `short-hair/` are what another checkout is given, and the portrait `avatar/nam-1-avatar-south.png`.
 
 | Fact | Value |
 |---|---|
-| Tiers | 6, in this order: `mortal`, `qi-refining`, `foundation`, `golden-core`, `nascent-soul`, `spirit-transformation`; the six major realms of the server, 0 to 5 (the HUD has the same six) |
-| Headings | 16, `headingOrder` is the facing of the server: east first, clockwise on the screen; one atlas for each, no mirror |
-| Atlases | 96 for each look, 288 in all, about 110 MB (340 to 420 KB each) |
-| Portraits | `avatar-nam/<nam-1, nam-2, nam-3>/<tier>.png`: a round head and shoulders of each tier, 256 by 256, and `chi-dau.png` (the head alone); 7 for each look, 21 in all, 2 MB |
-| Cell | 160 by 160, the foot at (80, 114), drawn at 2/3 |
-| One atlas | a row for each clip; 8 rows; `walk` 0, `run` 1, `attack` 2, `hurt` 3, `corpse` 4, `stand` and `armedStand` 5 (one frame each, columns 0 and 1), `charge` 6, `combo` 7 |
-| A clip | `row`, `column`, `frames`, `durationsMs` (one for each frame), `loop`, `end` (`stand`, `armedStand` or `hold`), `holdFrame`; `attack` has `impactFrame` 3 and `impactMs` 144; `walk` and `run` have `stride` (96 and 72 units); `corpse` has `settleMs` and `pose` |
-| The weapon | the atlases hold no sword. `weapon` says `id` `sword`, `mode` `runtime`, the picture (`prodAtlas` is `character/human/gear`, `prodCell` `[0, 0, 96, 96]`: the cell 0 of the gear, which is the `gearCell` of the item `sword`), `sourceGrip` `[21, 81]` (the hand on that picture), `uniformScale` 0.49, `frontHandMask` (a circle of radius 4 with a feather of 0.55) and `attachedClips`: `attack`, `armedStand`, `charge`, `combo` |
-| The sockets | each frame of those four clips has a socket `{grip: [x, y], rotationDeg, flipX, layer}`: where the hand is in the 160 cell, how the sword is turned, whether it is mirrored, and the layer (all 4,896 are `inFrontOfBody`); the other clips never carry a weapon, and `attack`, `charge` and `combo` are bare-handed when none is worn |
-| Not the same everywhere | the clips are the same in every atlas but two of Nam 1 (`qi-refining` `south` and `southeast`: `walk` and `run` have 12 frames, and the image is 1920 wide), so the clips are read for each atlas and never assumed. The sockets differ in all 288, so no two atlases share their clips |
+| Cell | 160 by 160; the foot at (80, 114); the figure stands 96 pixels high at 1× (`restHeight`) |
+| Headings | 16, `directions` in the order of the facings of the server: east first, clockwise on the screen; no mirror |
+| Actions | `stand`, `walk`, `run`, `punch-down`, `punch-forward`, `hurt`, `fall`, `meditate` |
+| An atlas | for each action, `atlas.body`: a column for each frame from 0 and a row for each heading in the order of `directions`, so `(frames × 160) × (16 × 160)` pixels; an `equipped` atlas with the sword drawn in it is not used |
+| An action | `durationsMs` (one for each frame), `loop`, `returnTo`, `holdLastFrame`, `impactFrames`, `events`, and `distancePerCycle` for `walk` (60) and `run` (72) |
+| The sword | `weapon.atlas` is 8 columns by 2 rows of cells of `weapon.cell` (80 by 112), the cell of heading h at column h % 8, row h / 8; in every frame `backWeapon` has `layer` (`behindBody` is drawn before the body, under it; `overBody` after it, over it) and `transform` `[a, b, c, d, tx, ty]`, the canvas transform that puts the cell of the sword in the pixels of the cell of the frame |
+| Impact | the two punches have `impactFrames` `[2]`, the third frame; they play 4 frames and go back to `stand`. `hurt` goes back to `stand` by `returnTo`; `fall` holds its last frame; `meditate` loops its two frames of a second |
+| Portrait | one picture, 512 by 512, for every realm |
 
 ## Design
 
-### 1. The three looks
+### 1. One look
 
-- `player.looks` is `nam_1`, `nam_2`, `nam_3` (numbers 1 to 3), and `look.<name>.name` is in the text of the world in both languages. The other 17 names and their texts are deleted. No state, event or command changes: `CreateCharacter.look_id` and `major_realm` of `CharacterDetail` are what the client needs.
-- Pre-alpha (R15): the data directories of development are made again.
+- `player.looks` is `nam_1`; `look.nam_1.name` is in the text of the world in both languages, and the texts of `nam_2` and `nam_3` are deleted. No state, event or command changes: `CreateCharacter.look_id` stays and the login offers the one look.
+- The realm no longer changes the drawing: there is one body for every realm. The realm shows in the ring at the feet and in the realm icon of the HUD.
 
 ### 2. Where the art is, and how the art file names it
 
-- The folder of a look is `world/configs/character/human/<name>/` with its `manifest.json` (in Git, as the other JSON of the world) and the `atlas/` folders that the manifest names (Git ignores `*.webp`, as for every picture). The old `character/human/body/*`, `character/human/gear` and the 20 portraits are deleted.
-- The art file says for a look: `{name, portraits, manifest}`; `bodies` is gone. `tools/worldpush` reads the manifest, and the catalog is made from it.
-- `worldpush` checks (an error names what is wrong): the actor has exactly the 6 tiers and the 16 headings, in the order of the facing; every atlas is a file, a WebP; every clip is inside the image (`(column + frames) * cell` wide, `(row + 1) * cell` high); `durationsMs` has one number for each frame; `end` is one of the three; `holdFrame` is a frame of the clip; the clips `walk`, `run`, `attack`, `hurt`, `corpse`, `stand`, `armedStand` and `charge` are there (`combo` too); every clip that `weapon.attachedClips` names is there and has one socket for each frame, with a known `layer` and a number for `rotationDeg`; the picture of the weapon is a cell of the gear sheet; the art file names a portrait for each of the 6 tiers, and each is a file.
+- The folder of the look is `world/configs/character/human/nam_1/` with `manifest.json` (the designer's file, as it is, in Git) and the pictures that it names as WebP files with the same paths (Git ignores `*.webp`): the body atlas of each action and `short-hair/weapons/atlas-16.webp`. A tool such as `cwebp -lossless` or Pillow makes the WebP from the PNG; the other files of the handover (the `equipped` atlases, the PNG of each frame) are not in the world.
+- The art file says for a look `{name, portrait, weaponItem, manifest}`: the portrait is the ID of a picture (`ui/portrait/nam_1`), `weaponItem` the item whose wearer is drawn with the sword (`sword`). `gearCell` of an item, the `character/human/gear` sheet, the branch `character/human/` and the six portraits of each look are deleted.
+- `worldpush` checks (an error names what is wrong): the cell is square and the foot inside it, `restHeight` is above 0, the headings are the sixteen in order, the sword item is an item of the art, the atlas of the sword is a WebP of 8 by 2 cells, every action named above is there and none else, every atlas is a WebP of `(frames × cell) × (16 × cell)`, every heading has one frame for each time, an action that returns returns to an action, `impactFrames` are frames, a gait has `distancePerCycle`, and every frame has a layer that is known and six numbers of a transform; the portrait is a picture.
 
 ### 3. The catalog
 
-- Each atlas is a picture `actor/<name>/<tier>/<heading>` (its own branch `actor/`, which the client never loads with the others) (R7: full names), with the cell and the key by hash, as every picture.
-- The catalog gets `actors`, by the number of the look: `{name, portraits, cell, anchor, scale, weapon: {name, sourceGrip, uniformScale, frontHandMask}, tiers: [ [atlas × 16] ]}` where an atlas is its picture id and its `clips`, and the table of clips of an atlas has, each with its sockets (no two of the 288 are alike, so each atlas has its own: measured: 3.1 MB of JSON, 147 KB compressed; if the catalog is too big to read before the login, the clips of a look at a tier move to a file of their own that is loaded with its 16 atlases). `weapon` holds `sourceGrip`, `uniformScale` and `frontHandMask`, and the picture is the `gearCell` of the item as it is today. A tier past the last takes the last.
-- `Atlas` of the monsters (16 rows by facing, `fps`) is not touched: a sheet of a different kind. `catalog.ts` holds `ActorArt` and `ClipSet` beside it, and `lookArt` and `BodyCell` are replaced.
+- Each atlas is a picture `actor/<look>/<action>`, and the sword `actor/<look>/weapon`; the client loads all nine when the player enters, as it loads the other textures.
+- `looks`, by the number of the look, tells `{name, portrait, cell, anchor, restHeight, weapon: {item, picture, cell}, actions}`. An action is `{picture, frames, durationsMs, loop, holdLastFrame, impactMs, distancePerCycle, weapons}`; `impactMs` is the time of the first impact frame, and `weapons` is, for each heading and each frame, `[layer, a, b, c, d, tx, ty]` (layer 0 under the body, 1 over it). The manifest is not sent: the catalog holds 24 KB for the look.
 
-### 4. Loading
+### 4. The rig
 
-- 110 MB is too much to load when a player enters, and one atlas is 1280 by 1280 (about 6.5 MB of texture memory, about 0.45 MB to download). So the unit of loading is **one atlas**, loaded when it is first drawn (`WorldArt.actorFrame` asks for it and keeps it while it is asked for), never a branch:
-  - while the atlas of a new heading loads, the person stays as it was drawn; its name and its health bar show at once;
-  - the login loads, for each of the three looks, the `south` atlas of the tiers 0 and 5 (the body that it shows);
-  - an atlas that nothing drew for 60 seconds is freed (`releaseIdleActors`). The texture memory is what the headings in use cost, not 16 for each tier.
+- `ActorRig` is a body `Sprite` with the foot (80, 114) on the position of the body, at 1×: the texture is the cell `x = frame × 160`, `y = heading × 160` of the atlas of the action. The heading is the facing of the server as it is (0 to 15). The foot never moves when the heading or the action changes.
+- An action plays from the time it began and `durationsMs`: a loop goes round, one that does not stops on its last frame, and the state table puts the person back to `stand` when it ends (`returnTo`). `walk` and `run` play by how far the person goes, as the owner decided before: one turn of the frames is `distancePerCycle` units, each frame weighed by its time, so the feet do not slide at 200 units a second (by the clock, a walk of 720 ms would cover 144 units a cycle, not 60), and the phase is kept when the heading changes.
+- The sword is a second `Sprite` with no anchor, only while the person wears the item that the art names: the cell of the sword of the heading, put with `transform` as it is (translated by the foot, since the content has its origin there), drawn first when the layer is `behindBody` and last when `overBody`. A person with no such weapon is drawn from the body atlas alone.
+- The ring at the feet stays (colour of the realm), and the outline of a highlighted person is a filter, as before. The name and the health bar are put at `restHeight + 9` and `restHeight + 7` over the foot.
 
-### 5. The rig
+### 5. Which action: a table by state (R0)
 
-- `ActorRig` (a Pixi `Sprite`) replaces `CharacterRig`: the texture is the frame `x = (column + i) * cell`, `y = row * cell` of the atlas of the heading, drawn with the foot (80, 114) on the position of the body and at `scale`; the foot never moves when the heading, the tier or the clip changes.
-- The heading is the facing of the server as it is (0 to 15): no mirror, no nine views. `directions.ts` stays for the monsters only.
-- A clip is played from the time since it began and `durationsMs`: `loop` repeats, `end` says what comes after (`stand`, `armedStand`, or `hold` at `holdFrame`). `walk` and `run` are played by how far the character goes, not by time (see Choices): the frame is from `travel / stride`, each frame weighed by its `durationsMs`, so the feet do not slide at 200 units a second (the clips were drawn for 133 and 180).
-- A change of tier or heading keeps the clip and the time it is at.
-- The sword is a sprite put at the socket of the frame that is shown, over the body (the layer `inFrontOfBody`, or `behindBody` under the body, where the front hand is not drawn again; a table by layer, R0, so another layer is a new entry): its picture is the `gearCell` of the weapon that the character wears, in `character/human/gear`; it turns on `sourceGrip`, which is put at `grip` of the socket, by `rotationDeg`, mirrored when `flipX`, at `uniformScale` times the scale of the actor. The front hand covers the hilt: the same frame is drawn again over the sword inside the circle of `frontHandMask` round the grip. A frame with no socket, a clip with none, or a character with no weapon of the manifest (`weapon.id` against the name of the item) has no sword.
-- The ring at the feet stays (colour of the realm); the growth of the size with the realm is deleted: the tiers differ in the drawing.
-- The outline of a highlighted character is a filter on the sprite, as now.
+One table of small entries, in order of priority, each saying when it holds and which action it plays; a test fails when a state has no entry.
 
-### 6. Which clip: a table by state (R0)
-
-One table `clipsByState` of small entries, in order of priority, each saying when it holds and which clip it plays; a test fails when a state has no entry.
-
-| State (highest first) | Holds when | Clip |
+| State (highest first) | Holds when | Action |
 |---|---|---|
-| corpse | the character is dead | `corpse`, then holds `holdFrame`; goes back to the table when it lives again |
-| struck | a hit landed on it in the last `hurt` clip length, and it is not dead | `hurt`, once |
-| charging | it has the activity of a charge (dragon flight), seen by whoever sees the caster | `charge`, holds its last frame until the activity ends |
-| attacking | `swing` began in the last `attack` clip length | `attack`, once; each cast of a skill (the normal attack, the release of the dragons) |
+| corpse | the character is dead | `fall`, holds the last frame; goes back to the table when it lives again |
+| struck | a hit landed on it in the last `hurt` length, and it is not dead | `hurt`, once |
+| attacking | `swing` began in the last length of the action of its skill | the action of the skill, once: `punch-down` for the normal attack, `punch-forward` for the dragon strike and for a skill with no entry (a table by skill) |
 | running | the server says the gait is the run and it moves | `run` |
 | walking | it moves | `walk` |
-| standing | none of the above | `armedStand` when the weapon it wears is the one the manifest names (`weapon.id`, compared to the name of the item), else `stand` |
+| meditating | it has the activity of seclusion | `meditate`, looped |
+| standing | none of the above | `stand`, looped |
 
-- The sword is a layer at the sockets (5), only while the character wears it: `attack`, `charge` and `combo` are bare-handed otherwise, and the weapon of the server also chooses `armedStand` or `stand`. The grip table and the swing angle of the old rig are deleted; `gearCell` and the gear sheet stay, for the sword.
-- The hit of a normal attack (the number over the target and the spark) is shown `impactMs` after its swing begins, so the picture and the blow meet: the client of the attacker already plays the swing at the press (R8), the server's event is the same instant, and the delay is the client's only.
+- The hit of a skill (the number over the target and the spark) is shown `impactMs` of the action of that skill after its swing begins, so the picture and the blow meet: 190 ms for the normal attack and 150 for the dragon strike. The one hit plays `hurt` as soon as the blow lands. The client of the attacker already plays the swing at the press (R8), and the delay is the client's only.
+- A charge (the dragon flight) has no action of its own: the person stands, then punches ahead on the release.
 
-### 7. The login and the HUD
+### 6. The login and the HUD
 
-- Each look is its portrait and its body at the first and the highest tier (the portraits of those tiers and the `south` `stand` frame at the cell size); the choice is among the three.
-- The portraits are those of the handover (`avatar-nam/<name>/<tier>.png`, 256 by 256): the art file names them in `portraits`, one for each tier, as pictures `ui/portrait/<name>/<tier>`, and the avatar of the HUD is the one of the tier that the character is at, so it changes with the realm; the login shows the tier 0 and the highest. `chi-dau.png` is not used. Nothing is cut by a tool.
+- The login shows the portrait and, large, the `stand` body seen from the south at the cell size; one look is offered, the choice stays a list for another look.
+- The avatar of the HUD is the portrait of the look, whatever the realm.
 
-### 8. What is deleted
+### 7. What is deleted
 
-`render/characterRig.ts`, `pose.ts`, `bodyLayout.ts`, `appearance.ts` (the realm ring stays, in the rig), the tests of the pose and the body; `character/human/body/*` and the 20 `ui/portrait/style-*` from the world and, once `main` no longer asks for them, from the bucket ([art storage](art-storage.md)); `BodyCell` and `LookArt.bodies` in the catalog and in `worldpush`; `player.looks` and `look.*` of the 17 others; the words about them in [looks](looks.md), the docs and the review page, in the same change (R6).
-
-## The poses
-
-All seven clips have a use, but not all can be used as they are drawn:
-
-| Clip | Use | Problem |
-|---|---|---|
-| `walk`, `run`, `stand`, `armedStand`, `attack`, `hurt` | the table above | none |
-| `charge` | the charge of the dragon flight | only that skill has a charge |
-| `corpse` | a dead character | nothing makes a person alive again yet, so the return to `stand` after a revival can only be tested by a unit test, and a dead person lies for good |
-| `combo` | **nothing uses it** (the owner leaves it so): the normal attack is one swing and a cooldown of 1000 ms, and the channel sample is deleted | a skill that repeats by itself (a channel, a chain of blows) would use it; it stays in the catalog |
-
-The bare-handed limit is gone: the atlases hold no sword, so a character with no weapon attacks and charges with its hands, and the sword is put in the hand of the frame when it is worn. Walking, running and being struck show no sword, as the sockets say.
+The tiers (`ActorTiers`, `Catalog.tierOf`, the tier of the rig, the six portraits), the clips and the sockets of the first handover (`ActorClip`, `ActorAtlas`, `corpse`, `armedStand`, `charge`, the hand mask over the sword), the lazy loading and unloading of the atlases (`actorFrame`, `releaseIdleActors`), `gearCell`, `character/human/gear`, the looks `nam_2` and `nam_3` with their art and texts, the realm icons of the login, and the words about them in the docs, in the same change (R6).
 
 ## The cases
 
 | Case | Result |
 |---|---|
-| A player chooses Nam 2 | `look_id` 2; the login, the HUD and every client draw Nam 2 |
-| A character at the realm 3 | the tier `golden-core`; a realm past 5 takes `spirit-transformation` |
-| The realm changes while it walks | the same clip, the same time, the foot unchanged, another tier |
-| It stands with the sword worn | `armedStand` with the sword at the socket; without it `stand` |
-| It attacks with no weapon | `attack` bare-handed, no sword |
-| It attacks with the sword | `attack` with the sword at the socket of each frame, turned by `rotationDeg`, mirrored by `flipX`, the hilt under the front hand |
-| It is hit | `hurt` once; the number and the spark `impactMs` after the swing of the attacker |
-| It dies | `corpse` falls and holds the last frame; no fade |
-| It charges the dragon flight | `charge` for everyone who sees it; on release `attack` |
-| A person with another look comes into sight | its name and bar at once; its body when the atlas of its heading is in |
-| Nam 1 `qi-refining` turns south | its own 12-frame `walk` of that atlas |
+| It stands | `stand`, two frames of 480 ms, by the clock |
+| It walks or runs | `walk` or `run` by the distance gone; turning keeps the frame |
+| It attacks with the normal attack | `punch-down`, 360 ms, the hit shown at 190 ms |
+| It throws the dragons | `punch-forward`, the hit shown at 150 ms |
+| It is hit | `hurt`, 260 ms, then `stand` |
+| It dies | `fall` and holds its last frame; it stands again if it lives |
+| It wears the sword | the sword at the transform of the frame: on the back, under the body or over it |
+| It wears no sword | the body alone |
+| It meditates | `meditate`, two frames of a second, with "meditating" over its name; a walk or a skill ends it as before |
+| The realm changes | the same body; the ring changes |
+
+## Problems found in the handover
+
+- The two punches have no sword in the hand: the sword stays on the back (the layer says if the body hides it). The normal attack was a swing of the sword before, and is now a blow down with the fist.
+- Nothing draws a charge, so the dragon flight shows no pose while it charges.
+- `distancePerCycle` is 60 and 72 against a game that walks at 200 and runs at 240: by distance the feet touch the ground, and a step is fast (3 turns of the frames a second).
+- `review/short-hair/walk/`, `review/stand/` and `review/weapons/` are files of earlier revisions that the manifest no longer names (`walk` is read from `walk-imagegen`, `run` from `run-imagegen`).
+- `fall` has the lowest pixels at 127 to 150 (it lies below the foot) and nothing touches the edge of any cell; every body is 94 to 96 pixels high at rest.
 
 ## Order
 
 | # | Step |
 |---|---|
-| 1 | This plan, approved, and the choices below |
-| 2 | `tools/worldpush`: the art file `manifest`, the checks, `actors` of the catalog with the clips and sockets of each atlas; the review page; the three folders in `world/configs/` |
-| 3 | The client: the catalog, `WorldArt.actorFrame`, `ActorRig`, the table of clips, the walk by distance; one look in Chrome with the texture memory measured |
-| 4 | The loading by look and tier: the waiting screen, the login, a person that comes into sight, the unloading |
-| 5 | The states: struck, charge, corpse, the attack and the delay of the hit; the login and the HUD with the portraits of the tiers |
-| 6 | Content and clean-up: three looks, the words, the 17 and the old art deleted, [looks](looks.md), the docs, the push to the CDN and `-verify`; the old pictures out of the bucket after the merge |
+| 1 | This plan |
+| 2 | `tools/worldpush`: the art file, the checks, the `looks` of the catalog, the files in `world/configs/` and the test files |
+| 3 | The client: the catalog, the rig, the table of states and of skills, the login and the HUD |
+| 4 | Content and clean-up: one look, the words, the old art and the gear deleted, [looks](looks.md), the docs |
 
 One pull request, passing `make ci` and `make client-ci`.
 
-## Choices of the owner
-
-| Choice | Options | Proposed |
-|---|---|---|
-| The feet of `walk` and `run` | by time and `durationsMs`, as the designer says; or by distance and `stride` | by distance (decided): the game goes at 200 (walk) and 240 or 300 (run) units a second, and the clips were drawn for 133 and 180, so by time the feet slide |
-| No weapon worn | no sword is drawn, the clips are bare-handed | decided by the designer's new atlases |
-| The ring of the realm | stay; or go, since the tier is in the drawing | stay: it is what shows the realm from far |
-| The portrait | those of the handover, one for each tier | decided: `avatar-nam/`, and the HUD follows the realm |
-| The hurt and the dead of a monster | a monster has its own sheet and no `hurt` or `corpse`; nothing changes | nothing changes |
-| `combo` | unused; or the auto-repeat of the normal attack plays it | unused, in the catalog (decided) |
-
-## Risks
-
-- **Texture memory.** One look at one tier is 16 sheets of 1280 by 1280, about 105 MB, and each person on the screen of another look or tier adds the same; a street of people of many looks and tiers would hold hundreds of MB. The cell is 160 and the figure fills about a third of it. If Chrome shows this is too much, the sheets are trimmed (each frame cut to the pixels it has, with its offset, as `frames` of the catalog already say), which `worldpush` can do from the same manifest at a quarter of the memory; it changes no art.
-- **The sword at the socket.** The grip, the turn and the mask are the designer's numbers for a picture that the old rig drew another way; they are checked frame by frame in Chrome (the hilt in the hand, the blade turning with the swing, the mirror to the west) and the size of the hand mask may need a change.
-- **288 files, 110 MB** in the bucket and in the first visit of a player who changes tier a lot; the hash in the keys and the cache make the second visit free, and only the look and the tier in use are fetched.
-- **The catalog grows** by 288 entries with their clips and sockets (about 690 KB, 30 KB compressed): it is read before the login, so it is measured in step 2.
-- **Nothing makes a person live again**, so `corpse` is seen and its return is not.
-- **The size of the figure.** At 2/3 of a 160 cell the figure is about the old one, but the name and the bar are put at 62 and 60 pixels over the foot as now; they may need to move once it is seen in Chrome.
-
 ## Tests
 
-- `worldpush`: a manifest with a missing tier, a missing heading, an atlas that is not a file, a clip outside its image, a `durationsMs` of the wrong length, an unknown `end`, a missing clip or a tier with no portrait is refused with the name of what is wrong; the three manifests of the handover are accepted (288 atlases).
-- The catalog: `actors` for each look, the tier past the last, the clips of the atlas of Nam 1 `qi-refining` `south`.
-- The client: the frame of a clip at a time (loop, `end`, hold), the frame of `walk` at a distance, the foot the same for every heading, tier and clip, the sword at the socket (position, turn, mirror, mask) and none when it is not worn, the heading index is the facing, every state has an entry in the table and the order of priority, `armedStand` from the name of the weapon, the loading of a look and tier once and its release, a person drawn after its atlases arrive.
-- The server: the content has three looks, and a look that is not among them is refused.
-- In Chrome: the seven clips of the three looks, in the four main headings and the in-between ones, from `mortal` to `spirit-transformation`: the foot stays, the hair keeps its colour when the clip changes, the sword in the hand of every frame of an attack and a charge and none when it is not worn, the combo chain joins, the corpse holds its last frame, and the character stands again when it lives; the dead of a second tab; the memory of the page.
+- `worldpush`: the catalog of a look (the cell, the foot, the actions, the `impactMs`, the layers and transforms of the sword, the URL of an atlas), and a manifest with a missing action, an action that is none, an atlas of the wrong size or that is not WebP, a time too few, an action to return to that is none, a gait with no distance, a frame with no layer, a sword of another size, a sword item that is none, or a portrait that is none is refused with what is wrong.
+- The client: the frame of an action at a time (loop, last frame), the frame of a gait by the distance gone and the phase kept, every state has an entry and the priority, the action of each skill and the default, struck over an attack, the fall holds, the walk wins over the meditation, the login shows the portrait and the body from the south.
+- In Chrome: the look in the login, in the HUD and in the world; stand, walk, run, both punches, struck, fall and meditation in the four main headings; the sword on the back under and over the body; the foot stays when the action changes.

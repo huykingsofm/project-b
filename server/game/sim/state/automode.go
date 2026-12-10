@@ -6,12 +6,13 @@ import (
 )
 
 const (
-	// TargetOtherGroups is a character of another group than the one of the character that looks.
-	TargetOtherGroups AutoTargetKinds = 1 << iota
+	// TargetOtherGroupPlayers is a person of another group than the one of the character that
+	// looks, or of none (group 0 is the group of no one, not even of another that is in none).
+	TargetOtherGroupPlayers AutoTargetKinds = 1 << iota
 	// TargetMonsters is a monster.
 	TargetMonsters
-	// TargetPlayers is a person, that is a character that is not a monster.
-	TargetPlayers
+	// TargetOwnGroupPlayers is a person of the group of the character that looks.
+	TargetOwnGroupPlayers
 )
 
 // HitReactionKind is what a character does when it is hit: a number of a register that only
@@ -42,20 +43,24 @@ const (
 	RunThreatened
 )
 
-// The kinds of target of the modes that a person chooses: the normal mode goes after monsters
-// only, the combat mode after every enemy (the monsters, and the people of another group or of
-// none), the aggressive mode after anyone, a person of its own group too.
+// AutoPickupGroups says what a character in auto mode picks up, as a bitmask: the sum of the
+// groups of item that are chosen. The two groups of skill are one choice, the skill books.
+type AutoPickupGroups uint8
+
 const (
-	AutoTargetsNormal     = TargetMonsters
-	AutoTargetsCombat     = TargetOtherGroups | TargetMonsters | TargetPlayers
-	AutoTargetsAggressive = TargetMonsters | TargetPlayers
+	// PickupEquipment is the items of the equipment group.
+	PickupEquipment AutoPickupGroups = 1 << iota
+	// PickupSkillBooks is the items that teach a skill, the active ones and the passive ones.
+	PickupSkillBooks
+	// PickupUsable is the items that are used, the pills.
+	PickupUsable
+	// PickupMaterial is the items that are materials.
+	PickupMaterial
 )
 
 // AutoTargetKinds says whom a character in auto mode goes after, as a bitmask: the sum of the
-// kinds that are chosen. A character is a target when its species is one that is chosen, and, when
-// the other groups are chosen, when its group is not the group of the character that looks (a
-// character in no group, group 0, is in the same group as no one, not even another that is in
-// none).
+// kinds that are chosen. A character is a target when the kind that it is to the character that
+// looks is chosen: a monster, a person of another group (or of none) or a person of its own group.
 type AutoTargetKinds uint8
 
 // AutoMode is what a character does by itself: when it is enabled, the character walks about its
@@ -85,6 +90,12 @@ type AutoMode struct {
 	// ChaseRange is how far from the character its target may go and still be gone after.
 	ChaseRange  int32
 	TargetKinds AutoTargetKinds
+	// PickupGroups is what the character picks up when it has no target to go after (or before
+	// one, with ItemsFirst); a monster picks up nothing. SkipOwnedSkillBooks says that a skill
+	// book is not picked up when the character has one or has learned its skill.
+	PickupGroups        AutoPickupGroups
+	SkipOwnedSkillBooks bool
+	ItemsFirst          bool
 	// ReactionTicks is how often, in ticks, the character works out what to do.
 	ReactionTicks uint32
 	// Focus is the character that it goes after, 0 for none.
@@ -112,25 +123,28 @@ type AutoMode struct {
 // DecodeAutoMode reads what Encode wrote.
 func DecodeAutoMode(reader *binary.Reader, version codec.Version) (AutoMode, error) {
 	autoMode := AutoMode{
-		Enabled:           reader.Bool(),
-		Home:              DecodeVec(reader, version),
-		PatrolRange:       reader.Int[int32](),
-		PatrolMovePercent: reader.Int[int32](),
-		PatrolMaxDistance: reader.Int[int32](),
-		ActivityRange:     reader.Int[int32](),
-		EngageRange:       reader.Int[int32](),
-		ChaseRange:        reader.Int[int32](),
-		TargetKinds:       AutoTargetKinds(reader.Uint[uint8]()),
-		ReactionTicks:     reader.Uint[uint32](),
-		Focus:             reader.Uint[CharacterID](),
-		Round:             reader.Uint[uint32](),
-		HitReaction:       HitReactionKind(reader.Uint8()),
-		AlarmTicks:        reader.Uint[uint32](),
-		RunWhen:           RunWhenKind(reader.Uint8()),
-		ThreatRange:       reader.Int[int32](),
-		FleeMinDistance:   reader.Int[int32](),
-		FleeFrom:          DecodeVec(reader, version),
-		AlarmUntilTick:    reader.Uvarint(),
+		Enabled:             reader.Bool(),
+		Home:                DecodeVec(reader, version),
+		PatrolRange:         reader.Int[int32](),
+		PatrolMovePercent:   reader.Int[int32](),
+		PatrolMaxDistance:   reader.Int[int32](),
+		ActivityRange:       reader.Int[int32](),
+		EngageRange:         reader.Int[int32](),
+		ChaseRange:          reader.Int[int32](),
+		TargetKinds:         AutoTargetKinds(reader.Uint[uint8]()),
+		ReactionTicks:       reader.Uint[uint32](),
+		Focus:               reader.Uint[CharacterID](),
+		Round:               reader.Uint[uint32](),
+		HitReaction:         HitReactionKind(reader.Uint8()),
+		AlarmTicks:          reader.Uint[uint32](),
+		RunWhen:             RunWhenKind(reader.Uint8()),
+		ThreatRange:         reader.Int[int32](),
+		FleeMinDistance:     reader.Int[int32](),
+		FleeFrom:            DecodeVec(reader, version),
+		AlarmUntilTick:      reader.Uvarint(),
+		PickupGroups:        AutoPickupGroups(reader.Uint8()),
+		SkipOwnedSkillBooks: reader.Bool(),
+		ItemsFirst:          reader.Bool(),
 	}
 	return autoMode, reader.Err()
 }
@@ -156,16 +170,20 @@ func (autoMode AutoMode) Encode(writer *binary.Writer) {
 	writer.Varint(int64(autoMode.FleeMinDistance))
 	autoMode.FleeFrom.Encode(writer)
 	writer.Uvarint(autoMode.AlarmUntilTick)
+	writer.Uint8(uint8(autoMode.PickupGroups))
+	writer.Bool(autoMode.SkipOwnedSkillBooks)
+	writer.Bool(autoMode.ItemsFirst)
 }
 
 // IsTarget says whether a character of the species and the group is a target of a character of the
 // group, by what is chosen.
-func (t AutoTargetKinds) IsTarget(species Species, group, own GroupID) bool {
-	if t&TargetOtherGroups != 0 && group != 0 && group == own {
-		return false
+func (autoTargetKinds AutoTargetKinds) IsTarget(species Species, group, own GroupID) bool {
+	switch {
+	case species.IsMonster():
+		return autoTargetKinds&TargetMonsters != 0
+	case group != 0 && group == own:
+		return autoTargetKinds&TargetOwnGroupPlayers != 0
+	default:
+		return autoTargetKinds&TargetOtherGroupPlayers != 0
 	}
-	if species.IsMonster() {
-		return t&TargetMonsters != 0
-	}
-	return t&TargetPlayers != 0
 }

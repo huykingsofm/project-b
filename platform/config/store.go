@@ -35,38 +35,38 @@ func NewStore(document map[string]string) (*Store, error) {
 // Apply takes the document as the whole configuration: it must give every variable. When a value
 // is wrong, a variable is missing, or a fixed variable would change, it returns the error and
 // changes nothing. One goroutine calls Apply at a time.
-func (s *Store) Apply(document map[string]string) error {
+func (store *Store) Apply(document map[string]string) error {
 	snap, err := Build(document)
 	if err != nil {
 		return err
 	}
-	if err := snap.checkFixed(s.cur.Load().Snapshot); err != nil {
+	if err := snap.checkFixed(store.cur.Load().Snapshot); err != nil {
 		return err
 	}
-	s.cur.Store(&Current{Snapshot: snap, Generation: s.cur.Load().Generation + 1})
+	store.cur.Store(&Current{Snapshot: snap, Generation: store.cur.Load().Generation + 1})
 	select {
-	case s.changed <- struct{}{}:
+	case store.changed <- struct{}{}:
 	default: // one signal is waiting already, and it reads the latest
 	}
 	return nil
 }
 
 // Current returns what the store holds now. A nil store holds nothing: its snapshot is nil.
-func (s *Store) Current() Current {
-	if s == nil {
+func (store *Store) Current() Current {
+	if store == nil {
 		return Current{}
 	}
-	return *s.cur.Load()
+	return *store.cur.Load()
 }
 
 // Snapshot returns the configuration that the store holds now.
-func (s *Store) Snapshot() ReadOnlySnapshot { return s.Current().Snapshot }
+func (store *Store) Snapshot() ReadOnlySnapshot { return store.Current().Snapshot }
 
 // Changed is signalled after an Apply: a receiver that wakes reads Current, which is at least as
 // new as the signal. A nil store never signals.
-func (s *Store) Changed() <-chan struct{} {
-	if s == nil {
+func (store *Store) Changed() <-chan struct{} {
+	if store == nil {
 		return nil
 	}
-	return s.changed
+	return store.changed
 }

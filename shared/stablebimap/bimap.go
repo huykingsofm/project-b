@@ -33,74 +33,74 @@ type BiMap[V1, V2 comparable] struct {
 }
 
 // Len returns how many links there are.
-func (b *BiMap[V1, V2]) Len() int { return len(b.vals1) }
+func (biMap *BiMap[V1, V2]) Len() int { return len(biMap.vals1) }
 
 // Link links v1 to v2. The links are one to one, so a link that either of them already had is
 // replaced: v1 leaves the V2 it had, and v2 leaves the V1 it had.
-func (b *BiMap[V1, V2]) Link(v1 V1, v2 V2) {
-	if b.index1 == nil {
-		b.index1, b.index2 = map[V1]int{}, map[V2]int{}
+func (biMap *BiMap[V1, V2]) Link(v1 V1, v2 V2) {
+	if biMap.index1 == nil {
+		biMap.index1, biMap.index2 = map[V1]int{}, map[V2]int{}
 	}
-	if i, ok := b.index2[v2]; ok && b.vals1[i] != v1 {
-		b.removeAt(i) // v2 belonged to another V1: it is taken from it
+	if i, ok := biMap.index2[v2]; ok && biMap.vals1[i] != v1 {
+		biMap.removeAt(i) // v2 belonged to another V1: it is taken from it
 	}
-	if i, ok := b.index1[v1]; ok {
-		delete(b.index2, b.vals2[i])
-		b.vals2[i] = v2
-		b.index2[v2] = i
+	if i, ok := biMap.index1[v1]; ok {
+		delete(biMap.index2, biMap.vals2[i])
+		biMap.vals2[i] = v2
+		biMap.index2[v2] = i
 		return
 	}
-	i := len(b.vals1)
-	b.vals1 = append(b.vals1, v1)
-	b.vals2 = append(b.vals2, v2)
-	b.index1[v1], b.index2[v2] = i, i
+	i := len(biMap.vals1)
+	biMap.vals1 = append(biMap.vals1, v1)
+	biMap.vals2 = append(biMap.vals2, v2)
+	biMap.index1[v1], biMap.index2[v2] = i, i
 }
 
 // UnlinkByV1 removes the link of v1. It reports whether v1 was linked.
-func (b *BiMap[V1, V2]) UnlinkByV1(v1 V1) bool {
-	i, ok := b.index1[v1]
+func (biMap *BiMap[V1, V2]) UnlinkByV1(v1 V1) bool {
+	i, ok := biMap.index1[v1]
 	if !ok {
 		return false
 	}
-	b.removeAt(i)
+	biMap.removeAt(i)
 	return true
 }
 
 // UnlinkByV2 removes the link of v2. It reports whether v2 was linked.
-func (b *BiMap[V1, V2]) UnlinkByV2(v2 V2) bool {
-	i, ok := b.index2[v2]
+func (biMap *BiMap[V1, V2]) UnlinkByV2(v2 V2) bool {
+	i, ok := biMap.index2[v2]
 	if !ok {
 		return false
 	}
-	b.removeAt(i)
+	biMap.removeAt(i)
 	return true
 }
 
 // GetByV1 returns the V2 that v1 is linked to.
-func (b *BiMap[V1, V2]) GetByV1(v1 V1) (V2, bool) {
-	i, ok := b.index1[v1]
+func (biMap *BiMap[V1, V2]) GetByV1(v1 V1) (V2, bool) {
+	i, ok := biMap.index1[v1]
 	if !ok {
 		var zero V2
 		return zero, false
 	}
-	return b.vals2[i], true
+	return biMap.vals2[i], true
 }
 
 // GetByV2 returns the V1 that v2 is linked to.
-func (b *BiMap[V1, V2]) GetByV2(v2 V2) (V1, bool) {
-	i, ok := b.index2[v2]
+func (biMap *BiMap[V1, V2]) GetByV2(v2 V2) (V1, bool) {
+	i, ok := biMap.index2[v2]
 	if !ok {
 		var zero V1
 		return zero, false
 	}
-	return b.vals1[i], true
+	return biMap.vals1[i], true
 }
 
 // AllV1 visits the links in a fixed order, each as a V1 and the V2 it is linked to.
-func (b *BiMap[V1, V2]) AllV1() iter.Seq2[V1, V2] {
+func (biMap *BiMap[V1, V2]) AllV1() iter.Seq2[V1, V2] {
 	return func(yield func(V1, V2) bool) {
-		for i := range b.vals1 {
-			if !yield(b.vals1[i], b.vals2[i]) {
+		for i := range biMap.vals1 {
+			if !yield(biMap.vals1[i], biMap.vals2[i]) {
 				return
 			}
 		}
@@ -108,10 +108,10 @@ func (b *BiMap[V1, V2]) AllV1() iter.Seq2[V1, V2] {
 }
 
 // AllV2 visits the same links in the same order, each as a V2 and the V1 it is linked to.
-func (b *BiMap[V1, V2]) AllV2() iter.Seq2[V2, V1] {
+func (biMap *BiMap[V1, V2]) AllV2() iter.Seq2[V2, V1] {
 	return func(yield func(V2, V1) bool) {
-		for i := range b.vals2 {
-			if !yield(b.vals2[i], b.vals1[i]) {
+		for i := range biMap.vals2 {
+			if !yield(biMap.vals2[i], biMap.vals1[i]) {
 				return
 			}
 		}
@@ -120,26 +120,26 @@ func (b *BiMap[V1, V2]) AllV2() iter.Seq2[V2, V1] {
 
 // Clone returns a copy that shares nothing with the map. The values are identifiers, comparable
 // values that are never changed in place, so they are copied by assignment.
-func (b *BiMap[V1, V2]) Clone() BiMap[V1, V2] {
+func (biMap *BiMap[V1, V2]) Clone() BiMap[V1, V2] {
 	return BiMap[V1, V2]{
-		index1: maps.Clone(b.index1), index2: maps.Clone(b.index2),
-		vals1: slices.Clone(b.vals1), vals2: slices.Clone(b.vals2),
+		index1: maps.Clone(biMap.index1), index2: maps.Clone(biMap.index2),
+		vals1: slices.Clone(biMap.vals1), vals2: slices.Clone(biMap.vals2),
 	}
 }
 
 // removeAt removes the link at a position: the last link moves into its place.
-func (b *BiMap[V1, V2]) removeAt(i int) {
-	last := len(b.vals1) - 1
-	delete(b.index1, b.vals1[i])
-	delete(b.index2, b.vals2[i])
+func (biMap *BiMap[V1, V2]) removeAt(i int) {
+	last := len(biMap.vals1) - 1
+	delete(biMap.index1, biMap.vals1[i])
+	delete(biMap.index2, biMap.vals2[i])
 	if i != last {
-		b.vals1[i], b.vals2[i] = b.vals1[last], b.vals2[last]
-		b.index1[b.vals1[i]] = i
-		b.index2[b.vals2[i]] = i
+		biMap.vals1[i], biMap.vals2[i] = biMap.vals1[last], biMap.vals2[last]
+		biMap.index1[biMap.vals1[i]] = i
+		biMap.index2[biMap.vals2[i]] = i
 	}
 	var zero1 V1
 	var zero2 V2
-	b.vals1[last], b.vals2[last] = zero1, zero2 // hold nothing that is no longer linked
-	b.vals1 = b.vals1[:last]
-	b.vals2 = b.vals2[:last]
+	biMap.vals1[last], biMap.vals2[last] = zero1, zero2 // hold nothing that is no longer linked
+	biMap.vals1 = biMap.vals1[:last]
+	biMap.vals2 = biMap.vals2[:last]
 }

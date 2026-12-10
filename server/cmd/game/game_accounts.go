@@ -21,8 +21,8 @@ type gameAccounts struct {
 }
 
 // KindOf returns the kind of the account of the player: AccountKindNone when it has none.
-func (a gameAccounts) KindOf(player state.PlayerID) (deliverygame.AccountKind, error) {
-	kind, ok, err := a.service.KindOf(auth.PlayerID(player))
+func (gameAccounts gameAccounts) KindOf(player state.PlayerID) (deliverygame.AccountKind, error) {
+	kind, ok, err := gameAccounts.service.KindOf(auth.PlayerID(player))
 	if err != nil || !ok {
 		return deliverygame.AccountKindNone, err
 	}
@@ -30,6 +30,7 @@ func (a gameAccounts) KindOf(player state.PlayerID) (deliverygame.AccountKind, e
 }
 
 // LinkCharacter keeps that the player plays the character.
-func (a gameAccounts) LinkCharacter(player state.PlayerID, character state.CharacterID) error {
-	return a.service.LinkCharacter(auth.PlayerID(player), auth.CharacterID(character))
+func (gameAccounts gameAccounts) LinkCharacter(player state.PlayerID,
+	character state.CharacterID) error {
+	return gameAccounts.service.LinkCharacter(auth.PlayerID(player), auth.CharacterID(character))
 }

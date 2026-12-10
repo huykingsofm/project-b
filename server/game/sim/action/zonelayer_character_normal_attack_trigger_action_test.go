@@ -89,6 +89,32 @@ func TestTheNormalAttackReachesItsLeastRangeAndTheRangeOfTheWeaponWorn(t *testin
 	}
 }
 
+func TestAMissOutOfReachLeavesTheWalkOfTheAttackerOnAndAHitEndsIt(t *testing.T) {
+	zoneLayerState, reg := anAttackWorld(t, map[state.CharacterID]string{
+		1: "a sword", 2: "the normal attack",
+	})
+	walks := func(id state.CharacterID) bool {
+		for _, running := range zoneLayerState.CharacterActivities(id) {
+			if running.Activity.Kind() == action.WalkActivityKindID {
+				return true
+			}
+		}
+		return false
+	}
+	for _, id := range []state.CharacterID{1, 2} {
+		body, _ := zoneLayerState.CharacterEntityByCharacterID(id)
+		zoneLayerState.StartCharacterActivity(id, action.WalkActivity{}, body.Position())
+	}
+	attackBy(zoneLayerState, reg, 2)
+	if !walks(2) {
+		t.Fatal("a miss out of reach ended the walk, and the attacker stops short of the target")
+	}
+	attackBy(zoneLayerState, reg, 1)
+	if walks(1) {
+		t.Fatal("a hit left the walk of the attacker on")
+	}
+}
+
 func TestACharacterThatDoesNotOwnTheNormalAttackHitsNothing(t *testing.T) {
 	zoneLayerState, reg := anAttackWorld(t, map[state.CharacterID]string{1: "nothing"})
 	told, planned := attackBy(zoneLayerState, reg, 1)

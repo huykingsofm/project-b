@@ -13,14 +13,17 @@ import {
   MoveSkillSlotSchema,
   MoveToSchema,
   PickUpSchema,
+  TakeExitSchema,
   SetAutoSchema,
   SetUsableItemSlotSchema,
   SplitItemSchema,
   UnequipItemSchema,
   SetRunSchema,
+  SetSeclusionSchema,
+  SpendPotentialSchema,
+  ResetPotentialSchema,
   UnlearnSkillSchema,
   UseItemSchema,
-  type AutoKind,
   type ChatScope,
   type ClientMessage,
 } from '../proto/game/v1/game_pb.js';
@@ -34,6 +37,9 @@ export interface CommandSender {
 // prediction are filed under: a move, and an order that stops one (an attack replaces a move).
 export const MOVE_TO_KIND = 'moveTo';
 export const STAND_KIND = 'stand';
+// RUN_KIND is the command that sets the gait: it changes the speed of the ticks from the one it takes
+// effect in, which is what the moves are worked out with.
+export const RUN_KIND = 'run';
 
 // The commands that a player gives, as the messages of game.v1. The character that acts is never
 // in them: the server knows it from the connection.
@@ -95,10 +101,19 @@ export function chat(scope: ChatScope, text: string): ClientMessage {
   });
 }
 
-// setAuto turns the auto mode of the character on for the kind, or off.
-export function setAuto(kind: AutoKind): ClientMessage {
+// AutoChoices are what the player tells the auto: whom it goes after and what it picks up, as the
+// bitmasks that the server reads (SetAuto).
+export interface AutoChoices {
+  readonly targetKinds: number;
+  readonly pickupGroups: number;
+  readonly skipOwnedSkillBooks: boolean;
+  readonly itemsFirst: boolean;
+}
+
+// setAuto turns the auto mode of the character on or off, with the choices.
+export function setAuto(on: boolean, choices: AutoChoices): ClientMessage {
   return create(ClientMessageSchema, {
-    body: { case: 'setAuto', value: create(SetAutoSchema, { kind }) },
+    body: { case: 'setAuto', value: create(SetAutoSchema, { on, ...choices }) },
   });
 }
 
@@ -106,6 +121,13 @@ export function setAuto(kind: AutoKind): ClientMessage {
 export function pickUp(itemEntityId: bigint): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'pickUp', value: create(PickUpSchema, { itemEntityId }) },
+  });
+}
+
+// takeExit takes the exit that the character stands in to the zone that it leads to.
+export function takeExit(exitEntityId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'takeExit', value: create(TakeExitSchema, { exitEntityId }) },
   });
 }
 
@@ -176,5 +198,27 @@ export function setUsableItemSlot(slotIndex: number, itemId: number): ClientMess
 export function useItem(inventoryItemId: bigint): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'useItem', value: create(UseItemSchema, { inventoryItemId }) },
+  });
+}
+
+// setSeclusion says that the player's character secludes itself to take in the spiritual qi of its
+// zone (true), or ends it (false).
+export function setSeclusion(on: boolean): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'setSeclusion', value: create(SetSeclusionSchema, { on }) },
+  });
+}
+
+// spendPotential puts points of potential in the group of the name.
+export function spendPotential(group: string, points: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'spendPotential', value: create(SpendPotentialSchema, { group, points }) },
+  });
+}
+
+// resetPotential takes back every point that the character spent.
+export function resetPotential(): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'resetPotential', value: create(ResetPotentialSchema, {}) },
   });
 }

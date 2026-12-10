@@ -103,44 +103,44 @@ func NewHub[V any](config HubConfig[V]) (*Hub[V], error) {
 // Run handles the events, the claims and the requests until the context ends, and answers the
 // requests for a state on a goroutine of its own. When the context ends it handles what was sent
 // before, and then closes every connection with ErrHubStopped and frees its claims.
-func (h *Hub[V]) Run(ctx context.Context) {
+func (hub *Hub[V]) Run(ctx context.Context) {
 	var wg sync.WaitGroup
-	wg.Go(func() { h.states.run(ctx) })
+	wg.Go(func() { hub.states.run(ctx) })
 	for {
-		batch, ok := h.inbox.Take(ctx)
+		batch, ok := hub.inbox.Take(ctx)
 		if !ok {
 			break
 		}
-		h.runSteps(batch)
+		hub.runSteps(batch)
 	}
-	h.inbox.Close()
-	h.runSteps(h.inbox.TakeNow())
-	for _, id := range slices.Sorted(maps.Keys(h.connections)) {
-		h.closeConnection(h.connections[id], ErrHubStopped, nil)
+	hub.inbox.Close()
+	hub.runSteps(hub.inbox.TakeNow())
+	for _, id := range slices.Sorted(maps.Keys(hub.connections)) {
+		hub.closeConnection(hub.connections[id], ErrHubStopped, nil)
 	}
 	wg.Wait()
 }
 
 // Emit is what an engine gives its events to, at every tick, with no events as well. It never
 // waits.
-func (h *Hub[V]) Emit(from sim.StateID, tick uint64, events []sim.Event) {
-	h.inbox.Send(func() { h.fanOut(from, tick, events) })
+func (hub *Hub[V]) Emit(from sim.StateID, tick uint64, events []sim.Event) {
+	hub.inbox.Send(func() { hub.fanOut(from, tick, events) })
 }
 
 // EngineRetired tells the hub that an engine ended and will emit no more (an engine tells the
 // emitter that has this method when it retires): the connections that subscribed to it are told
 // UnsubscribedFrame, and the game forgets what it kept about it.
-func (h *Hub[V]) EngineRetired(engine sim.StateID) {
-	h.inbox.Send(func() { h.forgetRetiredEngine(engine) })
+func (hub *Hub[V]) EngineRetired(engine sim.StateID) {
+	hub.inbox.Send(func() { hub.forgetRetiredEngine(engine) })
 }
 
 // Open makes a connection, which subscribes to what the game says an empty one subscribes to. A
 // connection made after the hub stopped is closed with ErrHubStopped.
-func (h *Hub[V]) Open() *Connection {
-	c := newConnection(ConnectionID(h.nextID.Add(1)), h.config.QueueSize)
-	if !h.inbox.Send(func() {
-		h.connections[c.id] = c
-		h.refresh(c)
+func (hub *Hub[V]) Open() *Connection {
+	c := newConnection(ConnectionID(hub.nextID.Add(1)), hub.config.QueueSize)
+	if !hub.inbox.Send(func() {
+		hub.connections[c.id] = c
+		hub.refresh(c)
 	}) {
 		c.close(ErrHubStopped)
 	}
@@ -149,10 +149,10 @@ func (h *Hub[V]) Open() *Connection {
 
 // Close ends the connection: it is closed at once, its claims are free at once, and the Hub stops
 // subscribing for it.
-func (h *Hub[V]) Close(c *Connection) {
-	c.close(ErrConnectionClosed)
-	releasedBefore := h.claims.Release(c.id)
-	h.inbox.Send(func() { h.closeConnection(c, ErrConnectionClosed, releasedBefore) })
+func (hub *Hub[V]) Close(connection *Connection) {
+	connection.close(ErrConnectionClosed)
+	releasedBefore := hub.claims.Release(connection.id)
+	hub.inbox.Send(func() { hub.closeConnection(connection, ErrConnectionClosed, releasedBefore) })
 }
 
 // Takeover gives the claims to the connection, and from the next event of the stream on it
@@ -161,68 +161,69 @@ func (h *Hub[V]) Close(c *Connection) {
 // claims that were taken, since they were never free, and is told of the others that the older
 // connection held. It returns an error that wraps ErrClaimKindHeld and changes nothing when the
 // connection would hold two claims of one kind, and ErrHubStopped when the hub has stopped.
-func (h *Hub[V]) Takeover(c *Connection, claims []ClaimKey) error {
-	replaced, err := h.claims.Take(c.id, claims)
+func (hub *Hub[V]) Takeover(connection *Connection, claims []ClaimKey) error {
+	replaced, err := hub.claims.Take(connection.id, claims)
 	if err != nil {
 		return err
 	}
-	if !h.inbox.Send(func() {
-		h.closeReplaced(replaced)
-		h.refresh(c)
+	if !hub.inbox.Send(func() {
+		hub.closeReplaced(replaced)
+		hub.refresh(connection)
 	}) {
-		h.claims.Release(c.id)
+		hub.claims.Release(connection.id)
 		return ErrHubStopped
 	}
 	return nil
 }
 
 // Holder returns the connection that holds the claim.
-func (h *Hub[V]) Holder(claim ClaimKey) (ConnectionID, bool) { return h.claims.Holder(claim) }
+func (hub *Hub[V]) Holder(claim ClaimKey) (ConnectionID, bool) { return hub.claims.Holder(claim) }
 
 // RequestState asks for the state of an engine for the connection, at the tick given or later, of
 // the generation the connection was told. What comes back is a StateReadyFrame or a
 // StateRefusedFrame in the queue of the connection. A repeated request for the same generation is
 // ignored.
-func (h *Hub[V]) RequestState(c *Connection, engine sim.StateID, generation, minTick uint64) {
-	h.inbox.Send(func() { h.takeStateRequest(c, engine, generation, minTick) })
+func (hub *Hub[V]) RequestState(connection *Connection, engine sim.StateID, generation,
+	minTick uint64) {
+	hub.inbox.Send(func() { hub.takeStateRequest(connection, engine, generation, minTick) })
 }
 
 // WaitUntilCaughtUp returns when everything that was sent to the hub before the call has been
 // handled; Run must be running. Only a test uses it, to know that the hub has caught up.
-func (h *Hub[V]) WaitUntilCaughtUp() {
+func (hub *Hub[V]) WaitUntilCaughtUp() {
 	handled := make(chan struct{})
-	if h.inbox.Send(func() { close(handled) }) {
+	if hub.inbox.Send(func() { close(handled) }) {
 		<-handled
 	}
 }
 
 // Backlog is how many events, claims and requests wait to be handled.
-func (h *Hub[V]) Backlog() int { return h.inbox.Backlog() }
+func (hub *Hub[V]) Backlog() int { return hub.inbox.Backlog() }
 
 // runSteps runs the steps in order.
-func (h *Hub[V]) runSteps(steps []func()) {
+func (hub *Hub[V]) runSteps(steps []func()) {
 	for _, step := range steps {
 		step()
 	}
 }
 
-func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
-	h.lastTick[from] = tick
-	blocks, changed := h.buildBlocks(from, tick, events)
+func (hub *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
+	hub.lastTick[from] = tick
+	blocks, changed := hub.buildBlocks(from, tick, events)
 	for _, block := range blocks {
 		for _, c := range block.subscribers.connections {
 			c.pending = append(c.pending, block)
 		}
 		block.subscribers.block = nil
 	}
-	for _, c := range h.subscribers.ofEngine[from] {
+	for _, c := range hub.subscribers.ofEngine[from] {
 		blocks := c.pending
 		c.pending = nil
-		h.give(c, TickFrame{
+		hub.give(c, TickFrame{
 			Engine: from, Tick: tick, Generation: c.links[from].generation, Blocks: blocks,
 		})
 	}
-	h.refreshClaimHolders(changed)
+	hub.refreshClaimHolders(changed)
 }
 
 // buildBlocks lets the game take each event into its tags, which is the claims that it returns
@@ -230,7 +231,7 @@ func (h *Hub[V]) fanOut(from sim.StateID, tick uint64, events []sim.Event) {
 // and makes one block for each channel that has an event and a connection that subscribes to it. An
 // event is encoded once, however many channels it has, and not at all when no connection subscribes
 // to any.
-func (h *Hub[V]) buildBlocks(
+func (hub *Hub[V]) buildBlocks(
 	from sim.StateID, tick uint64, events []sim.Event,
 ) (blocks []*Block, changed []ClaimKey) {
 	// the entry of each event, encoded once, which every block that holds the event refers to
@@ -238,20 +239,20 @@ func (h *Hub[V]) buildBlocks(
 	for i, event := range events {
 		// the game takes the event into what it keeps before it says where the event goes, so that
 		// the places that it keeps are the ones of the engine when it emitted the event
-		for _, claim := range h.config.Tags.ApplyEvent(from, event) {
+		for _, claim := range hub.config.Tags.ApplyEvent(from, event) {
 			if !slices.Contains(changed, claim) {
 				changed = append(changed, claim)
 			}
 		}
 		var entry []byte
 		isEncoded := false
-		for _, key := range h.config.Routes.Resolve(from, event) {
-			subs := h.subscribers.ofChannel[Channel{Engine: from, Key: key}]
+		for _, key := range hub.config.Routes.Resolve(from, event) {
+			subs := hub.subscribers.ofChannel[Channel{Engine: from, Key: key}]
 			if subs == nil {
 				continue
 			}
 			if !isEncoded {
-				entry, isEncoded = h.config.EventEncoder.EncodeEvent(from, uint32(i), event), true
+				entry, isEncoded = hub.config.EventEncoder.EncodeEvent(from, uint32(i), event), true
 				entries[i] = entry
 			}
 			if len(entry) == 0 {
@@ -272,20 +273,20 @@ func (h *Hub[V]) buildBlocks(
 
 // dropEngine ends the subscribing of every connection to an engine that retired, and lets the game
 // forget it.
-func (h *Hub[V]) forgetRetiredEngine(engine sim.StateID) {
-	for _, c := range slices.Clone(h.subscribers.ofEngine[engine]) {
-		h.unsubscribeFromEngine(c, engine)
+func (hub *Hub[V]) forgetRetiredEngine(engine sim.StateID) {
+	for _, c := range slices.Clone(hub.subscribers.ofEngine[engine]) {
+		hub.unsubscribeFromEngine(c, engine)
 	}
-	delete(h.lastTick, engine)
-	h.refreshClaimHolders(h.config.Tags.ApplyEngineRetirement(engine))
+	delete(hub.lastTick, engine)
+	hub.refreshClaimHolders(hub.config.Tags.ApplyEngineRetirement(engine))
 }
 
 // refreshClaimHolders makes the connections that hold the claims subscribe to what they should.
-func (h *Hub[V]) refreshClaimHolders(claims []ClaimKey) {
+func (hub *Hub[V]) refreshClaimHolders(claims []ClaimKey) {
 	for _, claim := range claims {
-		if id, ok := h.claims.Holder(claim); ok {
-			if c := h.connections[id]; c != nil {
-				h.refresh(c)
+		if id, ok := hub.claims.Holder(claim); ok {
+			if c := hub.connections[id]; c != nil {
+				hub.refresh(c)
 			}
 		}
 	}
@@ -293,24 +294,25 @@ func (h *Hub[V]) refreshClaimHolders(claims []ClaimKey) {
 
 // refresh makes the connection subscribe to what the game says its claims subscribe to: it starts
 // the channels it did not subscribe to and stops the ones it should not, for each engine in turn.
-func (h *Hub[V]) refresh(c *Connection) {
-	if c.isClosed() {
+func (hub *Hub[V]) refresh(connection *Connection) {
+	if connection.isClosed() {
 		return
 	}
 	newSubscription := map[sim.StateID]map[ChannelKey]struct{}{}
-	for _, channel := range h.config.Subscriptions.ChannelsOf(h.claims.ClaimsOf(c.id)) {
+	claims := hub.claims.ClaimsOf(connection.id)
+	for _, channel := range hub.config.Subscriptions.ChannelsOf(claims) {
 		if newSubscription[channel.Engine] == nil {
 			newSubscription[channel.Engine] = map[ChannelKey]struct{}{}
 		}
 		newSubscription[channel.Engine][channel.Key] = struct{}{}
 	}
-	for _, engine := range slices.Sorted(maps.Keys(c.links)) {
+	for _, engine := range slices.Sorted(maps.Keys(connection.links)) {
 		if _, ok := newSubscription[engine]; !ok {
-			h.unsubscribeFromEngine(c, engine)
+			hub.unsubscribeFromEngine(connection, engine)
 		}
 	}
 	for _, engine := range slices.Sorted(maps.Keys(newSubscription)) {
-		h.setSubscriptionsInEngine(c, engine, newSubscription[engine])
+		hub.setSubscriptionsInEngine(connection, engine, newSubscription[engine])
 	}
 }
 
@@ -318,94 +320,96 @@ func (h *Hub[V]) refresh(c *Connection) {
 // wanted ones. When it starts with the engine, or a channel starts or stops, it is a new generation
 // and the connection is told: the events of a channel change the state of the engine, so what a
 // client has of it is not enough for the channels it subscribes to now.
-func (h *Hub[V]) setSubscriptionsInEngine(
-	c *Connection, engine sim.StateID, wanted map[ChannelKey]struct{},
+func (hub *Hub[V]) setSubscriptionsInEngine(
+	connection *Connection, engine sim.StateID, wanted map[ChannelKey]struct{},
 ) {
-	link := c.links[engine]
+	link := connection.links[engine]
 	changed := false
 	if link == nil {
 		link = &engineLink{channels: map[ChannelKey]struct{}{}}
-		c.links[engine] = link
-		h.subscribers.addEngine(engine, c)
+		connection.links[engine] = link
+		hub.subscribers.addEngine(engine, connection)
 		changed = true
 	}
 	for key := range link.channels {
 		if _, ok := wanted[key]; !ok {
-			h.subscribers.removeChannel(Channel{Engine: engine, Key: key}, c)
+			hub.subscribers.removeChannel(Channel{Engine: engine, Key: key}, connection)
 			delete(link.channels, key)
 			changed = true
 		}
 	}
 	for key := range wanted {
 		if _, ok := link.channels[key]; !ok {
-			h.subscribers.addChannel(Channel{Engine: engine, Key: key}, c)
+			hub.subscribers.addChannel(Channel{Engine: engine, Key: key}, connection)
 			link.channels[key] = struct{}{}
 			changed = true
 		}
 	}
 	if changed {
-		c.generations[engine]++
-		link.generation, link.requested = c.generations[engine], false
-		h.give(c, SubscribedFrame{Engine: engine, Generation: link.generation})
+		connection.generations[engine]++
+		link.generation, link.requested = connection.generations[engine], false
+		hub.give(connection, SubscribedFrame{Engine: engine, Generation: link.generation})
 	}
 }
 
-func (h *Hub[V]) unsubscribeFromEngine(c *Connection, engine sim.StateID) {
-	h.forgetLink(c, engine)
-	h.give(c, UnsubscribedFrame{Engine: engine})
+func (hub *Hub[V]) unsubscribeFromEngine(connection *Connection, engine sim.StateID) {
+	hub.forgetLink(connection, engine)
+	hub.give(connection, UnsubscribedFrame{Engine: engine})
 }
 
-func (h *Hub[V]) forgetLink(c *Connection, engine sim.StateID) {
-	link := c.links[engine]
+func (hub *Hub[V]) forgetLink(connection *Connection, engine sim.StateID) {
+	link := connection.links[engine]
 	if link == nil {
 		return
 	}
 	for key := range link.channels {
-		h.subscribers.removeChannel(Channel{Engine: engine, Key: key}, c)
+		hub.subscribers.removeChannel(Channel{Engine: engine, Key: key}, connection)
 	}
-	h.subscribers.removeEngine(engine, c)
-	delete(c.links, engine)
+	hub.subscribers.removeEngine(engine, connection)
+	delete(connection.links, engine)
 }
 
-func (h *Hub[V]) takeStateRequest(c *Connection, engine sim.StateID, generation, minTick uint64) {
-	link := c.links[engine]
+func (hub *Hub[V]) takeStateRequest(connection *Connection, engine sim.StateID, generation,
+	minTick uint64) {
+	link := connection.links[engine]
 	switch {
-	case c.isClosed():
+	case connection.isClosed():
 		return
 	case link == nil || link.generation != generation:
-		h.give(c, StateRefusedFrame{
+		hub.give(connection, StateRefusedFrame{
 			Engine: engine, Generation: generation, Reason: ErrStaleGeneration,
 		})
 		return
 	case link.requested:
 		return
-	case minTick > h.lastTick[engine]+h.config.StateMaxTicksAhead:
-		h.give(c, StateRefusedFrame{Engine: engine, Generation: generation, Reason: ErrTooFarAhead})
+	case minTick > hub.lastTick[engine]+hub.config.StateMaxTicksAhead:
+		hub.give(connection,
+			StateRefusedFrame{Engine: engine, Generation: generation, Reason: ErrTooFarAhead})
 		return
 	}
 	link.requested = true
-	h.states.add(stateJob[V]{
-		connection: c, engine: engine, generation: generation, minTick: minTick,
-		viewer:   h.config.Views.ViewerOf(h.claims.ClaimsOf(c.id)),
-		deadline: time.Now().Add(h.config.StateWait), emitted: h.lastTick[engine],
+	hub.states.add(stateJob[V]{
+		connection: connection, engine: engine, generation: generation, minTick: minTick,
+		viewer:   hub.config.Views.ViewerOf(hub.claims.ClaimsOf(connection.id)),
+		deadline: time.Now().Add(hub.config.StateWait), emitted: hub.lastTick[engine],
 	})
 }
 
 // give puts a frame in the queue of the connection without waiting. A connection that does not read
 // is closed at once, and the hub drops what it holds, on its goroutine.
-func (h *Hub[V]) give(c *Connection, f Frame) {
-	if c.offer(f) {
-		logging.Warn("a connection does not read and is closed", "connection", c.id)
-		h.inbox.Send(func() { h.closeConnection(c, ErrQueueFull, nil) })
+func (hub *Hub[V]) give(connection *Connection, frame Frame) {
+	if connection.offer(frame) {
+		logging.Warn("a connection does not read and is closed", "connection", connection.id)
+		hub.inbox.Send(func() { hub.closeConnection(connection, ErrQueueFull, nil) })
 	}
 }
 
 // closeReplaced closes the connections that lost a claim to a newer one. The claims that they still
 // hold are freed, and the game is told of them.
-func (h *Hub[V]) closeReplaced(ids []ConnectionID) {
+func (hub *Hub[V]) closeReplaced(ids []ConnectionID) {
 	for _, id := range ids {
-		if older, ok := h.connections[id]; ok {
-			h.closeConnection(older, ErrReplaced, nil)
+		if older, ok := hub.connections[id]; ok {
+			hub.closeConnection(older, ErrReplaced, nil)
 		}
 	}
 }
@@ -413,15 +417,16 @@ func (h *Hub[V]) closeReplaced(ids []ConnectionID) {
 // closeConnection ends the connection and frees what it held. The claims that it held before are
 // given, since a close that is asked for frees them at once, and the game is told of all of them,
 // except when the hub stops.
-func (h *Hub[V]) closeConnection(c *Connection, reason error, releasedBefore []ClaimKey) {
-	c.close(reason)
-	delete(h.connections, c.id)
-	for _, engine := range slices.Sorted(maps.Keys(c.links)) {
-		h.forgetLink(c, engine)
+func (hub *Hub[V]) closeConnection(connection *Connection, reason error,
+	releasedBefore []ClaimKey) {
+	connection.close(reason)
+	delete(hub.connections, connection.id)
+	for _, engine := range slices.Sorted(maps.Keys(connection.links)) {
+		hub.forgetLink(connection, engine)
 	}
-	released := append(releasedBefore, h.claims.Release(c.id)...)
+	released := append(releasedBefore, hub.claims.Release(connection.id)...)
 	if reason != ErrHubStopped && len(released) > 0 {
-		h.config.ClaimObserver.ClaimsReleased(released)
+		hub.config.ClaimObserver.ClaimsReleased(released)
 	}
 }
 

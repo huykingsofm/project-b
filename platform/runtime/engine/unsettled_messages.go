@@ -44,20 +44,20 @@ type unsettledMessages struct {
 
 // decodeUnsettledMessages reads what Encode wrote with the sent messages.
 func decodeUnsettledMessages(
-	c *sim.Codecs, r *binary.Reader, version codec.Version,
+	codecs *sim.Codecs, reader *binary.Reader, version codec.Version,
 ) (unsettledMessages, error) {
 	var u unsettledMessages
 	for _, what := range []string{"that is to go", "that went and was not acked"} {
-		n := r.Uvarint()
-		if err := r.Err(); err != nil {
+		n := reader.Uvarint()
+		if err := reader.Err(); err != nil {
 			return unsettledMessages{}, err
 		}
-		if n > uint64(r.Left()) { // a message takes at least one byte
+		if n > uint64(reader.Left()) { // a message takes at least one byte
 			return unsettledMessages{}, fmt.Errorf("%w: %d messages", binary.ErrShort, n)
 		}
 		messages := make([]sim.Message, 0, n)
 		for range n {
-			m, err := c.DecodeMessage(r, version)
+			m, err := codecs.DecodeMessage(reader, version)
 			if err != nil {
 				return unsettledMessages{}, fmt.Errorf("a message %s: %w", what, err)
 			}
@@ -69,7 +69,7 @@ func decodeUnsettledMessages(
 			u.SetSent(messages)
 		}
 	}
-	return u, r.Err()
+	return u, reader.Err()
 }
 
 // Clone returns a copy that shares nothing with the messages it holds: each is copied with its
@@ -89,22 +89,26 @@ func (u *unsettledMessages) Clone() unsettledMessages {
 }
 
 // AddUnsent puts a message that is to go at the next flush.
-func (u *unsettledMessages) AddUnsent(m sim.Message) { u.unsent = append(u.unsent, m) }
+func (unsettledMessages *unsettledMessages) AddUnsent(message sim.Message) {
+	unsettledMessages.unsent = append(unsettledMessages.unsent, message)
+}
 
 // SetUnsent sets the messages that are to go, as a checkpoint says.
-func (u *unsettledMessages) SetUnsent(messages []sim.Message) { u.unsent = messages }
+func (unsettledMessages *unsettledMessages) SetUnsent(messages []sim.Message) {
+	unsettledMessages.unsent = messages
+}
 
 // TakeUnsent returns the messages that are to go and forgets them.
-func (u *unsettledMessages) TakeUnsent() []sim.Message {
-	out := u.unsent
-	u.unsent = nil
+func (unsettledMessages *unsettledMessages) TakeUnsent() []sim.Message {
+	out := unsettledMessages.unsent
+	unsettledMessages.unsent = nil
 	return out
 }
 
 // Sent is the messages that went and have not been acked, in the order they went.
-func (u *unsettledMessages) Sent() []sim.Message {
-	out := make([]sim.Message, len(u.sent))
-	for i, s := range u.sent {
+func (unsettledMessages *unsettledMessages) Sent() []sim.Message {
+	out := make([]sim.Message, len(unsettledMessages.sent))
+	for i, s := range unsettledMessages.sent {
 		out[i] = s.message
 	}
 	return out
@@ -112,26 +116,30 @@ func (u *unsettledMessages) Sent() []sim.Message {
 
 // SetSent sets the messages that went and have not been acked, as a checkpoint says: each is sent
 // again at the next flush.
-func (u *unsettledMessages) SetSent(messages []sim.Message) {
-	u.sent = make([]sentMessage, len(messages))
+func (unsettledMessages *unsettledMessages) SetSent(messages []sim.Message) {
+	unsettledMessages.sent = make([]sentMessage, len(messages))
 	for i, m := range messages {
-		u.sent[i] = sentMessage{message: m}
+		unsettledMessages.sent[i] = sentMessage{message: m}
 	}
 }
 
 // Len is how many messages it holds.
-func (u *unsettledMessages) Len() int { return len(u.unsent) + len(u.sent) }
+func (unsettledMessages *unsettledMessages) Len() int {
+	return len(unsettledMessages.unsent) + len(unsettledMessages.sent)
+}
 
 // MarkSent says that a message went into the channel of its receiver at a tick.
-func (u *unsettledMessages) MarkSent(m sim.Message, tick uint64, cfg config.ReadOnlySnapshot) {
-	wait := uint64(unsettledResendFirst.Get(cfg))
-	u.sent = append(u.sent, sentMessage{message: m, due: tick + wait, wait: wait})
+func (unsettledMessages *unsettledMessages) MarkSent(message sim.Message, tick uint64,
+	configuration config.ReadOnlySnapshot) {
+	wait := uint64(unsettledResendFirst.Get(configuration))
+	unsettledMessages.sent = append(unsettledMessages.sent,
+		sentMessage{message: message, due: tick + wait, wait: wait})
 }
 
 // Due returns the indexes of the messages that are to be sent again at the tick, in order.
-func (u *unsettledMessages) Due(tick uint64) []int {
+func (unsettledMessages *unsettledMessages) Due(tick uint64) []int {
 	var due []int
-	for i, s := range u.sent {
+	for i, s := range unsettledMessages.sent {
 		if s.due <= tick {
 			due = append(due, i)
 		}
@@ -141,65 +149,69 @@ func (u *unsettledMessages) Due(tick uint64) []int {
 
 // ForgetSent forgets the message that went with the number, if it is still held: it came back
 // undelivered, so it is settled and no longer waits for an ack.
-func (u *unsettledMessages) ForgetSent(seq uint64) {
-	kept := u.sent[:0]
-	for _, s := range u.sent {
+func (unsettledMessages *unsettledMessages) ForgetSent(seq uint64) {
+	kept := unsettledMessages.sent[:0]
+	for _, s := range unsettledMessages.sent {
 		if s.message.Head().Seq != seq {
 			kept = append(kept, s)
 		}
 	}
-	clear(u.sent[len(kept):])
-	u.sent = kept
+	clear(unsettledMessages.sent[len(kept):])
+	unsettledMessages.sent = kept
 }
 
 // Message is the message that went, by its index.
-func (u *unsettledMessages) Message(i int) sim.Message { return u.sent[i].message }
+func (unsettledMessages *unsettledMessages) Message(i int) sim.Message {
+	return unsettledMessages.sent[i].message
+}
 
 // Reschedule says that the message at the index was sent again at the tick: the next time it waits
 // the step longer, up to the most.
-func (u *unsettledMessages) Reschedule(i int, tick uint64, cfg config.ReadOnlySnapshot) {
-	s := &u.sent[i]
-	s.wait = min(s.wait+uint64(unsettledResendStep.Get(cfg)), uint64(unsettledResendMost.Get(cfg)))
+func (unsettledMessages *unsettledMessages) Reschedule(i int, tick uint64,
+	configuration config.ReadOnlySnapshot) {
+	s := &unsettledMessages.sent[i]
+	s.wait = min(s.wait+uint64(unsettledResendStep.Get(configuration)),
+		uint64(unsettledResendMost.Get(configuration)))
 	s.due = tick + s.wait
 }
 
 // Remove forgets the messages at the indexes, which Due returned, in order.
-func (u *unsettledMessages) Remove(indexes []int) {
+func (unsettledMessages *unsettledMessages) Remove(indexes []int) {
 	if len(indexes) == 0 {
 		return
 	}
-	kept := u.sent[:0]
+	kept := unsettledMessages.sent[:0]
 	next := 0
-	for i, s := range u.sent {
+	for i, s := range unsettledMessages.sent {
 		if next < len(indexes) && indexes[next] == i {
 			next++
 			continue
 		}
 		kept = append(kept, s)
 	}
-	clear(u.sent[len(kept):])
-	u.sent = kept
+	clear(unsettledMessages.sent[len(kept):])
+	unsettledMessages.sent = kept
 }
 
 // Ack forgets the messages for a receiver that have a number up to the one given: the receiver has
 // them in a place that no crash takes back.
-func (u *unsettledMessages) Ack(receiver sim.StateID, upTo uint64) {
-	kept := u.sent[:0]
-	for _, s := range u.sent {
+func (unsettledMessages *unsettledMessages) Ack(receiver sim.StateID, upTo uint64) {
+	kept := unsettledMessages.sent[:0]
+	for _, s := range unsettledMessages.sent {
 		if s.message.Dest() == receiver && s.message.Head().Seq <= upTo {
 			continue
 		}
 		kept = append(kept, s)
 	}
-	clear(u.sent[len(kept):])
-	u.sent = kept
+	clear(unsettledMessages.sent[len(kept):])
+	unsettledMessages.sent = kept
 }
 
 // Receivers is the receivers that have a message that was not acked, each once, in order.
-func (u *unsettledMessages) Receivers() []sim.StateID {
+func (unsettledMessages *unsettledMessages) Receivers() []sim.StateID {
 	var out []sim.StateID
 	seen := map[sim.StateID]bool{}
-	for _, s := range u.sent {
+	for _, s := range unsettledMessages.sent {
 		if d := s.message.Dest(); !seen[d] {
 			seen[d] = true
 			out = append(out, d)
@@ -210,16 +222,16 @@ func (u *unsettledMessages) Receivers() []sim.StateID {
 
 // Encode writes the messages that are to go, and then the ones that went and were not acked, each
 // whole. What it waits for each is not written: after a restore every one is sent again.
-func (u *unsettledMessages) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(len(u.unsent)))
-	for _, m := range u.unsent {
-		if err := sim.EncodeMessage(w, m); err != nil {
+func (unsettledMessages *unsettledMessages) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(len(unsettledMessages.unsent)))
+	for _, m := range unsettledMessages.unsent {
+		if err := sim.EncodeMessage(writer, m); err != nil {
 			return fmt.Errorf("a message that is to go: %w", err)
 		}
 	}
-	w.Uvarint(uint64(len(u.sent)))
-	for _, s := range u.sent {
-		if err := sim.EncodeMessage(w, s.message); err != nil {
+	writer.Uvarint(uint64(len(unsettledMessages.sent)))
+	for _, s := range unsettledMessages.sent {
+		if err := sim.EncodeMessage(writer, s.message); err != nil {
 			return fmt.Errorf("a message that went and was not acked: %w", err)
 		}
 	}

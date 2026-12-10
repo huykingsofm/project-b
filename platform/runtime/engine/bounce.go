@@ -10,11 +10,11 @@ import (
 // tick, which says how many times a message is tried.
 type bouncerAt struct {
 	*bouncer
-	cfg config.ReadOnlySnapshot
+	configuration config.ReadOnlySnapshot
 }
 
 // MaxAttempts is how many times a message is tried.
-func (b bouncerAt) MaxAttempts() int { return sim.MaxAttempts.Get(b.cfg) }
+func (bouncerAt bouncerAt) MaxAttempts() int { return sim.MaxAttempts.Get(bouncerAt.configuration) }
 
 var _ sim.Bouncer = bouncerAt{}
 
@@ -29,28 +29,29 @@ type bouncer struct {
 }
 
 // Resend keeps a message to be sent at the next flush.
-func (b *bouncer) Resend(m sim.Message) { b.resend(m) }
+func (bouncer *bouncer) Resend(message sim.Message) { bouncer.resend(message) }
 
 // Drop forgets a message and counts it.
-func (b *bouncer) Drop() { b.dropped++ }
+func (bouncer *bouncer) Drop() { bouncer.dropped++ }
 
 // Stopping reports whether the engine is stopping.
-func (b *bouncer) Stopping() bool { return b.stopping }
+func (bouncer *bouncer) Stopping() bool { return bouncer.stopping }
 
 // Stop makes the engine stopping: from now on nothing is sent again.
-func (b *bouncer) Stop() { b.stopping = true }
+func (bouncer *bouncer) Stop() { bouncer.stopping = true }
 
 // handle runs what the message says to do about the failure. A message with no OnFail is dropped
 // and logged.
-func (b *bouncer) handle(cfg config.ReadOnlySnapshot, m sim.Message, r sim.DeliveryFailure) {
-	onFail := m.OnFail()
+func (bouncer *bouncer) handle(configuration config.ReadOnlySnapshot, message sim.Message,
+	deliveryFailure sim.DeliveryFailure) {
+	onFail := message.OnFail()
 	if onFail == nil {
 		logging.Error(
 			"message dropped: it says nothing of what a failed delivery means",
-			"from", m.Head().From, "dest", m.Dest(), "reason", r,
+			"from", message.Head().From, "dest", message.Dest(), "reason", deliveryFailure,
 		)
-		b.Drop()
+		bouncer.Drop()
 		return
 	}
-	onFail.Handle(bouncerAt{b, cfg}, m, r)
+	onFail.Handle(bouncerAt{bouncer, configuration}, message, deliveryFailure)
 }

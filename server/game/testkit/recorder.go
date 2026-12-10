@@ -10,9 +10,9 @@ type Recorder struct {
 }
 
 // Count returns how many events of the type T were emitted, by every engine.
-func (r *Recorder) Count[T any]() int {
+func (recorder *Recorder) Count[T any]() int {
 	n := 0
-	for _, call := range r.Calls() {
+	for _, call := range recorder.Calls() {
 		for _, e := range call.Events {
 			if _, ok := e.(T); ok {
 				n++

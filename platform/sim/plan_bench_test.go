@@ -23,11 +23,11 @@ type benchAction struct {
 	amount int32
 }
 
-func (a *benchAction) ID() sim.ActionID { return a.id }
+func (benchAction *benchAction) ID() sim.ActionID { return benchAction.id }
 
 type authoredBenchAction struct{ benchAction }
 
-func (a *authoredBenchAction) Actor() any { return a.author }
+func (authoredBenchAction *authoredBenchAction) Actor() any { return authoredBenchAction.author }
 
 // planActions is the actions of a tick as an engine sees them: moves and attacks of characters
 // (they have an author), then the damage that the attacks make and the regens.

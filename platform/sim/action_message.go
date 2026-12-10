@@ -24,64 +24,64 @@ func newActionMessage[S State](
 }
 
 // Dest, Head, OnFail and Attempts make an ActionMessage a Message.
-func (m *ActionMessage[S]) Dest() StateID { return m.To }
+func (actionMessage *ActionMessage[S]) Dest() StateID { return actionMessage.To }
 
-func (m *ActionMessage[S]) Head() Header { return m.Header }
+func (actionMessage *ActionMessage[S]) Head() Header { return actionMessage.Header }
 
-func (m *ActionMessage[S]) OnFail() OnFail { return m.onFail }
+func (actionMessage *ActionMessage[S]) OnFail() OnFail { return actionMessage.onFail }
 
-func (m *ActionMessage[S]) Attempts() int { return m.attempts }
+func (actionMessage *ActionMessage[S]) Attempts() int { return actionMessage.attempts }
 
 // Stamp returns a copy that carries the header.
-func (m *ActionMessage[S]) Stamp(h Header) Message {
-	c := *m
-	c.Header = h
+func (actionMessage *ActionMessage[S]) Stamp(header Header) Message {
+	c := *actionMessage
+	c.Header = header
 	return &c
 }
 
 // Clone returns a copy that shares nothing with the message: each action and the OnFail are copied
 // with their Clone.
-func (m *ActionMessage[S]) Clone() Message {
-	c := *m
-	c.Actions = make([]Action[S], len(m.Actions))
-	for i, a := range m.Actions {
+func (actionMessage *ActionMessage[S]) Clone() Message {
+	c := *actionMessage
+	c.Actions = make([]Action[S], len(actionMessage.Actions))
+	for i, a := range actionMessage.Actions {
 		c.Actions[i] = a.Clone()
 	}
-	if m.onFail != nil {
-		c.onFail = m.onFail.Clone()
+	if actionMessage.onFail != nil {
+		c.onFail = actionMessage.onFail.Clone()
 	}
 	return &c
 }
 
 // Again returns a copy for one more attempt.
-func (m *ActionMessage[S]) Again() Message {
-	c := *m
+func (actionMessage *ActionMessage[S]) Again() Message {
+	c := *actionMessage
 	c.attempts++
 	return &c
 }
 
 // Redirected returns a copy for another engine.
-func (m *ActionMessage[S]) Redirected(to StateID) Message {
-	c := *m
+func (actionMessage *ActionMessage[S]) Redirected(to StateID) Message {
+	c := *actionMessage
 	c.To = to
 	return &c
 }
 
 // Encode writes the message whole: where it goes (its ID says the type of state it is for), who
 // sent it, how many times it was tried, its OnFail and its actions.
-func (m *ActionMessage[S]) Encode(w *binary.Writer) error {
-	start := len(w.B)
-	w.Uvarint(uint64(m.To))
-	m.Header.Encode(w)
-	w.Uvarint(uint64(m.attempts))
-	if err := EncodeOnFail(w, m.onFail); err != nil {
-		w.B = w.B[:start]
+func (actionMessage *ActionMessage[S]) Encode(writer *binary.Writer) error {
+	start := len(writer.B)
+	writer.Uvarint(uint64(actionMessage.To))
+	actionMessage.Header.Encode(writer)
+	writer.Uvarint(uint64(actionMessage.attempts))
+	if err := EncodeOnFail(writer, actionMessage.onFail); err != nil {
+		writer.B = writer.B[:start]
 		return err
 	}
-	w.Uvarint(uint64(len(m.Actions)))
-	for _, a := range m.Actions {
-		if err := EncodeAction(w, a); err != nil {
-			w.B = w.B[:start]
+	writer.Uvarint(uint64(len(actionMessage.Actions)))
+	for _, a := range actionMessage.Actions {
+		if err := EncodeAction(writer, a); err != nil {
+			writer.B = writer.B[:start]
 			return err
 		}
 	}

@@ -1,6 +1,6 @@
 # Corpse on the ground
 
-`entity.CorpseEntity`. Implements `state.Entity`. Held in the state of a zonelayer. What a monster leaves where it died; its kind says whose it is (`RabbitCorpseKindID`), and it is removed when its time is up.
+`entity.CorpseEntity`. Implements `state.Entity`. Held in the state of a zonelayer. What a monster leaves where it died; its kind says whose it is (`RabbitCorpseKindID`, `DeerCorpseKindID`), and it is removed when its time is up.
 
 ## Data and methods
 

@@ -20,11 +20,11 @@ func NewAckBoard() *AckBoard { return &AckBoard{} }
 
 // Raise says that the receiver holds the messages of the sender, up to the number seq. It never
 // goes down: a number that is not more than the one the board holds is left out.
-func (b *AckBoard) Raise(receiver, sender sim.StateID, seq uint64) {
+func (ackBoard *AckBoard) Raise(receiver, sender sim.StateID, seq uint64) {
 	key := ackKey{receiver, sender}
-	v, ok := b.slots.Load(key)
+	v, ok := ackBoard.slots.Load(key)
 	if !ok {
-		v, _ = b.slots.LoadOrStore(key, &atomic.Uint64{})
+		v, _ = ackBoard.slots.LoadOrStore(key, &atomic.Uint64{})
 	}
 	slot := v.(*atomic.Uint64)
 	for {
@@ -37,8 +37,8 @@ func (b *AckBoard) Raise(receiver, sender sim.StateID, seq uint64) {
 
 // Acked is the number up to which the receiver says it holds the messages of the sender, or 0 when
 // it has said nothing.
-func (b *AckBoard) Acked(receiver, sender sim.StateID) uint64 {
-	if v, ok := b.slots.Load(ackKey{receiver, sender}); ok {
+func (ackBoard *AckBoard) Acked(receiver, sender sim.StateID) uint64 {
+	if v, ok := ackBoard.slots.Load(ackKey{receiver, sender}); ok {
 		return v.(*atomic.Uint64).Load()
 	}
 	return 0

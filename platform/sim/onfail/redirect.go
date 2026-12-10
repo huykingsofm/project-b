@@ -13,22 +13,23 @@ func (Redirect) ID() sim.OnFailID { return RedirectID }
 
 // Handle sends it, once more tried, to the other engine, unless the engine stops or the message was
 // tried too often.
-func (f Redirect) Handle(b sim.Bouncer, m sim.Message, r sim.DeliveryFailure) {
-	if resendable(b, m, r) {
-		b.Resend(m.Redirected(f.To).Again())
+func (redirect Redirect) Handle(bouncer sim.Bouncer, message sim.Message,
+	deliveryFailure sim.DeliveryFailure) {
+	if resendable(bouncer, message, deliveryFailure) {
+		bouncer.Resend(message.Redirected(redirect.To).Again())
 	}
 }
 
 // Clone returns the kind itself: it holds only values.
-func (f Redirect) Clone() sim.OnFail { return f }
+func (redirect Redirect) Clone() sim.OnFail { return redirect }
 
-func (f Redirect) Encode(w *binary.Writer) error {
-	w.Uvarint(uint64(f.To))
+func (redirect Redirect) Encode(writer *binary.Writer) error {
+	writer.Uvarint(uint64(redirect.To))
 	return nil
 }
 
 func decodeRedirect(
-	r *binary.Reader, version codec.Version, _ sim.MessageDecoder,
+	reader *binary.Reader, version codec.Version, _ sim.MessageDecoder,
 ) (sim.OnFail, error) {
-	return Redirect{To: r.Uint[sim.StateID]()}, r.Err()
+	return Redirect{To: reader.Uint[sim.StateID]()}, reader.Err()
 }

@@ -77,85 +77,88 @@ func newPeer(
 // joinMessageRouter makes the engine reachable: the router knows its channel. It does nothing for
 // an
 // engine that joined already.
-func (c *peer) joinMessageRouter() {
-	if c.joined {
+func (peer *peer) joinMessageRouter() {
+	if peer.joined {
 		return
 	}
-	c.messageRouter.Register(c.outgoing)
-	c.joined = true
+	peer.messageRouter.Register(peer.outgoing)
+	peer.joined = true
 }
 
 // sendToUnsettled keeps a message that is to be sent again with the unsettled messages, to be sent
 // at the next flush. The bouncer gives the messages it is asked to resend to it.
-func (c *peer) sendToUnsettled(m sim.Message) { c.data.unsettledMessages.AddUnsent(m) }
+func (peer *peer) sendToUnsettled(message sim.Message) {
+	peer.data.unsettledMessages.AddUnsent(message)
+}
 
 // publishDirectives numbers the requests that the actions of the tick made, with the tick they
 // were made at, keeps them until the cluster answers, and publishes them. At its first tick the
 // engine publishes the ones that waited already, which an engine made again from a checkpoint
 // still holds: what the router held of them was lost with the cluster that stopped.
-func (c *peer) publishDirectives(tick uint64, made []sim.DirectiveRequest) {
+func (peer *peer) publishDirectives(tick uint64, made []sim.DirectiveRequest) {
 	var fresh []sim.DirectiveRequest
 	for _, request := range made {
-		c.data.lastDirectiveRequestID++
-		request.ID, request.Tick = c.data.lastDirectiveRequestID, tick
-		c.data.pendingDirectiveRequests = append(c.data.pendingDirectiveRequests, request)
+		peer.data.lastDirectiveRequestID++
+		request.ID, request.Tick = peer.data.lastDirectiveRequestID, tick
+		peer.data.pendingDirectiveRequests = append(peer.data.pendingDirectiveRequests, request)
 		fresh = append(fresh, request)
 	}
 	requests := fresh
-	if !c.requestsPublished {
-		requests, c.requestsPublished = c.data.pendingDirectiveRequests, true
+	if !peer.requestsPublished {
+		requests, peer.requestsPublished = peer.data.pendingDirectiveRequests, true
 	}
 	for _, request := range requests {
-		c.directives.PublishRequest(router.PublishedDirectiveRequest{From: c.me, Request: request})
+		peer.directives.PublishRequest(router.PublishedDirectiveRequest{From: peer.me,
+			Request: request})
 	}
 }
 
 // configSnapshot is the configuration that this tick reads, from the copy of the coordinator engine
 // in
 // the stable view: the first read of the tick is the one the event log records.
-func (c *peer) configSnapshot() config.ReadOnlySnapshot {
-	if st, err := c.view.Read(sim.CoordinatorStateID); err == nil {
+func (peer *peer) configSnapshot() config.ReadOnlySnapshot {
+	if st, err := peer.view.Read(sim.CoordinatorStateID); err == nil {
 		if cs, ok := st.(*sim.CoordinatorState); ok {
 			return cs.Snapshot()
 		}
 	}
-	return c.startConfig
+	return peer.startConfig
 }
 
 // handleReturnedMessages takes what came back undelivered since the last tick and runs what each
 // says to do. A message that came back is settled: it is no longer one that waits for an ack, so it
 // is not sent again (which would run what it says to do a second time).
-func (c *peer) handleReturnedMessages(tick uint64, rpl eventlog.Log) {
-	cfg := c.configSnapshot()
-	returned := c.in.Back.TakeNow()
+func (peer *peer) handleReturnedMessages(tick uint64, rpl eventlog.Log) {
+	configuration := peer.configSnapshot()
+	returned := peer.in.Back.TakeNow()
 	for _, r := range returned {
 		header := r.Message.Head()
-		rpl.Append(c.me, tick, eventlog.Returned{Header: header, Reason: r.Reason})
-		c.data.unsettledMessages.ForgetSent(header.Seq)
-		c.bounce.handle(cfg, r.Message, r.Reason)
+		rpl.Append(peer.me, tick, eventlog.Returned{Header: header, Reason: r.Reason})
+		peer.data.unsettledMessages.ForgetSent(header.Seq)
+		peer.bounce.handle(configuration, r.Message, r.Reason)
 	}
-	c.in.Back.Recycle(returned)
+	peer.in.Back.Recycle(returned)
 }
 
 // receivedMessages takes the messages that other engines sent since the last tick, in the order
 // they arrived, and writes each to the event log. A message is shared with its sender, which keeps
 // it until it is acked: nothing that runs changes it.
-func (c *peer) receivedMessages(tick uint64, rpl eventlog.Log) []sim.Message {
+func (peer *peer) receivedMessages(tick uint64, rpl eventlog.Log) []sim.Message {
 	var messages []sim.Message
-	arrived := c.in.In.TakeNow()
+	arrived := peer.in.In.TakeNow()
 	for _, m := range arrived {
-		if c.seenBefore(m.Head()) {
+		if peer.seenBefore(m.Head()) {
 			continue
 		}
-		rpl.Append(c.me, tick, eventlog.Inbound{Message: m})
+		rpl.Append(peer.me, tick, eventlog.Inbound{Message: m})
 		if h := m.Head(); h.Seq != 0 {
-			c.takenMessages = append(
-				c.takenMessages, takenMessage{tick: tick, sender: h.From, seq: h.Seq},
+			peer.takenMessages = append(
+				peer.takenMessages, takenMessage{tick: tick, sender: h.From, seq: h.Seq},
 			)
 		}
 		messages = append(messages, m)
 	}
-	c.in.In.Recycle(arrived)
+	peer.in.In.Recycle(arrived)
 	return messages
 }
 
@@ -164,26 +167,28 @@ func (c *peer) receivedMessages(tick uint64, rpl eventlog.Log) []sim.Message {
 // queue of an engine keeps their order, so a number that is not larger than the last taken is a
 // second copy of a message (a message that was sent again after a restart), and it is dropped. A
 // message that was not numbered (Seq 0) is never a copy.
-func (c *peer) seenBefore(h sim.Header) bool {
-	if h.Seq == 0 {
+func (peer *peer) seenBefore(header sim.Header) bool {
+	if header.Seq == 0 {
 		return false
 	}
-	if last, _ := c.data.lastRecvSeq.Get(h.From); h.Seq <= last {
+	if last, _ := peer.data.lastRecvSeq.Get(header.From); header.Seq <= last {
 		// a sender sends a message again until it is acked, so a copy is what to expect
 		logging.Debug(
-			"message dropped: it was already taken", "from", h.From, "seq", h.Seq, "engine", c.me,
+			"message dropped: it was already taken", "from", header.From, "seq", header.Seq,
+			"engine",
+			peer.me,
 		)
 		return true
 	}
-	c.data.lastRecvSeq.Set(h.From, h.Seq)
+	peer.data.lastRecvSeq.Set(header.From, header.Seq)
 	return false
 }
 
 // receivedActions returns the actions of the messages that were sent to an engine whose state is of
 // type S, in the order they arrived.
-func (c *peer) receivedActions[S sim.State](tick uint64, rpl eventlog.Log) []sim.Action[S] {
+func (peer *peer) receivedActions[S sim.State](tick uint64, rpl eventlog.Log) []sim.Action[S] {
 	var out []sim.Action[S]
-	for _, m := range c.receivedMessages(tick, rpl) {
+	for _, m := range peer.receivedMessages(tick, rpl) {
 		if typed, ok := m.(*sim.ActionMessage[S]); ok {
 			out = append(out, typed.Actions...)
 		}
@@ -199,88 +204,89 @@ func (c *peer) receivedActions[S sim.State](tick uint64, rpl eventlog.Log) []sim
 // older number than the new ones, would be taken for one it had. A message that cannot be
 // delivered is handled at once, and the event log records that it came back, at the tick of the
 // send. The tick lets go of the acked messages before it calls this.
-func (c *peer) flushUnsettledMessages(tick uint64, fresh []sim.Message, rpl eventlog.Log) {
-	cfg := c.configSnapshot()
-	c.resendUnackedMessages(tick)
-	for _, m := range append(c.data.unsettledMessages.TakeUnsent(), fresh...) {
-		c.data.sentSeq++
-		m = m.Stamp(sim.Header{From: c.me, Seq: c.data.sentSeq, Tick: tick})
-		reason, ok := c.messageRouter.Deliver(m)
+func (peer *peer) flushUnsettledMessages(tick uint64, fresh []sim.Message, rpl eventlog.Log) {
+	configuration := peer.configSnapshot()
+	peer.resendUnackedMessages(tick)
+	for _, m := range append(peer.data.unsettledMessages.TakeUnsent(), fresh...) {
+		peer.data.sentSeq++
+		m = m.Stamp(sim.Header{From: peer.me, Seq: peer.data.sentSeq, Tick: tick})
+		reason, ok := peer.messageRouter.Deliver(m)
 		if !ok {
-			rpl.Append(c.me, tick, eventlog.Returned{Header: m.Head(), Reason: reason})
-			c.bounce.handle(cfg, m, reason)
+			rpl.Append(peer.me, tick, eventlog.Returned{Header: m.Head(), Reason: reason})
+			peer.bounce.handle(configuration, m, reason)
 			continue
 		}
 		// a message that is not acked is not held: nothing would ever let it go
-		if c.ackBoard != nil {
-			c.data.unsettledMessages.MarkSent(m, tick, cfg)
+		if peer.ackBoard != nil {
+			peer.data.unsettledMessages.MarkSent(m, tick, configuration)
 		}
 	}
 }
 
 // releaseAckedMessages lets go of the messages that their receivers say they hold safe.
-func (c *peer) releaseAckedMessages() {
-	if c.ackBoard == nil {
+func (peer *peer) releaseAckedMessages() {
+	if peer.ackBoard == nil {
 		return
 	}
-	for _, receiver := range c.data.unsettledMessages.Receivers() {
-		c.data.unsettledMessages.Ack(receiver, c.ackBoard.Acked(receiver, c.me))
+	for _, receiver := range peer.data.unsettledMessages.Receivers() {
+		peer.data.unsettledMessages.Ack(receiver, peer.ackBoard.Acked(receiver, peer.me))
 	}
 }
 
 // resendUnackedMessages sends the messages that went and whose ack is late. One whose receiver is
 // gone comes back to this engine as a message that could not be delivered, and is let go of: the
 // same way as when the receiver is retired while the message waits in its queue.
-func (c *peer) resendUnackedMessages(tick uint64) {
-	cfg := c.configSnapshot()
+func (peer *peer) resendUnackedMessages(tick uint64) {
+	configuration := peer.configSnapshot()
 	var gone []int
-	for _, i := range c.data.unsettledMessages.Due(tick) {
-		m := c.data.unsettledMessages.Message(i)
-		if reason, ok := c.messageRouter.Deliver(m); !ok && reason == sim.DeliveryFailureRetired {
-			c.messageRouter.Return(m, reason)
+	for _, i := range peer.data.unsettledMessages.Due(tick) {
+		m := peer.data.unsettledMessages.Message(i)
+		if reason, ok := peer.messageRouter.Deliver(m); !ok &&
+			reason == sim.DeliveryFailureRetired {
+			peer.messageRouter.Return(m, reason)
 			gone = append(gone, i)
 			continue
 		}
 		// delivered, or full or not started: it waits again
-		c.data.unsettledMessages.Reschedule(i, tick, cfg)
+		peer.data.unsettledMessages.Reschedule(i, tick, configuration)
 	}
-	c.data.unsettledMessages.Remove(gone)
+	peer.data.unsettledMessages.Remove(gone)
 }
 
 // publishMessageAcks says to each sender the number up to which this engine holds its messages
 // safe: the
 // ticks up to what the event log says is safe are no longer lost to a crash. A log that records
 // nothing says every tick is. The engine calls it at the end of each tick.
-func (c *peer) publishMessageAcks(rpl eventlog.Log) {
-	if c.ackBoard == nil || len(c.takenMessages) == 0 {
+func (peer *peer) publishMessageAcks(rpl eventlog.Log) {
+	if peer.ackBoard == nil || len(peer.takenMessages) == 0 {
 		return
 	}
-	safe := rpl.Safe(c.me)
+	safe := rpl.Safe(peer.me)
 	n := 0
-	for n < len(c.takenMessages) && c.takenMessages[n].tick <= safe {
-		m := c.takenMessages[n]
-		c.ackBoard.Raise(c.me, m.sender, m.seq)
+	for n < len(peer.takenMessages) && peer.takenMessages[n].tick <= safe {
+		m := peer.takenMessages[n]
+		peer.ackBoard.Raise(peer.me, m.sender, m.seq)
 		n++
 	}
-	c.takenMessages = append(c.takenMessages[:0], c.takenMessages[n:]...)
+	peer.takenMessages = append(peer.takenMessages[:0], peer.takenMessages[n:]...)
 }
 
 // stopListening is what an engine does when it stops and goes on after a restart: it takes back
 // what it published to the directive router and sends nothing again. Nothing is given back to the
 // senders: what waits in its channel is lost with the process, and each sender holds the messages
 // it sent until they are acked, in its checkpoint, so it sends them again.
-func (c *peer) stopListening() {
-	c.directives.Leave(c.me)
-	c.bounce.Stop()
+func (peer *peer) stopListening() {
+	peer.directives.Leave(peer.me)
+	peer.bounce.Stop()
 }
 
 // leaveRoutersForGood makes the engine unreachable and gives back what is waiting in its
 // channels, each message once, as retired. It is what the end of an engine does when it retires:
 // whether anything else is written, and whether what it published goes, is for the caller.
-func (c *peer) leaveRoutersForGood() {
-	c.messageRouter.MarkRetired(c.me)
-	c.directives.Leave(c.me)
-	c.bounce.Stop()
+func (peer *peer) leaveRoutersForGood() {
+	peer.messageRouter.MarkRetired(peer.me)
+	peer.directives.Leave(peer.me)
+	peer.bounce.Stop()
 	// a message that its sender sent again while it waited is in the channel more than once: it
 	// comes back once, as it is one message
 	type messageKey struct {
@@ -288,29 +294,29 @@ func (c *peer) leaveRoutersForGood() {
 		seq  uint64
 	}
 	returned := map[messageKey]bool{}
-	c.in.Close()
-	for _, m := range c.in.In.TakeNow() {
+	peer.in.Close()
+	for _, m := range peer.in.In.TakeNow() {
 		header := m.Head()
 		key := messageKey{header.From, header.Seq}
 		if header.Seq != 0 && returned[key] {
 			continue
 		}
 		returned[key] = true
-		c.messageRouter.Return(m, sim.DeliveryFailureRetired)
+		peer.messageRouter.Return(m, sim.DeliveryFailureRetired)
 	}
 }
 
 // restoreFrom gives the peer what a checkpoint says. It cannot fail: all of it was read and checked
 // before the engine was made.
-func (c *peer) restoreFrom(data peerData) {
-	c.data = data
-	if c.ackBoard == nil {
+func (peer *peer) restoreFrom(data peerData) {
+	peer.data = data
+	if peer.ackBoard == nil {
 		return
 	}
 	// what the checkpoint says it took is in a place that no crash takes back: the state was
 	// restored from it
-	for sender, seq := range c.data.lastRecvSeq.All() {
-		c.ackBoard.Raise(c.me, sender, seq)
+	for sender, seq := range peer.data.lastRecvSeq.All() {
+		peer.ackBoard.Raise(peer.me, sender, seq)
 	}
 }
 
@@ -334,43 +340,43 @@ type peerData struct {
 
 // decodePeerData reads what Encode wrote.
 func decodePeerData(
-	c *sim.Codecs, r *binary.Reader, version codec.Version,
+	codecs *sim.Codecs, reader *binary.Reader, version codec.Version,
 ) (peerData, error) {
-	d := peerData{sentSeq: r.Uvarint()}
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+	d := peerData{sentSeq: reader.Uvarint()}
+	n := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return peerData{}, err
 	}
-	if n > uint64(r.Left()) { // a sender takes at least one byte
+	if n > uint64(reader.Left()) { // a sender takes at least one byte
 		return peerData{}, fmt.Errorf("%w: %d senders", binary.ErrShort, n)
 	}
 	for range n {
-		sender := r.Uint[sim.StateID]()
+		sender := reader.Uint[sim.StateID]()
 		if d.lastRecvSeq.Has(sender) {
 			return peerData{}, fmt.Errorf("%w: the sender %d is twice", binary.ErrBadValue, sender)
 		}
-		d.lastRecvSeq.Set(sender, r.Uvarint())
+		d.lastRecvSeq.Set(sender, reader.Uvarint())
 	}
 	var err error
-	if d.unsettledMessages, err = decodeUnsettledMessages(c, r, version); err != nil {
+	if d.unsettledMessages, err = decodeUnsettledMessages(codecs, reader, version); err != nil {
 		return peerData{}, err
 	}
-	d.lastDirectiveRequestID = r.Uvarint()
-	pending := r.Uvarint()
-	if err := r.Err(); err != nil {
+	d.lastDirectiveRequestID = reader.Uvarint()
+	pending := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return peerData{}, err
 	}
-	if pending > uint64(r.Left()) { // a request takes at least one byte
+	if pending > uint64(reader.Left()) { // a request takes at least one byte
 		return peerData{}, fmt.Errorf("%w: %d requests", binary.ErrShort, pending)
 	}
 	for range pending {
-		request, err := c.DecodeDirectiveRequest(r, version)
+		request, err := codecs.DecodeDirectiveRequest(reader, version)
 		if err != nil {
 			return peerData{}, err
 		}
 		d.pendingDirectiveRequests = append(d.pendingDirectiveRequests, request)
 	}
-	return d, r.Err()
+	return d, reader.Err()
 }
 
 // Clone returns a copy that shares nothing with what the peer knows: each unsettled message is
@@ -389,20 +395,20 @@ func (d *peerData) Clone() peerData {
 // it took from each sender in the order the peer keeps them, and its unsettled messages: the
 // messages that are to go and the ones that went and were not acked, and its requests to the
 // cluster that have no answer.
-func (d *peerData) Encode(w *binary.Writer) error {
-	w.Uvarint(d.sentSeq)
-	w.Uvarint(uint64(d.lastRecvSeq.Len()))
-	for sender, seq := range d.lastRecvSeq.All() {
-		w.Uvarint(uint64(sender))
-		w.Uvarint(seq)
+func (peerData *peerData) Encode(writer *binary.Writer) error {
+	writer.Uvarint(peerData.sentSeq)
+	writer.Uvarint(uint64(peerData.lastRecvSeq.Len()))
+	for sender, seq := range peerData.lastRecvSeq.All() {
+		writer.Uvarint(uint64(sender))
+		writer.Uvarint(seq)
 	}
-	if err := d.unsettledMessages.Encode(w); err != nil {
+	if err := peerData.unsettledMessages.Encode(writer); err != nil {
 		return err
 	}
-	w.Uvarint(d.lastDirectiveRequestID)
-	w.Uvarint(uint64(len(d.pendingDirectiveRequests)))
-	for _, request := range d.pendingDirectiveRequests {
-		if err := sim.EncodeDirectiveRequest(w, request); err != nil {
+	writer.Uvarint(peerData.lastDirectiveRequestID)
+	writer.Uvarint(uint64(len(peerData.pendingDirectiveRequests)))
+	for _, request := range peerData.pendingDirectiveRequests {
+		if err := sim.EncodeDirectiveRequest(writer, request); err != nil {
 			return err
 		}
 	}
@@ -414,14 +420,14 @@ func (d *peerData) Encode(w *binary.Writer) error {
 // that went and were not acked: when a message is acked depends on when the log of its receiver
 // is synced, which a replay does not repeat. It returns the error of a peer that cannot be written,
 // after it adds a mark of that to the hash, so the hash still tells it from another.
-func (d *peerData) Hash(h *sim.Hasher) error {
-	held := *d
+func (peerData *peerData) Hash(hasher *sim.Hasher) error {
+	held := *peerData
 	held.unsettledMessages = held.unsettledMessages.withoutSent()
 	var w binary.Writer
 	if err := held.Encode(&w); err != nil {
-		h.String("a peer that cannot be written")
+		hasher.String("a peer that cannot be written")
 		return err
 	}
-	h.Bytes(w.B)
+	hasher.Bytes(w.B)
 	return nil
 }

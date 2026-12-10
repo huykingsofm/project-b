@@ -7,6 +7,14 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
+// StatChange is one stat of a character that went from Before to After. Stat is the bit of the one
+// stat.
+type StatChange struct {
+	Stat   StatSet
+	Before int32
+	After  int32
+}
+
 // CharacterStats are the numbers that a character is by, and that anything can change while it
 // plays: how much health it has at most, how hard it hits and how well it holds, how often and how
 // much its hits are critical, how well it hits and avoids, how far it goes in a second walking and
@@ -167,6 +175,63 @@ func (characterStats CharacterStats) Only(statSet StatSet) CharacterStats {
 	return kept
 }
 
+// Plus returns the stats with each number of other added to its own; the visibility is kept.
+func (characterStats CharacterStats) Plus(other CharacterStats) CharacterStats {
+	sum := characterStats
+	sumNumbers, otherNumbers := sum.numbers(), other.numbers()
+	for index := range sumNumbers {
+		*sumNumbers[index] += *otherNumbers[index]
+	}
+	return sum
+}
+
+// Minus returns the stats with each number of other taken off its own; the visibility is kept.
+func (characterStats CharacterStats) Minus(other CharacterStats) CharacterStats {
+	difference := characterStats
+	differenceNumbers, otherNumbers := difference.numbers(), other.numbers()
+	for index := range differenceNumbers {
+		*differenceNumbers[index] -= *otherNumbers[index]
+	}
+	return difference
+}
+
+// PlusStat returns the stats with amount added to the one stat; they are kept as they are when stat
+// is no one stat of the numbers (a set, none, or the visibility).
+func (characterStats CharacterStats) PlusStat(stat StatSet, amount int32) CharacterStats {
+	index, isNumber := statNumberIndexOf(stat)
+	if !isNumber {
+		return characterStats
+	}
+	sum := characterStats
+	*sum.numbers()[index] += amount
+	return sum
+}
+
+// ChangesFrom returns what changed of the stats that are numbers from `before` to these, one change
+// for each stat that is not the same, in the order of their bits. The visibility is not a number
+// and is not in them.
+func (characterStats CharacterStats) ChangesFrom(before CharacterStats) []StatChange {
+	var changes []StatChange
+	nowNumbers, beforeNumbers := characterStats.numbers(), before.numbers()
+	for index := range nowNumbers {
+		if *nowNumbers[index] != *beforeNumbers[index] {
+			changes = append(changes, StatChange{
+				Stat: StatSet(1) << index, Before: *beforeNumbers[index], After: *nowNumbers[index],
+			})
+		}
+	}
+	return changes
+}
+
+// Times returns the stats with each number multiplied by factor; the visibility is kept.
+func (characterStats CharacterStats) Times(factor int32) CharacterStats {
+	product := characterStats
+	for _, number := range product.numbers() {
+		*number *= factor
+	}
+	return product
+}
+
 // statNumberCount is how many of the stats are numbers: all but the visibility, which is the last.
 const statNumberCount = 17
 
@@ -180,6 +245,35 @@ func (characterStats *CharacterStats) numbers() [statNumberCount]*int32 {
 		&characterStats.SightUnits, &characterStats.Radius, &characterStats.Enlightenment,
 		&characterStats.Luck, &characterStats.RunSpeedBonusPerSecond, &characterStats.MaxStamina,
 	}
+}
+
+// Modified returns the stats with the modifiers that have not ended by the tick: each stat, plus
+// its flat amounts, times one plus its shares, rounded down and held from 0 to the largest int32.
+// The stats themselves are not changed: these are what the rules read.
+func (characterStats CharacterStats) Modified(modifiers []Modifier, tick uint64) CharacterStats {
+	if len(modifiers) == 0 {
+		return characterStats
+	}
+	var flat, shares [statNumberCount]int64
+	for _, modifier := range modifiers {
+		index, isNumber := statNumberIndexOf(modifier.Stat)
+		if !isNumber || modifier.HasEndedAt(tick) {
+			continue
+		}
+		switch modifier.Kind {
+		case FlatModifierKind:
+			flat[index] += int64(modifier.Amount)
+		case BasisPointsModifierKind:
+			shares[index] += int64(modifier.Amount)
+		}
+	}
+	modified := characterStats
+	for index, number := range modified.numbers() {
+		value := (int64(*number) + flat[index]) * (basisPointsWhole + shares[index])
+		value = floorDivide(value, basisPointsWhole)
+		*number = int32(min(max(value, 0), int64(maxInt32)))
+	}
+	return modified
 }
 
 // statNumberIndexOf is the place of a stat among the numbers, and false for a set of more than one

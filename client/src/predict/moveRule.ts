@@ -70,7 +70,7 @@ class MovePrediction implements Prediction {
   private work(index: number): void {
     while (!this.ended && this.places.length <= index) {
       const at = this.places[this.places.length - 1] ?? this.before;
-      const step = stepWalk(this.world.collision, this.walk, at, this.world.speed, this.world.radius);
+      const step = stepWalk(this.world.collision, this.walk, at, this.world.speedAt(this.startTick + this.places.length), this.world.radius);
       this.walk = step.walk;
       const end = step.path[step.path.length - 1];
       if (end === undefined) {

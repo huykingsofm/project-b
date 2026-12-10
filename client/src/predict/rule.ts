@@ -15,7 +15,9 @@ export interface SelfState {
 // What a rule needs of the world to work out a command: the map, and the numbers of the character.
 export interface RuleWorld {
   collision: Collision;
-  speed: number;
+  // speedAt is the speed of the character in the step of a tick: the gait that it goes in that tick,
+  // which a command to run or walk changes from the tick that it takes effect in
+  speedAt(tick: number): number;
   radius: number;
 }
 

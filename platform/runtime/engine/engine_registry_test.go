@@ -21,8 +21,8 @@ func (otherAction) Apply(
 	*sim.Context, *otherToy, *sim.ActionRegistry[*otherToy], *sim.Plan[*otherToy],
 ) {
 }
-func (a otherAction) Clone() sim.Action[*otherToy] { return a }
-func (otherAction) Encode(*binary.Writer)          {}
+func (otherAction otherAction) Clone() sim.Action[*otherToy] { return otherAction }
+func (otherAction) Encode(*binary.Writer)                    {}
 
 func TestTheRegistryMakesTheEngineOfAStateOfAKnownTypeAndRefusesTheOthers(t *testing.T) {
 	env := testkit.NewToyEnv(t)

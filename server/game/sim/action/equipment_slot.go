@@ -11,11 +11,10 @@ const (
 	bracersEquipmentSlot
 	bootsEquipmentSlot
 	beltEquipmentSlot
-	equipmentSlotCount
 )
 
 // equipmentSlotNames are the names of the slots by their numbers, which their words are keyed by.
-var equipmentSlotNames = [equipmentSlotCount]string{
+var equipmentSlotNames = [...]string{
 	weaponEquipmentSlot: "weapon", hatEquipmentSlot: "hat", capeEquipmentSlot: "cape",
 	outfitEquipmentSlot: "outfit", necklaceEquipmentSlot: "necklace",
 	bracersEquipmentSlot: "bracers", bootsEquipmentSlot: "boots", beltEquipmentSlot: "belt",

@@ -17,16 +17,16 @@ type PlaceLimit struct {
 
 // randomNearbyPlace is RandomNearbyPlace.
 func randomNearbyPlace(
-	m *TileMap, from state.Vec, radius int32, limit PlaceLimit, random Random,
+	tileMap *TileMap, from state.Vec, radius int32, limit PlaceLimit, random Random,
 ) (state.Vec, bool) {
-	w := newSearchWindow(m, from, from, radius, false)
+	w := newSearchWindow(tileMap, from, from, radius, false)
 	allowed := func(place state.Vec) bool {
 		return distanceSquared(place, limit.Center) <= int64(limit.Range)*int64(limit.Range) &&
 			distanceSquared(place, from) <= int64(limit.MaxDistance)*int64(limit.MaxDistance)
 	}
 	var frontier []int
 	visited := make([]bool, len(w.fit))
-	sees := func(place state.Vec) bool { return m.Sees(from, place, radius) }
+	sees := func(place state.Vec) bool { return tileMap.Sees(from, place, radius) }
 	for _, source := range w.near(from, sees) {
 		if allowed(w.placeOf(source)) {
 			frontier = append(frontier, source)
@@ -36,9 +36,10 @@ func randomNearbyPlace(
 	if len(frontier) == 0 {
 		return state.Vec{}, false
 	}
+	// every place that is reached within the limit, by a flood from the places near the body
 	maxSteps := int(limit.MaxDistance / CellSize)
-	reached := frontier
-	for depth := 1; depth <= maxSteps; depth++ {
+	reached := append([]int(nil), frontier...)
+	for depth := 1; depth <= maxSteps+1 && len(frontier) > 0; depth++ {
 		var next []int
 		for _, current := range frontier {
 			i, j := w.minI+int32(current%int(w.columns)), w.minJ+int32(current/int(w.columns))
@@ -60,19 +61,21 @@ func randomNearbyPlace(
 				}
 			}
 		}
-		if len(next) == 0 {
-			break
-		}
-		reached, frontier = next, next
-		if random.IntN(maxSteps-depth+1) == 0 {
-			break
-		}
+		reached = append(reached, next...)
+		frontier = next
 	}
-	return w.placeOf(reached[random.IntN(len(reached))]), true
+	return w.placeAtRandomDistance(reached, from, maxSteps, random), true
+}
+
+func abs(value int) int {
+	if value < 0 {
+		return -value
+	}
+	return value
 }
 
 // distanceSquared is the square of the distance between two positions, in units.
-func distanceSquared(a, b state.Vec) int64 {
-	dx, dy := int64(a.X)-int64(b.X), int64(a.Y)-int64(b.Y)
+func distanceSquared(vec, b state.Vec) int64 {
+	dx, dy := int64(vec.X)-int64(b.X), int64(vec.Y)-int64(b.Y)
 	return dx*dx + dy*dy
 }

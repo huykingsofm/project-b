@@ -7,6 +7,9 @@ const told = {
   'world.cell_unit': '16',
   'terrain.road.speed_delta_per_second': '20',
   'zonelayer.pickup.radius': '128',
+  'cultivation.person.ladder': '[{"name":"mortal","steps":[{"qi_to_go_up":1000},{"qi_to_go_up":2000}]}]',
+  'cultivation.person.levels': '{"experience_to_go_up":[50,100],"points_per_level":5}',
+  'potential.groups': '[{"name":"strength","stats":[]}]',
 };
 
 
@@ -19,7 +22,11 @@ describe('settingsOf', () => {
       speedDeltas: new Map([[1, 20]]),
       pickupRadius: 128,
       maxMovePoints: 512, maxTextBytes: 200,
-      configNumbers: new Map(Object.entries(told).map(([name, text]) => [name, Number(text)])),
+      configNumbers: new Map([
+        ['world.cell_unit', 16], ['terrain.road.speed_delta_per_second', 20],
+        ['zonelayer.pickup.radius', 128],
+      ]),
+      cultivation: { qiToGoUp: [[1000, 2000]], experienceToGoUp: [50, 100], groups: [{ name: 'strength', stats: [] }] },
     });
   });
 
@@ -32,6 +39,12 @@ describe('settingsOf', () => {
     expect(settings.configNumbers.get('skills.dragon_flight.range_units')).toBe(400);
     expect(settings.configNumbers.has('world.name')).toBe(false);
     expect(settings.configNumbers.has('bad')).toBe(false);
+  });
+
+  it('reads how far the bars go from the ladder and the levels, and refuses a server that tells none', () => {
+    const { 'potential.groups': _groups, ...rest } = told;
+
+    expect(() => settingsOf({ config: rest, limits })).toThrow(/potential.groups/);
   });
 
   it('takes the size of the cell that the server tells, whatever it is', () => {

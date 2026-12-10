@@ -69,10 +69,10 @@ type ArtLayer struct {
 	Cells   [][3]int `json:"cells"`
 }
 
-func (m *MapFile) exit(id string) *MapExit {
-	for i := range m.Exits {
-		if m.Exits[i].ID == id {
-			return &m.Exits[i]
+func (mapFile *MapFile) exit(id string) *MapExit {
+	for i := range mapFile.Exits {
+		if mapFile.Exits[i].ID == id {
+			return &mapFile.Exits[i]
 		}
 	}
 	return nil
@@ -80,15 +80,15 @@ func (m *MapFile) exit(id string) *MapExit {
 
 // wallCells is the cells that WallRows say are walls. The rows are no more than the height of the
 // map, and each is as long as its width.
-func (m MapFile) wallCells() ([]tilemap.Cell, error) {
-	return m.cellsOf(m.WallRows, "walls")
+func (mapFile MapFile) wallCells() ([]tilemap.Cell, error) {
+	return mapFile.cellsOf(mapFile.WallRows, "walls")
 }
 
 // terrain is the cells of each kind of ground that Terrain says, by the number of the kind, in the
 // order of the numbers. A name that is not a kind of ground is an error.
-func (m MapFile) terrain() ([]tilemap.Terrain, error) {
-	names := make([]string, 0, len(m.Terrain))
-	for name := range m.Terrain {
+func (mapFile MapFile) terrain() ([]tilemap.Terrain, error) {
+	names := make([]string, 0, len(mapFile.Terrain))
+	for name := range mapFile.Terrain {
 		names = append(names, name)
 	}
 	slices.Sort(names)
@@ -98,7 +98,7 @@ func (m MapFile) terrain() ([]tilemap.Terrain, error) {
 		if !ok {
 			return nil, fmt.Errorf("%q is not a kind of terrain", name)
 		}
-		cells, err := m.cellsOf(m.Terrain[name], "the terrain "+name)
+		cells, err := mapFile.cellsOf(mapFile.Terrain[name], "the terrain "+name)
 		if err != nil {
 			return nil, err
 		}
@@ -112,18 +112,18 @@ var terrainKindByName = map[string]state.TerrainKind{"road": state.TerrainRoad}
 
 // cellsOf is the cells that the rows mark, with `what` the rows hold, for the errors: no more rows
 // than the height of the map, each as long as its width.
-func (m MapFile) cellsOf(rows []string, what string) ([]tilemap.Cell, error) {
-	if int32(len(rows)) > m.HeightCells {
+func (mapFile MapFile) cellsOf(rows []string, what string) ([]tilemap.Cell, error) {
+	if int32(len(rows)) > mapFile.HeightCells {
 		return nil, fmt.Errorf(
-			"%d rows of %s, the map is %d cells high", len(rows), what, m.HeightCells,
+			"%d rows of %s, the map is %d cells high", len(rows), what, mapFile.HeightCells,
 		)
 	}
 	var cells []tilemap.Cell
 	for y, row := range rows {
-		if int32(len(row)) != m.WidthCells {
+		if int32(len(row)) != mapFile.WidthCells {
 			return nil, fmt.Errorf(
 				"the row %d of %s has %d cells, want %d (the width in cells)",
-				y, what, len(row), m.WidthCells,
+				y, what, len(row), mapFile.WidthCells,
 			)
 		}
 		for x := range len(row) {

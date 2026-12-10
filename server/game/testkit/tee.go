@@ -29,24 +29,26 @@ func NewTeeWorld(
 // teeLog gives every record to two event logs.
 type teeLog struct{ a, b eventlog.Log }
 
-func (t teeLog) Append(e sim.StateID, tick uint64, body eventlog.Body) {
-	t.a.Append(e, tick, body)
-	t.b.Append(e, tick, body)
+func (teeLog teeLog) Append(stateID sim.StateID, tick uint64, body eventlog.Body) {
+	teeLog.a.Append(stateID, tick, body)
+	teeLog.b.Append(stateID, tick, body)
 }
 
 // Dir is the directory of the second log, which writes files: the orchestrator of the cluster
 // stores its file there.
-func (t teeLog) Dir() string {
-	if directory, ok := t.b.(interface{ Dir() string }); ok {
+func (teeLog teeLog) Dir() string {
+	if directory, ok := teeLog.b.(interface{ Dir() string }); ok {
 		return directory.Dir()
 	}
 	return ""
 }
 
 // Safe is the tick that both logs say is safe.
-func (t teeLog) Safe(e sim.StateID) uint64 { return min(t.a.Safe(e), t.b.Safe(e)) }
+func (teeLog teeLog) Safe(stateID sim.StateID) uint64 {
+	return min(teeLog.a.Safe(stateID), teeLog.b.Safe(stateID))
+}
 
-func (t teeLog) EndTick(e sim.StateID, tick uint64) {
-	t.a.EndTick(e, tick)
-	t.b.EndTick(e, tick)
+func (teeLog teeLog) EndTick(stateID sim.StateID, tick uint64) {
+	teeLog.a.EndTick(stateID, tick)
+	teeLog.b.EndTick(stateID, tick)
 }

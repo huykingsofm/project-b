@@ -55,26 +55,28 @@ type StateStore struct {
 func NewStateStore() *StateStore { return &StateStore{} }
 
 // Publish makes a copy the latest of its engine.
-func (s *StateStore) Publish(id sim.StateID, st sim.State) { s.states.Publish(id, st) }
+func (stateStore *StateStore) Publish(id sim.StateID, st sim.State) {
+	stateStore.states.Publish(id, st)
+}
 
 // Remove forgets what an engine published.
-func (s *StateStore) Remove(id sim.StateID) { s.states.Remove(id) }
+func (stateStore *StateStore) Remove(id sim.StateID) { stateStore.states.Remove(id) }
 
 // View returns what the engine with the ID reads of the store. The store does not give its states
 // out itself: an engine reads them through its own view, which keeps the first copy it reads of
 // each ID in a tick (see StableView) and writes the read to the event log.
-func (s *StateStore) View(reader sim.StateID, eventLog eventlog.Log) *View {
-	return NewView(s, reader, eventLog)
+func (stateStore *StateStore) View(reader sim.StateID, eventLog eventlog.Log) *View {
+	return NewView(stateStore, reader, eventLog)
 }
 
 // Copy returns the latest published copy, or nil: whoever reads, and at whatever tick.
-func (s *StateStore) Copy(_ sim.StateID, _ uint64, id sim.StateID) sim.State {
-	return s.LatestCopy(id)
+func (stateStore *StateStore) Copy(_ sim.StateID, _ uint64, id sim.StateID) sim.State {
+	return stateStore.LatestCopy(id)
 }
 
 // LatestCopy returns the latest published copy of the engine, or nil.
-func (s *StateStore) LatestCopy(id sim.StateID) sim.State {
-	st, _ := s.states.Get(id)
+func (stateStore *StateStore) LatestCopy(id sim.StateID) sim.State {
+	st, _ := stateStore.states.Get(id)
 	return st
 }
 
@@ -102,16 +104,17 @@ func NewView(source CopySource, reader sim.StateID, eventLog eventlog.Log) *View
 }
 
 // Read returns the copy of the state that this tick read first, or sim.ErrStateNotFound.
-func (v *View) Read(id sim.StateID) (sim.State, error) {
-	st, ok := v.states[id]
+func (view *View) Read(id sim.StateID) (sim.State, error) {
+	st, ok := view.states[id]
 	if !ok {
-		st = v.source.Copy(v.me, v.tick, id)
-		v.states[id] = st
+		st = view.source.Copy(view.me, view.tick, id)
+		view.states[id] = st
 		var copyTick uint64
 		if st != nil {
 			copyTick = st.Tick()
 		}
-		v.eventLog.Append(v.me, v.tick, eventlog.StableRead{Source: id, CopyTick: copyTick})
+		view.eventLog.Append(view.me, view.tick,
+			eventlog.StableRead{Source: id, CopyTick: copyTick})
 	}
 	if st == nil {
 		return nil, sim.ErrStateNotFound
@@ -120,9 +123,9 @@ func (v *View) Read(id sim.StateID) (sim.State, error) {
 }
 
 // BeginTick forgets what was kept: a new tick reads again.
-func (v *View) BeginTick(tick uint64) {
-	v.tick = tick
-	clear(v.states)
+func (view *View) BeginTick(tick uint64) {
+	view.tick = tick
+	clear(view.states)
 }
 
 var _ sim.StableReader = (*View)(nil)

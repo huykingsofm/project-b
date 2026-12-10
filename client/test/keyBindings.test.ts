@@ -24,6 +24,7 @@ describe('the keys of the slots', () => {
     ['a key that another slot has', 'w', { reason: 'taken', by: { row: 'skill', index: 1 } }],
     ['a key of the other row', '1', { reason: 'taken', by: { row: 'usable', index: 0 } }],
     ['the key of the normal attack', 'a', { reason: 'fixed' }],
+    ['the key of the seclusion', 'm', { reason: 'fixed' }],
     ['the key of the settings', 'escape', { reason: 'fixed' }],
     ['the key of the camera', ' ', { reason: 'fixed' }],
     ['a key with a name', 'arrowup', { reason: 'unusable' }],

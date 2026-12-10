@@ -10,9 +10,9 @@ import (
 	"time"
 )
 
-// tmpSuffix is added to the name of the file while it is written. A file left by a crash is not the
-// file, and is written over by the next Write of the same path.
-const tmpSuffix = ".tmp"
+// temporaryFileSuffix is added to the name of the file while it is written. A file left by a
+// crash is not the file, and is written over by the next Write of the same path.
+const temporaryFileSuffix = ".tmp"
 
 // Write writes data to path: to a temporary file next to it, which is synced and then renamed, and
 // then the directory is synced, so that when it returns the file is on the disk whole. The
@@ -22,8 +22,8 @@ func Write(path string, data []byte) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	tmp := path + tmpSuffix
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	temporaryPath := path + temporaryFileSuffix
+	f, err := os.OpenFile(temporaryPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
@@ -37,7 +37,7 @@ func Write(path string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := os.Rename(temporaryPath, path); err != nil {
 		return err
 	}
 	return SyncDir(dir)

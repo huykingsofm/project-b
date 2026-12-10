@@ -132,18 +132,18 @@ func newEngine[S sim.State](st S, me sim.StateID, env *Environment) *Engine[S] {
 // a last frame, of the tick after the last it ran, that holds that it retired, and then what it
 // registered is cleaned up. The engine is not used after. An engine on its own stops only by this:
 // a tick that fails stops the whole cluster.
-func (e *Engine[S]) Retire() {
-	e.tick++
+func (engine *Engine[S]) Retire() {
+	engine.tick++
 	retired := eventlog.Retired{}
-	if asked := e.retirementAsked.Load(); asked != nil {
+	if asked := engine.retirementAsked.Load(); asked != nil {
 		retired = eventlog.Retired{By: asked.by, ByTick: asked.tick}
 	}
-	e.eventLog.Append(e.peer.me, e.tick, retired)
-	e.eventLog.EndTick(e.peer.me, e.tick)
-	e.retiredTick.Store(e.tick)
-	e.cleanUpRegistrations()
-	if listener, ok := e.emitter.(EngineRetirementListener); ok {
-		listener.EngineRetired(e.peer.me)
+	engine.eventLog.Append(engine.peer.me, engine.tick, retired)
+	engine.eventLog.EndTick(engine.peer.me, engine.tick)
+	engine.retiredTick.Store(engine.tick)
+	engine.cleanUpRegistrations()
+	if listener, ok := engine.emitter.(EngineRetirementListener); ok {
+		listener.EngineRetired(engine.peer.me)
 	}
 }
 
@@ -151,18 +151,18 @@ func (e *Engine[S]) Retire() {
 // asked took the response to its request at the tick given: the engine becomes reachable by the
 // router, and writes the record of it (Started) at its next tick, which depends on that tick. The
 // goroutine that calls it is the one that runs the engine from then on.
-func (e *Engine[S]) Adopt(creator sim.StateID, responseTick uint64) {
-	e.startedRecord = &eventlog.Started{Creator: creator, ResponseTick: responseTick}
-	e.peer.joinMessageRouter()
+func (engine *Engine[S]) Adopt(creator sim.StateID, responseTick uint64) {
+	engine.startedRecord = &eventlog.Started{Creator: creator, ResponseTick: responseTick}
+	engine.peer.joinMessageRouter()
 }
 
 // RetireIfRequested retires the engine if it was asked to (RequestRetirement) and says whether it
 // did. It is for a cluster that runs its engines by Step: an engine that Run runs takes the request
 // itself, between two ticks. It must be called between two ticks.
-func (e *Engine[S]) RetireIfRequested() bool {
+func (engine *Engine[S]) RetireIfRequested() bool {
 	select {
-	case <-e.retirementSignal:
-		e.Retire()
+	case <-engine.retirementSignal:
+		engine.Retire()
 		return true
 	default:
 		return false
@@ -174,10 +174,10 @@ func (e *Engine[S]) RetireIfRequested() bool {
 // asked, which the last frame of the log of the engine says; 0 and 0 when the engine asked for
 // itself. It does not wait and may be called from any goroutine; a second request, or one to an
 // engine that has no Run, does nothing.
-func (e *Engine[S]) RequestRetirement(by sim.StateID, byTick uint64) {
-	e.retirementAsked.CompareAndSwap(nil, &retirementRequest{by: by, tick: byTick})
+func (engine *Engine[S]) RequestRetirement(by sim.StateID, byTick uint64) {
+	engine.retirementAsked.CompareAndSwap(nil, &retirementRequest{by: by, tick: byTick})
 	select {
-	case e.retirementSignal <- struct{}{}:
+	case engine.retirementSignal <- struct{}{}:
 	default:
 	}
 }
@@ -186,8 +186,8 @@ func (e *Engine[S]) RequestRetirement(by sim.StateID, byTick uint64) {
 // the
 // response to it. It is for a recovery, which decides what to do with an engine that the request
 // made: it must be called between two ticks.
-func (e *Engine[S]) WaitsForDirectiveResponse(request uint64) bool {
-	pending := e.peer.data.pendingDirectiveRequests
+func (engine *Engine[S]) WaitsForDirectiveResponse(request uint64) bool {
+	pending := engine.peer.data.pendingDirectiveRequests
 	return slices.ContainsFunc(pending, func(r sim.DirectiveRequest) bool {
 		return r.ID == request
 	})
@@ -195,20 +195,20 @@ func (e *Engine[S]) WaitsForDirectiveResponse(request uint64) bool {
 
 // IsRetired says whether the engine retired, and the tick of the last frame of its log, which holds
 // that it did; 0 and false for an engine that did not retire.
-func (e *Engine[S]) IsRetired() (retiredTick uint64, retired bool) {
-	retiredTick = e.retiredTick.Load()
+func (engine *Engine[S]) IsRetired() (retiredTick uint64, retired bool) {
+	retiredTick = engine.retiredTick.Load()
 	return retiredTick, retiredTick > 0
 }
 
 // SendCommand gives the engine a command, without waiting. It reports false when the queue is full.
 // The engine keeps the command as it is: a caller that changes it afterwards sends a copy.
-func (e *Engine[S]) SendCommand(c sim.Command[S]) bool {
-	if c == nil {
-		logging.Error("a nil command was sent and is not taken", "engine", e.peer.me)
+func (engine *Engine[S]) SendCommand(command sim.Command[S]) bool {
+	if command == nil {
+		logging.Error("a nil command was sent and is not taken", "engine", engine.peer.me)
 		return false
 	}
 	select {
-	case e.commands <- c:
+	case engine.commands <- command:
 		return true
 	default:
 		return false
@@ -217,15 +217,15 @@ func (e *Engine[S]) SendCommand(c sim.Command[S]) bool {
 
 // SendBaseCommand gives the engine a command that was read without its type, as a log holds it. It
 // returns an error for a command of another type of state, and for a full queue.
-func (e *Engine[S]) SendBaseCommand(c sim.BaseCommand) error {
-	typed, ok := c.(sim.Command[S])
+func (engine *Engine[S]) SendBaseCommand(baseCommand sim.BaseCommand) error {
+	typed, ok := baseCommand.(sim.Command[S])
 	if !ok {
 		return fmt.Errorf(
 			"%T is not a command of the engine %d, whose state is of the type %d",
-			c, e.peer.me, sim.StateTypeOf[S](),
+			baseCommand, engine.peer.me, sim.StateTypeOf[S](),
 		)
 	}
-	if !e.SendCommand(typed) {
+	if !engine.SendCommand(typed) {
 		return ErrCommandQueueFull
 	}
 	return nil
@@ -233,37 +233,39 @@ func (e *Engine[S]) SendBaseCommand(c sim.BaseCommand) error {
 
 // State returns the state of the engine. Only the goroutine that runs the engine may use it; other
 // goroutines read what the engine published.
-func (e *Engine[S]) State() S { return e.st }
+func (engine *Engine[S]) State() S { return engine.st }
 
 // StateID is the ID of the engine, which is also its address and the ID of its state.
-func (e *Engine[S]) StateID() sim.StateID { return e.peer.me }
+func (engine *Engine[S]) StateID() sim.StateID { return engine.peer.me }
 
 // Tick returns the last tick that the engine ran.
-func (e *Engine[S]) Tick() uint64 { return e.tick }
+func (engine *Engine[S]) Tick() uint64 { return engine.tick }
 
 // TickPeriod is how long a tick of the engine is, as its state says (sim.TickPeriodic), or 0 when
 // the state does not and the cluster ticks the engine at its own period.
-func (e *Engine[S]) TickPeriod() time.Duration {
-	if p, ok := any(e.st).(sim.TickPeriodic); ok {
+func (engine *Engine[S]) TickPeriod() time.Duration {
+	if p, ok := any(engine.st).(sim.TickPeriodic); ok {
 		return p.TickPeriod()
 	}
 	return 0
 }
 
 // Type is the type of the state of the engine.
-func (e *Engine[S]) Type() sim.StateType { return sim.StateTypeOf[S]() }
+func (engine *Engine[S]) Type() sim.StateType { return sim.StateTypeOf[S]() }
 
 // TypeName is the name of the type of the state of the engine.
-func (e *Engine[S]) TypeName() string { return e.Type().String() }
+func (engine *Engine[S]) TypeName() string { return engine.Type().String() }
 
 // Scheduler returns what the engine waits for, to be read: the actions set for a tick to come, the
 // next one included. It is read between two ticks, by the goroutine of the engine or while the
 // engine does not run.
-func (e *Engine[S]) Scheduler() sim.ReadOnlyScheduler[S] { return &e.actionScheduler }
+func (engine *Engine[S]) Scheduler() sim.ReadOnlyScheduler[S] { return &engine.actionScheduler }
 
 // ScheduleAt sets an action to run at a tick of the engine. It is called between two ticks, by the
 // goroutine of the engine or while the engine does not run.
-func (e *Engine[S]) ScheduleAt(tick uint64, a sim.Action[S]) { e.actionScheduler.At(tick, a) }
+func (engine *Engine[S]) ScheduleAt(tick uint64, action sim.Action[S]) {
+	engine.actionScheduler.At(tick, action)
+}
 
 // Step runs one tick of the engine:
 //
@@ -285,99 +287,104 @@ func (e *Engine[S]) ScheduleAt(tick uint64, a sim.Action[S]) { e.actionScheduler
 // It first takes the state to the next tick, and returns an error, having done nothing else, when
 // the state does not then say the tick that the engine is at: a state whose AdvanceTick is wrong
 // can no longer be run, nor replayed, and the cluster stops.
-func (e *Engine[S]) Step() error {
+func (engine *Engine[S]) Step() error {
 	started := time.Now()
-	e.tick++
-	e.st.AdvanceTick()
-	if got := e.st.Tick(); got != e.tick {
+	engine.tick++
+	engine.st.AdvanceTick()
+	if got := engine.st.Tick(); got != engine.tick {
 		return fmt.Errorf(
 			"the engine %d: %w: the state is at tick %d, and the engine at %d",
-			e.peer.me, ErrTickMismatch, got, e.tick,
+			engine.peer.me, ErrTickMismatch, got, engine.tick,
 		)
 	}
-	if e.initRecord != nil {
-		e.eventLog.Append(e.peer.me, e.tick, *e.initRecord)
-		e.initRecord = nil
+	if engine.initRecord != nil {
+		engine.eventLog.Append(engine.peer.me, engine.tick, *engine.initRecord)
+		engine.initRecord = nil
 	}
-	if e.startedRecord != nil {
-		e.eventLog.Append(e.peer.me, e.tick, *e.startedRecord)
-		e.startedRecord = nil
+	if engine.startedRecord != nil {
+		engine.eventLog.Append(engine.peer.me, engine.tick, *engine.startedRecord)
+		engine.startedRecord = nil
 	}
-	e.stateRegistry.Begin(e.tick)
-	e.peer.view.BeginTick(e.tick)
-	cfg := e.stateRegistry.Config()
-	ctx := &sim.Context{Self: e.peer.me, Tick: e.tick, Rand: e.rng.Rand}
-	e.takeDirectiveResponses(ctx)
-	e.peer.handleReturnedMessages(e.tick, e.eventLog)
+	engine.stateRegistry.Begin(engine.tick)
+	engine.peer.view.BeginTick(engine.tick)
+	configuration := engine.stateRegistry.Config()
+	ctx := &sim.Context{Self: engine.peer.me, Tick: engine.tick, Rand: engine.rng.Rand}
+	engine.takeDirectiveResponses(ctx)
+	engine.peer.handleReturnedMessages(engine.tick, engine.eventLog)
 
-	e.actionBuffer = e.actionBuffer[:0]
-	e.planScheduled()
-	e.planMessages()
-	e.planCommands()
+	engine.actionBuffer = engine.actionBuffer[:0]
+	engine.planScheduled()
+	engine.planMessages()
+	engine.planCommands()
 
-	plan := e.planPool.Get()
-	defer e.planPool.Put(plan)
-	plan.Build(e.actionBuffer)
+	plan := engine.planPool.Get()
+	defer engine.planPool.Put(plan)
+	plan.Build(engine.actionBuffer)
 	// the plan holds the actions: the list does not keep them for the next tick
-	clear(e.actionBuffer)
+	clear(engine.actionBuffer)
 
-	maxDepth := sim.MaxDepth.Get(cfg)
+	maxDepth := sim.MaxDepth.Get(configuration)
 	for {
 		entry, ok := plan.Next(maxDepth)
 		if !ok {
 			break
 		}
-		entry.Action().Apply(ctx, e.st, &e.stateRegistry, plan)
+		entry.Action().Apply(ctx, engine.st, &engine.stateRegistry, plan)
 	}
 	for _, entry := range plan.Cancelled() {
 		if c, ok := entry.Action().(sim.Cancellable[S]); ok {
-			c.ApplyCancel(ctx, e.st, &e.stateRegistry)
+			c.ApplyCancel(ctx, engine.st, &engine.stateRegistry)
 		}
 	}
-	for _, t := range e.stateRegistry.TakeSelf() {
-		e.actionScheduler.At(t.At, t.Action)
+	for _, t := range engine.stateRegistry.TakeSelf() {
+		engine.actionScheduler.At(t.At, t.Action)
 	}
 
-	e.emitter.Emit(e.peer.me, e.tick, e.st.TakeEvents())
-	published := e.st.Clone().(S)
-	e.stableStore.Publish(e.peer.me, published)
-	for _, a := range e.acknowledgementsToPublish {
-		e.peer.directives.PublishResponseAcknowledgement(a)
+	engine.emitter.Emit(engine.peer.me, engine.tick, engine.st.TakeEvents())
+	published := engine.st.Clone().(S)
+	engine.stableStore.Publish(engine.peer.me, published)
+	for _, a := range engine.acknowledgementsToPublish {
+		engine.peer.directives.PublishResponseAcknowledgement(a)
 	}
-	e.acknowledgementsToPublish = e.acknowledgementsToPublish[:0]
-	e.peer.publishDirectives(e.tick, e.stateRegistry.TakeDirectiveRequests())
-	e.peer.releaseAckedMessages()
-	e.peer.flushUnsettledMessages(e.tick, e.stateRegistry.Take(), e.eventLog)
-	checkpointDue := e.dueAt(e.tick, uint64(checkpointEvery.Get(cfg)))
+	engine.acknowledgementsToPublish = engine.acknowledgementsToPublish[:0]
+	engine.peer.publishDirectives(engine.tick, engine.stateRegistry.TakeDirectiveRequests())
+	engine.peer.releaseAckedMessages()
+	engine.peer.flushUnsettledMessages(engine.tick, engine.stateRegistry.Take(), engine.eventLog)
+	checkpointDue := engine.dueAt(engine.tick, uint64(checkpointEvery.Get(configuration)))
 	if checkpointDue {
-		e.offerCheckpoint(published)
+		engine.offerCheckpoint(published)
 	}
-	if checkpointDue || e.dueAt(e.tick, uint64(eventLogHashEvery.Get(cfg))) {
-		e.eventLog.Append(e.peer.me, e.tick, eventlog.Hash{Value: e.Hash(sim.NewHasher())})
+	if checkpointDue || engine.dueAt(engine.tick, uint64(eventLogHashEvery.Get(configuration))) {
+		engine.eventLog.Append(engine.peer.me, engine.tick,
+			eventlog.Hash{Value: engine.Hash(sim.NewHasher())})
 	}
-	e.eventLog.EndTick(e.peer.me, e.tick)
-	e.peer.publishMessageAcks(e.eventLog)
-	e.countTickTime(time.Since(started), cfg)
+	engine.eventLog.EndTick(engine.peer.me, engine.tick)
+	engine.peer.publishMessageAcks(engine.eventLog)
+	engine.countTickTime(time.Since(started), configuration)
 	return nil
 }
 
 // Checkpoint takes the checkpoint of the engine as it is: a copy that shares nothing with it. It is
 // called between two ticks, by the goroutine of the engine or while the engine does not run.
-func (e *Engine[S]) Checkpoint() Checkpoint[S] {
-	return e.checkpointWith(e.st.Clone().(S))
+func (engine *Engine[S]) Checkpoint() Checkpoint[S] {
+	return engine.checkpointWith(engine.st.Clone().(S))
 }
 
 // GetSentMessages returns the messages the engine sent and has not had acked: the engine sends
 // them again until their receivers say they hold them safe. The messages are the engine's own.
-func (e *Engine[S]) GetSentMessages() []sim.Message { return e.peer.data.unsettledMessages.Sent() }
+func (engine *Engine[S]) GetSentMessages() []sim.Message {
+	return engine.peer.data.unsettledMessages.Sent()
+}
 
 // EncodeCheckpoint takes the checkpoint of the engine as it is and encodes it: what Checkpoint
 // gives, written, for a cluster that holds its engines without their state type.
-func (e *Engine[S]) EncodeCheckpoint() ([]byte, error) { return e.Checkpoint().Encode() }
+func (engine *Engine[S]) EncodeCheckpoint() ([]byte, error) { return engine.Checkpoint().Encode() }
 
 // PublishState publishes a copy of the state as it is. A tick does it at its end; an engine made
 // from a checkpoint calls it before its first tick, so that what the others read of it is there.
-func (e *Engine[S]) PublishState() { e.stableStore.Publish(e.peer.me, e.st.Clone().(S)) }
+func (engine *Engine[S]) PublishState() {
+	engine.stableStore.Publish(engine.peer.me, engine.st.Clone().(S))
+}
 
 // Run steps the engine at every tick that arrives, until the context ends, a tick fails, or the
 // engine is asked to retire. It returns the error of the tick that failed, and nil otherwise. An
@@ -385,18 +392,19 @@ func (e *Engine[S]) PublishState() { e.stableStore.Publish(e.peer.me, e.st.Clone
 // cluster. When the context ends the engine stops where it is, with nothing written: its state is
 // frozen, and a restart makes it again from its latest checkpoint and its log, up to the recovery
 // line. No message is sent back: the senders hold what they sent until it is acked.
-func (e *Engine[S]) Run(ctx context.Context, ticks <-chan time.Time) error {
+func (engine *Engine[S]) Run(ctx context.Context, ticks <-chan time.Time) error {
 	for {
 		select {
 		case <-ctx.Done(): // a stop, not a retirement: the engine goes on after a restart
-			e.peer.stopListening()
+			engine.peer.stopListening()
 			return nil
-		case <-e.retirementSignal: // ends the engine for good: its log ends with the record of it
-			e.Retire()
+		// ends the engine for good: its log ends with the record of it
+		case <-engine.retirementSignal:
+			engine.Retire()
 			return nil
 		case <-ticks:
-			if err := e.Step(); err != nil {
-				e.peer.stopListening()
+			if err := engine.Step(); err != nil {
+				engine.peer.stopListening()
 				return err
 			}
 		}
@@ -408,35 +416,35 @@ func (e *Engine[S]) Run(ctx context.Context, ticks <-chan time.Time) error {
 // what its peer knows (the number of its messages and
 // the last it took from each sender, and the messages it holds to send again). A restore that
 // differs from the engine it came from in any of them has another hash, and a replay finds it.
-func (e *Engine[S]) Hash(h sim.Hasher) uint64 {
-	h.U64(uint64(e.peer.me))
-	h.U64(e.st.Hash())
-	e.actionScheduler.Hash(&h)
+func (engine *Engine[S]) Hash(hasher sim.Hasher) uint64 {
+	hasher.U64(uint64(engine.peer.me))
+	hasher.U64(engine.st.Hash())
+	engine.actionScheduler.Hash(&hasher)
 	var w binary.Writer
-	if err := e.encodeOwnData(&w); err != nil {
-		h.String("an engine whose random numbers cannot be written")
+	if err := engine.encodeOwnData(&w); err != nil {
+		hasher.String("an engine whose random numbers cannot be written")
 		logging.Error(
 			"the hash of the engine cannot cover its random numbers",
-			"engine", e.peer.me, "err", err,
+			"engine", engine.peer.me, "err", err,
 		)
 	}
-	h.Bytes(w.B)
-	if err := e.peer.data.Hash(&h); err != nil {
+	hasher.Bytes(w.B)
+	if err := engine.peer.data.Hash(&hasher); err != nil {
 		logging.Error(
 			"the hash of the engine cannot cover what its peer holds",
-			"engine", e.peer.me, "err", err,
+			"engine", engine.peer.me, "err", err,
 		)
 	}
-	return h.Sum()
+	return hasher.Sum()
 }
 
 // cleanUpRegistrations takes back what newEngine registered, and writes nothing to the event log:
 // what the engine published is forgotten, so what the other engines read of it after is nothing,
 // nothing more is delivered to it, and what is waiting in its queue comes back to its senders. It
 // is called by Retire, and by Make for an engine that could not be made.
-func (e *Engine[S]) cleanUpRegistrations() {
-	e.stableStore.Remove(e.peer.me)
-	e.peer.leaveRoutersForGood()
+func (engine *Engine[S]) cleanUpRegistrations() {
+	engine.stableStore.Remove(engine.peer.me)
+	engine.peer.leaveRoutersForGood()
 }
 
 // buildInitRecord makes the record of the tick 1 of the engine, which it writes at its first tick:
@@ -444,12 +452,13 @@ func (e *Engine[S]) cleanUpRegistrations() {
 // engine that asked for it to be made, the tick of that engine at which it asked and the number of
 // the request, and the engine as it is, at the tick it was made at, written as a checkpoint. It is
 // for an engine that a request made: a replay makes it from this record.
-func (e *Engine[S]) buildInitRecord(creator sim.StateID, creatorTick, directiveID uint64) error {
-	snapshot, err := e.EncodeCheckpoint()
+func (engine *Engine[S]) buildInitRecord(creator sim.StateID, creatorTick,
+	directiveID uint64) error {
+	snapshot, err := engine.EncodeCheckpoint()
 	if err != nil {
-		return fmt.Errorf("the engine %d cannot be written as it starts: %w", e.peer.me, err)
+		return fmt.Errorf("the engine %d cannot be written as it starts: %w", engine.peer.me, err)
 	}
-	e.initRecord = &eventlog.Init{
+	engine.initRecord = &eventlog.Init{
 		Creator: creator, CreatorTick: creatorTick, DirectiveID: directiveID, Snapshot: snapshot,
 	}
 	return nil
@@ -460,55 +469,58 @@ func (e *Engine[S]) buildInitRecord(creator sim.StateID, creatorTick, directiveI
 // (periodOffset), so that the engines of a cluster do not all do the work of a period at the same
 // tick and make a peak of work there. It depends on the configuration and the tick alone, so a
 // replay does it at the same ticks.
-func (e *Engine[S]) dueAt(tick, every uint64) bool {
-	return (tick+e.periodOffset%every)%every == 0
+func (engine *Engine[S]) dueAt(tick, every uint64) bool {
+	return (tick+engine.periodOffset%every)%every == 0
 }
 
 // offerCheckpoint takes the checkpoint of the engine at the end of the tick and hands it to the
 // checkpoint writer, which encodes it and writes the file on a goroutine of its own. The state is
 // the copy that was just published, which no one changes; the rest is copied here, before the next
 // tick changes it.
-func (e *Engine[S]) offerCheckpoint(published S) {
-	if e.checkpointWriter == nil {
+func (engine *Engine[S]) offerCheckpoint(published S) {
+	if engine.checkpointWriter == nil {
 		return
 	}
-	e.checkpointWriter.Offer(e.peer.me, e.tick, e.checkpointWith(published).Encode)
+	engine.checkpointWriter.Offer(engine.peer.me, engine.tick,
+		engine.checkpointWith(published).Encode)
 }
 
 // checkpointWith is the checkpoint of the engine with the state given, which is a copy of the
 // state of the engine that no one changes: what the engine waits for, what only it knows and what
 // its peer knows are copied with their Clone.
-func (e *Engine[S]) checkpointWith(st S) Checkpoint[S] {
+func (engine *Engine[S]) checkpointWith(st S) Checkpoint[S] {
 	return Checkpoint[S]{
-		ID: e.peer.me, Tick: e.tick, State: st, ActionScheduler: e.actionScheduler.Clone(),
-		Rand: e.rng.Clone(), Peer: e.peer.data.Clone(),
+		ID: engine.peer.me, Tick: engine.tick, State: st,
+		ActionScheduler: engine.actionScheduler.Clone(),
+		Rand:            engine.rng.Clone(), Peer: engine.peer.data.Clone(),
 	}
 }
 
 // planScheduled adds the actions that were scheduled for this tick, among them what the engine set
 // for itself in the last tick.
-func (e *Engine[S]) planScheduled() {
-	e.actionBuffer = append(e.actionBuffer, e.actionScheduler.Due(e.tick)...)
+func (engine *Engine[S]) planScheduled() {
+	engine.actionBuffer = append(engine.actionBuffer, engine.actionScheduler.Due(engine.tick)...)
 }
 
 // planMessages adds the actions of the messages that other engines sent, in the order they arrived.
-func (e *Engine[S]) planMessages() {
-	e.actionBuffer = append(e.actionBuffer, e.peer.receivedActions[S](e.tick, e.eventLog)...)
+func (engine *Engine[S]) planMessages() {
+	engine.actionBuffer = append(engine.actionBuffer,
+		engine.peer.receivedActions[S](engine.tick, engine.eventLog)...)
 }
 
 // planCommands takes the commands that clients sent since the last tick, writes them to the replay
 // log and adds their actions.
-func (e *Engine[S]) planCommands() {
-	for _, c := range channels.Drain(e.commands) {
-		e.eventLog.Append(e.peer.me, e.tick, eventlog.Command{Command: c})
-		e.actionBuffer = append(e.actionBuffer, c.Translate()...)
+func (engine *Engine[S]) planCommands() {
+	for _, c := range channels.Drain(engine.commands) {
+		engine.eventLog.Append(engine.peer.me, engine.tick, eventlog.Command{Command: c})
+		engine.actionBuffer = append(engine.actionBuffer, c.Translate()...)
 	}
 }
 
 // encodeOwnData writes what only the engine knows besides its state, its scheduler and its peer:
 // the place of its random numbers.
-func (e *Engine[S]) encodeOwnData(w *binary.Writer) error {
-	if err := e.rng.Encode(w); err != nil {
+func (engine *Engine[S]) encodeOwnData(writer *binary.Writer) error {
+	if err := engine.rng.Encode(writer); err != nil {
 		return fmt.Errorf("its random numbers: %w", err)
 	}
 	return nil
@@ -519,46 +531,48 @@ func (e *Engine[S]) encodeOwnData(w *binary.Writer) error {
 // else: each is written to the event log, since a replay cannot make it again, and handed to the
 // state, which changes as an action does. The answer to a request that has none waiting is not an
 // answer: it is dropped without a trace.
-func (e *Engine[S]) takeDirectiveResponses(ctx *sim.Context) {
-	for _, d := range e.peer.directives.TakeResponses(e.peer.me) {
-		pending := e.peer.data.pendingDirectiveRequests
+func (engine *Engine[S]) takeDirectiveResponses(ctx *sim.Context) {
+	for _, d := range engine.peer.directives.TakeResponses(engine.peer.me) {
+		pending := engine.peer.data.pendingDirectiveRequests
 		i := slices.IndexFunc(pending, func(r sim.DirectiveRequest) bool { return r.ID == d.ID })
 		if i < 0 {
 			continue
 		}
-		e.peer.data.pendingDirectiveRequests = slices.Delete(pending, i, i+1)
-		e.eventLog.Append(e.peer.me, e.tick, eventlog.Directive{Response: d})
+		engine.peer.data.pendingDirectiveRequests = slices.Delete(pending, i, i+1)
+		engine.eventLog.Append(engine.peer.me, engine.tick, eventlog.Directive{Response: d})
 		if d.Kind == sim.DirectiveCreateEngine && d.Failure == "" {
 			acknowledgement := router.ResponseAcknowledgement{
-				From: e.peer.me, Request: d.ID, Tick: e.tick,
+				From: engine.peer.me, Request: d.ID, Tick: engine.tick,
 			}
-			e.acknowledgementsToPublish = append(e.acknowledgementsToPublish, acknowledgement)
+			engine.acknowledgementsToPublish = append(engine.acknowledgementsToPublish,
+				acknowledgement)
 		}
-		handler, ok := any(e.st).(sim.DirectiveHandler[S])
+		handler, ok := any(engine.st).(sim.DirectiveHandler[S])
 		if !ok {
 			logging.Warn(
 				"datafix: the state does not take the answer of the cluster",
-				"engine", e.peer.me, "directive", d.ID, "kind", d.Kind, "failure", d.Failure,
+				"engine", engine.peer.me, "directive", d.ID, "kind", d.Kind, "failure", d.Failure,
 			)
 			continue
 		}
-		handler.HandleDirective(ctx, &e.stateRegistry, d)
+		handler.HandleDirective(ctx, &engine.stateRegistry, d)
 	}
 }
 
 // countTickTime counts a tick that took the time given, and logs how long the ticks took, and
 // starts the count again, every tickTimesLogEvery ticks.
-func (e *Engine[S]) countTickTime(took time.Duration, cfg config.ReadOnlySnapshot) {
-	e.tickTimes.add(took)
-	if e.tick%uint64(tickTimesLogEvery.Get(cfg)) != 0 {
+func (engine *Engine[S]) countTickTime(took time.Duration, configuration config.ReadOnlySnapshot) {
+	engine.tickTimes.add(took)
+	if engine.tick%uint64(tickTimesLogEvery.Get(configuration)) != 0 {
 		return
 	}
 	logging.Info(
-		"the time of the ticks of an engine", "engine", e.peer.me, "ticks", e.tickTimes.ticks,
-		"p50", e.tickTimes.atMost(0.5), "p99", e.tickTimes.atMost(0.99),
-		"longest", e.tickTimes.longest, "classes", e.tickTimes.text(),
+		"the time of the ticks of an engine", "engine", engine.peer.me, "ticks",
+		engine.tickTimes.ticks,
+		"p50", engine.tickTimes.atMost(0.5), "p99", engine.tickTimes.atMost(0.99),
+		"longest", engine.tickTimes.longest, "classes", engine.tickTimes.text(),
 	)
-	e.tickTimes.reset()
+	engine.tickTimes.reset()
 }
 
 // periodOffsetOf is where an engine starts the count of a period: the hash of its ID. The IDs of

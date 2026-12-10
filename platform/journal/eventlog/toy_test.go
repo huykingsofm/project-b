@@ -18,15 +18,15 @@ func init() { sim.MapStateTypeToName(toyType, "toy") }
 
 type toyState struct{}
 
-func (*toyState) Type() sim.StateType           { return toyType }
-func (*toyState) Tick() uint64                  { return 0 }
-func (*toyState) AdvanceTick()                  {}
-func (s *toyState) Clone() sim.State            { return s }
-func (*toyState) Hash() uint64                  { return 0 }
-func (*toyState) TakeEvents() []sim.Event       { return nil }
-func (s *toyState) Encode(*binary.Writer) error { return nil }
-func decodeToyState(r *binary.Reader, _ codec.Version) (*toyState, error) {
-	return &toyState{}, r.Err()
+func (*toyState) Type() sim.StateType                  { return toyType }
+func (*toyState) Tick() uint64                         { return 0 }
+func (*toyState) AdvanceTick()                         {}
+func (toyState *toyState) Clone() sim.State            { return toyState }
+func (*toyState) Hash() uint64                         { return 0 }
+func (*toyState) TakeEvents() []sim.Event              { return nil }
+func (toyState *toyState) Encode(*binary.Writer) error { return nil }
+func decodeToyState(reader *binary.Reader, _ codec.Version) (*toyState, error) {
+	return &toyState{}, reader.Err()
 }
 
 type toyMoveAction struct {
@@ -42,17 +42,18 @@ func (toyMoveAction) Apply(
 	*sim.Context, *toyState, *sim.ActionRegistry[*toyState], *sim.Plan[*toyState],
 ) {
 }
-func (a toyMoveAction) Clone() sim.Action[*toyState] { return a }
-func (a toyMoveAction) Encode(w *binary.Writer) {
-	w.Uvarint(a.CharacterID)
-	w.Uint8(a.Dir)
-	w.Uvarint(uint64(a.Ticks))
+func (toyMoveAction toyMoveAction) Clone() sim.Action[*toyState] { return toyMoveAction }
+func (toyMoveAction toyMoveAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(toyMoveAction.CharacterID)
+	writer.Uint8(toyMoveAction.Dir)
+	writer.Uvarint(uint64(toyMoveAction.Ticks))
 }
 func decodeToyMoveAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (toyMoveAction, error) {
-	a := toyMoveAction{CharacterID: r.Uvarint(), Dir: r.Uint8(), Ticks: uint32(r.Uvarint())}
-	return a, r.Err()
+	a := toyMoveAction{CharacterID: reader.Uvarint(), Dir: reader.Uint8(),
+		Ticks: uint32(reader.Uvarint())}
+	return a, reader.Err()
 }
 
 type toyChatAction struct {
@@ -67,13 +68,16 @@ func (toyChatAction) Apply(
 	*sim.Context, *toyState, *sim.ActionRegistry[*toyState], *sim.Plan[*toyState],
 ) {
 }
-func (a toyChatAction) Clone() sim.Action[*toyState] { return a }
-func (a toyChatAction) Encode(w *binary.Writer)      { w.Uvarint(a.FromID); w.String(a.Text) }
+func (toyChatAction toyChatAction) Clone() sim.Action[*toyState] { return toyChatAction }
+func (toyChatAction toyChatAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(toyChatAction.FromID)
+	writer.String(toyChatAction.Text)
+}
 func decodeToyChatAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (toyChatAction, error) {
-	a := toyChatAction{FromID: r.Uvarint(), Text: r.String()}
-	return a, r.Err()
+	a := toyChatAction{FromID: reader.Uvarint(), Text: reader.String()}
+	return a, reader.Err()
 }
 
 type toyRegenAction struct{}
@@ -85,8 +89,8 @@ func (toyRegenAction) Apply(
 	*sim.Context, *toyState, *sim.ActionRegistry[*toyState], *sim.Plan[*toyState],
 ) {
 }
-func (a toyRegenAction) Clone() sim.Action[*toyState] { return a }
-func (toyRegenAction) Encode(*binary.Writer)          {}
+func (toyRegenAction toyRegenAction) Clone() sim.Action[*toyState] { return toyRegenAction }
+func (toyRegenAction) Encode(*binary.Writer)                       {}
 func decodeToyRegenAction(
 	_ *binary.Reader, _ codec.Version,
 ) (toyRegenAction, error) {
@@ -101,18 +105,19 @@ type toyMove struct {
 }
 
 func (toyMove) ID() sim.CommandID { return 60001 }
-func (c toyMove) Encode(w *binary.Writer) error {
-	w.Uvarint(c.CharacterID)
-	w.Uint8(c.Dir)
-	w.Uvarint(uint64(c.Ticks))
+func (toyMove toyMove) Encode(writer *binary.Writer) error {
+	writer.Uvarint(toyMove.CharacterID)
+	writer.Uint8(toyMove.Dir)
+	writer.Uvarint(uint64(toyMove.Ticks))
 	return nil
 }
-func (c toyMove) Translate() []sim.Action[*toyState] {
-	return []sim.Action[*toyState]{toyMoveAction{c.CharacterID, c.Dir, c.Ticks}}
+func (toyMove toyMove) Translate() []sim.Action[*toyState] {
+	return []sim.Action[*toyState]{toyMoveAction{toyMove.CharacterID, toyMove.Dir, toyMove.Ticks}}
 }
-func decodeToyMove(r *binary.Reader, _ codec.Version) (toyMove, error) {
-	c := toyMove{CharacterID: r.Uvarint(), Dir: r.Uint8(), Ticks: uint32(r.Uvarint())}
-	return c, r.Err()
+func decodeToyMove(reader *binary.Reader, _ codec.Version) (toyMove, error) {
+	c := toyMove{CharacterID: reader.Uvarint(), Dir: reader.Uint8(),
+		Ticks: uint32(reader.Uvarint())}
+	return c, reader.Err()
 }
 
 type toyChat struct {
@@ -121,17 +126,17 @@ type toyChat struct {
 }
 
 func (toyChat) ID() sim.CommandID { return 60002 }
-func (c toyChat) Encode(w *binary.Writer) error {
-	w.Uvarint(c.FromID)
-	w.String(c.Text)
+func (toyChat toyChat) Encode(writer *binary.Writer) error {
+	writer.Uvarint(toyChat.FromID)
+	writer.String(toyChat.Text)
 	return nil
 }
-func (c toyChat) Translate() []sim.Action[*toyState] {
-	return []sim.Action[*toyState]{toyChatAction{c.FromID, c.Text}}
+func (toyChat toyChat) Translate() []sim.Action[*toyState] {
+	return []sim.Action[*toyState]{toyChatAction{toyChat.FromID, toyChat.Text}}
 }
-func decodeToyChat(r *binary.Reader, _ codec.Version) (toyChat, error) {
-	c := toyChat{FromID: r.Uvarint(), Text: r.String()}
-	return c, r.Err()
+func decodeToyChat(reader *binary.Reader, _ codec.Version) (toyChat, error) {
+	c := toyChat{FromID: reader.Uvarint(), Text: reader.String()}
+	return c, reader.Err()
 }
 
 type toyEnter struct {
@@ -140,15 +145,15 @@ type toyEnter struct {
 }
 
 func (toyEnter) ID() sim.CommandID { return 60003 }
-func (c toyEnter) Encode(w *binary.Writer) error {
-	w.String(c.Name)
-	w.Uvarint(c.Cooldown)
+func (toyEnter toyEnter) Encode(writer *binary.Writer) error {
+	writer.String(toyEnter.Name)
+	writer.Uvarint(toyEnter.Cooldown)
 	return nil
 }
-func (c toyEnter) Translate() []sim.Action[*toyState] { return nil }
-func decodeToyEnter(r *binary.Reader, _ codec.Version) (toyEnter, error) {
-	c := toyEnter{Name: r.String(), Cooldown: r.Uvarint()}
-	return c, r.Err()
+func (toyEnter toyEnter) Translate() []sim.Action[*toyState] { return nil }
+func decodeToyEnter(reader *binary.Reader, _ codec.Version) (toyEnter, error) {
+	c := toyEnter{Name: reader.String(), Cooldown: reader.Uvarint()}
+	return c, reader.Err()
 }
 
 func toyCodecs() *sim.Codecs {

@@ -17,17 +17,18 @@ const (
 )
 
 // ticksOf runs a walk to its end, from a position, and returns what each tick went through.
-func ticksOf(t *testing.T, m *tilemap.TileMap, w tilemap.Walk, at state.Vec) [][]state.Vec {
+func ticksOf(t *testing.T, tileMap *tilemap.TileMap, walk tilemap.Walk,
+	at state.Vec) [][]state.Vec {
 	t.Helper()
 	var ticks [][]state.Vec
 	for range 1000 {
-		next, path, _ := m.StepWalk(w, at, walkSpeed, walkRadius)
+		next, path, _ := tileMap.StepWalk(walk, at, walkSpeed, walkRadius)
 		if len(path) == 0 {
 			return ticks
 		}
 		ticks = append(ticks, path)
-		w, at = next, path[len(path)-1]
-		if w.Done() {
+		walk, at = next, path[len(path)-1]
+		if walk.Done() {
 			return ticks
 		}
 	}

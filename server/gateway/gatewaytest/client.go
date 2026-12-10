@@ -54,89 +54,89 @@ func Dial(t testing.TB, url string) *Client {
 }
 
 // Send gives the server a frame.
-func (c *Client) Send(frame *transportv1.ClientFrame) {
-	c.t.Helper()
+func (client *Client) Send(frame *transportv1.ClientFrame) {
+	client.t.Helper()
 	data, err := proto.Marshal(frame)
 	if err != nil {
-		c.t.Fatal(err)
+		client.t.Fatal(err)
 	}
-	c.SendBytes(data)
+	client.SendBytes(data)
 }
 
 // SendBytes gives the server bytes as a binary message.
-func (c *Client) SendBytes(data []byte) {
-	c.t.Helper()
-	if err := c.socket.WriteMessage(gws.OpcodeBinary, data); err != nil {
-		c.t.Fatalf("the frame was not sent: %v", err)
+func (client *Client) SendBytes(data []byte) {
+	client.t.Helper()
+	if err := client.socket.WriteMessage(gws.OpcodeBinary, data); err != nil {
+		client.t.Fatalf("the frame was not sent: %v", err)
 	}
 }
 
 // SendTemporaryHello logs in as a temporary account with the name, and returns the Welcome that
 // the server answers.
-func (c *Client) SendTemporaryHello(name string) *transportv1.Welcome {
-	c.t.Helper()
-	c.Send(Hello(&transportv1.Hello_Temporary{Temporary: &transportv1.Temporary{Name: name}}))
-	return c.ReceiveWelcome()
+func (client *Client) SendTemporaryHello(name string) *transportv1.Welcome {
+	client.t.Helper()
+	client.Send(Hello(&transportv1.Hello_Temporary{Temporary: &transportv1.Temporary{Name: name}}))
+	return client.ReceiveWelcome()
 }
 
 // SendGuestHello logs in as the guest of the token, and returns the Welcome that the server
 // answers.
-func (c *Client) SendGuestHello(token string) *transportv1.Welcome {
-	c.t.Helper()
-	c.Send(Hello(&transportv1.Hello_Guest{Guest: &transportv1.Guest{Token: token}}))
-	return c.ReceiveWelcome()
+func (client *Client) SendGuestHello(token string) *transportv1.Welcome {
+	client.t.Helper()
+	client.Send(Hello(&transportv1.Hello_Guest{Guest: &transportv1.Guest{Token: token}}))
+	return client.ReceiveWelcome()
 }
 
 // Receive returns the next frame of the server.
-func (c *Client) Receive() *transportv1.ServerFrame {
-	c.t.Helper()
+func (client *Client) Receive() *transportv1.ServerFrame {
+	client.t.Helper()
 	select {
-	case frame := <-c.events.frames:
+	case frame := <-client.events.frames:
 		return frame
 	case <-time.After(receiveTimeout):
-		c.t.Fatal("the server said nothing")
+		client.t.Fatal("the server said nothing")
 		return nil
 	}
 }
 
 // ReceiveWelcome returns the next frame, which must be Welcome.
-func (c *Client) ReceiveWelcome() *transportv1.Welcome {
-	c.t.Helper()
-	welcome := c.Receive().GetWelcome()
+func (client *Client) ReceiveWelcome() *transportv1.Welcome {
+	client.t.Helper()
+	welcome := client.Receive().GetWelcome()
 	if welcome == nil {
-		c.t.Fatal("the server did not say Welcome")
+		client.t.Fatal("the server did not say Welcome")
 	}
 	return welcome
 }
 
 // ReceiveNothing fails the test when the server says something in a short time.
-func (c *Client) ReceiveNothing() {
-	c.t.Helper()
+func (client *Client) ReceiveNothing() {
+	client.t.Helper()
 	select {
-	case frame := <-c.events.frames:
-		c.t.Fatalf("the server said %v, want nothing", frame)
+	case frame := <-client.events.frames:
+		client.t.Fatalf("the server said %v, want nothing", frame)
 	case <-time.After(100 * time.Millisecond):
 	}
 }
 
 // ReceiveClose returns the code that the server closed the connection with, or 1006 when it ended
 // the socket with no close frame.
-func (c *Client) ReceiveClose() uint16 {
-	c.t.Helper()
+func (client *Client) ReceiveClose() uint16 {
+	client.t.Helper()
 	select {
-	case code := <-c.events.closed:
+	case code := <-client.events.closed:
 		return code
 	case <-time.After(receiveTimeout):
-		c.t.Fatal("the connection was not closed")
+		client.t.Fatal("the connection was not closed")
 		return 0
 	}
 }
 
 // ReceiveCloseWithin returns the code that the server closed the connection with, and false when
 // it was not closed within the time.
-func (c *Client) ReceiveCloseWithin(wait time.Duration) (uint16, bool) {
+func (client *Client) ReceiveCloseWithin(wait time.Duration) (uint16, bool) {
 	select {
-	case code := <-c.events.closed:
+	case code := <-client.events.closed:
 		return code, true
 	case <-time.After(wait):
 		return 0, false
@@ -144,16 +144,16 @@ func (c *Client) ReceiveCloseWithin(wait time.Duration) (uint16, bool) {
 }
 
 // Close ends the connection at once, with no close frame, as a client does that is gone.
-func (c *Client) Close() { c.socket.NetConn().Close() }
+func (client *Client) Close() { client.socket.NetConn().Close() }
 
 // Pause stops reading, so that what the server writes waits; Resume reads again.
-func (c *Client) Pause() { c.events.paused.Store(true) }
+func (client *Client) Pause() { client.events.paused.Store(true) }
 
 // Resume reads again after Pause.
-func (c *Client) Resume() {
-	c.events.paused.Store(false)
+func (client *Client) Resume() {
+	client.events.paused.Store(false)
 	select {
-	case c.events.resume <- struct{}{}:
+	case client.events.resume <- struct{}{}:
 	default:
 	}
 }
@@ -166,28 +166,30 @@ type clientEvents struct {
 	resume chan struct{}
 }
 
-func (e *clientEvents) OnOpen(*gws.Conn) {}
+func (clientEvents *clientEvents) OnOpen(*gws.Conn) {}
 
-func (e *clientEvents) OnClose(_ *gws.Conn, err error) {
+func (clientEvents *clientEvents) OnClose(_ *gws.Conn, err error) {
 	code := uint16(1006)
 	if closeError, ok := err.(*gws.CloseError); ok {
 		code = closeError.Code
 	}
 	select {
-	case e.closed <- code:
+	case clientEvents.closed <- code:
 	default:
 	}
 }
 
-func (e *clientEvents) OnPing(socket *gws.Conn, payload []byte) { socket.WritePong(payload) }
+func (clientEvents *clientEvents) OnPing(socket *gws.Conn, payload []byte) {
+	socket.WritePong(payload)
+}
 
-func (e *clientEvents) OnPong(*gws.Conn, []byte) {}
+func (clientEvents *clientEvents) OnPong(*gws.Conn, []byte) {}
 
-func (e *clientEvents) OnMessage(_ *gws.Conn, message *gws.Message) {
+func (clientEvents *clientEvents) OnMessage(_ *gws.Conn, message *gws.Message) {
 	defer message.Close()
-	for e.paused.Load() {
+	for clientEvents.paused.Load() {
 		select {
-		case <-e.resume:
+		case <-clientEvents.resume:
 		case <-time.After(10 * time.Millisecond):
 		}
 	}
@@ -195,5 +197,5 @@ func (e *clientEvents) OnMessage(_ *gws.Conn, message *gws.Message) {
 	if err := proto.Unmarshal(message.Bytes(), &frame); err != nil {
 		return
 	}
-	e.frames <- &frame
+	clientEvents.frames <- &frame
 }

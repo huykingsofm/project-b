@@ -15,10 +15,10 @@ import (
 // it busy refuses the attack, and the player is told; else the activities that a skill breaks end
 // (a walk). It does nothing when the character does not own the skill, when the target is not
 // in the zonelayer or has no health, and when the skill is not ready. When the target is out of
-// range it tells the attack as a miss, which costs no cooldown. The hit itself is the smallest unit
-// of an attack, a ZoneLayerCharacterDamageAction that it adds to the plan behind itself, so
-// effects see the hit before it lands. It keeps the skill with the tick at which it is ready
-// again.
+// range it tells the attack as a miss, which costs no cooldown and breaks no activity. The hit
+// itself is the smallest unit of an attack, a ZoneLayerCharacterDamageAction that it adds to the
+// plan behind itself, so effects see the hit before it lands. It keeps the skill with the tick at
+// which it is ready again.
 type ZoneLayerCharacterNormalAttackTriggerAction struct {
 	CharacterID state.CharacterID
 	TargetID    state.CharacterID // the character it hits
@@ -61,6 +61,20 @@ func (action ZoneLayerCharacterNormalAttackTriggerAction) Apply(
 ) {
 	configuration := registry.Config()
 	if _, found := zoneLayerState.CharacterByID(action.CharacterID); found {
+		if action.outOfReach(configuration, zoneLayerState) {
+			// a miss breaks nothing: a character that walks to the target goes on
+			if busy, isBusy := characterActivityTagged(
+				zoneLayerState, action.CharacterID, ActivityTagBusy,
+			); isBusy {
+				refuseCharacterCommand(
+					zoneLayerState, action.CharacterID, action.Seq, busy.Activity.Kind(),
+				)
+				return
+			}
+			action.hit(context, configuration, zoneLayerState, plan)
+			resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
+			return
+		}
 		if refusedBy := beginCharacterSkill(
 			context, configuration, zoneLayerState, action.CharacterID,
 		); refusedBy != 0 {
@@ -77,6 +91,20 @@ func (action ZoneLayerCharacterNormalAttackTriggerAction) Encode(writer *binary.
 	writer.Uvarint(uint64(action.CharacterID))
 	writer.Uvarint(uint64(action.TargetID))
 	writer.Uvarint(uint64(action.Seq))
+}
+
+// outOfReach says whether the attacker cannot reach the target from where it is.
+func (action ZoneLayerCharacterNormalAttackTriggerAction) outOfReach(
+	configuration config.ReadOnlySnapshot, zoneLayerState *zonelayerstate.State,
+) bool {
+	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
+	source, hasSource := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
+	victim, hasVictim := zoneLayerState.CharacterEntityByCharacterID(action.TargetID)
+	if !found || !hasSource || !hasVictim {
+		return false
+	}
+	reach := int64(normalAttackRangeUnits(configuration, caster))
+	return victim.BoundingBox().DistanceSquaredFrom(source.Position()) > reach*reach
 }
 
 // hit hits the target and keeps the skill, or does nothing.

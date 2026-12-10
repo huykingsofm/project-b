@@ -142,42 +142,42 @@ type ToyState struct {
 // NewToyStateAtTick is a toy state that is at the tick, for an engine that starts there.
 func NewToyStateAtTick(tick uint64) *ToyState { return &ToyState{tick: tick} }
 
-func DecodeToyState(r *binary.Reader, _ codec.Version) (*ToyState, error) {
-	s := &ToyState{tick: r.Uvarint(), Total: r.Varint()}
-	return s, r.Err()
+func DecodeToyState(reader *binary.Reader, _ codec.Version) (*ToyState, error) {
+	s := &ToyState{tick: reader.Uvarint(), Total: reader.Varint()}
+	return s, reader.Err()
 }
 
 func (*ToyState) Type() sim.StateType { return ToyType }
 
-func (s *ToyState) Tick() uint64 { return s.tick }
+func (toyState *ToyState) Tick() uint64 { return toyState.tick }
 
-func (s *ToyState) AdvanceTick() { s.tick++ }
+func (toyState *ToyState) AdvanceTick() { toyState.tick++ }
 
-func (s *ToyState) Clone() sim.State { c := *s; return &c }
+func (toyState *ToyState) Clone() sim.State { c := *toyState; return &c }
 
-func (s *ToyState) TakeEvents() []sim.Event { return nil }
+func (toyState *ToyState) TakeEvents() []sim.Event { return nil }
 
 // HandleDirective counts the answers of the cluster: 100 times the number of the engine that was
 // made, or -1 when it was not made.
-func (s *ToyState) HandleDirective(
-	_ *sim.Context, _ *sim.ActionRegistry[*ToyState], d sim.DirectiveResponse,
+func (toyState *ToyState) HandleDirective(
+	_ *sim.Context, _ *sim.ActionRegistry[*ToyState], directiveResponse sim.DirectiveResponse,
 ) {
-	if d.Failure != "" {
-		s.Total--
+	if directiveResponse.Failure != "" {
+		toyState.Total--
 		return
 	}
-	s.Total += int64(d.Engine.Local()) * 100
+	toyState.Total += int64(directiveResponse.Engine.Local()) * 100
 }
 
-func (s *ToyState) Hash() uint64 {
+func (toyState *ToyState) Hash() uint64 {
 	h := sim.NewHasher()
-	h.U64(uint64(s.Total))
+	h.U64(uint64(toyState.Total))
 	return h.Sum()
 }
 
-func (s *ToyState) Encode(w *binary.Writer) error {
-	w.Uvarint(s.tick)
-	w.Varint(s.Total)
+func (toyState *ToyState) Encode(writer *binary.Writer) error {
+	writer.Uvarint(toyState.tick)
+	writer.Varint(toyState.Total)
 	return nil
 }
 
@@ -189,46 +189,49 @@ type ToyAction struct {
 	Author int
 }
 
-func DecodeToyAction(r *binary.Reader, _ codec.Version) (ToyAction, error) {
-	a := ToyAction{N: r.Varint(), Author: int(r.Varint())}
-	return a, r.Err()
+func DecodeToyAction(reader *binary.Reader, _ codec.Version) (ToyAction, error) {
+	a := ToyAction{N: reader.Varint(), Author: int(reader.Varint())}
+	return a, reader.Err()
 }
 
 func (ToyAction) ID() sim.ActionID { return ToyActionID }
 
 func (ToyAction) Priority() int16 { return 0 }
 
-func (a ToyAction) Actor() any { return a.Author }
+func (toyAction ToyAction) Actor() any { return toyAction.Author }
 
-func (a ToyAction) Apply(
-	_ *sim.Context, s *ToyState, _ *sim.ActionRegistry[*ToyState], _ *sim.Plan[*ToyState],
+func (toyAction ToyAction) Apply(
+	_ *sim.Context, toyState *ToyState, _ *sim.ActionRegistry[*ToyState], _ *sim.Plan[*ToyState],
 ) {
-	s.Total += a.N
+	toyState.Total += toyAction.N
 }
 
-func (a ToyAction) Clone() sim.Action[*ToyState] { return a }
+func (toyAction ToyAction) Clone() sim.Action[*ToyState] { return toyAction }
 
-func (a ToyAction) Encode(w *binary.Writer) { w.Varint(a.N); w.Varint(int64(a.Author)) }
+func (toyAction ToyAction) Encode(writer *binary.Writer) {
+	writer.Varint(toyAction.N)
+	writer.Varint(int64(toyAction.Author))
+}
 
 // ToyCommand asks for an add.
 type ToyCommand struct{ N int64 }
 
 func DecodeToyCommand(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ToyCommand, error) {
-	c := ToyCommand{N: r.Varint()}
-	return c, r.Err()
+	c := ToyCommand{N: reader.Varint()}
+	return c, reader.Err()
 }
 
 func (ToyCommand) ID() sim.CommandID { return ToyCommandID }
 
-func (c ToyCommand) Encode(w *binary.Writer) error {
-	w.Varint(c.N)
+func (toyCommand ToyCommand) Encode(writer *binary.Writer) error {
+	writer.Varint(toyCommand.N)
 	return nil
 }
 
-func (c ToyCommand) Translate() []sim.Action[*ToyState] {
-	return []sim.Action[*ToyState]{ToyAction{N: c.N}}
+func (toyCommand ToyCommand) Translate() []sim.Action[*ToyState] {
+	return []sim.Action[*ToyState]{ToyAction{N: toyCommand.N}}
 }
 
 // ForwardAction sends an add to another engine, and sets itself again when Again is more than 0.
@@ -239,10 +242,11 @@ type ForwardAction struct {
 }
 
 func DecodeForwardAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ForwardAction, error) {
-	a := ForwardAction{To: sim.StateID(r.Uvarint()), N: r.Varint(), Again: r.Uvarint()}
-	return a, r.Err()
+	a := ForwardAction{To: sim.StateID(reader.Uvarint()), N: reader.Varint(),
+		Again: reader.Uvarint()}
+	return a, reader.Err()
 }
 
 func (ForwardAction) ID() sim.ActionID { return ForwardActionID }
@@ -251,31 +255,32 @@ func (ForwardAction) Priority() int16 { return 0 }
 
 func (ForwardAction) Actor() any { return nil }
 
-func (a ForwardAction) Apply(
-	c *sim.Context, _ *ToyState, r *sim.ActionRegistry[*ToyState], _ *sim.Plan[*ToyState],
+func (forwardAction ForwardAction) Apply(
+	context *sim.Context, _ *ToyState, actionRegistry *sim.ActionRegistry[*ToyState],
+	_ *sim.Plan[*ToyState],
 ) {
-	r.Send(a.To, onfail.Retry{}, ToyAction{N: a.N})
-	if a.Again > 0 {
-		r.ToSelfAt(c.Tick+a.Again, a)
+	actionRegistry.Send(forwardAction.To, onfail.Retry{}, ToyAction{N: forwardAction.N})
+	if forwardAction.Again > 0 {
+		actionRegistry.ToSelfAt(context.Tick+forwardAction.Again, forwardAction)
 	}
 }
 
-func (a ForwardAction) Clone() sim.Action[*ToyState] { return a }
+func (forwardAction ForwardAction) Clone() sim.Action[*ToyState] { return forwardAction }
 
-func (a ForwardAction) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(a.To))
-	w.Varint(a.N)
-	w.Uvarint(a.Again)
+func (forwardAction ForwardAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(forwardAction.To))
+	writer.Varint(forwardAction.N)
+	writer.Uvarint(forwardAction.Again)
 }
 
 // ReadAction copies the total of another engine, as that engine published it.
 type ReadAction struct{ From sim.StateID }
 
 func DecodeReadAction(
-	r *binary.Reader, _ codec.Version,
+	reader *binary.Reader, _ codec.Version,
 ) (ReadAction, error) {
-	a := ReadAction{From: sim.StateID(r.Uvarint())}
-	return a, r.Err()
+	a := ReadAction{From: sim.StateID(reader.Uvarint())}
+	return a, reader.Err()
 }
 
 func (ReadAction) ID() sim.ActionID { return ReadActionID }
@@ -284,14 +289,17 @@ func (ReadAction) Priority() int16 { return 0 }
 
 func (ReadAction) Actor() any { return nil }
 
-func (a ReadAction) Apply(
-	_ *sim.Context, s *ToyState, r *sim.ActionRegistry[*ToyState], _ *sim.Plan[*ToyState],
+func (readAction ReadAction) Apply(
+	_ *sim.Context, toyState *ToyState, actionRegistry *sim.ActionRegistry[*ToyState],
+	_ *sim.Plan[*ToyState],
 ) {
-	if other, err := r.Get[*ToyState](a.From); err == nil {
-		s.Total = other.Total
+	if other, err := actionRegistry.Get[*ToyState](readAction.From); err == nil {
+		toyState.Total = other.Total
 	}
 }
 
-func (a ReadAction) Clone() sim.Action[*ToyState] { return a }
+func (readAction ReadAction) Clone() sim.Action[*ToyState] { return readAction }
 
-func (a ReadAction) Encode(w *binary.Writer) { w.Uvarint(uint64(a.From)) }
+func (readAction ReadAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(readAction.From))
+}

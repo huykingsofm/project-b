@@ -20,9 +20,9 @@ func newBoxes(t testing.TB) spatialgrid.Boxes[uint32] {
 
 // boxKeys is the keys of which a box touches the area, each once, found through the cells that
 // the area touches.
-func boxKeys(b *spatialgrid.Boxes[uint32], area spatialgrid.Box) []uint32 {
+func boxKeys(boxes *spatialgrid.Boxes[uint32], area spatialgrid.Box) []uint32 {
 	var keys []uint32
-	for _, list := range b.Cells(area) {
+	for _, list := range boxes.Cells(area) {
 		for _, entry := range list {
 			if entry.Box.MinX <= area.MaxX && entry.Box.MaxX >= area.MinX &&
 				entry.Box.MinY <= area.MaxY && entry.Box.MaxY >= area.MinY {

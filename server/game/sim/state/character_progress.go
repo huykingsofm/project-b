@@ -9,12 +9,20 @@ import (
 // not say: the spiritual qi and the experience, which are numbers that the game adds up, and the
 // cultivation (a major realm and a minor one in it) and the level that they raise. What raises them
 // is not here. A value (R13).
+//
+// The spiritual qi is counted in the units of the points (PointUnits to a point). The potential
+// points are what the levels gave and the character has not spent; PotentialSpentPoints is how
+// many it spent, and PotentialAdded what they added to each of its stats, so that they can be
+// taken back exactly.
 type CharacterProgress struct {
-	SpiritualQi uint32
-	MajorRealm  uint8
-	MinorRealm  uint8
-	Experience  uint32
-	Level       uint32
+	SpiritualQi          uint32
+	MajorRealm           uint8
+	MinorRealm           uint8
+	Experience           uint32
+	Level                uint32
+	PotentialPoints      uint32
+	PotentialSpentPoints uint32
+	PotentialAdded       CharacterStats
 }
 
 // DecodeCharacterProgress reads what Encode wrote.
@@ -25,7 +33,15 @@ func DecodeCharacterProgress(reader *binary.Reader) (CharacterProgress, error) {
 		MinorRealm:  reader.Uint[uint8](),
 		Experience:  reader.Uint[uint32](),
 		Level:       reader.Uint[uint32](),
+
+		PotentialPoints:      reader.Uint[uint32](),
+		PotentialSpentPoints: reader.Uint[uint32](),
 	}
+	added, err := DecodeCharacterStats(reader)
+	if err != nil {
+		return CharacterProgress{}, err
+	}
+	progress.PotentialAdded = added
 	return progress, reader.Err()
 }
 
@@ -36,6 +52,9 @@ func (characterProgress CharacterProgress) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(characterProgress.MinorRealm))
 	writer.Uvarint(uint64(characterProgress.Experience))
 	writer.Uvarint(uint64(characterProgress.Level))
+	writer.Uvarint(uint64(characterProgress.PotentialPoints))
+	writer.Uvarint(uint64(characterProgress.PotentialSpentPoints))
+	characterProgress.PotentialAdded.Encode(writer)
 }
 
 // Hash works the progress into the hash of a state.
@@ -45,4 +64,7 @@ func (characterProgress CharacterProgress) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(characterProgress.MinorRealm))
 	hasher.U64(uint64(characterProgress.Experience))
 	hasher.U64(uint64(characterProgress.Level))
+	hasher.U64(uint64(characterProgress.PotentialPoints))
+	hasher.U64(uint64(characterProgress.PotentialSpentPoints))
+	characterProgress.PotentialAdded.Hash(hasher)
 }

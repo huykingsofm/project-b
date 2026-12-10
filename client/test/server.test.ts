@@ -165,8 +165,8 @@ describe('the client against the real server', () => {
       return hurt?.character !== undefined && hurt.character.health < hurt.character.stats.maxHealth;
     });
 
-    an.connection.sendCommand(chat(ChatScope.ZONELAYER, 'xin chào'));
-    await until('the chat reaches Binh', () => binh.world.chat.some((l) => l.text === 'xin chào' && l.fromName === 'An'));
+    an.connection.sendCommand(chat(ChatScope.ZONELAYER, 'hello'));
+    await until('the chat reaches Binh', () => binh.world.chat.some((l) => l.text === 'hello' && l.fromName === 'An'));
 
     an.connection.sendCommand(chat(ChatScope.ZONELAYER, ''));
     await until('a refusal', () => an.refusals.length > 0);

@@ -43,7 +43,9 @@ import {
   type SkillDetail,
   type StaticDetail,
   type WorldModel,
+  SPECIES_DEER,
   SPECIES_RABBIT,
+  STEPS_KEPT,
 } from '../world/model.js';
 
 // What the decoder tells whoever runs the client, besides changing the model.
@@ -81,7 +83,7 @@ type ZoneLayerEvent<V> = (context: EventContext, value: V) => void;
 const STATE_READERS: {
   [K in NonNullable<EngineView['body']>['case'] & string]?: StateReader<Value<K, NonNullable<EngineView['body']>>>;
 } = {
-  zonelayer: (decoder, engine, value) => decoder.takeZoneLayer(engine, value),
+  zonelayer: (decoder, engine, value, tick) => decoder.takeZoneLayer(engine, value, tick),
   zone: (decoder, engine, value) => decoder.takeZone(engine, value),
   world: (decoder, _engine, value) => decoder.takeWorld(value),
 };
@@ -94,6 +96,14 @@ const ITEM_GROUPS: ReadonlyMap<ItemGroupMessage, ItemGroup> = new Map([
   [ItemGroupMessage.USABLE, 'usable'],
   [ItemGroupMessage.MATERIAL, 'material'],
 ]);
+
+// STAT_FIELDS is the stat of each bit of the stats that the server names in a change of one stat,
+// in the order of the bits (the visibility is not a number and has none).
+const STAT_FIELDS: readonly (keyof CharacterStats)[] = [
+  'maxHealth', 'maxEnergy', 'physicalAttack', 'magicAttack', 'physicalDefense', 'magicDefense',
+  'criticalRateBasisPoints', 'criticalDamageBasisPoints', 'accuracy', 'dodge', 'walkSpeedPerSecond',
+  'sightUnits', 'radius', 'enlightenment', 'luck', 'runSpeedBonusPerSecond', 'maxStamina',
+];
 
 const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K, Body>> } = {
   entityAppeared: ({ layer, world, now }, value) => {
@@ -113,6 +123,7 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     entity.character.energy = value.energy;
     entity.character.weaponItemId = value.weaponItemId;
     entity.character.formId = value.formId;
+    entity.character.majorRealm = value.majorRealm;
     entity.radius = entity.character.stats.radius;
   },
   gaitChanged: ({ layer }, value) => {
@@ -134,6 +145,13 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     if (value.stats === undefined) return;
     takeKnown(layer, layer.viewerCharacterId, statsOf(value.stats), progressOf(value.progress));
     if (layer.viewerCharacterId !== 0n) layer.sight = statsOf(value.stats).sightUnits;
+  },
+  statChanged: ({ layer }, value) => {
+    const field = STAT_FIELDS[Math.log2(value.stat)];
+    const known = layer.known.get(layer.viewerCharacterId);
+    if (field === undefined || known === undefined) return;
+    takeKnown(layer, layer.viewerCharacterId, { ...known.stats, [field]: value.after }, known.progress);
+    if (field === 'sightUnits') layer.sight = value.after;
   },
   entityDisappeared: ({ layer, world, now }, value) => {
     const gone = layer.entities.get(value.entityId);
@@ -161,7 +179,13 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     entity.motion = {
       points: [{ x: from.x, y: from.y }, ...path.map((p) => ({ x: p.x, y: p.y }))],
       startedAt: now,
+      tick,
+      facing: value.facing,
     };
+    const steps = entity.steps ?? [];
+    steps.push(entity.motion);
+    if (steps.length > STEPS_KEPT) steps.shift();
+    entity.steps = steps;
     entity.x = to.x;
     entity.y = to.y;
     if (entity.id === layer.viewerEntityId) {
@@ -283,9 +307,13 @@ export class Decoder implements SyncSink {
   }
 
   // takeZoneLayer makes the model of a zonelayer from its state, which the client is given once, when
-  // it subscribes to the engine: what comes into its sight and leaves it after is told by events.
-  takeZoneLayer(engine: bigint, state: ZoneLayerView): void {
+  // it subscribes to the engine: what comes into its sight and leaves it after is told by events. The
+  // tick of the state is the first the client knows of the zonelayer: a zonelayer where nothing
+  // happens tells no event, so no other tick may come.
+  takeZoneLayer(engine: bigint, state: ZoneLayerView, tick: bigint): void {
     const layer = new ZoneLayerModel();
+    layer.tick = Number(tick);
+    layer.tickAt = this.now();
     layer.zoneId = state.zoneId;
     layer.viewerCharacterId = state.viewerCharacterId;
     layer.viewerEntityId = state.viewerEntityId;
@@ -539,6 +567,8 @@ function progressOf(message: CharacterProgressMessage | undefined): CharacterPro
     minorRealm: message?.minorRealm ?? 0,
     experience: message?.experience ?? 0,
     level: message?.level ?? 0,
+    potentialPoints: message?.potentialPoints ?? 0,
+    potentialSpentPoints: message?.potentialSpentPoints ?? 0,
   };
 }
 
@@ -601,6 +631,10 @@ function entityOf(message: EntityMessage, now: number): Entity | undefined {
   }
   if (message.kind === EntityKind.RABBIT_CORPSE) {
     entity.corpse = { species: SPECIES_RABBIT };
+    return entity;
+  }
+  if (message.kind === EntityKind.DEER_CORPSE) {
+    entity.corpse = { species: SPECIES_DEER };
     return entity;
   }
   if (message.kind === EntityKind.STATIC && message.detail.case === 'static') {

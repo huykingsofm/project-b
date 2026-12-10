@@ -19,9 +19,9 @@ func newPoints(t testing.TB) spatialgrid.Points[uint32, struct{}] {
 }
 
 // pointKeys is the keys of the points inside the area, found through the cells that it touches.
-func pointKeys(p *spatialgrid.Points[uint32, struct{}], area spatialgrid.Box) []uint32 {
+func pointKeys(points *spatialgrid.Points[uint32, struct{}], area spatialgrid.Box) []uint32 {
 	var keys []uint32
-	for _, list := range p.Cells(area) {
+	for _, list := range points.Cells(area) {
 		for _, point := range list {
 			if point.X >= area.MinX && point.X <= area.MaxX && point.Y >= area.MinY &&
 				point.Y <= area.MaxY {

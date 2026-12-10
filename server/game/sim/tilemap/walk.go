@@ -31,48 +31,48 @@ func NewWalk(points []state.Vec) Walk {
 }
 
 // DecodeWalk reads what Encode wrote, of the data version given.
-func DecodeWalk(r *binary.Reader, version codec.Version) (Walk, error) {
+func DecodeWalk(reader *binary.Reader, version codec.Version) (Walk, error) {
 	w := Walk{
-		next:     r.Uint[uint32](),
-		began:    state.DecodeVec(r, version),
-		traveled: r.Int[int32](),
-		begun:    r.Bool(),
+		next:     reader.Uint[uint32](),
+		began:    state.DecodeVec(reader, version),
+		traveled: reader.Int[int32](),
+		begun:    reader.Bool(),
 	}
-	points, err := state.DecodeVecs(r, version)
+	points, err := state.DecodeVecs(reader, version)
 	w.points = points
 	if err != nil {
 		return w, err
 	}
-	return w, r.Err()
+	return w, reader.Err()
 }
 
 // Points are the points that the walk goes through, as a list that is the caller's.
-func (w Walk) Points() []state.Vec { return append([]state.Vec(nil), w.points...) }
+func (walk Walk) Points() []state.Vec { return append([]state.Vec(nil), walk.points...) }
 
 // Clone returns a walk that shares its points with nothing.
-func (w Walk) Clone() Walk {
-	w.points = append([]state.Vec(nil), w.points...)
-	return w
+func (walk Walk) Clone() Walk {
+	walk.points = append([]state.Vec(nil), walk.points...)
+	return walk
 }
 
 // Encode writes the fields of the walk.
-func (w Walk) Encode(out *binary.Writer) {
-	out.Uvarint(uint64(w.next))
-	w.began.Encode(out)
-	out.Varint(int64(w.traveled))
-	out.Bool(w.begun)
-	state.EncodeVecs(out, w.points)
+func (walk Walk) Encode(out *binary.Writer) {
+	out.Uvarint(uint64(walk.next))
+	walk.began.Encode(out)
+	out.Varint(int64(walk.traveled))
+	out.Bool(walk.begun)
+	state.EncodeVecs(out, walk.points)
 }
 
 // Done reports whether no point is left to go to: the body was at the last one, or a step was
 // blocked.
-func (w Walk) Done() bool { return int(w.next) >= len(w.points) }
+func (walk Walk) Done() bool { return int(walk.next) >= len(walk.points) }
 
 // stepWalk is StepWalk.
 func stepWalk(
-	m *TileMap, w Walk, at state.Vec, speed, radius int32,
+	tileMap *TileMap, walk Walk, at state.Vec, speed, radius int32,
 ) (Walk, []state.Vec, state.Facing) {
-	next, path, facing, _ := stepWalkWithBudget(m, w, at, min(speed, CellSize-1), radius)
+	next, path, facing, _ := stepWalkWithBudget(tileMap, walk, at, min(speed, CellSize-1), radius)
 	return next, path, facing
 }
 
@@ -81,50 +81,50 @@ func stepWalk(
 // of the budget was not used: what goes on along the next stretch when the walk ended on its last
 // point.
 func stepWalkWithBudget(
-	m *TileMap, w Walk, at state.Vec, budget, radius int32,
+	tileMap *TileMap, walk Walk, at state.Vec, budget, radius int32,
 ) (Walk, []state.Vec, state.Facing, int32) {
 	var path []state.Vec
 	var facing state.Facing
 	left := budget
 	for left > 0 {
-		for !w.Done() && at == w.points[w.next] {
-			w.next++
-			w.begun = false
+		for !walk.Done() && at == walk.points[walk.next] {
+			walk.next++
+			walk.begun = false
 		}
-		if w.Done() {
+		if walk.Done() {
 			break
 		}
-		target := w.points[w.next]
-		if !w.begun {
-			w.began, w.traveled, w.begun = at, 0, true
+		target := walk.points[walk.next]
+		if !walk.begun {
+			walk.began, walk.traveled, walk.begun = at, 0, true
 		}
-		length := stretchLength(w.began, target)
-		reach := w.traveled + left
-		step, used := PointAlong(w.began, target, reach), left
+		length := stretchLength(walk.began, target)
+		reach := walk.traveled + left
+		step, used := PointAlong(walk.began, target, reach), left
 		if length <= int64(reach) {
-			step, used = target, int32(max(length-int64(w.traveled), 0))
+			step, used = target, int32(max(length-int64(walk.traveled), 0))
 		}
-		arrived, moved := m.Go(at, step, radius)
+		arrived, moved := tileMap.Go(at, step, radius)
 		if !moved {
-			w.next = uint32(len(w.points))
+			walk.next = uint32(len(walk.points))
 			break
 		}
-		facing, _ = state.FacingOf(w.began, target)
+		facing, _ = state.FacingOf(walk.began, target)
 		at = arrived
 		path = append(path, at)
 		if at != target {
 			if at == step {
-				w.traveled = reach
+				walk.traveled = reach
 			} else {
 				// a step that slid went less than the speed: the stretch begins again from where
 				// the body is, so that it does not catch up with steps beyond its speed
-				w.begun = false
+				walk.begun = false
 			}
 			break
 		}
-		w.next++
-		w.begun = false
+		walk.next++
+		walk.begun = false
 		left -= used
 	}
-	return w, path, facing, left
+	return walk, path, facing, left
 }

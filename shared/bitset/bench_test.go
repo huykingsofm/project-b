@@ -125,11 +125,11 @@ type tableArray struct {
 	k     int
 }
 
-func (a *tableArray) Get(i int) bool {
-	if uint(i) >= uint(a.k) {
+func (tableArray *tableArray) Get(i int) bool {
+	if uint(i) >= uint(tableArray.k) {
 		return false
 	}
-	return a.words[i>>6]&masks[i&63] != 0
+	return tableArray.words[i>>6]&masks[i&63] != 0
 }
 
 func BenchmarkGetMaskTable(b *testing.B) {

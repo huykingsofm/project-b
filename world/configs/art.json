@@ -6,6 +6,13 @@
       "tileSize": 64,
       "columns": 64,
       "padding": 1
+    },
+    {
+      "id": "terrain-2",
+      "image": "2/terrain.webp",
+      "tileSize": 64,
+      "padding": 1,
+      "columns": 60
     }
   ],
   "sprites": [
@@ -212,88 +219,274 @@
       "image": "1/props/yard-pond.webp",
       "anchorX": 96,
       "anchorY": 77
+    },
+    {
+      "id": "thien-co-cac-notice",
+      "image": "2/props/thien-co-cac-notice.webp",
+      "anchorX": 176,
+      "anchorY": 312
+    },
+    {
+      "id": "thien-co-cac-crate-stack",
+      "image": "2/props/thien-co-cac-crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 44
+    },
+    {
+      "id": "thien-co-cac-field-bundle",
+      "image": "2/props/thien-co-cac-field-bundle.webp",
+      "anchorX": 47,
+      "anchorY": 29
+    },
+    {
+      "id": "thien-co-cac-inn",
+      "image": "2/props/thien-co-cac-inn.webp",
+      "anchorX": 97,
+      "anchorY": 181
+    },
+    {
+      "id": "thien-co-cac-stall-jade",
+      "image": "2/props/thien-co-cac-stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 86
+    },
+    {
+      "id": "thien-co-cac-market-cart",
+      "image": "2/props/thien-co-cac-market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 38
+    },
+    {
+      "id": "thien-co-cac-barrel-pair",
+      "image": "2/props/thien-co-cac-barrel-pair.webp",
+      "anchorX": 51,
+      "anchorY": 35
+    },
+    {
+      "id": "thien-co-cac-workshop",
+      "image": "2/props/thien-co-cac-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 284
+    },
+    {
+      "id": "thien-co-cac-workbench",
+      "image": "2/props/thien-co-cac-workbench.webp",
+      "anchorX": 74,
+      "anchorY": 100
+    },
+    {
+      "id": "thien-co-cac-cogs",
+      "image": "2/props/thien-co-cac-cogs.webp",
+      "anchorX": 51,
+      "anchorY": 63
+    },
+    {
+      "id": "thien-co-cac-drying-rack",
+      "image": "2/props/thien-co-cac-drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 52
+    },
+    {
+      "id": "thien-co-cac-kho-day",
+      "image": "2/props/thien-co-cac-kho-day.webp",
+      "anchorX": 122,
+      "anchorY": 203
+    },
+    {
+      "id": "thien-co-cac-armillary",
+      "image": "2/props/thien-co-cac-armillary.webp",
+      "anchorX": 247,
+      "anchorY": 428
+    },
+    {
+      "id": "thien-co-cac-plans",
+      "image": "2/props/thien-co-cac-plans.webp",
+      "anchorX": 51,
+      "anchorY": 117
+    },
+    {
+      "id": "thien-co-cac-chinh-cac",
+      "image": "2/props/thien-co-cac-chinh-cac.webp",
+      "anchorX": 210,
+      "anchorY": 322
+    },
+    {
+      "id": "thien-co-cac-lantern",
+      "image": "2/props/thien-co-cac-lantern.webp",
+      "anchorX": 50,
+      "anchorY": 129
+    },
+    {
+      "id": "thien-co-cac-flag",
+      "image": "2/props/thien-co-cac-flag.webp",
+      "anchorX": 44,
+      "anchorY": 144
+    },
+    {
+      "id": "thien-co-cac-pavilion",
+      "image": "2/props/thien-co-cac-pavilion.webp",
+      "anchorX": 114,
+      "anchorY": 243
+    },
+    {
+      "id": "thien-co-cac-bench",
+      "image": "2/props/thien-co-cac-bench.webp",
+      "anchorX": 47,
+      "anchorY": 26
+    },
+    {
+      "id": "thien-co-cac-fence",
+      "image": "2/props/thien-co-cac-fence.webp",
+      "anchorX": 48,
+      "anchorY": 41
+    },
+    {
+      "id": "thien-co-cac-tang-do",
+      "image": "2/props/thien-co-cac-tang-do.webp",
+      "anchorX": 150,
+      "anchorY": 224
+    },
+    {
+      "id": "thien-co-cac-windvane",
+      "image": "2/props/thien-co-cac-windvane.webp",
+      "anchorX": 107,
+      "anchorY": 255
+    },
+    {
+      "id": "thien-co-cac-pine",
+      "image": "2/props/thien-co-cac-pine.webp",
+      "anchorX": 70,
+      "anchorY": 170
+    },
+    {
+      "id": "thien-co-cac-ridge-shelf-m",
+      "image": "2/props/thien-co-cac-ridge-shelf-m.webp",
+      "anchorX": 53,
+      "anchorY": 44
+    },
+    {
+      "id": "thien-co-cac-rocks",
+      "image": "2/props/thien-co-cac-rocks.webp",
+      "anchorX": 85,
+      "anchorY": 170
+    },
+    {
+      "id": "thien-co-cac-rocks-m",
+      "image": "2/props/thien-co-cac-rocks-m.webp",
+      "anchorX": 85,
+      "anchorY": 170
+    },
+    {
+      "id": "thien-co-cac-pine-m",
+      "image": "2/props/thien-co-cac-pine-m.webp",
+      "anchorX": 70,
+      "anchorY": 170
+    },
+    {
+      "id": "thien-co-cac-ridge-shelf",
+      "image": "2/props/thien-co-cac-ridge-shelf.webp",
+      "anchorX": 53,
+      "anchorY": 44
+    },
+    {
+      "id": "thien-co-cac-gold-tree-m",
+      "image": "2/props/thien-co-cac-gold-tree-m.webp",
+      "anchorX": 110,
+      "anchorY": 208
+    },
+    {
+      "id": "thien-co-cac-gold-tree",
+      "image": "2/props/thien-co-cac-gold-tree.webp",
+      "anchorX": 110,
+      "anchorY": 208
+    },
+    {
+      "id": "thien-co-cac-oak-m",
+      "image": "2/props/thien-co-cac-oak-m.webp",
+      "anchorX": 86,
+      "anchorY": 170
+    },
+    {
+      "id": "thien-co-cac-oak",
+      "image": "2/props/thien-co-cac-oak.webp",
+      "anchorX": 86,
+      "anchorY": 170
+    },
+    {
+      "id": "thien-co-cac-ridge-spur",
+      "image": "2/props/thien-co-cac-ridge-spur.webp",
+      "anchorX": 55,
+      "anchorY": 50
+    },
+    {
+      "id": "thien-co-cac-maple-m",
+      "image": "2/props/thien-co-cac-maple-m.webp",
+      "anchorX": 86,
+      "anchorY": 163
+    },
+    {
+      "id": "thien-co-cac-maple",
+      "image": "2/props/thien-co-cac-maple.webp",
+      "anchorX": 86,
+      "anchorY": 163
+    },
+    {
+      "id": "thien-co-cac-ridge-spur-m",
+      "image": "2/props/thien-co-cac-ridge-spur-m.webp",
+      "anchorX": 55,
+      "anchorY": 50
+    },
+    {
+      "id": "thien-co-cac-wet-rocks",
+      "image": "2/props/thien-co-cac-wet-rocks.webp",
+      "anchorX": 53,
+      "anchorY": 52
+    },
+    {
+      "id": "thien-co-cac-field-bundle-m",
+      "image": "2/props/thien-co-cac-field-bundle-m.webp",
+      "anchorX": 47,
+      "anchorY": 29
+    },
+    {
+      "id": "thien-co-cac-reeds",
+      "image": "2/props/thien-co-cac-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 86
+    },
+    {
+      "id": "thien-co-cac-wet-rocks-m",
+      "image": "2/props/thien-co-cac-wet-rocks-m.webp",
+      "anchorX": 53,
+      "anchorY": 52
+    },
+    {
+      "id": "thien-co-cac-reeds-m",
+      "image": "2/props/thien-co-cac-reeds-m.webp",
+      "anchorX": 37,
+      "anchorY": 86
     }
   ],
   "pictures": [
     {
-      "id": "ui/portrait/nam_1/mortal",
-      "image": "ui/portrait/nam_1/mortal.png"
+      "id": "ui/book/cover",
+      "image": "ui/book/cover.webp"
     },
     {
-      "id": "ui/portrait/nam_1/qi-refining",
-      "image": "ui/portrait/nam_1/qi-refining.png"
+      "id": "ui/book/paper",
+      "image": "ui/book/paper.webp"
     },
     {
-      "id": "ui/portrait/nam_1/foundation",
-      "image": "ui/portrait/nam_1/foundation.png"
+      "id": "ui/portrait/nam_original",
+      "image": "ui/portrait/nam_original.png"
     },
     {
-      "id": "ui/portrait/nam_1/golden-core",
-      "image": "ui/portrait/nam_1/golden-core.png"
+      "id": "ui/portrait/nam_1",
+      "image": "ui/portrait/nam_1.png"
     },
     {
-      "id": "ui/portrait/nam_1/nascent-soul",
-      "image": "ui/portrait/nam_1/nascent-soul.png"
-    },
-    {
-      "id": "ui/portrait/nam_1/spirit-transformation",
-      "image": "ui/portrait/nam_1/spirit-transformation.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/mortal",
-      "image": "ui/portrait/nam_2/mortal.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/qi-refining",
-      "image": "ui/portrait/nam_2/qi-refining.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/foundation",
-      "image": "ui/portrait/nam_2/foundation.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/golden-core",
-      "image": "ui/portrait/nam_2/golden-core.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/nascent-soul",
-      "image": "ui/portrait/nam_2/nascent-soul.png"
-    },
-    {
-      "id": "ui/portrait/nam_2/spirit-transformation",
-      "image": "ui/portrait/nam_2/spirit-transformation.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/mortal",
-      "image": "ui/portrait/nam_3/mortal.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/qi-refining",
-      "image": "ui/portrait/nam_3/qi-refining.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/foundation",
-      "image": "ui/portrait/nam_3/foundation.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/golden-core",
-      "image": "ui/portrait/nam_3/golden-core.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/nascent-soul",
-      "image": "ui/portrait/nam_3/nascent-soul.png"
-    },
-    {
-      "id": "ui/portrait/nam_3/spirit-transformation",
-      "image": "ui/portrait/nam_3/spirit-transformation.png"
-    },
-    {
-      "id": "character/human/gear",
-      "image": "character/human/gear.webp",
-      "atlas": {
-        "cell": 96,
-        "columns": 4
-      }
+      "id": "ui/portrait/nu_1",
+      "image": "ui/portrait/nu_1.png"
     },
     {
       "id": "character/monster/rabbit",
@@ -334,26 +527,32 @@
       "image": "character/monster/piglet.webp",
       "atlas": {
         "cell": 192,
-        "columns": 24,
+        "columns": 44,
         "baseline": 180,
-        "top": 60,
+        "top": 57,
         "facings": 16,
         "scale": 0.3,
         "clips": {
+          "hurt": {
+            "column": 36,
+            "frames": 8,
+            "fps": 30.77,
+            "loop": false
+          },
           "idle": {
             "column": 0,
             "frames": 8,
-            "fps": 6
+            "fps": 8.33
           },
           "run": {
-            "column": 16,
-            "frames": 8,
-            "fps": 16
+            "column": 20,
+            "frames": 16,
+            "fps": 44.44
           },
           "walk": {
             "column": 8,
-            "frames": 8,
-            "fps": 10
+            "frames": 12,
+            "fps": 18.75
           }
         }
       }
@@ -363,26 +562,32 @@
       "image": "character/monster/student.webp",
       "atlas": {
         "cell": 192,
-        "columns": 24,
+        "columns": 44,
         "baseline": 180,
-        "top": 5,
+        "top": 10,
         "facings": 16,
         "scale": 0.375,
         "clips": {
+          "hurt": {
+            "column": 36,
+            "frames": 8,
+            "fps": 30.77,
+            "loop": false
+          },
           "idle": {
             "column": 0,
             "frames": 8,
-            "fps": 6
+            "fps": 8.33
           },
           "run": {
-            "column": 16,
-            "frames": 8,
-            "fps": 16
+            "column": 20,
+            "frames": 16,
+            "fps": 44.44
           },
           "walk": {
             "column": 8,
-            "frames": 8,
-            "fps": 10
+            "frames": 12,
+            "fps": 18.75
           }
         }
       }
@@ -520,6 +725,41 @@
       "image": "ui/marker/enemy.webp"
     },
     {
+      "id": "character/monster/deer",
+      "image": "character/monster/deer.webp",
+      "atlas": {
+        "cell": 96,
+        "columns": 36,
+        "baseline": 78,
+        "top": 20,
+        "facings": 16,
+        "scale": 1.5,
+        "clips": {
+          "idle": {
+            "column": 0,
+            "frames": 1,
+            "fps": 1
+          },
+          "walk": {
+            "column": 1,
+            "frames": 12,
+            "fps": 13.7
+          },
+          "run": {
+            "column": 13,
+            "frames": 10,
+            "fps": 18.18
+          },
+          "attack": {
+            "column": 23,
+            "frames": 13,
+            "fps": 16.67,
+            "loop": false
+          }
+        }
+      }
+    },
+    {
       "id": "ui/marker/monster",
       "image": "ui/marker/monster.webp"
     },
@@ -530,6 +770,10 @@
     {
       "id": "ui/menu/inventory",
       "image": "ui/menu/inventory.webp"
+    },
+    {
+      "id": "ui/menu/meditate",
+      "image": "ui/menu/meditate.webp"
     },
     {
       "id": "ui/menu/settings",
@@ -614,6 +858,11 @@
     {
       "id": "ui/icon/skill/magic-focus",
       "image": "ui/icon/skill/magic-focus.png"
+    },
+    {
+      "id": "effect/portal",
+      "image": "effect/portal.webp",
+      "frames": [[0, 0, 64, 64, -32, -32], [64, 0, 64, 64, -32, -32], [128, 0, 64, 64, -32, -32], [192, 0, 64, 64, -32, -32], [256, 0, 64, 64, -32, -32], [320, 0, 64, 64, -32, -32], [384, 0, 64, 64, -32, -32], [448, 0, 64, 64, -32, -32], [512, 0, 64, 64, -32, -32], [576, 0, 64, 64, -32, -32], [640, 0, 64, 64, -32, -32], [704, 0, 64, 64, -32, -32], [768, 0, 64, 64, -32, -32], [832, 0, 64, 64, -32, -32], [896, 0, 64, 64, -32, -32], [960, 0, 64, 64, -32, -32]]
     },
     {
       "id": "effect/skill/dragon-flight",
@@ -872,8 +1121,7 @@
     {
       "name": "sword",
       "icon": "ui/icon/item/sword",
-      "ground": "ui/icon/item-ground/equipment",
-      "gearCell": 0
+      "ground": "ui/icon/item-ground/equipment"
     },
     {
       "name": "robe",
@@ -883,14 +1131,12 @@
     {
       "name": "hat",
       "icon": "ui/icon/item/hat",
-      "ground": "ui/icon/item-ground/equipment",
-      "gearCell": 6
+      "ground": "ui/icon/item-ground/equipment"
     },
     {
       "name": "cape",
       "icon": "ui/icon/item/cape",
-      "ground": "ui/icon/item-ground/equipment",
-      "gearCell": 4
+      "ground": "ui/icon/item-ground/equipment"
     },
     {
       "name": "necklace",
@@ -945,40 +1191,22 @@
   ],
   "looks": [
     {
+      "name": "nam_original",
+      "portrait": "ui/portrait/nam_original",
+      "weaponItem": "sword",
+      "manifest": "character/human/nam_original/manifest.json"
+    },
+    {
       "name": "nam_1",
-      "portraits": [
-        "ui/portrait/nam_1/mortal",
-        "ui/portrait/nam_1/qi-refining",
-        "ui/portrait/nam_1/foundation",
-        "ui/portrait/nam_1/golden-core",
-        "ui/portrait/nam_1/nascent-soul",
-        "ui/portrait/nam_1/spirit-transformation"
-      ],
+      "portrait": "ui/portrait/nam_1",
+      "weaponItem": "sword",
       "manifest": "character/human/nam_1/manifest.json"
     },
     {
-      "name": "nam_2",
-      "portraits": [
-        "ui/portrait/nam_2/mortal",
-        "ui/portrait/nam_2/qi-refining",
-        "ui/portrait/nam_2/foundation",
-        "ui/portrait/nam_2/golden-core",
-        "ui/portrait/nam_2/nascent-soul",
-        "ui/portrait/nam_2/spirit-transformation"
-      ],
-      "manifest": "character/human/nam_2/manifest.json"
-    },
-    {
-      "name": "nam_3",
-      "portraits": [
-        "ui/portrait/nam_3/mortal",
-        "ui/portrait/nam_3/qi-refining",
-        "ui/portrait/nam_3/foundation",
-        "ui/portrait/nam_3/golden-core",
-        "ui/portrait/nam_3/nascent-soul",
-        "ui/portrait/nam_3/spirit-transformation"
-      ],
-      "manifest": "character/human/nam_3/manifest.json"
+      "name": "nu_1",
+      "portrait": "ui/portrait/nu_1",
+      "weaponItem": "sword",
+      "manifest": "character/human/nu_1/manifest.json"
     }
   ]
 }

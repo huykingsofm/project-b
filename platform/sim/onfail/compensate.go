@@ -13,30 +13,30 @@ type Compensate struct{ With sim.Message }
 func (Compensate) ID() sim.OnFailID { return CompensateID }
 
 // Handle sends the message that undoes the first.
-func (f Compensate) Handle(b sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) {
-	b.Resend(f.With)
+func (compensate Compensate) Handle(bouncer sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) {
+	bouncer.Resend(compensate.With)
 }
 
-func (f Compensate) Nested() sim.Message { return f.With }
+func (compensate Compensate) Nested() sim.Message { return compensate.With }
 
 // Clone returns a copy that shares nothing with the kind.
-func (f Compensate) Clone() sim.OnFail {
-	if f.With == nil {
-		return f
+func (compensate Compensate) Clone() sim.OnFail {
+	if compensate.With == nil {
+		return compensate
 	}
-	return Compensate{With: f.With.Clone()}
+	return Compensate{With: compensate.With.Clone()}
 }
 
-func (f Compensate) Encode(w *binary.Writer) error {
-	if f.With == nil {
+func (compensate Compensate) Encode(writer *binary.Writer) error {
+	if compensate.With == nil {
 		return sim.ErrNoCodec
 	}
-	return f.With.Encode(w)
+	return compensate.With.Encode(writer)
 }
 
 func decodeCompensate(
-	r *binary.Reader, version codec.Version, decodeMessage sim.MessageDecoder,
+	reader *binary.Reader, version codec.Version, decodeMessage sim.MessageDecoder,
 ) (sim.OnFail, error) {
-	m, err := decodeMessage(r, version)
+	m, err := decodeMessage(reader, version)
 	return Compensate{With: m}, err
 }

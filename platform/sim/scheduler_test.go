@@ -10,10 +10,10 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-func names(p *sim.Plan[*toyState], name func(sim.Action[*toyState]) string) []string {
+func names(plan *sim.Plan[*toyState], name func(sim.Action[*toyState]) string) []string {
 	var out []string
 	for {
-		e, ok := p.Next(4)
+		e, ok := plan.Next(4)
 		if !ok {
 			return out
 		}
@@ -21,14 +21,14 @@ func names(p *sim.Plan[*toyState], name func(sim.Action[*toyState]) string) []st
 	}
 }
 
-func anonymousName(a sim.Action[*toyState]) string { return nameOf(a) }
+func anonymousName(action sim.Action[*toyState]) string { return nameOf(action) }
 
 // at is an action that the scheduler of these tests holds.
 func at(name string) sim.Action[*toyState] { return anonymousAction{name: name} }
 
-func dueNames(s *sim.ActionScheduler[*toyState], tick uint64) []string {
+func dueNames(actionScheduler *sim.ActionScheduler[*toyState], tick uint64) []string {
 	var out []string
-	for _, a := range s.Due(tick) {
+	for _, a := range actionScheduler.Due(tick) {
 		out = append(out, nameOf(a))
 	}
 	return out
@@ -90,9 +90,9 @@ func aSchedulerThatWaits() *sim.ActionScheduler[*toyState] {
 	return &s
 }
 
-func hashOf(s *sim.ActionScheduler[*toyState]) uint64 {
+func hashOf(actionScheduler *sim.ActionScheduler[*toyState]) uint64 {
 	h := sim.NewHasher()
-	s.Hash(&h)
+	actionScheduler.Hash(&h)
 	return h.Sum()
 }
 

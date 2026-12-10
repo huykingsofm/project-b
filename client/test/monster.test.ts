@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Atlas } from '../src/render/catalog.js';
-import { headHeightOf, MONSTER_HOP, monsterFrameOf, scaleOf, CAST_MS } from '../src/render/monsterFrame.js';
+import { headHeightOf, hurtMsOf, MONSTER_HOP, monsterFrameOf, scaleOf, CAST_MS } from '../src/render/monsterFrame.js';
 import { columnOf, rowOf, rowOfFacing } from '../src/render/monsterSheet.js';
 
 // SHEET is how the sheet of the rabbit is cut.
@@ -58,6 +58,20 @@ describe('monsterFrameOf', () => {
     expect(at(0)).toEqual({ clip: 'attack', index: 0 });
     expect(at(CAST_MS * 0.99).index).toBe(4);
     expect(monsterFrameOf({ ...STILL, castAge: CAST_MS }, SHEET).clip).toBe('idle');
+  });
+
+  it('plays the hurt clip once, over its time, before an attack, and then goes on', () => {
+    const pig: Atlas = {
+      ...SHEET, clips: { ...SHEET.clips, idle: { column: 0, frames: 2 }, hurt: { column: 12, frames: 8, fps: 32, loop: false } },
+    };
+    expect(hurtMsOf(pig)).toBe(250);
+    const at = (ms: number) => monsterFrameOf({ ...STILL, castAge: 0, struckAge: ms }, pig);
+    expect(at(0)).toEqual({ clip: 'hurt', index: 0 });
+    expect(at(249)).toEqual({ clip: 'hurt', index: 7 });
+    expect(at(250).clip).toBe('attack');
+    expect(monsterFrameOf({ ...STILL, struckAge: 250 }, pig).clip).toBe('idle');
+    expect(hurtMsOf(SHEET)).toBe(0);
+    expect(monsterFrameOf({ ...STILL, struckAge: 10 }, SHEET).clip).toBe('idle');
   });
 
   it('stands with the frames of standing in turn', () => {

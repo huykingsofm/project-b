@@ -14,18 +14,18 @@ func (Retry) ID() sim.OnFailID { return RetryID }
 // Handle sends it again, unless the engine stops, the message was tried too often, or the engine
 // it is for was retired, which sending it again would not change: it is dropped then, and it was
 // asked once what to do.
-func (Retry) Handle(b sim.Bouncer, m sim.Message, r sim.DeliveryFailure) {
-	if r == sim.DeliveryFailureRetired {
-		b.Drop()
+func (Retry) Handle(bouncer sim.Bouncer, message sim.Message, deliveryFailure sim.DeliveryFailure) {
+	if deliveryFailure == sim.DeliveryFailureRetired {
+		bouncer.Drop()
 		return
 	}
-	if resendable(b, m, r) {
-		b.Resend(m.Again())
+	if resendable(bouncer, message, deliveryFailure) {
+		bouncer.Resend(message.Again())
 	}
 }
 
 // Clone returns the kind itself: it holds only values.
-func (f Retry) Clone() sim.OnFail { return f }
+func (retry Retry) Clone() sim.OnFail { return retry }
 
 func (Retry) Encode(*binary.Writer) error { return nil }
 

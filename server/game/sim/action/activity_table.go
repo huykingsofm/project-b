@@ -33,6 +33,14 @@ var activityKindsByID = map[state.ActivityKindID]activityKind{
 		whenBroken:       settleBrokenDragonFlightCharge,
 		moveSpeedPercent: dragonFlightChargeMoveSpeedPercent.Get,
 	},
+	SeclusionActivityKindID: {
+		name: "seclusion",
+		tags: activityTagsOf(
+			ActivityTagSeclusion, ActivityTagBrokenByMove, ActivityTagBrokenBySkill,
+			ActivityTagBrokenByOtherAction,
+		),
+		decode: decodeSeclusionActivity,
+	},
 }
 
 // ActivityKindViews are the kinds of activity, by the order of their numbers.

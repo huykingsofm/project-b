@@ -20,10 +20,11 @@ func aWallOfCells(x, y, length int32) []tilemap.Cell {
 }
 
 // walkTo walks the points from a position and says where the body is when the walk ends.
-func walkTo(m tilemap.ReadOnlyTileMap, from state.Vec, points []state.Vec, radius int32) state.Vec {
+func walkTo(readOnlyTileMap tilemap.ReadOnlyTileMap, from state.Vec, points []state.Vec,
+	radius int32) state.Vec {
 	w, at := tilemap.NewWalk(points), from
 	for range 5000 {
-		next, path, _ := m.StepWalk(w, at, 6, radius)
+		next, path, _ := readOnlyTileMap.StepWalk(w, at, 6, radius)
 		if len(path) == 0 {
 			break
 		}
@@ -183,5 +184,30 @@ func TestARandomNearbyPlaceStaysWithinTheRangeOfItsCenter(t *testing.T) {
 		state.Vec{X: 3000, Y: 3000}, 16, limit, rand.New(rand.NewPCG(1, 1)),
 	); ok {
 		t.Fatal("a body far from the range got a place")
+	}
+}
+
+func TestARandomNearbyPlaceFavoursNoWayWhereverTheBodyStands(t *testing.T) {
+	m := tilemaptest.New(t, 400, 400, state.Vec{X: 3200, Y: 3200}, nil)
+	for _, from := range []state.Vec{
+		{X: 3200, Y: 3200}, {X: 3208, Y: 3208}, {X: 3207, Y: 3193}, {X: 3201, Y: 3215},
+	} {
+		limit := tilemap.PlaceLimit{Center: from, Range: 32_000, MaxDistance: 200}
+		random := rand.New(rand.NewPCG(3, 4))
+		var sumX, sumY, count int64
+		for range 4_000 {
+			place, ok := m.RandomNearbyPlace(from, 12, limit, random)
+			if !ok {
+				t.Fatalf("no place from %v", from)
+			}
+			sumX += int64(place.X - from.X)
+			sumY += int64(place.Y - from.Y)
+			count++
+		}
+		meanX, meanY := float64(sumX)/float64(count), float64(sumY)/float64(count)
+		if math.Abs(meanX) > 8 || math.Abs(meanY) > 8 {
+			t.Errorf("from %v the places are %.1f, %.1f on the average from it, want about 0: "+
+				"a body that walks about this way drifts to a corner", from, meanX, meanY)
+		}
 	}
 }

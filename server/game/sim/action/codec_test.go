@@ -44,7 +44,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldChatPrivateSendActionID: action.WorldChatPrivateSendAction{FromID: 1, ToID: 2,
 			Text: "psst"},
 		action.ZoneChatSendActionID: action.ZoneChatSendAction{FromID: 3,
-			Text: "xin chào"},
+			Text: "hello"},
 		action.ZoneCharacterEnterActionID: action.ZoneCharacterEnterAction{Character: character},
 		action.ZoneLayerChatSendActionID: action.ZoneLayerChatSendAction{FromID: 3,
 			Text: "hello"},
@@ -100,7 +100,30 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 3, InventoryItemID: 1 << 40,
 		},
 		action.ZoneLayerCharacterRunSetActionID: action.ZoneLayerCharacterRunSetAction{
-			CharacterID: 3, Run: true,
+			CharacterID: 3, Run: true, Seq: 9,
+		},
+		action.ZoneLayerCharacterKillRewardGrantActionID: action.
+			ZoneLayerCharacterKillRewardGrantAction{
+			KillerCharacterID: 3, SpiritualQi: 500, Experience: 20,
+		},
+		action.ZoneLayerCharacterSeclusionSetActionID: action.ZoneLayerCharacterSeclusionSetAction{
+			CharacterID: 3, On: true,
+		},
+		action.ZoneLayerCharacterPotentialSpendActionID: action.
+			ZoneLayerCharacterPotentialSpendAction{
+			CharacterID: 3, GroupName: "strength", Points: 4,
+		},
+		action.ZoneLayerCharacterPotentialResetActionID: action.
+			ZoneLayerCharacterPotentialResetAction{CharacterID: 3},
+		action.ZoneSpiritualQiShareActionID: action.ZoneSpiritualQiShareAction{Every: 20},
+		action.ZoneSpiritualQiDemandRecordActionID: action.ZoneSpiritualQiDemandRecordAction{
+			ZoneLayerID: 9, Units: 4_000,
+		},
+		action.ZoneLayerSpiritualQiDemandSendActionID: action.ZoneLayerSpiritualQiDemandSendAction{
+			Every: 20,
+		},
+		action.ZoneLayerSpiritualQiGrantShareActionID: action.ZoneLayerSpiritualQiGrantShareAction{
+			Amount: 1_000,
 		},
 		action.ZoneLayerCharacterSkillSlotMoveActionID: action.
 			ZoneLayerCharacterSkillSlotMoveAction{
@@ -188,7 +211,9 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 8, Round: 3,
 		},
 		action.ZoneLayerCharacterAutoModeSetActionID: action.ZoneLayerCharacterAutoModeSetAction{
-			CharacterID: 8, TargetKinds: state.AutoTargetsCombat,
+			CharacterID: 8, On: true, TargetKinds: monstersAndOthers,
+			PickupGroups:        state.PickupEquipment | state.PickupMaterial,
+			SkipOwnedSkillBooks: true, ItemsFirst: true,
 		},
 		action.ZoneLayerSpawnerAddActionID: action.ZoneLayerSpawnerAddAction{
 			Spawner: entity.NewSpawnerEntity(
@@ -419,8 +444,10 @@ func aTemplate() state.CharacterTemplate {
 			Enabled: true, Home: state.Vec{X: 5, Y: 6}, PatrolRange: 192, PatrolMovePercent: 50,
 			PatrolMaxDistance: 120, ActivityRange: 512,
 			EngageRange: 256, ChaseRange: 384,
-			TargetKinds:   state.TargetOtherGroups | state.TargetPlayers,
+			TargetKinds:   state.TargetOtherGroupPlayers,
 			ReactionTicks: 20, Focus: 3,
+			PickupGroups:        state.PickupSkillBooks | state.PickupMaterial,
+			SkipOwnedSkillBooks: true, ItemsFirst: true,
 		},
 	}
 }

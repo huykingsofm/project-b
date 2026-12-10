@@ -10,4 +10,6 @@ const (
 	WalkActivityKindID state.ActivityKindID = iota + 1
 	// DragonFlightChargeActivityKindID is a character that charges dragon flight.
 	DragonFlightChargeActivityKindID
+	// SeclusionActivityKindID is a character that absorbs spiritual qi, standing still.
+	SeclusionActivityKindID
 )

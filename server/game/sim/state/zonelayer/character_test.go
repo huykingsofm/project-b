@@ -12,7 +12,7 @@ import (
 
 func playedCharacter() zonelayer.Character {
 	character, err := zonelayer.NewCharacter(
-		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250,
+		7, "Binh Nguyen", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250,
 			Radius: 256})
 	if err != nil {
 		panic(err)
@@ -82,7 +82,7 @@ func TestAMonsterComesBackAsItWasWrittenWithItsSpeciesSpawnerAndWhatItDoesByItse
 		CorpseTicks: 100,
 		Auto: state.AutoMode{
 			Enabled: true, PatrolRange: 192, ActivityRange: 512, EngageRange: 256, ChaseRange: 384,
-			TargetKinds: state.TargetOtherGroups | state.TargetPlayers, ReactionTicks: 20,
+			TargetKinds: state.TargetOtherGroupPlayers, ReactionTicks: 20,
 		},
 	}
 	character, err := zonelayer.NewCharacterOfTemplate(

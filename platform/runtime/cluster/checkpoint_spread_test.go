@@ -14,8 +14,10 @@ type writerThatNotesTheTicks struct {
 	enginesAt map[uint64][]sim.StateID
 }
 
-func (w *writerThatNotesTheTicks) Offer(engine sim.StateID, tick uint64, _ func() ([]byte, error)) {
-	w.enginesAt[tick] = append(w.enginesAt[tick], engine)
+func (writerThatNotesTheTicks *writerThatNotesTheTicks) Offer(engine sim.StateID, tick uint64,
+	_ func() ([]byte, error)) {
+	writerThatNotesTheTicks.enginesAt[tick] = append(writerThatNotesTheTicks.enginesAt[tick],
+		engine)
 }
 
 func TestTheCheckpointsOfTheEnginesOfAClusterDoNotFallOnTheSameTick(t *testing.T) {

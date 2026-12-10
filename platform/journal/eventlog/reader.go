@@ -84,60 +84,67 @@ func ReadFileLog(
 // Next moves to the next record and reports whether there is one. It reports false at the end of
 // the log, and when there is an error, which Err returns. A tick with no record has a frame and no
 // record, so it is passed over.
-func (l *FileLogReader) Next() bool {
-	for l.err == nil {
-		if l.frame != nil && l.frame.Left() > 0 {
-			data := l.frame.Bytes()
-			if err := l.frame.Err(); err != nil {
-				l.err = fmt.Errorf(
-					"segment %d: the frame of the tick %d: %w", l.infoIndex, l.frameTick, err,
+func (fileLogReader *FileLogReader) Next() bool {
+	for fileLogReader.err == nil {
+		if fileLogReader.frame != nil && fileLogReader.frame.Left() > 0 {
+			data := fileLogReader.frame.Bytes()
+			if err := fileLogReader.frame.Err(); err != nil {
+				fileLogReader.err = fmt.Errorf(
+					"segment %d: the frame of the tick %d: %w", fileLogReader.infoIndex,
+					fileLogReader.frameTick, err,
 				)
 				return false
 			}
-			rec, err := decodeRecord(l.codecs, l.engine, l.info.Version, l.frameTick, data)
+			rec,
+				err := decodeRecord(fileLogReader.codecs, fileLogReader.engine,
+				fileLogReader.info.Version, fileLogReader.frameTick, data)
 			if err != nil {
-				l.err = fmt.Errorf("segment %d: the tick %d: %w", l.infoIndex, l.frameTick, err)
+				fileLogReader.err = fmt.Errorf("segment %d: the tick %d: %w",
+					fileLogReader.infoIndex, fileLogReader.frameTick, err)
 				return false
 			}
-			l.rec = rec
+			fileLogReader.rec = rec
 			return true
 		}
-		if !l.r.Next() {
+		if !fileLogReader.r.Next() {
 			break
 		}
-		if index := l.r.SegmentIndex(); !l.haveInfo || index != l.infoIndex {
-			info, err := parseSegmentMeta(l.r.Meta())
+		if index := fileLogReader.r.SegmentIndex(); !fileLogReader.haveInfo ||
+			index != fileLogReader.infoIndex {
+			info, err := parseSegmentMeta(fileLogReader.r.Meta())
 			if err != nil {
-				l.err = fmt.Errorf("segment %d: %w", index, err)
+				fileLogReader.err = fmt.Errorf("segment %d: %w", index, err)
 				return false
 			}
-			if info.Engine != l.engine {
-				l.err = fmt.Errorf(
-					"segment %d is the log of %v, not of %v", index, info.Engine, l.engine,
+			if info.Engine != fileLogReader.engine {
+				fileLogReader.err = fmt.Errorf(
+					"segment %d is the log of %v, not of %v", index, info.Engine,
+					fileLogReader.engine,
 				)
 				return false
 			}
-			l.info, l.infoIndex, l.haveInfo = info, index, true
+			fileLogReader.info, fileLogReader.infoIndex, fileLogReader.haveInfo = info, index, true
 		}
-		l.frame, l.frameTick = binary.NewReader(l.r.Payload()), l.r.ID()
+		fileLogReader.frame, fileLogReader.frameTick = binary.NewReader(fileLogReader.r.Payload()),
+			fileLogReader.r.ID()
 	}
-	if l.err == nil {
-		l.err = l.r.Err()
+	if fileLogReader.err == nil {
+		fileLogReader.err = fileLogReader.r.Err()
 	}
 	return false
 }
 
 // Record is the current record.
-func (l *FileLogReader) Record() Record { return l.rec }
+func (fileLogReader *FileLogReader) Record() Record { return fileLogReader.rec }
 
 // Seed is the seed of the cluster, from the meta of the segment of the current record.
-func (l *FileLogReader) Seed() uint64 { return l.info.Seed }
+func (fileLogReader *FileLogReader) Seed() uint64 { return fileLogReader.info.Seed }
 
 // Err is the error that stopped Next, or nil.
-func (l *FileLogReader) Err() error { return l.err }
+func (fileLogReader *FileLogReader) Err() error { return fileLogReader.err }
 
 // Close releases the files that are open.
-func (l *FileLogReader) Close() error { return l.r.Close() }
+func (fileLogReader *FileLogReader) Close() error { return fileLogReader.r.Close() }
 
 // Source gives the records of one engine in the order they were recorded, one at a time: the log
 // of a run that lasted hours does not fit in memory. A FileLogReader is one, and so is any other
@@ -173,16 +180,16 @@ func NewFileLogs(dir string, codecs *sim.Codecs) (*FileLogs, error) {
 }
 
 // Engines returns the engines that have a log, in the order of their IDs.
-func (f *FileLogs) Engines() []sim.StateID { return f.engines }
+func (fileLogs *FileLogs) Engines() []sim.StateID { return fileLogs.engines }
 
 // Last returns the ID of the last frame of the log of the engine, which is its last tick.
-func (f *FileLogs) Last(engine sim.StateID) (uint64, error) {
-	return segmentlog.LastFrameID(EngineDir(f.dir, engine))
+func (fileLogs *FileLogs) Last(engine sim.StateID) (uint64, error) {
+	return segmentlog.LastFrameID(EngineDir(fileLogs.dir, engine))
 }
 
 // Open returns a reader of the log of the engine from the tick from.
-func (f *FileLogs) Open(engine sim.StateID, from uint64) (Source, error) {
-	r, err := ReadFileLog(f.dir, engine, from, f.codecs)
+func (fileLogs *FileLogs) Open(engine sim.StateID, from uint64) (Source, error) {
+	r, err := ReadFileLog(fileLogs.dir, engine, from, fileLogs.codecs)
 	if err != nil {
 		return nil, err
 	}

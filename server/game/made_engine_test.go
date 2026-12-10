@@ -46,12 +46,12 @@ func aWorldThatRan(
 }
 
 // aLayerWasMade makes a zonelayer by a command to the world after 10 ticks, and runs 20 more.
-func aLayerWasMade(c *testkit.Cluster, t *testing.T) {
-	testkit.Steps(t, c, 10)
-	c.Zone(testkit.Zone1).SendCommand(command.ZoneZoneLayerCreateCommand{
+func aLayerWasMade(cluster *testkit.Cluster, t *testing.T) {
+	testkit.Steps(t, cluster, 10)
+	cluster.Zone(testkit.Zone1).SendCommand(command.ZoneZoneLayerCreateCommand{
 		Capacity: 2, RegenEvery: 10,
 	})
-	testkit.Steps(t, c, 20)
+	testkit.Steps(t, cluster, 20)
 }
 
 func TestAZonelayerThatTheZoneAsksForGetsTheNextIDAndTheZoneLearnsItFromTheAnswer(t *testing.T) {

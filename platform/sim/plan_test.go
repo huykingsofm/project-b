@@ -111,17 +111,17 @@ const typedID sim.ActionID = 60001
 
 type typedAction struct{ anonymousAction }
 
-func (a *typedAction) ID() sim.ActionID { return typedID }
+func (typedAction *typedAction) ID() sim.ActionID { return typedID }
 
 // impostorAction has the ID of typedAction and is not one: a mistake of whoever made it.
 type impostorAction struct{ anonymousAction }
 
-func (a *impostorAction) ID() sim.ActionID { return typedID }
+func (impostorAction *impostorAction) ID() sim.ActionID { return typedID }
 
 // typedNames is the name of every typed action in the plan, and the status of its entry.
-func typedNames(p *sim.Plan[*toyState]) map[string]sim.EntryStatus {
+func typedNames(plan *sim.Plan[*toyState]) map[string]sim.EntryStatus {
 	out := map[string]sim.EntryStatus{}
-	for e, a := range p.FindByID[*typedAction](typedID) {
+	for e, a := range plan.FindByID[*typedAction](typedID) {
 		out[a.name] = e.Status()
 	}
 	return out
@@ -129,9 +129,9 @@ func typedNames(p *sim.Plan[*toyState]) map[string]sim.EntryStatus {
 
 // pendingTypedNames is the names of the typed actions still to run, as a caller that changes
 // actions has to find them: by checking the status of each entry.
-func pendingTypedNames(p *sim.Plan[*toyState]) []string {
+func pendingTypedNames(plan *sim.Plan[*toyState]) []string {
 	var out []string
-	for e, a := range p.FindByID[*typedAction](typedID) {
+	for e, a := range plan.FindByID[*typedAction](typedID) {
 		if e.Status() == sim.EntryPending {
 			out = append(out, a.name)
 		}

@@ -15,54 +15,54 @@ var ErrColumnDeclared = errors.New("table: a column of that key type is declared
 // found by the type of their key.
 type columns[K comparable, V any] struct{ list []column[K, V] }
 
-func (cs *columns[K, V]) add(k K, v V) {
-	for _, c := range cs.list {
+func (columns *columns[K, V]) add(k K, v V) {
+	for _, c := range columns.list {
 		c.add(k, v)
 	}
 }
 
-func (cs *columns[K, V]) remove(k K, v V) {
-	for _, c := range cs.list {
+func (columns *columns[K, V]) remove(k K, v V) {
+	for _, c := range columns.list {
 		c.remove(k, v)
 	}
 }
 
-func (cs *columns[K, V]) change(k K, old, v V) {
-	for _, c := range cs.list {
+func (columns *columns[K, V]) change(k K, old, v V) {
+	for _, c := range columns.list {
 		c.change(k, old, v)
 	}
 }
 
-func (cs *columns[K, V]) reset() {
-	for _, c := range cs.list {
+func (columns *columns[K, V]) reset() {
+	for _, c := range columns.list {
 		c.reset()
 	}
 }
 
-func (cs *columns[K, V]) clone() columns[K, V] {
-	out := columns[K, V]{list: make([]column[K, V], len(cs.list))}
-	for i, c := range cs.list {
-		out.list[i] = c.clone()
+func (source *columns[K, V]) clone() columns[K, V] {
+	copied := columns[K, V]{list: make([]column[K, V], len(source.list))}
+	for i, c := range source.list {
+		copied.list[i] = c.clone()
 	}
-	return out
+	return copied
 }
 
 // declare adds a column of one key, and puts in it the values that are there already.
-func (cs *columns[K, V]) declare1[IK comparable](
+func (columns *columns[K, V]) declare1[IK comparable](
 	keyOf func(V) (IK, bool), existing iter.Seq2[K, V],
 ) error {
-	if _, ok := columnAt[K, V, *column1[K, V, IK]](cs); ok {
+	if _, ok := columnAt[K, V, *column1[K, V, IK]](columns); ok {
 		return fmt.Errorf("%w: %s", ErrColumnDeclared, reflect.TypeFor[IK]())
 	}
-	cs.attach(&column1[K, V, IK]{keyOf: keyOf}, existing)
+	columns.attach(&column1[K, V, IK]{keyOf: keyOf}, existing)
 	return nil
 }
 
 // declare2 adds a column of two keys, and puts in it the values that are there already.
-func (cs *columns[K, V]) declare2[A, B comparable](
+func (columns *columns[K, V]) declare2[A, B comparable](
 	keyOf func(V) (A, B, bool), existing iter.Seq2[K, V],
 ) error {
-	for _, c := range cs.list {
+	for _, c := range columns.list {
 		if _, ok := c.(firstKeyed[K, A]); ok {
 			return fmt.Errorf(
 				"%w: a column of two keys that starts with %s",
@@ -70,20 +70,20 @@ func (cs *columns[K, V]) declare2[A, B comparable](
 			)
 		}
 	}
-	cs.attach(&column2[K, V, A, B]{keyOf: keyOf}, existing)
+	columns.attach(&column2[K, V, A, B]{keyOf: keyOf}, existing)
 	return nil
 }
 
-func (cs *columns[K, V]) attach(col column[K, V], existing iter.Seq2[K, V]) {
-	cs.list = append(cs.list, col)
+func (columns *columns[K, V]) attach(col column[K, V], existing iter.Seq2[K, V]) {
+	columns.list = append(columns.list, col)
 	for k, v := range existing {
 		col.add(k, v)
 	}
 }
 
 // keys1 is a view of the keys of the values whose column of the key type IK has the key.
-func (cs *columns[K, V]) keys1[IK comparable](ik IK) []K {
-	col, ok := columnAt[K, V, *column1[K, V, IK]](cs)
+func (columns *columns[K, V]) keys1[IK comparable](ik IK) []K {
+	col, ok := columnAt[K, V, *column1[K, V, IK]](columns)
 	if !ok {
 		return nil
 	}
@@ -91,8 +91,8 @@ func (cs *columns[K, V]) keys1[IK comparable](ik IK) []K {
 }
 
 // keys2 is a view of the keys of the values whose column of the key types (A, B) has both keys.
-func (cs *columns[K, V]) keys2[A, B comparable](a A, b B) []K {
-	col, ok := columnAt[K, V, *column2[K, V, A, B]](cs)
+func (columns *columns[K, V]) keys2[A, B comparable](a A, b B) []K {
+	col, ok := columnAt[K, V, *column2[K, V, A, B]](columns)
 	if !ok {
 		return nil
 	}
@@ -101,8 +101,8 @@ func (cs *columns[K, V]) keys2[A, B comparable](a A, b B) []K {
 
 // keys2First is a view of the keys of the values whose column of two keys that starts with A has
 // the first key.
-func (cs *columns[K, V]) keys2First[A comparable](a A) []K {
-	for _, c := range cs.list {
+func (columns *columns[K, V]) keys2First[A comparable](a A) []K {
+	for _, c := range columns.list {
 		if f, ok := c.(firstKeyed[K, A]); ok {
 			return f.keysOfFirst(a)
 		}
@@ -114,8 +114,8 @@ func (cs *columns[K, V]) keys2First[A comparable](a A) []K {
 type firstKeyed[K comparable, A comparable] interface{ keysOfFirst(a A) []K }
 
 // columnAt returns the column of the type C, that is, the column of a key type.
-func columnAt[K comparable, V any, C column[K, V]](cs *columns[K, V]) (C, bool) {
-	for _, c := range cs.list {
+func columnAt[K comparable, V any, C column[K, V]](columns *columns[K, V]) (C, bool) {
+	for _, c := range columns.list {
 		if typed, ok := c.(C); ok {
 			return typed, true
 		}

@@ -122,43 +122,43 @@ func Open(dir string, opts Options) (*Writer, error) {
 // Append adds a record to the buffer of the batch that Commit hands over, and returns its ID: the
 // one after the last record of the log, appended or in it when it was opened, or 1 for a log that
 // has none.
-func (w *Writer) Append(payload []byte) (uint64, error) {
+func (writer *Writer) Append(payload []byte) (uint64, error) {
 	if len(payload) > maxRecord {
 		return 0, ErrTooLarge
 	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.closed {
+	writer.mu.Lock()
+	defer writer.mu.Unlock()
+	if writer.closed {
 		return 0, ErrClosed
 	}
-	if w.pendingRecords == 0 {
-		w.pendingFirst = w.nextID
+	if writer.pendingRecords == 0 {
+		writer.pendingFirst = writer.nextID
 	}
-	w.pending = appendFrame(w.pending, w.nextID, payload)
-	w.pendingRecords++
-	w.nextID++
-	return w.nextID - 1, nil
+	writer.pending = appendFrame(writer.pending, writer.nextID, payload)
+	writer.pendingRecords++
+	writer.nextID++
+	return writer.nextID - 1, nil
 }
 
 // LastID is the ID of the last record of the log, appended or in it when it was opened, or 0 when
 // the log has none.
-func (w *Writer) LastID() uint64 {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.nextID - 1
+func (writer *Writer) LastID() uint64 {
+	writer.mu.Lock()
+	defer writer.mu.Unlock()
+	return writer.nextID - 1
 }
 
 // AsyncCommit hands the records that were appended since the last AsyncCommit to the goroutine that
 // writes them. It returns the first error that writing the log has had, which is the same for every
 // later call: a log that failed does not write anything more.
-func (w *Writer) AsyncCommit() error {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.closed {
+func (writer *Writer) AsyncCommit() error {
+	writer.mu.Lock()
+	defer writer.mu.Unlock()
+	if writer.closed {
 		return ErrClosed
 	}
-	w.handOver()
-	return w.Err()
+	writer.handOver()
+	return writer.Err()
 }
 
 // Synced is the ID of the last record that is on the disk, or 0 when none is: of the batches that
@@ -166,11 +166,11 @@ func (w *Writer) AsyncCommit() error {
 // whose ID is no greater is not lost to a crash. What was in the log when the writer was opened
 // counts. It is behind the records handed over by what is written and not synced yet, which is at
 // most the batches of one SyncEvery. When the writer has failed it stops where it was.
-func (w *Writer) Synced() uint64 { return w.synced.Load() }
+func (writer *Writer) Synced() uint64 { return writer.synced.Load() }
 
 // Err is the first error that writing or syncing the log has had, or nil.
-func (w *Writer) Err() error {
-	if p := w.failure.Load(); p != nil {
+func (writer *Writer) Err() error {
+	if p := writer.failure.Load(); p != nil {
 		return *p
 	}
 	return nil
@@ -178,60 +178,60 @@ func (w *Writer) Err() error {
 
 // Close hands over what is pending, waits until everything is written and synced, and returns the
 // first error of the log. Later calls return ErrClosed.
-func (w *Writer) Close() error {
-	w.mu.Lock()
-	if w.closed {
-		w.mu.Unlock()
+func (writer *Writer) Close() error {
+	writer.mu.Lock()
+	if writer.closed {
+		writer.mu.Unlock()
 		return ErrClosed
 	}
-	w.closed = true
-	w.handOver()
-	w.batches.Close()
-	w.mu.Unlock()
-	<-w.done
-	return w.Err()
+	writer.closed = true
+	writer.handOver()
+	writer.batches.Close()
+	writer.mu.Unlock()
+	<-writer.done
+	return writer.Err()
 }
 
 // handOver sends the pending records, if any. It is called with w.mu held.
-func (w *Writer) handOver() {
-	if len(w.pending) == 0 {
+func (writer *Writer) handOver() {
+	if len(writer.pending) == 0 {
 		return
 	}
 	// a batch is its records and a commit
-	w.pending = appendCommit(w.pending, uint32(w.pendingRecords))
-	w.pendingRecords = 0
-	b := batch{buf: w.pending, firstID: w.pendingFirst, lastID: w.nextID - 1}
+	writer.pending = appendCommit(writer.pending, uint32(writer.pendingRecords))
+	writer.pendingRecords = 0
+	b := batch{buf: writer.pending, firstID: writer.pendingFirst, lastID: writer.nextID - 1}
 	select {
-	case w.pending = <-w.free:
-		w.pending = w.pending[:0]
+	case writer.pending = <-writer.free:
+		writer.pending = writer.pending[:0]
 	default:
-		w.pending = nil
+		writer.pending = nil
 	}
-	w.batches.Send(b)
+	writer.batches.Send(b)
 }
 
-func (w *Writer) fail(err error) {
-	if w.failure.CompareAndSwap(nil, &err) {
-		logging.Error("segmentlog failed and writes nothing more", "dir", w.dir, "err", err)
+func (writer *Writer) fail(err error) {
+	if writer.failure.CompareAndSwap(nil, &err) {
+		logging.Error("segmentlog failed and writes nothing more", "dir", writer.dir, "err", err)
 	}
 }
 
 // run writes the batches, and forces what is written to disk every SyncEvery.
-func (w *Writer) run() {
-	defer close(w.done)
+func (writer *Writer) run() {
+	defer close(writer.done)
 	var (
 		f       *os.File
 		size    int64
 		dirty   bool
-		written = w.synced.Load() // the ID of the last record written to a file, synced or not
+		written = writer.synced.Load() // the ID of the last record written to a file, synced or not
 	)
 	syncFile := func() {
 		if err := f.Sync(); err != nil {
-			w.fail(err)
+			writer.fail(err)
 		} else {
-			before := w.synced.Swap(written)
-			if w.opts.OnSync != nil && written > before {
-				w.opts.OnSync()
+			before := writer.synced.Swap(written)
+			if writer.opts.OnSync != nil && written > before {
+				writer.opts.OnSync()
 			}
 		}
 		dirty = false
@@ -244,24 +244,24 @@ func (w *Writer) run() {
 			syncFile()
 		}
 		if err := f.Close(); err != nil {
-			w.fail(err)
+			writer.fail(err)
 		}
 		f = nil
 	}
 	writeBatch := func(b batch) {
-		if w.Err() == nil {
-			if f != nil && size >= w.opts.SegmentBytes {
+		if writer.Err() == nil {
+			if f != nil && size >= writer.opts.SegmentBytes {
 				closeFile()
 			}
 			if f == nil {
 				var err error
-				if f, size, err = w.create(b.firstID); err != nil {
-					w.fail(err)
+				if f, size, err = writer.create(b.firstID); err != nil {
+					writer.fail(err)
 				}
 			}
-			if f != nil && w.Err() == nil {
+			if f != nil && writer.Err() == nil {
 				if _, err := f.Write(b.buf); err != nil {
-					w.fail(err)
+					writer.fail(err)
 				} else {
 					size += int64(len(b.buf))
 					dirty = true
@@ -270,19 +270,19 @@ func (w *Writer) run() {
 			}
 		}
 		select {
-		case w.free <- b.buf[:0]:
+		case writer.free <- b.buf[:0]:
 		default:
 		}
 	}
-	ticker := time.NewTicker(w.opts.SyncEvery)
+	ticker := time.NewTicker(writer.opts.SyncEvery)
 	defer ticker.Stop()
 	for {
 		select {
-		case <-w.batches.Ready():
-			for _, b := range w.batches.TakeNow() {
+		case <-writer.batches.Ready():
+			for _, b := range writer.batches.TakeNow() {
 				writeBatch(b)
 			}
-			if w.batches.Closed() && w.batches.Backlog() == 0 {
+			if writer.batches.Closed() && writer.batches.Backlog() == 0 {
 				closeFile()
 				return
 			}
@@ -295,16 +295,17 @@ func (w *Writer) run() {
 }
 
 // create makes the next segment, with its header, for a batch whose first record has the ID begin.
-func (w *Writer) create(begin uint64) (*os.File, int64, error) {
-	meta := w.opts.Meta[:min(len(w.opts.Meta), maxMeta)]
+func (writer *Writer) create(begin uint64) (*os.File, int64, error) {
+	meta := writer.opts.Meta[:min(len(writer.opts.Meta), maxMeta)]
 	f, err := os.OpenFile(
-		filepath.Join(w.dir, segmentName(w.next)), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644,
+		filepath.Join(writer.dir, segmentName(writer.next)), os.O_WRONLY|os.O_CREATE|os.O_EXCL,
+		0o644,
 	)
 	if err != nil {
 		return nil, 0, err
 	}
 	// the file is not durable until its entry in the directory is
-	if err := atomicfile.SyncDir(w.dir); err != nil {
+	if err := atomicfile.SyncDir(writer.dir); err != nil {
 		f.Close()
 		return nil, 0, err
 	}
@@ -313,6 +314,6 @@ func (w *Writer) create(begin uint64) (*os.File, int64, error) {
 		f.Close()
 		return nil, 0, err
 	}
-	w.next++
+	writer.next++
 	return f, int64(len(header)), nil
 }

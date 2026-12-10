@@ -71,8 +71,8 @@ type spec[T any] struct {
 	public bool
 }
 
-func (s *spec[T]) check(v T) error {
-	for _, c := range s.checks {
+func (spec *spec[T]) check(v T) error {
+	for _, c := range spec.checks {
 		if err := c(v); err != nil {
 			return err
 		}

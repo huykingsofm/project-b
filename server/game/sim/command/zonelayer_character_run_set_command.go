@@ -10,10 +10,11 @@ import (
 )
 
 // ZoneLayerCharacterRunSetCommand is the player holding the key of the run (Run), or letting it
-// go.
+// go. Seq is its number (0 for none), by which the player is told in which tick it took effect.
 type ZoneLayerCharacterRunSetCommand struct {
 	CharacterID state.CharacterID
 	Run         bool
+	Seq         uint32
 }
 
 // decodeZoneLayerCharacterRunSetCommand reads what Encode wrote.
@@ -23,6 +24,7 @@ func decodeZoneLayerCharacterRunSetCommand(
 	command := ZoneLayerCharacterRunSetCommand{
 		CharacterID: reader.Uint[state.CharacterID](),
 		Run:         reader.Bool(),
+		Seq:         reader.Uint[uint32](),
 	}
 	return command, reader.Err()
 }
@@ -33,7 +35,9 @@ func (ZoneLayerCharacterRunSetCommand) ID() sim.CommandID {
 
 func (command ZoneLayerCharacterRunSetCommand) Translate() []sim.Action[*zonelayerstate.State] {
 	return []sim.Action[*zonelayerstate.State]{
-		action.ZoneLayerCharacterRunSetAction{CharacterID: command.CharacterID, Run: command.Run},
+		action.ZoneLayerCharacterRunSetAction{
+			CharacterID: command.CharacterID, Run: command.Run, Seq: command.Seq,
+		},
 	}
 }
 
@@ -41,5 +45,6 @@ func (command ZoneLayerCharacterRunSetCommand) Translate() []sim.Action[*zonelay
 func (command ZoneLayerCharacterRunSetCommand) Encode(writer *binary.Writer) error {
 	writer.Uvarint(uint64(command.CharacterID))
 	writer.Bool(command.Run)
+	writer.Uvarint(uint64(command.Seq))
 	return nil
 }

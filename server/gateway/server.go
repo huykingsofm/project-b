@@ -43,8 +43,8 @@ func New(config Config, hub Hub, accounts *auth.Service, world World) *Server {
 }
 
 // ServeHTTP makes a WebSocket of the request and serves it until it ends.
-func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	socket, err := s.upgrader.Upgrade(w, r)
+func (server *Server) ServeHTTP(responseWriter http.ResponseWriter, request *http.Request) {
+	socket, err := server.upgrader.Upgrade(responseWriter, request)
 	if err != nil {
 		return
 	}
@@ -53,48 +53,48 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // Run closes the connections that are silent, until the context ends, and then closes every
 // connection with CloseStopping.
-func (s *Server) Run(ctx context.Context) {
-	ticker := time.NewTicker(s.config.HeartbeatPeriod / 2)
+func (server *Server) Run(ctx context.Context) {
+	ticker := time.NewTicker(server.config.HeartbeatPeriod / 2)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
-			for _, session := range s.snapshot() {
+			for _, session := range server.snapshot() {
 				session.closeWith(CloseStopping, "the server is stopping")
 			}
 			return
 		case <-ticker.C:
-			s.closeSilent()
+			server.closeSilent()
 		}
 	}
 }
 
-func (s *Server) add(session *session) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.sessions[session] = struct{}{}
+func (server *Server) add(session *session) {
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	server.sessions[session] = struct{}{}
 }
 
-func (s *Server) forget(session *session) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	delete(s.sessions, session)
+func (server *Server) forget(session *session) {
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	delete(server.sessions, session)
 }
 
-func (s *Server) snapshot() []*session {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	sessions := make([]*session, 0, len(s.sessions))
-	for session := range s.sessions {
+func (server *Server) snapshot() []*session {
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	sessions := make([]*session, 0, len(server.sessions))
+	for session := range server.sessions {
 		sessions = append(sessions, session)
 	}
 	return sessions
 }
 
 // closeSilent closes every connection that said nothing for two periods of the heartbeat.
-func (s *Server) closeSilent() {
-	limit := 2 * s.config.HeartbeatPeriod
-	for _, session := range s.snapshot() {
+func (server *Server) closeSilent() {
+	limit := 2 * server.config.HeartbeatPeriod
+	for _, session := range server.snapshot() {
 		if time.Since(session.lastSeen()) > limit {
 			session.closeWith(CloseSilent, "silent for two periods of the heartbeat")
 		}
@@ -106,24 +106,26 @@ type socketEvents struct {
 	server *Server
 }
 
-func (e *socketEvents) OnOpen(socket *gws.Conn) {
-	session := newSession(e.server, socket)
+func (socketEvents *socketEvents) OnOpen(socket *gws.Conn) {
+	session := newSession(socketEvents.server, socket)
 	socket.Session().Store(sessionKey, session)
-	e.server.add(session)
+	socketEvents.server.add(session)
 	session.start()
 }
 
-func (e *socketEvents) OnClose(socket *gws.Conn, _ error) {
+func (socketEvents *socketEvents) OnClose(socket *gws.Conn, _ error) {
 	session := sessionOf(socket)
 	session.onSocketClosed()
-	e.server.forget(session)
+	socketEvents.server.forget(session)
 }
 
-func (e *socketEvents) OnPing(socket *gws.Conn, payload []byte) { socket.WritePong(payload) }
+func (socketEvents *socketEvents) OnPing(socket *gws.Conn, payload []byte) {
+	socket.WritePong(payload)
+}
 
-func (e *socketEvents) OnPong(*gws.Conn, []byte) {}
+func (socketEvents *socketEvents) OnPong(*gws.Conn, []byte) {}
 
-func (e *socketEvents) OnMessage(socket *gws.Conn, message *gws.Message) {
+func (socketEvents *socketEvents) OnMessage(socket *gws.Conn, message *gws.Message) {
 	defer message.Close()
 	session := sessionOf(socket)
 	if message.Opcode != gws.OpcodeBinary {

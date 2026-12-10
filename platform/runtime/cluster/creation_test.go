@@ -23,18 +23,20 @@ type createEngineAction struct {
 func (createEngineAction) ID() sim.ActionID { return 60012 }
 func (createEngineAction) Priority() int16  { return 0 }
 func (createEngineAction) Actor() any       { return nil }
-func (a createEngineAction) Apply(
-	_ *sim.Context, _ *testkit.ToyState, r *sim.ActionRegistry[*testkit.ToyState],
+func (createEngineAction createEngineAction) Apply(
+	_ *sim.Context, _ *testkit.ToyState, actionRegistry *sim.ActionRegistry[*testkit.ToyState],
 	_ *sim.Plan[*testkit.ToyState],
 ) {
-	r.RequestCreateEngine(
-		[]byte("toy"), &testkit.ToyState{Total: a.Total}, testkit.ToyAction{N: 10},
+	actionRegistry.RequestCreateEngine(
+		[]byte("toy"), &testkit.ToyState{Total: createEngineAction.Total}, testkit.ToyAction{N: 10},
 	)
-	if a.Send != 0 {
-		r.Send(a.Send, onfail.Retry{}, testkit.ToyAction{N: 3})
+	if createEngineAction.Send != 0 {
+		actionRegistry.Send(createEngineAction.Send, onfail.Retry{}, testkit.ToyAction{N: 3})
 	}
 }
-func (a createEngineAction) Clone() sim.Action[*testkit.ToyState] { return a }
+func (createEngineAction createEngineAction) Clone() sim.Action[*testkit.ToyState] {
+	return createEngineAction
+}
 
 // toysThatCanMakeOneAnother is a cluster of the toy engines 1 to n that has the registry of the toy
 // engines, and the log that it writes.
@@ -54,7 +56,7 @@ func steps(t *testing.T, c *cluster.Cluster, n int) {
 	}
 }
 
-func dependencyOf(r eventlog.Record) (sim.StateDependency, bool) { return r.Dependency() }
+func dependencyOf(record eventlog.Record) (sim.StateDependency, bool) { return record.Dependency() }
 
 func TestAnEngineThatARequestMadeRunsOnlyAfterItsCreatorTookTheResponse(t *testing.T) {
 	c, engines, log := toysThatCanMakeOneAnother(t, 2)
@@ -237,17 +239,19 @@ func (askForAnEngineOfAnotherTypeAction) ID() sim.ActionID { return 60013 }
 func (askForAnEngineOfAnotherTypeAction) Priority() int16  { return 0 }
 func (askForAnEngineOfAnotherTypeAction) Actor() any       { return nil }
 func (askForAnEngineOfAnotherTypeAction) Apply(
-	_ *sim.Context, _ *testkit.ToyState, r *sim.ActionRegistry[*testkit.ToyState],
+	_ *sim.Context, _ *testkit.ToyState, actionRegistry *sim.ActionRegistry[*testkit.ToyState],
 	_ *sim.Plan[*testkit.ToyState],
 ) {
-	r.RequestCreateEngineOf([]byte("toy"), &unregisteredToy{}, nil)
+	actionRegistry.RequestCreateEngineOf([]byte("toy"), &unregisteredToy{}, nil)
 }
-func (a askForAnEngineOfAnotherTypeAction) Clone() sim.Action[*testkit.ToyState] { return a }
+func (request askForAnEngineOfAnotherTypeAction) Clone() sim.Action[*testkit.ToyState] {
+	return request
+}
 
 type unregisteredToy struct{ testkit.ToyState }
 
-func (*unregisteredToy) Type() sim.StateType { return testkit.ToyType + 5 }
-func (s *unregisteredToy) Clone() sim.State  { c := *s; return &c }
+func (*unregisteredToy) Type() sim.StateType              { return testkit.ToyType + 5 }
+func (unregisteredToy *unregisteredToy) Clone() sim.State { c := *unregisteredToy; return &c }
 
 func TestTheClusterGivesTheNumbersOfATypeInOrderAndNeverGivesOneAgain(t *testing.T) {
 	c, engines, _ := toysThatCanMakeOneAnother(t, 1)

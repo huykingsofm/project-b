@@ -323,6 +323,38 @@ func (zoneLayerState *State) NearestCharacter(
 	return best, found
 }
 
+// NearestItemEntity is the item on the ground nearest to a position, within `within` units of it
+// from the middle of the item, among the ones that `accept` says yes to; of two at the same
+// distance, the one with the lower ID.
+func (zoneLayerState *State) NearestItemEntity(
+	at state.Vec, within int32, accept func(item entity.ItemEntity) bool,
+) (entity.ItemEntity, bool) {
+	var best entity.ItemEntity
+	bestDistance, found := int64(within)*int64(within), false
+	for cell, list := range zoneLayerState.grid.Cells(gridBox(SightSquare(at, within))) {
+		if !SeesSome(at, within, rectOf(cell)) {
+			continue
+		}
+		for _, filed := range list {
+			item, isItem := zoneLayerState.ItemEntityByID(filed.Key)
+			if !isItem {
+				continue
+			}
+			itemAt := item.Position()
+			deltaX, deltaY := int64(itemAt.X)-int64(at.X), int64(itemAt.Y)-int64(at.Y)
+			distance := deltaX*deltaX + deltaY*deltaY
+			if distance > bestDistance ||
+				(found && distance == bestDistance && item.ID() > best.ID()) {
+				continue
+			}
+			if accept(item) {
+				best, bestDistance, found = item, distance, true
+			}
+		}
+	}
+	return best, found
+}
+
 // SetAutoFocus sets the character that a character goes after in auto mode, 0 for none. It reports
 // whether the character is in the zonelayer.
 func (zoneLayerState *State) SetAutoFocus(characterID, focus state.CharacterID) bool {
@@ -749,11 +781,25 @@ func (zoneLayerState *State) StartEntityAttack(
 }
 
 // StartCharacterActivity gives the activity the next number of the character, adds it to what the
-// character does, turns the body toward the point `toward` (the zero vector keeps the way it
-// looks), and tells whoever sees the body. It returns the number, and 0 when the character has no
-// body here.
+// character does, turns the body toward the point `toward` (a body that is at that point keeps the
+// way it looks), and tells whoever sees the body. It returns the number, and 0 when the character
+// has no body here.
 func (zoneLayerState *State) StartCharacterActivity(
 	characterID state.CharacterID, activity state.Activity, toward state.Vec,
+) uint64 {
+	return zoneLayerState.startCharacterActivity(characterID, activity, toward, true)
+}
+
+// StartCharacterActivityInPlace is StartCharacterActivity for an activity in which the body keeps
+// the way it looks (a seclusion).
+func (zoneLayerState *State) StartCharacterActivityInPlace(
+	characterID state.CharacterID, activity state.Activity,
+) uint64 {
+	return zoneLayerState.startCharacterActivity(characterID, activity, state.Vec{}, false)
+}
+
+func (zoneLayerState *State) startCharacterActivity(
+	characterID state.CharacterID, activity state.Activity, toward state.Vec, turns bool,
 ) uint64 {
 	character := zoneLayerState.characters.Ptr(characterID)
 	body, found := zoneLayerState.CharacterEntityByCharacterID(characterID)
@@ -767,8 +813,7 @@ func (zoneLayerState *State) StartCharacterActivity(
 		Number: number, StartTick: zoneLayerState.tick, Activity: activity,
 	})
 	zoneLayerState.activities.Set(characterID, running)
-	turned, ok := state.FacingOf(body.Position(), toward)
-	if ok {
+	if turned, ok := state.FacingOf(body.Position(), toward); turns && ok {
 		body = body.FacedTo(turned)
 		zoneLayerState.entities.Set(body.ID(), body)
 	}
@@ -1596,8 +1641,9 @@ func (zoneLayerState *State) sameSightOfCircles(box state.Rect, before, after si
 	}
 }
 
-// SetCharacterProgress gives a character other progress, and tells it and its group. It reports
-// whether the character is in the zonelayer.
+// SetCharacterProgress gives a character other progress, and tells it and its group, and whoever
+// sees its body when its major realm changed. It reports whether the character is in the
+// zonelayer.
 func (zoneLayerState *State) SetCharacterProgress(
 	characterID state.CharacterID, progress state.CharacterProgress,
 ) bool {
@@ -1605,7 +1651,14 @@ func (zoneLayerState *State) SetCharacterProgress(
 	if character == nil {
 		return false
 	}
+	majorRealmChanged := character.progress.MajorRealm != progress.MajorRealm
 	character.progress = progress
+	if _, hasBody := zoneLayerState.bodies.GetByV1(characterID); majorRealmChanged && hasBody {
+		// everyone who sees the body is told its realm, with its public stats
+		zoneLayerState.tellStatsChanged(characterID, zoneLayerState.statsOf(*character))
+		zoneLayerState.tellOwnKnown(*character)
+		return true
+	}
 	zoneLayerState.tellKnown(characterID)
 	return true
 }
@@ -1617,10 +1670,32 @@ func (zoneLayerState *State) tellKnown(characterID state.CharacterID) {
 	if !ok {
 		return
 	}
+	zoneLayerState.tellOwnKnown(character)
+	zoneLayerState.tellGroupKnown(character)
+}
+
+// tellOwnKnown tells a character all its stats and its progress.
+func (zoneLayerState *State) tellOwnKnown(character Character) {
 	zoneLayerState.events.Add(event.CharacterOwnChanged{
-		CharacterID: characterID, Stats: zoneLayerState.statsOf(character),
+		CharacterID: character.characterID, Stats: zoneLayerState.statsOf(character),
 		Progress: character.progress,
 	})
+}
+
+// tellStatChanges tells a character each stat that is not what it was before, one event for each.
+func (zoneLayerState *State) tellStatChanges(
+	characterID state.CharacterID, before, now state.CharacterStats,
+) {
+	for _, change := range now.ChangesFrom(before) {
+		zoneLayerState.events.Add(event.CharacterStatChanged{
+			CharacterID: characterID, Stat: change.Stat, Before: change.Before, After: change.After,
+		})
+	}
+}
+
+// tellGroupKnown tells the other characters of the group of a character what they know of it.
+func (zoneLayerState *State) tellGroupKnown(character Character) {
+	characterID := character.characterID
 	if members := zoneLayerState.groupMembers(character.group.ID, characterID); len(members) > 0 {
 		zoneLayerState.events.Add(zoneLayerState.groupChanged(character, members))
 	}
@@ -1721,11 +1796,13 @@ func (zoneLayerState *State) tellStatsChanged(
 		CharacterID: characterID, EntityID: bodyID, Footprint: footprint,
 		Stats: stats.Only(state.PublicStats), Energy: body.Energy(),
 		Form: character.formID, WeaponItemID: character.WeaponItemID(),
+		MajorRealm: character.progress.MajorRealm,
 		Visibility: state.MoreVisible(
 			state.VisibilityOf(oldBody), state.VisibilityOf(body),
 		),
 	})
-	zoneLayerState.tellKnown(characterID)
+	zoneLayerState.tellStatChanges(characterID, before, stats)
+	zoneLayerState.tellGroupKnown(character)
 	zoneLayerState.tellSightChanged(oldBody, body, state.FootprintOf(oldBody), footprint)
 	zoneLayerState.tellSightMoved(
 		characterID, circleAt(body.Position(), before.SightUnits),
@@ -2307,6 +2384,88 @@ func (zoneLayerState *State) fileViewer(characterID state.CharacterID) {
 	)
 }
 
+// speedPerSecondOf is how many units a second the character goes now: its walk speed, and the run
+// speed bonus too while it runs (each with its modifiers).
+func (zoneLayerState *State) speedPerSecondOf(character Character) int32 {
+	stats := zoneLayerState.statsOf(character)
+	if character.gait == state.GaitRun {
+		return stats.WalkSpeedPerSecond + stats.RunSpeedBonusPerSecond
+	}
+	return stats.WalkSpeedPerSecond
+}
+
+// SetCharacterGait sets how a character goes, and tells whoever sees it when that changed. A
+// character that has stamina (MaxStamina above 0) and walks starts to run only with at least
+// startStaminaUnits of it. It reports whether the character goes in the gait after the call, and
+// false when it is not in the zonelayer or may not run.
+func (zoneLayerState *State) SetCharacterGait(
+	characterID state.CharacterID, gait state.Gait, startStaminaUnits int32,
+) bool {
+	character := zoneLayerState.characters.Ptr(characterID)
+	bodyID, hasBody := zoneLayerState.bodies.GetByV1(characterID)
+	if character == nil || !hasBody {
+		return false
+	}
+	if character.gait == gait {
+		return true
+	}
+	if gait == state.GaitRun && zoneLayerState.statsOf(*character).MaxStamina > 0 &&
+		character.stamina < startStaminaUnits {
+		return false
+	}
+	character.gait = gait
+	body, _ := zoneLayerState.entities.Get(bodyID)
+	zoneLayerState.events.Add(event.CharacterGaitChanged{
+		CharacterID: characterID, EntityID: bodyID, Footprint: state.FootprintOf(body),
+		Gait: gait, Visibility: state.VisibilityOf(body),
+	})
+	return true
+}
+
+// SpendCharacterRunStamina takes the units that a tick of running costs from the stamina of a
+// character, and makes it walk when it has none left. A character with no stamina (MaxStamina 0)
+// pays nothing.
+func (zoneLayerState *State) SpendCharacterRunStamina(characterID state.CharacterID, units int32) {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil || zoneLayerState.statsOf(*character).MaxStamina <= 0 {
+		return
+	}
+	zoneLayerState.changeStamina(characterID, character, max(character.stamina-units, 0))
+	if character.stamina == 0 {
+		zoneLayerState.SetCharacterGait(characterID, state.GaitWalk, 0)
+	}
+}
+
+// RegenAllStamina gives every character that walks and has not all its stamina some, up to its
+// most.
+func (zoneLayerState *State) RegenAllStamina(units int32) {
+	for _, characterID := range zoneLayerState.characters.Keys() {
+		character := zoneLayerState.characters.Ptr(characterID)
+		most := zoneLayerState.statsOf(*character).MaxStamina
+		if character.gait == state.GaitWalk && character.stamina < most {
+			zoneLayerState.changeStamina(characterID, character, min(character.stamina+units, most))
+		}
+	}
+}
+
+// changeStamina sets the stamina of a character, and tells whoever sees it when the whole points
+// that a client shows are not the same.
+func (zoneLayerState *State) changeStamina(
+	characterID state.CharacterID, character *Character, stamina int32,
+) {
+	before := character.stamina
+	character.stamina = stamina
+	bodyID, hasBody := zoneLayerState.bodies.GetByV1(characterID)
+	if !hasBody || wholePointsOf(before) == wholePointsOf(stamina) {
+		return
+	}
+	body, _ := zoneLayerState.entities.Get(bodyID)
+	zoneLayerState.events.Add(event.CharacterStaminaChanged{
+		CharacterID: characterID, EntityID: bodyID, Footprint: state.FootprintOf(body),
+		Stamina: stamina, Visibility: state.VisibilityOf(body),
+	})
+}
+
 // gridBox is the box of the grid of a rectangle of the state.
 func gridBox(rect state.Rect) spatialgrid.Box {
 	return spatialgrid.Box{MinX: rect.Min.X, MinY: rect.Min.Y, MaxX: rect.Max.X, MaxY: rect.Max.Y}
@@ -2332,7 +2491,15 @@ func hashAutoMode(hasher *sim.Hasher, autoMode state.AutoMode) {
 	hasher.U64(uint64(autoMode.RunWhen))
 	hasher.U64(uint64(uint32(autoMode.ThreatRange)))
 	hasher.U64(uint64(uint32(autoMode.FleeMinDistance)))
+	hasher.U64(uint64(autoMode.PickupGroups))
+	hasher.Bool(autoMode.SkipOwnedSkillBooks)
+	hasher.Bool(autoMode.ItemsFirst)
 	hasher.U64(uint64(uint32(autoMode.FleeFrom.X)))
 	hasher.U64(uint64(uint32(autoMode.FleeFrom.Y)))
 	hasher.U64(autoMode.AlarmUntilTick)
+}
+
+// wholePointsOf is how many whole points the units are, rounded up, as a client shows them.
+func wholePointsOf(units int32) int32 {
+	return (units + state.PointUnits - 1) / state.PointUnits
 }

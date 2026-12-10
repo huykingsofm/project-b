@@ -14,23 +14,32 @@ type syncLogger struct {
 	fields []any
 }
 
-func newSyncLogger(c Consumer) *syncLogger { return &syncLogger{c: c} }
+func newSyncLogger(consumer Consumer) *syncLogger { return &syncLogger{c: consumer} }
 
-func (l *syncLogger) Debug(msg string, kv ...any) { l.log(LevelDebug, msg, kv) }
-
-func (l *syncLogger) Info(msg string, kv ...any) { l.log(LevelInfo, msg, kv) }
-
-func (l *syncLogger) Warn(msg string, kv ...any) { l.log(LevelWarn, msg, kv) }
-
-func (l *syncLogger) Error(msg string, kv ...any) { l.log(LevelError, msg, kv) }
-
-func (l *syncLogger) With(kv ...any) Logger {
-	return &syncLogger{c: l.c, fields: appendFields(l.fields, kv)}
+func (syncLogger *syncLogger) Debug(message string, keysAndValues ...any) {
+	syncLogger.log(LevelDebug, message, keysAndValues)
 }
 
-func (l *syncLogger) log(level Level, msg string, kv []any) {
-	e := Entry{Time: time.Now(), Level: level, Message: msg, Fields: appendFields(l.fields, kv)}
-	if err := l.c.Consume([]Entry{e}); err != nil {
+func (syncLogger *syncLogger) Info(message string, keysAndValues ...any) {
+	syncLogger.log(LevelInfo, message, keysAndValues)
+}
+
+func (syncLogger *syncLogger) Warn(message string, keysAndValues ...any) {
+	syncLogger.log(LevelWarn, message, keysAndValues)
+}
+
+func (syncLogger *syncLogger) Error(message string, keysAndValues ...any) {
+	syncLogger.log(LevelError, message, keysAndValues)
+}
+
+func (l *syncLogger) With(keysAndValues ...any) Logger {
+	return &syncLogger{c: l.c, fields: appendFields(l.fields, keysAndValues)}
+}
+
+func (syncLogger *syncLogger) log(level Level, message string, keysAndValues []any) {
+	e := Entry{Time: time.Now(), Level: level, Message: message,
+		Fields: appendFields(syncLogger.fields, keysAndValues)}
+	if err := syncLogger.c.Consume([]Entry{e}); err != nil {
 		fmt.Fprintf(os.Stderr, "logging: the consumer failed and 1 entry is lost: %v\n", err)
 	}
 }

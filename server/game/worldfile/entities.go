@@ -38,23 +38,23 @@ type StaticType struct {
 
 // FootPoint is where the picture of the type stands on its rectangle, in units at its size: the
 // foot that the type says, or the middle of the rectangle.
-func (t StaticType) FootPoint() (int32, int32) {
-	if t.Foot != nil {
-		return t.Foot.X, t.Foot.Y
+func (staticType StaticType) FootPoint() (int32, int32) {
+	if staticType.Foot != nil {
+		return staticType.Foot.X, staticType.Foot.Y
 	}
-	if t.Collision.isShape() {
-		return t.Collision.Width / 2, t.Collision.Depth / 2
+	if staticType.Collision.isShape() {
+		return staticType.Collision.Width / 2, staticType.Collision.Depth / 2
 	}
-	return int32(t.Collision.WidthCells) * 8, int32(t.Collision.HeightCells) * 8
+	return int32(staticType.Collision.WidthCells) * 8, int32(staticType.Collision.HeightCells) * 8
 }
 
 // visibility is how the entities of the type are seen: everyone sees them when it is left out, and
 // an error for a word that is neither.
-func (t StaticType) visibility() (state.Visibility, error) {
-	if t.Visibility == "" {
+func (staticType StaticType) visibility() (state.Visibility, error) {
+	if staticType.Visibility == "" {
 		return state.VisibleToAll, nil
 	}
-	return state.ParseVisibility(t.Visibility)
+	return state.ParseVisibility(staticType.Visibility)
 }
 
 // Collision is what a type blocks, in one of two ways. A shape, a rectangle or an ellipse of Width
@@ -74,27 +74,29 @@ type Collision struct {
 }
 
 // isShape says whether the collision is a shape, and not cells.
-func (c Collision) isShape() bool { return c.Shape != "" }
+func (collision Collision) isShape() bool { return collision.Shape != "" }
 
 // check says what is wrong with the collision of the type, or nothing.
-func (c Collision) check() error {
-	if c.isShape() {
-		if c.Shape != shapeRect && c.Shape != shapeEllipse && c.Shape != shapeNone {
+func (collision Collision) check() error {
+	if collision.isShape() {
+		if collision.Shape != shapeRect && collision.Shape != shapeEllipse &&
+			collision.Shape != shapeNone {
 			return fmt.Errorf(
 				"the shape %q is none of %s, %s and %s",
-				c.Shape, shapeRect, shapeEllipse, shapeNone,
+				collision.Shape, shapeRect, shapeEllipse, shapeNone,
 			)
 		}
-		if c.Width < 1 || c.Depth < 1 {
-			return fmt.Errorf("a shape of %d by %d units", c.Width, c.Depth)
+		if collision.Width < 1 || collision.Depth < 1 {
+			return fmt.Errorf("a shape of %d by %d units", collision.Width, collision.Depth)
 		}
 		return nil
 	}
-	if c.WidthCells < 1 || c.HeightCells < 1 {
-		return fmt.Errorf("a rectangle of %d by %d cells", c.WidthCells, c.HeightCells)
+	if collision.WidthCells < 1 || collision.HeightCells < 1 {
+		return fmt.Errorf("a rectangle of %d by %d cells", collision.WidthCells,
+			collision.HeightCells)
 	}
-	for _, cell := range c.Cells {
-		if cell[0] >= c.WidthCells || cell[1] >= c.HeightCells {
+	for _, cell := range collision.Cells {
+		if cell[0] >= collision.WidthCells || cell[1] >= collision.HeightCells {
 			return fmt.Errorf("the cell %v is outside the rectangle of the collision", cell)
 		}
 	}
@@ -103,18 +105,19 @@ func (c Collision) check() error {
 
 // staticSpec is the static entity of the type put with its origin at a place, drawn at a scale in
 // thousandths (1000: its size).
-func (t StaticType) staticSpec(origin state.Vec, scale int32) (state.StaticSpec, error) {
-	visibility, err := t.visibility()
+func (staticType StaticType) staticSpec(origin state.Vec, scale int32) (state.StaticSpec, error) {
+	visibility, err := staticType.visibility()
 	if err != nil {
 		return state.StaticSpec{}, err
 	}
 	spec := state.StaticSpec{
-		TypeID: state.StaticTypeID(t.ID), Origin: origin, Scale: uint16(scale),
+		TypeID: state.StaticTypeID(staticType.ID), Origin: origin, Scale: uint16(scale),
 		Visibility: visibility,
 	}
-	if t.Collision.isShape() {
+	if staticType.Collision.isShape() {
 		width, height, offsets, err := footprintCells(
-			t.Collision.Shape, t.Collision.Width, t.Collision.Depth, scale, origin,
+			staticType.Collision.Shape, staticType.Collision.Width, staticType.Collision.Depth,
+			scale, origin,
 		)
 		if err != nil {
 			return state.StaticSpec{}, err
@@ -127,8 +130,8 @@ func (t StaticType) staticSpec(origin state.Vec, scale int32) (state.StaticSpec,
 			"a type whose collision is cells has one size: it cannot be put at the scale %d", scale,
 		)
 	}
-	spec.Width, spec.Height = t.Collision.WidthCells, t.Collision.HeightCells
-	for _, cell := range t.Collision.Cells {
+	spec.Width, spec.Height = staticType.Collision.WidthCells, staticType.Collision.HeightCells
+	for _, cell := range staticType.Collision.Cells {
 		spec.Collision = append(spec.Collision, state.CellOffset{DX: cell[0], DY: cell[1]})
 	}
 	return spec, nil

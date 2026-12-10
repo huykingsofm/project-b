@@ -22,23 +22,22 @@ type ArtFile struct {
 	Looks []LookArt `json:"looks"`
 }
 
-// LookArt is how a look is drawn: the IDs of its portraits (the avatar, one for each tier, from
-// the first), and the file of its manifest, which says the atlas of each tier and heading and how
+// LookArt is how a look is drawn: the ID of its portrait (the avatar), the name of the item that
+// its sword is drawn for, and the file of its manifest, which says the atlas of each action and how
 // each is played (actor.go). The path of the manifest is counted from the cwd of the world.
 type LookArt struct {
-	Name      string   `json:"name"`
-	Portraits []string `json:"portraits"`
-	Manifest  string   `json:"manifest"`
+	Name       string `json:"name"`
+	Portrait   string `json:"portrait"`
+	WeaponItem string `json:"weaponItem"`
+	Manifest   string `json:"manifest"`
 }
 
 // ItemArt is how a kind of item is drawn: the ID of its icon (in the inventory and the slots) and
-// of the picture of it lying on the ground, and, for an item that changes the look, its cell in
-// the atlas `character/human/gear`.
+// of the picture of it lying on the ground.
 type ItemArt struct {
-	Name     string `json:"name"`
-	Icon     string `json:"icon"`
-	Ground   string `json:"ground"`
-	GearCell *int   `json:"gearCell,omitempty"`
+	Name   string `json:"name"`
+	Icon   string `json:"icon"`
+	Ground string `json:"ground"`
 }
 
 // SkillArt is the ID of the icon of a skill.
@@ -101,10 +100,13 @@ type Atlas struct {
 }
 
 // Clip is an animation of a sheet: Frames cells of a row, from the column Column. FramesPerSecond
-// is how fast it plays, 0 for a clip that plays by how far the character goes. The clip `run` plays
-// while the server says that the character runs, and a sheet with none plays `walk` then.
+// is how fast it plays, 0 for a clip that plays by how far the character goes. Loop is false for
+// a clip that plays once (`hurt`) and left out for one that goes round. The clip `run` plays
+// while the server says that the character runs, and a sheet with none plays `walk` then; the
+// clip `hurt` plays when the character is hit.
 type Clip struct {
-	Column          int `json:"column"`
-	Frames          int `json:"frames"`
-	FramesPerSecond int `json:"fps,omitempty"`
+	Column          int     `json:"column"`
+	Frames          int     `json:"frames"`
+	FramesPerSecond float64 `json:"fps,omitempty"`
+	Loop            *bool   `json:"loop,omitempty"`
 }

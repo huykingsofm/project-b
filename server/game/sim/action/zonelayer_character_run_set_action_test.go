@@ -8,6 +8,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	"github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap"
 	"github.com/huykingsofm/project-b/server/game/sim/tilemap/tilemaptest"
 	"github.com/huykingsofm/project-b/server/game/testkit"
@@ -91,5 +92,21 @@ func TestAStandingPersonDoesNotPayForARunAndAWalkingOneGetsItsStaminaBack(t *tes
 	if character, _ := zoneLayerState.CharacterByID(1); character.Stamina() <= 5_000 {
 		t.Fatalf("a walking person has %d units after a tick of regen, want more than 5,000",
 			character.Stamina())
+	}
+}
+
+func TestARunSetWithANumberIsToldOnceInTheTickItTookEffectIn(t *testing.T) {
+	zoneLayerState, registry := aRunner(t, 10_000)
+	runTick(zoneLayerState, registry, 10, action.ZoneLayerCharacterRunSetAction{
+		CharacterID: 1, Run: true, Seq: 5,
+	})
+	var told []event.CommandResolved
+	for _, happened := range zoneLayerState.TakeEvents() {
+		if resolved, ok := happened.(event.CommandResolved); ok {
+			told = append(told, resolved)
+		}
+	}
+	if len(told) != 1 || told[0].Seq != 5 || told[0].CharacterID != 1 || told[0].RefusedBy != 0 {
+		t.Fatalf("the run was told as %+v, want once, as dealt with, with the number 5", told)
 	}
 }

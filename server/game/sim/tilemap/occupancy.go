@@ -14,34 +14,36 @@ func NewOccupancy(cols, rows int32) *Occupancy {
 }
 
 // Clone returns a copy that shares nothing with the occupancy.
-func (o *Occupancy) Clone() *Occupancy {
-	if o == nil {
+func (occupancy *Occupancy) Clone() *Occupancy {
+	if occupancy == nil {
 		return nil
 	}
-	return &Occupancy{cols: o.cols, rows: o.rows, counts: append([]uint8(nil), o.counts...)}
+	return &Occupancy{cols: occupancy.cols, rows: occupancy.rows,
+		counts: append([]uint8(nil), occupancy.counts...)}
 }
 
 // Size is the size of the map that the occupancy is of, in cells.
-func (o *Occupancy) Size() (cols, rows int32) { return o.cols, o.rows }
+func (occupancy *Occupancy) Size() (cols, rows int32) { return occupancy.cols, occupancy.rows }
 
 // Blocked reports whether a thing stands on the cell and blocks it. It is false for a cell that is
 // not on the map, and for no occupancy at all.
-func (o *Occupancy) Blocked(c Cell) bool {
-	if o == nil || c.X < 0 || c.Y < 0 || c.X >= o.cols || c.Y >= o.rows {
+func (occupancy *Occupancy) Blocked(cell Cell) bool {
+	if occupancy == nil || cell.X < 0 || cell.Y < 0 || cell.X >= occupancy.cols ||
+		cell.Y >= occupancy.rows {
 		return false
 	}
-	return o.counts[int(c.Y)*int(o.cols)+int(c.X)] > 0
+	return occupancy.counts[int(cell.Y)*int(occupancy.cols)+int(cell.X)] > 0
 }
 
 // Add puts one more thing on each of the cells, and takes one away with a negative by. A cell that
 // is not on the map is left out.
-func (o *Occupancy) Add(cells func(yield func(Cell) bool), by int) {
+func (occupancy *Occupancy) Add(cells func(yield func(Cell) bool), by int) {
 	cells(func(c Cell) bool {
-		if c.X < 0 || c.Y < 0 || c.X >= o.cols || c.Y >= o.rows {
+		if c.X < 0 || c.Y < 0 || c.X >= occupancy.cols || c.Y >= occupancy.rows {
 			return true
 		}
-		i := int(c.Y)*int(o.cols) + int(c.X)
-		o.counts[i] = uint8(int(o.counts[i]) + by)
+		i := int(c.Y)*int(occupancy.cols) + int(c.X)
+		occupancy.counts[i] = uint8(int(occupancy.counts[i]) + by)
 		return true
 	})
 }

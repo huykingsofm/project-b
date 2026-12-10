@@ -108,57 +108,60 @@ func NewOrchestrator(dir string, configStore *config.Store) (*Orchestrator, erro
 // never given again, so an ID names one thing for good, in a log, in a checkpoint and in a message
 // that waits. The file is written, and synced, before the ID is returned, so that no engine has an
 // ID that the file does not cover.
-func (o *Orchestrator) NextStateID(t sim.StateType) (sim.StateID, error) {
-	next := o.highest[t] + 1
-	if o.file != "" {
-		marks := maps.Clone(o.highest)
-		marks[t] = next
-		if err := atomicfile.Write(o.file, encodeStateIDMarks(marks)); err != nil {
+func (orchestrator *Orchestrator) NextStateID(stateType sim.StateType) (sim.StateID, error) {
+	next := orchestrator.highest[stateType] + 1
+	if orchestrator.file != "" {
+		marks := maps.Clone(orchestrator.highest)
+		marks[stateType] = next
+		if err := atomicfile.Write(orchestrator.file, encodeStateIDMarks(marks)); err != nil {
 			return 0, fmt.Errorf("the file of the IDs: %w", err)
 		}
 	}
-	o.highest[t] = next
-	return sim.NewStateID(t, next), nil
+	orchestrator.highest[stateType] = next
+	return sim.NewStateID(stateType, next), nil
 }
 
 // HighestStateIDs is the highest number that was given for each type of state. The map is a copy.
-func (o *Orchestrator) HighestStateIDs() map[sim.StateType]uint64 { return maps.Clone(o.highest) }
+func (orchestrator *Orchestrator) HighestStateIDs() map[sim.StateType]uint64 {
+	return maps.Clone(orchestrator.highest)
+}
 
 // ConfigStore is the configuration of the world outside the game, or nil.
-func (o *Orchestrator) ConfigStore() *config.Store { return o.configStore }
+func (orchestrator *Orchestrator) ConfigStore() *config.Store { return orchestrator.configStore }
 
 // ConfigChanged is a channel that has a value when the store took a document; it never has one
 // when there is no store.
-func (o *Orchestrator) ConfigChanged() <-chan struct{} {
-	if o.configStore == nil {
+func (orchestrator *Orchestrator) ConfigChanged() <-chan struct{} {
+	if orchestrator.configStore == nil {
 		return nil
 	}
-	return o.configStore.Changed()
+	return orchestrator.configStore.Changed()
 }
 
 // SyncConfig sends the coordinator engine what the store holds, when it is a document that was not
 // sent: the command makes the difference from what the engine has, which the orchestrator knows,
 // being the only one that sends it. A store that took no document leaves the engine as it is. When
 // the engine cannot take the command now, the next call sends it again.
-func (o *Orchestrator) SyncConfig(coordinator configReceiver) {
-	if o.configStore == nil {
+func (orchestrator *Orchestrator) SyncConfig(coordinator configReceiver) {
+	if orchestrator.configStore == nil {
 		return
 	}
-	current := o.configStore.Current()
-	if current.Generation == 0 || current.Generation == o.syncedConfigGeneration {
+	current := orchestrator.configStore.Current()
+	if current.Generation == 0 || current.Generation == orchestrator.syncedConfigGeneration {
 		return
 	}
-	cmd, changed := sim.NewUpdateConfigCommand(o.syncedConfig, current.Snapshot)
+	cmd, changed := sim.NewUpdateConfigCommand(orchestrator.syncedConfig, current.Snapshot)
 	if changed && !coordinator.SendCommand(cmd) {
 		return
 	}
-	o.syncedConfig, o.syncedConfigGeneration = current.Snapshot, current.Generation
+	orchestrator.syncedConfig, orchestrator.syncedConfigGeneration = current.Snapshot,
+		current.Generation
 }
 
 // beginConfigSync tells the orchestrator the configuration that the coordinator engine has, which
 // it sends the differences from. The cluster calls it once, when it makes the coordinator engine.
-func (o *Orchestrator) beginConfigSync(coordinatorConfig config.ReadOnlySnapshot) {
-	o.syncedConfig = coordinatorConfig
+func (orchestrator *Orchestrator) beginConfigSync(coordinatorConfig config.ReadOnlySnapshot) {
+	orchestrator.syncedConfig = coordinatorConfig
 }
 
 // configReceiver is what the orchestrator needs of the coordinator engine: to be sent a command.

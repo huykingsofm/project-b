@@ -19,17 +19,17 @@ type Registry[K comparable, T any] struct {
 }
 
 // Publish makes v the latest value of the key.
-func (r *Registry[K, T]) Publish(k K, v T) {
-	s, ok := r.registrySlots.Load(k)
+func (registry *Registry[K, T]) Publish(k K, v T) {
+	s, ok := registry.registrySlots.Load(k)
 	if !ok {
-		s, _ = r.registrySlots.LoadOrStore(k, new(atomic.Pointer[T]))
+		s, _ = registry.registrySlots.LoadOrStore(k, new(atomic.Pointer[T]))
 	}
 	s.(*atomic.Pointer[T]).Store(&v)
 }
 
 // Get returns the latest value of the key, and false if none was published.
-func (r *Registry[K, T]) Get(k K) (T, bool) {
-	s, ok := r.registrySlots.Load(k)
+func (registry *Registry[K, T]) Get(k K) (T, bool) {
+	s, ok := registry.registrySlots.Load(k)
 	if !ok {
 		var zero T
 		return zero, false
@@ -43,4 +43,4 @@ func (r *Registry[K, T]) Get(k K) (T, bool) {
 }
 
 // Remove forgets the key.
-func (r *Registry[K, T]) Remove(k K) { r.registrySlots.Delete(k) }
+func (registry *Registry[K, T]) Remove(k K) { registry.registrySlots.Delete(k) }

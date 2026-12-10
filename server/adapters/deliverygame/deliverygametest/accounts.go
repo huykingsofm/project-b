@@ -27,34 +27,34 @@ func NewAccounts() *Accounts {
 }
 
 // SetKind gives the player an account of the kind.
-func (a *Accounts) SetKind(player state.PlayerID, kind deliverygame.AccountKind) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.kinds[player] = kind
+func (accounts *Accounts) SetKind(player state.PlayerID, kind deliverygame.AccountKind) {
+	accounts.mu.Lock()
+	defer accounts.mu.Unlock()
+	accounts.kinds[player] = kind
 }
 
 // KindOf returns the kind of the account of the player: AccountKindNone when it has none.
-func (a *Accounts) KindOf(player state.PlayerID) (deliverygame.AccountKind, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.kinds[player], nil
+func (accounts *Accounts) KindOf(player state.PlayerID) (deliverygame.AccountKind, error) {
+	accounts.mu.Lock()
+	defer accounts.mu.Unlock()
+	return accounts.kinds[player], nil
 }
 
 // LinkCharacter keeps that the player plays the character; the first link stays.
-func (a *Accounts) LinkCharacter(player state.PlayerID, character state.CharacterID) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if _, linked := a.linked[player]; !linked {
-		a.linked[player] = character
+func (accounts *Accounts) LinkCharacter(player state.PlayerID, character state.CharacterID) error {
+	accounts.mu.Lock()
+	defer accounts.mu.Unlock()
+	if _, linked := accounts.linked[player]; !linked {
+		accounts.linked[player] = character
 	}
 	return nil
 }
 
 // CharacterOf returns the character that the player was linked to.
-func (a *Accounts) CharacterOf(player state.PlayerID) (state.CharacterID, bool) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	character, linked := a.linked[player]
+func (accounts *Accounts) CharacterOf(player state.PlayerID) (state.CharacterID, bool) {
+	accounts.mu.Lock()
+	defer accounts.mu.Unlock()
+	character, linked := accounts.linked[player]
 	return character, linked
 }
 

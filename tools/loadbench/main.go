@@ -317,7 +317,7 @@ func runOne(o options, v version, s scenario, cores int) error {
 	return appendResult(o.out, r)
 }
 
-func ms(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
+func ms(duration time.Duration) float64 { return float64(duration.Microseconds()) / 1000 }
 
 func countWarnings(path string, offset int64) int64 {
 	data, err := os.ReadFile(path)

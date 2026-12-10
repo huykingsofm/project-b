@@ -90,19 +90,19 @@ func openLogs(o options, options engine.Options) (*logs, error) {
 }
 
 // makeCluster is the cluster of the replay, ready to run, or a new one with the world of the file.
-func (l *logs) makeCluster(
+func (logs *logs) makeCluster(
 	file *worldfile.File, configStore *config.Store,
 ) (*cluster.Cluster, error) {
-	env := engine.NewEnvironment(l.options)
-	if l.result != nil {
-		c, err := l.result.Handover(env, configStore)
+	env := engine.NewEnvironment(logs.options)
+	if logs.result != nil {
+		c, err := logs.result.Handover(env, configStore)
 		if err != nil {
 			return nil, fmt.Errorf("the cluster cannot go on from its replay: remove %s (make "+
-				"cleanup removes ./.tmp): %w", l.dir, err)
+				"cleanup removes ./.tmp): %w", logs.dir, err)
 		}
 		return c, nil
 	}
-	orchestrator, err := cluster.NewOrchestrator(l.dir, configStore)
+	orchestrator, err := cluster.NewOrchestrator(logs.dir, configStore)
 	if err != nil {
 		return nil, fmt.Errorf("the orchestrator cannot be made: %w", err)
 	}
@@ -117,9 +117,9 @@ func (l *logs) makeCluster(
 }
 
 // close ends the writers, which writes what they hold.
-func (l *logs) close() {
-	l.checkpoint.Close()
-	if err := l.eventLog.Close(); err != nil {
+func (logs *logs) close() {
+	logs.checkpoint.Close()
+	if err := logs.eventLog.Close(); err != nil {
 		logging.Error("the event log could not be written", "err", err)
 	}
 }

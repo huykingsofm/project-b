@@ -14,10 +14,10 @@ import (
 )
 
 // recordsOf returns the records of the memory log that belong to an engine, in order.
-func recordsOf(mem *eventlog.MemLog, e sim.StateID) []eventlog.Record {
+func recordsOf(mem *eventlog.MemLog, stateID sim.StateID) []eventlog.Record {
 	var out []eventlog.Record
 	for _, r := range mem.Records {
-		if r.Engine != e {
+		if r.Engine != stateID {
 			continue
 		}
 		out = append(out, r)

@@ -84,11 +84,11 @@ func (path Path) Clone() Path { return slices.Clone(path) }
 type Rect struct{ Min, Max Vec }
 
 // RectCovering returns the smallest rectangle that holds both positions.
-func RectCovering(first, b Vec) Rect {
+func RectCovering(first, vec Vec) Rect {
 	return Rect{
 		Min: Vec{
-			X: min(first.X, b.X), Y: min(first.Y, b.Y),
-		}, Max: Vec{X: max(first.X, b.X), Y: max(first.Y, b.Y)},
+			X: min(first.X, vec.X), Y: min(first.Y, vec.Y),
+		}, Max: Vec{X: max(first.X, vec.X), Y: max(first.Y, vec.Y)},
 	}
 }
 

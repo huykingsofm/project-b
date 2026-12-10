@@ -103,8 +103,10 @@ func TestLearningPutsTheSkillInTheFirstEmptySlotWithTheModifiersOfTheStack(t *te
 	if len(added) != 1 || added[0].Modifier.Source != ids[0] {
 		t.Fatalf("the modifiers told are %+v, want one of the stack", added)
 	}
-	if own := eventsOf[event.CharacterOwnChanged](events); len(own) == 0 {
-		t.Fatal("the stats were not told")
+	changed := eventsOf[event.CharacterStatChanged](events)
+	if len(changed) != 1 || changed[0].Stat != state.StatMagicAttack || changed[0].Before != 5 ||
+		changed[0].After != 15 {
+		t.Fatalf("the stats told are %+v, want the magic attack from 5 to 15", changed)
 	}
 }
 

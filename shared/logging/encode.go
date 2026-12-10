@@ -9,20 +9,20 @@ import (
 
 const timeLayout = "2006-01-02T15:04:05.000000Z07:00"
 
-// appendEntry appends one line: time, level and msg, then the fields, as key=value pairs.
-func appendEntry(b []byte, e Entry) []byte {
+// appendEntry appends one line: time, level and message, then the fields, as key=value pairs.
+func appendEntry(b []byte, entry Entry) []byte {
 	b = append(b, "time="...)
-	b = e.Time.UTC().AppendFormat(b, timeLayout)
+	b = entry.Time.UTC().AppendFormat(b, timeLayout)
 	b = append(b, " level="...)
-	b = append(b, e.Level.String()...)
+	b = append(b, entry.Level.String()...)
 	b = append(b, " msg="...)
-	b = appendString(b, e.Message)
-	for i := 0; i < len(e.Fields); i += 2 {
+	b = appendString(b, entry.Message)
+	for i := 0; i < len(entry.Fields); i += 2 {
 		b = append(b, ' ')
-		b = appendKey(b, e.Fields[i])
+		b = appendKey(b, entry.Fields[i])
 		b = append(b, '=')
-		if i+1 < len(e.Fields) {
-			b = appendValue(b, e.Fields[i+1])
+		if i+1 < len(entry.Fields) {
+			b = appendValue(b, entry.Fields[i+1])
 		} else {
 			b = append(b, "!MISSING"...)
 		}

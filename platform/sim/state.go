@@ -30,22 +30,22 @@ var ErrStateWrongType = errors.New("sim: the state is not of the type asked for"
 // changed, because what is written to the disk carries the name; it panics for no name, for a
 // second name of a type, and for a name that another type has: a program that has it cannot run
 // before the owner fixes it (R10).
-func MapStateTypeToName(t StateType, name string) {
+func MapStateTypeToName(stateType StateType, name string) {
 	if name == "" {
-		panic(fmt.Sprintf("the state type %d is given no name", t))
+		panic(fmt.Sprintf("the state type %d is given no name", stateType))
 	}
 	typeNamesMu.Lock()
 	defer typeNamesMu.Unlock()
-	if old, ok := typeNames[t]; ok {
+	if old, ok := typeNames[stateType]; ok {
 		panic(fmt.Sprintf(
-			"the state type %d is called %q already, and cannot be called %q", t, old, name,
+			"the state type %d is called %q already, and cannot be called %q", stateType, old, name,
 		))
 	}
 	if other, ok := namedTypes[name]; ok {
 		panic(fmt.Sprintf("the name %q is the name of the state type %d already", name, other))
 	}
-	typeNames[t] = name
-	namedTypes[name] = t
+	typeNames[stateType] = name
+	namedTypes[name] = stateType
 }
 
 // StateID names a state, whatever its type, and so names the engine that owns it and is the address
@@ -59,13 +59,15 @@ type StateID uint64
 
 // NewStateID makes the ID of the state of a type with a number that is local to the type, which is
 // at most MaxLocalStateID.
-func NewStateID(t StateType, local uint64) StateID { return StateID(uint64(t)<<56 | local) }
+func NewStateID(stateType StateType, local uint64) StateID {
+	return StateID(uint64(stateType)<<56 | local)
+}
 
 // Type is the type of the state that has the ID.
-func (id StateID) Type() StateType { return StateType(id >> 56) }
+func (stateID StateID) Type() StateType { return StateType(stateID >> 56) }
 
 // Local is the number of the state among the states of its type.
-func (id StateID) Local() uint64 { return uint64(id) & MaxLocalStateID }
+func (stateID StateID) Local() uint64 { return uint64(stateID) & MaxLocalStateID }
 
 // Event is something that happened in a state in a tick, for the clients. What an event is made of
 // belongs to the game; the engine only hands the events of a tick to its emitter.
@@ -113,11 +115,11 @@ func StateTypeOf[S State]() StateType {
 
 // String is the name that MapStateTypeToName gave the type, or "state type" and its number when
 // it was given none.
-func (t StateType) String() string {
+func (stateType StateType) String() string {
 	typeNamesMu.RLock()
 	defer typeNamesMu.RUnlock()
-	if name, ok := typeNames[t]; ok {
+	if name, ok := typeNames[stateType]; ok {
 		return name
 	}
-	return fmt.Sprintf("state type %d", uint8(t))
+	return fmt.Sprintf("state type %d", uint8(stateType))
 }

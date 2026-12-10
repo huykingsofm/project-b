@@ -71,9 +71,9 @@ type replayRun struct {
 	retired []sim.StateID
 }
 
-func newReplayRun(o engine.Options, p *RecoveryPlan) (*replayRun, error) {
-	logs := p.logs
-	idx, err := buildIndex(logs, o.Seed, o.QueueSize, p.starts)
+func newReplayRun(options engine.Options, recoveryPlan *RecoveryPlan) (*replayRun, error) {
+	logs := recoveryPlan.logs
+	logIndex, err := buildIndex(logs, options.Seed, options.QueueSize, recoveryPlan.starts)
 	if err != nil {
 		return nil, err
 	}
@@ -83,25 +83,27 @@ func newReplayRun(o engine.Options, p *RecoveryPlan) (*replayRun, error) {
 	}
 	r.router = &replayRouter{
 		Router:             router.NewRouter(),
-		inboundMessageHash: idx.inboundMessageHash,
-		msgsToBeReturned:   idx.msgsToBeReturned,
+		inboundMessageHash: logIndex.inboundMessageHash,
+		msgsToBeReturned:   logIndex.msgsToBeReturned,
 		sent:               map[messageKey]sim.Message{},
 		refuse:             map[messageKey]sim.DeliveryFailure{},
 		div:                div,
 	}
 	r.directives = router.NewDirectiveRouter()
-	r.stable = newReplayStable(idx.copyReads)
+	r.stable = newReplayStable(logIndex.copyReads)
 	r.verify = &verifyLog{engines: &r.engines, div: div}
 	env := &engine.Environment{
 		Router: r.router, EventLog: r.verify, StableStore: r.stable,
-		Codecs: o.Codecs, EngineRegistry: o.Engines, Seed: o.Seed, QueueSize: idx.maxQueueSize,
-		Emitter: engine.NopEmitter{}, AckBoard: stable.NewAckBoard(),
-		DirectiveRouter: r.directives, InitialConfig: o.InitialConfig,
+		Codecs: options.Codecs, EngineRegistry: options.Engines, Seed: options.Seed,
+		QueueSize: logIndex.maxQueueSize,
+		Emitter:   engine.NopEmitter{}, AckBoard: stable.NewAckBoard(),
+		DirectiveRouter: r.directives, InitialConfig: options.InitialConfig,
 	}
 	var coordinatorCheckpoint []byte
-	if p.starts[sim.CoordinatorStateID] > 0 {
+	if recoveryPlan.starts[sim.CoordinatorStateID] > 0 {
 		var err error
-		if coordinatorCheckpoint, err = r.checkpointOf(p, sim.CoordinatorStateID); err != nil {
+		if coordinatorCheckpoint,
+			err = r.checkpointOf(recoveryPlan, sim.CoordinatorStateID); err != nil {
 			return nil, err
 		}
 	}
@@ -111,19 +113,19 @@ func newReplayRun(o engine.Options, p *RecoveryPlan) (*replayRun, error) {
 	for _, handle := range r.cluster.Engines() {
 		e := handle.(runEngineHandle)
 		r.engines.Set(e.StateID(), &engineRun{
-			engine: e, limitTick: p.limits[e.StateID()], lastRanTick: e.Tick(),
+			engine: e, limitTick: recoveryPlan.limits[e.StateID()], lastRanTick: e.Tick(),
 		})
 	}
 	for _, address := range logs.Engines() {
-		if _, ok := r.engines.Get(address); ok || p.limits[address] == 0 {
+		if _, ok := r.engines.Get(address); ok || recoveryPlan.limits[address] == 0 {
 			continue
 		}
-		e, err := r.makeEngineFromLog(p, idx, address)
+		e, err := r.makeEngineFromLog(recoveryPlan, logIndex, address)
 		if err != nil {
 			return nil, err
 		}
 		r.engines.Set(address, &engineRun{
-			engine: e, limitTick: p.limits[address], lastRanTick: e.Tick(),
+			engine: e, limitTick: recoveryPlan.limits[address], lastRanTick: e.Tick(),
 		})
 	}
 	div.name = func(id sim.StateID) string {
@@ -137,13 +139,13 @@ func newReplayRun(o engine.Options, p *RecoveryPlan) (*replayRun, error) {
 		if !ok { // a log with no tick that is kept: nothing to run
 			continue
 		}
-		src, err := logs.Open(address, p.starts[address])
+		src, err := logs.Open(address, recoveryPlan.starts[address])
 		if err != nil {
 			r.close()
 			return nil, fmt.Errorf("the log of %v: %w", address, err)
 		}
 		er.tickReader = newTickReader(src)
-		if err := r.begin(address, er, idx); err != nil {
+		if err := r.begin(address, er, logIndex); err != nil {
 			r.close()
 			return nil, err
 		}
@@ -156,7 +158,7 @@ func newReplayRun(o engine.Options, p *RecoveryPlan) (*replayRun, error) {
 // for the hash, which says that the engine that was made is the one that was recorded. The
 // messages that it sent and that are not settled are what the records after the tick refer to. Its
 // state is published, since the tick that does it has run.
-func (r *replayRun) begin(address sim.StateID, er *engineRun, idx *index) error {
+func (replayRun *replayRun) begin(address sim.StateID, er *engineRun, logIndex *index) error {
 	eng := er.engine
 	start := er.lastRanTick
 	if start == 0 {
@@ -174,15 +176,16 @@ func (r *replayRun) begin(address sim.StateID, er *engineRun, idx *index) error 
 	}
 	switch got := eng.Hash(sim.NewHasher()); {
 	case !found:
-		r.div.add(address,
+		replayRun.div.add(address,
 			"the log has no hash at the tick %d, where the checkpoint was taken", start)
 	case got != logged:
-		r.div.add(address, "the engine made from the checkpoint of the tick %d has the hash %d, "+
-			"the log has %d", start, got, logged)
+		replayRun.div.add(address,
+			"the engine made from the checkpoint of the tick %d has the hash %d, "+
+				"the log has %d", start, got, logged)
 	}
 	for _, m := range eng.GetSentMessages() {
-		if key := keyOf(m.Head()); idx.msgsToBeReturned[key] {
-			r.router.sent[key] = m
+		if key := keyOf(m.Head()); logIndex.msgsToBeReturned[key] {
+			replayRun.router.sent[key] = m
 		}
 	}
 	eng.PublishState()
@@ -190,8 +193,8 @@ func (r *replayRun) begin(address sim.StateID, er *engineRun, idx *index) error 
 }
 
 // close lets go of the logs.
-func (r *replayRun) close() {
-	for _, er := range r.engines.All() {
+func (replayRun *replayRun) close() {
+	for _, er := range replayRun.engines.All() {
 		if er.tickReader != nil {
 			er.tickReader.close()
 		}
@@ -199,9 +202,9 @@ func (r *replayRun) close() {
 }
 
 // ticks is the last tick that each engine has run.
-func (r *replayRun) ticks() map[sim.StateID]uint64 {
+func (replayRun *replayRun) ticks() map[sim.StateID]uint64 {
 	out := map[sim.StateID]uint64{}
-	for id, er := range r.engines.All() {
+	for id, er := range replayRun.engines.All() {
 		out[id] = er.lastRanTick
 	}
 	return out
@@ -209,7 +212,7 @@ func (r *replayRun) ticks() map[sim.StateID]uint64 {
 
 // load reads the records of the tick that an engine is about to run, once, and tells the registry
 // which copy each read among them will find.
-func (r *replayRun) load(id sim.StateID, er *engineRun) error {
+func (replayRun *replayRun) load(id sim.StateID, er *engineRun) error {
 	if er.loaded {
 		return nil
 	}
@@ -231,7 +234,7 @@ func (r *replayRun) load(id sim.StateID, er *engineRun) error {
 	}
 	for _, rec := range er.tickRecords {
 		if read, ok := rec.Body.(eventlog.StableRead); ok {
-			r.stable.expect(readKey{id, tick, read.Source}, read.CopyTick)
+			replayRun.stable.expect(readKey{id, tick, read.Source}, read.CopyTick)
 			if read.CopyTick > 0 {
 				er.copiesRead = append(er.copiesRead, copyKey{read.Source, read.CopyTick})
 			}
@@ -242,12 +245,12 @@ func (r *replayRun) load(id sim.StateID, er *engineRun) error {
 }
 
 // ready reports whether the engine can run its next tick: every copy that tick read exists.
-func (r *replayRun) ready(id sim.StateID, er *engineRun) (bool, error) {
-	if err := r.load(id, er); err != nil {
+func (replayRun *replayRun) ready(id sim.StateID, er *engineRun) (bool, error) {
+	if err := replayRun.load(id, er); err != nil {
 		return false, err
 	}
 	for _, c := range er.copiesRead {
-		if source, ok := r.engines.Get(c.source); ok && source.lastRanTick < c.tick {
+		if source, ok := replayRun.engines.Get(c.source); ok && source.lastRanTick < c.tick {
 			return false, nil
 		}
 	}
@@ -255,19 +258,19 @@ func (r *replayRun) ready(id sim.StateID, er *engineRun) (bool, error) {
 }
 
 // play runs the engines until each has run to its last tick.
-func (r *replayRun) play() error {
+func (replayRun *replayRun) play() error {
 	for {
 		progressed, done := false, true
-		for id, er := range r.engines.All() {
+		for id, er := range replayRun.engines.All() {
 			for er.lastRanTick < er.limitTick {
-				ok, err := r.ready(id, er)
+				ok, err := replayRun.ready(id, er)
 				if err != nil {
 					return err
 				}
 				if !ok {
 					break
 				}
-				if err := r.stepEngine(id, er); err != nil {
+				if err := replayRun.stepEngine(id, er); err != nil {
 					return err
 				}
 				progressed = true
@@ -289,15 +292,15 @@ func (r *replayRun) play() error {
 }
 
 // stepEngine gives an engine what its log says it was given at its next tick, and runs the tick.
-func (r *replayRun) stepEngine(id sim.StateID, er *engineRun) error {
+func (replayRun *replayRun) stepEngine(id sim.StateID, er *engineRun) error {
 	eng := er.engine
 	tick := er.lastRanTick + 1
-	if err := r.load(id, er); err != nil {
+	if err := replayRun.load(id, er); err != nil {
 		return err
 	}
 	if len(er.tickRecords) > 0 {
 		if _, retired := er.tickRecords[0].Body.(eventlog.Retired); retired {
-			return r.retireEngine(id, er, tick)
+			return replayRun.retireEngine(id, er, tick)
 		}
 	}
 	for _, rec := range er.tickRecords {
@@ -307,20 +310,21 @@ func (r *replayRun) stepEngine(id sim.StateID, er *engineRun) error {
 				return fmt.Errorf("%v tick %d: %w", id, tick, err)
 			}
 		case eventlog.Directive:
-			if !r.directives.PublishResponse(id, body.Response) {
+			if !replayRun.directives.PublishResponse(id, body.Response) {
 				return fmt.Errorf("%v tick %d: a response could not be given to it", id, tick)
 			}
 		case eventlog.Inbound:
-			if !r.router.inject(body.Message) {
+			if !replayRun.router.inject(body.Message) {
 				return fmt.Errorf("%v tick %d: a message could not be put in its queue", id, tick)
 			}
 		case eventlog.Returned:
 			key := keyOf(body.Header)
-			if m, ok := r.router.sent[key]; ok { // sent in an earlier tick: it comes back now
-				delete(r.router.sent, key)
-				r.router.Return(m, body.Reason)
+			// sent in an earlier tick: it comes back now
+			if m, ok := replayRun.router.sent[key]; ok {
+				delete(replayRun.router.sent, key)
+				replayRun.router.Return(m, body.Reason)
 			} else { // it is sent in this tick, and refused at once
-				r.router.refuse[key] = body.Reason
+				replayRun.router.refuse[key] = body.Reason
 			}
 		}
 	}
@@ -328,8 +332,8 @@ func (r *replayRun) stepEngine(id sim.StateID, er *engineRun) error {
 		return err
 	}
 	// the log says which engines were made and what they were answered: the requests are not served
-	r.directives.TakeRequests()
-	r.directives.TakeResponseAcknowledgements()
+	replayRun.directives.TakeRequests()
+	replayRun.directives.TakeResponseAcknowledgements()
 	er.lastRanTick = tick
 	er.loaded = false // the records of the next tick are loaded when it is asked for
 	return nil
@@ -337,7 +341,7 @@ func (r *replayRun) stepEngine(id sim.StateID, er *engineRun) error {
 
 // retireEngine retires the engine, as its log says it was at the tick: the frame of that tick holds
 // the record of the retirement and no other (the index checks it), and the engine runs no tick.
-func (r *replayRun) retireEngine(id sim.StateID, er *engineRun, tick uint64) error {
+func (replayRun *replayRun) retireEngine(id sim.StateID, er *engineRun, tick uint64) error {
 	if len(er.tickRecords) != 1 {
 		return fmt.Errorf("%v tick %d: the engine was retired and the tick has %d records",
 			id, tick, len(er.tickRecords))
@@ -347,19 +351,21 @@ func (r *replayRun) retireEngine(id sim.StateID, er *engineRun, tick uint64) err
 	if !er.engine.RetireIfRequested() {
 		return fmt.Errorf("%v tick %d: the engine was retired and did not retire", id, tick)
 	}
-	r.cluster.Forget(id)
-	r.retired = append(r.retired, id)
+	replayRun.cluster.Forget(id)
+	replayRun.retired = append(replayRun.retired, id)
 	er.lastRanTick = tick
 	er.loaded = false
 	return nil
 }
 
 // checkpointOf is the bytes of the checkpoint that the engine starts from.
-func (r *replayRun) checkpointOf(p *RecoveryPlan, id sim.StateID) ([]byte, error) {
-	data, ok, err := p.checkpoints.Checkpoint(id)
+func (replayRun *replayRun) checkpointOf(recoveryPlan *RecoveryPlan, id sim.StateID) ([]byte,
+	error) {
+	data, ok, err := recoveryPlan.checkpoints.Checkpoint(id)
 	if err != nil || !ok {
 		return nil, fmt.Errorf(
-			"the checkpoint of %v at the tick %d: %v (found %v)", id, p.starts[id], err, ok,
+			"the checkpoint of %v at the tick %d: %v (found %v)", id, recoveryPlan.starts[id], err,
+			ok,
 		)
 	}
 	return data, nil
@@ -370,18 +376,18 @@ func (r *replayRun) checkpointOf(p *RecoveryPlan, id sim.StateID) ([]byte, error
 // when it starts at the tick 0, from the record that begins its log, which holds the engine as it
 // was made. A log that does not begin with that record and has no checkpoint to start from is an
 // error.
-func (r *replayRun) makeEngineFromLog(
-	p *RecoveryPlan, idx *index, address sim.StateID,
+func (replayRun *replayRun) makeEngineFromLog(
+	recoveryPlan *RecoveryPlan, logIndex *index, address sim.StateID,
 ) (runEngineHandle, error) {
 	var data []byte
-	if p.starts[address] > 0 {
-		checkpointData, err := r.checkpointOf(p, address)
+	if recoveryPlan.starts[address] > 0 {
+		checkpointData, err := replayRun.checkpointOf(recoveryPlan, address)
 		if err != nil {
 			return nil, err
 		}
 		data = checkpointData
 	} else {
-		init, ok := idx.inits[address]
+		init, ok := logIndex.inits[address]
 		if !ok {
 			return nil, fmt.Errorf(
 				"the log of %v does not begin with the record of how the engine was made, and no "+
@@ -390,7 +396,7 @@ func (r *replayRun) makeEngineFromLog(
 		}
 		data = init.Snapshot
 	}
-	handle, err := r.cluster.AddEngineByCheckpoint(data)
+	handle, err := replayRun.cluster.AddEngineByCheckpoint(data)
 	if err != nil {
 		return nil, err
 	}

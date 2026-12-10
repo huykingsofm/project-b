@@ -586,8 +586,8 @@ func TestActorsRunOnTheirOwnGoroutinesWithoutWaitingForEachOther(t *testing.T) {
 }
 
 // heldIn is how many items of the kind the character holds in the zonelayer.
-func heldIn(c *testkit.Cluster, characterID state.CharacterID, itemID state.ItemID) uint32 {
-	character, _ := c.ZoneLayer(testkit.Layer1).State().CharacterByID(characterID)
+func heldIn(cluster *testkit.Cluster, characterID state.CharacterID, itemID state.ItemID) uint32 {
+	character, _ := cluster.ZoneLayer(testkit.Layer1).State().CharacterByID(characterID)
 	return character.Inventory().CountOf(itemID)
 }
 

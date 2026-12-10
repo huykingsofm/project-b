@@ -15,7 +15,8 @@ import (
 // the plan after the action that caused it and after the effects that may change it, and an
 // effect that runs before it may change the stats or cancel it. It does nothing when the caster
 // or the target is not in the zonelayer, and for a kind of damage that is none. A hit that leaves
-// the target alive, whatever its damage, is followed by ZoneLayerCharacterHitTakenAction.
+// the target alive, whatever its damage, is followed by ZoneLayerCharacterHitTakenAction, and one
+// that kills by ZoneLayerCharacterKillRewardGrantAction, for the caster.
 type ZoneLayerCharacterDamageAction struct {
 	CasterCharacterID, TargetCharacterID state.CharacterID
 	// SkillID is the skill whose hit it is, which whoever sees the target is told
@@ -64,6 +65,9 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 	if !found || !targetFound || !hasBody || !known || targetBody.Health() <= 0 {
 		return
 	}
+	breakCharacterActivitiesByOtherAction(
+		context, registry.Config(), zoneLayerState, action.TargetCharacterID,
+	)
 	attack, defense := statsOf(caster.FinalStats(context.Tick), target.FinalStats(context.Tick))
 	damage := state.DamageOf(attack, action.DamageScaleBasisPoints, defense)
 	died := zoneLayerState.DamageEntity(targetBody.ID(), damage, action.SkillID)
@@ -75,6 +79,13 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 			AttackerCharacterID: action.CasterCharacterID,
 		})
 		return
+	}
+	spiritualQi, experience := killRewardOf(target, registry.Config())
+	if spiritualQi+experience > 0 {
+		plan.Append(ZoneLayerCharacterKillRewardGrantAction{
+			KillerCharacterID: action.CasterCharacterID, SpiritualQi: spiritualQi,
+			Experience: experience,
+		})
 	}
 	// a monster that died stands with no health for this tick, and is replaced by its corpse, with
 	// its loot dropped, in the next; a person that died stays where it is

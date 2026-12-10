@@ -19,15 +19,15 @@ import (
 )
 
 // CatalogKey is the key of the catalog of the medium: fixed, so that a client finds the newest one.
-func CatalogKey(m Medium) string { return m.Folder() + objectstore.CatalogName }
+func CatalogKey(medium Medium) string { return medium.Folder() + objectstore.CatalogName }
 
 // WriteLocal writes the catalog of the medium under the directory, in the folder of the medium as
 // in the bucket, for a client that is developed with the files on the disk: the URL of each file is
 // the prefix followed by its path counted from the cwd of the world, where the server of the page
 // serves that cwd. It returns the file of the catalog.
-func WriteLocal(m Medium, directory, prefix string) (string, error) {
-	catalog := m.Catalog(func(source Source) string { return prefix + source.Path })
-	file := filepath.Join(directory, filepath.FromSlash(CatalogKey(m)))
+func WriteLocal(medium Medium, directory, prefix string) (string, error) {
+	catalog := medium.Catalog(func(source Source) string { return prefix + source.Path })
+	file := filepath.Join(directory, filepath.FromSlash(CatalogKey(medium)))
 	if err := objectstore.WriteJSON(file, catalog); err != nil {
 		return "", err
 	}
@@ -37,22 +37,22 @@ func WriteLocal(m Medium, directory, prefix string) (string, error) {
 // Push puts the files of the medium that the bucket has not yet in its folder, then its catalog,
 // then deletes what the catalog no longer names under the prefix that the medium deletes from
 // (objectstore.Push).
-func Push(m Medium, o Options) (objectstore.Result, error) {
+func Push(medium Medium, options Options) (objectstore.Result, error) {
 	var objects []objectstore.Object
-	for _, source := range m.Sources() {
-		object, err := objectstore.ObjectOf(m.Folder(), source.ID, source.File)
+	for _, source := range medium.Sources() {
+		object, err := objectstore.ObjectOf(medium.Folder(), source.ID, source.File)
 		if err != nil {
 			return objectstore.Result{}, err
 		}
 		objects = append(objects, object)
 	}
 	return objectstore.Push(objectstore.Upload{
-		Store: o.Store, Folder: m.Folder(), Objects: objects, BaseURL: o.BaseURL,
-		DeletePrefix: m.DeletePrefix(),
+		Store: options.Store, Folder: medium.Folder(), Objects: objects, BaseURL: options.BaseURL,
+		DeletePrefix: medium.DeletePrefix(),
 		Catalog: func(urlOf func(string) string) any {
-			return m.Catalog(func(source Source) string { return urlOf(source.ID) })
+			return medium.Catalog(func(source Source) string { return urlOf(source.ID) })
 		},
-		DryRun: o.DryRun, Out: o.Out,
+		DryRun: options.DryRun, Out: options.Out,
 	})
 }
 
@@ -60,12 +60,12 @@ func Push(m Medium, o Options) (objectstore.Result, error) {
 // it names, and returns how many it named and an error that lists what is not as a client needs
 // it: not found, not JSON or not of its kind, and, when an origin is given, a catalog or a file
 // that the page fetches itself with no header that lets that origin do so.
-func Verify(m Medium, catalogURL, origin string, client *http.Client) (int, error) {
+func Verify(medium Medium, catalogURL, origin string, client *http.Client) (int, error) {
 	var catalog json.RawMessage
 	if problem := objectstore.ReadCatalog(catalogURL, origin, client, &catalog); problem != "" {
 		return 0, fmt.Errorf("the catalog is not as the clients need it: %s", problem)
 	}
-	fetches, err := m.Fetches(catalog)
+	fetches, err := medium.Fetches(catalog)
 	if err != nil {
 		return 0, fmt.Errorf("the catalog is not as the clients need it: %w", err)
 	}
@@ -148,19 +148,23 @@ type rowMedium[C any] struct {
 	row Row[C]
 }
 
-func (m rowMedium[C]) Folder() string       { return m.row.Folder }
-func (m rowMedium[C]) DeletePrefix() string { return m.row.DeletePrefix }
+func (rowMedium rowMedium[C]) Folder() string       { return rowMedium.row.Folder }
+func (rowMedium rowMedium[C]) DeletePrefix() string { return rowMedium.row.DeletePrefix }
 
-func (m rowMedium[C]) Sources() []Source { return append([]Source(nil), m.row.Sources...) }
+func (rowMedium rowMedium[C]) Sources() []Source {
+	return append([]Source(nil), rowMedium.row.Sources...)
+}
 
-func (m rowMedium[C]) Catalog(urlOf func(Source) string) any { return m.row.Catalog(urlOf) }
+func (rowMedium rowMedium[C]) Catalog(urlOf func(Source) string) any {
+	return rowMedium.row.Catalog(urlOf)
+}
 
-func (m rowMedium[C]) Fetches(catalog []byte) ([]Fetch, error) {
+func (rowMedium rowMedium[C]) Fetches(catalog []byte) ([]Fetch, error) {
 	var typed C
 	if err := json.Unmarshal(catalog, &typed); err != nil {
 		return nil, err
 	}
-	return m.row.Fetches(typed), nil
+	return rowMedium.row.Fetches(typed), nil
 }
 
 // fetchGroup is the fetches of one kind that the page fetches itself, or not, by their names.
