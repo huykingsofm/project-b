@@ -1,4 +1,3 @@
-import { appearanceOf } from '../render/appearance.js';
 import type { Catalog } from '../render/catalog.js';
 import { HUD_REALMS } from './hudModel.js';
 
@@ -12,24 +11,23 @@ export interface LookChoice {
   bodies: readonly ShownBody[];
 }
 
-// ShownBody is a body that the login shows: a cell of the picture of the bodies seen from the front,
-// cellPixels wide and high, with the icon of its realm.
+// ShownBody is a body that the login shows: the frame of the clip `stand` of the atlas seen from the
+// front, in a cell of cellPixels wide and high that is drawn at `scale`, with the icon of its realm.
 export interface ShownBody {
   pictureUrl: string;
   row: number;
   column: number;
   cellPixels: number;
+  scale: number;
   realmIconUrl: string;
 }
 
-// FRONT_BODIES is the atlas of the bodies seen from the front, which the login shows.
-const FRONT_BODIES = 'character/human/body/south';
+// FRONT_HEADING is the index of the heading that looks at the player: south.
+const FRONT_HEADING = 4;
 
 // lookChoicesOf is every look of the catalog that a player chooses from, in the order of their
 // numbers, each with its body at the first realm and at the highest one that the HUD shows.
 export function lookChoicesOf(catalog: Catalog): LookChoice[] {
-  const bodies = catalog.picture(FRONT_BODIES);
-  const cellPixels = bodies.atlas?.cell ?? 0;
   const shownRealms = [0, HUD_REALMS.length - 1];
   return catalog.lookIds().flatMap((lookId) => {
     const art = catalog.lookArt(lookId);
@@ -37,11 +35,16 @@ export function lookChoicesOf(catalog: Catalog): LookChoice[] {
     return [{
       lookId,
       name: art.name,
-      portraitUrl: catalog.url(art.portrait),
+      portraitUrl: catalog.url(art.portraits[0] ?? ''),
       bodies: shownRealms.map((realm) => {
-        const { body } = appearanceOf(art, realm);
+        const atlas = art.tiers[catalog.tierOf(art, realm)]?.[FRONT_HEADING];
+        const stand = atlas?.clips.stand;
         return {
-          pictureUrl: bodies.url, row: body.row, column: body.column, cellPixels,
+          pictureUrl: atlas === undefined ? '' : catalog.url(atlas.picture),
+          row: stand?.row ?? 0,
+          column: stand?.column ?? 0,
+          cellPixels: art.cell,
+          scale: art.scale,
           realmIconUrl: catalog.url(`ui/icon/realm/${HUD_REALMS[realm]?.id ?? 'mortal'}`),
         };
       }),

@@ -60,6 +60,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 11 | Skill activities | activities with tags in place of the one order, the walk moved onto them, a refusal told to the client; `SkillEntity` and `SkillEffect` with a detail of each skill; sight by the footprint of an entity; the numbers of the skills in `skills.<name>.*`, told in `Welcome`, and their formulas in Go and TypeScript with vectors; the range of a weapon; the dragon flight that charges; one file for each skill in the client, with its look; samples to show and delete: [skill-activities.md](skill-activities.md) | `agreed` |
 | 12 | Forms | a character that changes its shape (stats, skills, auto mode, picture) by a table of triggers, a table of reactions to a hit, the flight of a pig, and the pig with its sheets of 16 directions: [forms.md](forms.md) | `agreed` |
 | 13 | Gait and stamina | walk and run for every character, the stamina of a player (Shift, `SetRun`), the unit of 1/100 of a point for health, energy and stamina, the pig that runs from a person: [gait-and-stamina.md](gait-and-stamina.md) | `built` |
+| 14 | Human sprites | the three drawn characters (Nam 1 to 3) in place of the layered body and the coded pose: the manifests in the art file and the catalog, a rig that plays a clip by state (walk, run, attack, hurt, corpse, charge), the loading of a look at a tier, the portraits; only the three looks are chosen: [human-sprites.md](human-sprites.md) | `built` |
 
 ## Later
 

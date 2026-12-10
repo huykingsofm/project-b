@@ -33,6 +33,13 @@ export interface WorldArt {
   // cell is the cell of the atlas with the ID at the row and the column, or the part of that cell,
   // a rectangle in its pixels
   cell(id: string, row: number, column: number, part?: CellPart): Texture;
+  // actorFrame is the frame of the atlas of a person, the square of size pixels with its top left
+  // corner at (x, y), or nothing while the atlas is not loaded: asking for it starts the load, and
+  // keeps the atlas while it is asked for. Atlases of people are never loaded all at once, as
+  // there are too many (plan/en/human-sprites.md).
+  actorFrame(atlasId: string, x: number, y: number, size: number): Texture | undefined;
+  // releaseIdleActors frees the atlases of people that were not asked for in the last idleMs
+  releaseIdleActors(idleMs: number): void;
   // tile is the texture of the tile with the index of a tileset
   tile(tilesetId: string, index: number): Texture;
   // tileSize is how many units a tile of the tileset is wide and high
@@ -68,13 +75,47 @@ export async function loadWorldArt(catalog: Catalog): Promise<WorldArt> {
     return atlas;
   };
   const parts = new Map<string, Texture>();
-  const part = (key: string, id: string, frame: () => Rectangle): Texture => {
+  const part = (key: string, id: string, frame: () => Rectangle, whole?: Texture): Texture => {
     let texture = parts.get(key);
     if (texture === undefined) {
-      texture = new Texture({ source: textureOf(id).source, frame: frame() });
+      texture = new Texture({ source: (whole ?? textureOf(id)).source, frame: frame() });
       parts.set(key, texture);
     }
     return texture;
+  };
+  const actors = new Map<string, { texture?: Texture; usedAt: number }>();
+  const actorFrame = (atlasId: string, x: number, y: number, size: number): Texture | undefined => {
+    let actor = actors.get(atlasId);
+    if (actor === undefined) {
+      const loading: { texture?: Texture; usedAt: number } = { usedAt: performance.now() };
+      actor = loading;
+      actors.set(atlasId, loading);
+      void Assets.load<Texture>(catalog.url(atlasId)).then((texture) => {
+        if (actors.get(atlasId) === loading) loading.texture = texture;
+        else void Assets.unload(catalog.url(atlasId));
+      }, (error: unknown) => {
+        // forget the atlas, so that the next ask loads it again
+        if (actors.get(atlasId) === loading) actors.delete(atlasId);
+        console.error(`the atlas ${atlasId} did not load`, error);
+      });
+    }
+    actor.usedAt = performance.now();
+    const texture = actor.texture;
+    if (texture === undefined) return undefined;
+    return part(`${atlasId}#${x},${y},${size}`, atlasId, () => new Rectangle(x, y, size, size), texture);
+  };
+  const releaseIdleActors = (idleMs: number): void => {
+    const now = performance.now();
+    for (const [atlasId, actor] of actors) {
+      if (actor.texture === undefined || now - actor.usedAt < idleMs) continue;
+      actors.delete(atlasId);
+      for (const [key, frame] of parts) {
+        if (!key.startsWith(`${atlasId}#`)) continue;
+        parts.delete(key);
+        frame.destroy(false);
+      }
+      void Assets.unload(catalog.url(atlasId));
+    }
   };
   const document = catalog.document;
   return {
@@ -87,6 +128,8 @@ export async function loadWorldArt(catalog: Catalog): Promise<WorldArt> {
       return part(`${id}#${row},${column}:${x},${y},${width},${height}`, id,
         () => new Rectangle(column * cell + x, row * cell + y, width, height));
     },
+    actorFrame,
+    releaseIdleActors,
     tile: (tilesetId, index) =>
       part(`${tilesetId}#${index}`, tilesetId, () => new Rectangle(...tileFrame(catalog.picture(tilesetId), index))),
     tileSize: (tilesetId) => catalog.picture(tilesetId).tileSize ?? 0,

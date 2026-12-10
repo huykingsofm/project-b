@@ -1,7 +1,7 @@
 // The catalog of the pictures (plan/en/art-storage.md): the URL of each picture by its ID, how a
 // picture is cut, the atlas of each species, what each type of static entity is drawn with, the
 // layers of the ground of each zone, and the pictures of each kind of item and skill. A picture is told by an ID whose first parts are its kind
-// (`ui/…`, `character/human/…`, `character/monster/<species>`, `effect/…`, `ground/tileset/…`,
+// (`ui/…`, `actor/<look>/<tier>/<heading>`, `character/human/…`, `character/monster/<species>`, `effect/…`, `ground/tileset/…`,
 // `ground/sprite/…`, `minimap/zone-<n>`). The client holds no path of a picture, only these IDs.
 
 import { catalogUrlOf } from '../media/mediaUrl.js';
@@ -51,19 +51,54 @@ export interface ItemArt {
   gearCell?: number;
 }
 
-// LookArt is how a look that a player chooses is drawn: the ID of its portrait (the avatar, which
-// shows its head), and its body for each major realm from 0, a cell of the atlases of the bodies; a
-// realm past the last takes the last.
-export interface LookArt {
-  name: string;
-  portrait: string;
-  bodies: BodyCell[];
-}
-
-// BodyCell is a cell of the atlases of the bodies, by its row and its column from 0.
-export interface BodyCell {
+// ActorClip is a clip of an atlas of a person: its frames are in a row from a column, each cell wide
+// and high, each shown for its time. A clip that loops plays again; one that does not stops on its
+// last frame, or on `holdFrame` when its `end` is `hold`. `impactMs` is when a blow lands, `stride`
+// the distance in units that one turn of a gait covers, and `sockets` (when the sword is drawn
+// over the clip) one for each frame: the x and y of the grip in the cell, the rotation in degrees,
+// 1 when the sword is flipped, and 1 when it is drawn under the body instead of over it.
+export interface ActorClip {
   row: number;
   column: number;
+  frames: number;
+  durationsMs: number[];
+  loop?: boolean;
+  end?: string;
+  holdFrame?: number;
+  impactMs?: number;
+  stride?: number;
+  sockets?: Array<[number, number, number, number, number]>;
+}
+
+// ActorAtlas is the ID of the picture of one atlas (a look at a tier, seen from a heading) and how
+// each clip of it is played.
+export interface ActorAtlas {
+  picture: string;
+  clips: Record<string, ActorClip>;
+}
+
+// WeaponArt is the sword that is drawn over a person: the name of its item, the point of its picture
+// that the hand holds, how much its picture is scaled, and the circle where the front hand is drawn
+// over it again.
+export interface WeaponArt {
+  item: string;
+  sourceGrip: [number, number];
+  uniformScale: number;
+  maskRadius: number;
+}
+
+// LookArt is how a look that a player chooses is drawn: the IDs of its portraits (the avatar, one
+// for each tier), the cell of its atlases, the foot in it and the scale that a cell is drawn at,
+// its sword, and its atlases for each tier (one for each major realm from 0, a realm past the last
+// takes the last) and each of the sixteen headings, in the order of the facings of the server.
+export interface LookArt {
+  name: string;
+  portraits: string[];
+  cell: number;
+  anchor: [number, number];
+  scale: number;
+  weapon: WeaponArt;
+  tiers: ActorAtlas[][];
 }
 
 export interface ArtType {
@@ -150,6 +185,11 @@ export class Catalog {
   // lookArt is the pictures of the look with the number, or nothing for a look that it does not know
   lookArt(lookId: number): LookArt | undefined {
     return this.document.looks[String(lookId)];
+  }
+
+  // tierOf is the tier of a look that a major realm is drawn with: a realm past the last takes the last.
+  tierOf(look: LookArt, majorRealm: number): number {
+    return Math.min(Math.max(majorRealm, 0), look.tiers.length - 1);
   }
 
   // lookIds are the numbers of the looks that a player chooses from, in order.

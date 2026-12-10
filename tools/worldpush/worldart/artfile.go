@@ -22,19 +22,13 @@ type ArtFile struct {
 	Looks []LookArt `json:"looks"`
 }
 
-// LookArt is how a look is drawn: the ID of its portrait (the avatar, which shows its head), and
-// its body for each major realm from 0, a cell of the atlas `character/human/body/<view>`; a realm
-// past the last takes the last.
+// LookArt is how a look is drawn: the IDs of its portraits (the avatar, one for each tier, from
+// the first), and the file of its manifest, which says the atlas of each tier and heading and how
+// each is played (actor.go). The path of the manifest is counted from the cwd of the world.
 type LookArt struct {
-	Name     string     `json:"name"`
-	Portrait string     `json:"portrait"`
-	Bodies   []BodyCell `json:"bodies"`
-}
-
-// BodyCell is a cell of the atlas of the bodies, by its row and its column from 0.
-type BodyCell struct {
-	Row    int `json:"row"`
-	Column int `json:"column"`
+	Name      string   `json:"name"`
+	Portraits []string `json:"portraits"`
+	Manifest  string   `json:"manifest"`
 }
 
 // ItemArt is how a kind of item is drawn: the ID of its icon (in the inventory and the slots) and

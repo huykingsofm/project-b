@@ -3,6 +3,7 @@ package medium_test
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"github.com/huykingsofm/project-b/tools/objectstore/objectstoretest"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"github.com/huykingsofm/project-b/tools/worldpush/worldart"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldart/worldarttest"
 	"github.com/huykingsofm/project-b/tools/worldpush/worldaudio"
 )
 
@@ -42,7 +44,7 @@ func aWorld(t *testing.T, files map[string]string) *worldfile.File {
 // the atlas of the rabbit, and a file that nothing names.
 func anArt(t *testing.T) medium.Medium {
 	t.Helper()
-	art, err := worldart.Load(aWorld(t, map[string]string{
+	files := map[string]string{
 		"art.json": `{"tilesets": [{"id": "ground", "image": "ground.png", "tileSize": 64,
 			"columns": 8, "padding": 0}],
 			"pictures": [{"id": "ui/cursor", "image": "ui/the cursor.png"},
@@ -53,12 +55,13 @@ func anArt(t *testing.T) medium.Medium {
 				{"id": "character/monster/student", "image": "rabbit.webp",
 				 "atlas": {"cell": 96, "columns": 12}}],
 			"items": ` + itemsArt("ui/cursor") + `,
-			"looks": [
-				{"name": "look_1", "portrait": "ui/cursor", "bodies": [{"row": 0, "column": 0}]},
-				{"name": "look_2", "portrait": "ui/cursor", "bodies": [{"row": 0, "column": 1}]}]}`,
+			"looks": ` + worldarttest.Looks + `}`,
 		"ground.png": "ground", "minimap.png": "minimap", "ui/the cursor.png": "cursor",
 		"rabbit.webp": "rabbit", "unused.png": "nothing names it",
-	}))
+	}
+	maps.Copy(files, worldarttest.LookFiles("look_1"))
+	maps.Copy(files, worldarttest.LookFiles("look_2"))
+	art, err := worldart.Load(aWorld(t, files))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +72,11 @@ func anArt(t *testing.T) medium.Medium {
 func itemsArt(id string) string {
 	var items []string
 	for _, name := range action.ItemNames() {
-		items = append(items, `{"name": "`+name+`", "icon": "`+id+`", "ground": "`+id+`"}`)
+		gear := ""
+		if name == "sword" {
+			gear = `"gearCell": 0, `
+		}
+		items = append(items, `{"name": "`+name+`", `+gear+`"icon": "`+id+`", "ground": "`+id+`"}`)
 	}
 	return "[" + strings.Join(items, ", ") + "]"
 }
@@ -118,19 +125,23 @@ func catalogIn[C any](t *testing.T, file string) C {
 
 func TestAPushPutsTheFilesOfAMediumInItsFolderThenTheCatalogOfTheirURLs(t *testing.T) {
 	art := anArt(t)
+	// the 6 pictures that the art names, and the 96 atlases of each of the 2 looks
+	const files = 6 + 2*96
 	program, objects, calls := objectstoretest.FakeAWS(t)
 	result, _, err := push(t, art, program, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Uploaded != 6 || result.Present != 0 {
-		t.Fatalf("the push put %d and found %d, want 6 and 0", result.Uploaded, result.Present)
+	if result.Uploaded != files || result.Present != 0 {
+		t.Fatalf("the push put %d and found %d, want %d and 0",
+			result.Uploaded, result.Present, files)
 	}
 	log, _ := os.ReadFile(calls)
 	lines := strings.Split(strings.TrimSpace(string(log)), "\n")
-	if strings.Contains(string(log), "unused") || len(lines) != 7 ||
-		strings.Count(string(log), "s3://project-b/images/") != 7 ||
-		strings.Count(string(log), "--cache-control public, max-age=31536000, immutable") != 6 ||
+	if strings.Contains(string(log), "unused") || len(lines) != files+1 ||
+		strings.Count(string(log), "s3://project-b/images/") != files+1 ||
+		strings.Count(string(log),
+			"--cache-control public, max-age=31536000, immutable") != files ||
 		!strings.Contains(string(log), "--content-type image/webp") ||
 		!strings.Contains(string(log), "--profile r2") {
 		t.Fatalf("the calls were:\n%s", log)

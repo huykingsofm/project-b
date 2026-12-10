@@ -43,6 +43,8 @@ type Art struct {
 	world   *worldfile.File
 	file    ArtFile
 	sources []medium.Source
+	// manifests are the manifests of the looks, by the name of the look (actor.go)
+	manifests map[string]manifest
 }
 
 // Load reads the art of the world and checks it: every picture is a file, no ID is used twice, a
@@ -55,6 +57,9 @@ func Load(world *worldfile.File) (*Art, error) {
 		if err := world.ReadJSON(world.Art, "the file of the art", &a.file); err != nil {
 			return nil, err
 		}
+	}
+	if err := a.loadManifests(); err != nil {
+		return nil, err
 	}
 	a.sources = a.collectSources()
 	if problems := a.check(); len(problems) > 0 {
@@ -110,6 +115,9 @@ func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 		catalog.Pictures[p.ID] = CatalogPicture{
 			URL: urlByID[p.ID], Atlas: p.Atlas, Frames: p.Frames,
 		}
+	}
+	for _, source := range a.actorSources() {
+		catalog.Pictures[source.ID] = CatalogPicture{URL: urlByID[source.ID]}
 	}
 	for _, name := range worldfile.SpeciesNames() {
 		species, _ := worldfile.SpeciesNumber(name)
@@ -174,6 +182,7 @@ func (a *Art) collectSources() []medium.Source {
 	for _, p := range a.file.Pictures {
 		add(p.ID, p.Image)
 	}
+	sources = append(sources, a.actorSources()...)
 	for number := 1; number <= len(a.world.Zones); number++ {
 		if art := a.world.MapArt(number); art != nil && art.Minimap != "" {
 			add(MinimapID(number), art.Minimap)

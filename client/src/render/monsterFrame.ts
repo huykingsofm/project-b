@@ -1,6 +1,8 @@
 import type { Atlas } from './catalog.js';
 import { framesOf, type MonsterClip } from './monsterSheet.js';
-import { CAST_MS } from './pose.js';
+
+// CAST_MS is how long the clip of an attack of a monster lasts, in milliseconds.
+export const CAST_MS = 380;
 
 // MONSTER_SCALE is how large a cell of the sheet of a monster is drawn: a rabbit is about as high
 // as a tile.
