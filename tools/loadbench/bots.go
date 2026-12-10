@@ -42,11 +42,11 @@ var spawn = point{x: 3224, y: 3144}
 
 // groupOf is the group of the player with the index: the players are in groups of the size of the
 // scenario, one after the other, from the group 1; 0 is no group.
-func (c *crowd) groupOf(index int) uint64 {
-	if c.groupSize < 2 {
+func (crowd *crowd) groupOf(index int) uint64 {
+	if crowd.groupSize < 2 {
 		return 0
 	}
-	return uint64(index/c.groupSize) + 1
+	return uint64(index/crowd.groupSize) + 1
 }
 
 func homeOf(r *rand.Rand, b behaviour) point {
@@ -134,16 +134,16 @@ func (c *crowd) join(count int, watched int, seed uint64) error {
 	return nil
 }
 
-func (b *bot) connect() error {
-	socket, _, err := gws.NewClient(b, &gws.ClientOption{
-		Addr: b.crowd.url, ReadMaxPayloadSize: 64 << 20,
+func (bot *bot) connect() error {
+	socket, _, err := gws.NewClient(bot, &gws.ClientOption{
+		Addr: bot.crowd.url, ReadMaxPayloadSize: 64 << 20,
 	})
 	if err != nil {
 		return err
 	}
-	b.socket = socket
+	bot.socket = socket
 	go socket.ReadLoop()
-	return b.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Hello{
+	return bot.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Hello{
 		Hello: &transportv1.Hello{
 			ProtocolVersion: 1, Client: "loadbench",
 			Credentials: &transportv1.Hello_Guest{Guest: &transportv1.Guest{Token: guestToken()}},
@@ -151,28 +151,28 @@ func (b *bot) connect() error {
 	}})
 }
 
-func (b *bot) send(frame *transportv1.ClientFrame) error {
+func (bot *bot) send(frame *transportv1.ClientFrame) error {
 	data, err := proto.Marshal(frame)
 	if err != nil {
 		return err
 	}
-	return b.socket.WriteMessage(gws.OpcodeBinary, data)
+	return bot.socket.WriteMessage(gws.OpcodeBinary, data)
 }
 
-func (b *bot) command(message *gamev1.ClientMessage) {
+func (bot *bot) command(message *gamev1.ClientMessage) {
 	body, err := proto.Marshal(message)
 	if err != nil {
 		return
 	}
-	_ = b.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Game{
-		Game: &transportv1.GameCommand{Seq: b.seq.Add(1), Message: body},
+	_ = bot.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Game{
+		Game: &transportv1.GameCommand{Seq: bot.seq.Add(1), Message: body},
 	}})
 }
 
 // joinWorld brings the character of the bot into the world, once.
-func (b *bot) joinWorld() {
-	if b.joined.CompareAndSwap(false, true) {
-		b.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_JoinWorld{
+func (bot *bot) joinWorld() {
+	if bot.joined.CompareAndSwap(false, true) {
+		bot.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_JoinWorld{
 			JoinWorld: &gamev1.JoinWorld{},
 		}})
 	}
@@ -191,37 +191,37 @@ func isCharacterCreated(batch *transportv1.EventBatch) bool {
 }
 
 // walkTo sends the character in a straight line to a place.
-func (b *bot) walkTo(to point) {
-	b.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_MoveTo{MoveTo: &gamev1.MoveTo{
+func (bot *bot) walkTo(to point) {
+	bot.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_MoveTo{MoveTo: &gamev1.MoveTo{
 		Points: []*gamev1.Vec{{X: to.x, Y: to.y}},
 	}}})
 }
 
 // keepAlive says something every few seconds, as a client does: a connection that is silent for two
 // periods of the heartbeat is closed, and a player that stands still sends nothing else.
-func (b *bot) keepAlive() {
-	for !b.stopped.Load() {
+func (bot *bot) keepAlive() {
+	for !bot.stopped.Load() {
 		time.Sleep(5 * time.Second)
-		if b.stopped.Load() {
+		if bot.stopped.Load() {
 			return
 		}
-		_ = b.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Ping{
+		_ = bot.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_Ping{
 			Ping: &transportv1.Ping{ClientTimeMs: uint64(time.Now().UnixMilli())},
 		}})
 	}
 }
 
 // wander sends the character to its home, and then to a place near it every few seconds.
-func (b *bot) wander() {
-	b.walkTo(b.home)
-	for !b.stopped.Load() {
-		time.Sleep(2*time.Second + time.Duration(b.rand.IntN(2000))*time.Millisecond)
-		if b.stopped.Load() || b.crowd.behaviour == idle {
+func (bot *bot) wander() {
+	bot.walkTo(bot.home)
+	for !bot.stopped.Load() {
+		time.Sleep(2*time.Second + time.Duration(bot.rand.IntN(2000))*time.Millisecond)
+		if bot.stopped.Load() || bot.crowd.behaviour == idle {
 			continue
 		}
-		b.walkTo(point{
-			x: clampUnits(b.home.x + b.rand.Int32N(800) - 400),
-			y: clampUnits(b.home.y + b.rand.Int32N(800) - 400),
+		bot.walkTo(point{
+			x: clampUnits(bot.home.x + bot.rand.Int32N(800) - 400),
+			y: clampUnits(bot.home.y + bot.rand.Int32N(800) - 400),
 		})
 	}
 }
@@ -260,10 +260,10 @@ func (c *crowd) churn(perSecond, watched int, seed uint64) {
 }
 
 // stop closes the connections.
-func (c *crowd) stop() {
-	c.botsMu.Lock()
-	defer c.botsMu.Unlock()
-	for _, b := range c.bots {
+func (crowd *crowd) stop() {
+	crowd.botsMu.Lock()
+	defer crowd.botsMu.Unlock()
+	for _, b := range crowd.bots {
 		if b == nil {
 			continue
 		}
@@ -274,24 +274,24 @@ func (c *crowd) stop() {
 	}
 }
 
-func (b *bot) OnOpen(*gws.Conn) {}
+func (bot *bot) OnOpen(*gws.Conn) {}
 
-func (b *bot) OnClose(_ *gws.Conn, _ error) {
-	if !b.stopped.Load() && b.crowd.measuring.Load() {
-		b.crowd.closes.Add(1)
+func (bot *bot) OnClose(_ *gws.Conn, _ error) {
+	if !bot.stopped.Load() && bot.crowd.measuring.Load() {
+		bot.crowd.closes.Add(1)
 	}
 }
 
-func (b *bot) OnPing(socket *gws.Conn, payload []byte) { _ = socket.WritePong(payload) }
+func (bot *bot) OnPing(socket *gws.Conn, payload []byte) { _ = socket.WritePong(payload) }
 
-func (b *bot) OnPong(*gws.Conn, []byte) {}
+func (bot *bot) OnPong(*gws.Conn, []byte) {}
 
-func (b *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
+func (bot *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
 	defer message.Close()
 	received := time.Now()
-	if b.crowd.measuring.Load() {
-		b.crowd.bytes.Add(int64(message.Data.Len()))
-		b.crowd.frames.Add(1)
+	if bot.crowd.measuring.Load() {
+		bot.crowd.bytes.Add(int64(message.Data.Len()))
+		bot.crowd.frames.Add(1)
 	}
 	var frame transportv1.ServerFrame
 	if err := proto.Unmarshal(message.Bytes(), &frame); err != nil {
@@ -299,42 +299,42 @@ func (b *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
 	}
 	switch body := frame.Body.(type) {
 	case *transportv1.ServerFrame_Welcome:
-		b.crowd.joined.Add(1)
-		go b.keepAlive()
+		bot.crowd.joined.Add(1)
+		go bot.keepAlive()
 		if body.Welcome.HasCharacter {
-			b.joinWorld()
+			bot.joinWorld()
 			return
 		}
-		b.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_CreateCharacter{
+		bot.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_CreateCharacter{
 			CreateCharacter: &gamev1.CreateCharacter{
-				Name: fmt.Sprintf("bot%d", b.index), GroupId: b.crowd.groupOf(b.index),
+				Name: fmt.Sprintf("bot%d", bot.index), GroupId: bot.crowd.groupOf(bot.index),
 			},
 		}})
 	case *transportv1.ServerFrame_Subscribed:
 		engine := body.Subscribed.EngineId
-		_ = b.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_StateRequest{
+		_ = bot.send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_StateRequest{
 			StateRequest: &transportv1.StateRequest{
 				EngineId: engine, Generation: body.Subscribed.Generation,
 			},
 		}})
-		if engine>>56 == zoneLayerType && b.ready.CompareAndSwap(false, true) {
-			go b.wander()
+		if engine>>56 == zoneLayerType && bot.ready.CompareAndSwap(false, true) {
+			go bot.wander()
 		}
 	case *transportv1.ServerFrame_Refusal:
-		if b.crowd.measuring.Load() {
-			b.crowd.refusals.Add(1)
+		if bot.crowd.measuring.Load() {
+			bot.crowd.refusals.Add(1)
 		}
 	case *transportv1.ServerFrame_Batch:
-		if !b.joined.Load() && isCharacterCreated(body.Batch) {
-			b.joinWorld()
+		if !bot.joined.Load() && isCharacterCreated(body.Batch) {
+			bot.joinWorld()
 		}
-		if b.watched && body.Batch.EngineId>>56 == zoneLayerType && b.crowd.measuring.Load() {
-			if !b.lastTick.IsZero() {
-				b.crowd.mu.Lock()
-				b.crowd.intervals = append(b.crowd.intervals, received.Sub(b.lastTick))
-				b.crowd.mu.Unlock()
+		if bot.watched && body.Batch.EngineId>>56 == zoneLayerType && bot.crowd.measuring.Load() {
+			if !bot.lastTick.IsZero() {
+				bot.crowd.mu.Lock()
+				bot.crowd.intervals = append(bot.crowd.intervals, received.Sub(bot.lastTick))
+				bot.crowd.mu.Unlock()
 			}
-			b.lastTick = received
+			bot.lastTick = received
 		}
 	}
 }
@@ -345,13 +345,13 @@ type intervalStats struct {
 	P50, P80, P90, P95, P99, P999, Longest time.Duration
 }
 
-func (c *crowd) intervalStats() intervalStats {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if len(c.intervals) == 0 {
+func (crowd *crowd) intervalStats() intervalStats {
+	crowd.mu.Lock()
+	defer crowd.mu.Unlock()
+	if len(crowd.intervals) == 0 {
 		return intervalStats{}
 	}
-	sorted := append([]time.Duration(nil), c.intervals...)
+	sorted := append([]time.Duration(nil), crowd.intervals...)
 	slices.Sort(sorted)
 	at := func(q float64) time.Duration { return sorted[int(float64(len(sorted)-1)*q)] }
 	return intervalStats{

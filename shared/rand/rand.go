@@ -26,9 +26,9 @@ func NewPCG(seed1, seed2 uint64) *Rand {
 }
 
 // Decode reads what Encode wrote: random numbers that go on from the place that was written.
-func Decode(r *binary.Reader) (*Rand, error) {
-	place := r.String()
-	if err := r.Err(); err != nil {
+func Decode(reader *binary.Reader) (*Rand, error) {
+	place := reader.String()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
 	rng := NewPCG(0, 0)
@@ -40,17 +40,17 @@ func Decode(r *binary.Reader) (*Rand, error) {
 
 // Clone returns random numbers that share nothing with these and go on from the same place: the
 // same numbers, drawn apart.
-func (r *Rand) Clone() *Rand {
-	pcg := *r.pcg
+func (rand *Rand) Clone() *Rand {
+	pcg := *rand.pcg
 	return &Rand{Rand: stdrand.New(&pcg), pcg: &pcg}
 }
 
 // Encode writes where the PCG is, as bytes with their length.
-func (r *Rand) Encode(w *binary.Writer) error {
-	place, err := r.pcg.MarshalBinary()
+func (rand *Rand) Encode(writer *binary.Writer) error {
+	place, err := rand.pcg.MarshalBinary()
 	if err != nil {
 		return err
 	}
-	w.String(string(place))
+	writer.String(string(place))
 	return nil
 }

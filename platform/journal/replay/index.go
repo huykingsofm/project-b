@@ -40,32 +40,32 @@ type index struct {
 func buildIndex(
 	logs Logs, seed uint64, queueSize int, starts map[sim.StateID]uint64,
 ) (*index, error) {
-	idx := &index{
+	logIndex := &index{
 		maxQueueSize: queueSize, copyReads: map[copyKey]int{},
 		msgsToBeReturned: map[messageKey]bool{}, inboundMessageHash: map[messageKey]uint64{},
 		retiredAt: map[sim.StateID]uint64{}, inits: map[sim.StateID]eventlog.Init{},
 	}
 	for _, address := range logs.Engines() {
-		if err := idx.add(logs, address, seed, starts[address]); err != nil {
+		if err := logIndex.add(logs, address, seed, starts[address]); err != nil {
 			return nil, fmt.Errorf("the log of %v: %w", address, err)
 		}
 	}
 	// an engine that was retired published nothing at the tick it was retired at, and what it
 	// published is gone with it: a read finds the copy of a tick it ran, or nothing
-	for copy := range idx.copyReads {
-		if tick, retired := idx.retiredAt[copy.source]; retired && copy.tick >= tick {
+	for copy := range logIndex.copyReads {
+		if tick, retired := logIndex.retiredAt[copy.source]; retired && copy.tick >= tick {
 			return nil, fmt.Errorf(
 				"a read names the copy of the tick %d of %v, which was removed at the tick %d",
 				copy.tick, copy.source, tick,
 			)
 		}
 	}
-	return idx, nil
+	return logIndex, nil
 }
 
 // add reads the log of an engine that starts at the tick start. What the records of the ticks up
 // to start say is in the checkpoint it starts from, so they are not looked at.
-func (idx *index) add(logs Logs, address sim.StateID, seed, start uint64) error {
+func (index *index) add(logs Logs, address sim.StateID, seed, start uint64) error {
 	src, err := logs.Open(address, start)
 	if err != nil {
 		return err
@@ -92,7 +92,7 @@ func (idx *index) add(logs Logs, address sim.StateID, seed, start uint64) error 
 		if rec.Tick != tick {
 			tick, takenCommands, recordsOfTheTick = rec.Tick, 0, 0
 		}
-		if _, retired := idx.retiredAt[address]; retired {
+		if _, retired := index.retiredAt[address]; retired {
 			return fmt.Errorf("a record of the tick %d is after the engine was retired", rec.Tick)
 		}
 		recordsOfTheTick++
@@ -103,22 +103,23 @@ func (idx *index) add(logs Logs, address sim.StateID, seed, start uint64) error 
 				return fmt.Errorf("the tick %d, at which the engine was retired, has other records",
 					rec.Tick)
 			}
-			idx.retiredAt[address] = rec.Tick
+			index.retiredAt[address] = rec.Tick
 		case eventlog.Inbound:
-			idx.inboundMessageHash[keyOf(body.Message.Head())] = eventlog.HashMessage(body.Message)
+			index.inboundMessageHash[keyOf(body.Message.Head())] =
+				eventlog.HashMessage(body.Message)
 		case eventlog.Command:
 			takenCommands++
 		case eventlog.Init:
-			idx.inits[address] = body
+			index.inits[address] = body
 		case eventlog.Returned:
-			idx.msgsToBeReturned[keyOf(body.Header)] = true
+			index.msgsToBeReturned[keyOf(body.Header)] = true
 		case eventlog.StableRead:
 			if body.CopyTick > 0 {
-				idx.copyReads[copyKey{body.Source, body.CopyTick}]++
+				index.copyReads[copyKey{body.Source, body.CopyTick}]++
 			}
 		}
 		// all of them are in the queue before the tick runs
-		idx.maxQueueSize = max(idx.maxQueueSize, takenCommands+1)
+		index.maxQueueSize = max(index.maxQueueSize, takenCommands+1)
 	}
 	return src.Err()
 }

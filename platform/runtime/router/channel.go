@@ -47,9 +47,9 @@ func NewChannel(id sim.StateID, warnAbove int) (IncomingChannel, OutgoingChannel
 
 // Close ends the two queues: what was sent stays to be taken, and a later send is refused. The
 // engine does it when it retires.
-func (c IncomingChannel) Close() {
-	c.In.Close()
-	c.Back.Close()
+func (incomingChannel IncomingChannel) Close() {
+	incomingChannel.In.Close()
+	incomingChannel.Back.Close()
 }
 
 // OutgoingChannel is the sending end of the same two queues. The router holds it, to carry
@@ -61,14 +61,18 @@ type OutgoingChannel struct {
 }
 
 // StateID returns the ID of the engine that the channel leads to.
-func (o OutgoingChannel) StateID() sim.StateID { return o.id }
+func (outgoingChannel OutgoingChannel) StateID() sim.StateID { return outgoingChannel.id }
 
 // Waiting is how many messages wait for the engine to take them.
-func (o OutgoingChannel) Waiting() int { return o.in.Backlog() }
+func (outgoingChannel OutgoingChannel) Waiting() int { return outgoingChannel.in.Backlog() }
 
 // Send puts a message in the In queue of the engine. It reports false when the engine has retired.
-func (o OutgoingChannel) Send(m sim.Message) bool { return o.in.Send(m) }
+func (outgoingChannel OutgoingChannel) Send(message sim.Message) bool {
+	return outgoingChannel.in.Send(message)
+}
 
 // SendBack puts a returned message in the Back queue of the engine. It reports false when the
 // engine has retired.
-func (o OutgoingChannel) SendBack(r ReturnedMessage) bool { return o.back.Send(r) }
+func (outgoingChannel OutgoingChannel) SendBack(returnedMessage ReturnedMessage) bool {
+	return outgoingChannel.back.Send(returnedMessage)
+}

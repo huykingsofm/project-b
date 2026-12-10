@@ -60,47 +60,47 @@ func NewPoints[K cmp.Ordered, V any](cellSize int32) (Points[K, V], error) {
 }
 
 // Len is how many points are in the index.
-func (p *Points[K, V]) Len() int { return len(p.entries) }
+func (points *Points[K, V]) Len() int { return len(points.entries) }
 
 // Get is the point of a key, when it is in the index.
-func (p *Points[K, V]) Get(key K) (Point[K, V], bool) {
-	i, ok := p.find(key)
+func (points *Points[K, V]) Get(key K) (Point[K, V], bool) {
+	i, ok := points.find(key)
 	if !ok {
 		return Point[K, V]{}, false
 	}
-	return p.entries[i], true
+	return points.entries[i], true
 }
 
 // Set puts a key at a position with a value: a key that is in the index is moved, and has the value
 // again.
-func (p *Points[K, V]) Set(key K, x, y int32, value V) {
+func (points *Points[K, V]) Set(key K, x, y int32, value V) {
 	next := Point[K, V]{Key: key, X: x, Y: y, Value: value}
-	i, ok := p.find(key)
+	i, ok := points.find(key)
 	if !ok {
-		p.entries = slices.Insert(p.entries, i, next)
-		p.file(next)
+		points.entries = slices.Insert(points.entries, i, next)
+		points.file(next)
 		return
 	}
-	old := p.entries[i]
-	p.entries[i] = next
-	if old.X>>p.shift == x>>p.shift && old.Y>>p.shift == y>>p.shift {
-		c := p.firstCellAtLeast(packCell(x>>p.shift, y>>p.shift))
-		at, _ := slices.BinarySearchFunc(p.cellList[c], key, comparePoint[K, V])
-		p.cellList[c][at] = next
+	old := points.entries[i]
+	points.entries[i] = next
+	if old.X>>points.shift == x>>points.shift && old.Y>>points.shift == y>>points.shift {
+		c := points.firstCellAtLeast(packCell(x>>points.shift, y>>points.shift))
+		at, _ := slices.BinarySearchFunc(points.cellList[c], key, comparePoint[K, V])
+		points.cellList[c][at] = next
 		return
 	}
-	p.unfile(old)
-	p.file(next)
+	points.unfile(old)
+	points.file(next)
 }
 
 // Remove takes a key out of the index, and reports whether it was there.
-func (p *Points[K, V]) Remove(key K) bool {
-	i, ok := p.find(key)
+func (points *Points[K, V]) Remove(key K) bool {
+	i, ok := points.find(key)
 	if !ok {
 		return false
 	}
-	p.unfile(p.entries[i])
-	p.entries = slices.Delete(p.entries, i, i+1)
+	points.unfile(points.entries[i])
+	points.entries = slices.Delete(points.entries, i, i+1)
 	return true
 }
 
@@ -109,62 +109,62 @@ func (p *Points[K, V]) Remove(key K) bool {
 // not they are in the area, so a caller takes the whole cell, or none of it, or looks at each
 // point. The points are not to be changed or kept, and the index must not change while they are
 // read.
-func (p *Points[K, V]) Cells(area Box) iter.Seq2[Box, []Point[K, V]] {
+func (points *Points[K, V]) Cells(area Box) iter.Seq2[Box, []Point[K, V]] {
 	return func(yield func(Box, []Point[K, V]) bool) {
-		walkCells(p.cellKeys, p.shift, area, func(i int) bool {
-			return yield(cellBox(p.cellKeys[i], p.shift), p.cellList[i])
+		walkCells(points.cellKeys, points.shift, area, func(i int) bool {
+			return yield(cellBox(points.cellKeys[i], points.shift), points.cellList[i])
 		})
 	}
 }
 
 // Clone returns an index that shares nothing with this one.
-func (p *Points[K, V]) Clone() Points[K, V] {
+func (points *Points[K, V]) Clone() Points[K, V] {
 	total := 0
-	for _, list := range p.cellList {
+	for _, list := range points.cellList {
 		total += len(list)
 	}
 	pool := make([]Point[K, V], 0, total)
-	lists := make([][]Point[K, V], len(p.cellList))
-	for i, list := range p.cellList {
+	lists := make([][]Point[K, V], len(points.cellList))
+	for i, list := range points.cellList {
 		start := len(pool)
 		pool = append(pool, list...)
 		lists[i] = pool[start:len(pool):len(pool)]
 	}
 	return Points[K, V]{
-		shift: p.shift, cellKeys: slices.Clone(p.cellKeys), cellList: lists,
-		entries: slices.Clone(p.entries),
+		shift: points.shift, cellKeys: slices.Clone(points.cellKeys), cellList: lists,
+		entries: slices.Clone(points.entries),
 	}
 }
 
-func (p *Points[K, V]) find(key K) (int, bool) {
-	return slices.BinarySearchFunc(p.entries, key, comparePoint[K, V])
+func (points *Points[K, V]) find(key K) (int, bool) {
+	return slices.BinarySearchFunc(points.entries, key, comparePoint[K, V])
 }
 
-func (p *Points[K, V]) firstCellAtLeast(packed uint64) int {
-	return firstCellAtLeast(p.cellKeys, packed)
+func (points *Points[K, V]) firstCellAtLeast(packed uint64) int {
+	return firstCellAtLeast(points.cellKeys, packed)
 }
 
-func (p *Points[K, V]) file(point Point[K, V]) {
-	packed := packCell(point.X>>p.shift, point.Y>>p.shift)
-	i := p.firstCellAtLeast(packed)
-	if i == len(p.cellKeys) || p.cellKeys[i] != packed {
-		p.cellKeys = slices.Insert(p.cellKeys, i, packed)
-		p.cellList = slices.Insert(p.cellList, i, nil)
+func (points *Points[K, V]) file(point Point[K, V]) {
+	packed := packCell(point.X>>points.shift, point.Y>>points.shift)
+	i := points.firstCellAtLeast(packed)
+	if i == len(points.cellKeys) || points.cellKeys[i] != packed {
+		points.cellKeys = slices.Insert(points.cellKeys, i, packed)
+		points.cellList = slices.Insert(points.cellList, i, nil)
 	}
-	at, _ := slices.BinarySearchFunc(p.cellList[i], point.Key, comparePoint[K, V])
-	p.cellList[i] = slices.Insert(p.cellList[i], at, point)
+	at, _ := slices.BinarySearchFunc(points.cellList[i], point.Key, comparePoint[K, V])
+	points.cellList[i] = slices.Insert(points.cellList[i], at, point)
 }
 
-func (p *Points[K, V]) unfile(point Point[K, V]) {
-	i := p.firstCellAtLeast(packCell(point.X>>p.shift, point.Y>>p.shift))
-	at, found := slices.BinarySearchFunc(p.cellList[i], point.Key, comparePoint[K, V])
+func (points *Points[K, V]) unfile(point Point[K, V]) {
+	i := points.firstCellAtLeast(packCell(point.X>>points.shift, point.Y>>points.shift))
+	at, found := slices.BinarySearchFunc(points.cellList[i], point.Key, comparePoint[K, V])
 	if !found {
 		return
 	}
-	p.cellList[i] = slices.Delete(p.cellList[i], at, at+1)
-	if len(p.cellList[i]) == 0 {
-		p.cellKeys = slices.Delete(p.cellKeys, i, i+1)
-		p.cellList = slices.Delete(p.cellList, i, i+1)
+	points.cellList[i] = slices.Delete(points.cellList[i], at, at+1)
+	if len(points.cellList[i]) == 0 {
+		points.cellKeys = slices.Delete(points.cellKeys, i, i+1)
+		points.cellList = slices.Delete(points.cellList, i, i+1)
 	}
 }
 

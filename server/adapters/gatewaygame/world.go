@@ -100,14 +100,14 @@ func New(
 
 // ClaimsOf is the claim on the player: what it plays is found from the events of the game, not from
 // a second claim.
-func (w *World) ClaimsOf(player auth.PlayerID) []delivery.ClaimKey {
+func (world *World) ClaimsOf(player auth.PlayerID) []delivery.ClaimKey {
 	return []delivery.ClaimKey{{Kind: state.PlayerClaimKind, ID: uint64(player)}}
 }
 
 // Command turns the bytes of a ClientMessage into the command of the simulation for the character
 // of the player that the claims hold, and gives it to the engine that takes it. It returns why it
 // did not, as a game.v1.RefusalReason, or RefusalAccepted.
-func (w *World) Command(
+func (world *World) Command(
 	claims []delivery.ClaimKey, seq uint32, message []byte,
 ) gateway.RefusalCode {
 	playerID, ok := playerOf(claims)
@@ -119,45 +119,45 @@ func (w *World) Command(
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 	}
 	if create := clientMessage.GetCreateCharacter(); create != nil {
-		return w.createCharacter(playerID, create)
+		return world.createCharacter(playerID, create)
 	}
 	if clientMessage.GetJoinWorld() != nil {
-		return w.joinWorld(playerID)
+		return world.joinWorld(playerID)
 	}
-	characterID, tags, ok := w.whereIs(playerID)
+	characterID, tags, ok := world.whereIs(playerID)
 	if !ok {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_NOT_IN_WORLD)
 	}
 	switch body := clientMessage.GetBody().(type) {
 	case *gamev1.ClientMessage_MoveTo:
-		return w.moveTo(characterID, tags, seq, body.MoveTo)
+		return world.moveTo(characterID, tags, seq, body.MoveTo)
 	case *gamev1.ClientMessage_CastSkill:
-		return w.sendToZoneLayer(tags, castSkillCommandOf(characterID, seq, body.CastSkill))
+		return world.sendToZoneLayer(tags, castSkillCommandOf(characterID, seq, body.CastSkill))
 	case *gamev1.ClientMessage_PickUp:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterItemPickupCommand{
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterItemPickupCommand{
 			CharacterID: characterID, ItemEntityID: state.EntityID(body.PickUp.GetItemEntityId()),
 		})
 	case *gamev1.ClientMessage_TakeExit:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterExitToCommand{
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterExitToCommand{
 			CharacterID: characterID, ExitEntityID: state.EntityID(body.TakeExit.GetExitEntityId()),
 		})
 	case *gamev1.ClientMessage_Chat:
-		return w.chat(characterID, tags, body.Chat)
+		return world.chat(characterID, tags, body.Chat)
 	case *gamev1.ClientMessage_SetRun:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterRunSetCommand{
-			CharacterID: characterID, Run: body.SetRun.GetRun(),
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterRunSetCommand{
+			CharacterID: characterID, Run: body.SetRun.GetRun(), Seq: seq,
 		})
 	case *gamev1.ClientMessage_SetSeclusion:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterSeclusionSetCommand{
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterSeclusionSetCommand{
 			CharacterID: characterID, On: body.SetSeclusion.GetOn(),
 		})
 	case *gamev1.ClientMessage_SpendPotential:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialSpendCommand{
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialSpendCommand{
 			CharacterID: characterID, GroupName: body.SpendPotential.GetGroup(),
 			Points: body.SpendPotential.GetPoints(),
 		})
 	case *gamev1.ClientMessage_ResetPotential:
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialResetCommand{
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialResetCommand{
 			CharacterID: characterID,
 		})
 	case *gamev1.ClientMessage_SetAuto:
@@ -166,7 +166,7 @@ func (w *World) Command(
 			set.GetPickupGroups() > autoPickupGroupsMask {
 			return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 		}
-		return w.sendToZoneLayer(tags, command.ZoneLayerCharacterAutoModeSetCommand{
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterAutoModeSetCommand{
 			CharacterID: characterID, On: set.GetOn(),
 			TargetKinds:         state.AutoTargetKinds(set.GetTargetKinds()),
 			PickupGroups:        state.AutoPickupGroups(set.GetPickupGroups()),
@@ -174,7 +174,7 @@ func (w *World) Command(
 		})
 	}
 	if itemCommand, isItem := itemCommandOf(characterID, &clientMessage); isItem {
-		return w.sendToZoneLayer(tags, itemCommand)
+		return world.sendToZoneLayer(tags, itemCommand)
 	}
 	return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MESSAGE)
 }
@@ -182,21 +182,21 @@ func (w *World) Command(
 // createCharacter asks the world to make the character of a player that has none. The directory
 // knows a new character before its player is told of it, so a player that was told has one here;
 // the world makes no second one either, when two arrive before it answers.
-func (w *World) createCharacter(
+func (world *World) createCharacter(
 	playerID state.PlayerID, create *gamev1.CreateCharacter,
 ) gateway.RefusalCode {
-	if _, has := w.directory.CharacterOfPlayer(playerID); has {
+	if _, has := world.directory.CharacterOfPlayer(playerID); has {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_HAS_CHARACTER)
 	}
 	name := strings.TrimSpace(create.GetName())
-	if !w.isAllowedName(name) {
+	if !world.isAllowedName(name) {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_NAME)
 	}
 	lookID := create.GetLookId()
-	if lookID == 0 || int(lookID) > w.config.LookCount {
+	if lookID == 0 || int(lookID) > world.config.LookCount {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_LOOK)
 	}
-	return sent(w.commands.SendToWorld(command.WorldPlayerCharacterCreateCommand{
+	return sent(world.commands.SendToWorld(command.WorldPlayerCharacterCreateCommand{
 		PlayerID: playerID, Name: name, GroupID: state.GroupID(create.GetGroupId()),
 		LookID: state.LookID(lookID),
 	}))
@@ -205,48 +205,48 @@ func (w *World) createCharacter(
 // joinWorld asks the world to bring the character of the player in. A player whose character the
 // world does not know (its states were lost) has the link of its account deleted, and is told to
 // make a new one.
-func (w *World) joinWorld(playerID state.PlayerID) gateway.RefusalCode {
-	characterID, has := w.directory.CharacterOfPlayer(playerID)
+func (world *World) joinWorld(playerID state.PlayerID) gateway.RefusalCode {
+	characterID, has := world.directory.CharacterOfPlayer(playerID)
 	if !has {
-		if err := w.accounts.UnlinkCharacter(auth.PlayerID(playerID)); err != nil {
+		if err := world.accounts.UnlinkCharacter(auth.PlayerID(playerID)); err != nil {
 			logging.Error("gatewaygame: the link of a lost character was not deleted",
 				"player", playerID, "err", err)
 		}
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_NO_CHARACTER)
 	}
-	return sent(w.commands.SendToWorld(command.WorldPlayerJoinCommand{
+	return sent(world.commands.SendToWorld(command.WorldPlayerJoinCommand{
 		PlayerID: playerID, CharacterID: characterID,
 	}))
 }
 
-func (w *World) moveTo(
+func (world *World) moveTo(
 	characterID state.CharacterID, tags state.Tags, seq uint32, move *gamev1.MoveTo,
 ) gateway.RefusalCode {
 	points := move.GetPoints()
-	if len(points) == 0 || len(points) > w.config.MaxMovePoints {
+	if len(points) == 0 || len(points) > world.config.MaxMovePoints {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_MOVE)
 	}
 	vecs := make([]state.Vec, 0, len(points))
 	for _, point := range points {
 		vecs = append(vecs, state.Vec{X: point.GetX(), Y: point.GetY()})
 	}
-	return w.sendToZoneLayer(
+	return world.sendToZoneLayer(
 		tags, command.ZoneLayerCharacterMoveToCommand{
 			CharacterID: characterID, Points: vecs, Seq: seq,
 		},
 	)
 }
 
-func (w *World) chat(
+func (world *World) chat(
 	characterID state.CharacterID, tags state.Tags, chat *gamev1.Chat,
 ) gateway.RefusalCode {
 	text := chat.GetText()
-	if text == "" || len(text) > w.config.MaxTextBytes || !utf8.ValidString(text) {
+	if text == "" || len(text) > world.config.MaxTextBytes || !utf8.ValidString(text) {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_TEXT)
 	}
 	switch chat.GetScope() {
 	case gamev1.ChatScope_CHAT_SCOPE_ZONELAYER:
-		return w.sendToZoneLayer(
+		return world.sendToZoneLayer(
 			tags, command.ZoneLayerChatSendCommand{FromID: characterID, Text: text},
 		)
 	case gamev1.ChatScope_CHAT_SCOPE_ZONE:
@@ -254,7 +254,7 @@ func (w *World) chat(
 		if !ok {
 			return refusal(gamev1.RefusalReason_REFUSAL_REASON_NOT_IN_WORLD)
 		}
-		return sent(w.commands.SendToZone(
+		return sent(world.commands.SendToZone(
 			sim.StateID(zoneID), command.ZoneChatSendCommand{FromID: characterID, Text: text},
 		))
 	}
@@ -262,33 +262,33 @@ func (w *World) chat(
 }
 
 // sendToZoneLayer gives the command to the zonelayer that the tags say the character is in.
-func (w *World) sendToZoneLayer(
-	tags state.Tags, c sim.Command[*zonelayerstate.State],
+func (world *World) sendToZoneLayer(
+	tags state.Tags, command sim.Command[*zonelayerstate.State],
 ) gateway.RefusalCode {
 	zoneLayerID, ok := tags.IDOfKind(state.ZoneLayerTagKind)
 	if !ok {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_NOT_IN_WORLD)
 	}
-	return sent(w.commands.SendToZoneLayer(sim.StateID(zoneLayerID), c))
+	return sent(world.commands.SendToZoneLayer(sim.StateID(zoneLayerID), command))
 }
 
 // whereIs is the character that the player plays and the tags of where it is, and false when the
 // player has no character that stands in a zonelayer.
-func (w *World) whereIs(playerID state.PlayerID) (state.CharacterID, state.Tags, bool) {
-	characterID, ok := w.directory.CharacterOfPlayer(playerID)
+func (world *World) whereIs(playerID state.PlayerID) (state.CharacterID, state.Tags, bool) {
+	characterID, ok := world.directory.CharacterOfPlayer(playerID)
 	if !ok {
 		return 0, state.Tags{}, false
 	}
-	tags := w.directory.TagsOfCharacter(characterID)
+	tags := world.directory.TagsOfCharacter(characterID)
 	if _, standing := tags.IDOfKind(state.ZoneLayerTagKind); !standing {
 		return 0, state.Tags{}, false
 	}
 	return characterID, tags, true
 }
 
-func (w *World) isAllowedName(name string) bool {
+func (world *World) isAllowedName(name string) bool {
 	length := utf8.RuneCountInString(name)
-	if length == 0 || length > w.config.MaxNameLength || !utf8.ValidString(name) {
+	if length == 0 || length > world.config.MaxNameLength || !utf8.ValidString(name) {
 		return false
 	}
 	return !strings.ContainsFunc(name, unicode.IsControl)

@@ -83,3 +83,10 @@ run-client: refresh-catalog
 # pictures and items: http://127.0.0.1:5180
 review:
 	go run ./tools/assetreview -world world/world-1.json
+
+# Serves the same page, to look at each character: its actions, frame by frame, at any speed, and
+# running over the ground at the speed of the game, to set the distance of a cycle of steps:
+# http://127.0.0.1:5180/#characters
+preview:
+	@echo "characters: http://127.0.0.1:5180/#characters"
+	go run ./tools/assetreview -world world/world-1.json

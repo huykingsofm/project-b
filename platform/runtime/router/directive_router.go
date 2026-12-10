@@ -57,62 +57,68 @@ func NewDirectiveRouter() *DirectiveRouter {
 	}
 }
 
-func (d *DirectiveRouter) PublishRequest(r PublishedDirectiveRequest) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if !d.left[r.From] {
-		d.requests = append(d.requests, r)
+func (directiveRouter *DirectiveRouter) PublishRequest(
+	publishedDirectiveRequest PublishedDirectiveRequest,
+) {
+	directiveRouter.mu.Lock()
+	defer directiveRouter.mu.Unlock()
+	if !directiveRouter.left[publishedDirectiveRequest.From] {
+		directiveRouter.requests = append(directiveRouter.requests, publishedDirectiveRequest)
 	}
 }
 
-func (d *DirectiveRouter) PublishResponseAcknowledgement(a ResponseAcknowledgement) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if !d.left[a.From] {
-		d.responseAcknowledgements = append(d.responseAcknowledgements, a)
+func (directiveRouter *DirectiveRouter) PublishResponseAcknowledgement(
+	responseAcknowledgement ResponseAcknowledgement,
+) {
+	directiveRouter.mu.Lock()
+	defer directiveRouter.mu.Unlock()
+	if !directiveRouter.left[responseAcknowledgement.From] {
+		directiveRouter.responseAcknowledgements = append(directiveRouter.responseAcknowledgements,
+			responseAcknowledgement)
 	}
 }
 
-func (d *DirectiveRouter) TakeResponses(engine sim.StateID) []sim.DirectiveResponse {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	out := d.responses[engine]
-	delete(d.responses, engine)
+func (directiveRouter *DirectiveRouter) TakeResponses(engine sim.StateID) []sim.DirectiveResponse {
+	directiveRouter.mu.Lock()
+	defer directiveRouter.mu.Unlock()
+	out := directiveRouter.responses[engine]
+	delete(directiveRouter.responses, engine)
 	return out
 }
 
-func (d *DirectiveRouter) Leave(engine sim.StateID) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.left[engine] = true
-	delete(d.responses, engine)
+func (directiveRouter *DirectiveRouter) Leave(engine sim.StateID) {
+	directiveRouter.mu.Lock()
+	defer directiveRouter.mu.Unlock()
+	directiveRouter.left[engine] = true
+	delete(directiveRouter.responses, engine)
 	keep := func(r PublishedDirectiveRequest) bool { return r.From != engine }
-	d.requests = filterInPlace(d.requests, keep)
+	directiveRouter.requests = filterInPlace(directiveRouter.requests, keep)
 }
 
-func (d *DirectiveRouter) TakeRequests() []PublishedDirectiveRequest {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	out := d.requests
-	d.requests = nil
+func (directiveRouter *DirectiveRouter) TakeRequests() []PublishedDirectiveRequest {
+	directiveRouter.mu.Lock()
+	defer directiveRouter.mu.Unlock()
+	out := directiveRouter.requests
+	directiveRouter.requests = nil
 	return out
 }
 
-func (d *DirectiveRouter) TakeResponseAcknowledgements() []ResponseAcknowledgement {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	out := d.responseAcknowledgements
-	d.responseAcknowledgements = nil
+func (directiveRouter *DirectiveRouter) TakeResponseAcknowledgements() []ResponseAcknowledgement {
+	directiveRouter.mu.Lock()
+	defer directiveRouter.mu.Unlock()
+	out := directiveRouter.responseAcknowledgements
+	directiveRouter.responseAcknowledgements = nil
 	return out
 }
 
-func (d *DirectiveRouter) PublishResponse(to sim.StateID, r sim.DirectiveResponse) bool {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.left[to] {
+func (directiveRouter *DirectiveRouter) PublishResponse(to sim.StateID,
+	directiveResponse sim.DirectiveResponse) bool {
+	directiveRouter.mu.Lock()
+	defer directiveRouter.mu.Unlock()
+	if directiveRouter.left[to] {
 		return false
 	}
-	d.responses[to] = append(d.responses[to], r)
+	directiveRouter.responses[to] = append(directiveRouter.responses[to], directiveResponse)
 	return true
 }
 

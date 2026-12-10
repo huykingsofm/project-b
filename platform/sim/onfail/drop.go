@@ -12,10 +12,10 @@ type Drop struct{}
 func (Drop) ID() sim.OnFailID { return DropID }
 
 // Handle drops the sim.
-func (Drop) Handle(b sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) { b.Drop() }
+func (Drop) Handle(bouncer sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) { bouncer.Drop() }
 
 // Clone returns the kind itself: it holds only values.
-func (f Drop) Clone() sim.OnFail { return f }
+func (drop Drop) Clone() sim.OnFail { return drop }
 
 func (Drop) Encode(*binary.Writer) error { return nil }
 

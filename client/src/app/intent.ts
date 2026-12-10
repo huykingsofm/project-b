@@ -51,6 +51,8 @@ export class Intent {
   private aimed: Skill | undefined;
   // held is the skill whose key is held down, with the key
   private held: { key: string; skill: Skill } | undefined;
+  // layerOfCourse is the zonelayer that the way and the order of the player were given in
+  private layerOfCourse: ZoneLayerModel | undefined;
   private readonly cooldowns = new SkillCooldowns();
   private readonly casting: Casting;
   private readonly caster: Caster;
@@ -180,12 +182,17 @@ export class Intent {
   // on the cooldowns, and tells the player of the commands that an activity of their character
   // refused on the server.
   update(now: number): void {
+    const layer = this.world.zoneLayerOfSelf();
+    // the way and the order that the player gave belong to the zonelayer they were given in
+    if (layer !== undefined && layer !== this.layerOfCourse) {
+      if (this.layerOfCourse !== undefined) this.cancelCourse();
+      this.layerOfCourse = layer;
+    }
     const self = this.world.selfEntity();
     if (self !== undefined) this.mover.keepOn(self, now);
     // a held skill whose charge has ended (it ran out of time, or a walk broke it) is let go: its
     // range is not shown again while the key stays down
     if (this.held !== undefined && !this.held.skill.client.cooldownAtPress(self?.activities)) this.held = undefined;
-    const layer = this.world.zoneLayerOfSelf();
     this.cooldowns.update(layer);
     this.tellServerRefusals(layer);
     this.caster.update(now);

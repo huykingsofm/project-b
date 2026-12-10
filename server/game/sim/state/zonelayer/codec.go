@@ -104,7 +104,7 @@ func DecodeState(
 // heldKinds are the kinds of entity that a zonelayer holds: the ones that its decode accepts.
 var heldKinds = []state.KindID{
 	state.CharacterKindID, state.ItemKindID, state.StaticKindID, state.RabbitCorpseKindID,
-	state.SkillEntityKindID,
+	state.DeerCorpseKindID, state.SkillEntityKindID,
 }
 
 func count(reader *binary.Reader) (uint64, error) {

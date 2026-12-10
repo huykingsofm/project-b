@@ -86,8 +86,8 @@ type OnFail interface {
 // DeliveryFailure says why a message could not be delivered.
 type DeliveryFailure uint8
 
-func (r DeliveryFailure) String() string {
-	switch r {
+func (deliveryFailure DeliveryFailure) String() string {
+	switch deliveryFailure {
 	case DeliveryFailureRetired:
 		return "retired"
 	case DeliveryFailureNotStarted:
@@ -109,15 +109,15 @@ type Header struct {
 }
 
 // DecodeHeader reads what Header.Encode wrote.
-func DecodeHeader(r *binary.Reader) Header {
-	return Header{From: r.Uint[StateID](), Seq: r.Uvarint(), Tick: r.Uvarint()}
+func DecodeHeader(reader *binary.Reader) Header {
+	return Header{From: reader.Uint[StateID](), Seq: reader.Uvarint(), Tick: reader.Uvarint()}
 }
 
 // Encode writes a header.
-func (h Header) Encode(w *binary.Writer) {
-	w.Uvarint(uint64(h.From))
-	w.Uvarint(h.Seq)
-	w.Uvarint(h.Tick)
+func (header Header) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(header.From))
+	writer.Uvarint(header.Seq)
+	writer.Uvarint(header.Tick)
 }
 
 // MessageDecoder reads a message that Message.Encode wrote, of the data version given. A kind of

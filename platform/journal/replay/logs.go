@@ -33,26 +33,29 @@ func newTickReader(src eventlog.Source) *tickReader {
 	return c
 }
 
-func (c *tickReader) advance() { c.have = c.src.Next(); c.ahead = c.src.Record() }
+func (tickReader *tickReader) advance() {
+	tickReader.have = tickReader.src.Next()
+	tickReader.ahead = tickReader.src.Record()
+}
 
 // take returns the records of the tick, which must be asked for in rising order, one after another.
 // A record of an earlier tick than the one asked for means the log is not in the order of its
 // ticks.
-func (c *tickReader) take(tick uint64) ([]eventlog.Record, error) {
+func (tickReader *tickReader) take(tick uint64) ([]eventlog.Record, error) {
 	var out []eventlog.Record
-	for c.have && c.ahead.Tick <= tick {
-		if c.ahead.Tick < tick {
+	for tickReader.have && tickReader.ahead.Tick <= tick {
+		if tickReader.ahead.Tick < tick {
 			return nil, fmt.Errorf(
-				"a record of the tick %d comes after the tick %d", c.ahead.Tick, tick,
+				"a record of the tick %d comes after the tick %d", tickReader.ahead.Tick, tick,
 			)
 		}
-		out = append(out, c.ahead)
-		c.advance()
+		out = append(out, tickReader.ahead)
+		tickReader.advance()
 	}
-	if !c.have {
-		return out, c.src.Err()
+	if !tickReader.have {
+		return out, tickReader.src.Err()
 	}
 	return out, nil
 }
 
-func (c *tickReader) close() error { return c.src.Close() }
+func (tickReader *tickReader) close() error { return tickReader.src.Close() }

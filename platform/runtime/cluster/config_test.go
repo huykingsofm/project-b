@@ -131,8 +131,8 @@ func TestAStoreRefusesADocumentWithAWrongValueAndTheClusterSendsNothing(t *testi
 
 // configText is the text that the snapshot holds for the variable, and whether it holds one: a
 // variable that was never set has none.
-func configText(s config.ReadOnlySnapshot, name string) (string, bool) {
-	for key, text := range s.(*config.Snapshot).Texts() {
+func configText(readOnlySnapshot config.ReadOnlySnapshot, name string) (string, bool) {
+	for key, text := range readOnlySnapshot.(*config.Snapshot).Texts() {
 		if key == name {
 			return text, true
 		}

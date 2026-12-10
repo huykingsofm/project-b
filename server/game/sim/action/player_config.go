@@ -75,7 +75,7 @@ func playerTemplateOf(configuration config.ReadOnlySnapshot, _ uint32) state.Cha
 		Stats:               playerStats.statsOf(configuration),
 		Progress:            playerProgress.progressOf(configuration),
 		InventorySlotCount:  uint32(playerInventorySlots.Get(configuration)),
-		EquipmentSlotCount:  equipmentSlotCount,
+		EquipmentSlotCount:  uint32(len(equipmentSlotNames)),
 		WeaponEquipmentSlot: weaponEquipmentSlot,
 		SkillSlotCount:      playerSkillSlotCount,
 		UsableItemSlotCount: playerUsableItemSlotCount,

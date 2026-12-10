@@ -45,7 +45,7 @@ func recordsOfEveryKind(log eventlog.Log, engine sim.StateID, tick uint64) []eve
 			1, onfail.Drop{}, toyRegenAction{},
 		)},
 		toyMoveAction{CharacterID: 7, Dir: 1, Ticks: 3},
-		toyChatAction{FromID: 7, Text: "xin chào"},
+		toyChatAction{FromID: 7, Text: "hello"},
 	).Stamp(sim.Header{From: from, Seq: tick * 10})
 	enter := toyEnter{Name: "Binh", Cooldown: tick + 6}
 	move := toyMove{CharacterID: 7, Dir: 1, Ticks: 3}
@@ -524,11 +524,11 @@ type safeCalls struct {
 	final []bool
 }
 
-func (s *safeCalls) SafeChanged(safe map[sim.StateID]uint64, final bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.calls = append(s.calls, safe)
-	s.final = append(s.final, final)
+func (safeCalls *safeCalls) SafeChanged(safe map[sim.StateID]uint64, final bool) {
+	safeCalls.mu.Lock()
+	defer safeCalls.mu.Unlock()
+	safeCalls.calls = append(safeCalls.calls, safe)
+	safeCalls.final = append(safeCalls.final, final)
 }
 
 func TestTheObserverOfALogIsToldWhatIsSafeOfEveryEngineAndOnceMoreWhenTheLogIsClosed(t *testing.T) {

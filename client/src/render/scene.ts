@@ -7,6 +7,7 @@ import { type CharacterWords, CharacterViews } from './characterViews.js';
 import { CameraFocus } from './cameraFocus.js';
 import { ActivityViews } from './activityViews.js';
 import { Effects } from './effects.js';
+import { ExitViews } from './exitViews.js';
 import { Fog } from './fog.js';
 import { Ground } from './ground.js';
 import { ItemViews } from './itemViews.js';
@@ -28,6 +29,8 @@ export interface SceneOptions {
   // over what the server told; nothing when it is not known, and the scene then draws the move that
   // the server told
   presentedSelf?: PresentedSelf;
+  // drawnTickAt is the tick of the server, with a fraction, that the others are drawn at (Placer)
+  drawnTickAt?: (now: number) => number | undefined;
   // fogDarkness is how dim what the character does not see is, from 0 (not dimmed) to 1 (black)
   fogDarkness?: number;
   // fogMist is how thick the mist is over what the character does not see, from 0 to 1
@@ -63,7 +66,7 @@ export class Scene {
   private readonly things = new Container();
   // itemsOnTheGround are drawn over the characters and the corpses, so that none hides them
   private readonly itemsOnTheGround = new Container();
-  // marksOnTheGround lie on the ground, under the characters: the circle of a charge
+  // marksOnTheGround lie on the ground, under the characters: the circle of a charge and the ring of an exit
   private readonly marksOnTheGround = new Container();
   private readonly aimRing = new Graphics();
   private readonly ground: Ground;
@@ -72,6 +75,7 @@ export class Scene {
   private readonly views: CharacterViews;
   private readonly items: ItemViews;
   private readonly flights: FlightViews;
+  private readonly exits: ExitViews;
   private readonly placer: Placer;
   private readonly fog: Fog;
   private readonly fogDarkness: number;
@@ -88,12 +92,13 @@ export class Scene {
     options: SceneOptions,
   ) {
     this.projection = new Projection(1);
-    this.placer = new Placer(this.projection, options.tickMs, options.presentedSelf);
+    this.placer = new Placer(this.projection, options.tickMs, options.presentedSelf, options.drawnTickAt);
     this.ground = new Ground(worldArt, this.projection, this.things);
     this.effects = new Effects(magic);
     this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection,
       options.words);
     this.items = new ItemViews(this.itemsOnTheGround, worldArt, this.placer);
+    this.exits = new ExitViews(this.marksOnTheGround, worldArt, this.projection);
     this.flights = new FlightViews(this.things, worldArt, this.placer, this.projection);
     this.activities = new ActivityViews(
       this.things, this.marksOnTheGround, worldArt, this.placer, this.projection, options.skillNumbers ?? new Map(),
@@ -119,8 +124,10 @@ export class Scene {
       this.items.clear();
       this.flights.clear();
       this.activities.clear();
+      this.exits.clear();
     }
     this.ground.showStatics(layer);
+    this.exits.show(zone.exits, now);
     this.camera.scale.set(this.zoom);
     const self = layer.entities.get(layer.viewerEntityId);
     if (self !== undefined) {

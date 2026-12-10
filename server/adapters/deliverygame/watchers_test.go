@@ -11,11 +11,12 @@ import (
 )
 
 func theWatchers(
-	t *testing.T, d *deliverygame.CharacterDirectory, moved zonelayerevent.EntityMoved,
+	t *testing.T, characterDirectory *deliverygame.CharacterDirectory,
+	moved zonelayerevent.EntityMoved,
 ) []state.CharacterID {
 	t.Helper()
 	var ids []state.CharacterID
-	for _, owner := range d.WatchersOfMove(testkit.Layer1, moved) {
+	for _, owner := range characterDirectory.WatchersOfMove(testkit.Layer1, moved) {
 		if owner.IsGroup() {
 			t.Fatalf("the owner %+v is a group, and no character here is in one", owner)
 		}

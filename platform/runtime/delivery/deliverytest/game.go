@@ -99,38 +99,38 @@ type Game struct {
 func NewGame() *Game { return &Game{subscriptions: map[delivery.ClaimKey][]delivery.Channel{}} }
 
 // SetSubscriptions sets what the claim subscribes to.
-func (g *Game) SetSubscriptions(claim delivery.ClaimKey, channels ...delivery.Channel) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	g.subscriptions[claim] = channels
+func (game *Game) SetSubscriptions(claim delivery.ClaimKey, channels ...delivery.Channel) {
+	game.mu.Lock()
+	defer game.mu.Unlock()
+	game.subscriptions[claim] = channels
 }
 
 // ClaimsReleased keeps the claims that a connection let go of.
-func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	g.released = append(g.released, claims)
+func (game *Game) ClaimsReleased(claims []delivery.ClaimKey) {
+	game.mu.Lock()
+	defer game.mu.Unlock()
+	game.released = append(game.released, claims)
 }
 
 // Released is the claims that connections let go of, in the order they were told.
-func (g *Game) ReleasedClaims() [][]delivery.ClaimKey {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	return slices.Clone(g.released)
+func (game *Game) ReleasedClaims() [][]delivery.ClaimKey {
+	game.mu.Lock()
+	defer game.mu.Unlock()
+	return slices.Clone(game.released)
 }
 
 // EncodeCalls is how many events were encoded.
-func (g *Game) EncodeCalls() int64 { return g.encodes.Load() }
+func (game *Game) EncodeCalls() int64 { return game.encodes.Load() }
 
 // ApplyEvent sets what the event says, and returns the claims it changed.
-func (g *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
+func (game *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
 	toy, ok := event.(Event)
 	if !ok {
 		return nil
 	}
 	var changed []delivery.ClaimKey
 	for _, subscribing := range toy.Subscribe {
-		g.SetSubscriptions(subscribing.Claim, subscribing.Channels...)
+		game.SetSubscriptions(subscribing.Claim, subscribing.Channels...)
 		changed = append(changed, subscribing.Claim)
 	}
 	return changed
@@ -138,11 +138,11 @@ func (g *Game) ApplyEvent(_ sim.StateID, event sim.Event) []delivery.ClaimKey {
 
 // ApplyEngineRetirement takes the engine out of what every claim subscribes to, and returns the
 // claims that subscribed to it.
-func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
-	g.mu.Lock()
-	defer g.mu.Unlock()
+func (game *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
+	game.mu.Lock()
+	defer game.mu.Unlock()
 	var changed []delivery.ClaimKey
-	for claim, channels := range g.subscriptions {
+	for claim, channels := range game.subscriptions {
 		kept := channels[:0:0]
 		for _, channel := range channels {
 			if channel.Engine != engine {
@@ -150,7 +150,7 @@ func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 			}
 		}
 		if len(kept) != len(channels) {
-			g.subscriptions[claim] = kept
+			game.subscriptions[claim] = kept
 			changed = append(changed, claim)
 		}
 	}
@@ -159,13 +159,13 @@ func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 }
 
 // ChannelsOf is the union of what the claims subscribe to, in the order they are given.
-func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
-	g.mu.Lock()
-	defer g.mu.Unlock()
+func (game *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
+	game.mu.Lock()
+	defer game.mu.Unlock()
 	var all []delivery.Channel
 	seen := map[delivery.Channel]bool{}
 	for _, claim := range claims {
-		for _, channel := range g.subscriptions[claim] {
+		for _, channel := range game.subscriptions[claim] {
 			if !seen[channel] {
 				seen[channel] = true
 				all = append(all, channel)
@@ -176,7 +176,7 @@ func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 }
 
 // Resolve is the channels that the event names.
-func (g *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
+func (game *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
 	toy, ok := event.(Event)
 	if !ok {
 		return nil
@@ -185,17 +185,17 @@ func (g *Game) Resolve(_ sim.StateID, event sim.Event) []delivery.ChannelKey {
 }
 
 // EncodeEvent is the text of the event.
-func (g *Game) EncodeEvent(_ sim.StateID, _ uint32, event sim.Event) []byte {
-	g.encodes.Add(1)
+func (game *Game) EncodeEvent(_ sim.StateID, _ uint32, event sim.Event) []byte {
+	game.encodes.Add(1)
 	toy, _ := event.(Event)
 	return []byte(toy.Text)
 }
 
 // ViewerOf is the claims, as text.
-func (g *Game) ViewerOf(claims []delivery.ClaimKey) string { return fmt.Sprint(claims) }
+func (game *Game) ViewerOf(claims []delivery.ClaimKey) string { return fmt.Sprint(claims) }
 
 // BuildState is the number that the published toy state holds, as text.
-func (g *Game) BuildState(_ sim.StateID, published sim.State, _ string) ([]byte, error) {
+func (game *Game) BuildState(_ sim.StateID, published sim.State, _ string) ([]byte, error) {
 	toy, ok := published.(*testkit.ToyState)
 	if !ok {
 		return nil, fmt.Errorf("deliverytest: the copy is a %T, not a toy state", published)

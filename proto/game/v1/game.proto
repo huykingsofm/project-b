@@ -25,6 +25,8 @@ enum EntityKind {
   // a thing that a skill puts in the world and that lasts: dragons that fly, a ring that grows, a
   // band; its skill says what it is (SkillEntityDetail)
   ENTITY_KIND_SKILL_ENTITY = 5;
+  // what a deer leaves where it died, for a while
+  ENTITY_KIND_DEER_CORPSE = 6;
 }
 
 enum ChatScope {
@@ -212,6 +214,7 @@ message ServerMessage {
     InventoryFull inventory_full = 28;
     GaitChanged gait_changed = 29;
     StaminaChanged stamina_changed = 30;
+    StatChanged stat_changed = 31;
   }
 }
 
@@ -316,6 +319,15 @@ message GroupLeft {
 message OwnChanged {
   CharacterStats stats = 1;
   CharacterProgress progress = 2;
+}
+
+// StatChanged says one stat of the character of a player went from before to after. The stat is
+// its bit in the set of the stats of CharacterStats, counted from 0 for max_health in the order of
+// the fields (one bit set, never the visibility). It goes to the player of the character only.
+message StatChanged {
+  uint32 stat = 1;
+  int32 before = 2;
+  int32 after = 3;
 }
 
 // CharacterProgress is how far a character has come: the spiritual qi and the experience, which the

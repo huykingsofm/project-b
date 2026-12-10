@@ -17,7 +17,7 @@ func benchMessage(seq uint64) sim.Message {
 	return sim.NewActionMessage[*toyState](
 		3, onfail.Drop{},
 		toyMoveAction{CharacterID: 7, Dir: 1, Ticks: 3},
-		toyChatAction{FromID: 7, Text: "xin chào mọi người"},
+		toyChatAction{FromID: 7, Text: "hello everyone"},
 	).Stamp(sim.Header{From: sim.StateID(11), Seq: seq})
 }
 
@@ -41,19 +41,23 @@ func newTickRecorder(log *eventlog.FileLog, engine sim.StateID, records int) *ti
 	}
 }
 
-func (r *tickRecorder) tick(tick uint64) {
-	r.log.Append(
-		r.engine, tick, eventlog.StableRead{Source: sim.CoordinatorStateID, CopyTick: tick},
+func (tickRecorder *tickRecorder) tick(tick uint64) {
+	tickRecorder.log.Append(
+		tickRecorder.engine, tick,
+		eventlog.StableRead{Source: sim.CoordinatorStateID, CopyTick: tick},
 	)
-	for range r.records - 8 {
-		r.log.Append(r.engine, tick, eventlog.Inbound{Message: r.message})
+	for range tickRecorder.records - 8 {
+		tickRecorder.log.Append(tickRecorder.engine, tick,
+			eventlog.Inbound{Message: tickRecorder.message})
 	}
 	for range 5 {
-		r.log.Append(r.engine, tick, eventlog.Command{Command: r.move})
+		tickRecorder.log.Append(tickRecorder.engine, tick,
+			eventlog.Command{Command: tickRecorder.move})
 	}
-	r.log.Append(r.engine, tick, eventlog.StableRead{Source: sim.StateID(11), CopyTick: tick - 1})
-	r.log.Append(r.engine, tick, eventlog.Hash{Value: 42})
-	r.log.EndTick(r.engine, tick)
+	tickRecorder.log.Append(tickRecorder.engine, tick,
+		eventlog.StableRead{Source: sim.StateID(11), CopyTick: tick - 1})
+	tickRecorder.log.Append(tickRecorder.engine, tick, eventlog.Hash{Value: 42})
+	tickRecorder.log.EndTick(tickRecorder.engine, tick)
 }
 
 func benchFile(b *testing.B) *eventlog.FileLog {

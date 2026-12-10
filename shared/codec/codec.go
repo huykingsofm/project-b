@@ -51,39 +51,39 @@ func New[N Number, T any, D any](numberOf func(T) N) *Registry[N, T, D] {
 
 // Register adds a kind: the prototype says its number and its Go type, and decode reads it. It is
 // an error when the number, or the Go type, is already registered.
-func (r *Registry[N, T, D]) Register(prototype T, decode D) error {
+func (registry *Registry[N, T, D]) Register(prototype T, decode D) error {
 	value := reflect.ValueOf(prototype)
 	if !value.IsValid() || reflect.ValueOf(decode).IsNil() {
 		return ErrNoPrototype
 	}
-	n := r.numberOf(prototype)
-	if _, ok := r.decoders[n]; ok {
+	n := registry.numberOf(prototype)
+	if _, ok := registry.decoders[n]; ok {
 		return fmt.Errorf("%w: the number %d, of %T", ErrDuplicate, n, prototype)
 	}
-	if other, ok := r.types[value.Type()]; ok {
+	if other, ok := registry.types[value.Type()]; ok {
 		return fmt.Errorf("%w: %T has the number %d and now %d", ErrDuplicate, prototype, other, n)
 	}
-	r.decoders[n] = decode
-	r.types[value.Type()] = n
+	registry.decoders[n] = decode
+	registry.types[value.Type()] = n
 	return nil
 }
 
 // Lookup returns the function that reads the kind with the number.
-func (r *Registry[N, T, D]) Lookup(n N) (D, bool) {
-	d, ok := r.decoders[n]
+func (registry *Registry[N, T, D]) Lookup(n N) (D, bool) {
+	d, ok := registry.decoders[n]
 	return d, ok
 }
 
 // Has reports whether a kind with the number is registered.
-func (r *Registry[N, T, D]) Has(n N) bool {
-	_, ok := r.decoders[n]
+func (registry *Registry[N, T, D]) Has(n N) bool {
+	_, ok := registry.decoders[n]
 	return ok
 }
 
 // Numbers returns the numbers of the kinds registered, in rising order.
-func (r *Registry[N, T, D]) Numbers() []N {
-	out := make([]N, 0, len(r.decoders))
-	for n := range r.decoders {
+func (registry *Registry[N, T, D]) Numbers() []N {
+	out := make([]N, 0, len(registry.decoders))
+	for n := range registry.decoders {
 		out = append(out, n)
 	}
 	slices.Sort(out)

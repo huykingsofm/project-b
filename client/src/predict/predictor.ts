@@ -36,6 +36,10 @@ export interface PredictorOptions {
 export interface Presented extends Point {
   moving: boolean;
   heading?: Point;
+  // pace is how fast the prediction goes, in units a millisecond: even from tick to tick, while the
+  // character is drawn at a pace that the Smoother bends to take away a difference. Nothing when the
+  // prediction stands.
+  pace?: number;
 }
 
 // Predictor makes the view of the player's own character: what the server told of it, with what the
@@ -56,14 +60,16 @@ export class Predictor {
   private readonly bias: ArrivalBias;
   private readonly smoother: Smoother;
   private shown: Presented | undefined;
+  private layer: ZoneLayerModel | undefined;
 
   constructor(
     private readonly world: WorldModel,
     private readonly clock: Clock,
     rules: Rules,
-    // speedOf is the units a character goes in a tick now, which is read again each time it is
-    // needed, since it may change
-    private readonly speedOf: () => number,
+    // speedOf is the units a character goes in a tick in the gait given (the run or the walk), and in
+    // the one it goes in now when none is given: read again each time it is needed, since it may
+    // change
+    private readonly speedOf: (running?: boolean) => number,
     private readonly tickMs: number,
     options: PredictorOptions,
   ) {
@@ -86,11 +92,22 @@ export class Predictor {
     return this.log.add(kind, command, seq, now, estimated, estimated + Math.round(this.bias.ticks));
   }
 
+  // sentGait records a command that sets the gait with the number seq, and predicts it: the moves are
+  // worked out with the speed of the gait from the tick that it takes effect in. It says whether it did.
+  sentGait(run: boolean, seq: number, now: number): boolean {
+    if (!this.clock.known) return false;
+    const estimated = this.clock.arrivalTick(now);
+    const before = this.log.runAt(Infinity) ?? this.world.selfEntity()?.character?.running === true;
+    this.log.addGait(run, before, seq, now, estimated, estimated + Math.round(this.bias.ticks));
+    return true;
+  }
+
   // update takes what the server told since the last time: the clock, the commands that took
   // effect, and the truth that has gone past a prediction.
   update(now: number): void {
     const layer = this.world.zoneLayerOfSelf();
     if (layer === undefined) return;
+    if (layer !== this.layer) this.enter(layer);
     if (layer.tick > 0) this.clock.note(layer.tick, layer.tickAt);
     this.takeResolved(layer);
     this.log.drop(now);
@@ -148,7 +165,7 @@ export class Predictor {
     const share = at - tick;
     const { collision, radius } = ruleWorld;
     // the speed of the character is the one of the ground that it is on
-    const speed = collision.stepAt(this.speedOf(), a);
+    const speed = collision.stepAt(this.speedOf(this.log.runAt(tick + 1)), a);
     const { target, velocity } = this.placeIn(a, b, this.log.stateAt(tick + 2), share, speed);
     const drawn = this.smoother.step(
       now,
@@ -166,6 +183,7 @@ export class Predictor {
       y: drawn.y,
       moving,
       ...(moving && heading !== undefined ? { heading } : {}),
+      ...(velocity.x !== 0 || velocity.y !== 0 ? { pace: Math.hypot(velocity.x, velocity.y) } : {}),
     };
   }
 
@@ -196,6 +214,17 @@ export class Predictor {
     };
   }
 
+  // enter starts again in a zonelayer that is not the one the player was in: it counts its own ticks
+  // and the commands sent in the other one mean nothing in it.
+  private enter(layer: ZoneLayerModel): void {
+    this.layer = layer;
+    this.clock.reset();
+    this.log.clear();
+    this.smoother.reset();
+    this.shown = undefined;
+    this.resolvedSeen = layer.resolvedCount;
+  }
+
   // takeResolved gives the log the commands that the server said took effect, and learns from how
   // late each was taken.
   private takeResolved(layer: ZoneLayerModel): void {
@@ -221,6 +250,9 @@ export class Predictor {
     const zone = this.world.zoneOfSelf();
     const self = this.world.selfEntity();
     if (zone === undefined || self === undefined) return undefined;
-    return { collision: new Collision(zone), speed: this.speedOf(), radius: self.radius };
+    return {
+      collision: new Collision(zone), radius: self.radius,
+      speedAt: (tick) => this.speedOf(this.log.runAt(tick)),
+    };
   }
 }

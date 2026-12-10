@@ -78,17 +78,17 @@ func startARealWorld(t *testing.T) aRealWorld {
 // settle runs the engines for a few ticks and lets the hub take what they emitted. The commands
 // that the clients sent come over a network, so it waits a moment for the gateway to take them
 // first: the engines are stepped by the test, and a command that comes after the steps is not run.
-func (w aRealWorld) settle(t *testing.T) {
+func (aRealWorld aRealWorld) settle(t *testing.T) {
 	t.Helper()
 	time.Sleep(30 * time.Millisecond)
-	testkit.Steps(t, w.cluster, 8)
-	w.hub.WaitUntilCaughtUp()
+	testkit.Steps(t, aRealWorld.cluster, 8)
+	aRealWorld.hub.WaitUntilCaughtUp()
 }
 
 // login dials, logs in as a guest, and returns the client.
-func (w aRealWorld) login(t *testing.T, name string) *gatewaytest.Client {
+func (aRealWorld aRealWorld) login(t *testing.T, name string) *gatewaytest.Client {
 	t.Helper()
-	c := gatewaytest.Dial(t, w.url)
+	c := gatewaytest.Dial(t, aRealWorld.url)
 	c.SendTemporaryHello(name)
 	return c
 }
@@ -235,13 +235,13 @@ func TestAPlayerThatChatsIsHeardByTheOtherInTheZonelayer(t *testing.T) {
 	gametest.ReceiveZoneLayerView(t, an)
 	gametest.ReceiveZoneLayerView(t, binh)
 
-	an.Send(gametest.Chat(2, gamev1.ChatScope_CHAT_SCOPE_ZONELAYER, "xin chào"))
+	an.Send(gametest.Chat(2, gamev1.ChatScope_CHAT_SCOPE_ZONELAYER, "hello"))
 	w.settle(t)
 
 	heard := gametest.ReceiveMessage(t, binh, "ChatMessage", func(m *gamev1.ServerMessage) bool {
 		return m.GetChatMessage() != nil
 	}).GetChatMessage()
-	if heard.GetText() != "xin chào" || heard.GetScope() != gamev1.ChatScope_CHAT_SCOPE_ZONELAYER {
+	if heard.GetText() != "hello" || heard.GetScope() != gamev1.ChatScope_CHAT_SCOPE_ZONELAYER {
 		t.Fatalf("the other player heard %v", heard)
 	}
 }

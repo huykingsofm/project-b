@@ -61,8 +61,9 @@ var itemPropertiesByGroup = map[state.ItemGroup]func(
 	state.ActiveSkillItemGroup:  skillItemProperties,
 	state.PassiveSkillItemGroup: skillItemProperties,
 	state.UsableItemGroup:       usableItemProperties,
-	state.MaterialItemGroup: func(kind itemKind, cfg config.ReadOnlySnapshot) []text.Property {
-		return []text.Property{stackLimitProperty(kind, cfg)}
+	state.MaterialItemGroup: func(kind itemKind,
+		configuration config.ReadOnlySnapshot) []text.Property {
+		return []text.Property{stackLimitProperty(kind, configuration)}
 	},
 }
 
@@ -135,7 +136,9 @@ func damageContentThings(config.ReadOnlySnapshot) []text.ContentThing {
 }
 
 // byNumber orders the things of a kind by their numbers.
-func byNumber(a, b text.ContentThing) int { return cmp.Compare(a.Number, b.Number) }
+func byNumber(contentThing, b text.ContentThing) int {
+	return cmp.Compare(contentThing.Number, b.Number)
+}
 
 // equipmentItemProperties are the properties of an item that is worn: the modifiers that it gives,
 // its slot, and for a weapon what it adds to the reach of the normal attack.

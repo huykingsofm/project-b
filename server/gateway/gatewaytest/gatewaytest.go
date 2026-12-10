@@ -56,4 +56,4 @@ func Serve(
 }
 
 // Stop ends the gateway: it closes every connection with CloseStopping.
-func (s *Served) Stop() { s.stop() }
+func (served *Served) Stop() { served.stop() }

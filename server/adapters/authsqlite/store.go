@@ -62,12 +62,12 @@ func Open(path string) (*Store, error) {
 }
 
 // Close closes the database.
-func (s *Store) Close() error { return s.db.Close() }
+func (store *Store) Close() error { return store.db.Close() }
 
 // NewTemporaryAccount makes a temporary account with the name.
-func (s *Store) NewTemporaryAccount(name string) (auth.PlayerID, error) {
+func (store *Store) NewTemporaryAccount(name string) (auth.PlayerID, error) {
 	var player auth.PlayerID
-	err := s.db.QueryRow(
+	err := store.db.QueryRow(
 		`INSERT INTO accounts (kind, name, created_at_unix_milliseconds) VALUES (?, ?, ?)
 		RETURNING id`, kindTemporary, name, time.Now().UnixMilli(),
 	).Scan(&player)
@@ -78,8 +78,8 @@ func (s *Store) NewTemporaryAccount(name string) (auth.PlayerID, error) {
 }
 
 // DeleteTemporaryAccount deletes the temporary account and, by its key, its link.
-func (s *Store) DeleteTemporaryAccount(player auth.PlayerID) error {
-	_, err := s.db.Exec(`DELETE FROM accounts WHERE id = ? AND kind = ?`, player, kindTemporary)
+func (store *Store) DeleteTemporaryAccount(player auth.PlayerID) error {
+	_, err := store.db.Exec(`DELETE FROM accounts WHERE id = ? AND kind = ?`, player, kindTemporary)
 	if err != nil {
 		return fmt.Errorf("authsqlite: delete temporary account %d: %w", player, err)
 	}
@@ -87,16 +87,16 @@ func (s *Store) DeleteTemporaryAccount(player auth.PlayerID) error {
 }
 
 // DeleteTemporaryAccounts deletes every temporary account and its link.
-func (s *Store) DeleteTemporaryAccounts() error {
-	if _, err := s.db.Exec(`DELETE FROM accounts WHERE kind = ?`, kindTemporary); err != nil {
+func (store *Store) DeleteTemporaryAccounts() error {
+	if _, err := store.db.Exec(`DELETE FROM accounts WHERE kind = ?`, kindTemporary); err != nil {
 		return fmt.Errorf("authsqlite: delete temporary accounts: %w", err)
 	}
 	return nil
 }
 
 // FindOrMakeGuestAccount returns the guest account of the hash, made when there is none.
-func (s *Store) FindOrMakeGuestAccount(hash auth.TokenHash) (auth.PlayerID, error) {
-	_, err := s.db.Exec(
+func (store *Store) FindOrMakeGuestAccount(hash auth.TokenHash) (auth.PlayerID, error) {
+	_, err := store.db.Exec(
 		`INSERT INTO accounts (kind, token_hash, created_at_unix_milliseconds) VALUES (?, ?, ?)
 		ON CONFLICT (token_hash) DO NOTHING`, kindGuest, hash[:], time.Now().UnixMilli(),
 	)
@@ -104,7 +104,7 @@ func (s *Store) FindOrMakeGuestAccount(hash auth.TokenHash) (auth.PlayerID, erro
 		return 0, fmt.Errorf("authsqlite: make guest account: %w", err)
 	}
 	var player auth.PlayerID
-	err = s.db.QueryRow(`SELECT id FROM accounts WHERE token_hash = ?`, hash[:]).Scan(&player)
+	err = store.db.QueryRow(`SELECT id FROM accounts WHERE token_hash = ?`, hash[:]).Scan(&player)
 	if err != nil {
 		return 0, fmt.Errorf("authsqlite: find guest account: %w", err)
 	}
@@ -113,8 +113,8 @@ func (s *Store) FindOrMakeGuestAccount(hash auth.TokenHash) (auth.PlayerID, erro
 
 // LinkCharacter says that the player plays the character, unless it has a link already or no
 // account.
-func (s *Store) LinkCharacter(player auth.PlayerID, character auth.CharacterID) error {
-	_, err := s.db.Exec(
+func (store *Store) LinkCharacter(player auth.PlayerID, character auth.CharacterID) error {
+	_, err := store.db.Exec(
 		`INSERT INTO account_characters (account_id, character_id)
 		SELECT id, ? FROM accounts WHERE id = ?
 		ON CONFLICT DO NOTHING`, character, player,
@@ -126,8 +126,8 @@ func (s *Store) LinkCharacter(player auth.PlayerID, character auth.CharacterID) 
 }
 
 // UnlinkCharacter deletes the link of the player to its character.
-func (s *Store) UnlinkCharacter(player auth.PlayerID) error {
-	_, err := s.db.Exec(`DELETE FROM account_characters WHERE account_id = ?`, player)
+func (store *Store) UnlinkCharacter(player auth.PlayerID) error {
+	_, err := store.db.Exec(`DELETE FROM account_characters WHERE account_id = ?`, player)
 	if err != nil {
 		return fmt.Errorf("authsqlite: unlink the character of %d: %w", player, err)
 	}
@@ -135,9 +135,9 @@ func (s *Store) UnlinkCharacter(player auth.PlayerID) error {
 }
 
 // CharacterOf returns the character that the player plays.
-func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error) {
+func (store *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error) {
 	var character auth.CharacterID
-	err := s.db.QueryRow(
+	err := store.db.QueryRow(
 		`SELECT character_id FROM account_characters WHERE account_id = ?`, player,
 	).Scan(&character)
 	switch {
@@ -150,9 +150,9 @@ func (s *Store) CharacterOf(player auth.PlayerID) (auth.CharacterID, bool, error
 }
 
 // KindOf returns the kind of the account of the player.
-func (s *Store) KindOf(player auth.PlayerID) (auth.AccountKind, bool, error) {
+func (store *Store) KindOf(player auth.PlayerID) (auth.AccountKind, bool, error) {
 	var kind string
-	err := s.db.QueryRow(`SELECT kind FROM accounts WHERE id = ?`, player).Scan(&kind)
+	err := store.db.QueryRow(`SELECT kind FROM accounts WHERE id = ?`, player).Scan(&kind)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return 0, false, nil

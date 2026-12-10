@@ -40,9 +40,9 @@ type logRecorder struct {
 	entries []logging.Entry
 }
 
-func (r *logRecorder) Consume(entries []logging.Entry) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.entries = append(r.entries, entries...)
+func (logRecorder *logRecorder) Consume(entries []logging.Entry) error {
+	logRecorder.mu.Lock()
+	defer logRecorder.mu.Unlock()
+	logRecorder.entries = append(logRecorder.entries, entries...)
 	return nil
 }

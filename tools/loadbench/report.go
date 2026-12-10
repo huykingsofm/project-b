@@ -173,8 +173,8 @@ type measure struct {
 }
 
 // value is the number of the field of a result, as a number of the unit of the row.
-func (m measure) value(result any) float64 {
-	field := reflect.ValueOf(result).Elem().FieldByName(m.field)
+func (measure measure) value(result any) float64 {
+	field := reflect.ValueOf(result).Elem().FieldByName(measure.field)
 	var n float64
 	switch field.Kind() {
 	case reflect.Float64:
@@ -182,7 +182,7 @@ func (m measure) value(result any) float64 {
 	default:
 		n = float64(field.Int())
 	}
-	if m.percent {
+	if measure.percent {
 		return n * 100
 	}
 	return n

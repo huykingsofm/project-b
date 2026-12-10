@@ -21,33 +21,34 @@ type dependencyList struct {
 }
 
 // Add says what the engine depends on at a tick.
-func (d *dependencyList) Add(tick uint64, deps []sim.StateDependency) {
-	d.mu.Lock()
-	d.entries = append(d.entries, tickDependencies{sourceTick: tick, deps: deps})
-	d.mu.Unlock()
+func (dependencyList *dependencyList) Add(tick uint64, deps []sim.StateDependency) {
+	dependencyList.mu.Lock()
+	dependencyList.entries = append(dependencyList.entries,
+		tickDependencies{sourceTick: tick, deps: deps})
+	dependencyList.mu.Unlock()
 }
 
 // Safe is the last tick of the engine that is safe: at most the durable tick, and before the first
 // tick that depends on a tick of another engine that is not safe, as safeOf says of it. A tick all
 // of whose dependencies are safe is let go of, since they stay safe.
-func (d *dependencyList) Safe(durable uint64, safeOf func(sim.StateID) uint64) uint64 {
-	d.mu.Lock()
-	defer d.mu.Unlock()
+func (dependencyList *dependencyList) Safe(durable uint64, safeOf func(sim.StateID) uint64) uint64 {
+	dependencyList.mu.Lock()
+	defer dependencyList.mu.Unlock()
 	safe, n := durable, 0
-	for n < len(d.entries) && d.entries[n].sourceTick <= durable {
+	for n < len(dependencyList.entries) && dependencyList.entries[n].sourceTick <= durable {
 		blocked := false
-		for _, dep := range d.entries[n].deps {
+		for _, dep := range dependencyList.entries[n].deps {
 			if dep.Tick > safeOf(dep.Source) {
 				blocked = true
 				break
 			}
 		}
 		if blocked {
-			safe = d.entries[n].sourceTick - 1
+			safe = dependencyList.entries[n].sourceTick - 1
 			break
 		}
 		n++
 	}
-	d.entries = append(d.entries[:0], d.entries[n:]...)
+	dependencyList.entries = append(dependencyList.entries[:0], dependencyList.entries[n:]...)
 	return safe
 }

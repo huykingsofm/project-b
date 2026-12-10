@@ -89,35 +89,6 @@ func (modifier Modifier) HasEndedAt(tick uint64) bool {
 // basisPointsWhole is the whole of a share in basis points.
 const basisPointsWhole = 10_000
 
-// Modified returns the stats with the modifiers that have not ended by the tick: each stat, plus
-// its flat amounts, times one plus its shares, rounded down and held from 0 to the largest int32.
-// The stats themselves are not changed: these are what the rules read.
-func (characterStats CharacterStats) Modified(modifiers []Modifier, tick uint64) CharacterStats {
-	if len(modifiers) == 0 {
-		return characterStats
-	}
-	var flat, shares [statNumberCount]int64
-	for _, modifier := range modifiers {
-		index, isNumber := statNumberIndexOf(modifier.Stat)
-		if !isNumber || modifier.HasEndedAt(tick) {
-			continue
-		}
-		switch modifier.Kind {
-		case FlatModifierKind:
-			flat[index] += int64(modifier.Amount)
-		case BasisPointsModifierKind:
-			shares[index] += int64(modifier.Amount)
-		}
-	}
-	modified := characterStats
-	for index, number := range modified.numbers() {
-		value := (int64(*number) + flat[index]) * (basisPointsWhole + shares[index])
-		value = floorDivide(value, basisPointsWhole)
-		*number = int32(min(max(value, 0), int64(maxInt32)))
-	}
-	return modified
-}
-
 const maxInt32 = 1<<31 - 1
 
 // floorDivide divides and rounds down, also below 0.

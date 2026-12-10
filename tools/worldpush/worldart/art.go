@@ -74,14 +74,14 @@ func Load(world *worldfile.File) (*Art, error) {
 }
 
 // Sources are the pictures of the catalog, by their IDs in order.
-func (a *Art) Sources() []medium.Source { return slices.Clone(a.sources) }
+func (art *Art) Sources() []medium.Source { return slices.Clone(art.sources) }
 
 // Medium is the art as a medium of tools/worldpush: no picture is deleted, as a client of
 // `main` may still ask for one that the catalog no longer names, and every picture is fetched
 // by the page, as a texture of WebGL.
-func (a *Art) Medium() medium.Medium {
+func (art *Art) Medium() medium.Medium {
 	return medium.Of(medium.Row[Catalog]{
-		Folder: ImagesFolder, Sources: a.Sources(), Catalog: a.Catalog,
+		Folder: ImagesFolder, Sources: art.Sources(), Catalog: art.Catalog,
 		Fetches: func(catalog Catalog) []medium.Fetch {
 			var fetches []medium.Fetch
 			for id, picture := range catalog.Pictures {
@@ -94,33 +94,33 @@ func (a *Art) Medium() medium.Medium {
 }
 
 // Catalog is the catalog of the art, with the URL of each picture that urlOf gives for its source.
-func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
+func (art *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 	catalog := Catalog{
 		Pictures: map[string]CatalogPicture{}, Forms: map[string]string{},
 		Types: map[string]CatalogType{}, Zones: map[string]CatalogZone{},
-		Items: a.catalogItems(), Skills: a.catalogSkills(), Looks: a.catalogLooks(),
+		Items: art.catalogItems(), Skills: art.catalogSkills(), Looks: art.catalogLooks(),
 	}
 	urlByID := map[string]string{}
-	for _, source := range a.sources {
+	for _, source := range art.sources {
 		urlByID[source.ID] = urlOf(source)
 	}
-	for _, t := range a.file.Tilesets {
+	for _, t := range art.file.Tilesets {
 		catalog.Pictures[TilesetBranch+t.ID] = CatalogPicture{
 			URL: urlByID[TilesetBranch+t.ID], TileSize: t.TileSize, Columns: t.Columns,
 			Padding: t.Padding,
 		}
 	}
-	for _, s := range a.file.Sprites {
+	for _, s := range art.file.Sprites {
 		catalog.Pictures[SpriteBranch+s.ID] = CatalogPicture{
 			URL: urlByID[SpriteBranch+s.ID], AnchorX: s.AnchorX, AnchorY: s.AnchorY,
 		}
 	}
-	for _, p := range a.file.Pictures {
+	for _, p := range art.file.Pictures {
 		catalog.Pictures[p.ID] = CatalogPicture{
 			URL: urlByID[p.ID], Atlas: p.Atlas, Frames: p.Frames,
 		}
 	}
-	for _, source := range actorSources(a.world.Directory(), a.file.Looks, a.manifests) {
+	for _, source := range actorSources(art.world.Directory(), art.file.Looks, art.manifests) {
 		catalog.Pictures[source.ID] = CatalogPicture{URL: urlByID[source.ID]}
 	}
 	for _, name := range worldfile.SpeciesNames() {
@@ -133,7 +133,7 @@ func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 			catalog.Forms[strconv.Itoa(int(number))] = FormAtlasID(formName)
 		}
 	}
-	for _, t := range a.world.StaticTypes() {
+	for _, t := range art.world.StaticTypes() {
 		footX, footY := t.FootPoint()
 		catalogType := CatalogType{Name: t.Name, Ground: t.Ground, FootX: footX, FootY: footY}
 		if t.Art != "" {
@@ -141,8 +141,8 @@ func (a *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 		}
 		catalog.Types[strconv.Itoa(int(t.ID))] = catalogType
 	}
-	for number := 1; number <= len(a.world.Zones); number++ {
-		zone := a.catalogZone(number)
+	for number := 1; number <= len(art.world.Zones); number++ {
+		zone := art.catalogZone(number)
 		if zone.Minimap != "" {
 			catalog.Pictures[zone.Minimap] = CatalogPicture{URL: urlByID[zone.Minimap]}
 		}
@@ -263,9 +263,9 @@ func (a *Art) check() []string {
 }
 
 // catalogItems is the pictures of each kind of item of the art file, by its ItemID.
-func (a *Art) catalogItems() map[string]ItemArt {
+func (art *Art) catalogItems() map[string]ItemArt {
 	items := map[string]ItemArt{}
-	for _, item := range a.file.Items {
+	for _, item := range art.file.Items {
 		if itemID, known := action.ItemIDByName(item.Name); known {
 			items[strconv.Itoa(int(itemID))] = item
 		}
@@ -274,9 +274,9 @@ func (a *Art) catalogItems() map[string]ItemArt {
 }
 
 // catalogSkills is the icon of each skill of the art file, by its SkillID.
-func (a *Art) catalogSkills() map[string]SkillArt {
+func (art *Art) catalogSkills() map[string]SkillArt {
 	skills := map[string]SkillArt{}
-	for _, skill := range a.file.Skills {
+	for _, skill := range art.file.Skills {
 		if skillID, known := action.SkillIDByName(skill.Name); known {
 			skills[strconv.Itoa(int(skillID))] = skill
 		}
@@ -287,10 +287,10 @@ func (a *Art) catalogSkills() map[string]SkillArt {
 // checkItems is what is wrong with the pictures of the items: a name that is no item or is named
 // twice, an icon or a picture on the ground that is none, and, in a world with an art file, an
 // item with no pictures.
-func (a *Art) checkItems(seen map[string]bool) []string {
+func (art *Art) checkItems(seen map[string]bool) []string {
 	var problems []string
 	named := map[string]bool{}
-	for _, item := range a.file.Items {
+	for _, item := range art.file.Items {
 		if _, known := action.ItemIDByName(item.Name); !known || named[item.Name] {
 			problems = append(problems, fmt.Sprintf(
 				"the item %q of the art is no item or is named twice", item.Name,
@@ -305,7 +305,7 @@ func (a *Art) checkItems(seen map[string]bool) []string {
 			}
 		}
 	}
-	if a.world.Art == "" {
+	if art.world.Art == "" {
 		return problems
 	}
 	for _, name := range action.ItemNames() {
@@ -318,10 +318,10 @@ func (a *Art) checkItems(seen map[string]bool) []string {
 
 // checkSkills is what is wrong with the icons of the skills: a name that is no skill or is named
 // twice, or an icon that is none. A skill may have no icon.
-func (a *Art) checkSkills(seen map[string]bool) []string {
+func (art *Art) checkSkills(seen map[string]bool) []string {
 	var problems []string
 	named := map[string]bool{}
-	for _, skill := range a.file.Skills {
+	for _, skill := range art.file.Skills {
 		if _, known := action.SkillIDByName(skill.Name); !known || named[skill.Name] {
 			problems = append(problems, fmt.Sprintf(
 				"the skill %q of the art is no skill or is named twice", skill.Name,
@@ -339,12 +339,12 @@ func (a *Art) checkSkills(seen map[string]bool) []string {
 
 // catalogLooks is the pictures of each look of the art file, by its number from 1 in the looks of
 // the configuration.
-func (a *Art) catalogLooks() map[string]CatalogLook {
-	names := a.lookNames()
+func (art *Art) catalogLooks() map[string]CatalogLook {
+	names := art.lookNames()
 	looks := map[string]CatalogLook{}
-	for _, look := range a.file.Looks {
+	for _, look := range art.file.Looks {
 		if index := slices.Index(names, look.Name); index >= 0 {
-			looks[strconv.Itoa(index+1)] = catalogLook(look, a.manifests[look.Name])
+			looks[strconv.Itoa(index+1)] = catalogLook(look, art.manifests[look.Name])
 		}
 	}
 	return looks
@@ -353,11 +353,11 @@ func (a *Art) catalogLooks() map[string]CatalogLook {
 // checkLooks is what is wrong with the pictures of the looks: a name that is no look or is named
 // twice, a portrait that is none, a manifest that does not hold together (actor.go), and, in a
 // world with an art file, a look with no pictures.
-func (a *Art) checkLooks(seen map[string]bool) []string {
+func (art *Art) checkLooks(seen map[string]bool) []string {
 	var problems []string
-	names := a.lookNames()
+	names := art.lookNames()
 	named := map[string]bool{}
-	for _, look := range a.file.Looks {
+	for _, look := range art.file.Looks {
 		if !slices.Contains(names, look.Name) || named[look.Name] {
 			problems = append(problems, fmt.Sprintf(
 				"the look %q of the art is no look or is named twice", look.Name,
@@ -370,9 +370,9 @@ func (a *Art) checkLooks(seen map[string]bool) []string {
 			))
 		}
 		problems = append(problems, checkActor(
-			a.world.Directory(), a.file.Items, look, a.manifests[look.Name], seen)...)
+			art.world.Directory(), art.file.Items, look, art.manifests[look.Name], seen)...)
 	}
-	if a.world.Art == "" {
+	if art.world.Art == "" {
 		return problems
 	}
 	for _, name := range names {
@@ -385,8 +385,8 @@ func (a *Art) checkLooks(seen map[string]bool) []string {
 
 // lookNames are the names of the looks of the configuration of the world, in the order of their
 // numbers, or none when the configuration does not hold together (the world reports it).
-func (a *Art) lookNames() []string {
-	store, err := config.NewStore(a.world.ConfigDocument())
+func (art *Art) lookNames() []string {
+	store, err := config.NewStore(art.world.ConfigDocument())
 	if err != nil {
 		return nil
 	}
@@ -395,43 +395,50 @@ func (a *Art) lookNames() []string {
 
 // checkPicture is what is wrong with a picture of the list of the art file: an ID under no branch,
 // or an atlas that does not cut it into cells.
-func checkPicture(p Picture) []string {
+func checkPicture(picture Picture) []string {
 	var problems []string
 	if !slices.ContainsFunc(pictureBranches, func(branch string) bool {
-		return strings.HasPrefix(p.ID, branch)
+		return strings.HasPrefix(picture.ID, branch)
 	}) {
 		problems = append(problems, fmt.Sprintf(
-			"the picture %q is under none of the branches %s", p.ID,
+			"the picture %q is under none of the branches %s", picture.ID,
 			strings.Join(pictureBranches, ", "),
 		))
 	}
-	for index, frame := range p.Frames {
+	for index, frame := range picture.Frames {
 		if frame[0] < 0 || frame[1] < 0 || frame[2] < 1 || frame[3] < 1 {
 			problems = append(problems, fmt.Sprintf(
-				"the frame %d of the sheet %q is %d by %d pixels at (%d, %d)", index, p.ID,
+				"the frame %d of the sheet %q is %d by %d pixels at (%d, %d)", index, picture.ID,
 				frame[2], frame[3], frame[0], frame[1],
 			))
 		}
 	}
-	if p.Atlas == nil {
+	if picture.Atlas == nil {
 		return problems
 	}
-	if p.Atlas.Cell < 1 || p.Atlas.Columns < 1 {
+	if picture.Atlas.Cell < 1 || picture.Atlas.Columns < 1 {
 		problems = append(problems, fmt.Sprintf(
-			"the atlas %q has cells of %d pixels and %d columns", p.ID, p.Atlas.Cell,
-			p.Atlas.Columns,
+			"the atlas %q has cells of %d pixels and %d columns", picture.ID, picture.Atlas.Cell,
+			picture.Atlas.Columns,
 		))
 	}
-	if p.Atlas.Facings < 0 || p.Atlas.Scale < 0 {
+	if picture.Atlas.Facings < 0 || picture.Atlas.Scale < 0 {
 		problems = append(problems, fmt.Sprintf(
-			"the atlas %q has %d facings and a scale of %v", p.ID, p.Atlas.Facings, p.Atlas.Scale,
+			"the atlas %q has %d facings and a scale of %v", picture.ID, picture.Atlas.Facings,
+			picture.Atlas.Scale,
 		))
 	}
-	for name, clip := range p.Atlas.Clips {
-		if clip.Column < 0 || clip.Frames < 1 || clip.Column+clip.Frames > p.Atlas.Columns {
+	for name, clip := range picture.Atlas.Clips {
+		if clip.FramesPerSecond < 0 {
+			problems = append(problems, fmt.Sprintf(
+				"the clip %q of the atlas %q plays at %v frames a second", name, picture.ID,
+				clip.FramesPerSecond,
+			))
+		}
+		if clip.Column < 0 || clip.Frames < 1 || clip.Column+clip.Frames > picture.Atlas.Columns {
 			problems = append(problems, fmt.Sprintf(
 				"the clip %q of the atlas %q has %d frames from the column %d, outside its %d "+
-					"columns", name, p.ID, clip.Frames, clip.Column, p.Atlas.Columns,
+					"columns", name, picture.ID, clip.Frames, clip.Column, picture.Atlas.Columns,
 			))
 		}
 	}

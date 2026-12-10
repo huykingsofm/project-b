@@ -6,7 +6,7 @@ import type { View } from './directions.js';
 // feet on the line `baseline` of the cell. The views are the ones of the characters, mirrored for
 // the west.
 
-export type MonsterClip = 'idle' | 'walk' | 'run' | 'attack';
+export type MonsterClip = 'idle' | 'walk' | 'run' | 'attack' | 'hurt';
 
 // FACINGS_DRAWN is the `facings` of a sheet that draws every facing, one row for each.
 export const FACINGS_DRAWN = 16;

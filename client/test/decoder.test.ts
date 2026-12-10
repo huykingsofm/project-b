@@ -87,7 +87,10 @@ describe('Decoder', () => {
 
     const entity = world.zoneLayers.get(ZONELAYER)?.entities.get(12n);
     expect(entity?.x).toBe(3600);
-    expect(entity?.motion).toEqual({ points: [{ x: 3500, y: 2500 }, { x: 3600, y: 2500 }], startedAt: 1000 });
+    expect(entity?.motion).toEqual({
+      points: [{ x: 3500, y: 2500 }, { x: 3600, y: 2500 }], startedAt: 1000, tick: 6, facing: 0,
+    });
+    expect(entity?.steps).toEqual([entity?.motion]);
   });
 
   it('turns an entity the way the server says, when it moves and when it attacks', () => {
@@ -224,14 +227,14 @@ describe('Decoder', () => {
     const { world, decoder } = started();
 
     decoder.events(ZONELAYER, 6n, [
-      event(0, message({ case: 'chatMessage', value: create(ChatMessageSchema, { scope: ChatScope.ZONELAYER, fromCharacterId: 8n, text: 'xin chào' }) })),
+      event(0, message({ case: 'chatMessage', value: create(ChatMessageSchema, { scope: ChatScope.ZONELAYER, fromCharacterId: 8n, text: 'hello' }) })),
     ]);
     decoder.events(ZONE, 6n, [
       event(0, message({ case: 'chatMessage', value: create(ChatMessageSchema, { scope: ChatScope.ZONE, fromCharacterId: 7n, text: 'hi' }) })),
     ]);
 
     expect(world.chat).toEqual([
-      { scope: 'zonelayer', fromName: 'Binh', text: 'xin chào', receivedAt: 1000 },
+      { scope: 'zonelayer', fromName: 'Binh', text: 'hello', receivedAt: 1000 },
       { scope: 'zone', fromName: 'An', text: 'hi', receivedAt: 1000 },
     ]);
   });

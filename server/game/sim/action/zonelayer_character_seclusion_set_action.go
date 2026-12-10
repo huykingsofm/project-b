@@ -71,7 +71,7 @@ func (action ZoneLayerCharacterSeclusionSetAction) Apply(
 	breakCharacterActivitiesTagged(
 		context, registry.Config(), zoneLayerState, action.CharacterID, ActivityTagMove,
 	)
-	zoneLayerState.StartCharacterActivity(action.CharacterID, SeclusionActivity{}, state.Vec{})
+	zoneLayerState.StartCharacterActivityInPlace(action.CharacterID, SeclusionActivity{})
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.

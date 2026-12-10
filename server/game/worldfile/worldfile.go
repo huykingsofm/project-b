@@ -232,16 +232,17 @@ func decodeStrict(data []byte, into any, what string) error {
 
 // loadParts reads the file of the entities and the file of each map; the file of the art is read by
 // the package worldart.
-func (f *File) loadParts() error {
-	if f.Entities != "" {
-		if err := f.ReadJSON(f.Entities, "the file of the entities", &f.entities); err != nil {
+func (file *File) loadParts() error {
+	if file.Entities != "" {
+		if err := file.ReadJSON(file.Entities, "the file of the entities",
+			&file.entities); err != nil {
 			return err
 		}
 	}
-	f.maps = make([]MapFile, len(f.Zones))
-	for i, zone := range f.Zones {
+	file.maps = make([]MapFile, len(file.Zones))
+	for i, zone := range file.Zones {
 		what := fmt.Sprintf("the map of the zone %d", i+1)
-		if err := f.ReadJSON(zone.Map, what, &f.maps[i]); err != nil {
+		if err := file.ReadJSON(zone.Map, what, &file.maps[i]); err != nil {
 			return err
 		}
 	}
@@ -250,33 +251,33 @@ func (f *File) loadParts() error {
 
 // ConfigDocument is the configuration of the file as the document that a config.Store takes: the
 // text of the JSON value of each variable, by name.
-func (f *File) ConfigDocument() map[string]string {
-	document := make(map[string]string, len(f.Config))
-	for name, value := range f.Config {
+func (file *File) ConfigDocument() map[string]string {
+	document := make(map[string]string, len(file.Config))
+	for name, value := range file.Config {
 		document[name] = string(bytes.TrimSpace(value))
 	}
 	return document
 }
 
 // Directory is the directory that the paths of the files of the world are counted from.
-func (f *File) Directory() string { return f.cwd }
+func (file *File) Directory() string { return file.cwd }
 
 // StaticTypes are the types of the static entities, as the file of the entities says them.
-func (f *File) StaticTypes() []StaticType { return slices.Clone(f.entities.Static) }
+func (file *File) StaticTypes() []StaticType { return slices.Clone(file.entities.Static) }
 
 // MapArt is the art of the map of the zone with the number, counted from 1, or nil when the map has
 // none.
-func (f *File) MapArt(zoneNumber int) *MapArt {
-	if zoneNumber < 1 || zoneNumber > len(f.maps) {
+func (file *File) MapArt(zoneNumber int) *MapArt {
+	if zoneNumber < 1 || zoneNumber > len(file.maps) {
 		return nil
 	}
-	return f.maps[zoneNumber-1].Art
+	return file.maps[zoneNumber-1].Art
 }
 
 // ReadJSON reads the file at the path, counted from the cwd, into a value, and refuses a field that
 // the value does not have; what names the file in an error.
-func (f *File) ReadJSON(path, what string, into any) error {
-	data, err := os.ReadFile(filepath.Join(f.cwd, path))
+func (file *File) ReadJSON(path, what string, into any) error {
+	data, err := os.ReadFile(filepath.Join(file.cwd, path))
 	if err != nil {
 		return fmt.Errorf("%s: %w", what, err)
 	}
@@ -285,33 +286,33 @@ func (f *File) ReadJSON(path, what string, into any) error {
 
 // Check returns an error that names what does not hold together in the world file alone: a zone
 // with no zonelayer, a tunnel to a zone that is not there, a time that is not whole ticks.
-func (f *File) Check() error {
+func (file *File) Check() error {
 	var problems []string
-	if len(f.Zones) == 0 {
+	if len(file.Zones) == 0 {
 		problems = append(problems, "the world has no zone")
 	}
-	if f.TickMs == 0 {
+	if file.TickMs == 0 {
 		problems = append(problems, "the world has no tick (tickMs)")
 	}
-	for i, zone := range f.Zones {
+	for i, zone := range file.Zones {
 		if zone.Layers < 1 || zone.Capacity < 1 {
 			problems = append(problems, fmt.Sprintf(
 				"the zone %d has no zonelayer or no room in one (layers, capacity)", i+1,
 			))
 		}
-		problems = append(problems, f.checkTicks(i+1, zone)...)
+		problems = append(problems, file.checkTicks(i+1, zone)...)
 	}
-	for i, tunnel := range f.Tunnels {
+	for i, tunnel := range file.Tunnels {
 		for _, end := range []TunnelEnd{tunnel.A, tunnel.B} {
-			if end.Zone < 1 || end.Zone > len(f.Zones) {
+			if end.Zone < 1 || end.Zone > len(file.Zones) {
 				problems = append(
 					problems, fmt.Sprintf("the tunnel %d joins a zone that is not there", i),
 				)
 			}
 		}
 	}
-	for i, spawner := range f.Spawners {
-		if spawner.Zone < 1 || spawner.Zone > len(f.Zones) {
+	for i, spawner := range file.Spawners {
+		if spawner.Zone < 1 || spawner.Zone > len(file.Zones) {
 			problems = append(
 				problems, fmt.Sprintf("the spawner %d is in a zone that is not there", i+1),
 			)
@@ -326,7 +327,7 @@ func (f *File) Check() error {
 // checkTicks says what of the times of the file does not come to whole ticks in the tick of the
 // zone. A speed is not checked: how far a character goes in a tick is rounded
 // (state.RoundedPerTick).
-func (f *File) checkTicks(number int, zone Zone) []string {
+func (file *File) checkTicks(number int, zone Zone) []string {
 	if zone.TickMs == 0 {
 		return []string{fmt.Sprintf("the zone %d has no tick (tickMs)", number)}
 	}
@@ -343,8 +344,8 @@ func (f *File) checkTicks(number int, zone Zone) []string {
 
 // number is the value of a variable of the config that is a whole number, and whether the file
 // gives one: a file that leaves a variable out is refused by CheckConfig, not here.
-func (f *File) number(name string) (uint64, bool) {
-	raw, ok := f.Config[name]
+func (file *File) number(name string) (uint64, bool) {
+	raw, ok := file.Config[name]
 	if !ok {
 		return 0, false
 	}
@@ -359,18 +360,18 @@ func (f *File) number(name string) (uint64, bool) {
 // file points to: a type that two entities share, a placement of a type that is not there, a
 // tunnel to an exit that is not in the map, a map that cannot be made. The art is checked by the
 // package worldart.
-func (f *File) CheckParts() error {
-	problems := f.checkEntities()
-	problems = append(problems, f.checkSpawners()...)
-	for i := range f.maps {
-		problems = append(problems, f.checkMap(i)...)
+func (file *File) CheckParts() error {
+	problems := file.checkEntities()
+	problems = append(problems, file.checkSpawners()...)
+	for i := range file.maps {
+		problems = append(problems, file.checkMap(i)...)
 	}
-	for i, tunnel := range f.Tunnels {
+	for i, tunnel := range file.Tunnels {
 		for _, end := range []TunnelEnd{tunnel.A, tunnel.B} {
-			if end.Zone < 1 || end.Zone > len(f.maps) {
+			if end.Zone < 1 || end.Zone > len(file.maps) {
 				continue
 			}
-			if f.maps[end.Zone-1].exit(end.Exit) == nil {
+			if file.maps[end.Zone-1].exit(end.Exit) == nil {
 				problems = append(problems, fmt.Sprintf(
 					"the tunnel %d ends at the exit %q, which the map of the zone %d has not",
 					i, end.Exit, end.Zone,
@@ -386,19 +387,19 @@ func (f *File) CheckParts() error {
 	return nil
 }
 
-func (f *File) staticType(name string) *StaticType {
-	for i := range f.entities.Static {
-		if f.entities.Static[i].Name == name {
-			return &f.entities.Static[i]
+func (file *File) staticType(name string) *StaticType {
+	for i := range file.entities.Static {
+		if file.entities.Static[i].Name == name {
+			return &file.entities.Static[i]
 		}
 	}
 	return nil
 }
 
-func (f *File) checkEntities() []string {
+func (file *File) checkEntities() []string {
 	var problems []string
 	ids, names := map[uint16]bool{}, map[string]bool{}
-	for _, t := range f.entities.Static {
+	for _, t := range file.entities.Static {
 		if t.ID == 0 || ids[t.ID] || t.Name == "" || names[t.Name] {
 			addf(&problems, "the type %q has an ID or a name that is used", t.Name)
 		}
@@ -413,14 +414,14 @@ func (f *File) checkEntities() []string {
 	return problems
 }
 
-func (f *File) checkMap(i int) []string {
-	m, number := &f.maps[i], i+1
+func (file *File) checkMap(i int) []string {
+	m, number := &file.maps[i], i+1
 	var problems []string
-	if _, err := f.makeTileMap(i); err != nil {
+	if _, err := file.makeTileMap(i); err != nil {
 		addf(&problems, "the map of the zone %d: %v", number, err)
 	}
 	for _, p := range m.Placements {
-		t := f.staticType(p.Type)
+		t := file.staticType(p.Type)
 		if t == nil {
 			addf(&problems, "the map of the zone %d puts %q, which is none", number, p.Type)
 			continue
@@ -433,20 +434,20 @@ func (f *File) checkMap(i int) []string {
 }
 
 // scaleOf is the scale of a placement in thousandths, 1000 when it says none.
-func scaleOf(p Placement) int32 {
-	if p.Scale == 0 {
+func scaleOf(placement Placement) int32 {
+	if placement.Scale == 0 {
 		return 1000
 	}
-	return int32(math.Round(p.Scale * 1000))
+	return int32(math.Round(placement.Scale * 1000))
 }
 
 // CheckConfig returns an error that names every declared variable that Config leaves out. A name
 // that no package declares is kept and read by config.Lazy, so it is not refused. It is asked once
 // every package of the program is linked, since a package declares its variables as it starts.
-func (f *File) CheckConfig() error {
+func (file *File) CheckConfig() error {
 	var problems []string
 	for _, name := range config.Names() {
-		if _, ok := f.Config[name]; !ok {
+		if _, ok := file.Config[name]; !ok {
 			problems = append(problems, "the variable "+name+" has no value")
 		}
 	}
@@ -462,18 +463,18 @@ func ZoneID(number int) sim.StateID { return sim.NewStateID(state.ZoneType, uint
 // Make makes the world of the files in the cluster: the world engine, its hidden engine, the zones
 // with their maps and the static entities that stand on them, the zonelayers of each zone, and the
 // spawners and the tunnels, by the commands of the game, and steps the cluster until they are made.
-func (f *File) Make(c *cluster.Cluster) error {
-	world, err := makeWorld(c, f.TickMs)
+func (file *File) Make(c *cluster.Cluster) error {
+	world, err := makeWorld(c, file.TickMs)
 	if err != nil {
 		return err
 	}
 	commands := []sim.Command[*worldstate.State]{command.WorldHiddenAddCommand{}}
-	for i, zone := range f.Zones {
-		tiles, err := f.makeTileMap(i)
+	for i, zone := range file.Zones {
+		tiles, err := file.makeTileMap(i)
 		if err != nil {
 			return fmt.Errorf("the map of the zone %d: %w", i+1, err)
 		}
-		statics, err := f.staticSpecs(i)
+		statics, err := file.staticSpecs(i)
 		if err != nil {
 			return fmt.Errorf("the map of the zone %d: %w", i+1, err)
 		}
@@ -490,11 +491,11 @@ func (f *File) Make(c *cluster.Cluster) error {
 	if err := stepping.Steps(c, stepsToMakeZones); err != nil {
 		return err
 	}
-	if err := f.makeZoneLayers(c); err != nil {
+	if err := file.makeZoneLayers(c); err != nil {
 		return err
 	}
 	commands = commands[:0]
-	for _, spawner := range f.Spawners {
+	for _, spawner := range file.Spawners {
 		commands = append(commands, command.WorldZoneSpawnerAddCommand{
 			ZoneID: ZoneID(spawner.Zone - 1),
 			Place: state.SpawnerPlace{
@@ -504,8 +505,8 @@ func (f *File) Make(c *cluster.Cluster) error {
 			},
 		})
 	}
-	for _, tunnel := range f.Tunnels {
-		a, b := f.exitOf(tunnel.A), f.exitOf(tunnel.B)
+	for _, tunnel := range file.Tunnels {
+		a, b := file.exitOf(tunnel.A), file.exitOf(tunnel.B)
 		commands = append(commands,
 			command.WorldZoneExitAddCommand{
 				FromZoneID: ZoneID(tunnel.A.Zone - 1), ToZoneID: ZoneID(tunnel.B.Zone - 1),
@@ -528,8 +529,8 @@ func (f *File) Make(c *cluster.Cluster) error {
 // makeZoneLayers asks each zone for its zonelayers, by the commands of the game, and steps the
 // cluster until they are made: the zone asks, the cluster makes the engines, the zone takes the
 // answers.
-func (f *File) makeZoneLayers(c *cluster.Cluster) error {
-	for i, zoneFile := range f.Zones {
+func (file *File) makeZoneLayers(c *cluster.Cluster) error {
+	for i, zoneFile := range file.Zones {
 		zone, ok := c.FindOfType[*zonestate.State](ZoneID(i))
 		if !ok {
 			return fmt.Errorf("worldfile: the zone %d was not made", i+1)
@@ -548,16 +549,16 @@ func (f *File) makeZoneLayers(c *cluster.Cluster) error {
 }
 
 // exitOf is the exit that the end of a tunnel is at: CheckParts has seen that it is there.
-func (f *File) exitOf(end TunnelEnd) *MapExit { return f.maps[end.Zone-1].exit(end.Exit) }
+func (file *File) exitOf(end TunnelEnd) *MapExit { return file.maps[end.Zone-1].exit(end.Exit) }
 
-func cellOf(p Point) tilemap.Cell { return tilemap.Cell{X: p.X, Y: p.Y} }
+func cellOf(point Point) tilemap.Cell { return tilemap.Cell{X: point.X, Y: point.Y} }
 
 // staticSpecs are the static entities that stand on the map of the zone with the number (counted
 // from 0) when a zonelayer is made.
-func (f *File) staticSpecs(zone int) ([]state.StaticSpec, error) {
+func (file *File) staticSpecs(zone int) ([]state.StaticSpec, error) {
 	var specs []state.StaticSpec
-	for _, p := range f.maps[zone].Placements {
-		t := f.staticType(p.Type)
+	for _, p := range file.maps[zone].Placements {
+		t := file.staticType(p.Type)
 		if t == nil {
 			return nil, fmt.Errorf("the type %q is none", p.Type)
 		}
@@ -572,8 +573,8 @@ func (f *File) staticSpecs(zone int) ([]state.StaticSpec, error) {
 
 // makeTileMap is the walls, the terrain and the spawn of the map of the zone with the number
 // (counted from 0).
-func (f *File) makeTileMap(zone int) (*tilemap.TileMap, error) {
-	m := f.maps[zone]
+func (file *File) makeTileMap(zone int) (*tilemap.TileMap, error) {
+	m := file.maps[zone]
 	cells, err := m.wallCells()
 	if err != nil {
 		return nil, err
@@ -623,7 +624,7 @@ func addf(problems *[]string, format string, args ...any) {
 
 // speciesByName is the species that the world file names in a spawner.
 var speciesByName = map[string]state.Species{
-	"rabbit": state.SpeciesRabbit, "pig": state.SpeciesPig,
+	"rabbit": state.SpeciesRabbit, "pig": state.SpeciesPig, "deer": state.SpeciesDeer,
 }
 
 // formNamesBySpecies is the names of the forms of each species that a spawner makes, by the number
@@ -632,6 +633,7 @@ var speciesByName = map[string]state.Species{
 var formNamesBySpecies = map[state.Species][]string{
 	state.SpeciesRabbit: {"rabbit"},
 	state.SpeciesPig:    {"piglet", "student"},
+	state.SpeciesDeer:   {"deer"},
 }
 
 // spawnerRefillNamesBySpecies is, for a species, the variable of the configuration that says how
@@ -639,19 +641,20 @@ var formNamesBySpecies = map[state.Species][]string{
 var spawnerRefillNamesBySpecies = map[state.Species]string{
 	state.SpeciesRabbit: "monster.rabbit.spawner.refill_every_milliseconds",
 	state.SpeciesPig:    "monster.pig.spawner.refill_every_milliseconds",
+	state.SpeciesDeer:   "monster.deer.spawner.refill_every_milliseconds",
 }
 
 // checkSpawners says what of the spawners of the file is wrong: a species that is none, a center
 // outside the map of its zone, a radius below 0, a time of the configuration that is not a whole
 // number of the ticks of the zone.
-func (f *File) checkSpawners() []string {
+func (file *File) checkSpawners() []string {
 	var problems []string
-	for k, spawner := range f.Spawners {
+	for k, spawner := range file.Spawners {
 		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, spawner.Zone)
-		if spawner.Zone < 1 || spawner.Zone > len(f.maps) {
+		if spawner.Zone < 1 || spawner.Zone > len(file.maps) {
 			continue // Check says that the zone is not there
 		}
-		m, tick := &f.maps[spawner.Zone-1], uint64(f.Zones[spawner.Zone-1].TickMs)
+		m, tick := &file.maps[spawner.Zone-1], uint64(file.Zones[spawner.Zone-1].TickMs)
 		species, known := speciesByName[spawner.Species]
 		switch {
 		case !known:
@@ -665,7 +668,7 @@ func (f *File) checkSpawners() []string {
 			addf(&problems, "%s is outside the map", which)
 		}
 		name := spawnerRefillNamesBySpecies[species]
-		refill, ok := f.number(name)
+		refill, ok := file.number(name)
 		if ok && tick != 0 && refill%tick != 0 {
 			addf(&problems, "%s makes a monster every %d ms (%s), which is not a whole number of "+
 				"ticks of %d ms", which, refill, name, tick)

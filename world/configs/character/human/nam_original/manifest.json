@@ -1,0 +1,185 @@
+{
+  "cell": [
+    160,
+    160
+  ],
+  "anchor": [
+    80,
+    114
+  ],
+  "restHeight": 96,
+  "directions": [
+    {
+      "id": "east"
+    },
+    {
+      "id": "ese"
+    },
+    {
+      "id": "southeast"
+    },
+    {
+      "id": "sse"
+    },
+    {
+      "id": "south"
+    },
+    {
+      "id": "ssw"
+    },
+    {
+      "id": "southwest"
+    },
+    {
+      "id": "wsw"
+    },
+    {
+      "id": "west"
+    },
+    {
+      "id": "wnw"
+    },
+    {
+      "id": "northwest"
+    },
+    {
+      "id": "nnw"
+    },
+    {
+      "id": "north"
+    },
+    {
+      "id": "nne"
+    },
+    {
+      "id": "northeast"
+    },
+    {
+      "id": "ene"
+    }
+  ],
+  "actions": {
+    "stand": {
+      "durationsMs": [
+        480,
+        480
+      ],
+      "atlas": {
+        "body": "stand/atlas-body.png",
+        "equipped": "stand/atlas-equipped.png"
+      },
+      "loop": true,
+      "impactFrames": []
+    },
+    "walk": {
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "atlas": {
+        "body": "walk/atlas-body.png",
+        "equipped": "walk/atlas-equipped.png"
+      },
+      "loop": true,
+      "impactFrames": [],
+      "distancePerCycle": 60
+    },
+    "run": {
+      "durationsMs": [
+        67,
+        66,
+        67,
+        67,
+        66,
+        67
+      ],
+      "atlas": {
+        "body": "run/atlas-body.png",
+        "equipped": "run/atlas-equipped.png"
+      },
+      "loop": true,
+      "impactFrames": [],
+      "distancePerCycle": 72
+    },
+    "punch-down": {
+      "durationsMs": [
+        70,
+        120,
+        60,
+        110
+      ],
+      "atlas": {
+        "body": "punch-down/atlas-body.png",
+        "equipped": "punch-down/atlas-equipped.png"
+      },
+      "loop": false,
+      "returnTo": "stand",
+      "impactFrames": [
+        2
+      ]
+    },
+    "punch-forward": {
+      "durationsMs": [
+        70,
+        80,
+        70,
+        140
+      ],
+      "atlas": {
+        "body": "punch-forward/atlas-body.png",
+        "equipped": "punch-forward/atlas-equipped.png"
+      },
+      "loop": false,
+      "returnTo": "stand",
+      "impactFrames": [
+        2
+      ]
+    },
+    "hurt": {
+      "durationsMs": [
+        90,
+        170
+      ],
+      "atlas": {
+        "body": "hurt/atlas-body.png",
+        "equipped": "hurt/atlas-equipped.png"
+      },
+      "loop": false,
+      "returnTo": "stand",
+      "impactFrames": [
+        0
+      ]
+    },
+    "fall": {
+      "durationsMs": [
+        145,
+        155
+      ],
+      "atlas": {
+        "body": "fall/atlas-body.png",
+        "equipped": "fall/atlas-equipped.png"
+      },
+      "loop": false,
+      "impactFrames": [
+        1
+      ],
+      "holdLastFrame": true
+    },
+    "meditate": {
+      "durationsMs": [
+        1000,
+        1000
+      ],
+      "atlas": {
+        "body": "meditate/atlas-body.png",
+        "equipped": "meditate/atlas-equipped.png"
+      },
+      "loop": true,
+      "impactFrames": []
+    }
+  }
+}

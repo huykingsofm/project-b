@@ -20,13 +20,15 @@ type retireEngineAction struct{ Engine sim.StateID }
 func (retireEngineAction) ID() sim.ActionID { return 60011 }
 func (retireEngineAction) Priority() int16  { return 0 }
 func (retireEngineAction) Actor() any       { return nil }
-func (a retireEngineAction) Apply(
-	_ *sim.Context, _ *testkit.ToyState, r *sim.ActionRegistry[*testkit.ToyState],
+func (retireEngineAction retireEngineAction) Apply(
+	_ *sim.Context, _ *testkit.ToyState, actionRegistry *sim.ActionRegistry[*testkit.ToyState],
 	_ *sim.Plan[*testkit.ToyState],
 ) {
-	r.RequestRetireEngine(a.Engine, nil)
+	actionRegistry.RequestRetireEngine(retireEngineAction.Engine, nil)
 }
-func (a retireEngineAction) Clone() sim.Action[*testkit.ToyState] { return a }
+func (retireEngineAction retireEngineAction) Clone() sim.Action[*testkit.ToyState] {
+	return retireEngineAction
+}
 
 // toysThatCanRetireOneAnother is a cluster of the toy engines 1 to n, which hand their requests to
 // the cluster, and the log that it writes.

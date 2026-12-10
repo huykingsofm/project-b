@@ -30,21 +30,21 @@ func NewBlock(channel Channel, tick uint64, entries ...[]byte) *Block {
 }
 
 // Count is how many events the block holds.
-func (b *Block) Count() int { return len(b.numbers) }
+func (block *Block) Count() int { return len(block.numbers) }
 
 // Size is how many bytes their entries are, put one after the other.
-func (b *Block) Size() int { return b.size }
+func (block *Block) Size() int { return block.size }
 
 // AppendTo puts the entries of the events of the block one after the other at the end of dst.
-func (b *Block) AppendTo(dst []byte) []byte {
-	for _, number := range b.numbers {
-		dst = append(dst, b.entries[number]...)
+func (block *Block) AppendTo(dst []byte) []byte {
+	for _, number := range block.numbers {
+		dst = append(dst, block.entries[number]...)
 	}
 	return dst
 }
 
 // add puts the event with the number in the block.
-func (b *Block) add(number uint32) {
-	b.numbers = append(b.numbers, number)
-	b.size += len(b.entries[number])
+func (block *Block) add(number uint32) {
+	block.numbers = append(block.numbers, number)
+	block.size += len(block.entries[number])
 }

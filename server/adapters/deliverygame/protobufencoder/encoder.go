@@ -230,6 +230,12 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Stats: statsOf(e.Stats), Progress: progressOf(e.Progress),
 			},
 		}}
+	case zonelayerevent.CharacterStatChanged:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_StatChanged{
+			StatChanged: &gamev1.StatChanged{
+				Stat: uint32(e.Stat), Before: e.Before, After: e.After,
+			},
+		}}
 	case zonelayerevent.CharacterInventorySlotChanged:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_InventorySlotChanged{
 			InventorySlotChanged: &gamev1.InventorySlotChanged{
@@ -514,6 +520,8 @@ func entityOf(view state.EntityView) *gamev1.Entity {
 		}}
 	case state.RabbitCorpseKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
+	case state.DeerCorpseKindID:
+		entity.Kind = gamev1.EntityKind_ENTITY_KIND_DEER_CORPSE
 	case state.StaticKindID:
 		entity.Kind = gamev1.EntityKind_ENTITY_KIND_STATIC
 		entity.Detail = &gamev1.Entity_Static{
@@ -540,7 +548,7 @@ func exitOf(id state.EntityID, area state.Rect, to sim.StateID, arrival state.Ve
 	}
 }
 
-func vecOf(v state.Vec) *gamev1.Vec { return &gamev1.Vec{X: v.X, Y: v.Y} }
+func vecOf(vec state.Vec) *gamev1.Vec { return &gamev1.Vec{X: vec.X, Y: vec.Y} }
 
 func entityIDsOf(ids []state.EntityID) []uint64 {
 	out := make([]uint64, len(ids))

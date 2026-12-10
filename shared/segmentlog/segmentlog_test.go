@@ -24,9 +24,9 @@ var opts = segmentlog.Options{
 // headerSize is the size of the header of a segment of a log made with opts.
 var headerSize = 18 + len(opts.Meta) + 4
 
-func open(t testing.TB, dir string, o segmentlog.Options) *segmentlog.Writer {
+func open(t testing.TB, dir string, options segmentlog.Options) *segmentlog.Writer {
 	t.Helper()
-	w, err := segmentlog.Open(dir, o)
+	w, err := segmentlog.Open(dir, options)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,13 +34,13 @@ func open(t testing.TB, dir string, o segmentlog.Options) *segmentlog.Writer {
 }
 
 // write appends and commits one record for each tick, with a payload that tells its tick.
-func write(t testing.TB, w *segmentlog.Writer, from, to uint64) {
+func write(t testing.TB, writer *segmentlog.Writer, from, to uint64) {
 	t.Helper()
 	for tick := from; tick < to; tick++ {
-		if _, err := w.Append(payload(tick)); err != nil {
+		if _, err := writer.Append(payload(tick)); err != nil {
 			t.Fatal(err)
 		}
-		if err := w.AsyncCommit(); err != nil {
+		if err := writer.AsyncCommit(); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -501,15 +501,15 @@ func BenchmarkRead(b *testing.B) {
 
 // writeBatches writes a batch for each of the ticks from..to, each with `per` records, all with the
 // payload of the tick.
-func writeBatches(t testing.TB, w *segmentlog.Writer, from, to uint64, per int) {
+func writeBatches(t testing.TB, writer *segmentlog.Writer, from, to uint64, per int) {
 	t.Helper()
 	for tick := from; tick < to; tick++ {
 		for range per {
-			if _, err := w.Append(payload(tick)); err != nil {
+			if _, err := writer.Append(payload(tick)); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if err := w.AsyncCommit(); err != nil {
+		if err := writer.AsyncCommit(); err != nil {
 			t.Fatal(err)
 		}
 	}

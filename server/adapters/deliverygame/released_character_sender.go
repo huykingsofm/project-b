@@ -128,24 +128,26 @@ func NewReleasedCharacterSender(
 // SetClaimHolders gives the sender the hub, which it asks whether a connection holds a player. The
 // hub is made with the game, so the sender is given it after, before anything runs. Without it
 // every player counts as held.
-func (r *ReleasedCharacterSender) SetClaimHolders(holders ClaimHolders) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.holders = holders
+func (releasedCharacterSender *ReleasedCharacterSender) SetClaimHolders(holders ClaimHolders) {
+	releasedCharacterSender.mu.Lock()
+	defer releasedCharacterSender.mu.Unlock()
+	releasedCharacterSender.holders = holders
 }
 
 // ReleaseCharactersOfClaims removes or hides the characters that the players of the claims play.
 // A character that is in a zonelayer is asked of that zonelayer at once.
-func (r *ReleasedCharacterSender) ReleaseCharactersOfClaims(claims []delivery.ClaimKey) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (releasedCharacterSender *ReleasedCharacterSender) ReleaseCharactersOfClaims(
+	claims []delivery.ClaimKey,
+) {
+	releasedCharacterSender.mu.Lock()
+	defer releasedCharacterSender.mu.Unlock()
 	for _, claim := range claims {
 		if claim.Kind != state.PlayerClaimKind {
 			continue
 		}
 		player := state.PlayerID(claim.ID)
-		if characterID, ok := r.directory.CharacterOfPlayer(player); ok {
-			r.release(player, characterID)
+		if characterID, ok := releasedCharacterSender.directory.CharacterOfPlayer(player); ok {
+			releasedCharacterSender.release(player, characterID)
 		}
 	}
 }
@@ -155,42 +157,44 @@ func (r *ReleasedCharacterSender) ReleaseCharactersOfClaims(claims []delivery.Cl
 // connection went before the character was made, and the character is released at once. An
 // operation that is pending is asked of the engine that the character enters, and is forgotten
 // when the character left the world or is hidden.
-func (r *ReleasedCharacterSender) ApplyEvent(from sim.StateID, event sim.Event) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (releasedCharacterSender *ReleasedCharacterSender) ApplyEvent(from sim.StateID,
+	event sim.Event) {
+	releasedCharacterSender.mu.Lock()
+	defer releasedCharacterSender.mu.Unlock()
 	switch e := event.(type) {
 	case worldevent.PlayerCharacterCreated:
-		if err := r.accounts.LinkCharacter(e.PlayerID, e.CharacterID); err != nil {
+		if err := releasedCharacterSender.accounts.LinkCharacter(e.PlayerID,
+			e.CharacterID); err != nil {
 			logging.Error("deliverygame: the character of a player was not linked",
 				"player", e.PlayerID, "character", e.CharacterID, "err", err)
 		}
-		if !r.held(e.PlayerID) {
-			r.release(e.PlayerID, e.CharacterID)
+		if !releasedCharacterSender.held(e.PlayerID) {
+			releasedCharacterSender.release(e.PlayerID, e.CharacterID)
 		}
 	case worldevent.PlayerLeft:
-		delete(r.pending, e.CharacterID)
+		delete(releasedCharacterSender.pending, e.CharacterID)
 	case zonelayerevent.CharacterEntered:
-		if operation, isPending := r.pending[e.CharacterID]; isPending {
-			r.send(operation, from, []state.CharacterID{e.CharacterID})
+		if operation, isPending := releasedCharacterSender.pending[e.CharacterID]; isPending {
+			releasedCharacterSender.send(operation, from, []state.CharacterID{e.CharacterID})
 		}
 	case zonelayerevent.CharacterLeft:
 		if e.LeftTheWorld {
-			delete(r.pending, e.CharacterID)
+			delete(releasedCharacterSender.pending, e.CharacterID)
 		}
 	case hiddenevent.CharacterHidden:
-		operation, isPending := r.pending[e.CharacterID]
+		operation, isPending := releasedCharacterSender.pending[e.CharacterID]
 		switch {
 		case !isPending:
 		case operation == releaseHide:
-			delete(r.pending, e.CharacterID)
-			if r.held(e.PlayerID) {
-				r.show(e.CharacterID)
+			delete(releasedCharacterSender.pending, e.CharacterID)
+			if releasedCharacterSender.held(e.PlayerID) {
+				releasedCharacterSender.show(e.CharacterID)
 			}
 		default:
-			r.sendToHidden(operation, e.CharacterID)
+			releasedCharacterSender.sendToHidden(operation, e.CharacterID)
 		}
 	case hiddenevent.CharacterRemoved:
-		delete(r.pending, e.CharacterID)
+		delete(releasedCharacterSender.pending, e.CharacterID)
 	}
 }
 
@@ -198,26 +202,26 @@ func (r *ReleasedCharacterSender) ApplyEvent(from sim.StateID, event sim.Event) 
 // character that a person plays in a zonelayer, and removes the hidden ones that are not kept,
 // which is what the server does when it starts: no connection holds any of them then. It is given
 // what CharacterDirectory.LoadFromCopies returns.
-func (r *ReleasedCharacterSender) SettlePlayedCharacters(
+func (releasedCharacterSender *ReleasedCharacterSender) SettlePlayedCharacters(
 	playedCharacterIDsByZoneLayer map[sim.StateID][]state.CharacterID,
 ) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	releasedCharacterSender.mu.Lock()
+	defer releasedCharacterSender.mu.Unlock()
 	for zoneLayer, ids := range playedCharacterIDsByZoneLayer {
 		byOperation := map[releaseOperation][]state.CharacterID{}
 		for _, id := range ids {
-			player, _ := r.directory.PlayerOfCharacter(id)
-			operation := r.operationOf(player)
-			r.pending[id] = operation
+			player, _ := releasedCharacterSender.directory.PlayerOfCharacter(id)
+			operation := releasedCharacterSender.operationOf(player)
+			releasedCharacterSender.pending[id] = operation
 			byOperation[operation] = append(byOperation[operation], id)
 		}
 		for operation, ofOperation := range byOperation {
-			r.send(operation, zoneLayer, ofOperation)
+			releasedCharacterSender.send(operation, zoneLayer, ofOperation)
 		}
 	}
-	for _, id := range r.directory.HiddenCharacterIDs() {
-		player, _ := r.directory.PlayerOfCharacter(id)
-		r.release(player, id)
+	for _, id := range releasedCharacterSender.directory.HiddenCharacterIDs() {
+		player, _ := releasedCharacterSender.directory.PlayerOfCharacter(id)
+		releasedCharacterSender.release(player, id)
 	}
 }
 
@@ -227,26 +231,31 @@ type releaseOperation uint8
 // release makes the operation on the character pending, by the kind of the account of its player,
 // and asks the engine that holds it: the hidden engine, or its zonelayer. A character that is to
 // be hidden and is hidden already needs nothing. The caller holds the lock.
-func (r *ReleasedCharacterSender) release(player state.PlayerID, characterID state.CharacterID) {
-	operation := r.operationOf(player)
-	if r.directory.IsHidden(characterID) {
+func (releasedCharacterSender *ReleasedCharacterSender) release(player state.PlayerID,
+	characterID state.CharacterID) {
+	operation := releasedCharacterSender.operationOf(player)
+	if releasedCharacterSender.directory.IsHidden(characterID) {
 		if operation != releaseHide {
-			r.pending[characterID] = operation
-			r.sendToHidden(operation, characterID)
+			releasedCharacterSender.pending[characterID] = operation
+			releasedCharacterSender.sendToHidden(operation, characterID)
 		}
 		return
 	}
-	r.pending[characterID] = operation
-	zoneLayer, ok := r.directory.TagsOfCharacter(characterID).IDOfKind(state.ZoneLayerTagKind)
+	releasedCharacterSender.pending[characterID] = operation
+	tags := releasedCharacterSender.directory.TagsOfCharacter(characterID)
+	zoneLayer, ok := tags.IDOfKind(state.ZoneLayerTagKind)
 	if ok {
-		r.send(operation, sim.StateID(zoneLayer), []state.CharacterID{characterID})
+		releasedCharacterSender.send(operation, sim.StateID(zoneLayer),
+			[]state.CharacterID{characterID})
 	}
 }
 
 // operationOf is what is done to the character of the player, by the kind of its account. An
 // account that cannot be read is taken for a guest: a character that is kept is never lost.
-func (r *ReleasedCharacterSender) operationOf(player state.PlayerID) releaseOperation {
-	kind, err := r.accounts.KindOf(player)
+func (releasedCharacterSender *ReleasedCharacterSender) operationOf(
+	player state.PlayerID,
+) releaseOperation {
+	kind, err := releasedCharacterSender.accounts.KindOf(player)
 	if err != nil {
 		logging.Error("deliverygame: the kind of an account was not read, it is kept",
 			"player", player, "err", err)
@@ -256,35 +265,35 @@ func (r *ReleasedCharacterSender) operationOf(player state.PlayerID) releaseOper
 }
 
 // held reports whether a connection holds the player. The caller holds the lock.
-func (r *ReleasedCharacterSender) held(player state.PlayerID) bool {
-	if r.holders == nil {
+func (releasedCharacterSender *ReleasedCharacterSender) held(player state.PlayerID) bool {
+	if releasedCharacterSender.holders == nil {
 		return true
 	}
-	_, held := r.holders.Holder(PlayerClaimKey(player))
+	_, held := releasedCharacterSender.holders.Holder(PlayerClaimKey(player))
 	return held
 }
 
 // show asks the hidden engine for the character. The caller holds the lock.
-func (r *ReleasedCharacterSender) show(characterID state.CharacterID) {
-	if !r.sender.SendShow(characterID) {
+func (releasedCharacterSender *ReleasedCharacterSender) show(characterID state.CharacterID) {
+	if !releasedCharacterSender.sender.SendShow(characterID) {
 		logging.Warn("deliverygame: the hidden engine did not take the show of a character",
 			"character", characterID)
 	}
 }
 
-func (r *ReleasedCharacterSender) sendToHidden(
+func (releasedCharacterSender *ReleasedCharacterSender) sendToHidden(
 	operation releaseOperation, characterID state.CharacterID,
 ) {
-	if !sendToHiddenOfReleaseOperation[operation](r.sender, characterID) {
+	if !sendToHiddenOfReleaseOperation[operation](releasedCharacterSender.sender, characterID) {
 		logging.Warn("deliverygame: the hidden engine did not take a command for a character",
 			"character", characterID, "operation", operation)
 	}
 }
 
-func (r *ReleasedCharacterSender) send(
+func (releasedCharacterSender *ReleasedCharacterSender) send(
 	operation releaseOperation, zoneLayer sim.StateID, ids []state.CharacterID,
 ) {
-	if !sendOfReleaseOperation[operation](r.sender, zoneLayer, ids) {
+	if !sendOfReleaseOperation[operation](releasedCharacterSender.sender, zoneLayer, ids) {
 		logging.Warn("deliverygame: a zonelayer did not take a command for characters",
 			"zonelayer", zoneLayer, "characters", ids, "operation", operation)
 	}

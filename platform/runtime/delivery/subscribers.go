@@ -26,37 +26,37 @@ func newSubscribers() *subscribers {
 	}
 }
 
-func (l *subscribers) addChannel(channel Channel, connection *Connection) {
-	subs := l.ofChannel[channel]
+func (subscribers *subscribers) addChannel(channel Channel, connection *Connection) {
+	subs := subscribers.ofChannel[channel]
 	if subs == nil {
 		subs = &channelSubscribers{}
-		l.ofChannel[channel] = subs
+		subscribers.ofChannel[channel] = subs
 	}
 	subs.connections = append(subs.connections, connection)
 }
 
-func (l *subscribers) removeChannel(channel Channel, connection *Connection) {
-	subs := l.ofChannel[channel]
+func (subscribers *subscribers) removeChannel(channel Channel, connection *Connection) {
+	subs := subscribers.ofChannel[channel]
 	if subs == nil {
 		return
 	}
 	subs.connections = slices.DeleteFunc(subs.connections, matchesConnection(connection))
 	if len(subs.connections) == 0 {
-		delete(l.ofChannel, channel)
+		delete(subscribers.ofChannel, channel)
 	}
 }
 
-func (l *subscribers) addEngine(engine sim.StateID, connection *Connection) {
-	l.ofEngine[engine] = append(l.ofEngine[engine], connection)
+func (subscribers *subscribers) addEngine(engine sim.StateID, connection *Connection) {
+	subscribers.ofEngine[engine] = append(subscribers.ofEngine[engine], connection)
 }
 
-func (l *subscribers) removeEngine(engine sim.StateID, connection *Connection) {
-	rest := slices.DeleteFunc(l.ofEngine[engine], matchesConnection(connection))
+func (subscribers *subscribers) removeEngine(engine sim.StateID, connection *Connection) {
+	rest := slices.DeleteFunc(subscribers.ofEngine[engine], matchesConnection(connection))
 	if len(rest) == 0 {
-		delete(l.ofEngine, engine)
+		delete(subscribers.ofEngine, engine)
 		return
 	}
-	l.ofEngine[engine] = rest
+	subscribers.ofEngine[engine] = rest
 }
 
 func matchesConnection(wanted *Connection) func(*Connection) bool {

@@ -98,9 +98,9 @@ func OpenReader(dir string, from uint64) (*Reader, error) {
 // one. It reports false at the end of the log and when there is an error, which Err returns. What
 // follows the last whole batch of the last segment (a record cut off, or records whose commit is
 // missing) is the end of the log, not an error: it is what a crash leaves.
-func (r *Reader) Next() bool {
-	for r.step() {
-		if r.id >= r.from {
+func (reader *Reader) Next() bool {
+	for reader.step() {
+		if reader.id >= reader.from {
 			return true
 		}
 	}
@@ -108,105 +108,105 @@ func (r *Reader) Next() bool {
 }
 
 // Payload is the payload of the current record. It is valid until the next call of Next.
-func (r *Reader) Payload() []byte { return r.payload }
+func (reader *Reader) Payload() []byte { return reader.payload }
 
 // ID is the ID of the current record.
-func (r *Reader) ID() uint64 { return r.id }
+func (reader *Reader) ID() uint64 { return reader.id }
 
 // SegmentIndex is the index of the segment of the current record.
-func (r *Reader) SegmentIndex() uint64 { return r.segments[r.next-1].Index }
+func (reader *Reader) SegmentIndex() uint64 { return reader.segments[reader.next-1].Index }
 
 // Meta is the meta of the header of the segment of the current record.
-func (r *Reader) Meta() []byte { return r.s.meta }
+func (reader *Reader) Meta() []byte { return reader.s.meta }
 
 // Err is the error that stopped Next, or nil.
-func (r *Reader) Err() error { return r.err }
+func (reader *Reader) Err() error { return reader.err }
 
 // Close releases the file that is open.
-func (r *Reader) Close() error {
-	r.closeFile()
+func (reader *Reader) Close() error {
+	reader.closeFile()
 	return nil
 }
 
 // step moves to the next record, whatever its ID.
-func (r *Reader) step() bool {
-	for r.err == nil {
-		if r.readyPos < len(r.ready) {
-			r.payload = r.ready[r.readyPos]
-			r.readyPos++
-			r.id, r.nextID = r.nextID, r.nextID+1
+func (reader *Reader) step() bool {
+	for reader.err == nil {
+		if reader.readyPos < len(reader.ready) {
+			reader.payload = reader.ready[reader.readyPos]
+			reader.readyPos++
+			reader.id, reader.nextID = reader.nextID, reader.nextID+1
 			return true
 		}
-		if r.s == nil && !r.openNext() {
+		if reader.s == nil && !reader.openNext() {
 			return false
 		}
-		err := r.s.next()
+		err := reader.s.next()
 		switch {
-		case err == nil && r.s.commit:
+		case err == nil && reader.s.commit:
 			// the end of a batch: its records are whole, and the next calls give them
-			r.ready, r.collecting = r.collecting, r.ready[:0]
-			r.readyPos = 0
-		case err == nil && r.buffering:
-			r.collecting = append(r.collecting, bytes.Clone(r.s.payload))
+			reader.ready, reader.collecting = reader.collecting, reader.ready[:0]
+			reader.readyPos = 0
+		case err == nil && reader.buffering:
+			reader.collecting = append(reader.collecting, bytes.Clone(reader.s.payload))
 		case err == nil:
-			r.payload = r.s.payload
-			r.id, r.nextID = r.nextID, r.nextID+1
+			reader.payload = reader.s.payload
+			reader.id, reader.nextID = reader.nextID, reader.nextID+1
 			return true
-		case errors.Is(err, io.EOF), errors.Is(err, errTorn) && r.buffering:
+		case errors.Is(err, io.EOF), errors.Is(err, errTorn) && reader.buffering:
 			// the end of the segment, or of what a crash left of the last one: the records of a
 			// batch that was not committed are dropped
-			r.closeFile()
-			if r.buffering {
-				r.next = len(r.segments)
+			reader.closeFile()
+			if reader.buffering {
+				reader.next = len(reader.segments)
 			}
 		default:
-			r.err = fmt.Errorf("%s: %w", r.segments[r.next-1].Path, err)
+			reader.err = fmt.Errorf("%s: %w", reader.segments[reader.next-1].Path, err)
 		}
 	}
 	return false
 }
 
-func (r *Reader) openNext() bool {
-	if r.next >= len(r.segments) {
+func (reader *Reader) openNext() bool {
+	if reader.next >= len(reader.segments) {
 		return false
 	}
-	seg := r.segments[r.next]
+	seg := reader.segments[reader.next]
 	f, err := os.Open(seg.Path)
 	if err != nil {
-		r.err = err
+		reader.err = err
 		return false
 	}
 	s, err := newSegmentScanner(f)
-	last := r.next == len(r.segments)-1
+	last := reader.next == len(reader.segments)-1
 	if err != nil {
 		f.Close()
 		if last && errors.Is(err, errHeaderCut) { // made but not finished when the crash came
-			r.next++
+			reader.next++
 			return false
 		}
-		r.err = fmt.Errorf("%s: %w", seg.Path, err)
+		reader.err = fmt.Errorf("%s: %w", seg.Path, err)
 		return false
 	}
-	if r.opened && s.begin != r.nextID {
+	if reader.opened && s.begin != reader.nextID {
 		f.Close()
-		r.err = fmt.Errorf(
+		reader.err = fmt.Errorf(
 			"%s: %w: it begins at the ID %d and the segment before it ends at %d",
-			seg.Path, ErrCorrupt, s.begin, r.nextID-1,
+			seg.Path, ErrCorrupt, s.begin, reader.nextID-1,
 		)
 		return false
 	}
-	r.f, r.s, r.buffering, r.opened = f, s, last, true
-	r.nextID = s.begin
-	r.collecting, r.ready, r.readyPos = r.collecting[:0], r.ready[:0], 0
-	r.next++
+	reader.f, reader.s, reader.buffering, reader.opened = f, s, last, true
+	reader.nextID = s.begin
+	reader.collecting, reader.ready, reader.readyPos = reader.collecting[:0], reader.ready[:0], 0
+	reader.next++
 	return true
 }
 
-func (r *Reader) closeFile() {
-	if r.f != nil {
-		r.f.Close()
+func (reader *Reader) closeFile() {
+	if reader.f != nil {
+		reader.f.Close()
 	}
-	r.f, r.s = nil, nil
+	reader.f, reader.s = nil, nil
 }
 
 // lastSegmentBeginningAtOrBefore is the position in segments of the last segment whose begin is no

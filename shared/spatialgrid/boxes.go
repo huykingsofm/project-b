@@ -39,15 +39,15 @@ func NewBoxes[K cmp.Ordered](cellSize int32) (Boxes[K], error) {
 }
 
 // Len is how many keys are in the index.
-func (b *Boxes[K]) Len() int { return len(b.entries) }
+func (boxes *Boxes[K]) Len() int { return len(boxes.entries) }
 
 // Get is the boxes of a key, when it is in the index. They are not to be changed.
-func (b *Boxes[K]) Get(key K) ([]Box, bool) {
-	i, ok := b.find(key)
+func (boxes *Boxes[K]) Get(key K) ([]Box, bool) {
+	i, ok := boxes.find(key)
 	if !ok {
 		return nil, false
 	}
-	return b.entries[i].boxes, true
+	return boxes.entries[i].boxes, true
 }
 
 // Set gives a key the boxes, in place of the ones it had: a key with no box is taken out. The index
@@ -93,36 +93,36 @@ func (b *Boxes[K]) moveWithinCells(key K, boxes []Box) bool {
 }
 
 // cellsOf is the range of cells that the box touches, as a box of cell numbers.
-func (b *Boxes[K]) cellsOf(box Box) Box {
+func (boxes *Boxes[K]) cellsOf(box Box) Box {
 	return Box{
-		MinX: box.MinX >> b.shift, MinY: box.MinY >> b.shift,
-		MaxX: box.MaxX >> b.shift, MaxY: box.MaxY >> b.shift,
+		MinX: box.MinX >> boxes.shift, MinY: box.MinY >> boxes.shift,
+		MaxX: box.MaxX >> boxes.shift, MaxY: box.MaxY >> boxes.shift,
 	}
 }
 
 // refile puts the box `to` of the key where its box `from` is filed, in every cell that both touch.
-func (b *Boxes[K]) refile(key K, from, to Box) {
-	for y := from.MinY >> b.shift; y <= from.MaxY>>b.shift; y++ {
-		for x := from.MinX >> b.shift; x <= from.MaxX>>b.shift; x++ {
-			i := b.firstCellAtLeast(packCell(x, y))
-			at := slices.IndexFunc(b.cellList[i], func(entry BoxEntry[K]) bool {
+func (boxes *Boxes[K]) refile(key K, from, to Box) {
+	for y := from.MinY >> boxes.shift; y <= from.MaxY>>boxes.shift; y++ {
+		for x := from.MinX >> boxes.shift; x <= from.MaxX>>boxes.shift; x++ {
+			i := boxes.firstCellAtLeast(packCell(x, y))
+			at := slices.IndexFunc(boxes.cellList[i], func(entry BoxEntry[K]) bool {
 				return entry.Key == key && entry.Box == from
 			})
-			b.cellList[i][at].Box = to
+			boxes.cellList[i][at].Box = to
 		}
 	}
 }
 
 // Remove takes a key out of the index, and reports whether it was there.
-func (b *Boxes[K]) Remove(key K) bool {
-	i, ok := b.find(key)
+func (boxes *Boxes[K]) Remove(key K) bool {
+	i, ok := boxes.find(key)
 	if !ok {
 		return false
 	}
-	for _, box := range b.entries[i].boxes {
-		b.unfile(key, box)
+	for _, box := range boxes.entries[i].boxes {
+		boxes.unfile(key, box)
 	}
-	b.entries = slices.Delete(b.entries, i, i+1)
+	boxes.entries = slices.Delete(boxes.entries, i, i+1)
 	return true
 }
 
@@ -131,77 +131,78 @@ func (b *Boxes[K]) Remove(key K) bool {
 // whether or not they are in the area. A key whose boxes touch several cells is given in each, so a
 // caller that wants each key once keeps the ones it took. The entries are not to be changed or
 // kept, and the index must not change while they are read.
-func (b *Boxes[K]) Cells(area Box) iter.Seq2[Box, []BoxEntry[K]] {
+func (boxes *Boxes[K]) Cells(area Box) iter.Seq2[Box, []BoxEntry[K]] {
 	return func(yield func(Box, []BoxEntry[K]) bool) {
-		walkCells(b.cellKeys, b.shift, area, func(i int) bool {
-			return yield(cellBox(b.cellKeys[i], b.shift), b.cellList[i])
+		walkCells(boxes.cellKeys, boxes.shift, area, func(i int) bool {
+			return yield(cellBox(boxes.cellKeys[i], boxes.shift), boxes.cellList[i])
 		})
 	}
 }
 
 // Clone returns an index that shares nothing with this one.
-func (b *Boxes[K]) Clone() Boxes[K] {
-	lists := make([][]BoxEntry[K], len(b.cellList))
-	for i, list := range b.cellList {
+func (boxes *Boxes[K]) Clone() Boxes[K] {
+	lists := make([][]BoxEntry[K], len(boxes.cellList))
+	for i, list := range boxes.cellList {
 		lists[i] = slices.Clone(list)
 	}
-	entries := make([]boxesOfKey[K], len(b.entries))
-	for i, entry := range b.entries {
+	entries := make([]boxesOfKey[K], len(boxes.entries))
+	for i, entry := range boxes.entries {
 		entries[i] = entry.Clone()
 	}
 	return Boxes[K]{
-		shift: b.shift, cellKeys: slices.Clone(b.cellKeys), cellList: lists, entries: entries,
+		shift: boxes.shift, cellKeys: slices.Clone(boxes.cellKeys), cellList: lists,
+		entries: entries,
 	}
 }
 
-func (b *Boxes[K]) find(key K) (int, bool) {
-	return slices.BinarySearchFunc(b.entries, key, func(entry boxesOfKey[K], key K) int {
+func (boxes *Boxes[K]) find(key K) (int, bool) {
+	return slices.BinarySearchFunc(boxes.entries, key, func(entry boxesOfKey[K], key K) int {
 		return cmp.Compare(entry.key, key)
 	})
 }
 
-func (b *Boxes[K]) firstCellAtLeast(packed uint64) int {
-	return firstCellAtLeast(b.cellKeys, packed)
+func (boxes *Boxes[K]) firstCellAtLeast(packed uint64) int {
+	return firstCellAtLeast(boxes.cellKeys, packed)
 }
 
 // file puts the box of the key in every cell that it touches, after the boxes of keys before it.
-func (b *Boxes[K]) file(key K, box Box) {
-	for y := box.MinY >> b.shift; y <= box.MaxY>>b.shift; y++ {
-		for x := box.MinX >> b.shift; x <= box.MaxX>>b.shift; x++ {
+func (boxes *Boxes[K]) file(key K, box Box) {
+	for y := box.MinY >> boxes.shift; y <= box.MaxY>>boxes.shift; y++ {
+		for x := box.MinX >> boxes.shift; x <= box.MaxX>>boxes.shift; x++ {
 			packed := packCell(x, y)
-			i := b.firstCellAtLeast(packed)
-			if i == len(b.cellKeys) || b.cellKeys[i] != packed {
-				b.cellKeys = slices.Insert(b.cellKeys, i, packed)
-				b.cellList = slices.Insert(b.cellList, i, nil)
+			i := boxes.firstCellAtLeast(packed)
+			if i == len(boxes.cellKeys) || boxes.cellKeys[i] != packed {
+				boxes.cellKeys = slices.Insert(boxes.cellKeys, i, packed)
+				boxes.cellList = slices.Insert(boxes.cellList, i, nil)
 			}
-			list := b.cellList[i]
+			list := boxes.cellList[i]
 			at := len(list)
 			for at > 0 && list[at-1].Key > key {
 				at--
 			}
-			b.cellList[i] = slices.Insert(list, at, BoxEntry[K]{Key: key, Box: box})
+			boxes.cellList[i] = slices.Insert(list, at, BoxEntry[K]{Key: key, Box: box})
 		}
 	}
 }
 
 // unfile takes the box of the key out of every cell that it touches.
-func (b *Boxes[K]) unfile(key K, box Box) {
-	for y := box.MinY >> b.shift; y <= box.MaxY>>b.shift; y++ {
-		for x := box.MinX >> b.shift; x <= box.MaxX>>b.shift; x++ {
-			i := b.firstCellAtLeast(packCell(x, y))
-			if i == len(b.cellKeys) || b.cellKeys[i] != packCell(x, y) {
+func (boxes *Boxes[K]) unfile(key K, box Box) {
+	for y := box.MinY >> boxes.shift; y <= box.MaxY>>boxes.shift; y++ {
+		for x := box.MinX >> boxes.shift; x <= box.MaxX>>boxes.shift; x++ {
+			i := boxes.firstCellAtLeast(packCell(x, y))
+			if i == len(boxes.cellKeys) || boxes.cellKeys[i] != packCell(x, y) {
 				continue
 			}
-			at := slices.IndexFunc(b.cellList[i], func(entry BoxEntry[K]) bool {
+			at := slices.IndexFunc(boxes.cellList[i], func(entry BoxEntry[K]) bool {
 				return entry.Key == key && entry.Box == box
 			})
 			if at < 0 {
 				continue
 			}
-			b.cellList[i] = slices.Delete(b.cellList[i], at, at+1)
-			if len(b.cellList[i]) == 0 {
-				b.cellKeys = slices.Delete(b.cellKeys, i, i+1)
-				b.cellList = slices.Delete(b.cellList, i, i+1)
+			boxes.cellList[i] = slices.Delete(boxes.cellList[i], at, at+1)
+			if len(boxes.cellList[i]) == 0 {
+				boxes.cellKeys = slices.Delete(boxes.cellKeys, i, i+1)
+				boxes.cellList = slices.Delete(boxes.cellList, i, i+1)
 			}
 		}
 	}

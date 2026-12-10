@@ -7,6 +7,14 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
+// StatChange is one stat of a character that went from Before to After. Stat is the bit of the one
+// stat.
+type StatChange struct {
+	Stat   StatSet
+	Before int32
+	After  int32
+}
+
 // CharacterStats are the numbers that a character is by, and that anything can change while it
 // plays: how much health it has at most, how hard it hits and how well it holds, how often and how
 // much its hits are critical, how well it hits and avoids, how far it goes in a second walking and
@@ -199,6 +207,22 @@ func (characterStats CharacterStats) PlusStat(stat StatSet, amount int32) Charac
 	return sum
 }
 
+// ChangesFrom returns what changed of the stats that are numbers from `before` to these, one change
+// for each stat that is not the same, in the order of their bits. The visibility is not a number
+// and is not in them.
+func (characterStats CharacterStats) ChangesFrom(before CharacterStats) []StatChange {
+	var changes []StatChange
+	nowNumbers, beforeNumbers := characterStats.numbers(), before.numbers()
+	for index := range nowNumbers {
+		if *nowNumbers[index] != *beforeNumbers[index] {
+			changes = append(changes, StatChange{
+				Stat: StatSet(1) << index, Before: *beforeNumbers[index], After: *nowNumbers[index],
+			})
+		}
+	}
+	return changes
+}
+
 // Times returns the stats with each number multiplied by factor; the visibility is kept.
 func (characterStats CharacterStats) Times(factor int32) CharacterStats {
 	product := characterStats
@@ -221,6 +245,35 @@ func (characterStats *CharacterStats) numbers() [statNumberCount]*int32 {
 		&characterStats.SightUnits, &characterStats.Radius, &characterStats.Enlightenment,
 		&characterStats.Luck, &characterStats.RunSpeedBonusPerSecond, &characterStats.MaxStamina,
 	}
+}
+
+// Modified returns the stats with the modifiers that have not ended by the tick: each stat, plus
+// its flat amounts, times one plus its shares, rounded down and held from 0 to the largest int32.
+// The stats themselves are not changed: these are what the rules read.
+func (characterStats CharacterStats) Modified(modifiers []Modifier, tick uint64) CharacterStats {
+	if len(modifiers) == 0 {
+		return characterStats
+	}
+	var flat, shares [statNumberCount]int64
+	for _, modifier := range modifiers {
+		index, isNumber := statNumberIndexOf(modifier.Stat)
+		if !isNumber || modifier.HasEndedAt(tick) {
+			continue
+		}
+		switch modifier.Kind {
+		case FlatModifierKind:
+			flat[index] += int64(modifier.Amount)
+		case BasisPointsModifierKind:
+			shares[index] += int64(modifier.Amount)
+		}
+	}
+	modified := characterStats
+	for index, number := range modified.numbers() {
+		value := (int64(*number) + flat[index]) * (basisPointsWhole + shares[index])
+		value = floorDivide(value, basisPointsWhole)
+		*number = int32(min(max(value, 0), int64(maxInt32)))
+	}
+	return modified
 }
 
 // statNumberIndexOf is the place of a stat among the numbers, and false for a set of more than one

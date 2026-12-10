@@ -45,10 +45,10 @@ func toyEvent(message string) sim.Event {
 
 // loginSubscribed logs a guest in, with the first player subscribing to the public channel of the
 // toy engine, and returns the client after it was told that it subscribes.
-func loginSubscribed(t *testing.T, g *toygateway.Gateway) *gatewaytest.Client {
+func loginSubscribed(t *testing.T, gateway *toygateway.Gateway) *gatewaytest.Client {
 	t.Helper()
-	g.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
-	c := gatewaytest.Dial(t, g.URL)
+	gateway.Game.SetSubscriptions(toygateway.PlayerClaim(1), toygateway.PublicChannel)
+	c := gatewaytest.Dial(t, gateway.URL)
 	c.SendTemporaryHello("An")
 	if c.Receive().GetSubscribed() == nil {
 		t.Fatal("the connection was not told that it subscribes")

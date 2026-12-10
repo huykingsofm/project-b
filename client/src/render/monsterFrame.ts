@@ -37,17 +37,29 @@ export interface MonsterInput {
   running: boolean;
   // castAge is the milliseconds since the attack began, or undefined when there is none
   castAge: number | undefined;
+  // struckAge is the milliseconds since a blow landed on it, or undefined when none did
+  struckAge?: number | undefined;
   seconds: number;
   phase: number;
 }
 
-// monsterFrameOf is the frame of the monster of the sheet: the attack while it lasts, then the walk
-// by how far it goes, and the frames of standing in turn.
+// hurtMsOf is how long the clip `hurt` of the sheet lasts, or 0 when the sheet has none.
+export function hurtMsOf(atlas: Atlas): number {
+  const clip = atlas.clips?.hurt;
+  return clip === undefined || clip.fps === undefined ? 0 : (clip.frames * 1000) / clip.fps;
+}
+
+// monsterFrameOf is the frame of the monster of the sheet: being hit while that lasts, then the
+// attack while it lasts, then the walk by how far it goes, and the frames of standing in turn.
 export function monsterFrameOf(input: MonsterInput, atlas: Atlas): MonsterFrame {
   const turnOf = (clip: MonsterClip, turn: number): MonsterFrame => {
     const frames = framesOf(atlas, clip);
     return { clip, index: Math.min(frames - 1, Math.floor((turn - Math.floor(turn)) * frames)) };
   };
+  const hurtMs = hurtMsOf(atlas);
+  if (input.struckAge !== undefined && input.struckAge >= 0 && input.struckAge < hurtMs) {
+    return turnOf('hurt', input.struckAge / hurtMs);
+  }
   if (input.castAge !== undefined && input.castAge >= 0 && input.castAge < CAST_MS) {
     return turnOf('attack', input.castAge / CAST_MS);
   }

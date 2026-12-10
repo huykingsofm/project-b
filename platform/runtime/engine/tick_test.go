@@ -23,10 +23,10 @@ type stuckToy struct{ testkit.ToyState }
 func (*stuckToy) Type() sim.StateType { return testkit.ToyType + 2 }
 func (*stuckToy) AdvanceTick()        {}
 
-func (s *stuckToy) Clone() sim.State { c := *s; return &c }
+func (stuckToy *stuckToy) Clone() sim.State { c := *stuckToy; return &c }
 
-func decodeStuckToy(r *binary.Reader, version codec.Version) (*stuckToy, error) {
-	toy, err := testkit.DecodeToyState(r, version)
+func decodeStuckToy(reader *binary.Reader, version codec.Version) (*stuckToy, error) {
+	toy, err := testkit.DecodeToyState(reader, version)
 	if err != nil {
 		return nil, err
 	}

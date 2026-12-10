@@ -20,8 +20,8 @@ type searchWindow struct {
 // newSearchWindow makes the window that holds the two positions and the cells round them, or the
 // whole grid.
 func newSearchWindow(
-	m *TileMap, from, to state.Vec, radius int32, wholeMap bool) *searchWindow {
-	lastI, lastJ := m.cols, m.rows // the places of the edge of the map are in the grid
+	tileMap *TileMap, from, to state.Vec, radius int32, wholeMap bool) *searchWindow {
+	lastI, lastJ := tileMap.cols, tileMap.rows // the places of the edge of the map are in the grid
 	minI, minJ, maxI, maxJ := int32(0), int32(0), lastI, lastJ
 	if !wholeMap {
 		lo, hi := cellOf(state.Vec{X: min(from.X, to.X), Y: min(from.Y, to.Y)}),
@@ -30,7 +30,7 @@ func newSearchWindow(
 		maxI, maxJ = min(lastI, hi.X+windowMargin+1), min(lastJ, hi.Y+windowMargin+1)
 	}
 	w := &searchWindow{
-		m: m, radius: radius, minI: minI, minJ: minJ,
+		m: tileMap, radius: radius, minI: minI, minJ: minJ,
 		columns: maxI - minI + 1, rows: maxJ - minJ + 1,
 	}
 	size := int(w.columns) * int(w.rows)
@@ -39,43 +39,45 @@ func newSearchWindow(
 }
 
 // fits says whether a body of the radius fits at the place (i, j) of the whole grid.
-func (w *searchWindow) fits(i, j int32) bool {
-	if i < w.minI || j < w.minJ || i >= w.minI+w.columns || j >= w.minJ+w.rows {
+func (searchWindow *searchWindow) fits(i, j int32) bool {
+	if i < searchWindow.minI || j < searchWindow.minJ ||
+		i >= searchWindow.minI+searchWindow.columns || j >= searchWindow.minJ+searchWindow.rows {
 		return false
 	}
-	k := w.index(i, j)
-	if w.fit[k] == 0 {
-		w.fit[k] = 2
-		if w.m.FreeForBody(state.Vec{X: i * CellSize, Y: j * CellSize}, w.radius) {
-			w.fit[k] = 1
+	k := searchWindow.index(i, j)
+	if searchWindow.fit[k] == 0 {
+		searchWindow.fit[k] = 2
+		if searchWindow.m.FreeForBody(state.Vec{X: i * CellSize, Y: j * CellSize},
+			searchWindow.radius) {
+			searchWindow.fit[k] = 1
 		}
 	}
-	return w.fit[k] == 1
+	return searchWindow.fit[k] == 1
 }
 
 // index is the number of the place (i, j) in the window, row by row, so that the order of the
 // numbers is the order of the places in the whole grid.
-func (w *searchWindow) index(i, j int32) int {
-	return int(j-w.minJ)*int(w.columns) + int(i-w.minI)
+func (searchWindow *searchWindow) index(i, j int32) int {
+	return int(j-searchWindow.minJ)*int(searchWindow.columns) + int(i-searchWindow.minI)
 }
 
 // placeOf is the position of the place with the number in the window.
-func (w *searchWindow) placeOf(index int) state.Vec {
+func (searchWindow *searchWindow) placeOf(index int) state.Vec {
 	return state.Vec{
-		X: (w.minI + int32(index%int(w.columns))) * CellSize,
-		Y: (w.minJ + int32(index/int(w.columns))) * CellSize,
+		X: (searchWindow.minI + int32(index%int(searchWindow.columns))) * CellSize,
+		Y: (searchWindow.minJ + int32(index/int(searchWindow.columns))) * CellSize,
 	}
 }
 
 // near is the numbers of the places round a position where the body fits and that `sees` says yes
 // to: the four by four places that the position is in the middle of.
-func (w *searchWindow) near(point state.Vec, sees func(place state.Vec) bool) []int {
+func (searchWindow *searchWindow) near(point state.Vec, sees func(place state.Vec) bool) []int {
 	var found []int
 	at := cellOf(point)
 	for j := at.Y - 1; j <= at.Y+2; j++ {
 		for i := at.X - 1; i <= at.X+2; i++ {
-			if w.fits(i, j) && sees(state.Vec{X: i * CellSize, Y: j * CellSize}) {
-				found = append(found, w.index(i, j))
+			if searchWindow.fits(i, j) && sees(state.Vec{X: i * CellSize, Y: j * CellSize}) {
+				found = append(found, searchWindow.index(i, j))
 			}
 		}
 	}
@@ -88,11 +90,11 @@ func (w *searchWindow) near(point state.Vec, sees func(place state.Vec) bool) []
 // a place near `to` that sees it. It says no way when the search comes to no such place within the
 // window.
 func placesOfWay(
-	m *TileMap, from, to state.Vec, radius int32, wholeMap bool,
+	tileMap *TileMap, from, to state.Vec, radius int32, wholeMap bool,
 ) ([]state.Vec, bool) {
-	w := newSearchWindow(m, from, to, radius, wholeMap)
-	sources := w.near(from, func(place state.Vec) bool { return m.Sees(from, place, radius) })
-	reachable := w.near(to, func(place state.Vec) bool { return m.Sees(place, to, radius) })
+	w := newSearchWindow(tileMap, from, to, radius, wholeMap)
+	sources := w.near(from, func(place state.Vec) bool { return tileMap.Sees(from, place, radius) })
+	reachable := w.near(to, func(place state.Vec) bool { return tileMap.Sees(place, to, radius) })
 	if len(sources) == 0 || len(reachable) == 0 {
 		return nil, false
 	}
@@ -139,10 +141,10 @@ func turnSteps(a, b int8) int8 {
 // shortest. The turn is looked at from the step that came to the place with the least cost, which
 // makes it a heuristic and not a search of every way of coming to a place, and is enough to
 // straighten a way.
-func (w *searchWindow) search(
+func (searchWindow *searchWindow) search(
 	from, to state.Vec, sources []int, goals map[int]bool, turnCost, stepCost, diagonalCost float64,
 ) ([]state.Vec, bool) {
-	size := len(w.fit)
+	size := len(searchWindow.fit)
 	cost := make([]float64, size)
 	for k := range cost {
 		cost[k] = math.Inf(1)
@@ -154,13 +156,13 @@ func (w *searchWindow) search(
 		parent[k], came[k] = -1, -1
 	}
 	estimate := func(index int) float64 {
-		at := w.placeOf(index)
+		at := searchWindow.placeOf(index)
 		dx, dy := math.Abs(float64(at.X-to.X)), math.Abs(float64(at.Y-to.Y))
 		return math.Max(dx, dy) + float64((diagonalCost/stepCost-1)*math.Min(dx, dy))
 	}
 	var queue placeQueue
 	for _, source := range sources {
-		at := w.placeOf(source)
+		at := searchWindow.placeOf(source)
 		cost[source] = lineLength(float64(at.X-from.X), float64(at.Y-from.Y))
 		queue.push(source, cost[source]+estimate(source))
 	}
@@ -175,17 +177,19 @@ func (w *searchWindow) search(
 			end = current
 			break
 		}
-		i, j := w.minI+int32(current%int(w.columns)), w.minJ+int32(current/int(w.columns))
+		i, j := searchWindow.minI+int32(current%int(searchWindow.columns)),
+			searchWindow.minJ+int32(current/int(searchWindow.columns))
 		for dj := int32(-1); dj <= 1; dj++ {
 			for di := int32(-1); di <= 1; di++ {
 				if di == 0 && dj == 0 {
 					continue
 				}
 				a, b := i+di, j+dj
-				if !w.fits(a, b) || closed[w.index(a, b)] {
+				if !searchWindow.fits(a, b) || closed[searchWindow.index(a, b)] {
 					continue
 				}
-				if di != 0 && dj != 0 && !(w.fits(i+di, j) && w.fits(i, j+dj)) {
+				if di != 0 && dj != 0 &&
+					!(searchWindow.fits(i+di, j) && searchWindow.fits(i, j+dj)) {
 					continue
 				}
 				direction := directions[(dj+1)*3+di+1]
@@ -198,7 +202,7 @@ func (w *searchWindow) search(
 					step = diagonalCost
 				}
 				through := cost[current] + step + float64(float64(turn)*turnCost)
-				next := w.index(a, b)
+				next := searchWindow.index(a, b)
 				if through < cost[next] {
 					cost[next] = through
 					parent[next] = int32(current)
@@ -213,12 +217,48 @@ func (w *searchWindow) search(
 	}
 	var found []state.Vec
 	for at := end; at >= 0; at = int(parent[at]) {
-		found = append(found, w.placeOf(at))
+		found = append(found, searchWindow.placeOf(at))
 	}
 	for l, r := 0, len(found)-1; l < r; l, r = l+1, r-1 {
 		found[l], found[r] = found[r], found[l]
 	}
 	return found, true
+}
+
+// placeAtRandomDistance is one of the places, taken from a ring of them: the places that are a
+// number of cells from `from`, the number being chosen by chance from 1 to maxSteps (or the nearest
+// one that has a place, when that has none). A ring is measured from `from` itself, not from the
+// grid places near it, so that the places of a ring are on every side of the body and the choice
+// favours no way: the walk of a body that is always at a place of the grid does not drift.
+func (searchWindow *searchWindow) placeAtRandomDistance(
+	reached []int, from state.Vec, maxSteps int, random Random,
+) state.Vec {
+	ringOf := func(index int) int {
+		place := searchWindow.placeOf(index)
+		dx, dy := int(place.X)-int(from.X), int(place.Y)-int(from.Y)
+		return (max(abs(dx), abs(dy)) + int(CellSize)/2) / int(CellSize)
+	}
+	wanted := 1 + random.IntN(max(maxSteps, 1))
+	var ring []int
+	for gap := 0; len(ring) == 0 && gap <= maxSteps+1; gap++ {
+		for _, distance := range []int{wanted - gap, wanted + gap} {
+			if distance < 1 {
+				continue
+			}
+			for _, index := range reached {
+				if ringOf(index) == distance {
+					ring = append(ring, index)
+				}
+			}
+			if len(ring) > 0 {
+				break
+			}
+		}
+	}
+	if len(ring) == 0 {
+		ring = reached
+	}
+	return searchWindow.placeOf(ring[random.IntN(len(ring))])
 }
 
 // placeQueue is the places waiting to be looked at, the one with the least estimate first, and of
@@ -230,7 +270,7 @@ type queuedPlace struct {
 	estimate float64
 }
 
-func (q *placeQueue) len() int { return len(q.items) }
+func (placeQueue *placeQueue) len() int { return len(placeQueue.items) }
 
 func (a queuedPlace) before(b queuedPlace) bool {
 	if a.estimate != b.estimate {
@@ -239,37 +279,40 @@ func (a queuedPlace) before(b queuedPlace) bool {
 	return a.index < b.index
 }
 
-func (q *placeQueue) push(index int, estimate float64) {
-	q.items = append(q.items, queuedPlace{index, estimate})
-	child := len(q.items) - 1
+func (placeQueue *placeQueue) push(index int, estimate float64) {
+	placeQueue.items = append(placeQueue.items, queuedPlace{index, estimate})
+	child := len(placeQueue.items) - 1
 	for child > 0 {
 		parent := (child - 1) / 2
-		if !q.items[child].before(q.items[parent]) {
+		if !placeQueue.items[child].before(placeQueue.items[parent]) {
 			break
 		}
-		q.items[child], q.items[parent] = q.items[parent], q.items[child]
+		placeQueue.items[child], placeQueue.items[parent] = placeQueue.items[parent],
+			placeQueue.items[child]
 		child = parent
 	}
 }
 
-func (q *placeQueue) pop() int {
-	top := q.items[0]
-	last := len(q.items) - 1
-	q.items[0] = q.items[last]
-	q.items = q.items[:last]
+func (placeQueue *placeQueue) pop() int {
+	top := placeQueue.items[0]
+	last := len(placeQueue.items) - 1
+	placeQueue.items[0] = placeQueue.items[last]
+	placeQueue.items = placeQueue.items[:last]
 	parent := 0
 	for {
 		left, right, least := parent*2+1, parent*2+2, parent
-		if left < len(q.items) && q.items[left].before(q.items[least]) {
+		if left < len(placeQueue.items) && placeQueue.items[left].before(placeQueue.items[least]) {
 			least = left
 		}
-		if right < len(q.items) && q.items[right].before(q.items[least]) {
+		if right < len(placeQueue.items) &&
+			placeQueue.items[right].before(placeQueue.items[least]) {
 			least = right
 		}
 		if least == parent {
 			break
 		}
-		q.items[parent], q.items[least] = q.items[least], q.items[parent]
+		placeQueue.items[parent], placeQueue.items[least] = placeQueue.items[least],
+			placeQueue.items[parent]
 		parent = least
 	}
 	return top.index

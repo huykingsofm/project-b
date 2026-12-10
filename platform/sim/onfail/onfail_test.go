@@ -53,8 +53,8 @@ func TestAKindThatHoldsNoMessageComesBackAsItWasAndCutBytesAreAnError(t *testing
 	}
 }
 
-func sameKind(a, b sim.OnFail) bool {
-	switch a := a.(type) {
+func sameKind(onFail, b sim.OnFail) bool {
+	switch a := onFail.(type) {
 	case onfail.Redirect:
 		b, ok := b.(onfail.Redirect)
 		return ok && a == b
@@ -62,7 +62,7 @@ func sameKind(a, b sim.OnFail) bool {
 		b, ok := b.(onfail.Escalate)
 		return ok && a == b
 	}
-	return a.ID() == b.ID()
+	return onFail.ID() == b.ID()
 }
 
 func TestANilOnFailAndANumberThatIsNoKindAreRefused(t *testing.T) {

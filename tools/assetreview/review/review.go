@@ -97,6 +97,7 @@ func MediaOf(world *worldfile.File) (Media, error) {
 			return FilesPrefix + source.Path
 		})
 	}
+	media.Player = playerSpeedsOf(world)
 	for _, name := range action.SkillNames() {
 		skillID, _ := action.SkillIDByName(name)
 		media.Names.Skills[strconv.Itoa(int(skillID))] = name
@@ -115,6 +116,26 @@ func MediaOf(world *worldfile.File) (Media, error) {
 	return media, nil
 }
 
+// playerSpeedsOf reads the speed of a player's character, in units a second, from the
+// configuration of the world: what the page shows a look walking and running at.
+func playerSpeedsOf(world *worldfile.File) PlayerSpeeds {
+	number := func(name string) float64 {
+		var value float64
+		_ = json.Unmarshal(world.Config[name], &value)
+		return value
+	}
+	return PlayerSpeeds{
+		WalkPerSecond:     number("player.stats.walk_speed_per_second"),
+		RunBonusPerSecond: number("player.stats.run_speed_bonus_per_second"),
+	}
+}
+
+// PlayerSpeeds are the speeds of a player's character at the start, in units a second.
+type PlayerSpeeds struct {
+	WalkPerSecond     float64 `json:"walkPerSecond"`
+	RunBonusPerSecond float64 `json:"runBonusPerSecond"`
+}
+
 // Names are the names that the configuration calls each skill, kind of item and form by, by
 // the number that the catalogs tell it by.
 type Names struct {
@@ -130,4 +151,6 @@ type Media struct {
 	Art   worldart.Catalog   `json:"art"`
 	Audio worldaudio.Catalog `json:"audio"`
 	Names Names              `json:"names"`
+	// Player is the speed that a player's character has at the start.
+	Player PlayerSpeeds `json:"player"`
 }

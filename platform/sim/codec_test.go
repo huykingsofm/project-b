@@ -162,7 +162,7 @@ func (noEncodeAction) Apply(
 	*sim.Context, *toyState, *sim.ActionRegistry[*toyState], *sim.Plan[*toyState],
 ) {
 }
-func (a noEncodeAction) Clone() sim.Action[*toyState] { return a }
+func (noEncodeAction noEncodeAction) Clone() sim.Action[*toyState] { return noEncodeAction }
 
 func TestAnActionWithNoEncodeAndAMessageThatHoldsOneAreNotWrittenAtAll(t *testing.T) {
 	var w binary.Writer
@@ -218,8 +218,8 @@ func TestACommandAndAStateComeBackAsTheyWereWritten(t *testing.T) {
 
 type fixedReader map[sim.StateID]sim.State
 
-func (f fixedReader) Read(id sim.StateID) (sim.State, error) {
-	if s, ok := f[id]; ok {
+func (fixedReader fixedReader) Read(id sim.StateID) (sim.State, error) {
+	if s, ok := fixedReader[id]; ok {
 		return s, nil
 	}
 	return nil, sim.ErrStateNotFound

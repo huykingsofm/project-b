@@ -13,6 +13,7 @@ import {
   MoveSkillSlotSchema,
   MoveToSchema,
   PickUpSchema,
+  TakeExitSchema,
   SetAutoSchema,
   SetUsableItemSlotSchema,
   SplitItemSchema,
@@ -36,6 +37,9 @@ export interface CommandSender {
 // prediction are filed under: a move, and an order that stops one (an attack replaces a move).
 export const MOVE_TO_KIND = 'moveTo';
 export const STAND_KIND = 'stand';
+// RUN_KIND is the command that sets the gait: it changes the speed of the ticks from the one it takes
+// effect in, which is what the moves are worked out with.
+export const RUN_KIND = 'run';
 
 // The commands that a player gives, as the messages of game.v1. The character that acts is never
 // in them: the server knows it from the connection.
@@ -117,6 +121,13 @@ export function setAuto(on: boolean, choices: AutoChoices): ClientMessage {
 export function pickUp(itemEntityId: bigint): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'pickUp', value: create(PickUpSchema, { itemEntityId }) },
+  });
+}
+
+// takeExit takes the exit that the character stands in to the zone that it leads to.
+export function takeExit(exitEntityId: bigint): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'takeExit', value: create(TakeExitSchema, { exitEntityId }) },
   });
 }
 

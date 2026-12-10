@@ -121,20 +121,20 @@ func NewGame(
 // ApplyEvent takes the event into the directory, and returns the claims on the players whose tags
 // changed: the character they play, or where it is. The sender of the released characters sees it
 // after the directory does.
-func (g *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey {
+func (game *Game) ApplyEvent(from sim.StateID, event sim.Event) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
-	for _, id := range g.directory.ApplyEvent(from, event) {
+	for _, id := range game.directory.ApplyEvent(from, event) {
 		changed = append(changed, PlayerClaimKey(id))
 	}
-	g.released.ApplyEvent(from, event)
+	game.released.ApplyEvent(from, event)
 	return changed
 }
 
 // ApplyEngineRetirement makes the directory forget the engine, and returns the claims on the
 // players whose character was there.
-func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
+func (game *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 	var changed []delivery.ClaimKey
-	for _, id := range g.directory.ApplyEngineRetirement(engine) {
+	for _, id := range game.directory.ApplyEngineRetirement(engine) {
 		changed = append(changed, PlayerClaimKey(id))
 	}
 	return changed
@@ -142,16 +142,16 @@ func (g *Game) ApplyEngineRetirement(engine sim.StateID) []delivery.ClaimKey {
 
 // ClaimsReleased removes or hides, by the kind of the account, the character that a person played
 // through the connection that let go of the claims.
-func (g *Game) ClaimsReleased(claims []delivery.ClaimKey) {
-	g.released.ReleaseCharactersOfClaims(claims)
+func (game *Game) ClaimsReleased(claims []delivery.ClaimKey) {
+	game.released.ReleaseCharactersOfClaims(claims)
 }
 
 // ChannelsOf says what a connection that holds the claims subscribes to: in the world, in the zone
 // and in the zonelayer that the character of its player is in, the channel for everyone, the one
 // of the character and the one of the person who plays it.
-func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
-	tags := g.tagsOfClaims(claims)
-	engines := []sim.StateID{g.worldID}
+func (game *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
+	tags := game.tagsOfClaims(claims)
+	engines := []sim.StateID{game.worldID}
 	for _, kind := range []state.TagKind{state.ZoneTagKind, state.ZoneLayerTagKind} {
 		if id, ok := tags.IDOfKind(kind); ok {
 			engines = append(engines, sim.StateID(id))
@@ -168,10 +168,10 @@ func (g *Game) ChannelsOf(claims []delivery.ClaimKey) []delivery.Channel {
 
 // Resolve says which channels of the engine an event goes to, by the audience it declares. An event
 // that declares none goes nowhere.
-func (g *Game) Resolve(from sim.StateID, event sim.Event) []delivery.ChannelKey {
+func (game *Game) Resolve(from sim.StateID, event sim.Event) []delivery.ChannelKey {
 	if moved, ok := event.(zonelayerevent.EntityMoved); ok && len(moved.Path) > 0 &&
 		moved.Audience().Kind == state.InSightOfKind {
-		return g.keysOfOwners(g.directory.WatchersOfMove(from, moved))
+		return game.keysOfOwners(game.directory.WatchersOfMove(from, moved))
 	}
 	declared, ok := event.(interface{ Audience() state.Audience })
 	if !ok {
@@ -182,45 +182,47 @@ func (g *Game) Resolve(from sim.StateID, event sim.Event) []delivery.ChannelKey 
 	if !ok {
 		return nil
 	}
-	return channels(g, from, audience)
+	return channels(game, from, audience)
 }
 
 // keysOfCharacters is the channels of the characters, in a list that the game keeps and gives
 // again for the next event: the hub reads what Resolve gives before it asks for another.
-func (g *Game) keysOfCharacters(ids []state.CharacterID) []delivery.ChannelKey {
-	g.keys = g.keys[:0]
+func (game *Game) keysOfCharacters(ids []state.CharacterID) []delivery.ChannelKey {
+	game.keys = game.keys[:0]
 	for _, id := range ids {
-		g.keys = append(g.keys, characterChannelKey(id))
+		game.keys = append(game.keys, characterChannelKey(id))
 	}
-	return g.keys
+	return game.keys
 }
 
 // keysOfOwners is the channels of the owners of a sight, in the list that the game keeps and gives
 // again for the next event: the channel of the group for a group whose characters share their
 // sight, and the channel of the character for one that sees by itself.
-func (g *Game) keysOfOwners(owners []state.SightOwner) []delivery.ChannelKey {
-	g.keys = g.keys[:0]
+func (game *Game) keysOfOwners(owners []state.SightOwner) []delivery.ChannelKey {
+	game.keys = game.keys[:0]
 	for _, owner := range owners {
 		if owner.IsGroup() {
-			g.keys = append(g.keys, groupChannelKey(owner.Group))
+			game.keys = append(game.keys, groupChannelKey(owner.Group))
 		} else {
-			g.keys = append(g.keys, characterChannelKey(owner.Character))
+			game.keys = append(game.keys, characterChannelKey(owner.Character))
 		}
 	}
-	return g.keys
+	return game.keys
 }
 
 // EncodeEvent writes the event.
-func (g *Game) EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte {
-	return g.encoder.EncodeEvent(from, number, event)
+func (game *Game) EncodeEvent(from sim.StateID, number uint32, event sim.Event) []byte {
+	return game.encoder.EncodeEvent(from, number, event)
 }
 
 // ViewerOf is the tags of what the claims hold, which the state is given to decide what the
 // connection may see of it.
-func (g *Game) ViewerOf(claims []delivery.ClaimKey) state.Tags { return g.tagsOfClaims(claims) }
+func (game *Game) ViewerOf(claims []delivery.ClaimKey) state.Tags {
+	return game.tagsOfClaims(claims)
+}
 
 // BuildState writes what the viewer may see of a published copy of an engine.
-func (g *Game) BuildState(
+func (game *Game) BuildState(
 	from sim.StateID, published sim.State, viewer state.Tags,
 ) ([]byte, error) {
 	build, ok := viewBuilderByType[from.Type()]
@@ -228,16 +230,16 @@ func (g *Game) BuildState(
 		return nil, fmt.Errorf("deliverygame: no view for the engine %d of the type %d",
 			from, from.Type())
 	}
-	return build(g, from, published, viewer)
+	return build(game, from, published, viewer)
 }
 
 // tagsOfClaims is the tags of what the claims hold, in the order the claims are given: a player
 // brings the character it plays and where it is, which the directory knows.
-func (g *Game) tagsOfClaims(claims []delivery.ClaimKey) state.Tags {
+func (game *Game) tagsOfClaims(claims []delivery.ClaimKey) state.Tags {
 	var tags state.Tags
 	for _, claim := range claims {
 		if of, ok := tagsOfClaimKind[claim.Kind]; ok {
-			for _, tag := range of(g.directory, claim.ID) {
+			for _, tag := range of(game.directory, claim.ID) {
 				tags = tags.WithTag(tag)
 			}
 		}

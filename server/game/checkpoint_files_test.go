@@ -40,10 +40,10 @@ func aWorldThatCheckpointsToFiles(
 // hashOfRestored makes an engine from a checkpoint, in an environment of its own, and returns its
 // tick and its hash.
 func hashOfRestored(
-	t *testing.T, c *testkit.Cluster, id sim.StateID, data []byte,
+	t *testing.T, cluster *testkit.Cluster, id sim.StateID, data []byte,
 ) (uint64, uint64) {
 	t.Helper()
-	env := aFreshEnv(c)
+	env := aFreshEnv(cluster)
 	var tick, hash uint64
 	var err error
 	switch id.Type() {
@@ -88,7 +88,7 @@ func loggedHashes(mem *eventlog.MemLog) map[sim.StateID]map[uint64]uint64 {
 // checkTheFilesOfEveryEngine checks that every engine of the cluster has checkpoints under dir,
 // a period apart, and that each makes an engine with the hash that the log has at its tick.
 func checkTheFilesOfEveryEngine(
-	t *testing.T, c *testkit.Cluster, mem *eventlog.MemLog, dir string, every uint64,
+	t *testing.T, cluster *testkit.Cluster, mem *eventlog.MemLog, dir string, every uint64,
 ) map[sim.StateID][]uint64 {
 	t.Helper()
 	hashes := loggedHashes(mem)
@@ -109,7 +109,7 @@ func checkTheFilesOfEveryEngine(
 			if err != nil {
 				t.Fatal(err)
 			}
-			at, hash := hashOfRestored(t, c, id, data)
+			at, hash := hashOfRestored(t, cluster, id, data)
 			logged, ok := hashes[id][tick]
 			if at != tick || !ok || hash != logged {
 				t.Fatalf("%v: the checkpoint of tick %d makes an engine at tick %d with the hash "+

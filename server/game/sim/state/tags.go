@@ -44,8 +44,8 @@ func NewTags(tags ...Tag) Tags {
 }
 
 // IDOfKind returns the ID of the tag of the kind, and false when there is none.
-func (t Tags) IDOfKind(kind TagKind) (uint64, bool) {
-	for _, tag := range t.list {
+func (tags Tags) IDOfKind(kind TagKind) (uint64, bool) {
+	for _, tag := range tags.list {
 		if tag.Kind == kind {
 			return tag.ID, true
 		}
@@ -54,9 +54,9 @@ func (t Tags) IDOfKind(kind TagKind) (uint64, bool) {
 }
 
 // WithTag returns the tags with the tag, which takes the place of the one of its kind.
-func (t Tags) WithTag(tag Tag) Tags {
-	list := make([]Tag, 0, len(t.list)+1)
-	for _, old := range t.list {
+func (tags Tags) WithTag(tag Tag) Tags {
+	list := make([]Tag, 0, len(tags.list)+1)
+	for _, old := range tags.list {
 		if old.Kind != tag.Kind {
 			list = append(list, old)
 		}
@@ -67,4 +67,4 @@ func (t Tags) WithTag(tag Tag) Tags {
 }
 
 // All returns the tags, ordered by kind.
-func (t Tags) All() []Tag { return slices.Clone(t.list) }
+func (tags Tags) All() []Tag { return slices.Clone(tags.list) }

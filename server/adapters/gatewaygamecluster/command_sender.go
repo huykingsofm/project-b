@@ -28,23 +28,24 @@ func NewCommandSender(worldID sim.StateID) *CommandSender {
 
 // SetCluster gives the sender the cluster whose engines it sends to. It is called once, before the
 // cluster runs.
-func (s *CommandSender) SetCluster(c *cluster.Cluster) { s.cluster = c }
+func (commandSender *CommandSender) SetCluster(c *cluster.Cluster) { commandSender.cluster = c }
 
 // SendToWorld gives the world a command.
-func (s *CommandSender) SendToWorld(c sim.Command[*worldstate.State]) bool {
-	return send(s.cluster, s.worldID, c)
+func (commandSender *CommandSender) SendToWorld(command sim.Command[*worldstate.State]) bool {
+	return send(commandSender.cluster, commandSender.worldID, command)
 }
 
 // SendToZone gives the zone a command.
-func (s *CommandSender) SendToZone(zone sim.StateID, c sim.Command[*zonestate.State]) bool {
-	return send(s.cluster, zone, c)
+func (commandSender *CommandSender) SendToZone(zone sim.StateID,
+	command sim.Command[*zonestate.State]) bool {
+	return send(commandSender.cluster, zone, command)
 }
 
 // SendToZoneLayer gives the zonelayer a command.
-func (s *CommandSender) SendToZoneLayer(
-	zoneLayer sim.StateID, c sim.Command[*zonelayerstate.State],
+func (commandSender *CommandSender) SendToZoneLayer(
+	zoneLayer sim.StateID, command sim.Command[*zonelayerstate.State],
 ) bool {
-	return send(s.cluster, zoneLayer, c)
+	return send(commandSender.cluster, zoneLayer, command)
 }
 
 // send gives the engine of the state type S with the ID the command, and says false when the

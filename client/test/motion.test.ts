@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { motionAt } from '../src/world/motion.js';
 
 describe('motionAt', () => {
-  const bent = { points: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 6 }], startedAt: 0 };
+  const bent = { points: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 6 }], startedAt: 0, tick: 0, facing: 0 };
 
   it('goes along the positions at one speed, so a step round a point is as fast as a straight one', () => {
     // the way is 10 units long: 4 along x, then 6 along y
@@ -19,6 +19,6 @@ describe('motionAt', () => {
   });
 
   it('is a straight line between two positions', () => {
-    expect(motionAt({ points: [{ x: 10, y: 20 }, { x: 20, y: 20 }], startedAt: 0 }, 0.5)).toEqual({ x: 15, y: 20 });
+    expect(motionAt({ points: [{ x: 10, y: 20 }, { x: 20, y: 20 }], startedAt: 0, tick: 0, facing: 0 }, 0.5)).toEqual({ x: 15, y: 20 });
   });
 });

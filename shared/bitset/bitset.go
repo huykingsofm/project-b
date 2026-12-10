@@ -44,38 +44,38 @@ func FromWords(k int, words []uint64) (*Array, error) {
 }
 
 // Len is the number of bits, K.
-func (a *Array) Len() int { return a.k }
+func (array *Array) Len() int { return array.k }
 
 // Get reports whether bit i is set; a bit outside the array is not.
-func (a *Array) Get(i int) bool {
-	if uint(i) >= uint(a.k) {
+func (array *Array) Get(i int) bool {
+	if uint(i) >= uint(array.k) {
 		return false
 	}
-	return a.words[i>>6]&(1<<(uint(i)&63)) != 0
+	return array.words[i>>6]&(1<<(uint(i)&63)) != 0
 }
 
 // Set sets bit i and reports whether i is inside the array.
-func (a *Array) Set(i int) bool {
-	if uint(i) >= uint(a.k) {
+func (array *Array) Set(i int) bool {
+	if uint(i) >= uint(array.k) {
 		return false
 	}
-	a.words[i>>6] |= 1 << (uint(i) & 63)
+	array.words[i>>6] |= 1 << (uint(i) & 63)
 	return true
 }
 
 // Clear clears bit i and reports whether i is inside the array.
-func (a *Array) Clear(i int) bool {
-	if uint(i) >= uint(a.k) {
+func (array *Array) Clear(i int) bool {
+	if uint(i) >= uint(array.k) {
 		return false
 	}
-	a.words[i>>6] &^= 1 << (uint(i) & 63)
+	array.words[i>>6] &^= 1 << (uint(i) & 63)
 	return true
 }
 
 // Count is the number of bits that are set.
-func (a *Array) Count() int {
+func (array *Array) Count() int {
 	n := 0
-	for _, w := range a.words {
+	for _, w := range array.words {
 		n += bits.OnesCount64(w)
 	}
 	return n
@@ -84,8 +84,8 @@ func (a *Array) Count() int {
 // AnyInRange reports whether any of the n bits from bit lo is set. The part of the range outside
 // the array is clear, so it is not looked at. It reads one word for each 64 bits of the range, and
 // a range inside one word takes a single read.
-func (a *Array) AnyInRange(lo, n int) bool {
-	if n <= 0 || lo >= a.k {
+func (array *Array) AnyInRange(lo, n int) bool {
+	if n <= 0 || lo >= array.k {
 		return false
 	}
 	if lo < 0 {
@@ -95,18 +95,18 @@ func (a *Array) AnyInRange(lo, n int) bool {
 			return false
 		}
 	}
-	n = min(n, a.k-lo)
+	n = min(n, array.k-lo)
 	hi := lo + n - 1
 	first, last := lo>>6, hi>>6
 	head := ^uint64(0) << (uint(lo) & 63)
 	tail := ^uint64(0) >> (63 - uint(hi)&63)
 	if first == last {
-		return a.words[first]&head&tail != 0
+		return array.words[first]&head&tail != 0
 	}
-	if a.words[first]&head != 0 || a.words[last]&tail != 0 {
+	if array.words[first]&head != 0 || array.words[last]&tail != 0 {
 		return true
 	}
-	for _, w := range a.words[first+1 : last] {
+	for _, w := range array.words[first+1 : last] {
 		if w != 0 {
 			return true
 		}
@@ -116,9 +116,9 @@ func (a *Array) AnyInRange(lo, n int) bool {
 
 // Words returns the bits as the words they are kept in, bit 0 the lowest bit of the first word: a
 // copy, which the caller may keep. FromWords reads it back.
-func (a *Array) Words() []uint64 { return append([]uint64(nil), a.words...) }
+func (array *Array) Words() []uint64 { return append([]uint64(nil), array.words...) }
 
 // Clone returns a copy that shares nothing with the Array.
-func (a *Array) Clone() *Array {
-	return &Array{words: append([]uint64(nil), a.words...), k: a.k}
+func (array *Array) Clone() *Array {
+	return &Array{words: append([]uint64(nil), array.words...), k: array.k}
 }

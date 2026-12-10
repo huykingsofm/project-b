@@ -41,8 +41,8 @@ type segmentScanner struct {
 	committedRecords int64
 }
 
-func newSegmentScanner(r io.Reader) (*segmentScanner, error) {
-	s := &segmentScanner{r: bufio.NewReaderSize(r, 64<<10)}
+func newSegmentScanner(reader io.Reader) (*segmentScanner, error) {
+	s := &segmentScanner{r: bufio.NewReaderSize(reader, 64<<10)}
 	var head [18]byte
 	if _, err := io.ReadFull(s.r, head[:]); err != nil {
 		return nil, errHeaderCut
@@ -73,17 +73,18 @@ func newSegmentScanner(r io.Reader) (*segmentScanner, error) {
 }
 
 // recordID is the ID of the record that next read last, which is not a commit.
-func (s *segmentScanner) recordID() uint64 {
-	return s.begin + uint64(s.committedRecords) + uint64(s.sinceCommit) - 1
+func (segmentScanner *segmentScanner) recordID() uint64 {
+	return segmentScanner.begin + uint64(segmentScanner.committedRecords) +
+		uint64(segmentScanner.sinceCommit) - 1
 }
 
 // next reads the next entry, a record or a commit (s.commit says which). It returns io.EOF at the
 // end of the segment, and errTorn when the end is an entry that is not whole, or a commit that does
 // not match the records before it.
-func (s *segmentScanner) next() error {
-	s.commit = false
+func (segmentScanner *segmentScanner) next() error {
+	segmentScanner.commit = false
 	var head [frameHead]byte
-	if _, err := io.ReadFull(s.r, head[:]); err == io.EOF {
+	if _, err := io.ReadFull(segmentScanner.r, head[:]); err == io.EOF {
 		return io.EOF
 	} else if err != nil {
 		return errTorn
@@ -91,37 +92,38 @@ func (s *segmentScanner) next() error {
 	length := binary.LittleEndian.Uint32(head[:4])
 	if length == commitMark {
 		var count [4]byte
-		if _, err := io.ReadFull(s.r, count[:]); err != nil {
+		if _, err := io.ReadFull(segmentScanner.r, count[:]); err != nil {
 			return errTorn
 		}
 		n := binary.LittleEndian.Uint32(count[:])
 		if crc32.Checksum(count[:], castagnoli) != binary.LittleEndian.Uint32(head[4:]) ||
-			int(n) != s.sinceCommit {
+			int(n) != segmentScanner.sinceCommit {
 			return errTorn
 		}
-		s.offset += commitSize
-		s.committedEnd = s.offset
-		s.committedRecords += int64(n)
-		s.sinceCommit = 0
-		s.commit = true
+		segmentScanner.offset += commitSize
+		segmentScanner.committedEnd = segmentScanner.offset
+		segmentScanner.committedRecords += int64(n)
+		segmentScanner.sinceCommit = 0
+		segmentScanner.commit = true
 		return nil
 	}
 	if length > maxRecord {
 		return errTorn
 	}
-	if cap(s.buf) < int(length) {
-		s.buf = make([]byte, length)
+	if cap(segmentScanner.buf) < int(length) {
+		segmentScanner.buf = make([]byte, length)
 	}
-	s.buf = s.buf[:length]
-	if _, err := io.ReadFull(s.r, s.buf); err != nil {
+	segmentScanner.buf = segmentScanner.buf[:length]
+	if _, err := io.ReadFull(segmentScanner.r, segmentScanner.buf); err != nil {
 		return errTorn
 	}
-	id := s.begin + uint64(s.committedRecords) + uint64(s.sinceCommit)
-	if frameChecksum(id, length, s.buf) != binary.LittleEndian.Uint32(head[4:]) {
+	id := segmentScanner.begin + uint64(segmentScanner.committedRecords) +
+		uint64(segmentScanner.sinceCommit)
+	if frameChecksum(id, length, segmentScanner.buf) != binary.LittleEndian.Uint32(head[4:]) {
 		return errTorn
 	}
-	s.payload = s.buf
-	s.offset += int64(frameHead) + int64(length)
-	s.sinceCommit++
+	segmentScanner.payload = segmentScanner.buf
+	segmentScanner.offset += int64(frameHead) + int64(length)
+	segmentScanner.sinceCommit++
 	return nil
 }

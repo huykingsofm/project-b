@@ -54,7 +54,7 @@ func TestAGrantGoesByEnlightenmentToWhoAbsorbsAndAPersonAbsorbsOnlyInSeclusion(t
 			"seclusion absorbs nothing", qiOf(zoneLayerState, rabbit), qiOf(zoneLayerState, person))
 	}
 
-	zoneLayerState.StartCharacterActivity(person, action.SeclusionActivity{}, state.Vec{})
+	zoneLayerState.StartCharacterActivityInPlace(person, action.SeclusionActivity{})
 	shareGrant(t, zoneLayerState, 401)
 	// 401 * 10 / 40 = 100 for the rabbit and 300 for the person, and the 1 left goes to the first
 	if qiOf(zoneLayerState, rabbit) != 400+101 || qiOf(zoneLayerState, person) != 300 {

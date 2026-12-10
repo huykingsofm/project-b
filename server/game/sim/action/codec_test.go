@@ -44,7 +44,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 		action.WorldChatPrivateSendActionID: action.WorldChatPrivateSendAction{FromID: 1, ToID: 2,
 			Text: "psst"},
 		action.ZoneChatSendActionID: action.ZoneChatSendAction{FromID: 3,
-			Text: "xin chào"},
+			Text: "hello"},
 		action.ZoneCharacterEnterActionID: action.ZoneCharacterEnterAction{Character: character},
 		action.ZoneLayerChatSendActionID: action.ZoneLayerChatSendAction{FromID: 3,
 			Text: "hello"},
@@ -100,7 +100,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 3, InventoryItemID: 1 << 40,
 		},
 		action.ZoneLayerCharacterRunSetActionID: action.ZoneLayerCharacterRunSetAction{
-			CharacterID: 3, Run: true,
+			CharacterID: 3, Run: true, Seq: 9,
 		},
 		action.ZoneLayerCharacterKillRewardGrantActionID: action.
 			ZoneLayerCharacterKillRewardGrantAction{

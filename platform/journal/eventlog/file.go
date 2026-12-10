@@ -86,14 +86,14 @@ func NewFileLog(dir string, opts FileLogOptions) *FileLog {
 }
 
 // Err is the first error that the log has had, or nil.
-func (f *FileLog) Err() error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.failure != nil {
-		return f.failure
+func (fileLog *FileLog) Err() error {
+	fileLog.mu.Lock()
+	defer fileLog.mu.Unlock()
+	if fileLog.failure != nil {
+		return fileLog.failure
 	}
 	var err error
-	f.engines.Range(func(_, v any) bool {
+	fileLog.engines.Range(func(_, v any) bool {
 		l := v.(*engineLog)
 		if e := l.OpenError(); e != nil {
 			err = e
@@ -109,38 +109,38 @@ func (f *FileLog) Err() error {
 }
 
 // Append puts a record in the frame of the tick of the engine.
-func (f *FileLog) Append(engine sim.StateID, tick uint64, body Body) {
-	l, err := f.log(engine)
+func (fileLog *FileLog) Append(engine sim.StateID, tick uint64, body Body) {
+	l, err := fileLog.log(engine)
 	if err != nil {
 		return // the log of the engine could not be opened; log() reported it
 	}
 	if err = l.Add(tick, body); err != nil {
-		f.fail(engine, err)
+		fileLog.fail(engine, err)
 	}
 }
 
 // EndTick hands the frame of the tick to the goroutine that writes it.
-func (f *FileLog) EndTick(engine sim.StateID, tick uint64) {
-	l, err := f.log(engine)
+func (fileLog *FileLog) EndTick(engine sim.StateID, tick uint64) {
+	l, err := fileLog.log(engine)
 	if err != nil {
 		return // the log of the engine could not be opened; log() reported it
 	}
 	if err = l.End(tick); err != nil {
-		f.fail(engine, err)
+		fileLog.fail(engine, err)
 	}
 }
 
 // Dir is the directory of the cluster that the log writes to, where the other files of the cluster
 // are: the checkpoints, the cache of the recovery line and the file of the IDs.
-func (f *FileLog) Dir() string { return f.dir }
+func (fileLog *FileLog) Dir() string { return fileLog.dir }
 
 // Safe is the tick of the engine up to which a crash takes back nothing it did and nothing it took:
 // what it recorded is on the disk, and so is what each message that it took from another engine,
 // and each copy of another engine that it read, says that engine did. It is behind Durable by what
 // the engines it depends on have not synced yet, and it never goes back. It is 0 for an engine
 // that has no log, and it is safe to call from any goroutine.
-func (f *FileLog) Safe(engine sim.StateID) uint64 {
-	l, err := f.log(engine)
+func (fileLog *FileLog) Safe(engine sim.StateID) uint64 {
+	l, err := fileLog.log(engine)
 	if err != nil {
 		return 0
 	}
@@ -151,8 +151,8 @@ func (f *FileLog) Safe(engine sim.StateID) uint64 {
 // nothing at or before it: the tick of the last frame that was synced, which counts the last tick
 // of the log that was there when it was opened. It is 0 for an engine with no log. It reads an
 // atomic, and is safe to call from any goroutine.
-func (f *FileLog) Durable(engine sim.StateID) uint64 {
-	l, err := f.log(engine)
+func (fileLog *FileLog) Durable(engine sim.StateID) uint64 {
+	l, err := fileLog.log(engine)
 	if err != nil {
 		return 0
 	}
@@ -160,38 +160,38 @@ func (f *FileLog) Durable(engine sim.StateID) uint64 {
 }
 
 // Close writes and syncs everything that was recorded, and returns the first error of the log.
-func (f *FileLog) Close() error {
+func (fileLog *FileLog) Close() error {
 	var errs []error
-	f.engines.Range(func(_, v any) bool {
+	fileLog.engines.Range(func(_, v any) bool {
 		l := v.(*engineLog)
 		if err := l.Close(); err != nil && !errors.Is(err, segmentlog.ErrClosed) {
 			errs = append(errs, err)
 		}
 		return true
 	})
-	f.closed.Do(func() {
-		close(f.stop)
-		f.mu.Lock()
-		running := f.running
-		f.mu.Unlock()
+	fileLog.closed.Do(func() {
+		close(fileLog.stop)
+		fileLog.mu.Lock()
+		running := fileLog.running
+		fileLog.mu.Unlock()
 		if running {
-			<-f.watching
+			<-fileLog.watching
 		}
-		f.settle(true) // every log is on the disk now
+		fileLog.settle(true) // every log is on the disk now
 	})
-	if err := f.Err(); err != nil {
+	if err := fileLog.Err(); err != nil {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }
 
-func (f *FileLog) fail(engine sim.StateID, err error) {
-	f.mu.Lock()
-	first := f.failure == nil
+func (fileLog *FileLog) fail(engine sim.StateID, err error) {
+	fileLog.mu.Lock()
+	first := fileLog.failure == nil
 	if first {
-		f.failure = err
+		fileLog.failure = err
 	}
-	f.mu.Unlock()
+	fileLog.mu.Unlock()
 	if first {
 		logging.Error(
 			"the event log could not record and is not enough to replay from",
@@ -204,23 +204,23 @@ func (f *FileLog) fail(engine sim.StateID, err error) {
 }
 
 // log returns the log of an engine, opening it the first time.
-func (f *FileLog) log(engine sim.StateID) (*engineLog, error) {
-	if v, ok := f.engines.Load(engine); ok {
+func (fileLog *FileLog) log(engine sim.StateID) (*engineLog, error) {
+	if v, ok := fileLog.engines.Load(engine); ok {
 		l := v.(*engineLog)
 		return l, l.OpenError()
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if v, ok := f.engines.Load(engine); ok {
+	fileLog.mu.Lock()
+	defer fileLog.mu.Unlock()
+	if v, ok := fileLog.engines.Load(engine); ok {
 		l := v.(*engineLog)
 		return l, l.OpenError()
 	}
-	logDir := filepath.Join(f.dir, engineDirName(engine))
+	logDir := filepath.Join(fileLog.dir, engineDirName(engine))
 	w, err := segmentlog.Open(logDir, segmentlog.Options{
-		SegmentBytes: f.opts.SegmentBytes, SyncEvery: f.opts.SyncEvery,
-		BacklogWarnAt: f.opts.BacklogWarnAt,
-		Meta:          segmentMeta(engine, f.opts.Seed),
-		OnSync:        f.wake,
+		SegmentBytes: fileLog.opts.SegmentBytes, SyncEvery: fileLog.opts.SyncEvery,
+		BacklogWarnAt: fileLog.opts.BacklogWarnAt,
+		Meta:          segmentMeta(engine, fileLog.opts.Seed),
+		OnSync:        fileLog.wake,
 	})
 	l := &engineLog{w: w, openErr: err}
 	// what is in the log already is on the disk, and the engine goes on after its last frame
@@ -230,14 +230,14 @@ func (f *FileLog) log(engine sim.StateID) (*engineLog, error) {
 	}
 	l.safe.Store(opened)
 	l.last.Store(opened)
-	f.engines.Store(engine, l)
-	f.started.Do(func() {
-		f.running = true
-		go f.watch()
+	fileLog.engines.Store(engine, l)
+	fileLog.started.Do(func() {
+		fileLog.running = true
+		go fileLog.watch()
 	})
 	// reported here, once: record does not report it again for each record
-	if err != nil && f.failure == nil {
-		f.failure = err
+	if err != nil && fileLog.failure == nil {
+		fileLog.failure = err
 		logging.Error(
 			"the event log could not record and is not enough to replay from",
 			"engine",
@@ -252,16 +252,16 @@ func (f *FileLog) log(engine sim.StateID) (*engineLog, error) {
 // settle works out again what is safe for every engine, until none changes: an engine whose tick
 // depends on a tick of another waits for that engine, and that engine may wait for another. It
 // tells the observer of the log when something moved, and always when final.
-func (f *FileLog) settle(final bool) {
+func (fileLog *FileLog) settle(final bool) {
 	var engineLogs []*engineLog
 	var ids []sim.StateID
-	f.engines.Range(func(k, v any) bool {
+	fileLog.engines.Range(func(k, v any) bool {
 		engineLogs = append(engineLogs, v.(*engineLog))
 		ids = append(ids, k.(sim.StateID))
 		return true
 	})
 	safeOf := func(id sim.StateID) uint64 {
-		if v, ok := f.engines.Load(id); ok {
+		if v, ok := fileLog.engines.Load(id); ok {
 			return v.(*engineLog).safe.Load()
 		}
 		return 0
@@ -276,33 +276,33 @@ func (f *FileLog) settle(final bool) {
 			}
 		}
 	}
-	if f.opts.OnSafe == nil || !(moved || final) {
+	if fileLog.opts.OnSafe == nil || !(moved || final) {
 		return
 	}
 	safe := make(map[sim.StateID]uint64, len(ids))
 	for i, id := range ids {
 		safe[id] = engineLogs[i].safe.Load()
 	}
-	f.opts.OnSafe.SafeChanged(safe, final)
+	fileLog.opts.OnSafe.SafeChanged(safe, final)
 }
 
 // watch works out what is safe each time that a log has synced, until Close.
-func (f *FileLog) watch() {
-	defer close(f.watching)
+func (fileLog *FileLog) watch() {
+	defer close(fileLog.watching)
 	for {
 		select {
-		case <-f.synced:
-			f.settle(false)
-		case <-f.stop:
+		case <-fileLog.synced:
+			fileLog.settle(false)
+		case <-fileLog.stop:
 			return
 		}
 	}
 }
 
 // wake tells the goroutine that works out what is safe that a log has synced.
-func (f *FileLog) wake() {
+func (fileLog *FileLog) wake() {
 	select {
-	case f.synced <- struct{}{}:
+	case fileLog.synced <- struct{}{}:
 	default: // one that is waiting for it already
 	}
 }
@@ -334,46 +334,47 @@ type engineLog struct {
 
 // Durable is the tick up to which what the engine recorded is on the disk: the ID of the last frame
 // that the segment log says is, since the ID of a frame is its tick.
-func (l *engineLog) Durable() uint64 {
-	if l.w == nil {
+func (engineLog *engineLog) Durable() uint64 {
+	if engineLog.w == nil {
 		return 0
 	}
-	return l.w.Synced()
+	return engineLog.w.Synced()
 }
 
 // OpenError is why the log of the engine could not be opened, or nil.
-func (l *engineLog) OpenError() error { return l.openErr }
+func (engineLog *engineLog) OpenError() error { return engineLog.openErr }
 
 // WriteError is the first error that writing the log has had, or nil.
-func (l *engineLog) WriteError() error {
-	if l.w == nil {
+func (engineLog *engineLog) WriteError() error {
+	if engineLog.w == nil {
 		return nil
 	}
-	return l.w.Err()
+	return engineLog.w.Err()
 }
 
 // Close writes and syncs what was handed over.
-func (l *engineLog) Close() error {
-	if l.w == nil {
+func (engineLog *engineLog) Close() error {
+	if engineLog.w == nil {
 		return nil
 	}
-	return l.w.Close()
+	return engineLog.w.Close()
 }
 
 // Add puts a record in the frame of the tick. A record that cannot be encoded is left out, and the
 // error says why.
-func (l *engineLog) Add(tick uint64, body Body) error {
-	if l.started && tick != l.tick {
-		return fmt.Errorf("a record of the tick %d is in the frame of the tick %d", tick, l.tick)
+func (engineLog *engineLog) Add(tick uint64, body Body) error {
+	if engineLog.started && tick != engineLog.tick {
+		return fmt.Errorf("a record of the tick %d is in the frame of the tick %d", tick,
+			engineLog.tick)
 	}
-	l.scratch.B = l.scratch.B[:0]
-	if err := encodeRecord(&l.scratch, body); err != nil {
+	engineLog.scratch.B = engineLog.scratch.B[:0]
+	if err := encodeRecord(&engineLog.scratch, body); err != nil {
 		return err
 	}
-	l.records.Bytes(l.scratch.B)
-	l.tick, l.started = tick, true
+	engineLog.records.Bytes(engineLog.scratch.B)
+	engineLog.tick, engineLog.started = tick, true
 	if dep, ok := (Record{Body: body}).Dependency(); ok {
-		l.tickDeps = append(l.tickDeps, dep)
+		engineLog.tickDeps = append(engineLog.tickDeps, dep)
 	}
 	return nil
 }
@@ -381,31 +382,34 @@ func (l *engineLog) Add(tick uint64, body Body) error {
 // End hands the frame of the tick to the goroutine that writes: the records, as one record of the
 // segment log, which has the tick as its ID, and one batch. The frame is empty when nothing was
 // recorded.
-func (l *engineLog) End(tick uint64) error {
-	if l.started && tick != l.tick {
-		l.records.B, l.started, l.tickDeps = l.records.B[:0], false, nil
-		return fmt.Errorf("a record of the tick %d is in the frame of the tick %d", l.tick, tick)
+func (engineLog *engineLog) End(tick uint64) error {
+	if engineLog.started && tick != engineLog.tick {
+		engineLog.records.B, engineLog.started, engineLog.tickDeps = engineLog.records.B[:0], false,
+			nil
+		return fmt.Errorf("a record of the tick %d is in the frame of the tick %d", engineLog.tick,
+			tick)
 	}
-	if last := l.last.Load(); tick != last+1 {
-		l.records.B, l.started, l.tickDeps = l.records.B[:0], false, nil
+	if last := engineLog.last.Load(); tick != last+1 {
+		engineLog.records.B, engineLog.started, engineLog.tickDeps = engineLog.records.B[:0], false,
+			nil
 		return fmt.Errorf("the tick %d does not follow the tick %d, the last of the log",
 			tick, last)
 	}
-	id, err := l.w.Append(l.records.B)
-	l.records.B, l.started = l.records.B[:0], false
+	id, err := engineLog.w.Append(engineLog.records.B)
+	engineLog.records.B, engineLog.started = engineLog.records.B[:0], false
 	if err != nil {
 		return err
 	}
 	if id != tick { // the segment log counts the frames and the checks above count the ticks
 		return fmt.Errorf("the frame of the tick %d has the ID %d in the log", tick, id)
 	}
-	if err := l.w.AsyncCommit(); err != nil {
+	if err := engineLog.w.AsyncCommit(); err != nil {
 		return err
 	}
-	l.last.Store(tick)
-	if len(l.tickDeps) > 0 {
-		l.dependencies.Add(tick, l.tickDeps)
-		l.tickDeps = nil
+	engineLog.last.Store(tick)
+	if len(engineLog.tickDeps) > 0 {
+		engineLog.dependencies.Add(tick, engineLog.tickDeps)
+		engineLog.tickDeps = nil
 	}
 	return nil
 }

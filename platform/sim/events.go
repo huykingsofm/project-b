@@ -7,14 +7,14 @@ package sim
 type Events[E any] struct{ events []E }
 
 // Add appends an event.
-func (e *Events[E]) Add(event E) { e.events = append(e.events, event) }
+func (events *Events[E]) Add(event E) { events.events = append(events.events, event) }
 
 // Len returns how many events there are.
-func (e *Events[E]) Len() int { return len(e.events) }
+func (events *Events[E]) Len() int { return len(events.events) }
 
 // Take returns the events and leaves it empty.
-func (e *Events[E]) Take() []E {
-	out := e.events
-	e.events = nil
+func (events *Events[E]) Take() []E {
+	out := events.events
+	events.events = nil
 	return out
 }

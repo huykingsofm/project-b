@@ -177,13 +177,13 @@ func (autoMode AutoMode) Encode(writer *binary.Writer) {
 
 // IsTarget says whether a character of the species and the group is a target of a character of the
 // group, by what is chosen.
-func (t AutoTargetKinds) IsTarget(species Species, group, own GroupID) bool {
+func (autoTargetKinds AutoTargetKinds) IsTarget(species Species, group, own GroupID) bool {
 	switch {
 	case species.IsMonster():
-		return t&TargetMonsters != 0
+		return autoTargetKinds&TargetMonsters != 0
 	case group != 0 && group == own:
-		return t&TargetOwnGroupPlayers != 0
+		return autoTargetKinds&TargetOwnGroupPlayers != 0
 	default:
-		return t&TargetOtherGroupPlayers != 0
+		return autoTargetKinds&TargetOtherGroupPlayers != 0
 	}
 }

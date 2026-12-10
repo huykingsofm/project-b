@@ -71,6 +71,16 @@ describe('Clock', () => {
     expect(clock.arrivalTick(1000)).toBe(103);
   });
 
+  it('forgets the tick when it is reset, and takes the next frame whatever its tick', () => {
+    const clock = new Clock(TICK, () => 0);
+    clock.note(100, 1000);
+    clock.reset();
+    expect(clock.known).toBe(false);
+    clock.note(5, 2000);
+
+    expect(clock.tickAt(2000)).toBe(5);
+  });
+
   it('takes the latest frame and ignores an older one', () => {
     const clock = new Clock(TICK, () => 0);
     clock.note(100, 1000);
@@ -91,6 +101,17 @@ describe('Predictor', () => {
     expect(drawn(predictor, 1040, 1000)).toMatchObject({ x: 1000, y: 1000, moving: false });
     expect(drawn(predictor, 1200, 1090)?.x).toBeCloseTo(1030, -1);
     expect(drawn(predictor, 1500, 1200)?.x).toBeCloseTo(1090, -1);
+  });
+
+  it('tells the pace of the prediction, even from tick to tick, while it goes, and none when it stands', () => {
+    const { predictor } = started();
+    drawn(predictor, 1000);
+    expect(predictor.presented()?.pace).toBeUndefined();
+    predictor.sent('moveTo', east(1500), 1, 1000);
+    drawn(predictor, 1150, 1000);
+    for (let now = 1160; now < 1400; now += 13) {
+      expect(drawn(predictor, now)?.pace).toBeCloseTo(SPEED / TICK, 9);
+    }
   });
 
   it('says where the character will be when the next command arrives, to plan the way from', () => {
@@ -256,6 +277,32 @@ describe('Predictor', () => {
 
     // the move is 14 units a tick: tick 103 is at 1014
     expect(predictor.stateAt(103)).toEqual({ x: 1014, y: 1000 });
+  });
+});
+
+describe('Predictor when the player goes to another zonelayer', () => {
+  it('forgets the clock and the moves of the one it left, and draws the character where the new one puts it', () => {
+    const { world, layer, predictor, clock } = started();
+    predictor.sent(MoveRule.kind, east(1500), 1, 1000);
+    expect(drawn(predictor, 1200, 1000)?.moving).toBe(true);
+
+    // another zonelayer, whose ticks are far behind those of the one that was left
+    world.zoneLayers.delete(1n);
+    layer.viewerCharacterId = 0n;
+    const next = new ZoneLayerModel();
+    next.zoneId = ZONE_ID;
+    next.viewerCharacterId = 101n;
+    next.viewerEntityId = 2n;
+    next.entities.set(2n, { id: 2n, x: 500, y: 500, radius: 12, facing: 0, dead: false });
+    next.tick = 5;
+    next.tickAt = 1300;
+    world.zoneLayers.set(2n, next);
+    const at = drawn(predictor, 1310, 1300);
+
+    expect(clock.tickAt(1300)).toBe(6);
+    expect(at?.x).toBe(500);
+    expect(at?.y).toBe(500);
+    expect(at?.moving).toBe(false);
   });
 });
 
@@ -441,4 +488,75 @@ describe('Predictor when the server mends the prediction on a slant walk', () =>
       expect(changes, `${label}: the character turns ${changes} times on a straight way`).toBeLessThanOrEqual(1);
     }
   });
+});
+
+describe('Predictor when the gait changes in the middle of a walk', () => {
+  // a world where the speed is the one of the gait, a server that goes at it from the tick that the
+  // gait command took effect in, and frames that tell the steps of the server
+  function walkWithGait(from: number, to: number, runGait: boolean) {
+    const world = new WorldModel();
+    world.zones.set(ZONE_ID, zoneOf(40, 40, []));
+    const layer = new ZoneLayerModel();
+    layer.zoneId = ZONE_ID;
+    layer.viewerCharacterId = 101n;
+    layer.viewerEntityId = 1n;
+    const self: Entity = { id: 1n, x: 1000, y: 1000, radius: 12, facing: 0, dead: false };
+    layer.entities.set(1n, self);
+    layer.tick = 100;
+    layer.tickAt = 1000;
+    world.zoneLayers.set(1n, layer);
+    let flag = !runGait;
+    const speedOf = (running?: boolean) => ((running ?? flag) ? to : from) === 0 ? 0 : (running ?? flag) ? to : from;
+    const clock = new Clock(TICK, () => ROUND_TRIP);
+    const rules = new Map<string, Rule<never>>([[MoveRule.kind, MoveRule], [StandRule.kind, StandRule]]);
+    const predictor = new Predictor(world, clock, rules, speedOf, TICK, { smoothing: SMOOTHING });
+    predictor.update(1000);
+    predictor.sent('moveTo', east(6000), 1, 1000);
+    // the key is pressed at 1400: it takes effect in the tick that begins after it reaches the server
+    const pressAt = 1400;
+    const switchTick = clock.arrivalTick(pressAt);
+    predictor.update(1390);
+    return { world, layer, self, predictor, switchTick, pressAt, setFlag: (value: boolean) => { flag = value; } };
+  }
+
+  for (const [label, from, to, runGait] of [['to the run', 6, 12, true], ['to the walk', 12, 6, false]] as const) {
+    it(`goes on at an even pace, with no stop and no step back, when the player changes ${label}`, () => {
+      const { layer, self, predictor, switchTick, pressAt, setFlag } = walkWithGait(from, to, runGait);
+      let pressed = false;
+      let serverX = 1000;
+      let sentTick = 100;
+      let last = 0;
+      const steps: number[] = [];
+      for (let now = 1000; now <= 2600; now += 10) {
+        while (1000 + (sentTick + 1 - 100) * TICK <= now) {
+          sentTick++;
+          if (sentTick >= 103) {
+            serverX += sentTick >= switchTick ? to : from;
+            told(layer, self, sentTick, serverX);
+            if (sentTick === 103) {
+              layer.resolved.push({ seq: 1, tick: 103, entityIds: [], refusedByActivityKind: 0 });
+              layer.resolvedCount++;
+            }
+            if (sentTick === switchTick) {
+              layer.resolved.push({ seq: 2, tick: switchTick, entityIds: [], refusedByActivityKind: 0 });
+              layer.resolvedCount++;
+              setFlag(runGait);
+            }
+          }
+          layer.tickAt = 1000 + (sentTick - 100) * TICK;
+        }
+        if (!pressed && now >= pressAt) {
+          pressed = true;
+          predictor.sentGait(runGait, 2, now);
+        }
+        predictor.update(now);
+        const at = predictor.presented()?.x ?? 0;
+        if (now > 1200 && now % 50 === 0) steps.push(at - last);
+        if (now % 50 === 0) last = at;
+      }
+      // never stops and never goes back, and ends at the speed of the new gait
+      expect(Math.min(...steps)).toBeGreaterThanOrEqual(Math.min(from, to) - 1);
+      expect(steps[steps.length - 1]).toBeCloseTo(to, 0);
+    });
+  }
 });

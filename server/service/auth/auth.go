@@ -103,15 +103,15 @@ func New(store Store, options Options) *Service {
 
 // LoginTemporary makes a temporary account with the name. It returns ErrTemporaryClosed when the
 // service does not make them, and ErrBadName for a name that is not allowed.
-func (s *Service) LoginTemporary(name string) (Login, error) {
-	if !s.options.AllowTemporary {
+func (service *Service) LoginTemporary(name string) (Login, error) {
+	if !service.options.AllowTemporary {
 		return Login{}, ErrTemporaryClosed
 	}
 	name = strings.TrimSpace(name)
 	if !isAllowedName(name) {
 		return Login{}, ErrBadName
 	}
-	player, err := s.store.NewTemporaryAccount(name)
+	player, err := service.store.NewTemporaryAccount(name)
 	if err != nil {
 		return Login{}, err
 	}
@@ -120,12 +120,12 @@ func (s *Service) LoginTemporary(name string) (Login, error) {
 
 // LoginGuest returns the guest account of the token, and makes it for a token that no account
 // has. It returns ErrBadToken for a token that is not 32 bytes in base64url.
-func (s *Service) LoginGuest(token string) (Login, error) {
+func (service *Service) LoginGuest(token string) (Login, error) {
 	hash, err := hashOfToken(token)
 	if err != nil {
 		return Login{}, err
 	}
-	player, err := s.store.FindOrMakeGuestAccount(hash)
+	player, err := service.store.FindOrMakeGuestAccount(hash)
 	if err != nil {
 		return Login{}, err
 	}
@@ -133,32 +133,34 @@ func (s *Service) LoginGuest(token string) (Login, error) {
 }
 
 // ForgetTemporary deletes a temporary account, once its connection is gone.
-func (s *Service) ForgetTemporary(player PlayerID) error {
-	return s.store.DeleteTemporaryAccount(player)
+func (service *Service) ForgetTemporary(player PlayerID) error {
+	return service.store.DeleteTemporaryAccount(player)
 }
 
 // ForgetEveryTemporary deletes every temporary account: at the start, no connection holds one.
-func (s *Service) ForgetEveryTemporary() error { return s.store.DeleteTemporaryAccounts() }
+func (service *Service) ForgetEveryTemporary() error {
+	return service.store.DeleteTemporaryAccounts()
+}
 
 // LinkCharacter says that the player plays the character.
-func (s *Service) LinkCharacter(player PlayerID, character CharacterID) error {
-	return s.store.LinkCharacter(player, character)
+func (service *Service) LinkCharacter(player PlayerID, character CharacterID) error {
+	return service.store.LinkCharacter(player, character)
 }
 
 // UnlinkCharacter deletes the link of the player to its character: the world no longer knows it.
-func (s *Service) UnlinkCharacter(player PlayerID) error {
-	return s.store.UnlinkCharacter(player)
+func (service *Service) UnlinkCharacter(player PlayerID) error {
+	return service.store.UnlinkCharacter(player)
 }
 
 // CharacterOf returns the character that the player plays, if it has one.
-func (s *Service) CharacterOf(player PlayerID) (CharacterID, bool, error) {
-	return s.store.CharacterOf(player)
+func (service *Service) CharacterOf(player PlayerID) (CharacterID, bool, error) {
+	return service.store.CharacterOf(player)
 }
 
 // KindOf returns the kind of the account of the player, and false when it has none: it was deleted,
 // or never made.
-func (s *Service) KindOf(player PlayerID) (AccountKind, bool, error) {
-	return s.store.KindOf(player)
+func (service *Service) KindOf(player PlayerID) (AccountKind, bool, error) {
+	return service.store.KindOf(player)
 }
 
 // hashOfToken is the hash of a token of TokenLength characters of base64url that hold tokenBytes

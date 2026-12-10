@@ -97,8 +97,8 @@ func focusOf(zoneLayerState *zonelayerstate.State) state.CharacterID {
 	return character.Auto().Focus
 }
 
-func distance(first, b state.Vec) float64 {
-	return math.Hypot(float64(first.X-b.X), float64(first.Y-b.Y))
+func distance(first, vec state.Vec) float64 {
+	return math.Hypot(float64(first.X-vec.X), float64(first.Y-vec.Y))
 }
 
 func TestAnAutoCharacterGoesAfterTheNearestTargetWithinItsEngageRange(t *testing.T) {

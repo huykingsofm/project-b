@@ -23,29 +23,29 @@ type ActionScheduler[S State] struct {
 }
 
 // At sets an action to run at the tick. A tick that is not in the future is the next one.
-func (s *ActionScheduler[S]) At(tick uint64, a Action[S]) {
-	if tick <= s.last {
-		tick = s.last + 1
+func (actionScheduler *ActionScheduler[S]) At(tick uint64, action Action[S]) {
+	if tick <= actionScheduler.last {
+		tick = actionScheduler.last + 1
 	}
-	if actions := s.at.Ptr(tick); actions != nil {
-		*actions = append(*actions, a)
+	if actions := actionScheduler.at.Ptr(tick); actions != nil {
+		*actions = append(*actions, action)
 		return
 	}
-	s.at.Set(tick, []Action[S]{a})
+	actionScheduler.at.Set(tick, []Action[S]{action})
 }
 
 // Due returns what runs at the tick, in the order it was set. Ticks are asked for in rising order.
-func (s *ActionScheduler[S]) Due(tick uint64) []Action[S] {
-	s.last = tick
-	out, _ := s.at.Get(tick)
-	s.at.Delete(tick)
+func (actionScheduler *ActionScheduler[S]) Due(tick uint64) []Action[S] {
+	actionScheduler.last = tick
+	out, _ := actionScheduler.at.Get(tick)
+	actionScheduler.at.Delete(tick)
 	return out
 }
 
 // Pending returns how many actions are set for a tick that did not come yet.
-func (s *ActionScheduler[S]) Pending() int {
+func (actionScheduler *ActionScheduler[S]) Pending() int {
 	n := 0
-	for _, actions := range s.at.All() {
+	for _, actions := range actionScheduler.at.All() {
 		n += len(actions)
 	}
 	return n
@@ -53,11 +53,11 @@ func (s *ActionScheduler[S]) Pending() int {
 
 // FindByID returns the action of the ID that waits for the earliest tick, the first of that tick
 // when there are more.
-func (s *ActionScheduler[S]) FindByID(id ActionID) (Action[S], bool) {
+func (actionScheduler *ActionScheduler[S]) FindByID(id ActionID) (Action[S], bool) {
 	var found Action[S]
 	var foundAt uint64
 	ok := false
-	for tick, actions := range s.at.All() {
+	for tick, actions := range actionScheduler.at.All() {
 		for _, a := range actions {
 			if a.ID() == id && (!ok || tick < foundAt) {
 				found, foundAt, ok = a, tick, true
@@ -70,16 +70,16 @@ func (s *ActionScheduler[S]) FindByID(id ActionID) (Action[S], bool) {
 
 // Clone returns a copy that shares nothing with the scheduler: each action is copied with its
 // Clone.
-func (s *ActionScheduler[S]) Clone() ActionScheduler[S] {
+func (actionScheduler *ActionScheduler[S]) Clone() ActionScheduler[S] {
 	return ActionScheduler[S]{
-		at: s.at.CloneFunc(func(actions []Action[S]) []Action[S] {
+		at: actionScheduler.at.CloneFunc(func(actions []Action[S]) []Action[S] {
 			out := make([]Action[S], len(actions))
 			for i, a := range actions {
 				out[i] = a.Clone()
 			}
 			return out
 		}),
-		last: s.last,
+		last: actionScheduler.last,
 	}
 }
 
@@ -87,12 +87,12 @@ func (s *ActionScheduler[S]) Clone() ActionScheduler[S] {
 // later tick, by tick in the order the scheduler keeps them and each tick in the order its actions
 // were set. An action that sets itself again is among them, so what the engine does again and
 // again is written with the rest.
-func (s *ActionScheduler[S]) Encode(w *binary.Writer) error {
-	w.Uvarint(s.last)
-	w.Uvarint(uint64(s.at.Len()))
-	for tick, actions := range s.at.All() {
-		w.Uvarint(tick)
-		if err := EncodeActions(w, actions); err != nil {
+func (actionScheduler *ActionScheduler[S]) Encode(writer *binary.Writer) error {
+	writer.Uvarint(actionScheduler.last)
+	writer.Uvarint(uint64(actionScheduler.at.Len()))
+	for tick, actions := range actionScheduler.at.All() {
+		writer.Uvarint(tick)
+		if err := EncodeActions(writer, actions); err != nil {
 			return err
 		}
 	}
@@ -101,44 +101,44 @@ func (s *ActionScheduler[S]) Encode(w *binary.Writer) error {
 
 // Decode reads what Encode wrote, of the data version given, and makes it what the scheduler waits
 // for, in the order it was written.
-func (s *ActionScheduler[S]) Decode(
-	c *Codecs, r *binary.Reader, version codec.Version,
+func (actionScheduler *ActionScheduler[S]) Decode(
+	codecs *Codecs, reader *binary.Reader, version codec.Version,
 ) error {
-	last := r.Uvarint()
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+	last := reader.Uvarint()
+	n := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return err
 	}
-	if n > uint64(r.Left()) { // a tick takes at least one byte
+	if n > uint64(reader.Left()) { // a tick takes at least one byte
 		return fmt.Errorf("%w: %d ticks", binary.ErrShort, n)
 	}
 	var at stablemap.Map[uint64, []Action[S]]
 	for range n {
-		tick := r.Uvarint()
+		tick := reader.Uvarint()
 		if at.Has(tick) {
 			return fmt.Errorf("%w: the tick %d is twice", binary.ErrBadValue, tick)
 		}
-		actions, err := c.DecodeActions[S](r, version)
+		actions, err := codecs.DecodeActions[S](reader, version)
 		if err != nil {
 			return err
 		}
 		at.Set(tick, actions)
 	}
-	if err := r.Err(); err != nil {
+	if err := reader.Err(); err != nil {
 		return err
 	}
-	s.last, s.at = last, at
+	actionScheduler.last, actionScheduler.at = last, at
 	return nil
 }
 
 // Hash adds what the scheduler waits for to the hash: the last tick, and the actions of each tick,
 // in the order the scheduler keeps them.
-func (s *ActionScheduler[S]) Hash(h *Hasher) {
-	h.U64(s.last)
+func (actionScheduler *ActionScheduler[S]) Hash(hasher *Hasher) {
+	hasher.U64(actionScheduler.last)
 	var w binary.Writer
-	for tick, actions := range s.at.All() {
-		h.U64(tick)
-		h.actionsWith(actions, &w)
+	for tick, actions := range actionScheduler.at.All() {
+		hasher.U64(tick)
+		hasher.actionsWith(actions, &w)
 	}
 }
 

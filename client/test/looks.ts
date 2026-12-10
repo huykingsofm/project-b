@@ -1,16 +1,13 @@
-import { WEAPON_OVER_BODY, WEAPON_UNDER_BODY, type ActorAction, type LookArt } from '../src/render/catalog.js';
+import type { ActorAction, LookArt } from '../src/render/catalog.js';
 
 // The look of a person for the tests: the eight actions that a person plays, a cell of 100 pixels,
 // and a sword.
 
-// anAction is an action of frames that last 100 ms each, with the sword put at (10 + frame, 20)
-// under the body in the even frames and over it in the odd ones, for every heading.
+// anAction is an action of frames that last 100 ms each.
 export function anAction(name: string, frames: number, extra: Partial<ActorAction> = {}): ActorAction {
-  const weapons = Array.from({ length: 16 }, () => Array.from({ length: frames }, (_, frame) => [
-    frame % 2 === 0 ? WEAPON_UNDER_BODY : WEAPON_OVER_BODY, 0.5, 0, 0, 0.5, 10 + frame, 20,
-  ] as [number, number, number, number, number, number, number]));
   return {
-    picture: `actor/look/${name}`, frames, durationsMs: Array<number>(frames).fill(100), weapons, ...extra,
+    picture: `actor/look/${name}`, equippedPicture: `actor/look/${name}-equipped`, frames,
+    durationsMs: Array<number>(frames).fill(100), ...extra,
   };
 }
 
@@ -34,7 +31,8 @@ export function aLook(name: string): LookArt {
     cell: 100,
     anchor: [50, 70],
     restHeight: 60,
-    weapon: { item: 'sword', picture: `actor/${name}/weapon`, cell: [40, 56] },
+    scale: 1,
+    weaponItem: 'sword',
     actions: actionsOfALook(),
   };
 }

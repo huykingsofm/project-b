@@ -14,25 +14,25 @@ type divergences struct {
 	name func(sim.StateID) string
 }
 
-func (d *divergences) add(engine sim.StateID, format string, args ...any) {
-	if d.first == nil {
-		d.first = map[sim.StateID]string{}
+func (divergences *divergences) add(engine sim.StateID, format string, args ...any) {
+	if divergences.first == nil {
+		divergences.first = map[sim.StateID]string{}
 	}
-	if _, has := d.first[engine]; has {
+	if _, has := divergences.first[engine]; has {
 		return
 	}
 	who := fmt.Sprint(engine)
-	if d.name != nil {
-		who = d.name(engine)
+	if divergences.name != nil {
+		who = divergences.name(engine)
 	}
-	d.first[engine] = who + ": " + fmt.Sprintf(format, args...)
-	d.order = append(d.order, engine)
+	divergences.first[engine] = who + ": " + fmt.Sprintf(format, args...)
+	divergences.order = append(divergences.order, engine)
 }
 
-func (d *divergences) list() []string {
+func (divergences *divergences) list() []string {
 	var out []string
-	for _, e := range d.order {
-		out = append(out, d.first[e])
+	for _, e := range divergences.order {
+		out = append(out, divergences.first[e])
 	}
 	return out
 }

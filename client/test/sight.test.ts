@@ -9,6 +9,7 @@ import {
   GroupLeftSchema,
   OwnChangedSchema,
   PublicChangedSchema,
+  StatChangedSchema,
   type ServerMessage,
 } from '../src/proto/game/v1/game_pb.js';
 import { WorldModel } from '../src/world/model.js';
@@ -55,6 +56,20 @@ describe('what the client holds when its sight is what the server tells', () => 
     expect(self?.character?.progress.level).toBe(9);
   });
 
+  it('holds the new final stats when the public change comes before the own change, as the server tells', () => {
+    const { world, decoder } = started();
+    const own = (physicalAttack: number) => event(0, message({
+      case: 'ownChanged', value: create(OwnChangedSchema, { stats: { physicalAttack, maxHealth: 100 } }),
+    }));
+    const common = event(0, message({
+      case: 'publicChanged',
+      value: create(PublicChangedSchema, { entityId: 11n, stats: { maxHealth: 100 }, energy: 5 }),
+    }));
+    decoder.events(ZONELAYER, 6n, [own(500)]);
+    decoder.events(ZONELAYER, 7n, [common, own(1500)]);
+    expect(layerOf(world)?.entities.get(11n)?.character?.stats.physicalAttack).toBe(1500);
+  });
+
   it('knows of a character of its group what the group shares, in sight or not, until it leaves', () => {
     const { world, decoder } = started();
     decoder.events(ZONELAYER, 6n, [
@@ -90,5 +105,34 @@ describe('what the client holds when its sight is what the server tells', () => 
     ]);
     expect(layerOf(world)!.entities.has(50n)).toBe(false);
     expect(layerOf(world)!.staticsVersion).toBe(before + 2);
+  });
+});
+
+describe('what the client holds when the server tells a stat that changed', () => {
+  const changed = (stat: number, after: number) => event(0, message({
+    case: 'statChanged', value: create(StatChangedSchema, { stat, before: 0, after }),
+  }));
+
+  it('puts the new value in the stat of the bit, and keeps all the others', () => {
+    const { world, decoder } = started();
+    decoder.events(ZONELAYER, 6n, [event(0, message({
+      case: 'ownChanged', value: create(OwnChangedSchema, { stats: { dodge: 0, luck: 4, maxHealth: 100 } }),
+    }))]);
+    decoder.events(ZONELAYER, 7n, [changed(1 << 9, 500)]);
+    const stats = layerOf(world)?.entities.get(11n)?.character?.stats;
+    expect(stats?.dodge).toBe(500);
+    expect(stats?.luck).toBe(4);
+    expect(stats?.maxHealth).toBe(100);
+  });
+
+  it('follows the sight, and ignores a bit that is no stat', () => {
+    const { world, decoder } = started(1024);
+    decoder.events(ZONELAYER, 6n, [event(0, message({
+      case: 'ownChanged', value: create(OwnChangedSchema, { stats: { sightUnits: 1024, luck: 4 } }),
+    }))]);
+    decoder.events(ZONELAYER, 7n, [changed(1 << 11, 2048), changed(1 << 17, 7), changed(3, 7)]);
+    expect(layerOf(world)?.sight).toBe(2048);
+    expect(layerOf(world)?.entities.get(11n)?.character?.stats.sightUnits).toBe(2048);
+    expect(layerOf(world)?.entities.get(11n)?.character?.stats.luck).toBe(4);
   });
 });

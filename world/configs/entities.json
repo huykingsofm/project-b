@@ -343,6 +343,422 @@
         "depth": 100
       },
       "art": "yard-pond"
+    },
+    {
+      "id": 35,
+      "name": "thien-co-cac-barrel-pair",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-barrel-pair"
+    },
+    {
+      "id": 36,
+      "name": "thien-co-cac-bench",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-bench"
+    },
+    {
+      "id": 37,
+      "name": "thien-co-cac-chinh-cac",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-chinh-cac"
+    },
+    {
+      "id": 38,
+      "name": "thien-co-cac-crate-stack",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-crate-stack"
+    },
+    {
+      "id": 39,
+      "name": "thien-co-cac-drying-rack",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-drying-rack"
+    },
+    {
+      "id": 40,
+      "name": "thien-co-cac-fence",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-fence"
+    },
+    {
+      "id": 41,
+      "name": "thien-co-cac-field-bundle",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-field-bundle",
+      "ground": true
+    },
+    {
+      "id": 42,
+      "name": "thien-co-cac-field-bundle-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-field-bundle-m",
+      "ground": true
+    },
+    {
+      "id": 43,
+      "name": "thien-co-cac-gold-tree",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-gold-tree"
+    },
+    {
+      "id": 44,
+      "name": "thien-co-cac-gold-tree-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-gold-tree-m"
+    },
+    {
+      "id": 45,
+      "name": "thien-co-cac-inn",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-inn"
+    },
+    {
+      "id": 46,
+      "name": "thien-co-cac-kho-day",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-kho-day"
+    },
+    {
+      "id": 47,
+      "name": "thien-co-cac-lantern",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-lantern"
+    },
+    {
+      "id": 48,
+      "name": "thien-co-cac-maple",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-maple"
+    },
+    {
+      "id": 49,
+      "name": "thien-co-cac-maple-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-maple-m"
+    },
+    {
+      "id": 50,
+      "name": "thien-co-cac-market-cart",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-market-cart"
+    },
+    {
+      "id": 51,
+      "name": "thien-co-cac-notice",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-notice"
+    },
+    {
+      "id": 52,
+      "name": "thien-co-cac-oak",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-oak"
+    },
+    {
+      "id": 53,
+      "name": "thien-co-cac-oak-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-oak-m"
+    },
+    {
+      "id": 54,
+      "name": "thien-co-cac-pine",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-pine"
+    },
+    {
+      "id": 55,
+      "name": "thien-co-cac-pine-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-pine-m"
+    },
+    {
+      "id": 56,
+      "name": "thien-co-cac-ridge-shelf",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-ridge-shelf"
+    },
+    {
+      "id": 57,
+      "name": "thien-co-cac-ridge-shelf-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-ridge-shelf-m"
+    },
+    {
+      "id": 58,
+      "name": "thien-co-cac-ridge-spur",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-ridge-spur"
+    },
+    {
+      "id": 59,
+      "name": "thien-co-cac-ridge-spur-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-ridge-spur-m"
+    },
+    {
+      "id": 60,
+      "name": "thien-co-cac-rocks",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-rocks"
+    },
+    {
+      "id": 61,
+      "name": "thien-co-cac-rocks-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-rocks-m"
+    },
+    {
+      "id": 62,
+      "name": "thien-co-cac-armillary",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-armillary"
+    },
+    {
+      "id": 63,
+      "name": "thien-co-cac-cogs",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-cogs"
+    },
+    {
+      "id": 64,
+      "name": "thien-co-cac-flag",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-flag"
+    },
+    {
+      "id": 65,
+      "name": "thien-co-cac-pavilion",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-pavilion"
+    },
+    {
+      "id": 66,
+      "name": "thien-co-cac-plans",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-plans"
+    },
+    {
+      "id": 67,
+      "name": "thien-co-cac-reeds",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-reeds",
+      "ground": true
+    },
+    {
+      "id": 68,
+      "name": "thien-co-cac-reeds-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-reeds-m",
+      "ground": true
+    },
+    {
+      "id": 69,
+      "name": "thien-co-cac-wet-rocks",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-wet-rocks",
+      "ground": true
+    },
+    {
+      "id": 70,
+      "name": "thien-co-cac-wet-rocks-m",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-wet-rocks-m",
+      "ground": true
+    },
+    {
+      "id": 71,
+      "name": "thien-co-cac-windvane",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-windvane"
+    },
+    {
+      "id": 72,
+      "name": "thien-co-cac-workbench",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-workbench"
+    },
+    {
+      "id": 73,
+      "name": "thien-co-cac-workshop",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-workshop"
+    },
+    {
+      "id": 74,
+      "name": "thien-co-cac-stall-jade",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-stall-jade"
+    },
+    {
+      "id": 75,
+      "name": "thien-co-cac-tang-do",
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      },
+      "art": "thien-co-cac-tang-do"
     }
   ]
 }

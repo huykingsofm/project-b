@@ -27,10 +27,11 @@ const (
 //
 //   - While it runs away (state.AutoMode.AlarmUntilTick has not come, or a person is within the
 //     threat range), it goes along the line away from where the threat is, within the activity
-//     range of its home, and goes after nothing. It plans the flight once: while the walk of a
-//     flight is on, it plans no other; when the flight ends it goes on as below.
-//   - A walk that is on (a flight, the way back to its patrol range, a patrol) is not planned
-//     again; only a walk to a target that it goes after is, at each reaction.
+//     range of its home, and goes after nothing. It plans the flight again at each reaction, from
+//     where it is, so that the walk of a flight is never at its end between two reactions and the
+//     character runs on with no stop; when the flight ends it goes on as below.
+//   - A walk that is on (the way back to its patrol range, a patrol) is not planned again; only a
+//     flight and a walk to a target that it goes after are, at each reaction.
 //   - A target that it goes after stays its focus while it is a target, is within the chase range
 //     of where the character is and within the activity range of its home; else the focus is
 //     dropped.
@@ -146,15 +147,13 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 			zoneLayerState.SetAutoFocus(action.CharacterID, focus)
 		}
 	}
-	// a walk that is on is left to end: a character plans a new one only for a target (below),
-	// and a flight that is on (a walk in the run gait) is not planned again, whatever the threat
-	// does
+	// a walk that is on is left to end: a character plans a new one only for a flight and for a
+	// target (below)
 	walks := characterWalks(zoneLayerState, action.CharacterID)
 	wantedItem, wantsItem := entity.ItemEntity{}, false
 	if !fleeing && (auto.ItemsFirst || focus == 0) {
 		wantedItem, wantsItem = action.nearestWantedItem(registry, zoneLayerState, character, here)
 	}
-	flightIsOn := walks && character.Gait() == state.GaitRun
 	gait := state.GaitWalk
 	if runRulesByKind[auto.RunWhen](alarmed, threatened, focus != 0) {
 		gait = state.GaitRun
@@ -167,9 +166,7 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 	)
 	switch {
 	case fleeing:
-		if !flightIsOn {
-			action.runAway(here, fleeFrom, speed, pathTo, follow, character)
-		}
+		action.runAway(here, fleeFrom, speed, pathTo, follow, character)
 	case goesToItem:
 	case focus != 0:
 		skills := character.Skills()

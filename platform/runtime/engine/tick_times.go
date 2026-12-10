@@ -22,10 +22,10 @@ type tickTimes struct {
 }
 
 // add counts a tick that took the time given.
-func (h *tickTimes) add(d time.Duration) {
-	h.counts[min(bits.Len64(uint64(d.Microseconds())), tickTimeClasses-1)]++
-	h.ticks++
-	h.longest = max(h.longest, d)
+func (tickTimes *tickTimes) add(duration time.Duration) {
+	tickTimes.counts[min(bits.Len64(uint64(duration.Microseconds())), tickTimeClasses-1)]++
+	tickTimes.ticks++
+	tickTimes.longest = max(tickTimes.longest, duration)
 }
 
 // reset forgets what was counted.
@@ -33,22 +33,22 @@ func (h *tickTimes) reset() { *h = tickTimes{} }
 
 // atMost is the time that p of the ticks (from 0 to 1) took at most, as the upper bound of the
 // class that holds them.
-func (h *tickTimes) atMost(p float64) time.Duration {
-	want := uint64(float64(h.ticks)*p + 0.5)
+func (tickTimes *tickTimes) atMost(p float64) time.Duration {
+	want := uint64(float64(tickTimes.ticks)*p + 0.5)
 	var seen uint64
-	for class, n := range h.counts {
+	for class, n := range tickTimes.counts {
 		seen += n
 		if seen >= want && seen > 0 {
 			return time.Duration(1<<class) * time.Microsecond
 		}
 	}
-	return h.longest
+	return tickTimes.longest
 }
 
 // text is the classes that hold a tick: the upper bound of each in microseconds, and how many.
-func (h *tickTimes) text() string {
+func (tickTimes *tickTimes) text() string {
 	var parts []string
-	for class, n := range h.counts {
+	for class, n := range tickTimes.counts {
 		if n > 0 {
 			parts = append(parts, fmt.Sprintf("<%dus=%d", 1<<class, n))
 		}

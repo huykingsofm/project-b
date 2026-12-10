@@ -21,25 +21,25 @@ type Ring[T any] struct {
 func New[T any](limit int) Ring[T] { return Ring[T]{limit: max(limit, 0)} }
 
 // Len returns how many rows the ring holds.
-func (r *Ring[T]) Len() int { return len(r.buf) }
+func (ring *Ring[T]) Len() int { return len(ring.buf) }
 
 // Add puts a row at the end. When the ring is full the oldest row is let go.
-func (r *Ring[T]) Add(row T) {
+func (ring *Ring[T]) Add(row T) {
 	switch {
-	case r.limit == 0:
-	case len(r.buf) < r.limit:
-		r.buf = append(r.buf, row)
+	case ring.limit == 0:
+	case len(ring.buf) < ring.limit:
+		ring.buf = append(ring.buf, row)
 	default:
-		r.buf[r.start] = row
-		r.start = (r.start + 1) % r.limit
+		ring.buf[ring.start] = row
+		ring.start = (ring.start + 1) % ring.limit
 	}
 }
 
 // All walks the rows, oldest first.
-func (r *Ring[T]) All() iter.Seq[T] {
+func (ring *Ring[T]) All() iter.Seq[T] {
 	return func(yield func(T) bool) {
-		for i := range r.buf {
-			if !yield(r.buf[(r.start+i)%len(r.buf)]) {
+		for i := range ring.buf {
+			if !yield(ring.buf[(ring.start+i)%len(ring.buf)]) {
 				return
 			}
 		}
@@ -47,15 +47,15 @@ func (r *Ring[T]) All() iter.Seq[T] {
 }
 
 // Rows returns the rows, oldest first, as a slice of their own.
-func (r *Ring[T]) Rows() []T {
-	out := make([]T, 0, len(r.buf))
-	for row := range r.All() {
+func (ring *Ring[T]) Rows() []T {
+	out := make([]T, 0, len(ring.buf))
+	for row := range ring.All() {
 		out = append(out, row)
 	}
 	return clone.Slice(out)
 }
 
 // Clone returns a ring that shares nothing with r: a row is copied with its Clone when it has one.
-func (r *Ring[T]) Clone() Ring[T] {
-	return Ring[T]{buf: clone.Slice(r.Rows()), limit: r.limit}
+func (ring *Ring[T]) Clone() Ring[T] {
+	return Ring[T]{buf: clone.Slice(ring.Rows()), limit: ring.limit}
 }

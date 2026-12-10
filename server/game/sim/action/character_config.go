@@ -7,7 +7,8 @@ import (
 )
 
 // What a character is when it is made, in the configuration of the world, for each form of each
-// species (player_config.go, monster_rabbit_config.go, monster_pig_config.go).
+// species (player_config.go, monster_rabbit_config.go, monster_pig_config.go,
+// monster_deer_config.go).
 // Each form has its stats (`<form>.stats.*`), the names of the skills that it owns when it is made
 // (`skills`), its auto mode, and the items that a monster may drop (`loot`). The numbers of a skill
 // are the same for every species (`skills.<name>.<number>`, skill_table.go); those of each item of
@@ -39,6 +40,16 @@ var characterDefinitionsBySpecies = map[state.Species]characterDefinition{
 		cultivation:     newSpeciesCultivationVars("cultivation.pig", false),
 		spawnerLimitsOf: monsterPigSpawnerLimitsOf,
 		forms:           monsterPigForms,
+	},
+	state.SpeciesDeer: {
+		cultivation:     newSpeciesCultivationVars("cultivation.deer", false),
+		spawnerLimitsOf: monsterDeerSpawnerLimitsOf,
+		forms: []formDefinition{{
+			templateOf:    monsterDeerVars.templateOfSpecies(state.SpeciesDeer),
+			skillNames:    monsterDeerVars.skills,
+			lootItemNames: &monsterDeerLoot,
+			configPrefix:  "monster.deer",
+		}},
 	},
 }
 

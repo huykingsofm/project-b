@@ -5,9 +5,9 @@ import (
 )
 
 // registerFixtures registers the commands and the actions of the zonelayers that a test retires.
-func registerFixtures(c *sim.Codecs) error {
-	if err := c.RegisterCommand(decodeRetireLayerCommand); err != nil {
+func registerFixtures(codecs *sim.Codecs) error {
+	if err := codecs.RegisterCommand(decodeRetireLayerCommand); err != nil {
 		return err
 	}
-	return c.RegisterAction(decodeRetireLayerAction)
+	return codecs.RegisterAction(decodeRetireLayerAction)
 }

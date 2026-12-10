@@ -44,15 +44,16 @@ func JoinWorld(seq uint32) *transportv1.ClientFrame {
 // does: CreateCharacter, and JoinWorld once the player is told its character. settle lets the
 // engines run, for a test that steps them. It returns what the player was told.
 func Enter(
-	t testing.TB, c *gatewaytest.Client, name string, settle func(),
+	t testing.TB, client *gatewaytest.Client, name string, settle func(),
 ) *gamev1.PlayerCharacterCreated {
 	t.Helper()
-	c.Send(CreateCharacter(EnterSeq, name))
+	client.Send(CreateCharacter(EnterSeq, name))
 	settle()
-	created := ReceiveMessage(t, c, "PlayerCharacterCreated", func(m *gamev1.ServerMessage) bool {
-		return m.GetPlayerCharacterCreated() != nil
-	}).GetPlayerCharacterCreated()
-	c.Send(JoinWorld(EnterSeq + 1))
+	created := ReceiveMessage(t, client, "PlayerCharacterCreated",
+		func(m *gamev1.ServerMessage) bool {
+			return m.GetPlayerCharacterCreated() != nil
+		}).GetPlayerCharacterCreated()
+	client.Send(JoinWorld(EnterSeq + 1))
 	settle()
 	return created
 }
@@ -86,13 +87,14 @@ func MessagesOf(t testing.TB, frame *transportv1.ServerFrame) []*gamev1.ServerMe
 // receiveUntil reads the frames of the server until one is what the test looks for, and answers
 // each Subscribed with the request for a state, as a client does, so that it syncs.
 func ReceiveUntil(
-	t testing.TB, c *gatewaytest.Client, what string, is func(frame *transportv1.ServerFrame) bool,
+	t testing.TB, client *gatewaytest.Client, what string,
+	is func(frame *transportv1.ServerFrame) bool,
 ) *transportv1.ServerFrame {
 	t.Helper()
 	for range 400 {
-		frame := c.Receive()
+		frame := client.Receive()
 		if subscribed := frame.GetSubscribed(); subscribed != nil {
-			c.Send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_StateRequest{
+			client.Send(&transportv1.ClientFrame{Body: &transportv1.ClientFrame_StateRequest{
 				StateRequest: &transportv1.StateRequest{
 					EngineId: subscribed.GetEngineId(), Generation: subscribed.GetGeneration(),
 				},
@@ -109,11 +111,12 @@ func ReceiveUntil(
 // receiveMessages reads until n messages that the test picks have come, in the frames of the server
 // (one frame may hold more than one), and returns them.
 func ReceiveMessages(
-	t testing.TB, c *gatewaytest.Client, what string, n int, pick func(*gamev1.ServerMessage) bool,
+	t testing.TB, client *gatewaytest.Client, what string, n int,
+	pick func(*gamev1.ServerMessage) bool,
 ) []*gamev1.ServerMessage {
 	t.Helper()
 	var found []*gamev1.ServerMessage
-	ReceiveUntil(t, c, what, func(frame *transportv1.ServerFrame) bool {
+	ReceiveUntil(t, client, what, func(frame *transportv1.ServerFrame) bool {
 		for _, message := range MessagesOf(t, frame) {
 			if pick(message) {
 				found = append(found, message)
@@ -126,17 +129,17 @@ func ReceiveMessages(
 
 // receiveMessage reads until a frame has a message that the test picks, and returns it.
 func ReceiveMessage(
-	t testing.TB, c *gatewaytest.Client, what string, pick func(*gamev1.ServerMessage) bool,
+	t testing.TB, client *gatewaytest.Client, what string, pick func(*gamev1.ServerMessage) bool,
 ) *gamev1.ServerMessage {
 	t.Helper()
-	return ReceiveMessages(t, c, what, 1, pick)[0]
+	return ReceiveMessages(t, client, what, 1, pick)[0]
 }
 
 // receiveZoneLayerView reads until the state of a zonelayer comes, and returns it.
-func ReceiveZoneLayerView(t testing.TB, c *gatewaytest.Client) *gamev1.ZoneLayerView {
+func ReceiveZoneLayerView(t testing.TB, client *gatewaytest.Client) *gamev1.ZoneLayerView {
 	t.Helper()
 	var view *gamev1.ZoneLayerView
-	ReceiveUntil(t, c, "the state of a zonelayer", func(frame *transportv1.ServerFrame) bool {
+	ReceiveUntil(t, client, "the state of a zonelayer", func(frame *transportv1.ServerFrame) bool {
 		response := frame.GetState()
 		if response == nil {
 			return false
@@ -155,9 +158,9 @@ func ReceiveZoneLayerView(t testing.TB, c *gatewaytest.Client) *gamev1.ZoneLayer
 }
 
 // receiveRefusal reads until a refusal of the command comes, and returns its reason.
-func ReceiveRefusal(t testing.TB, c *gatewaytest.Client, seq uint32) gamev1.RefusalReason {
+func ReceiveRefusal(t testing.TB, client *gatewaytest.Client, seq uint32) gamev1.RefusalReason {
 	t.Helper()
-	frame := ReceiveUntil(t, c, "a refusal", func(frame *transportv1.ServerFrame) bool {
+	frame := ReceiveUntil(t, client, "a refusal", func(frame *transportv1.ServerFrame) bool {
 		return frame.GetRefusal() != nil
 	})
 	if got := frame.GetRefusal().GetClientSeq(); got != seq {

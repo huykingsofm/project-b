@@ -50,7 +50,9 @@
     "player.stats.physical_attack": 500,
     "player.stats.physical_defense": 200,
     "player.looks": [
-      "nam_1"
+      "nam_1",
+      "nu_1",
+      "nam_original"
     ],
     "player.skills": [
       "normal_attack"
@@ -105,7 +107,7 @@
     "item.cape.modifiers": [
       {
         "stat": "dodge",
-        "amount": 5
+        "amount": 500
       }
     ],
     "item.necklace.modifiers": [
@@ -117,7 +119,7 @@
     "item.bracers.modifiers": [
       {
         "stat": "accuracy",
-        "amount": 5
+        "amount": 500
       }
     ],
     "item.boots.modifiers": [
@@ -224,6 +226,87 @@
     "monster.rabbit.auto.flee_min_distance": 0,
     "monster.rabbit.spawner.max_alive": 10,
     "monster.rabbit.spawner.refill_every_milliseconds": 15000,
+    "cultivation.deer.absorbs_when": 1,
+    "cultivation.deer.ladder": [{"name":"mortal","entry_stats":{},"steps":[{"name":"","qi_to_go_up":100000,"qi_when_killed":0,"stats":{}}]},{"name":"spirit_beast","entry_stats":{"max_health":500,"physical_attack":100},"steps":[{"name":"","qi_to_go_up":0,"qi_when_killed":40000,"stats":{}}]}],
+    "cultivation.deer.levels": {"experience_to_go_up":[],"points_per_level":0},
+    "cultivation.deer.experience_when_killed": 20,
+    "monster.deer.progress.spiritual_qi": 0,
+    "monster.deer.progress.major_realm": 0,
+    "monster.deer.progress.minor_realm": 0,
+    "monster.deer.progress.experience": 0,
+    "monster.deer.progress.level": 0,
+    "monster.deer.stats.max_energy": 0,
+    "monster.deer.stats.max_health": 2000,
+    "monster.deer.stats.magic_attack": 0,
+    "monster.deer.stats.magic_defense": 0,
+    "monster.deer.stats.critical_rate_basis_points": 0,
+    "monster.deer.stats.critical_damage_basis_points": 10000,
+    "monster.deer.stats.accuracy": 0,
+    "monster.deer.stats.dodge": 0,
+    "monster.deer.stats.enlightenment": 0,
+    "monster.deer.stats.luck": 0,
+    "monster.deer.stats.physical_attack": 800,
+    "monster.deer.stats.physical_defense": 100,
+    "monster.deer.skills": [
+      "normal_attack"
+    ],
+    "monster.deer.loot": [
+      "sword",
+      "robe",
+      "hat",
+      "cape",
+      "necklace",
+      "bracers",
+      "boots",
+      "belt",
+      "dragon_flight",
+      "magic_focus",
+      "healing_pill"
+    ],
+    "monster.deer.loot.sword.chance_basis_points": 500,
+    "monster.deer.loot.sword.count": 1,
+    "monster.deer.loot.robe.chance_basis_points": 500,
+    "monster.deer.loot.robe.count": 1,
+    "monster.deer.loot.hat.chance_basis_points": 500,
+    "monster.deer.loot.hat.count": 1,
+    "monster.deer.loot.cape.chance_basis_points": 500,
+    "monster.deer.loot.cape.count": 1,
+    "monster.deer.loot.necklace.chance_basis_points": 500,
+    "monster.deer.loot.necklace.count": 1,
+    "monster.deer.loot.bracers.chance_basis_points": 500,
+    "monster.deer.loot.bracers.count": 1,
+    "monster.deer.loot.boots.chance_basis_points": 500,
+    "monster.deer.loot.boots.count": 1,
+    "monster.deer.loot.belt.chance_basis_points": 500,
+    "monster.deer.loot.belt.count": 1,
+    "monster.deer.loot.dragon_flight.chance_basis_points": 500,
+    "monster.deer.loot.dragon_flight.count": 1,
+    "monster.deer.loot.magic_focus.chance_basis_points": 300,
+    "monster.deer.loot.magic_focus.count": 1,
+    "monster.deer.loot.healing_pill.chance_basis_points": 2000,
+    "monster.deer.loot.healing_pill.count": 1,
+    "monster.deer.stats.walk_speed_per_second": 150,
+    "monster.deer.stats.run_speed_bonus_per_second": 40,
+    "monster.deer.stats.max_stamina": 0,
+    "monster.deer.stats.radius": 24,
+    "monster.deer.stats.sight_units": 512,
+    "monster.deer.stats.visibility": "all",
+    "monster.deer.corpse_ms": 5000,
+    "monster.deer.auto.patrol_range": 192,
+    "monster.deer.auto.patrol_move_percent": 50,
+    "monster.deer.auto.patrol_max_distance": 120,
+    "monster.deer.auto.activity_range": 512,
+    "monster.deer.auto.engage_range": 256,
+    "monster.deer.auto.chase_range": 384,
+    "monster.deer.auto.reaction_ticks": 20,
+    "monster.deer.auto.target_kinds_bitmask": 5,
+    "monster.deer.auto.hit_reaction": 0,
+    "monster.deer.auto.alarm_milliseconds": 0,
+    "monster.deer.auto.run_when": 1,
+    "monster.deer.auto.threat_range": 0,
+    "monster.deer.auto.flee_min_distance": 0,
+    "monster.deer.spawner.max_alive": 10,
+    "monster.deer.spawner.refill_every_milliseconds": 15000,
     "monster.pig.piglet.progress.spiritual_qi": 0,
     "monster.pig.piglet.progress.major_realm": 0,
     "monster.pig.piglet.progress.minor_realm": 0,
@@ -318,9 +401,19 @@
       "capacity": 50,
       "regenEveryMs": 500,
       "spiritualQi": {"perSecond": 100, "capacity": 600}
+    },
+    {
+      "map": "maps/2.json",
+      "tickMs": 50,
+      "layers": 2,
+      "capacity": 50,
+      "regenEveryMs": 500,
+      "spiritualQi": {"perSecond": 100, "capacity": 600}
     }
   ],
-  "tunnels": [],
+  "tunnels": [
+    {"a": {"zone": 1, "exit": "north"}, "b": {"zone": 2, "exit": "south-east"}}
+  ],
   "spawners": [
     {
       "zone": 1,
@@ -339,6 +432,15 @@
         "y": 2800
       },
       "radius": 2000
+    },
+    {
+      "zone": 1,
+      "species": "deer",
+      "center": {
+        "x": 5500,
+        "y": 3700
+      },
+      "radius": 700
     }
   ]
 }

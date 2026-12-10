@@ -54,8 +54,8 @@ A character may change its shape while it stays where it is. A **form** is a who
 
 ### 6. Pictures
 
-- The sheets of `clientdraft/assets/heo` (16 drawn directions, `idle`, `walk` and `run` of 8 frames) are made into one atlas for each form by `tools/atlaspack`: 16 rows in the order of the facing of the server (0 is east, clockwise), 24 columns, the cell cut from 384 to 192 and the foot at 180.
-- The atlas of the art file says `facings: 16` (a row for each facing, no mirror), `scale`, and for each clip its `fps`; the `run` clip says from which speed it plays; the client works that speed out from how far the character was seen to go, since the speed is not a public stat. A clip `attack` is not needed.
+- The rigs of `clientdraft/assets/heo` (`heo-con-mau-05/rig2d` for the piglet, `heo-di-hoc-tao-lai/rig2d/cycles` for the student: a folder for each action with its `manifest.json` and 4 atlases, 16 directions, cells of 384 with the foot at (192, 360)) are made into one atlas for each form by `tools/atlaspack`: 16 rows in the order of the facing of the server (0 is east, clockwise), the clips side by side (`idle` from `stand` 8 frames, `walk` 12, `run` 16, `hurt` 8: 44 columns), the cell cut from 384 to 192 and the foot at 180. The manifests name the directions (`s`, `sse`, ... from the south, to the east, the north and the west), which the tool puts in the order of the server.
+- The atlas of the art file says `facings: 16` (a row for each facing, no mirror), `scale`, and for each clip its `column`, `frames` and `fps` (frames over the `durationMs` of the manifest) and `loop: false` for a clip that plays once; the `run` clip says from which speed it plays, and the clip `hurt` plays once, over its time, when a blow lands on the character (before the attack), then the character goes on; the client works that speed out from how far the character was seen to go, since the speed is not a public stat. A clip `attack` is not needed. A form that does not have a clip (the rabbit has no `hurt`) simply never plays it.
 - The catalog tells the atlas for each species and form; the rabbit and a person are form 0.
 
 ## The cases
@@ -89,6 +89,6 @@ One pull request, passing `make ci` and `make client-ci`.
 - Flight: a pig goes away from the one that hit it, within its activity range, and comes back; it never has a focus.
 - The spawner counts a pig that changed form as alive; a dead pig leaves nothing.
 - A replay of a fight with a change of form keeps the hash.
-- `tools/atlaspack`: the order of the directions against `animations.json`, the size, the foot.
+- `tools/atlaspack`: the order of the directions against the manifests, the size, the foot, the frames of each clip, the speed and the loop of each clip, and a rig with a direction short of frames refused.
 - Client: the row of each facing, the clip by speed, the rig made again.
 - In Chrome: hit a pig until it changes, from a second tab too.

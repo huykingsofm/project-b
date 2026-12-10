@@ -11,10 +11,13 @@ import (
 // ZoneLayerCharacterRunSetAction is a player's character going in the run gait (Run), or in the
 // walk gait, as the player holds Shift or lets it go. A character with stamina that has less than
 // runStartStaminaUnits of it does not start to run. The character of no player is left as it is: a
-// monster takes its gait by what it does.
+// monster takes its gait by what it does. The player is told of the command with the number Seq (0
+// for none) in the tick that it was dealt with, so that the client works out the walk of the ticks
+// after it at the speed of the new gait.
 type ZoneLayerCharacterRunSetAction struct {
 	CharacterID state.CharacterID
 	Run         bool
+	Seq         uint32
 }
 
 // decodeZoneLayerCharacterRunSetAction reads what Encode wrote.
@@ -24,6 +27,7 @@ func decodeZoneLayerCharacterRunSetAction(
 	action := ZoneLayerCharacterRunSetAction{
 		CharacterID: reader.Uint[state.CharacterID](),
 		Run:         reader.Bool(),
+		Seq:         reader.Uint[uint32](),
 	}
 	return action, reader.Err()
 }
@@ -57,10 +61,12 @@ func (action ZoneLayerCharacterRunSetAction) Apply(
 	zoneLayerState.SetCharacterGait(
 		action.CharacterID, gait, int32(runStartStaminaUnits.Get(registry.Config())),
 	)
+	resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
 }
 
 // Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
 func (action ZoneLayerCharacterRunSetAction) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(action.CharacterID))
 	writer.Bool(action.Run)
+	writer.Uvarint(uint64(action.Seq))
 }

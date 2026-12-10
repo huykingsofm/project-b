@@ -636,6 +636,13 @@ func TestTheEventsOfSightAreTheMessagesOfAppearingDisappearingAndSight(t *testin
 		own.GetProgress().GetSpiritualQi() != 65535 || own.GetProgress().GetExperience() != 9 {
 		t.Errorf("what the character knows of itself is told as %v", own)
 	}
+	changed := messageOf(t, e.EncodeEvent(0, 6, zonelayerevent.CharacterStatChanged{
+		CharacterID: 5, Stat: state.StatDodge, Before: 100, After: 600,
+	}), 6).GetStatChanged()
+	if changed.GetStat() != uint32(state.StatDodge) || changed.GetBefore() != 100 ||
+		changed.GetAfter() != 600 {
+		t.Errorf("a stat that changed is told as %v", changed)
+	}
 }
 
 func TestTheStateOfAZonelayerTellsHowFarTheViewerSees(t *testing.T) {
@@ -670,6 +677,13 @@ func TestASpeciesAndACorpseAreToldToTheClient(t *testing.T) {
 	isRabbitCorpse := corpse.GetKind() == gamev1.EntityKind_ENTITY_KIND_RABBIT_CORPSE
 	if !isRabbitCorpse || corpse.GetEntityId() != 9 || corpse.GetPos().GetX() != 5 {
 		t.Errorf("a corpse that is laid is told as %v", corpse)
+	}
+	deerLaid := zonelayerevent.CorpseAppeared{
+		EntityID: 10, Kind: state.DeerCorpseKindID, Pos: state.Vec{X: 7, Y: 8},
+	}
+	deerCorpse := messageOf(t, e.EncodeEvent(0, 2, deerLaid), 2).GetEntityAppeared().GetEntity()
+	if deerCorpse.GetKind() != gamev1.EntityKind_ENTITY_KIND_DEER_CORPSE {
+		t.Errorf("the corpse of a deer is told as %v", deerCorpse.GetKind())
 	}
 	from := messageOf(t, e.EncodeEvent(0, 2, laid), 2).GetEntityAppeared().GetFrom()
 	if from.GetX() != 5 || from.GetY() != 6 {

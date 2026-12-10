@@ -12,7 +12,7 @@ import (
 
 func playedCharacter() zonelayer.Character {
 	character, err := zonelayer.NewCharacter(
-		7, "Binh Nguyên", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250,
+		7, "Binh Nguyen", state.CharacterStats{MaxHealth: 100, WalkSpeedPerSecond: 250,
 			Radius: 256})
 	if err != nil {
 		panic(err)

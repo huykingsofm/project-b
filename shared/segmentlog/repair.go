@@ -72,13 +72,13 @@ func repair(dir string) error {
 }
 
 // keepDiscarded copies the bytes of a segment from `from` to `to` to a file in dir, and warns.
-func keepDiscarded(dir string, f *os.File, path string, from, to int64) error {
+func keepDiscarded(dir string, file *os.File, path string, from, to int64) error {
 	name := filepath.Join(dir, discardedName(path, from))
 	out, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(out, io.NewSectionReader(f, from, to-from)); err != nil {
+	if _, err := io.Copy(out, io.NewSectionReader(file, from, to-from)); err != nil {
 		out.Close()
 		return err
 	}

@@ -7,7 +7,7 @@ import (
 	"github.com/huykingsofm/project-b/shared/table"
 )
 
-func (j job) Priority() int { return j.priority }
+func (job job) Priority() int { return job.priority }
 
 type job struct {
 	name     string
@@ -24,10 +24,10 @@ func newJobs(t testing.TB) *table.PriorityQueue[job, int] {
 	return q
 }
 
-func namesOfQueue(q *table.PriorityQueue[job, int]) []string {
+func namesOfQueue(priorityQueue *table.PriorityQueue[job, int]) []string {
 	var out []string
 	for {
-		_, j, ok := q.Next()
+		_, j, ok := priorityQueue.Next()
 		if !ok {
 			return out
 		}

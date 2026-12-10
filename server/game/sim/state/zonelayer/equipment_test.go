@@ -117,8 +117,9 @@ func TestWearingAnItemMovesItToItsSlotWithItsModifiersAndTellsItsWeapon(t *testi
 			if e.WeaponItemID == sword {
 				told = append(told, "weapon")
 			}
-		case event.CharacterOwnChanged:
-			if e.Stats.PhysicalAttack == 15 {
+		case event.CharacterStatChanged:
+			if e.Stat == state.StatPhysicalAttack && e.Before == 5 && e.After == 15 &&
+				slices.Equal(e.Audience().Characters, []state.CharacterID{inventoryTestCharacter}) {
 				told = append(told, "stats")
 			}
 		}

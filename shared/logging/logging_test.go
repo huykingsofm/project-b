@@ -21,25 +21,25 @@ type recorder struct {
 	err     error
 }
 
-func (r *recorder) Consume(es []logging.Entry) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.entries = append(r.entries, es...)
-	r.batches++
-	return r.err
+func (recorder *recorder) Consume(es []logging.Entry) error {
+	recorder.mu.Lock()
+	defer recorder.mu.Unlock()
+	recorder.entries = append(recorder.entries, es...)
+	recorder.batches++
+	return recorder.err
 }
 
-func (r *recorder) got() []logging.Entry {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return append([]logging.Entry(nil), r.entries...)
+func (recorder *recorder) got() []logging.Entry {
+	recorder.mu.Lock()
+	defer recorder.mu.Unlock()
+	return append([]logging.Entry(nil), recorder.entries...)
 }
 
 // start runs Init with a flush period so long that only the closing function flushes.
-func start(t *testing.T, c logging.Consumer, opts ...logging.Option) func() {
+func start(t *testing.T, consumer logging.Consumer, opts ...logging.Option) func() {
 	t.Helper()
 	opts = append([]logging.Option{logging.WithFlushEvery(time.Hour)}, opts...)
-	closeLogs, err := logging.Init(c, opts...)
+	closeLogs, err := logging.Init(consumer, opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,8 +208,8 @@ func encode(t *testing.T, es ...logging.Entry) []string {
 	return lines
 }
 
-func entry(level logging.Level, msg string, kv ...any) logging.Entry {
-	return logging.Entry{Time: time.Now(), Level: level, Message: msg, Fields: kv}
+func entry(level logging.Level, message string, keysAndValues ...any) logging.Entry {
+	return logging.Entry{Time: time.Now(), Level: level, Message: message, Fields: keysAndValues}
 }
 
 func TestEveryLineHasTimeLevelAndMessageThenTheFieldsInOrder(t *testing.T) {

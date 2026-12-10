@@ -54,6 +54,10 @@ var gameValues = map[string]string{
 	"cultivation.rabbit.ladder":                              cultivationRabbitLadderText,
 	"cultivation.rabbit.levels":                              cultivationRabbitLevelsText,
 	"cultivation.rabbit.experience_when_killed":              `10`,
+	"cultivation.deer.absorbs_when":                          "1",
+	"cultivation.deer.ladder":                                cultivationDeerLadderText,
+	"cultivation.deer.levels":                                cultivationDeerLevelsText,
+	"cultivation.deer.experience_when_killed":                `10`,
 	"cultivation.pig.ladder":                                 `[]`,
 	"cultivation.pig.levels":                                 cultivationPigLevelsText,
 	"cultivation.pig.experience_when_killed":                 `0`,
@@ -136,6 +140,47 @@ var gameValues = map[string]string{
 	"monster.rabbit.auto.flee_min_distance":                  "0",
 	"monster.rabbit.spawner.max_alive":                       "3",
 	"monster.rabbit.spawner.refill_every_milliseconds":       "250",
+	"monster.deer.loot":                                      "[]",
+	"monster.deer.stats.physical_attack":                     "800",
+	"monster.deer.stats.physical_defense":                    "100",
+	"monster.deer.skills":                                    `["normal_attack"]`,
+	"monster.deer.progress.spiritual_qi":                     "0",
+	"monster.deer.progress.major_realm":                      "0",
+	"monster.deer.progress.minor_realm":                      "0",
+	"monster.deer.progress.experience":                       "0",
+	"monster.deer.progress.level":                            "0",
+	"monster.deer.stats.max_energy":                          "0",
+	"monster.deer.stats.max_health":                          "2000",
+	"monster.deer.stats.magic_attack":                        "0",
+	"monster.deer.stats.magic_defense":                       "0",
+	"monster.deer.stats.critical_rate_basis_points":          "0",
+	"monster.deer.stats.critical_damage_basis_points":        "10000",
+	"monster.deer.stats.accuracy":                            "0",
+	"monster.deer.stats.dodge":                               "0",
+	"monster.deer.stats.enlightenment":                       "0",
+	"monster.deer.stats.luck":                                "0",
+	"monster.deer.stats.walk_speed_per_second":               "150",
+	"monster.deer.stats.run_speed_bonus_per_second":          "20",
+	"monster.deer.stats.max_stamina":                         "0",
+	"monster.deer.stats.radius":                              "24",
+	"monster.deer.stats.sight_units":                         "512",
+	"monster.deer.stats.visibility":                          `"sight"`,
+	"monster.deer.corpse_ms":                                 "5000",
+	"monster.deer.auto.patrol_range":                         "192",
+	"monster.deer.auto.patrol_move_percent":                  "50",
+	"monster.deer.auto.patrol_max_distance":                  "120",
+	"monster.deer.auto.activity_range":                       "512",
+	"monster.deer.auto.engage_range":                         "256",
+	"monster.deer.auto.chase_range":                          "384",
+	"monster.deer.auto.reaction_ticks":                       "20",
+	"monster.deer.auto.target_kinds_bitmask":                 "5",
+	"monster.deer.auto.hit_reaction":                         "0",
+	"monster.deer.auto.alarm_milliseconds":                   "0",
+	"monster.deer.auto.run_when":                             "1",
+	"monster.deer.auto.threat_range":                         "0",
+	"monster.deer.auto.flee_min_distance":                    "0",
+	"monster.deer.spawner.max_alive":                         "3",
+	"monster.deer.spawner.refill_every_milliseconds":         "250",
 	"monster.pig.piglet.progress.spiritual_qi":               "0",
 	"monster.pig.piglet.progress.major_realm":                "0",
 	"monster.pig.piglet.progress.minor_realm":                "0",
@@ -269,6 +314,14 @@ const cultivationPersonLevelsText = `{"experience_to_go_up":[100,200],"points_pe
 const cultivationRabbitLadderText = `[{"name":"mortal",` +
 	`"entry_stats":{},"steps":[{"name":"","qi_to_go_up":0,` +
 	`"qi_when_killed":300,"stats":{}}]}]`
+
+// cultivationDeerLadderText is the value of `cultivation.deer.ladder`.
+const cultivationDeerLadderText = `[{"name":"mortal",` +
+	`"entry_stats":{},"steps":[{"name":"","qi_to_go_up":0,` +
+	`"qi_when_killed":600,"stats":{}}]}]`
+
+// cultivationDeerLevelsText is the value of `cultivation.deer.levels`.
+const cultivationDeerLevelsText = `{"experience_to_go_up":[],"points_per_level":0}`
 
 // cultivationRabbitLevelsText is the value of `cultivation.rabbit.levels`.
 const cultivationRabbitLevelsText = `{"experience_to_go_up":[],"points_per_level":0}`

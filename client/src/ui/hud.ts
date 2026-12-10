@@ -10,8 +10,7 @@ import { wholePoints } from './points.js';
 import type { Words } from '../i18n/words.js';
 import type { Tooltip } from './tooltip.js';
 import { ItemDrag } from './itemDrag.js';
-import { ItemPanels } from './itemPanels.js';
-import type { Overlay } from './overlays.js';
+import { Book } from './book/book.js';
 import { SlotRows } from './slotRows.js';
 import './hud.css';
 import {
@@ -21,8 +20,8 @@ import {
 
 // Hud is the panel of the combat of the player's character: its stats, its portrait with the level,
 // the realm and the arcs of experience and spiritual qi, the slots of the items that are used and of
-// the skills, the bars of health and energy, and the panels of its equipment and inventory, which a
-// button or a key opens. Its words are the player's language (Words), drawn again when it changes.
+// the skills, the bars of health and energy, and the book of its equipment, inventory, potential and
+// stats, which a button or a key opens. Its words are the player's language (Words), drawn again when it changes.
 export class Hud {
   private readonly stats = new Map<HudStatId, HTMLElement>();
   private readonly statPanel = element('section', 'hud-combat');
@@ -41,7 +40,7 @@ export class Hud {
   private readonly energyText = element('span', 'hud-resource-text');
   private readonly stamina = element('div', 'hud-resource hud-sp hud-track');
   private readonly staminaText = element('span', 'hud-resource-text');
-  private readonly panels: ItemPanels;
+  private readonly book: Book;
   private readonly slots: SlotRows;
   private shown = '';
   private statsShown = true;
@@ -65,28 +64,19 @@ export class Hud {
     root.classList.add('hud');
     root.hidden = true;
     const drag = new ItemDrag();
-    this.panels = new ItemPanels(catalog, words, tooltip, sender, drag, cultivation);
+    this.book = new Book(catalog, words, tooltip, sender, drag, cultivation);
     this.slots = new SlotRows(catalog, tooltip, sender, drag, useSlot, skillCooldownOf, skillInactive);
     const stage = element('div', 'hud-stage');
     const dock = element('div', 'hud-dock');
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
-    stage.append(this.panels.root, dock);
+    stage.append(this.book.root, dock);
     root.append(stage);
   }
 
-  // itemPanels are the panels of the equipment and of the inventory, an overlay.
-  get itemPanels(): Overlay {
-    return this.panels;
-  }
-
-  // itemPanelsRoot is the element of the panels of the items, and itemPanelBars the bars of their
-  // titles, which drag them.
-  get itemPanelsRoot(): HTMLElement {
-    return this.panels.root;
-  }
-
-  get itemPanelBars(): readonly HTMLElement[] {
-    return this.panels.bars;
+  // itemBook is the book of the equipment, the inventory, the potential and the stats, an overlay;
+  // its root is the element of the book, and its bars drag it.
+  get itemBook(): Book {
+    return this.book;
   }
 
   // top is where the HUD begins on the screen, from the top, in pixels: the bottom of the screen
@@ -215,7 +205,7 @@ export class Hud {
     this.detail = detail;
     if (detail === undefined) return;
     if (own !== undefined) {
-      this.panels.show(own, kinds);
+      this.book.show(own, kinds, detail, cellUnit, speedDelta, speedPercent, now);
       this.slots.show(own, kinds, now);
     }
     const { progress, stats } = detail;
@@ -244,7 +234,6 @@ export class Hud {
     this.spiritArc.style.setProperty('--amount', String(share(
       progress.spiritualQi, qiToGoUpAt(this.cultivation, progress.majorRealm, progress.minorRealm),
     )));
-    this.panels.showPotential(progress.potentialPoints, progress.potentialSpentPoints);
 
     fill(this.health, this.healthText, detail.health, stats.maxHealth);
     fill(this.energy, this.energyText, detail.energy, stats.maxEnergy);

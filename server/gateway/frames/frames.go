@@ -55,21 +55,21 @@ func AppendServerFrame(dst []byte, frame delivery.Frame) ([]byte, error) {
 	return dst, fmt.Errorf("frames: no message for the frame %T", frame)
 }
 
-func appendTickFrame(dst []byte, f delivery.TickFrame) ([]byte, error) {
+func appendTickFrame(dst []byte, tickFrame delivery.TickFrame) ([]byte, error) {
 	header, err := proto.Marshal(&transportv1.EventBatch{
-		EngineId: uint64(f.Engine), Tick: f.Tick, Generation: f.Generation,
+		EngineId: uint64(tickFrame.Engine), Tick: tickFrame.Tick, Generation: tickFrame.Generation,
 	})
 	if err != nil {
 		return dst, err
 	}
 	size := len(header)
-	for _, block := range f.Blocks {
+	for _, block := range tickFrame.Blocks {
 		size += block.Size()
 	}
 	dst = protowire.AppendTag(dst, batchFieldNumber, protowire.BytesType)
 	dst = protowire.AppendVarint(dst, uint64(size))
 	dst = append(dst, header...)
-	for _, block := range f.Blocks {
+	for _, block := range tickFrame.Blocks {
 		dst = block.AppendTo(dst)
 	}
 	return dst, nil

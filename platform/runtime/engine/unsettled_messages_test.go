@@ -38,7 +38,9 @@ type aLogThatSaysWhatIsSafe struct {
 	safe map[sim.StateID]uint64
 }
 
-func (l *aLogThatSaysWhatIsSafe) Safe(engine sim.StateID) uint64 { return l.safe[engine] }
+func (aLogThatSaysWhatIsSafe *aLogThatSaysWhatIsSafe) Safe(engine sim.StateID) uint64 {
+	return aLogThatSaysWhatIsSafe.safe[engine]
+}
 
 func twoToysThatAckWhatIsSafe(t *testing.T) (*cluster.Cluster, *engine.Engine[*testkit.ToyState],
 	*engine.Engine[*testkit.ToyState],

@@ -47,7 +47,7 @@ type EntityID uint64
 type EntityIDs []EntityID
 
 // Clone returns a list that shares nothing with this one.
-func (ids EntityIDs) Clone() EntityIDs { return slices.Clone(ids) }
+func (entityIDs EntityIDs) Clone() EntityIDs { return slices.Clone(entityIDs) }
 
 // DecodeEntityID reads what Encode wrote.
 func DecodeEntityID(reader *binary.Reader) (EntityID, error) {
@@ -56,13 +56,13 @@ func DecodeEntityID(reader *binary.Reader) (EntityID, error) {
 }
 
 // String is the number, for a log.
-func (id EntityID) String() string { return fmt.Sprintf("%d", uint64(id)) }
+func (entityID EntityID) String() string { return fmt.Sprintf("%d", uint64(entityID)) }
 
 // Hash works the ID into a hash.
-func (id EntityID) Hash(hasher *sim.Hasher) { hasher.U64(uint64(id)) }
+func (entityID EntityID) Hash(hasher *sim.Hasher) { hasher.U64(uint64(entityID)) }
 
 // Encode writes the ID as a uvarint.
-func (id EntityID) Encode(writer *binary.Writer) { writer.Uvarint(uint64(id)) }
+func (entityID EntityID) Encode(writer *binary.Writer) { writer.Uvarint(uint64(entityID)) }
 
 // ItemID names a kind of item: what a dropped item is, and what an inventory holds.
 type ItemID uint32

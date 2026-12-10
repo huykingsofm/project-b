@@ -26,60 +26,70 @@ func NewCharacterCommandSender() *CharacterCommandSender { return &CharacterComm
 
 // SetCluster gives the sender the cluster whose engines it sends to. It is called once, before the
 // cluster runs.
-func (s *CharacterCommandSender) SetCluster(c *cluster.Cluster) { s.cluster = c }
+func (characterCommandSender *CharacterCommandSender) SetCluster(c *cluster.Cluster) {
+	characterCommandSender.cluster = c
+}
 
 // SendRemoval gives the zonelayer the command to take the characters out of the world. It says
 // false when there is no such zonelayer in the cluster, or its queue of commands is full.
-func (s *CharacterCommandSender) SendRemoval(
+func (characterCommandSender *CharacterCommandSender) SendRemoval(
 	zoneLayer sim.StateID, characterIDs []state.CharacterID,
 ) bool {
-	return s.sendToZoneLayer(
+	return characterCommandSender.sendToZoneLayer(
 		zoneLayer, command.ZoneLayerCharactersRemoveCommand{CharacterIDs: characterIDs},
 	)
 }
 
 // SendHide gives the zonelayer the command to take the character to the hidden engine. It says
 // false when there is no such zonelayer in the cluster, or its queue of commands is full.
-func (s *CharacterCommandSender) SendHide(
+func (characterCommandSender *CharacterCommandSender) SendHide(
 	zoneLayer sim.StateID, characterID state.CharacterID,
 ) bool {
-	return s.sendToZoneLayer(
+	return characterCommandSender.sendToZoneLayer(
 		zoneLayer, command.ZoneLayerCharacterHideCommand{CharacterID: characterID},
 	)
 }
 
 // SendShow gives the hidden engine the command to bring the character back. It says false when the
 // cluster has no hidden engine, or its queue of commands is full.
-func (s *CharacterCommandSender) SendShow(characterID state.CharacterID) bool {
-	return s.sendToHidden(command.HiddenCharacterShowCommand{CharacterID: characterID})
+func (characterCommandSender *CharacterCommandSender) SendShow(characterID state.CharacterID) bool {
+	return characterCommandSender.sendToHidden(
+		command.HiddenCharacterShowCommand{CharacterID: characterID},
+	)
 }
 
 // SendHiddenRemoval gives the hidden engine the command to take the character out of the world.
 // It says false when the cluster has no hidden engine, or its queue of commands is full.
-func (s *CharacterCommandSender) SendHiddenRemoval(characterID state.CharacterID) bool {
-	return s.sendToHidden(command.HiddenCharacterRemoveCommand{CharacterID: characterID})
+func (characterCommandSender *CharacterCommandSender) SendHiddenRemoval(
+	characterID state.CharacterID,
+) bool {
+	return characterCommandSender.sendToHidden(
+		command.HiddenCharacterRemoveCommand{CharacterID: characterID},
+	)
 }
 
-func (s *CharacterCommandSender) sendToHidden(c sim.Command[*hiddenstate.State]) bool {
-	if s.cluster == nil {
+func (characterCommandSender *CharacterCommandSender) sendToHidden(
+	command sim.Command[*hiddenstate.State],
+) bool {
+	if characterCommandSender.cluster == nil {
 		return false
 	}
-	engines := s.cluster.AllOfType[*hiddenstate.State]()
+	engines := characterCommandSender.cluster.AllOfType[*hiddenstate.State]()
 	if len(engines) == 0 {
 		return false
 	}
-	return engines[0].SendCommand(c)
+	return engines[0].SendCommand(command)
 }
 
-func (s *CharacterCommandSender) sendToZoneLayer(
-	zoneLayer sim.StateID, c sim.Command[*zonelayerstate.State],
+func (characterCommandSender *CharacterCommandSender) sendToZoneLayer(
+	zoneLayer sim.StateID, command sim.Command[*zonelayerstate.State],
 ) bool {
-	if s.cluster == nil {
+	if characterCommandSender.cluster == nil {
 		return false
 	}
-	engine, ok := s.cluster.FindOfType[*zonelayerstate.State](zoneLayer)
+	engine, ok := characterCommandSender.cluster.FindOfType[*zonelayerstate.State](zoneLayer)
 	if !ok {
 		return false
 	}
-	return engine.SendCommand(c)
+	return engine.SendCommand(command)
 }

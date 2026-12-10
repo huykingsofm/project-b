@@ -19,7 +19,7 @@ type messageKey struct {
 	seq  uint64
 }
 
-func keyOf(h sim.Header) messageKey { return messageKey{h.From, h.Seq} }
+func keyOf(header sim.Header) messageKey { return messageKey{header.From, header.Seq} }
 
 // replayRouter is the router of a replay. It carries nothing to the engines by itself: the replay
 // puts in the channel of an engine the messages that the log of that engine says it took. What an
@@ -39,26 +39,28 @@ type replayRouter struct {
 	div  *divergences
 }
 
-func (r *replayRouter) Deliver(m sim.Message) (sim.DeliveryFailure, bool) {
-	h := m.Head()
+func (replayRouter *replayRouter) Deliver(message sim.Message) (sim.DeliveryFailure, bool) {
+	h := message.Head()
 	key := keyOf(h)
-	if inbound, ok := r.inboundMessageHash[key]; ok && inbound != eventlog.HashMessage(m) {
-		r.div.add(h.From, "the message %d it sends is not the one that %v recorded as taken", h.Seq,
-			m.Dest())
+	if inbound, ok := replayRouter.inboundMessageHash[key]; ok &&
+		inbound != eventlog.HashMessage(message) {
+		replayRouter.div.add(h.From,
+			"the message %d it sends is not the one that %v recorded as taken", h.Seq,
+			message.Dest())
 	}
-	if r.msgsToBeReturned[key] {
-		r.sent[key] = m
+	if replayRouter.msgsToBeReturned[key] {
+		replayRouter.sent[key] = message
 	}
-	if reason, ok := r.refuse[key]; ok {
-		delete(r.refuse, key)
+	if reason, ok := replayRouter.refuse[key]; ok {
+		delete(replayRouter.refuse, key)
 		return reason, false
 	}
 	return 0, true
 }
 
 // inject puts a message in the channel of the engine it is for.
-func (r *replayRouter) inject(m sim.Message) bool {
-	_, ok := r.Router.Deliver(m)
+func (replayRouter *replayRouter) inject(message sim.Message) bool {
+	_, ok := replayRouter.Router.Deliver(message)
 	return ok
 }
 
@@ -87,58 +89,61 @@ func newReplayStable(copyReads map[copyKey]int) *replayStable {
 }
 
 // Publish keeps a copy that some read will ask for.
-func (s *replayStable) Publish(id sim.StateID, st sim.State) {
+func (replayStable *replayStable) Publish(id sim.StateID, st sim.State) {
 	tick := st.Tick()
-	if s.kept(id, tick) {
-		if s.states[id] == nil {
-			s.states[id] = map[uint64]sim.State{}
+	if replayStable.kept(id, tick) {
+		if replayStable.states[id] == nil {
+			replayStable.states[id] = map[uint64]sim.State{}
 		}
-		s.states[id][tick] = st
+		replayStable.states[id][tick] = st
 	}
 }
 
 // Remove keeps what was published: a read may still ask for it.
-func (s *replayStable) Remove(sim.StateID) {}
+func (replayStable *replayStable) Remove(sim.StateID) {}
 
-func (s *replayStable) View(reader sim.StateID, eventLog eventlog.Log) *stable.View {
-	return stable.NewView(s, reader, eventLog)
+func (replayStable *replayStable) View(reader sim.StateID, eventLog eventlog.Log) *stable.View {
+	return stable.NewView(replayStable, reader, eventLog)
 }
 
 // Copy gives the copy that the log says the read found.
-func (s *replayStable) Copy(reader sim.StateID, tick uint64, source sim.StateID) sim.State {
-	copyTick := s.find(reader, tick, source)
-	st := s.states[source][copyTick]
-	if s.done(source, copyTick) {
-		delete(s.states[source], copyTick)
+func (replayStable *replayStable) Copy(reader sim.StateID, tick uint64,
+	source sim.StateID) sim.State {
+	copyTick := replayStable.find(reader, tick, source)
+	st := replayStable.states[source][copyTick]
+	if replayStable.done(source, copyTick) {
+		delete(replayStable.states[source], copyTick)
 	}
 	return st
 }
 
 // expect says which copy a read of a tick that is about to run will find.
-func (s *replayStable) expect(k readKey, copyTick uint64) { s.reads[k] = copyTick }
+func (replayStable *replayStable) expect(k readKey, copyTick uint64) {
+	replayStable.reads[k] = copyTick
+}
 
-func (s *replayStable) kept(source sim.StateID, tick uint64) bool {
-	return s.copyReads[copyKey{source, tick}] > 0
+func (replayStable *replayStable) kept(source sim.StateID, tick uint64) bool {
+	return replayStable.copyReads[copyKey{source, tick}] > 0
 }
 
 // find returns which copy the read finds, and forgets that the read is to come.
-func (s *replayStable) find(reader sim.StateID, tick uint64, source sim.StateID) uint64 {
+func (replayStable *replayStable) find(reader sim.StateID, tick uint64, source sim.StateID) uint64 {
 	k := readKey{reader, tick, source}
-	copyTick := s.reads[k]
-	delete(s.reads, k)
+	copyTick := replayStable.reads[k]
+	delete(replayStable.reads, k)
 	return copyTick
 }
 
 // done counts a read of a copy as made, and says whether it was the last.
-func (s *replayStable) done(source sim.StateID, copyTick uint64) bool {
+func (replayStable *replayStable) done(source sim.StateID, copyTick uint64) bool {
 	k := copyKey{source, copyTick}
-	if copyTick == 0 || s.copyReads[k] == 0 {
+	if copyTick == 0 || replayStable.copyReads[k] == 0 {
 		return false
 	}
-	if s.copyReads[k]--; s.copyReads[k] > 0 {
+	if replayStable.copyReads[k]--; replayStable.copyReads[k] > 0 {
 		return false
 	}
-	delete(s.copyReads, k)
+	delete(replayStable.copyReads, k)
 	return true
 }
 
@@ -152,42 +157,42 @@ type verifyLog struct {
 }
 
 // Append checks what the engine records against the next record of its log.
-func (v *verifyLog) Append(e sim.StateID, tick uint64, body eventlog.Body) {
-	v.expect(e, eventlog.Record{Tick: tick, Body: body})
+func (verifyLog *verifyLog) Append(stateID sim.StateID, tick uint64, body eventlog.Body) {
+	verifyLog.expect(stateID, eventlog.Record{Tick: tick, Body: body})
 }
 
 // EndTick checks that the engine made every record that the log has for the tick.
 // Safe says every tick is: a replay compares records and keeps none.
-func (v *verifyLog) Safe(sim.StateID) uint64 { return ^uint64(0) }
+func (verifyLog *verifyLog) Safe(sim.StateID) uint64 { return ^uint64(0) }
 
-func (v *verifyLog) EndTick(e sim.StateID, _ uint64) {
-	er, ok := v.engines.Get(e)
+func (verifyLog *verifyLog) EndTick(stateID sim.StateID, _ uint64) {
+	er, ok := verifyLog.engines.Get(stateID)
 	if !ok || !er.loaded {
 		return
 	}
 	if er.recordsMade < len(er.tickRecords) {
 		missing := er.tickRecords[er.recordsMade]
-		v.div.add(e, "tick %d: the log has a %T that the replay did not make",
+		verifyLog.div.add(stateID, "tick %d: the log has a %T that the replay did not make",
 			missing.Tick, missing.Body)
 		er.recordsMade = len(er.tickRecords)
 	}
 }
 
-func (v *verifyLog) expect(engine sim.StateID, got eventlog.Record) {
+func (verifyLog *verifyLog) expect(engine sim.StateID, got eventlog.Record) {
 	var records []eventlog.Record
 	i := 0
-	if er, ok := v.engines.Get(engine); ok && er.loaded {
+	if er, ok := verifyLog.engines.Get(engine); ok && er.loaded {
 		records = er.tickRecords
 		i = er.recordsMade
 		er.recordsMade++
 	}
 	if i >= len(records) {
-		v.div.add(engine,
+		verifyLog.div.add(engine,
 			"tick %d: the replay recorded a %T that the log does not have", got.Tick, got.Body)
 		return
 	}
 	if want := records[i]; want.Tick != got.Tick || !want.Body.Same(got.Body) {
-		v.div.add(engine,
+		verifyLog.div.add(engine,
 			"tick %d: the log has %T (%+v), the replay made %T at tick %d (%+v)",
 			want.Tick, want.Body, want.Body, got.Body, got.Tick, got.Body)
 	}

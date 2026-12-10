@@ -21,7 +21,7 @@ interface Tick {
 // the ticks of the walk that the prediction works out for a move
 function ticks(collision: Collision, start: Point, points: Point[], speed: number): Tick[] {
   const prediction = MoveRule.predict(
-    { points } as never, 1, { x: start.x, y: start.y }, { collision, speed, radius: 12 },
+    { points } as never, 1, { x: start.x, y: start.y }, { collision, speedAt: () => speed, radius: 12 },
   );
   const out: Tick[] = [];
   for (let tick = 1; tick <= prediction.endTick; tick++) {

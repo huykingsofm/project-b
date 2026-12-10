@@ -23,16 +23,20 @@ type compensatedForwardAction struct {
 func (compensatedForwardAction) ID() sim.ActionID { return 60010 }
 func (compensatedForwardAction) Priority() int16  { return 0 }
 func (compensatedForwardAction) Actor() any       { return nil }
-func (a compensatedForwardAction) Apply(
-	_ *sim.Context, _ *testkit.ToyState, r *sim.ActionRegistry[*testkit.ToyState],
+func (compensatedForwardAction compensatedForwardAction) Apply(
+	_ *sim.Context, _ *testkit.ToyState, actionRegistry *sim.ActionRegistry[*testkit.ToyState],
 	_ *sim.Plan[*testkit.ToyState],
 ) {
 	undo := sim.NewActionMessage[*testkit.ToyState](
-		a.Back, onfail.Drop{}, testkit.ToyAction{N: -a.N},
+		compensatedForwardAction.Back, onfail.Drop{},
+		testkit.ToyAction{N: -compensatedForwardAction.N},
 	)
-	r.Send(a.To, onfail.Compensate{With: undo}, testkit.ToyAction{N: a.N})
+	actionRegistry.Send(compensatedForwardAction.To, onfail.Compensate{With: undo},
+		testkit.ToyAction{N: compensatedForwardAction.N})
 }
-func (a compensatedForwardAction) Clone() sim.Action[*testkit.ToyState] { return a }
+func (compensatedForwardAction compensatedForwardAction) Clone() sim.Action[*testkit.ToyState] {
+	return compensatedForwardAction
+}
 
 // returnedCount is how many messages came back to the engine, as its event log says.
 func returnedCount(c *cluster.Cluster, engine sim.StateID) int {

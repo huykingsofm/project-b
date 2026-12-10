@@ -4,6 +4,27 @@ Status: `built` (decided by the owner on 2026-12-08, from the handover of the de
 
 The sprites that put a person together from layers and a coded pose, and the first handover of three male characters in six tiers, are replaced wholly by one drawn character. A player has one look to choose, and it is drawn that way in the login, in the HUD and in the world: standing, walking, running, attacking, struck, dead, and sitting in meditation. Nothing of the old bodies, tiers, gear sheet or portraits stays.
 
+## Revision: the pair Nam and Nữ of the second handover (2026-12-09)
+
+The owner replaced the four Kiếm tu of ClientDraft (below) with the pair of characters of `clientdraft/tu-tien-huong-nam-review/a1/sprite-nam-nu.zip`. The design of the atlases (a body atlas and an equipped atlas for each action) stays.
+
+- **Looks:** `player.looks` is `nam_1` and `nu_1`; the portrait is the `avatar-2x.png` of each.
+- **Cell:** 96 by 96, the foot at (48, 86), the figure 76 pixels high (`restHeight` 76).
+- **Headings:** the handover starts at south and turns towards east (`s, sse, se, ese, e, ...`); the atlases are put in the order of the facings of the server (east first, clockwise) when they are made.
+- **Actions:** `stand`, `walk` (8 frames, 90 ms), `run` (8 frames, 65 ms), `meditate` (one frame, sitting) and `hurt` (6 frames) as handed over; `punch-down` and `punch-forward` are both `attack` (8 frames, contact at frame 3, 197 ms, so the dragon strike lands at 197 ms and no longer at 150); `fall` is `knockdown` (7 frames, holds the last, ground contact at frame 4). The 2x detail of the knockdown and the one-frame `swing` guard are not used.
+- **The sword:** only Nam has one (`sword.png` with a socket for each frame and a layer for each heading). It is drawn into the `atlas-equipped` of each action by the tool that makes the files (behind or over the body as the layer says, its pivot on the socket); `attack`, `knockdown` have none, as the handover says, so their equipped atlas is the body. Nữ has none in the handover, so her equipped atlases are made with the sword and the sockets of Nam, the bodies being of one size; her actions that have no sword (`attack`, `knockdown`) stay the body.
+- **Not done:** a sword drawn for Nữ by the designer (hers is Nam's).
+
+## Revision: the four Kiếm tu of ClientDraft (2026-12-08)
+
+The owner chose the characters of ClientDraft over Nam 1. This replaces the single look, the manifest of the designer's rig and the sword as a layer of its own; the rest of the design (the table of states, the rig's foot, gaits by distance) stays.
+
+- **Looks:** `player.looks` is `nam_1`, `nu_1`, `nam_2`, `nu_2`, the four bodies of the wardrobe of ClientDraft (`assets/actor-wardrobe`, original outfit, the jade sword); the login offers the four, with their portraits (`kiem-tu-01` to `04`).
+- **Atlases:** the wardrobe atlas has 39 columns (stand 0, walk 1 to 8, run 9 to 16, bare-hand attack 17 to 24, sword swing 25 to 32, hurt 33 to 38), cell 160, foot (80, 114), 16 headings with no mirror. It is cut into the eight actions: `punch-down` is the bare-hand attack (impact frame 4, 192 ms), `punch-forward` the swing (impact frame 3, 144 ms), `fall` is `hurt` with longer last frames, and it holds, `meditate` is the standing frame (ClientDraft has no sitting clip; a designer may draw one). The figure stands 72 pixels high at 1× (`restHeight` 72).
+- **The sword:** each action has two atlases, `atlas.body` (no weapon) and `atlas.equipped` (the sword in the hand, baked into the frames); the rig draws the second while the person wears the item of `weaponItem`. The catalog tells `equippedPicture` for each action and `weaponItem` for the look; `weapon.cell`, `weapon.picture`, `weapons` (layers and transforms) are deleted, with `backWeapon` and the atlas of 8 by 2 cells.
+- **Files:** `world/configs/character/human/<look>/manifest.json` and `<action>/atlas-body.webp`, `<action>/atlas-equipped.webp`; the portrait is `ui/portrait/<look>`.
+- **Not done:** a sitting pose for meditation, and the outfits and the other nine weapons of the wardrobe.
+
 ## What the designer handed over
 
 `review/manifest.json` of the set Nam 1 (revision `short-hair`) and its folder `review/short-hair/`; every path of the manifest is counted from `review/`. `clientdraft/` is not in Git, so the manifest and `short-hair/` are what another checkout is given, and the portrait `avatar/nam-1-avatar-south.png`.

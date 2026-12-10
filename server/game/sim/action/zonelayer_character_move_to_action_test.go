@@ -19,11 +19,11 @@ import (
 // testStable is a StableReader that holds the state of one zone, with the ID 1.
 type testStable struct{ zone *zonestate.State }
 
-func (t testStable) Read(id sim.StateID) (sim.State, error) {
-	if id != 1 || t.zone == nil {
+func (testStable testStable) Read(id sim.StateID) (sim.State, error) {
+	if id != 1 || testStable.zone == nil {
 		return nil, sim.ErrStateNotFound
 	}
-	return t.zone, nil
+	return testStable.zone, nil
 }
 
 func newMoveTestWorld(

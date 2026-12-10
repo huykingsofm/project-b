@@ -33,10 +33,10 @@ func connect(
 	return c
 }
 
-func receive(t *testing.T, c *delivery.Connection) delivery.Frame {
+func receive(t *testing.T, connection *delivery.Connection) delivery.Frame {
 	t.Helper()
 	select {
-	case d := <-c.Out():
+	case d := <-connection.Out():
 		return d
 	case <-time.After(5 * time.Second):
 		t.Fatal("nothing was given to the connection")
@@ -44,9 +44,9 @@ func receive(t *testing.T, c *delivery.Connection) delivery.Frame {
 	}
 }
 
-func receiveAs[D delivery.Frame](t *testing.T, c *delivery.Connection) D {
+func receiveAs[D delivery.Frame](t *testing.T, connection *delivery.Connection) D {
 	t.Helper()
-	d := receive(t, c)
+	d := receive(t, connection)
 	got, ok := d.(D)
 	if !ok {
 		var want D
@@ -55,10 +55,10 @@ func receiveAs[D delivery.Frame](t *testing.T, c *delivery.Connection) D {
 	return got
 }
 
-func receiveNothing(t *testing.T, c *delivery.Connection) {
+func receiveNothing(t *testing.T, connection *delivery.Connection) {
 	t.Helper()
 	select {
-	case d := <-c.Out():
+	case d := <-connection.Out():
 		t.Fatalf("the connection was given %T %+v, want nothing", d, d)
 	case <-time.After(50 * time.Millisecond):
 	}

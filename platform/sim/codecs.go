@@ -29,43 +29,43 @@ type (
 const maxNesting = 8
 
 // EncodeAction writes an action: its ID and its fields.
-func EncodeAction(w *binary.Writer, a BaseAction) error {
-	if a == nil {
+func EncodeAction(writer *binary.Writer, baseAction BaseAction) error {
+	if baseAction == nil {
 		return fmt.Errorf("%w: nil", ErrNoCodec)
 	}
-	e, ok := a.(Encoder)
+	e, ok := baseAction.(Encoder)
 	if !ok {
-		return fmt.Errorf("%w: %T has no Encode", ErrNoCodec, a)
+		return fmt.Errorf("%w: %T has no Encode", ErrNoCodec, baseAction)
 	}
-	w.Uvarint(uint64(a.ID()))
-	e.Encode(w)
+	writer.Uvarint(uint64(baseAction.ID()))
+	e.Encode(writer)
 	return nil
 }
 
 // EncodeCommand writes a command: its ID and its fields. Nothing of a command that cannot be
 // written is left in w.
-func EncodeCommand(w *binary.Writer, c BaseCommand) error {
-	if c == nil {
+func EncodeCommand(writer *binary.Writer, baseCommand BaseCommand) error {
+	if baseCommand == nil {
 		return fmt.Errorf("%w: nil command", ErrNoCodec)
 	}
-	start := len(w.B)
-	w.Uvarint(uint64(c.ID()))
-	if err := c.Encode(w); err != nil {
-		w.B = w.B[:start]
+	start := len(writer.B)
+	writer.Uvarint(uint64(baseCommand.ID()))
+	if err := baseCommand.Encode(writer); err != nil {
+		writer.B = writer.B[:start]
 		return err
 	}
 	return nil
 }
 
 // EncodeState writes a state: its type and its fields.
-func EncodeState(w *binary.Writer, s State) error {
-	if s == nil {
+func EncodeState(writer *binary.Writer, state State) error {
+	if state == nil {
 		return fmt.Errorf("%w: nil state", ErrNoCodec)
 	}
-	start := len(w.B)
-	w.Uvarint(uint64(s.Type()))
-	if err := s.Encode(w); err != nil {
-		w.B = w.B[:start]
+	start := len(writer.B)
+	writer.Uvarint(uint64(state.Type()))
+	if err := state.Encode(writer); err != nil {
+		writer.B = writer.B[:start]
 		return err
 	}
 	return nil
@@ -73,14 +73,14 @@ func EncodeState(w *binary.Writer, s State) error {
 
 // EncodeOnFail writes an OnFail: its ID and what it holds. Nothing of an OnFail that cannot be
 // written is left in w.
-func EncodeOnFail(w *binary.Writer, f OnFail) error {
-	if f == nil {
+func EncodeOnFail(writer *binary.Writer, onFail OnFail) error {
+	if onFail == nil {
 		return fmt.Errorf("%w: nil OnFail", ErrNoCodec)
 	}
-	start := len(w.B)
-	w.Uvarint(uint64(f.ID()))
-	if err := f.Encode(w); err != nil {
-		w.B = w.B[:start]
+	start := len(writer.B)
+	writer.Uvarint(uint64(onFail.ID()))
+	if err := onFail.Encode(writer); err != nil {
+		writer.B = writer.B[:start]
 		return err
 	}
 	return nil
@@ -88,37 +88,37 @@ func EncodeOnFail(w *binary.Writer, f OnFail) error {
 
 // EncodeMessage writes a message whole. A message whose OnFail holds a message that holds a message
 // and so on deeper than DecodeMessage reads is refused: what is written must be readable.
-func EncodeMessage(w *binary.Writer, m Message) error {
-	if m == nil {
+func EncodeMessage(writer *binary.Writer, message Message) error {
+	if message == nil {
 		return fmt.Errorf("%w: nil message", ErrNoCodec)
 	}
-	if nesting(m) > maxNesting {
+	if nesting(message) > maxNesting {
 		return fmt.Errorf(
 			"%w: messages inside messages go deeper than %d", binary.ErrBadValue, maxNesting,
 		)
 	}
-	return m.Encode(w)
+	return message.Encode(writer)
 }
 
 // EncodeDirectiveRequest writes a request of an engine to its cluster: its number, its kind, its
 // tag and what the kind needs (the state and the start actions of an engine to make, or the ID of
 // the engine to retire). Nothing of a request that cannot be written is left in w.
-func EncodeDirectiveRequest(w *binary.Writer, d DirectiveRequest) error {
-	start := len(w.B)
-	w.Uvarint(d.ID)
-	w.Uvarint(d.Tick)
-	w.Uvarint(uint64(d.Kind))
-	w.Bytes(d.Tag)
-	w.Uvarint(uint64(d.Target))
-	if d.Kind == DirectiveCreateEngine {
-		if err := EncodeState(w, d.State); err != nil {
-			w.B = w.B[:start]
+func EncodeDirectiveRequest(writer *binary.Writer, directiveRequest DirectiveRequest) error {
+	start := len(writer.B)
+	writer.Uvarint(directiveRequest.ID)
+	writer.Uvarint(directiveRequest.Tick)
+	writer.Uvarint(uint64(directiveRequest.Kind))
+	writer.Bytes(directiveRequest.Tag)
+	writer.Uvarint(uint64(directiveRequest.Target))
+	if directiveRequest.Kind == DirectiveCreateEngine {
+		if err := EncodeState(writer, directiveRequest.State); err != nil {
+			writer.B = writer.B[:start]
 			return err
 		}
-		w.Uvarint(uint64(len(d.StartActions)))
-		for _, a := range d.StartActions {
-			if err := EncodeAction(w, a); err != nil {
-				w.B = w.B[:start]
+		writer.Uvarint(uint64(len(directiveRequest.StartActions)))
+		for _, a := range directiveRequest.StartActions {
+			if err := EncodeAction(writer, a); err != nil {
+				writer.B = writer.B[:start]
 				return err
 			}
 		}
@@ -127,31 +127,31 @@ func EncodeDirectiveRequest(w *binary.Writer, d DirectiveRequest) error {
 }
 
 // EncodeDirectiveResponse writes the answer of a cluster to an engine.
-func EncodeDirectiveResponse(w *binary.Writer, d DirectiveResponse) {
-	w.Uvarint(d.ID)
-	w.Uvarint(uint64(d.Kind))
-	w.Bytes(d.Tag)
-	w.Uvarint(uint64(d.Engine))
-	w.Uvarint(d.Tick)
-	w.String(d.Failure)
+func EncodeDirectiveResponse(writer *binary.Writer, directiveResponse DirectiveResponse) {
+	writer.Uvarint(directiveResponse.ID)
+	writer.Uvarint(uint64(directiveResponse.Kind))
+	writer.Bytes(directiveResponse.Tag)
+	writer.Uvarint(uint64(directiveResponse.Engine))
+	writer.Uvarint(directiveResponse.Tick)
+	writer.String(directiveResponse.Failure)
 }
 
 // DecodeDirectiveResponse reads what EncodeDirectiveResponse wrote.
-func DecodeDirectiveResponse(r *binary.Reader) (DirectiveResponse, error) {
+func DecodeDirectiveResponse(reader *binary.Reader) (DirectiveResponse, error) {
 	d := DirectiveResponse{
-		ID: r.Uvarint(), Kind: DirectiveKind(r.Uvarint()), Tag: copyOf(r.Bytes()),
+		ID: reader.Uvarint(), Kind: DirectiveKind(reader.Uvarint()), Tag: copyOf(reader.Bytes()),
 	}
-	d.Engine, d.Tick = r.Uint[StateID](), r.Uvarint()
-	d.Failure = r.String()
-	return d, r.Err()
+	d.Engine, d.Tick = reader.Uint[StateID](), reader.Uvarint()
+	d.Failure = reader.String()
+	return d, reader.Err()
 }
 
 // EncodeActions writes a list of actions: how many, and each. It returns an error, and the writer
 // holds a partial list, when an action cannot be written.
-func EncodeActions[S State](w *binary.Writer, actions []Action[S]) error {
-	w.Uvarint(uint64(len(actions)))
+func EncodeActions[S State](writer *binary.Writer, actions []Action[S]) error {
+	writer.Uvarint(uint64(len(actions)))
 	for _, a := range actions {
-		if err := EncodeAction(w, a); err != nil {
+		if err := EncodeAction(writer, a); err != nil {
 			return err
 		}
 	}
@@ -206,11 +206,11 @@ func NewCodecs() *Codecs {
 // actions of S. It is an error when the type or the Go type is already registered. The type of a
 // state is a constant of its kind, so it is read from the zero value of S, which is not used for
 // anything else.
-func (c *Codecs) RegisterState[S State](
+func (codecs *Codecs) RegisterState[S State](
 	decode func(r *binary.Reader, version codec.Version) (S, error),
 ) error {
 	var prototype S
-	err := c.States.Register(
+	err := codecs.States.Register(
 		prototype,
 		func(r *binary.Reader, version codec.Version) (State, error) {
 			s, err := decode(r, version)
@@ -223,18 +223,18 @@ func (c *Codecs) RegisterState[S State](
 	if err != nil {
 		return err
 	}
-	c.messages[prototype.Type()] = c.decodeActionMessage[S]
+	codecs.messages[prototype.Type()] = codecs.decodeActionMessage[S]
 	return nil
 }
 
 // RegisterAction registers an action A of the states of type S: decode reads it, and its ID and
 // its Go type are the ones of A. It is an error when its ID or its Go type is already registered.
 // The ID is read from the zero value of A, so the ID method of an action does not read its fields.
-func (c *Codecs) RegisterAction[S State, A Action[S]](
+func (codecs *Codecs) RegisterAction[S State, A Action[S]](
 	decode func(r *binary.Reader, version codec.Version) (A, error),
 ) error {
 	var prototype A
-	return c.Actions.Register(
+	return codecs.Actions.Register(
 		prototype,
 		func(r *binary.Reader, version codec.Version) (BaseAction, error) {
 			a, err := decode(r, version)
@@ -247,11 +247,11 @@ func (c *Codecs) RegisterAction[S State, A Action[S]](
 }
 
 // RegisterCommand registers a command C of the states of type S, as RegisterAction does an action.
-func (c *Codecs) RegisterCommand[S State, C Command[S]](
+func (codecs *Codecs) RegisterCommand[S State, C Command[S]](
 	decode func(r *binary.Reader, version codec.Version) (C, error),
 ) error {
 	var prototype C
-	return c.Commands.Register(
+	return codecs.Commands.Register(
 		prototype,
 		func(r *binary.Reader, version codec.Version) (BaseCommand, error) {
 			cmd, err := decode(r, version)
@@ -265,130 +265,130 @@ func (c *Codecs) RegisterCommand[S State, C Command[S]](
 
 // RegisterOnFail registers a kind of OnFail. It is an error when its ID or its Go type is already
 // registered.
-func (c *Codecs) RegisterOnFail(prototype OnFail, decode OnFailDecoder) error {
-	return c.OnFails.Register(prototype, decode)
+func (codecs *Codecs) RegisterOnFail(prototype OnFail, decode OnFailDecoder) error {
+	return codecs.OnFails.Register(prototype, decode)
 }
 
 // DecodeAction reads what EncodeAction wrote, of the data version given.
-func (c *Codecs) DecodeAction(
-	r *binary.Reader, version codec.Version,
+func (codecs *Codecs) DecodeAction(
+	reader *binary.Reader, version codec.Version,
 ) (BaseAction, error) {
-	code := r.Uvarint()
-	if err := r.Err(); err != nil {
+	code := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
 	if code > math.MaxUint32 {
 		return nil, fmt.Errorf("%w: action %d", ErrUnknownCode, code)
 	}
-	decode, ok := c.Actions.Lookup(ActionID(code))
+	decode, ok := codecs.Actions.Lookup(ActionID(code))
 	if !ok {
 		return nil, fmt.Errorf("%w: action %d", ErrUnknownCode, code)
 	}
-	return decode(r, version)
+	return decode(reader, version)
 }
 
 // DecodeCommand reads what EncodeCommand wrote, of the data version given. The command is of the
 // type that was written, which a reader that knows the engine it is for asserts to a Command[S].
-func (c *Codecs) DecodeCommand(
-	r *binary.Reader, version codec.Version,
+func (codecs *Codecs) DecodeCommand(
+	reader *binary.Reader, version codec.Version,
 ) (BaseCommand, error) {
-	code := r.Uvarint()
-	if err := r.Err(); err != nil {
+	code := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
 	if code > math.MaxUint32 {
 		return nil, fmt.Errorf("%w: command %d", ErrUnknownCode, code)
 	}
-	decode, ok := c.Commands.Lookup(CommandID(code))
+	decode, ok := codecs.Commands.Lookup(CommandID(code))
 	if !ok {
 		return nil, fmt.Errorf("%w: command %d", ErrUnknownCode, code)
 	}
-	return decode(r, version)
+	return decode(reader, version)
 }
 
 // DecodeState reads what EncodeState wrote, of the data version given.
-func (c *Codecs) DecodeState(r *binary.Reader, version codec.Version) (State, error) {
-	code := r.Uvarint()
-	if err := r.Err(); err != nil {
+func (codecs *Codecs) DecodeState(reader *binary.Reader, version codec.Version) (State, error) {
+	code := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	return c.DecodeStateOfType(StateType(code), r, version)
+	return codecs.DecodeStateOfType(StateType(code), reader, version)
 }
 
 // DecodeStateOfType reads the fields of a state of the type, after its type was read.
-func (c *Codecs) DecodeStateOfType(
-	t StateType, r *binary.Reader, version codec.Version,
+func (codecs *Codecs) DecodeStateOfType(
+	stateType StateType, reader *binary.Reader, version codec.Version,
 ) (State, error) {
-	decode, ok := c.States.Lookup(t)
+	decode, ok := codecs.States.Lookup(stateType)
 	if !ok {
-		return nil, fmt.Errorf("%w: state type %d", ErrUnknownCode, t)
+		return nil, fmt.Errorf("%w: state type %d", ErrUnknownCode, stateType)
 	}
-	return decode(r, version)
+	return decode(reader, version)
 }
 
 // DecodeMessage reads a message that EncodeMessage wrote, of the data version given.
-func (c *Codecs) DecodeMessage(
-	r *binary.Reader, version codec.Version,
+func (codecs *Codecs) DecodeMessage(
+	reader *binary.Reader, version codec.Version,
 ) (Message, error) {
-	return c.decodeMessage(r, version, 0)
+	return codecs.decodeMessage(reader, version, 0)
 }
 
 // DecodeOnFail reads what EncodeOnFail wrote, of the data version given. A kind that holds a
 // message reads it with nested, which may be nil for a reader that expects none.
-func (c *Codecs) DecodeOnFail(
-	r *binary.Reader, version codec.Version, nested MessageDecoder,
+func (codecs *Codecs) DecodeOnFail(
+	reader *binary.Reader, version codec.Version, nested MessageDecoder,
 ) (OnFail, error) {
-	return c.decodeOnFail(r, version, nested)
+	return codecs.decodeOnFail(reader, version, nested)
 }
 
 // DecodeDirectiveRequest reads what EncodeDirectiveRequest wrote, of the data version given.
-func (c *Codecs) DecodeDirectiveRequest(
-	r *binary.Reader, version codec.Version,
+func (codecs *Codecs) DecodeDirectiveRequest(
+	reader *binary.Reader, version codec.Version,
 ) (DirectiveRequest, error) {
-	d := DirectiveRequest{ID: r.Uvarint(), Tick: r.Uvarint()}
-	d.Kind, d.Tag = DirectiveKind(r.Uvarint()), copyOf(r.Bytes())
-	d.Target = r.Uint[StateID]()
-	if err := r.Err(); err != nil {
+	d := DirectiveRequest{ID: reader.Uvarint(), Tick: reader.Uvarint()}
+	d.Kind, d.Tag = DirectiveKind(reader.Uvarint()), copyOf(reader.Bytes())
+	d.Target = reader.Uint[StateID]()
+	if err := reader.Err(); err != nil {
 		return DirectiveRequest{}, err
 	}
 	if d.Kind == DirectiveCreateEngine {
 		var err error
-		if d.State, err = c.DecodeState(r, version); err != nil {
+		if d.State, err = codecs.DecodeState(reader, version); err != nil {
 			return DirectiveRequest{}, err
 		}
-		n := r.Uvarint()
-		if err := r.Err(); err != nil {
+		n := reader.Uvarint()
+		if err := reader.Err(); err != nil {
 			return DirectiveRequest{}, err
 		}
-		if n > uint64(r.Left()) { // an action takes at least one byte
+		if n > uint64(reader.Left()) { // an action takes at least one byte
 			return DirectiveRequest{}, fmt.Errorf("%w: %d start actions", binary.ErrShort, n)
 		}
 		for range n {
-			a, err := c.DecodeAction(r, version)
+			a, err := codecs.DecodeAction(reader, version)
 			if err != nil {
 				return DirectiveRequest{}, err
 			}
 			d.StartActions = append(d.StartActions, a)
 		}
 	}
-	return d, r.Err()
+	return d, reader.Err()
 }
 
 // DecodeActions reads a list of actions of the states of type S, as EncodeActions wrote it. An
 // action that is not an Action[S] is an error.
-func (c *Codecs) DecodeActions[S State](
-	r *binary.Reader, version codec.Version,
+func (codecs *Codecs) DecodeActions[S State](
+	reader *binary.Reader, version codec.Version,
 ) ([]Action[S], error) {
-	n := r.Uvarint()
-	if err := r.Err(); err != nil {
+	n := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	if n > uint64(r.Left()) { // an action takes at least one byte
+	if n > uint64(reader.Left()) { // an action takes at least one byte
 		return nil, fmt.Errorf("%w: %d actions", binary.ErrShort, n)
 	}
 	var out []Action[S] // nil, not empty, when there is none, as a list made in code has it
 	for range n {
-		decoded, err := c.DecodeAction(r, version)
+		decoded, err := codecs.DecodeAction(reader, version)
 		if err != nil {
 			return nil, err
 		}
@@ -404,65 +404,65 @@ func (c *Codecs) DecodeActions[S State](
 	return out, nil
 }
 
-func (c *Codecs) decodeMessage(
-	r *binary.Reader, version codec.Version, depth int,
+func (codecs *Codecs) decodeMessage(
+	reader *binary.Reader, version codec.Version, depth int,
 ) (Message, error) {
 	if depth > maxNesting {
 		return nil, fmt.Errorf(
 			"%w: messages inside messages go deeper than %d", binary.ErrBadValue, maxNesting,
 		)
 	}
-	to := r.Uint[StateID]()
-	if err := r.Err(); err != nil {
+	to := reader.Uint[StateID]()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	decode, ok := c.messages[to.Type()]
+	decode, ok := codecs.messages[to.Type()]
 	if !ok {
 		return nil, fmt.Errorf("%w: state type %d", ErrUnknownCode, to.Type())
 	}
-	return decode(to, r, version, func(
+	return decode(to, reader, version, func(
 		r *binary.Reader, version codec.Version,
 	) (Message, error) {
-		return c.decodeMessage(r, version, depth+1)
+		return codecs.decodeMessage(r, version, depth+1)
 	})
 }
 
 // decodeActionMessage reads the rest of a message for states of type S, after its type.
-func (c *Codecs) decodeActionMessage[S State](
-	to StateID, r *binary.Reader, version codec.Version, nested MessageDecoder,
+func (codecs *Codecs) decodeActionMessage[S State](
+	to StateID, reader *binary.Reader, version codec.Version, nested MessageDecoder,
 ) (Message, error) {
-	header := DecodeHeader(r)
-	attempts := r.Uint[uint8]()
-	onFail, err := c.decodeOnFail(r, version, nested)
+	header := DecodeHeader(reader)
+	attempts := reader.Uint[uint8]()
+	onFail, err := codecs.decodeOnFail(reader, version, nested)
 	if err != nil {
 		return nil, err
 	}
-	actions, err := c.DecodeActions[S](r, version)
+	actions, err := codecs.DecodeActions[S](reader, version)
 	if err != nil {
 		return nil, err
 	}
 	m := newActionMessage(to, onFail, actions)
 	m.Header = header
 	m.attempts = int(attempts)
-	return m, r.Err()
+	return m, reader.Err()
 }
 
-func (c *Codecs) decodeOnFail(
-	r *binary.Reader, version codec.Version, nested MessageDecoder,
+func (codecs *Codecs) decodeOnFail(
+	reader *binary.Reader, version codec.Version, nested MessageDecoder,
 ) (OnFail, error) {
-	code := r.Uvarint()
-	if err := r.Err(); err != nil {
+	code := reader.Uvarint()
+	if err := reader.Err(); err != nil {
 		return nil, err
 	}
-	decode, ok := c.OnFails.Lookup(OnFailID(code))
+	decode, ok := codecs.OnFails.Lookup(OnFailID(code))
 	if !ok || code > 0xffff {
 		return nil, fmt.Errorf("%w: OnFail %d", ErrUnknownCode, code)
 	}
-	return decode(r, version, nested)
+	return decode(reader, version, nested)
 }
 
-func nesting(m Message) int {
-	if n, ok := m.OnFail().(NestedOnFail); ok && n.Nested() != nil {
+func nesting(message Message) int {
+	if n, ok := message.OnFail().(NestedOnFail); ok && n.Nested() != nil {
 		return 1 + nesting(n.Nested())
 	}
 	return 0

@@ -9,11 +9,15 @@ const (
 	// SpeciesPig is a monster that never fights and runs from whoever hits it, which takes
 	// another form after it was hit a number of times.
 	SpeciesPig
+	// SpeciesDeer is a monster that goes after a person and butts it, and leaves a corpse.
+	SpeciesDeer
 )
 
 // corpseKindsBySpecies is the kind of the corpse that a monster of each species leaves: a new
 // species that leaves one is a new entry (R0).
-var corpseKindsBySpecies = map[Species]KindID{SpeciesRabbit: RabbitCorpseKindID}
+var corpseKindsBySpecies = map[Species]KindID{
+	SpeciesRabbit: RabbitCorpseKindID, SpeciesDeer: DeerCorpseKindID,
+}
 
 // CorpseKindOf is the kind of the corpse that a monster of the species leaves, and false for a
 // species that leaves none.

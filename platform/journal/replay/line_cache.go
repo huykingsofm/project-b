@@ -28,8 +28,8 @@ const lineCacheVersion = 1
 var lineCacheEvery = config.NewVar[int]("replay.line_cache_every_ticks", config.Range(1, 100000000))
 
 // WriteLineCache writes the cache of the cluster in dir, whole or not at all.
-func WriteLineCache(dir string, c LineCache) error {
-	return atomicfile.Write(filepath.Join(dir, lineCacheFile), c.encode())
+func WriteLineCache(dir string, lineCache LineCache) error {
+	return atomicfile.Write(filepath.Join(dir, lineCacheFile), lineCache.encode())
 }
 
 // LineCache is what a FileLog said was safe for each engine (replay.FileLog.Safe) at some time.
@@ -85,14 +85,14 @@ func decodeLineCache(data []byte) (LineCache, error) {
 	return c, nil
 }
 
-func (c LineCache) encode() []byte {
+func (lineCache LineCache) encode() []byte {
 	var w binary.Writer
 	w.Uvarint(lineCacheVersion)
-	ids := slices.Sorted(maps.Keys(c.Safe))
+	ids := slices.Sorted(maps.Keys(lineCache.Safe))
 	w.Uvarint(uint64(len(ids)))
 	for _, id := range ids {
 		w.Uvarint(uint64(id))
-		w.Uvarint(c.Safe[id])
+		w.Uvarint(lineCache.Safe[id])
 	}
 	return w.B
 }
@@ -118,24 +118,25 @@ func NewLineCacheWriter(dir string, store *config.Store) *LineCacheWriter {
 // SafeChanged writes the cache when it is due, or when final. A cache that cannot be written is
 // logged, and the next one is tried when it is due: a recovery without it reads more, and nothing
 // is lost.
-func (w *LineCacheWriter) SafeChanged(safe map[sim.StateID]uint64, final bool) {
-	if !final && !w.due(safe) {
+func (lineCacheWriter *LineCacheWriter) SafeChanged(safe map[sim.StateID]uint64, final bool) {
+	if !final && !lineCacheWriter.due(safe) {
 		return
 	}
-	if err := WriteLineCache(w.dir, LineCache{Safe: safe}); err != nil {
+	if err := WriteLineCache(lineCacheWriter.dir, LineCache{Safe: safe}); err != nil {
 		logging.Error(
-			"the cache of the recovery line could not be written", "dir", w.dir, "err", err,
+			"the cache of the recovery line could not be written", "dir", lineCacheWriter.dir,
+			"err", err,
 		)
 		return
 	}
-	w.written = safe
+	lineCacheWriter.written = safe
 }
 
 // due says whether an engine is a period past what was written.
-func (w *LineCacheWriter) due(safe map[sim.StateID]uint64) bool {
-	every := uint64(lineCacheEvery.Get(w.store.Snapshot()))
+func (lineCacheWriter *LineCacheWriter) due(safe map[sim.StateID]uint64) bool {
+	every := uint64(lineCacheEvery.Get(lineCacheWriter.store.Snapshot()))
 	for id, tick := range safe {
-		if tick >= w.written[id]+every {
+		if tick >= lineCacheWriter.written[id]+every {
 			return true
 		}
 	}

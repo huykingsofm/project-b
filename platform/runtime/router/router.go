@@ -49,25 +49,25 @@ func NewRouter() *Router {
 }
 
 // Register makes the channel of an engine reachable.
-func (rt *Router) Register(o OutgoingChannel) {
-	rt.update(func(n *routerData) {
-		n.chans[o.StateID()] = o
-		delete(n.retired, o.StateID())
+func (router *Router) Register(outgoingChannel OutgoingChannel) {
+	router.update(func(n *routerData) {
+		n.chans[outgoingChannel.StateID()] = outgoingChannel
+		delete(n.retired, outgoingChannel.StateID())
 	})
 }
 
 // MarkRetired makes an engine unreachable for good: a message to it bounces as
 // DeliveryFailureRetired.
-func (rt *Router) MarkRetired(a sim.StateID) {
-	rt.update(func(n *routerData) {
-		delete(n.chans, a)
-		n.retired[a] = true
+func (router *Router) MarkRetired(stateID sim.StateID) {
+	router.update(func(n *routerData) {
+		delete(n.chans, stateID)
+		n.retired[stateID] = true
 	})
 }
 
 // Waiting is how many messages wait for the engine with the ID, and 0 when it is not reachable.
-func (rt *Router) Waiting(a sim.StateID) int {
-	ch, ok := rt.data.Load().chans[a]
+func (router *Router) Waiting(stateID sim.StateID) int {
+	ch, ok := router.data.Load().chans[stateID]
 	if !ok {
 		return 0
 	}
@@ -75,23 +75,23 @@ func (rt *Router) Waiting(a sim.StateID) int {
 }
 
 // Stop makes every later delivery bounce as Stopping.
-func (rt *Router) Stop() { rt.stopping.Store(true) }
+func (router *Router) Stop() { router.stopping.Store(true) }
 
 // Deliver puts a message in the channel of its ID. When it cannot, it says why.
-func (rt *Router) Deliver(l sim.Message) (sim.DeliveryFailure, bool) {
-	if rt.stopping.Load() {
+func (router *Router) Deliver(message sim.Message) (sim.DeliveryFailure, bool) {
+	if router.stopping.Load() {
 		return sim.DeliveryFailureStopping, false
 	}
-	data := rt.data.Load()
-	ch, ok := data.chans[l.Dest()]
+	data := router.data.Load()
+	ch, ok := data.chans[message.Dest()]
 	if !ok {
 		// an engine that was retired is gone; any other ID has no engine yet
-		if data.retired[l.Dest()] {
+		if data.retired[message.Dest()] {
 			return sim.DeliveryFailureRetired, false
 		}
 		return sim.DeliveryFailureNotStarted, false
 	}
-	if !ch.Send(l) {
+	if !ch.Send(message) {
 		// the engine retired while the router was finding its channel
 		return sim.DeliveryFailureRetired, false
 	}
@@ -100,38 +100,38 @@ func (rt *Router) Deliver(l sim.Message) (sim.DeliveryFailure, bool) {
 
 // Return gives a message that its receiver could not take back to its sender. A sender that
 // is gone loses it, and it is logged.
-func (rt *Router) Return(l sim.Message, r sim.DeliveryFailure) {
-	from := l.Head().From
-	ch, ok := rt.data.Load().chans[from]
+func (router *Router) Return(message sim.Message, deliveryFailure sim.DeliveryFailure) {
+	from := message.Head().From
+	ch, ok := router.data.Load().chans[from]
 	if !ok {
 		logging.Warn(
 			"returned sim lost: its sender is gone",
 			"from",
 			from,
 			"dest",
-			l.Dest(),
+			message.Dest(),
 			"reason",
-			r,
+			deliveryFailure,
 		)
 		return
 	}
-	if !ch.SendBack(ReturnedMessage{Message: l, Reason: r}) {
+	if !ch.SendBack(ReturnedMessage{Message: message, Reason: deliveryFailure}) {
 		logging.Warn(
 			"returned sim lost: its sender is gone",
 			"from",
 			from,
 			"dest",
-			l.Dest(),
+			message.Dest(),
 			"reason",
-			r,
+			deliveryFailure,
 		)
 	}
 }
 
-func (rt *Router) update(f func(*routerData)) {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	old := rt.data.Load()
+func (router *Router) update(f func(*routerData)) {
+	router.mu.Lock()
+	defer router.mu.Unlock()
+	old := router.data.Load()
 	next := &routerData{
 		chans:   make(map[sim.StateID]OutgoingChannel, len(old.chans)+1),
 		retired: make(map[sim.StateID]bool, len(old.retired)+1),
@@ -139,5 +139,5 @@ func (rt *Router) update(f func(*routerData)) {
 	maps.Copy(next.chans, old.chans)
 	maps.Copy(next.retired, old.retired)
 	f(next)
-	rt.data.Store(next)
+	router.data.Store(next)
 }

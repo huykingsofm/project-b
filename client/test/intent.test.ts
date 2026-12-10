@@ -155,7 +155,7 @@ describe('Intent', () => {
     expect(kinds(sent)).toEqual(['moveTo']);
 
     other.x = 460;
-    self.motion = { points: [{ x: 100, y: 100 }, { x: 102, y: 100 }], startedAt: 190 }; // it walks
+    self.motion = { points: [{ x: 100, y: 100 }, { x: 102, y: 100 }], startedAt: 190, tick: 0, facing: 0 }; // it walks
     intent.update(200);
     expect(kinds(sent)).toEqual(['moveTo', 'moveTo']);
   });
@@ -165,7 +165,7 @@ describe('Intent', () => {
     intent.rightClick(1000, 0, 0);
     intent.rightClick(300, 300, 10);
     self.x = 380;
-    self.motion = { points: [{ x: 378, y: 100 }, { x: 380, y: 100 }], startedAt: 390 }; // it walks
+    self.motion = { points: [{ x: 378, y: 100 }, { x: 380, y: 100 }], startedAt: 390, tick: 0, facing: 0 }; // it walks
 
     intent.update(400);
 
@@ -191,7 +191,7 @@ describe('Intent', () => {
       properties: [{ name: 'attack_range', value: { kind: 'quantity', amount: 16, unit: 'units' }, shown: true }],
     }]);
     self.character!.weaponItemId = SWORD;
-    other.x = 180; // 68 units from the body of the target: within 64 + 16, and an attack is sent at once
+    other.x = 170; // 58 units from the body of the target: within 64 + 16 less the margin of 16, and an attack is sent at once
 
     intent.key('a', 0);
     expect(rangeOfAim(intent)).toBe(80);
@@ -288,7 +288,7 @@ describe('Intent', () => {
   describe('a character that stops before its destination', () => {
     // the server told a step at the time, and the character is where the step ended
     const stepsTo = (self: Entity, x: number, y: number, at: number): void => {
-      self.motion = { points: [{ x: self.x, y: self.y }, { x, y }], startedAt: at };
+      self.motion = { points: [{ x: self.x, y: self.y }, { x, y }], startedAt: at, tick: 0, facing: 0 };
       self.x = x;
       self.y = y;
     };

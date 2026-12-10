@@ -27,11 +27,12 @@ func NewClaimTable() *ClaimTable {
 // holds it, if there is one. It returns the connections that lost a claim, in the order of their
 // IDs. It returns an error that wraps ErrClaimKindHeld, and changes nothing, when the connection
 // holds, or is given twice, a claim of the same kind.
-func (t *ClaimTable) Take(connection ConnectionID, claims []ClaimKey) ([]ConnectionID, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+func (claimTable *ClaimTable) Take(connection ConnectionID, claims []ClaimKey) ([]ConnectionID,
+	error) {
+	claimTable.mu.Lock()
+	defer claimTable.mu.Unlock()
 	kinds := map[uint16]bool{}
-	for _, claim := range t.held[connection] {
+	for _, claim := range claimTable.held[connection] {
 		kinds[claim.Kind] = true
 	}
 	for _, claim := range claims {
@@ -45,44 +46,45 @@ func (t *ClaimTable) Take(connection ConnectionID, claims []ClaimKey) ([]Connect
 	}
 	var losers []ConnectionID
 	for _, claim := range claims {
-		if holder, ok := t.holders[claim]; ok {
-			t.held[holder] = slices.DeleteFunc(t.held[holder], func(held ClaimKey) bool {
-				return held == claim
-			})
+		if holder, ok := claimTable.holders[claim]; ok {
+			claimTable.held[holder] = slices.DeleteFunc(claimTable.held[holder],
+				func(held ClaimKey) bool {
+					return held == claim
+				})
 			if !slices.Contains(losers, holder) {
 				losers = append(losers, holder)
 			}
 		}
-		t.holders[claim] = connection
-		t.held[connection] = append(t.held[connection], claim)
+		claimTable.holders[claim] = connection
+		claimTable.held[connection] = append(claimTable.held[connection], claim)
 	}
 	slices.Sort(losers)
 	return losers, nil
 }
 
 // Release takes every claim from the connection and returns them, in the order they were given.
-func (t *ClaimTable) Release(connection ConnectionID) []ClaimKey {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	claims := t.held[connection]
+func (claimTable *ClaimTable) Release(connection ConnectionID) []ClaimKey {
+	claimTable.mu.Lock()
+	defer claimTable.mu.Unlock()
+	claims := claimTable.held[connection]
 	for _, claim := range claims {
-		delete(t.holders, claim)
+		delete(claimTable.holders, claim)
 	}
-	delete(t.held, connection)
+	delete(claimTable.held, connection)
 	return claims
 }
 
 // Holder returns the connection that holds the claim.
-func (t *ClaimTable) Holder(claim ClaimKey) (ConnectionID, bool) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	connection, ok := t.holders[claim]
+func (claimTable *ClaimTable) Holder(claim ClaimKey) (ConnectionID, bool) {
+	claimTable.mu.Lock()
+	defer claimTable.mu.Unlock()
+	connection, ok := claimTable.holders[claim]
 	return connection, ok
 }
 
 // ClaimsOf returns a copy of the claims that the connection holds, in the order they were given.
-func (t *ClaimTable) ClaimsOf(connection ConnectionID) []ClaimKey {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return append([]ClaimKey(nil), t.held[connection]...)
+func (claimTable *ClaimTable) ClaimsOf(connection ConnectionID) []ClaimKey {
+	claimTable.mu.Lock()
+	defer claimTable.mu.Unlock()
+	return append([]ClaimKey(nil), claimTable.held[connection]...)
 }

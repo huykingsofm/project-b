@@ -18,15 +18,15 @@ func init() { sim.MapStateTypeToName(toyType, "toy") }
 
 type toyState struct{}
 
-func (*toyState) Type() sim.StateType           { return toyType }
-func (*toyState) Tick() uint64                  { return 0 }
-func (*toyState) AdvanceTick()                  {}
-func (s *toyState) Clone() sim.State            { return s }
-func (*toyState) Hash() uint64                  { return 0 }
-func (*toyState) TakeEvents() []sim.Event       { return nil }
-func (s *toyState) Encode(*binary.Writer) error { return nil }
-func decodeToyState(r *binary.Reader, _ codec.Version) (*toyState, error) {
-	return &toyState{}, r.Err()
+func (*toyState) Type() sim.StateType                  { return toyType }
+func (*toyState) Tick() uint64                         { return 0 }
+func (*toyState) AdvanceTick()                         {}
+func (toyState *toyState) Clone() sim.State            { return toyState }
+func (*toyState) Hash() uint64                         { return 0 }
+func (*toyState) TakeEvents() []sim.Event              { return nil }
+func (toyState *toyState) Encode(*binary.Writer) error { return nil }
+func decodeToyState(reader *binary.Reader, _ codec.Version) (*toyState, error) {
+	return &toyState{}, reader.Err()
 }
 
 type toyAction struct{ N uint64 }
@@ -38,10 +38,10 @@ func (toyAction) Apply(
 	*sim.Context, *toyState, *sim.ActionRegistry[*toyState], *sim.Plan[*toyState],
 ) {
 }
-func (a toyAction) Clone() sim.Action[*toyState] { return a }
-func (a toyAction) Encode(w *binary.Writer)      { w.Uvarint(a.N) }
-func decodeToyAction(r *binary.Reader, _ codec.Version) (toyAction, error) {
-	return toyAction{N: r.Uvarint()}, r.Err()
+func (toyAction toyAction) Clone() sim.Action[*toyState] { return toyAction }
+func (toyAction toyAction) Encode(writer *binary.Writer) { writer.Uvarint(toyAction.N) }
+func decodeToyAction(reader *binary.Reader, _ codec.Version) (toyAction, error) {
+	return toyAction{N: reader.Uvarint()}, reader.Err()
 }
 
 func toyCodecs() *sim.Codecs {

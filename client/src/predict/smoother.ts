@@ -52,6 +52,11 @@ export class Smoother {
     private readonly settings: SmootherSettings,
   ) {}
 
+  // reset forgets where the character was drawn: it is drawn where it is told next.
+  reset(): void {
+    this.drawn = undefined;
+  }
+
   // step is where the character is drawn at the time. `place` says where a step from one place to
   // another may end, for the body of the character at the moment (a wall stops it); without it the
   // step is taken whole.

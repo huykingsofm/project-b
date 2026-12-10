@@ -29,8 +29,8 @@ func planPoolOf[S sim.State]() *PlanPool[S] {
 }
 
 // Get returns an empty plan.
-func (p *PlanPool[S]) Get() *sim.Plan[S] {
-	plan, ok := p.pool.Get().(*sim.Plan[S])
+func (planPool *PlanPool[S]) Get() *sim.Plan[S] {
+	plan, ok := planPool.pool.Get().(*sim.Plan[S])
 	if !ok {
 		plan = sim.NewPlan[S]()
 	}
@@ -40,7 +40,7 @@ func (p *PlanPool[S]) Get() *sim.Plan[S] {
 
 // Put empties the plan, so that it holds no action, and keeps it for the next Get. The plan must
 // not be used after it is put back.
-func (p *PlanPool[S]) Put(plan *sim.Plan[S]) {
+func (planPool *PlanPool[S]) Put(plan *sim.Plan[S]) {
 	plan.Reset()
-	p.pool.Put(plan)
+	planPool.pool.Put(plan)
 }

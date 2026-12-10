@@ -23,34 +23,35 @@ func init() { setGlobal(defaultLogger()) }
 func Global() Logger { return *global.Load() }
 
 // Debug logs at LevelDebug through the global logger.
-func Debug(msg string, kv ...any) { Global().Debug(msg, kv...) }
+func Debug(message string, keysAndValues ...any) { Global().Debug(message, keysAndValues...) }
 
 // Info logs at LevelInfo through the global logger.
-func Info(msg string, kv ...any) { Global().Info(msg, kv...) }
+func Info(message string, keysAndValues ...any) { Global().Info(message, keysAndValues...) }
 
 // Warn logs at LevelWarn through the global logger.
-func Warn(msg string, kv ...any) { Global().Warn(msg, kv...) }
+func Warn(message string, keysAndValues ...any) { Global().Warn(message, keysAndValues...) }
 
 // Error logs at LevelError through the global logger.
-func Error(msg string, kv ...any) { Global().Error(msg, kv...) }
+func Error(message string, keysAndValues ...any) { Global().Error(message, keysAndValues...) }
 
-// With returns a logger of the global logger that starts its lines with the pairs kv. It keeps
-// writing where it was made from: a logger made after Init puts its entries in the queue, and after
-// close the queue is no longer read.
-func With(kv ...any) Logger { return Global().With(kv...) }
+// With returns a logger of the global logger that starts its lines with the pairs keysAndValues.
+// It keeps writing where it was made from: a logger made after Init puts its entries in the queue,
+// and after close the queue is no longer read.
+func With(keysAndValues ...any) Logger { return Global().With(keysAndValues...) }
 
 // Logger writes log lines. A value in a field is read later, when the Consumer encodes it, so it
 // must not change after the call: pass numbers, strings, errors and values, not a pointer to state
 // that is still changing.
 type Logger interface {
-	// Debug, Info, Warn and Error log msg at their level, followed by the pairs kv (key, value,
-	// key, ...).
-	Debug(msg string, kv ...any)
-	Info(msg string, kv ...any)
-	Warn(msg string, kv ...any)
-	Error(msg string, kv ...any)
-	// With returns a logger whose lines start with the pairs kv; the receiver is unchanged.
-	With(kv ...any) Logger
+	// Debug, Info, Warn and Error log message at their level, followed by the pairs keysAndValues
+	// (key, value, key, ...).
+	Debug(message string, keysAndValues ...any)
+	Info(message string, keysAndValues ...any)
+	Warn(message string, keysAndValues ...any)
+	Error(message string, keysAndValues ...any)
+	// With returns a logger whose lines start with the pairs keysAndValues; the receiver does not
+	// change.
+	With(keysAndValues ...any) Logger
 }
 
 // Entry is one log call as it was made. Fields holds the key and value pairs in order.
@@ -61,14 +62,14 @@ type Entry struct {
 	Fields  []any
 }
 
-func setGlobal(l Logger) { global.Store(&l) }
+func setGlobal(logger Logger) { global.Store(&logger) }
 
-// appendFields returns the fixed fields followed by kv, in a slice of its own.
-func appendFields(fixed, kv []any) []any {
+// appendFields returns the fixed fields followed by keysAndValues, in a slice of its own.
+func appendFields(fixed, keysAndValues []any) []any {
 	if len(fixed) == 0 {
-		return kv
+		return keysAndValues
 	}
-	out := make([]any, 0, len(fixed)+len(kv))
+	out := make([]any, 0, len(fixed)+len(keysAndValues))
 	out = append(out, fixed...)
-	return append(out, kv...)
+	return append(out, keysAndValues...)
 }

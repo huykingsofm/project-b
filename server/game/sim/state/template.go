@@ -75,24 +75,24 @@ func DecodeCharacterTemplate(
 }
 
 // Clone returns a template that shares nothing with this one.
-func (t CharacterTemplate) Clone() CharacterTemplate {
-	t.Skills = t.Skills.Clone()
-	return t
+func (characterTemplate CharacterTemplate) Clone() CharacterTemplate {
+	characterTemplate.Skills = characterTemplate.Skills.Clone()
+	return characterTemplate
 }
 
 // Encode writes the template.
-func (t CharacterTemplate) Encode(writer *binary.Writer) {
-	writer.Uvarint(uint64(t.Species))
-	writer.Uvarint(uint64(t.Form))
-	writer.String(t.Name)
-	t.Stats.Encode(writer)
-	t.Skills.Encode(writer)
-	t.Progress.Encode(writer)
-	writer.Uvarint(uint64(t.CorpseTicks))
-	t.Auto.Encode(writer)
-	writer.Uvarint(uint64(t.InventorySlotCount))
-	writer.Uvarint(uint64(t.EquipmentSlotCount))
-	writer.Uvarint(uint64(t.WeaponEquipmentSlot))
-	writer.Uvarint(uint64(t.SkillSlotCount))
-	writer.Uvarint(uint64(t.UsableItemSlotCount))
+func (characterTemplate CharacterTemplate) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(characterTemplate.Species))
+	writer.Uvarint(uint64(characterTemplate.Form))
+	writer.String(characterTemplate.Name)
+	characterTemplate.Stats.Encode(writer)
+	characterTemplate.Skills.Encode(writer)
+	characterTemplate.Progress.Encode(writer)
+	writer.Uvarint(uint64(characterTemplate.CorpseTicks))
+	characterTemplate.Auto.Encode(writer)
+	writer.Uvarint(uint64(characterTemplate.InventorySlotCount))
+	writer.Uvarint(uint64(characterTemplate.EquipmentSlotCount))
+	writer.Uvarint(uint64(characterTemplate.WeaponEquipmentSlot))
+	writer.Uvarint(uint64(characterTemplate.SkillSlotCount))
+	writer.Uvarint(uint64(characterTemplate.UsableItemSlotCount))
 }

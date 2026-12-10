@@ -26,7 +26,7 @@ describe('settingsOf', () => {
         ['world.cell_unit', 16], ['terrain.road.speed_delta_per_second', 20],
         ['zonelayer.pickup.radius', 128],
       ]),
-      cultivation: { qiToGoUp: [[1000, 2000]], experienceToGoUp: [50, 100], groups: [{ name: 'strength' }] },
+      cultivation: { qiToGoUp: [[1000, 2000]], experienceToGoUp: [50, 100], groups: [{ name: 'strength', stats: [] }] },
     });
   });
 

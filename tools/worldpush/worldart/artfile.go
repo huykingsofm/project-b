@@ -100,10 +100,13 @@ type Atlas struct {
 }
 
 // Clip is an animation of a sheet: Frames cells of a row, from the column Column. FramesPerSecond
-// is how fast it plays, 0 for a clip that plays by how far the character goes. The clip `run` plays
-// while the server says that the character runs, and a sheet with none plays `walk` then.
+// is how fast it plays, 0 for a clip that plays by how far the character goes. Loop is false for
+// a clip that plays once (`hurt`) and left out for one that goes round. The clip `run` plays
+// while the server says that the character runs, and a sheet with none plays `walk` then; the
+// clip `hurt` plays when the character is hit.
 type Clip struct {
-	Column          int `json:"column"`
-	Frames          int `json:"frames"`
-	FramesPerSecond int `json:"fps,omitempty"`
+	Column          int     `json:"column"`
+	Frames          int     `json:"frames"`
+	FramesPerSecond float64 `json:"fps,omitempty"`
+	Loop            *bool   `json:"loop,omitempty"`
 }

@@ -141,3 +141,15 @@ func TestAHitEndsSeclusion(t *testing.T) {
 		t.Fatal("the character is still in seclusion")
 	}
 }
+
+func TestSeclusionKeepsTheWayTheBodyLooks(t *testing.T) {
+	zoneLayerState := aPlayerWithPoints(t, 0)
+	body, _ := zoneLayerState.CharacterEntityByCharacterID(1)
+	before := body.Facing()
+	setSeclusion(t, zoneLayerState, true)
+	body, _ = zoneLayerState.CharacterEntityByCharacterID(1)
+	if body.Facing() != before {
+		t.Fatalf("the body looks %d after the seclusion began, want %d as before: it turned "+
+			"toward the corner of the map", body.Facing(), before)
+	}
+}

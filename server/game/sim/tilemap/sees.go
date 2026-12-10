@@ -7,8 +7,8 @@ const seeStep int32 = 8
 
 // seesInLine is Sees.
 func seesInLine(
-	m *TileMap, from, to state.Vec, radius int32) bool {
-	if !m.FreeForBody(from, radius) {
+	tileMap *TileMap, from, to state.Vec, radius int32) bool {
+	if !tileMap.FreeForBody(from, radius) {
 		return false
 	}
 	dx, dy := int64(to.X)-int64(from.X), int64(to.Y)-int64(from.Y)
@@ -19,7 +19,7 @@ func seesInLine(
 			X: from.X + int32(dx*k/steps),
 			Y: from.Y + int32(dy*k/steps),
 		}
-		if !m.canMove(previous, next, radius) {
+		if !tileMap.canMove(previous, next, radius) {
 			return false
 		}
 		previous = next

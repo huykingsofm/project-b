@@ -14,10 +14,14 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 ## Species
 
-- `Character.Species()`: 0 is a person, 1 a rabbit, 2 a pig.
+- `Character.Species()`: 0 is a person, 1 a rabbit, 2 a pig, 3 a deer.
 - A monster has no name (`Name()` is empty): a client names it by its form, the word `form.<name>.name` in the language of the player, from the forms that the view of the world tells (`worldfile.FormContentThings()`, the number of a form being `species << 8 | form`).
-- Only a monster is a target of the target `monsters`, and only a monster has a corpse; a species with no entry in `corpseKindsBySpecies` (the pig) leaves none.
-- A new species is an entry in `characterDefinitionsBySpecies` and in `corpseKindsBySpecies`.
+- Only a monster is a target of the target `monsters`, and only a monster has a corpse; a species with no entry in `corpseKindsBySpecies` (the pig) leaves none; the rabbit leaves `RabbitCorpseKindID` and the deer `DeerCorpseKindID`.
+- A new species is an entry in `characterDefinitionsBySpecies` and in `corpseKindsBySpecies`; one that leaves a corpse also has a kind of corpse (`state.*CorpseKindID`, its decoder, its `EntityKind` in the protocol and the species that the client draws it as).
+
+## The deer
+
+- `monster.deer.*` has the variables of the rabbit (stats, skills, auto mode, loot, corpse, spawner) and `cultivation.deer.*`: it goes after people and monsters of other groups (`auto.target_kinds_bitmask` 5) and hits with the normal attack, leaves a corpse and its loot (the equipment, the books and the pill, no fur). Its picture is the atlas `character/monster/deer` (clips `idle`, `walk`, `run`, `attack`; no `hurt`). The world has one spawner of ten in the forest east of the village (zone 1, center (5500, 3700), radius 700).
 
 ## Forms
 
@@ -31,7 +35,7 @@ A monster is a character that no person plays: it has a species, a spawner makes
 
 - The piglet and the student have a very high health and defense, no skill, `auto.target_kinds_bitmask` 0 and `auto.engage_range` 0: they go after nothing and use nothing, so no range of 0 for an attack is needed.
 - `auto.hit_reaction` 1 (`flee`): a hit alarms the pig for `auto.alarm_milliseconds` (`AutoMode.AlarmUntilTick`, with `FleeFrom`, where the attacker was). While it is alarmed, or a person is within `auto.threat_range`, it runs (`auto.run_when` 2, `runRulesByKind`) away from that place: at each reaction it goes along the line away, as far as it goes in 3 reactions and within the activity range of its home; when that way is shorter than `auto.flee_min_distance` it goes the other way. A rabbit has `auto.run_when` 1: it runs while it has a target. A character with 0 (`never`) walks always. The gait is set by `SetCharacterGait`, and the run adds `run_speed_bonus_per_second` to the walk speed.
-- Any character in auto mode (not the pig only) plans a walk only when none is on: a flight is planned once and goes to its end, and the way back to the patrol range and a walk about are not planned again while one is on. Only a walk to a target that it goes after is planned at each reaction.
+- Any character in auto mode (not the pig only) plans a walk only when none is on: the way back to the patrol range and a walk about are not planned again while one is on. A flight and a walk to a target that it goes after are planned at each reaction: a flight is three reactions long, so one that went to its end would leave the character standing until the next reaction (`TestAPigThatIsNearAPersonRunsAwayEveryTickWithNoStop`).
 - The activity range and the patrol range of a pig are the whole map (32000 units, from where it is made). At a reaction with nothing else to do it walks about with the chance of `auto.patrol_move_percent` (10), to a place no farther than `auto.patrol_max_distance` (300 units) from where it is, and stays where it is the rest of the time.
 - A pig that dies leaves no corpse and no loot, and the spawner makes another.
 

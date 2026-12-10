@@ -78,7 +78,7 @@ type Rules struct {
 	Skip []string
 }
 
-func (r Rules) has(list []reflect.Type, t reflect.Type) bool {
+func (rules Rules) has(list []reflect.Type, t reflect.Type) bool {
 	return slices.Contains(list, t)
 }
 
@@ -104,28 +104,28 @@ type checker struct {
 // slice, a map or a pointer is a structure of that type, which its Clone copies, and only the types
 // at its leaves are looked at. That is as far as a type can see: a container whose element is
 // itself a slice would share it, and Disjoint finds that on a value that holds data.
-func (c *checker) element(t reflect.Type, path string, isKey, trusted bool) error {
+func (checker *checker) element(t reflect.Type, path string, isKey, trusted bool) error {
 	switch {
-	case pure(t) || c.rules.has(c.rules.Shared, t):
+	case pure(t) || checker.rules.has(checker.rules.Shared, t):
 		return nil
 	case trusted && (t.Kind() == reflect.Slice || t.Kind() == reflect.Array ||
 		t.Kind() == reflect.Map || t.Kind() == reflect.Pointer):
 		// a structure inside a type with Clone: that Clone is trusted to copy it, and its leaves
 		// are looked at
-		return c.held(t, path)
+		return checker.held(t, path)
 	case t.Kind() == reflect.Interface:
-		if c.rules.has(c.rules.Interfaces, t) || isKey {
+		if checker.rules.has(checker.rules.Interfaces, t) || isKey {
 			return nil
 		}
 		return fmt.Errorf("%s is the interface %s, which the rules do not allow", path, t)
 	case t.Kind() == reflect.Chan || t.Kind() == reflect.Func || t.Kind() == reflect.UnsafePointer:
 		return fmt.Errorf("%s is a %s, which cannot be copied", path, t.Kind())
-	case !hasClone(t) && t.Kind() == reflect.Struct && c.rules.Boundary:
+	case !hasClone(t) && t.Kind() == reflect.Struct && checker.rules.Boundary:
 		for f := range t.Fields() {
-			if slices.Contains(c.rules.Skip, t.String()+"."+f.Name) {
+			if slices.Contains(checker.rules.Skip, t.String()+"."+f.Name) {
 				continue
 			}
-			if err := c.element(f.Type, path+"."+f.Name, false, false); err != nil {
+			if err := checker.element(f.Type, path+"."+f.Name, false, false); err != nil {
 				return err
 			}
 		}
@@ -133,60 +133,60 @@ func (c *checker) element(t reflect.Type, path string, isKey, trusted bool) erro
 	case !hasClone(t):
 		return fmt.Errorf("%s is %s, which holds a reference and has no Clone method", path, t)
 	}
-	if c.active[t] {
+	if checker.active[t] {
 		return nil // a type that holds itself: looked at where it began
 	}
-	c.active[t] = true
-	defer delete(c.active, t)
-	return c.contents(t, path)
+	checker.active[t] = true
+	defer delete(checker.active, t)
+	return checker.contents(t, path)
 }
 
 // contents checks what a type with Clone holds: its Clone copies it, so references are allowed in
 // it, but the types they lead to are checked as elements.
-func (c *checker) contents(t reflect.Type, path string) error {
+func (checker *checker) contents(t reflect.Type, path string) error {
 	switch t.Kind() {
 	case reflect.Struct:
 		for f := range t.Fields() {
-			if slices.Contains(c.rules.Skip, t.String()+"."+f.Name) ||
-				slices.Contains(c.rules.Skip, "*"+t.String()+"."+f.Name) {
+			if slices.Contains(checker.rules.Skip, t.String()+"."+f.Name) ||
+				slices.Contains(checker.rules.Skip, "*"+t.String()+"."+f.Name) {
 				continue
 			}
-			if err := c.held(f.Type, path+"."+f.Name); err != nil {
+			if err := checker.held(f.Type, path+"."+f.Name); err != nil {
 				return err
 			}
 		}
 		return nil
 	default:
-		return c.held(t, path)
+		return checker.held(t, path)
 	}
 }
 
 // held checks a type that is a field of a type with Clone.
-func (c *checker) held(t reflect.Type, path string) error {
+func (checker *checker) held(t reflect.Type, path string) error {
 	switch t.Kind() {
 	case reflect.Slice, reflect.Array, reflect.Pointer:
-		if c.rules.has(c.rules.Shared, t) {
+		if checker.rules.has(checker.rules.Shared, t) {
 			return nil
 		}
-		return c.element(t.Elem(), path+"[]", false, true)
+		return checker.element(t.Elem(), path+"[]", false, true)
 	case reflect.Map:
-		if err := c.element(t.Key(), path+"[key]", true, true); err != nil {
+		if err := checker.element(t.Key(), path+"[key]", true, true); err != nil {
 			return err
 		}
-		return c.element(t.Elem(), path+"[value]", false, true)
+		return checker.element(t.Elem(), path+"[value]", false, true)
 	case reflect.Struct:
 		if pure(t) || hasClone(t) {
-			return c.element(t, path, false, true)
+			return checker.element(t, path, false, true)
 		}
-		return c.contents(t, path) // part of the same implementation
+		return checker.contents(t, path) // part of the same implementation
 	default:
-		return c.element(t, path, false, true)
+		return checker.element(t, path, false, true)
 	}
 }
 
-func collect(v reflect.Value) []ref {
+func collect(value reflect.Value) []ref {
 	var out []ref
-	walk(v, "value", map[visit]bool{}, &out)
+	walk(value, "value", map[visit]bool{}, &out)
 	return out
 }
 
@@ -197,57 +197,57 @@ func add(out *[]ref, start uintptr, size uintptr, path string) {
 	*out = append(*out, ref{start: start, end: start + max(size, 1), path: path})
 }
 
-func walk(v reflect.Value, path string, seen map[visit]bool, out *[]ref) {
-	switch v.Kind() {
+func walk(value reflect.Value, path string, seen map[visit]bool, out *[]ref) {
+	switch value.Kind() {
 	case reflect.Pointer:
-		if v.IsNil() {
+		if value.IsNil() {
 			return
 		}
-		add(out, v.Pointer(), v.Type().Elem().Size(), path)
-		if key := (visit{v.Pointer(), v.Type()}); !seen[key] {
+		add(out, value.Pointer(), value.Type().Elem().Size(), path)
+		if key := (visit{value.Pointer(), value.Type()}); !seen[key] {
 			seen[key] = true
-			walk(v.Elem(), "(*"+path+")", seen, out)
+			walk(value.Elem(), "(*"+path+")", seen, out)
 		}
 	case reflect.Map:
-		if v.IsNil() {
+		if value.IsNil() {
 			return
 		}
-		add(out, v.Pointer(), 1, path)
-		if key := (visit{v.Pointer(), v.Type()}); !seen[key] {
+		add(out, value.Pointer(), 1, path)
+		if key := (visit{value.Pointer(), value.Type()}); !seen[key] {
 			seen[key] = true
-			it := v.MapRange()
+			it := value.MapRange()
 			for it.Next() {
 				walk(it.Key(), path+"[key]", seen, out)
 				walk(it.Value(), path+"[value]", seen, out)
 			}
 		}
 	case reflect.Slice:
-		if v.IsNil() {
+		if value.IsNil() {
 			return
 		}
 		// the elements of a slice of zero-size values (a set is a map to struct{}) take no memory,
 		// and Go gives all such slices the same address: there is nothing there to share
-		if size := v.Type().Elem().Size(); size > 0 {
-			add(out, v.Pointer(), size*uintptr(v.Cap()), path)
+		if size := value.Type().Elem().Size(); size > 0 {
+			add(out, value.Pointer(), size*uintptr(value.Cap()), path)
 		}
-		for i := range v.Len() {
-			walk(v.Index(i), fmt.Sprintf("%s[%d]", path, i), seen, out)
+		for i := range value.Len() {
+			walk(value.Index(i), fmt.Sprintf("%s[%d]", path, i), seen, out)
 		}
 	case reflect.Array:
-		for i := range v.Len() {
-			walk(v.Index(i), fmt.Sprintf("%s[%d]", path, i), seen, out)
+		for i := range value.Len() {
+			walk(value.Index(i), fmt.Sprintf("%s[%d]", path, i), seen, out)
 		}
 	case reflect.Struct:
-		for i := range v.NumField() {
-			walk(v.Field(i), path+"."+v.Type().Field(i).Name, seen, out)
+		for i := range value.NumField() {
+			walk(value.Field(i), path+"."+value.Type().Field(i).Name, seen, out)
 		}
 	case reflect.Interface:
-		if !v.IsNil() {
-			walk(v.Elem(), path, seen, out)
+		if !value.IsNil() {
+			walk(value.Elem(), path, seen, out)
 		}
 	case reflect.Chan, reflect.UnsafePointer:
-		if !v.IsNil() {
-			add(out, v.Pointer(), 1, path)
+		if !value.IsNil() {
+			add(out, value.Pointer(), 1, path)
 		}
 	}
 }

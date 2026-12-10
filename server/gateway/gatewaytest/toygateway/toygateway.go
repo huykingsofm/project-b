@@ -87,7 +87,7 @@ func StartWithAccounts(
 }
 
 // Stop ends the gateway: it closes every connection with CloseStopping.
-func (g *Gateway) Stop() { g.served.Stop() }
+func (gateway *Gateway) Stop() { gateway.served.Stop() }
 
 // World is the game of the tests: a player holds the claim PlayerClaim, and a command is kept, and
 // taken or refused as it is told.
@@ -100,48 +100,48 @@ type World struct {
 }
 
 // Refuse sets the code that Command returns from now on.
-func (w *World) Refuse(code gateway.RefusalCode) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.refusal = code
+func (world *World) Refuse(code gateway.RefusalCode) {
+	world.mu.Lock()
+	defer world.mu.Unlock()
+	world.refusal = code
 }
 
 // ClaimsOf is the claim of the player.
-func (w *World) ClaimsOf(player auth.PlayerID) []delivery.ClaimKey {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.players = append(w.players, player)
+func (world *World) ClaimsOf(player auth.PlayerID) []delivery.ClaimKey {
+	world.mu.Lock()
+	defer world.mu.Unlock()
+	world.players = append(world.players, player)
 	return []delivery.ClaimKey{PlayerClaim(player)}
 }
 
 // Command keeps the command and the claims that gave it.
-func (w *World) Command(
+func (world *World) Command(
 	claims []delivery.ClaimKey, _ uint32, message []byte,
 ) gateway.RefusalCode {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.commands = append(w.commands, slices.Clone(message))
-	w.claims = append(w.claims, claims)
-	return w.refusal
+	world.mu.Lock()
+	defer world.mu.Unlock()
+	world.commands = append(world.commands, slices.Clone(message))
+	world.claims = append(world.claims, claims)
+	return world.refusal
 }
 
 // Players is the players that the gateway asked the claims of, in order.
-func (w *World) Players() []auth.PlayerID {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return slices.Clone(w.players)
+func (world *World) Players() []auth.PlayerID {
+	world.mu.Lock()
+	defer world.mu.Unlock()
+	return slices.Clone(world.players)
 }
 
 // Commands is the bytes of the commands that were given, in order.
-func (w *World) Commands() [][]byte {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return slices.Clone(w.commands)
+func (world *World) Commands() [][]byte {
+	world.mu.Lock()
+	defer world.mu.Unlock()
+	return slices.Clone(world.commands)
 }
 
 // ClaimsOfCommands is the claims that each command came with, in order.
-func (w *World) ClaimsOfCommands() [][]delivery.ClaimKey {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return slices.Clone(w.claims)
+func (world *World) ClaimsOfCommands() [][]delivery.ClaimKey {
+	world.mu.Lock()
+	defer world.mu.Unlock()
+	return slices.Clone(world.claims)
 }

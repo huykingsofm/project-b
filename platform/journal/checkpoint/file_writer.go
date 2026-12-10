@@ -56,62 +56,63 @@ func NewFileWriter(dir string, warnAbove int) *FileWriter {
 
 // Offer hands a checkpoint of an engine to be written, without waiting. encode makes its bytes and
 // is called on the goroutine of the writer. A checkpoint offered after Close is dropped and logged.
-func (w *FileWriter) Offer(engine sim.StateID, tick uint64, encode func() ([]byte, error)) {
-	if !w.queue.Send(offeredCheckpoint{engine: engine, tick: tick, encode: encode}) {
-		w.drop(engine, tick, "the writer of the checkpoints is closed")
+func (fileWriter *FileWriter) Offer(engine sim.StateID, tick uint64,
+	encode func() ([]byte, error)) {
+	if !fileWriter.queue.Send(offeredCheckpoint{engine: engine, tick: tick, encode: encode}) {
+		fileWriter.drop(engine, tick, "the writer of the checkpoints is closed")
 	}
 }
 
 // Close writes the checkpoints that wait in the queue and returns when they are written. A
 // checkpoint offered after it is dropped. It may be called again.
-func (w *FileWriter) Close() {
-	w.queue.Close()
-	<-w.done
+func (fileWriter *FileWriter) Close() {
+	fileWriter.queue.Close()
+	<-fileWriter.done
 }
 
 // Written is how many checkpoints the writer has written.
-func (w *FileWriter) Written() uint64 { return w.written.Load() }
+func (fileWriter *FileWriter) Written() uint64 { return fileWriter.written.Load() }
 
 // Dropped is how many checkpoints the writer did not take: they were offered after it was closed.
-func (w *FileWriter) Dropped() uint64 { return w.dropped.Load() }
+func (fileWriter *FileWriter) Dropped() uint64 { return fileWriter.dropped.Load() }
 
 // Failed is how many checkpoints could not be encoded or written.
-func (w *FileWriter) Failed() uint64 { return w.failed.Load() }
+func (fileWriter *FileWriter) Failed() uint64 { return fileWriter.failed.Load() }
 
 // drop counts and logs a checkpoint that is not written.
-func (w *FileWriter) drop(engine sim.StateID, tick uint64, why string) {
-	w.dropped.Add(1)
+func (fileWriter *FileWriter) drop(engine sim.StateID, tick uint64, why string) {
+	fileWriter.dropped.Add(1)
 	logging.Warn("a checkpoint is dropped", "engine", engine, "tick", tick, "why", why)
 }
 
 // run writes the checkpoints of the queue, in the order they came, until the queue is closed and
 // empty.
-func (w *FileWriter) run() {
-	defer close(w.done)
+func (fileWriter *FileWriter) run() {
+	defer close(fileWriter.done)
 	for {
-		batch, ok := w.queue.Take(context.Background())
+		batch, ok := fileWriter.queue.Take(context.Background())
 		if !ok {
 			return
 		}
 		for _, c := range batch {
-			w.write(c)
+			fileWriter.write(c)
 		}
 	}
 }
 
 // write encodes a checkpoint and writes its file. One that cannot be is logged here, where it
 // ends, and counted.
-func (w *FileWriter) write(c offeredCheckpoint) {
+func (fileWriter *FileWriter) write(c offeredCheckpoint) {
 	data, err := c.encode()
 	if err == nil {
-		err = writeFile(w.dir, c.engine, c.tick, data)
+		err = writeFile(fileWriter.dir, c.engine, c.tick, data)
 	}
 	if err != nil {
-		w.failed.Add(1)
+		fileWriter.failed.Add(1)
 		logging.Error(
 			"a checkpoint could not be written", "engine", c.engine, "tick", c.tick, "err", err,
 		)
 		return
 	}
-	w.written.Add(1)
+	fileWriter.written.Add(1)
 }

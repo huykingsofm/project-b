@@ -13,8 +13,9 @@ export const CATALOG_URL: string = catalogUrlOf('images/');
 // row. A sheet of animations also says the line of the cell that the feet are on, the row of each
 // view and the frames of each clip. A sheet that draws all sixteen facings (`facings` is 16) has a
 // row for each, by the index of the facing, and nothing of it is mirrored. `scale` is how large a
-// cell is drawn, and a clip with `fps` plays that fast, and the clip `run` plays while the
-// server says that the character runs.
+// cell is drawn, and a clip with `fps` plays that fast, the clip `run` plays while the server says
+// that the character runs, and the clip `hurt` plays once when the character is hit (`loop` is false
+// for a clip that plays once).
 export interface Atlas {
   cell: number;
   columns: number;
@@ -23,7 +24,7 @@ export interface Atlas {
   facings?: number;
   scale?: number;
   rows?: Record<string, number>;
-  clips?: Record<string, { column: number; frames: number; fps?: number }>;
+  clips?: Record<string, { column: number; frames: number; fps?: number; loop?: boolean }>;
 }
 
 export interface CatalogPicture {
@@ -50,53 +51,35 @@ export interface ItemArt {
   ground: string;
 }
 
-// The layers that the sword of an action is drawn on: before the body, so under it, or after it.
-export const WEAPON_UNDER_BODY = 0;
-export const WEAPON_OVER_BODY = 1;
-
-// WEAPON_COLUMNS is how many cells of the picture of the sword are in a row: the cell of the heading
-// h is the column h % WEAPON_COLUMNS of the row floor(h / WEAPON_COLUMNS).
-export const WEAPON_COLUMNS = 8;
-
-// WeaponPlace is where the sword is in a frame: its layer and the six numbers [a, b, c, d, tx, ty]
-// of the transform that puts a cell of the picture of the sword in the pixels of the cell of the
-// frame, as a canvas takes them.
-export type WeaponPlace = [number, number, number, number, number, number, number];
-
-// ActorAction is an action of a look: the ID of the picture of its atlas (a row for each heading, in
-// the order of the facings of the server, and a column for each frame, each a cell wide and high),
-// how long each frame is shown, and how it plays. An action that loops plays again; one that does
+// ActorAction is an action of a look: the IDs of the pictures of its atlas of the body alone and of
+// the body holding the sword (a row for each heading, in the order of the facings of the server,
+// and a column for each frame, each a cell wide and high), how long each frame is shown, and how it
+// plays. An action that loops plays again; one that does
 // not stops on its last frame. `impactMs` is when a blow lands (0 for an action with none), and
-// `distancePerCycle` the distance in units that one turn of a gait covers. `weapons` is the place of
-// the sword for each heading and each frame.
+// `distancePerCycle` the distance in units that one turn of a gait covers.
 export interface ActorAction {
   picture: string;
+  equippedPicture: string;
   frames: number;
   durationsMs: number[];
   loop?: boolean;
   holdLastFrame?: boolean;
   impactMs?: number;
   distancePerCycle?: number;
-  weapons: WeaponPlace[][];
-}
-
-// WeaponArt is the sword that is drawn on a person: the name of its item, the ID of the picture of
-// its cells (one for each heading) and the width and height of a cell.
-export interface WeaponArt {
-  item: string;
-  picture: string;
-  cell: [number, number];
 }
 
 // LookArt is how a look that a player chooses is drawn: the ID of its portrait (the avatar), the
-// cell of its atlases and the foot in it, how high it stands, its sword, and its actions by name.
+// cell of its atlases and the foot in it, how high it stands, the name of the item whose wearer holds
+// the sword, and its actions by name.
 export interface LookArt {
   name: string;
   portrait: string;
   cell: number;
   anchor: [number, number];
   restHeight: number;
-  weapon: WeaponArt;
+  // scale is how large it is drawn: 1 draws a pixel of the atlas as a unit of the ground
+  scale: number;
+  weaponItem: string;
   actions: Record<string, ActorAction>;
 }
 

@@ -18,6 +18,8 @@ const (
 	// SkillEntityKindID is a thing that a skill puts in the world and that lasts
 	// (entity.SkillEntity).
 	SkillEntityKindID
+	// DeerCorpseKindID is what a deer leaves where it died, for a while.
+	DeerCorpseKindID
 )
 
 // StaticTypeID names a type of static entity (a tree, a rock, a gate) by a number, which the

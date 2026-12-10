@@ -14,6 +14,10 @@ export const DOUBLE_PRESS_MS = 300;
 // EDGE_SHARE is how much of the screen, at each side, pushes the camera when the mouse is in it: the
 // mouse need not touch the edge, it is enough that it is in the outer part (the last 20%).
 export const EDGE_SHARE = 0.2;
+// EDGE_RELEASE_SHARE is how much farther in, at each side, the mouse must go to stop a push that
+// began: the push holds from EDGE_SHARE until the mouse is EDGE_RELEASE_SHARE past it (the last
+// 25%), so a mouse that hovers at the border does not start and stop the camera.
+export const EDGE_RELEASE_SHARE = 0.05;
 // PAN_PIXELS_PER_SECOND is how fast the camera goes when it is pushed, on the screen, until the
 // player sets another speed (panPixelsPerSecond).
 export const PAN_PIXELS_PER_SECOND = 900;
@@ -45,6 +49,8 @@ export class CameraFocus {
   private lastSpaceAt = Number.NEGATIVE_INFINITY;
   private lastFrameAt: number | undefined;
   private pointer: Point | undefined;
+  // pushing is the way that the camera is pushed on each axis, kept to hold a push until the release
+  private pushing: Point = { x: 0, y: 0 };
 
   // isLocked says whether the camera follows the character.
   get isLocked(): boolean {
@@ -110,13 +116,23 @@ export class CameraFocus {
     return { x: focus.x, y: focus.y };
   }
 
-  // push is the way that the mouse pushes the camera: -1, 0 or 1 on each axis.
+  // push is the way that the mouse pushes the camera: -1, 0 or 1 on each axis. A push that began holds
+  // until the mouse is EDGE_RELEASE_SHARE farther in than where it began.
   private push(screen: { width: number; height: number }): Point {
     const pointer = this.pointer;
-    if (pointer === undefined) return { x: 0, y: 0 };
-    const side = (at: number, size: number): number =>
-      at <= size * EDGE_SHARE ? -1 : at >= size * (1 - EDGE_SHARE) ? 1 : 0;
-    return { x: side(pointer.x, screen.width), y: side(pointer.y, screen.height) };
+    if (pointer === undefined) {
+      this.pushing = { x: 0, y: 0 };
+      return this.pushing;
+    }
+    const side = (at: number, size: number, held: number): number => {
+      const reach = held === 0 ? EDGE_SHARE : EDGE_SHARE + EDGE_RELEASE_SHARE;
+      return at <= size * reach && held <= 0 ? -1 : at >= size * (1 - reach) && held >= 0 ? 1 : 0;
+    };
+    this.pushing = {
+      x: side(pointer.x, screen.width, this.pushing.x),
+      y: side(pointer.y, screen.height, this.pushing.y),
+    };
+    return this.pushing;
   }
 }
 

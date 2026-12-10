@@ -29,10 +29,11 @@ func aWorldToCheckpoint(t testing.TB) *testkit.Cluster {
 
 // aWorldToCheckpointWith is aWorldToCheckpoint with the writer of the checkpoints given; with no
 // writer the engines take none.
-func aWorldToCheckpointWith(t testing.TB, w engine.CheckpointWriter) *testkit.Cluster {
+func aWorldToCheckpointWith(t testing.TB,
+	checkpointWriter engine.CheckpointWriter) *testkit.Cluster {
 	t.Helper()
 	o := testkit.Options(t, 7)
-	o.CheckpointWriter, o.EventLog = w, &eventlog.MemLog{}
+	o.CheckpointWriter, o.EventLog = checkpointWriter, &eventlog.MemLog{}
 	return testkit.Make(t, o, nil, testkit.ZoneSpec{
 		Tiles:  tilemaptest.New(t, 40, 20, state.Vec{X: 96, Y: 160}, nil),
 		Layers: []testkit.LayerSpec{{Capacity: 5, RegenEvery: 10}},
@@ -78,11 +79,12 @@ func aWorldWithActionsThatWait(t testing.TB) *testkit.Cluster {
 
 // aFreshEnv is an environment with a router, a store and a configuration of its own, in which no
 // engine has been made, and with the codecs of the cluster.
-func aFreshEnv(c *testkit.Cluster) *engine.Environment {
+func aFreshEnv(cluster *testkit.Cluster) *engine.Environment {
 	return &engine.Environment{
 		Router: router.NewRouter(), EventLog: eventlog.NopLog{},
-		StableStore: stable.NewStateStore(), Codecs: c.Env.Codecs,
-		EngineRegistry: c.Env.EngineRegistry, Seed: 7, QueueSize: 16, Emitter: engine.NopEmitter{},
+		StableStore: stable.NewStateStore(), Codecs: cluster.Env.Codecs,
+		EngineRegistry: cluster.Env.EngineRegistry, Seed: 7, QueueSize: 16,
+		Emitter: engine.NopEmitter{},
 	}
 }
 
@@ -212,9 +214,9 @@ func aBigZoneLayer(t testing.TB) *engine.Engine[*zonelayerstate.State] {
 }
 
 // aBigZoneLayerOf is aBigZoneLayer, made the zonelayer of the world given.
-func aBigZoneLayerOf(t testing.TB, c *testkit.Cluster) *engine.Engine[*zonelayerstate.State] {
+func aBigZoneLayerOf(t testing.TB, cluster *testkit.Cluster) *engine.Engine[*zonelayerstate.State] {
 	t.Helper()
-	return fillWithPlayers(t, c.ZoneLayer(theLayer))
+	return fillWithPlayers(t, cluster.ZoneLayer(theLayer))
 }
 
 // fillWithPlayers puts 150 characters on the map of the zonelayer, with an item on the ground by
@@ -311,15 +313,15 @@ func aBigWorld(t testing.TB) *engine.Engine[*worldstate.State] {
 }
 
 // aBigWorldOf is aBigWorld, made the world given.
-func aBigWorldOf(t testing.TB, c *testkit.Cluster) *engine.Engine[*worldstate.State] {
+func aBigWorldOf(t testing.TB, cluster *testkit.Cluster) *engine.Engine[*worldstate.State] {
 	t.Helper()
-	w := c.World
+	w := cluster.World
 	for i := range 2000 {
 		w.State().CreateCharacterOfPlayer(state.PlayerID(i+1), "An")
 	}
 	for i := range 1000 {
 		w.State().SendPrivateMessage(worldstate.NewPrivateChatMessage(
-			state.PlayerID(i), state.PlayerID(i+1), "xin chào, hôm nay thế nào", uint64(i),
+			state.PlayerID(i), state.PlayerID(i+1), "hello, how are you today", uint64(i),
 		))
 	}
 	return w

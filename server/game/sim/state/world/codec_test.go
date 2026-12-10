@@ -17,9 +17,9 @@ func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 		worldState.AdvanceTick()
 	}
 	worldState.CreateCharacterOfPlayer(5, "An")
-	worldState.CreateCharacterOfPlayer(6, "Bình")
+	worldState.CreateCharacterOfPlayer(6, "Binh")
 	worldState.ForgetCharacter(1)
-	worldState.CreateCharacterOfPlayer(7, "Cường") // the IDs go on from the last that was given: 3
+	worldState.CreateCharacterOfPlayer(7, "Cuong") // the IDs go on from the last that was given: 3
 	worldState.AddZone(2)
 	worldState.AddZone(3)
 	worldState.AddZone(2) // a zone it knows is not added again
@@ -49,7 +49,7 @@ func TestAWorldStateComesBackAsItWasWrittenAndCutBytesAreAnError(t *testing.T) {
 	if !bytes.Equal(again.B, writer.B) {
 		t.Fatal("the state that came back is written differently")
 	}
-	if id, _ := got.CreateCharacterOfPlayer(8, "Dũng"); id != 4 {
+	if id, _ := got.CreateCharacterOfPlayer(8, "Dung"); id != 4 {
 		t.Fatalf("the next character is %d, want 4: the last ID was kept", id)
 	}
 	for prefixLength := range writer.B { // every proper prefix

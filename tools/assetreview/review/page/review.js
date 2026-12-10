@@ -18,6 +18,7 @@ const MEDIA = [
   { id: 'songs', label: 'Songs', show: showSongs },
   { id: 'sounds', label: 'Sounds', show: showSounds },
   { id: 'skills', label: 'Skills', show: showSkills },
+  { id: 'characters', label: 'Characters', show: showCharacters },
 ];
 
 // TAG_RULES are what each tag of an activity means to the activities that come while it runs, and
@@ -33,7 +34,7 @@ const TAG_RULES = {
 };
 
 const animations = new Set();
-let current = MEDIA[0].id;
+let current = MEDIA.find((medium) => medium.id === location.hash.slice(1))?.id ?? MEDIA[0].id;
 let media;
 let skills;
 

@@ -33,61 +33,61 @@ func NewUnbounded[T any]() *Unbounded[T] {
 // WarnAbove makes the queue call warn with its length when a value is sent that makes it longer
 // than limit, and at most once in every period. It is called before the queue is used, and warn
 // must not wait.
-func (u *Unbounded[T]) WarnAbove(limit int, every time.Duration, warn func(backlog int)) {
-	u.warnLimit, u.warnEvery, u.warn = limit, every, warn
+func (unbounded *Unbounded[T]) WarnAbove(limit int, every time.Duration, warn func(backlog int)) {
+	unbounded.warnLimit, unbounded.warnEvery, unbounded.warn = limit, every, warn
 }
 
 // Send puts the value in the queue and returns true. It returns false, and keeps nothing, once the
 // queue is closed.
-func (u *Unbounded[T]) Send(value T) bool {
-	u.mu.Lock()
-	if u.closed {
-		u.mu.Unlock()
+func (unbounded *Unbounded[T]) Send(value T) bool {
+	unbounded.mu.Lock()
+	if unbounded.closed {
+		unbounded.mu.Unlock()
 		return false
 	}
-	u.list = append(u.list, value)
-	backlog, warn := len(u.list), u.shouldWarn(len(u.list))
-	u.mu.Unlock()
+	unbounded.list = append(unbounded.list, value)
+	backlog, warn := len(unbounded.list), unbounded.shouldWarn(len(unbounded.list))
+	unbounded.mu.Unlock()
 	select {
-	case u.wake <- struct{}{}:
+	case unbounded.wake <- struct{}{}:
 	default:
 	}
 	if warn {
-		u.warn(backlog)
+		unbounded.warn(backlog)
 	}
 	return true
 }
 
 // TakeNow takes what is in the queue now, in order, and does not wait: it is empty when there is
 // nothing.
-func (u *Unbounded[T]) TakeNow() []T {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	batch := u.list
-	u.list, u.spare = u.spare, nil
+func (unbounded *Unbounded[T]) TakeNow() []T {
+	unbounded.mu.Lock()
+	defer unbounded.mu.Unlock()
+	batch := unbounded.list
+	unbounded.list, unbounded.spare = unbounded.spare, nil
 	return batch
 }
 
 // Recycle gives back a batch that Take or TakeNow returned and that the caller is done with, so
 // that the queue fills it again and a queue that is taken at a steady rate allocates nothing. The
 // caller does not use the batch after.
-func (u *Unbounded[T]) Recycle(batch []T) {
+func (unbounded *Unbounded[T]) Recycle(batch []T) {
 	clear(batch)
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	if cap(batch) > cap(u.spare) {
-		u.spare = batch[:0]
+	unbounded.mu.Lock()
+	defer unbounded.mu.Unlock()
+	if cap(batch) > cap(unbounded.spare) {
+		unbounded.spare = batch[:0]
 	}
 }
 
 // Take waits until there is something in the queue and takes all of it, in order. It returns false
 // when the context ends, or when the queue is closed and empty.
-func (u *Unbounded[T]) Take(ctx context.Context) ([]T, bool) {
+func (unbounded *Unbounded[T]) Take(ctx context.Context) ([]T, bool) {
 	for {
-		u.mu.Lock()
-		batch, closed := u.list, u.closed
-		u.list, u.spare = u.spare, nil
-		u.mu.Unlock()
+		unbounded.mu.Lock()
+		batch, closed := unbounded.list, unbounded.closed
+		unbounded.list, unbounded.spare = unbounded.spare, nil
+		unbounded.mu.Unlock()
 		if len(batch) > 0 {
 			return batch, true
 		}
@@ -95,7 +95,7 @@ func (u *Unbounded[T]) Take(ctx context.Context) ([]T, bool) {
 			return nil, false
 		}
 		select {
-		case <-u.wake:
+		case <-unbounded.wake:
 		case <-ctx.Done():
 			return nil, false
 		}
@@ -106,43 +106,43 @@ func (u *Unbounded[T]) Take(ctx context.Context) ([]T, bool) {
 // goroutine that waits for the queue and for something else at once: when it gets one it takes
 // (TakeNow) and looks at Closed. A value that is there when the goroutine takes is taken, and the
 // channel may hold a value for what was already taken, so TakeNow can return nothing.
-func (u *Unbounded[T]) Ready() <-chan struct{} { return u.wake }
+func (unbounded *Unbounded[T]) Ready() <-chan struct{} { return unbounded.wake }
 
 // Closed says whether Close was called.
-func (u *Unbounded[T]) Closed() bool {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.closed
+func (unbounded *Unbounded[T]) Closed() bool {
+	unbounded.mu.Lock()
+	defer unbounded.mu.Unlock()
+	return unbounded.closed
 }
 
 // Backlog is how many values wait in the queue.
-func (u *Unbounded[T]) Backlog() int {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return len(u.list)
+func (unbounded *Unbounded[T]) Backlog() int {
+	unbounded.mu.Lock()
+	defer unbounded.mu.Unlock()
+	return len(unbounded.list)
 }
 
 // Close ends the queue: what was sent stays to be taken, and a later Send returns false. A Take
 // that waits returns.
-func (u *Unbounded[T]) Close() {
-	u.mu.Lock()
-	u.closed = true
-	u.mu.Unlock()
+func (unbounded *Unbounded[T]) Close() {
+	unbounded.mu.Lock()
+	unbounded.closed = true
+	unbounded.mu.Unlock()
 	select {
-	case u.wake <- struct{}{}:
+	case unbounded.wake <- struct{}{}:
 	default:
 	}
 }
 
 // shouldWarn says whether this send is to be warned of, and starts the period. The caller holds mu.
-func (u *Unbounded[T]) shouldWarn(backlog int) bool {
-	if u.warn == nil || backlog <= u.warnLimit {
+func (unbounded *Unbounded[T]) shouldWarn(backlog int) bool {
+	if unbounded.warn == nil || backlog <= unbounded.warnLimit {
 		return false
 	}
 	now := time.Now()
-	if now.Sub(u.lastWarn) < u.warnEvery {
+	if now.Sub(unbounded.lastWarn) < unbounded.warnEvery {
 		return false
 	}
-	u.lastWarn = now
+	unbounded.lastWarn = now
 	return true
 }

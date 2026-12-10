@@ -34,30 +34,30 @@ type stateServer[V any] struct {
 
 func newStateServer[V any](hub *Hub[V]) *stateServer[V] { return &stateServer[V]{hub: hub} }
 
-func (s *stateServer[V]) add(job stateJob[V]) {
-	s.mu.Lock()
-	s.jobs = append(s.jobs, job)
-	s.mu.Unlock()
+func (stateServer *stateServer[V]) add(job stateJob[V]) {
+	stateServer.mu.Lock()
+	stateServer.jobs = append(stateServer.jobs, job)
+	stateServer.mu.Unlock()
 }
 
-func (s *stateServer[V]) run(ctx context.Context) {
-	ticker := time.NewTicker(s.hub.config.StateEvery)
+func (stateServer *stateServer[V]) run(ctx context.Context) {
+	ticker := time.NewTicker(stateServer.hub.config.StateEvery)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			s.round(time.Now())
+			stateServer.round(time.Now())
 		}
 	}
 }
 
-func (s *stateServer[V]) round(now time.Time) {
-	s.mu.Lock()
-	jobs := s.jobs
-	s.jobs = nil
-	s.mu.Unlock()
+func (stateServer *stateServer[V]) round(now time.Time) {
+	stateServer.mu.Lock()
+	jobs := stateServer.jobs
+	stateServer.jobs = nil
+	stateServer.mu.Unlock()
 
 	var waiting []stateJob[V]
 	builds := 0
@@ -65,7 +65,7 @@ func (s *stateServer[V]) round(now time.Time) {
 		if job.connection.isClosed() {
 			continue
 		}
-		published := s.hub.config.LatestCopySource.LatestCopy(job.engine)
+		published := stateServer.hub.config.LatestCopySource.LatestCopy(job.engine)
 		switch {
 		case published == nil || published.Tick() < job.minTick:
 			if now.After(job.deadline) {
@@ -73,46 +73,46 @@ func (s *stateServer[V]) round(now time.Time) {
 					"a state was not ready in time", "connection", job.connection.id,
 					"engine", job.engine, "tick", job.minTick,
 				)
-				s.hub.give(job.connection, StateRefusedFrame{
+				stateServer.hub.give(job.connection, StateRefusedFrame{
 					Engine: job.engine, Generation: job.generation, Reason: ErrStateTimedOut,
 				})
 				continue
 			}
-			s.warnWhenCopyIsBehind(&job, published)
+			stateServer.warnWhenCopyIsBehind(&job, published)
 			waiting = append(waiting, job)
-		case builds >= s.hub.config.StateBuildsPerRound:
+		case builds >= stateServer.hub.config.StateBuildsPerRound:
 			waiting = append(waiting, job)
 		default:
 			builds++
-			view, err := s.hub.config.Views.BuildState(job.engine, published, job.viewer)
+			view, err := stateServer.hub.config.Views.BuildState(job.engine, published, job.viewer)
 			if err != nil {
 				logging.Warn(
 					"a state could not be made", "connection", job.connection.id,
 					"engine", job.engine, "err", err,
 				)
-				s.hub.give(job.connection, StateRefusedFrame{
+				stateServer.hub.give(job.connection, StateRefusedFrame{
 					Engine: job.engine, Generation: job.generation, Reason: ErrStateNotMade,
 				})
 				continue
 			}
-			s.hub.give(job.connection, StateReadyFrame{
+			stateServer.hub.give(job.connection, StateReadyFrame{
 				Engine: job.engine, Generation: job.generation, Tick: published.Tick(), View: view,
 			})
 		}
 	}
 	if len(waiting) > 0 {
-		s.mu.Lock()
-		s.jobs = append(waiting, s.jobs...)
-		s.mu.Unlock()
+		stateServer.mu.Lock()
+		stateServer.jobs = append(waiting, stateServer.jobs...)
+		stateServer.mu.Unlock()
 	}
 }
 
-func (s *stateServer[V]) warnWhenCopyIsBehind(job *stateJob[V], published sim.State) {
+func (stateServer *stateServer[V]) warnWhenCopyIsBehind(job *stateJob[V], published sim.State) {
 	var tick uint64
 	if published != nil {
 		tick = published.Tick()
 	}
-	if !job.warned && job.emitted > tick+s.hub.config.CopyLagWarnTicks {
+	if !job.warned && job.emitted > tick+stateServer.hub.config.CopyLagWarnTicks {
 		job.warned = true
 		logging.Warn(
 			"the published copy is behind the engine", "engine", job.engine, "copy", tick,

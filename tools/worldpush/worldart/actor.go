@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -15,12 +14,14 @@ import (
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 )
 
-// ActorBranch is the branch of the catalog of the pictures of the people: one atlas for each action
-// of a look and one for its sword, as `actor/<look>/<action>` and `actor/<look>/weapon`.
+// ActorBranch is the branch of the catalog of the pictures of the people: two atlases for each
+// action of a look, the body alone and the body holding the sword, as `actor/<look>/<action>` and
+// `actor/<look>/<action>-equipped`.
 const ActorBranch = "actor/"
 
-// ActorWeaponPicture is the last part of the ID of the picture of the sword of a look.
-const ActorWeaponPicture = "weapon"
+// ActorEquippedSuffix ends the ID of the atlas of an action that draws the person holding the
+// sword.
+const ActorEquippedSuffix = "-equipped"
 
 // ActorHeadings are the headings of an atlas in the order of the facings of the server, from 0:
 // east first, clockwise. An atlas has a row for each, and the atlas of the sword a cell.
@@ -39,59 +40,43 @@ var ActorRequiredActions = []string{
 // their frames covers.
 var ActorGaits = []string{"walk", "run"}
 
-// ActorWeaponColumns is how many cells of the picture of the sword are in a row: the cell of the
-// heading h is the column h % ActorWeaponColumns of the row h / ActorWeaponColumns.
-const ActorWeaponColumns = 8
-
-// swordLayers are the layers that a sword is drawn on, with the number that the catalog tells each
-// by: 0 is drawn before the body (under it), 1 after it (over it).
-var swordLayers = map[string]float64{"behindBody": 0, "overBody": 1}
-
 // ActorAtlasID is the ID of the picture of the atlas of an action of a look.
 func ActorAtlasID(lookName, action string) string {
 	return ActorBranch + lookName + "/" + action
 }
 
-// ActorWeaponID is the ID of the picture of the sword of a look.
-func ActorWeaponID(lookName string) string {
-	return ActorBranch + lookName + "/" + ActorWeaponPicture
+// ActorEquippedID is the ID of the picture of the atlas of an action of a look, drawn holding the
+// sword.
+func ActorEquippedID(lookName, action string) string {
+	return ActorAtlasID(lookName, action) + ActorEquippedSuffix
 }
 
-// CatalogWeapon is the sword that is drawn on a person: the name of its item (a person wears it
-// when its weapon is this item), the ID of the picture of its cells (one for each heading, in rows
-// of ActorWeaponColumns), and how wide and high a cell is.
-type CatalogWeapon struct {
-	Item    string `json:"item"`
-	Picture string `json:"picture"`
-	Cell    [2]int `json:"cell"`
-}
-
-// CatalogAction is an action of a look: the ID of its atlas (a row for each heading, a column for
-// each frame), how long each frame is shown, and how it plays. ImpactMs is when a blow lands, 0
-// for an action with none; DistancePerCycle the distance in units that one turn of a gait covers.
-// Weapons is the place of the sword for each heading and each frame: its layer (CatalogLayer*) and
-// the six numbers [a, b, c, d, tx, ty] of the transform of its cell in the pixels of the cell of
-// the atlas.
+// CatalogAction is an action of a look: the IDs of its atlas of the body alone and of the body
+// holding the sword (a row for each heading, a column for each frame), how long each frame is
+// shown, and how it plays. ImpactMs is when a blow lands, 0 for an action with none;
+// DistancePerCycle the distance in units that one turn of a gait covers.
 type CatalogAction struct {
-	Picture          string         `json:"picture"`
-	Frames           int            `json:"frames"`
-	DurationsMs      []int          `json:"durationsMs"`
-	Loop             bool           `json:"loop,omitempty"`
-	HoldLastFrame    bool           `json:"holdLastFrame,omitempty"`
-	ImpactMs         int            `json:"impactMs,omitempty"`
-	DistancePerCycle float64        `json:"distancePerCycle,omitempty"`
-	Weapons          [][][7]float64 `json:"weapons"`
+	Picture          string  `json:"picture"`
+	EquippedPicture  string  `json:"equippedPicture"`
+	Frames           int     `json:"frames"`
+	DurationsMs      []int   `json:"durationsMs"`
+	Loop             bool    `json:"loop,omitempty"`
+	HoldLastFrame    bool    `json:"holdLastFrame,omitempty"`
+	ImpactMs         int     `json:"impactMs,omitempty"`
+	DistancePerCycle float64 `json:"distancePerCycle,omitempty"`
 }
 
 // CatalogLook is how a look is drawn: its portrait, the cell of its atlases and the foot in it, how
-// high it stands, its sword, and each of its actions.
+// high it stands, the name of the item whose wearer is drawn holding the sword, and each of its
+// actions.
 type CatalogLook struct {
 	Name       string                   `json:"name"`
 	Portrait   string                   `json:"portrait"`
 	Cell       int                      `json:"cell"`
 	Anchor     [2]int                   `json:"anchor"`
 	RestHeight int                      `json:"restHeight"`
-	Weapon     CatalogWeapon            `json:"weapon"`
+	Scale      float64                  `json:"scale"`
+	WeaponItem string                   `json:"weaponItem"`
 	Actions    map[string]CatalogAction `json:"actions"`
 }
 
@@ -99,47 +84,30 @@ type manifestDirection struct {
 	ID string `json:"id"`
 }
 
-type manifestBackWeapon struct {
-	Layer     string    `json:"layer"`
-	Transform []float64 `json:"transform"`
-}
-
-type manifestFrame struct {
-	BackWeapon manifestBackWeapon `json:"backWeapon"`
-}
-
-type manifestHeading struct {
-	Frames []manifestFrame `json:"frames"`
-}
-
 type manifestActionAtlas struct {
-	Body string `json:"body"`
-}
-
-type manifestWeapon struct {
-	ID    string `json:"id"`
-	Cell  [2]int `json:"cell"`
-	Atlas string `json:"atlas"`
+	Body     string `json:"body"`
+	Equipped string `json:"equipped"`
 }
 
 type manifestAction struct {
-	Loop             bool                       `json:"loop"`
-	ReturnTo         string                     `json:"returnTo"`
-	HoldLastFrame    bool                       `json:"holdLastFrame"`
-	DurationsMs      []int                      `json:"durationsMs"`
-	ImpactFrames     []int                      `json:"impactFrames"`
-	DistancePerCycle float64                    `json:"distancePerCycle"`
-	Atlas            manifestActionAtlas        `json:"atlas"`
-	Headings         map[string]manifestHeading `json:"directions"`
+	Loop             bool                `json:"loop"`
+	ReturnTo         string              `json:"returnTo"`
+	HoldLastFrame    bool                `json:"holdLastFrame"`
+	DurationsMs      []int               `json:"durationsMs"`
+	ImpactFrames     []int               `json:"impactFrames"`
+	DistancePerCycle float64             `json:"distancePerCycle"`
+	Atlas            manifestActionAtlas `json:"atlas"`
 }
 
 // manifest is the file that the designer hands over with the atlases of a look.
 type manifest struct {
-	Cell       [2]int                    `json:"cell"`
-	Anchor     [2]int                    `json:"anchor"`
-	RestHeight int                       `json:"restHeight"`
+	Cell       [2]int `json:"cell"`
+	Anchor     [2]int `json:"anchor"`
+	RestHeight int    `json:"restHeight"`
+	// Scale is how large the look is drawn: 1 (also when left out) draws a pixel of the atlas as a
+	// unit of the ground
+	Scale      float64                   `json:"scale"`
 	Directions []manifestDirection       `json:"directions"`
-	Weapon     manifestWeapon            `json:"weapon"`
 	Actions    map[string]manifestAction `json:"actions"`
 }
 
@@ -170,11 +138,9 @@ func webpPath(look LookArt, file string) string {
 func catalogLook(look LookArt, m manifest) CatalogLook {
 	catalogLook := CatalogLook{
 		Name: look.Name, Portrait: look.Portrait, Cell: m.Cell[0], Anchor: m.Anchor,
-		RestHeight: m.RestHeight,
-		Weapon: CatalogWeapon{
-			Item: look.WeaponItem, Picture: ActorWeaponID(look.Name), Cell: m.Weapon.Cell,
-		},
-		Actions: map[string]CatalogAction{},
+		RestHeight: m.RestHeight, Scale: scaleOf(m.Scale),
+		WeaponItem: look.WeaponItem,
+		Actions:    map[string]CatalogAction{},
 	}
 	for name, action := range m.Actions {
 		catalogLook.Actions[name] = catalogAction(look.Name, name, action)
@@ -182,9 +148,18 @@ func catalogLook(look LookArt, m manifest) CatalogLook {
 	return catalogLook
 }
 
+// scaleOf is the scale of a manifest, 1 when it tells none.
+func scaleOf(scale float64) float64 {
+	if scale == 0 {
+		return 1
+	}
+	return scale
+}
+
 func catalogAction(lookName, name string, action manifestAction) CatalogAction {
 	result := CatalogAction{
-		Picture: ActorAtlasID(lookName, name), Frames: len(action.DurationsMs),
+		Picture: ActorAtlasID(lookName, name), EquippedPicture: ActorEquippedID(lookName, name),
+		Frames:      len(action.DurationsMs),
 		DurationsMs: action.DurationsMs, Loop: action.Loop, HoldLastFrame: action.HoldLastFrame,
 		DistancePerCycle: action.DistancePerCycle,
 	}
@@ -193,33 +168,23 @@ func catalogAction(lookName, name string, action manifestAction) CatalogAction {
 			result.ImpactMs += duration
 		}
 	}
-	for _, heading := range ActorHeadings {
-		var frames [][7]float64
-		for _, frame := range action.Headings[heading].Frames {
-			place := [7]float64{swordLayers[frame.BackWeapon.Layer]}
-			for index, number := range frame.BackWeapon.Transform {
-				place[index+1] = math.Round(number*1e4) / 1e4
-			}
-			frames = append(frames, place)
-		}
-		result.Weapons = append(result.Weapons, frames)
-	}
 	return result
 }
 
 // checkActor is what is wrong with the manifest of a look: a cell, a foot or a height that makes no
 // sense, the headings that are not the sixteen in order, an action that is missing or that has an
-// atlas that is not a WebP file of the size of its frames, a time that is not told for each frame,
-// a heading with another number of frames, an action to return to that is none, a frame with no
-// place for the sword, and a gait with no distance.
+// atlas (the body alone, and the body holding the sword) that is not a WebP file of the size of its
+// frames, a time that is not told for each frame, an action to return to that is none, and a gait
+// with no distance.
 func checkActor(
 	directory string, items []ItemArt, look LookArt, m manifest, seen map[string]bool,
 ) []string {
 	who := fmt.Sprintf("the manifest of the look %q", look.Name)
 	var problems []string
-	if m.Cell[0] < 1 || m.Cell[0] != m.Cell[1] || m.RestHeight < 1 {
+	if m.Cell[0] < 1 || m.Cell[0] != m.Cell[1] || m.RestHeight < 1 || m.Scale < 0 {
 		problems = append(problems, fmt.Sprintf(
-			"%s has the cell %v and the height %d", who, m.Cell, m.RestHeight,
+			"%s has the cell %v, the height %d and the scale %v",
+			who, m.Cell, m.RestHeight, m.Scale,
 		))
 	}
 	if m.Anchor[0] < 0 || m.Anchor[1] < 0 || m.Anchor[0] >= m.Cell[0] || m.Anchor[1] >= m.Cell[1] {
@@ -242,7 +207,6 @@ func checkActor(
 			"%s has the headings %v, want %v", who, headings, ActorHeadings,
 		))
 	}
-	problems = append(problems, checkWeaponAtlas(directory, look, m, seen)...)
 	for _, name := range ActorRequiredActions {
 		action, ok := m.Actions[name]
 		if !ok {
@@ -259,26 +223,6 @@ func checkActor(
 	}
 	slices.Sort(problems) // the actions are a map: their order is not the same each time
 	return problems
-}
-
-func checkWeaponAtlas(directory string, look LookArt, m manifest, seen map[string]bool) []string {
-	who := fmt.Sprintf("the sword of the look %q", look.Name)
-	if !seen[ActorWeaponID(look.Name)] {
-		return []string{who + " has no atlas"}
-	}
-	width, height, err := webpSize(filepath.Join(directory, webpPath(look, m.Weapon.Atlas)))
-	if err != nil {
-		return []string{who + ": " + err.Error()}
-	}
-	wide, high := m.Weapon.Cell[0]*ActorWeaponColumns,
-		m.Weapon.Cell[1]*((len(ActorHeadings)+ActorWeaponColumns-1)/ActorWeaponColumns)
-	if m.Weapon.Cell[0] < 1 || m.Weapon.Cell[1] < 1 || width != wide || height != high {
-		return []string{fmt.Sprintf(
-			"%s is %d by %d pixels, want %d by %d for the cells of %v", who, width, height, wide,
-			high, m.Weapon.Cell,
-		)}
-	}
-	return nil
 }
 
 func checkAction(
@@ -315,37 +259,24 @@ func checkAction(
 			"%s has the distance %v for a turn", who, action.DistancePerCycle,
 		))
 	}
-	for _, heading := range ActorHeadings {
-		placed := action.Headings[heading].Frames
-		if len(placed) != frames {
+	wide, high := frames*m.Cell[0], len(ActorHeadings)*m.Cell[1]
+	for _, atlas := range []struct{ file, id string }{
+		{action.Atlas.Body, ActorAtlasID(look.Name, name)},
+		{action.Atlas.Equipped, ActorEquippedID(look.Name, name)},
+	} {
+		if !seen[atlas.id] {
+			problems = append(problems, who+" has no atlas "+atlas.id)
+			continue
+		}
+		width, height, err := webpSize(filepath.Join(directory, webpPath(look, atlas.file)))
+		if err != nil {
+			problems = append(problems, who+": "+err.Error())
+		} else if width != wide || height != high {
 			problems = append(problems, fmt.Sprintf(
-				"%s has %d frames and %d times in the heading %q", who, len(placed), frames,
-				heading,
+				"%s has the atlas %s of %d by %d pixels, want %d by %d for %d frames of the 16 "+
+					"headings", who, atlas.id, width, height, wide, high, frames,
 			))
 		}
-		for index, frame := range placed {
-			_, known := swordLayers[frame.BackWeapon.Layer]
-			if !known || len(frame.BackWeapon.Transform) != 6 {
-				problems = append(problems, fmt.Sprintf(
-					"%s has no place for the sword in the frame %d of %q (layer %q, %d numbers)",
-					who, index, heading, frame.BackWeapon.Layer, len(frame.BackWeapon.Transform),
-				))
-			}
-		}
-	}
-	if !seen[ActorAtlasID(look.Name, name)] {
-		return append(problems, who+" has no atlas")
-	}
-	width, height, err := webpSize(filepath.Join(directory, webpPath(look, action.Atlas.Body)))
-	if err != nil {
-		return append(problems, who+": "+err.Error())
-	}
-	wide, high := frames*m.Cell[0], len(ActorHeadings)*m.Cell[1]
-	if width != wide || height != high {
-		problems = append(problems, fmt.Sprintf(
-			"%s has an atlas of %d by %d pixels, want %d by %d for %d frames of the 16 headings",
-			who, width, height, wide, high, frames,
-		))
 	}
 	return problems
 }
@@ -379,7 +310,7 @@ func webpSize(file string) (int, int, error) {
 	return 0, 0, fmt.Errorf("%s is not a WebP file of a known form", file)
 }
 
-// actorSources is the atlas of each action and the sword of each look, for the list of sources.
+// actorSources is the two atlases of each action of each look, for the list of sources.
 func actorSources(
 	directory string, looks []LookArt, manifests map[string]manifest,
 ) []medium.Source {
@@ -392,10 +323,10 @@ func actorSources(
 	}
 	for _, look := range looks {
 		m := manifests[look.Name]
-		source(ActorWeaponID(look.Name), look, m.Weapon.Atlas)
 		for _, name := range ActorRequiredActions {
 			if action, ok := m.Actions[name]; ok {
 				source(ActorAtlasID(look.Name, name), look, action.Atlas.Body)
+				source(ActorEquippedID(look.Name, name), look, action.Atlas.Equipped)
 			}
 		}
 	}

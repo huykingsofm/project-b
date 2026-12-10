@@ -29,6 +29,8 @@ interface EntityView {
   // travel is how far the character has gone in all, in units, and last where it was drawn
   travel: number;
   last: Point;
+  // lastAt is the time that it was last drawn at
+  lastAt: number;
   // facing is the way the player's own character looks while it walks on what the player did: the way of
   // the stretch of the walk, held by `steadyFacing`
   facing: number;
@@ -80,7 +82,12 @@ export class CharacterViews {
     view.root.zIndex = at.y;
     const dx = at.x - view.last.x;
     const dy = (at.y - view.last.y) / this.projection.ratio;
-    if (at.moving) view.travel += Math.hypot(dx, dy);
+    // the steps of the clip follow the pace that the prediction goes at, even from tick to tick, and
+    // not the little changes of the pace that the character is drawn at while the Smoother takes a
+    // difference away; where the prediction stands and the character still moves, what it moved
+    const going = at.pace !== undefined && at.pace > 0 ? at.pace * Math.min(100, now - view.lastAt) : undefined;
+    if (at.moving) view.travel += going ?? Math.hypot(dx, dy);
+    view.lastAt = now;
     if (view.rig instanceof MonsterRig && detail.formId !== view.form) this.remake(entity, view);
     view.last = { x: at.x, y: at.y };
     // the server tells the facing of the player's own character a round trip late, so while it walks
@@ -90,14 +97,16 @@ export class CharacterViews {
     if (predicted && at.moving) {
       if (at.heading !== undefined) view.facing = steadyFacing(view.facing, at.heading.x, at.heading.y);
     } else {
-      view.facing = entity.facing;
+      view.facing = at.facing ?? entity.facing;
     }
     const facing = view.facing;
     const castAge = entity.swing === undefined ? undefined : now - entity.swing.at;
     const phase = Number(detail.id % 7n) / 7;
     if (view.rig instanceof MonsterRig) {
+      const struckAge = entity.struckAt === undefined ? undefined : now - entity.struckAt - this.impactMs();
       const input = {
-        travel: view.travel, moving: at.moving, running: detail.running, castAge, seconds: now / 1000, phase,
+        travel: view.travel, moving: at.moving, running: detail.running, castAge, struckAge,
+        seconds: now / 1000, phase,
       };
       view.rig.show(facing, facingOf(facing), monsterFrameOf(input, view.rig.atlas));
     } else {
@@ -234,7 +243,7 @@ export class CharacterViews {
     rig.setRealm(detail.majorRealm);
     if (detail.weaponItemId !== view.worn) {
       view.worn = detail.weaponItemId;
-      rig.wear(detail.weaponItemId !== 0 && catalog.itemArt(detail.weaponItemId).name === look.weapon.item);
+      rig.wear(detail.weaponItemId !== 0 && catalog.itemArt(detail.weaponItemId).name === look.weaponItem);
     }
     if (!entity.dead) view.deadSince = undefined;
     else view.deadSince ??= now;
@@ -276,15 +285,15 @@ export class CharacterViews {
     status.anchor.set(0.5, 1);
     name.anchor.set(0.5, 1);
     const look = isMonster ? undefined : this.lookOf(entity);
-    name.position.set(0, look === undefined ? -MONSTER_NAME_HEIGHT : -(look.restHeight + HEAD_TO_NAME));
+    name.position.set(0, look === undefined ? -MONSTER_NAME_HEIGHT : -(look.restHeight * look.scale + HEAD_TO_NAME));
     const bar = new Graphics();
-    bar.position.set(-20, look === undefined ? -MONSTER_BAR_HEIGHT : -(look.restHeight + HEAD_TO_BAR));
+    bar.position.set(-20, look === undefined ? -MONSTER_BAR_HEIGHT : -(look.restHeight * look.scale + HEAD_TO_BAR));
     root.addChild(shadow, rig.root, name, status, bar);
     if (rig instanceof MonsterRig) placeLabels(rig, name, bar);
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);
     const view: EntityView = {
-      root, rig, shadow, name, status, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, facing: entity.facing,
+      root, rig, shadow, name, status, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, lastAt: now, facing: entity.facing,
       worn: -1, deadSince: undefined, form: entity.character?.formId ?? 0,
     };
     this.views.set(entity.id, view);

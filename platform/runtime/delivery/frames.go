@@ -38,7 +38,7 @@ type SubscribedFrame struct {
 }
 
 // EngineOf is the engine that the connection subscribes to.
-func (f SubscribedFrame) EngineOf() sim.StateID { return f.Engine }
+func (subscribedFrame SubscribedFrame) EngineOf() sim.StateID { return subscribedFrame.Engine }
 
 // UnsubscribedFrame says that the connection does not subscribe to the engine any more.
 type UnsubscribedFrame struct {
@@ -46,7 +46,9 @@ type UnsubscribedFrame struct {
 }
 
 // EngineOf is the engine that the connection does not subscribe to any more.
-func (f UnsubscribedFrame) EngineOf() sim.StateID { return f.Engine }
+func (unsubscribedFrame UnsubscribedFrame) EngineOf() sim.StateID {
+	return unsubscribedFrame.Engine
+}
 
 // TickFrame is one tick of one engine for one connection: the blocks of the channels that it
 // subscribes to in that engine and that had events at the tick. It has no block when nothing
@@ -59,7 +61,7 @@ type TickFrame struct {
 }
 
 // EngineOf is the engine of the tick.
-func (f TickFrame) EngineOf() sim.StateID { return f.Engine }
+func (tickFrame TickFrame) EngineOf() sim.StateID { return tickFrame.Engine }
 
 // StateReadyFrame is the state that a connection asked for: what the game made of the published
 // copy at the tick, which holds every event up to it.
@@ -71,7 +73,7 @@ type StateReadyFrame struct {
 }
 
 // EngineOf is the engine that the state is of.
-func (f StateReadyFrame) EngineOf() sim.StateID { return f.Engine }
+func (stateReadyFrame StateReadyFrame) EngineOf() sim.StateID { return stateReadyFrame.Engine }
 
 // StateRefusedFrame says that a request for a state was not taken, or not answered, and why.
 type StateRefusedFrame struct {
@@ -81,4 +83,6 @@ type StateRefusedFrame struct {
 }
 
 // EngineOf is the engine that the request was for.
-func (f StateRefusedFrame) EngineOf() sim.StateID { return f.Engine }
+func (stateRefusedFrame StateRefusedFrame) EngineOf() sim.StateID {
+	return stateRefusedFrame.Engine
+}

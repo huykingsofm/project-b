@@ -23,30 +23,32 @@ const (
 
 // Register registers the kinds of OnFail with the codecs, so that a message that holds one can be
 // read back.
-func Register(c *sim.Codecs) error {
+func Register(codecs *sim.Codecs) error {
 	return errs.Join(
-		c.RegisterOnFail(Retry{}, decodeRetry),
-		c.RegisterOnFail(Redirect{}, decodeRedirect),
-		c.RegisterOnFail(Compensate{}, decodeCompensate),
-		c.RegisterOnFail(Escalate{}, decodeEscalate),
-		c.RegisterOnFail(Drop{}, decodeDrop),
+		codecs.RegisterOnFail(Retry{}, decodeRetry),
+		codecs.RegisterOnFail(Redirect{}, decodeRedirect),
+		codecs.RegisterOnFail(Compensate{}, decodeCompensate),
+		codecs.RegisterOnFail(Escalate{}, decodeEscalate),
+		codecs.RegisterOnFail(Drop{}, decodeDrop),
 	)
 }
 
 // resendable reports whether a message that is to be sent again may be: not while the engine stops,
 // and not once it has been tried the most that it may. When it may not, it is dropped.
-func resendable(b sim.Bouncer, m sim.Message, r sim.DeliveryFailure) bool {
-	if b.Stopping() {
-		b.Drop()
+func resendable(bouncer sim.Bouncer, message sim.Message,
+	deliveryFailure sim.DeliveryFailure) bool {
+	if bouncer.Stopping() {
+		bouncer.Drop()
 		return false
 	}
-	if m.Attempts() >= b.MaxAttempts() {
+	if message.Attempts() >= bouncer.MaxAttempts() {
 		logging.Warn(
 			"message dropped: too many attempts",
-			"from", m.Head().From, "dest", m.Dest(), "reason", r, "attempts", m.Attempts(),
-			"max_attempts", b.MaxAttempts(),
+			"from", message.Head().From, "dest", message.Dest(), "reason", deliveryFailure,
+			"attempts", message.Attempts(),
+			"max_attempts", bouncer.MaxAttempts(),
 		)
-		b.Drop()
+		bouncer.Drop()
 		return false
 	}
 	return true

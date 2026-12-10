@@ -24,12 +24,12 @@ import (
 )
 
 // runOn replays the logs from tick 0 to the recovery line of the logs.
-func runOn(o engine.Options, logs replay.Logs) (*replay.Result, error) {
+func runOn(options engine.Options, logs replay.Logs) (*replay.Result, error) {
 	plan, err := replay.RecoveryPlanFrom(logs, nil, nil)
 	if err != nil {
 		return nil, err
 	}
-	return replay.Run(o, plan)
+	return replay.Run(options, plan)
 }
 
 // readAll reads the files of a log into memory, to count what they hold.
@@ -48,11 +48,11 @@ func readAll(t *testing.T, dir string, codecs *sim.Codecs) eventlog.MemoryLogs {
 	return logs
 }
 
-func countKind(logs eventlog.MemoryLogs, k eventlog.Kind) int {
+func countKind(logs eventlog.MemoryLogs, kind eventlog.Kind) int {
 	n := 0
 	for _, records := range logs {
 		for _, r := range records {
-			if r.Kind() == k {
+			if r.Kind() == kind {
 				n++
 			}
 		}
@@ -235,7 +235,7 @@ func everyTickHashed(t *testing.T) (*testkit.Cluster, *eventlog.MemLog) {
 // replayAndCompare replays what the memory log holds of the world of testkit.NewWorld(1, 0)
 // and requires that nothing differs and that zonelayer 1 ends as it did: the character put back
 // where it was.
-func replayAndCompare(t *testing.T, c *testkit.Cluster, mem *eventlog.MemLog) {
+func replayAndCompare(t *testing.T, cluster *testkit.Cluster, mem *eventlog.MemLog) {
 	t.Helper()
 	logs := mem.ByEngine()
 	if countKind(logs, eventlog.KindReturned) != 1 {
@@ -249,14 +249,14 @@ func replayAndCompare(t *testing.T, c *testkit.Cluster, mem *eventlog.MemLog) {
 	if len(result.Divergences) != 0 {
 		t.Fatalf("the replay differs from the log:\n%s", strings.Join(result.Divergences, "\n"))
 	}
-	want, ok := c.ZoneLayer(testkit.Layer1).State().CharacterEntityByCharacterID(1)
+	want, ok := cluster.ZoneLayer(testkit.Layer1).State().CharacterEntityByCharacterID(1)
 	got, replayed := layerOf(result.Cluster, testkit.Layer1).State().CharacterEntityByCharacterID(1)
 	if !ok || !replayed || got.Position() != want.Position() {
 		t.Fatalf("the character is at %+v (%v) in the replay and at %+v (%v) in the run",
 			got.Position(), replayed, want.Position(), ok)
 	}
 	gotHash := layerOf(result.Cluster, testkit.Layer1).State().Hash()
-	wantHash := c.ZoneLayer(testkit.Layer1).State().Hash()
+	wantHash := cluster.ZoneLayer(testkit.Layer1).State().Hash()
 	if gotHash != wantHash {
 		t.Fatalf("zonelayer 1 ends with the hash %d in the replay and %d in the run",
 			gotHash, wantHash)
@@ -336,21 +336,21 @@ type countingLogs struct {
 	failAt         int // at this record
 }
 
-func (c *countingLogs) Open(e sim.StateID, from uint64) (eventlog.Source, error) {
-	src, err := c.Logs.Open(e, from)
+func (countingLogs *countingLogs) Open(stateID sim.StateID, from uint64) (eventlog.Source, error) {
+	src, err := countingLogs.Logs.Open(stateID, from)
 	if err != nil {
 		return nil, err
 	}
-	c.opened++
-	if c.opens == nil {
-		c.opens = map[sim.StateID]int{}
+	countingLogs.opened++
+	if countingLogs.opens == nil {
+		countingLogs.opens = map[sim.StateID]int{}
 	}
-	c.opens[e]++
+	countingLogs.opens[stateID]++
 	fail := 0
-	if e == c.failOn && c.opens[e] == c.failOnOpen {
-		fail = c.failAt
+	if stateID == countingLogs.failOn && countingLogs.opens[stateID] == countingLogs.failOnOpen {
+		fail = countingLogs.failAt
 	}
-	return &countingSource{Source: src, logs: c, failAt: fail}, nil
+	return &countingSource{Source: src, logs: countingLogs, failAt: fail}, nil
 }
 
 type countingSource struct {
@@ -360,22 +360,25 @@ type countingSource struct {
 	n      int
 }
 
-func (s *countingSource) Next() bool {
-	s.n++
-	if s.failAt > 0 && s.n >= s.failAt {
+func (countingSource *countingSource) Next() bool {
+	countingSource.n++
+	if countingSource.failAt > 0 && countingSource.n >= countingSource.failAt {
 		return false
 	}
-	return s.Source.Next()
+	return countingSource.Source.Next()
 }
 
-func (s *countingSource) Err() error {
-	if s.failAt > 0 && s.n >= s.failAt {
+func (countingSource *countingSource) Err() error {
+	if countingSource.failAt > 0 && countingSource.n >= countingSource.failAt {
 		return errors.New("the disk went away")
 	}
-	return s.Source.Err()
+	return countingSource.Source.Err()
 }
 
-func (s *countingSource) Close() error { s.logs.closed++; return s.Source.Close() }
+func (countingSource *countingSource) Close() error {
+	countingSource.logs.closed++
+	return countingSource.Source.Close()
+}
 
 func TestEveryLogIsOpenedTwiceAndClosedAndOneThatFailsIsAnErrorNotAMatch(t *testing.T) {
 	c, _, mem := testkit.NewWorld(t, 7, 10)

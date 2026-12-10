@@ -96,6 +96,6 @@ The images that the client draws are found by their IDs in the catalog that the 
 | The code of the client | new, in `client/`, by the layers above; the images come from the catalog of the client ([art storage](art-storage.md)) |
 | The ratio of the view | a constant of the client, 1 (from above, as the art), in one module; the server never sees it |
 | Prediction (R8) | not in the demo; the next step, with the vectors of Go |
-| The character | one atlas for each action of its look, with a row for each heading, and the sword as a layer at the transform of each frame; the look and the realm from the server |
+| The character | one atlas for each action of its look, with a row for each heading, and a second atlas of each action with the sword in the hand; the look and the realm from the server |
 | The UI | the DOM around the canvas, plain TypeScript, no framework |
 | Where the files of the client are served | by Vite in the demo; the server serves none yet |

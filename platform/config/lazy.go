@@ -8,9 +8,9 @@ import "github.com/huykingsofm/project-b/shared/logging"
 // one line in the log, when the document gives no text for the name or parse refuses it. It never
 // fails and nothing declares the name beforehand, so a new kind of thing brings its own names.
 func Lazy[T any](
-	s ReadOnlySnapshot, name string, parse func(text string) (T, error), fallback T,
+	readOnlySnapshot ReadOnlySnapshot, name string, parse func(text string) (T, error), fallback T,
 ) T {
-	text, given := s.text(name)
+	text, given := readOnlySnapshot.text(name)
 	if !given {
 		logging.Warn("config: the document gives no value, the default is used",
 			"name", name, "default", fallback)

@@ -62,6 +62,12 @@ export class Mover {
     else this.route.clear();
   }
 
+  // onItsWay says whether the character is on a way that was sent: it has not arrived at the end of it,
+  // nor been given up on.
+  get onItsWay(): boolean {
+    return this.walking.active;
+  }
+
   // routeAhead is what is left of the way that was kept to be shown, from where the character is, and
   // none once the character is not on its way any more.
   routeAhead(at: Point): Point[] {

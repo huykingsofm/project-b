@@ -2,10 +2,18 @@
 // `cultivation.person.levels` and `potential.groups` of Welcome): the client only reads how far each
 // bar goes and which groups the points go to; the server holds the rules and decides.
 
+// PotentialEffect is how much of a stat (by its name in the content) a point of potential in a group
+// adds.
+export interface PotentialEffect {
+  stat: string;
+  perPoint: number;
+}
+
 // PotentialGroup is a group of stats that the points of potential go to, by the name that its words
-// are keyed by (`potential_group.<name>.name`).
+// are keyed by (`potential_group.<name>.name`), with what each point adds.
 export interface PotentialGroup {
   name: string;
+  stats: readonly PotentialEffect[];
 }
 
 // Cultivation is the numbers of the ladder, of the levels and of the groups of potential.
@@ -31,6 +39,7 @@ interface LevelsText {
 
 interface GroupText {
   name: string;
+  stats: { stat: string; per_point: number }[];
 }
 
 // cultivationOf reads the cultivation from the public configuration of Welcome. It throws an error
@@ -47,7 +56,10 @@ export function cultivationOf(config: Readonly<Record<string, string>>): Cultiva
   return {
     qiToGoUp: ladder.map((realm) => realm.steps.map((step) => step.qi_to_go_up)),
     experienceToGoUp: levels.experience_to_go_up,
-    groups: groups.map((group) => ({ name: group.name })),
+    groups: groups.map((group) => ({
+      name: group.name,
+      stats: group.stats.map((effect) => ({ stat: effect.stat, perPoint: effect.per_point })),
+    })),
   };
 }
 

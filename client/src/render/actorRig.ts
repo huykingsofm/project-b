@@ -1,21 +1,20 @@
-import { Container, Matrix, Sprite } from 'pixi.js';
+import { Container, Sprite } from 'pixi.js';
 import { playOf, type ActorState } from './actorClip.js';
-import { WEAPON_COLUMNS, WEAPON_UNDER_BODY, type LookArt } from './catalog.js';
+import type { LookArt } from './catalog.js';
 import { outlineFilter } from './outline.js';
 import { ringOf } from './realmRing.js';
 import type { WorldArt } from './worldArt.js';
 
 // ActorRig is a person drawn from the atlas of an action of its look: the cell of the heading and
-// the frame that its state plays, and, when it holds the sword, the cell of the sword of that
-// heading put by the transform of the frame, under the body or over it as the frame says. The foot
-// stays where it is when the heading or the action changes.
+// the frame that its state plays, from the atlas of the body holding the sword when it wears the
+// sword, and from the atlas of the body alone when it does not. The foot stays where it is when the
+// heading or the action changes.
 export class ActorRig {
   // root has its origin at the feet
   readonly root = new Container();
   // content is in the pixels of a cell of the atlas, with its origin at the foot
   private readonly content = new Container();
   private readonly body = new Sprite();
-  private readonly weapon = new Sprite();
   private highlighted = false;
   private realm = -1;
   private ring: Container | undefined;
@@ -23,8 +22,8 @@ export class ActorRig {
 
   constructor(private readonly art: WorldArt, private readonly look: LookArt, realm: number) {
     this.body.anchor.set(look.anchor[0] / look.cell, look.anchor[1] / look.cell);
-    this.content.addChild(this.weapon, this.body);
-    this.weapon.visible = false;
+    this.content.addChild(this.body);
+    this.content.scale.set(look.scale);
     this.body.visible = false;
     this.root.addChild(this.content);
     this.setRealm(realm);
@@ -54,20 +53,9 @@ export class ActorRig {
   // show puts the person in the heading, 0 to 15, in the action and the frame that its state plays.
   show(heading: number, state: ActorState): void {
     const play = playOf(this.look.actions, state);
-    const { cell, anchor } = this.look;
-    this.body.texture = this.art.frame(play.action.picture, play.frame * cell, heading * cell, cell, cell);
+    const { cell } = this.look;
+    const picture = this.armed ? play.action.equippedPicture : play.action.picture;
+    this.body.texture = this.art.frame(picture, play.frame * cell, heading * cell, cell, cell);
     this.body.visible = true;
-    const place = this.armed ? play.action.weapons[heading]?.[play.frame] : undefined;
-    this.weapon.visible = place !== undefined;
-    if (place === undefined) return;
-    const [layer, a, b, c, d, tx, ty] = place;
-    const [width, height] = this.look.weapon.cell;
-    this.weapon.texture = this.art.frame(
-      this.look.weapon.picture, (heading % WEAPON_COLUMNS) * width,
-      Math.floor(heading / WEAPON_COLUMNS) * height, width, height,
-    );
-    // the transform is in the pixels of the cell, and the content has its origin at the foot
-    this.weapon.setFromMatrix(new Matrix(a, b, c, d, tx - anchor[0], ty - anchor[1]));
-    this.content.setChildIndex(this.weapon, layer === WEAPON_UNDER_BODY ? 0 : 1);
   }
 }

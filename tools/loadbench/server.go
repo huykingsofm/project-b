@@ -90,13 +90,13 @@ func startServer(
 }
 
 // stop ends the server and waits for it.
-func (s *runningServer) stop() {
-	_ = s.cmd.Process.Signal(syscall.SIGTERM)
+func (runningServer *runningServer) stop() {
+	_ = runningServer.cmd.Process.Signal(syscall.SIGTERM)
 	select {
-	case <-s.done:
+	case <-runningServer.done:
 	case <-time.After(20 * time.Second):
-		_ = s.cmd.Process.Kill()
-		<-s.done
+		_ = runningServer.cmd.Process.Kill()
+		<-runningServer.done
 	}
 }
 
@@ -129,8 +129,8 @@ const zoneLayerType = 3
 
 // tickTimesSince reads the summaries that the zonelayer logged after the offset, and puts together
 // the classes of the time of their ticks.
-func (s *runningServer) tickTimesSince(offset int64) tickSummary {
-	data, err := os.ReadFile(s.logPath)
+func (runningServer *runningServer) tickTimesSince(offset int64) tickSummary {
+	data, err := os.ReadFile(runningServer.logPath)
 	if err != nil || int64(len(data)) < offset {
 		return tickSummary{}
 	}
@@ -183,8 +183,8 @@ func (s *runningServer) tickTimesSince(offset int64) tickSummary {
 }
 
 // logSize is how long the log of the server is now.
-func (s *runningServer) logSize() int64 {
-	info, err := os.Stat(s.logPath)
+func (runningServer *runningServer) logSize() int64 {
+	info, err := os.Stat(runningServer.logPath)
 	if err != nil {
 		return 0
 	}

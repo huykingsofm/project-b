@@ -14,9 +14,9 @@ import (
 )
 
 // runFor runs the cluster on its goroutines for the time given, and returns when it has stopped.
-func runFor(t *testing.T, c *cluster.Cluster, d time.Duration) {
+func runFor(t *testing.T, c *cluster.Cluster, duration time.Duration) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), d)
+	ctx, cancel := context.WithTimeout(context.Background(), duration)
 	defer cancel()
 	if err := c.Run(ctx, time.Millisecond); err != nil {
 		t.Fatal(err)

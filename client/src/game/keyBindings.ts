@@ -5,8 +5,10 @@
 export const NORMAL_ATTACK_KEY = 'a';
 // PICK_UP_KEY picks up the nearest item.
 export const PICK_UP_KEY = 'f';
-// PANELS_KEY opens the panels of the equipment and of the inventory, or closes them.
+// PANELS_KEY opens the book of the equipment, the inventory, the potential and the stats, or closes it.
 export const PANELS_KEY = 'b';
+// MEDITATE_KEY begins the seclusion, or ends it.
+export const MEDITATE_KEY = 'm';
 // CAMERA_KEY takes the camera back to the character, and twice locks or unlocks it.
 export const CAMERA_KEY = ' ';
 // SETTINGS_KEY opens the settings, or closes them.
@@ -15,7 +17,7 @@ export const SETTINGS_KEY = 'escape';
 // FIXED_KEYS are the keys that no slot can take: the ones above, Enter of the chat and the keys of
 // the zoom.
 const FIXED_KEYS: ReadonlySet<string> = new Set([
-  NORMAL_ATTACK_KEY, PICK_UP_KEY, PANELS_KEY, CAMERA_KEY, SETTINGS_KEY, 'enter', '+', '=', '-',
+  NORMAL_ATTACK_KEY, PICK_UP_KEY, PANELS_KEY, MEDITATE_KEY, CAMERA_KEY, SETTINGS_KEY, 'enter', '+', '=', '-',
 ]);
 
 // DEFAULT_KEYS are the rows of slots that have keys: the skills (Q to Y at first) and the items that

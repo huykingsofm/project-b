@@ -51,8 +51,8 @@ type Result struct {
 // It returns an error when the replay cannot run: the options are wrong, an engine has a record it
 // cannot be given, or the engines wait for each other for ever. A difference between the run and
 // the log is not an error but a divergence in the result.
-func Run(o engine.Options, p *RecoveryPlan) (*Result, error) {
-	run, err := newReplayRun(o, p)
+func Run(options engine.Options, recoveryPlan *RecoveryPlan) (*Result, error) {
+	run, err := newReplayRun(options, recoveryPlan)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +61,7 @@ func Run(o engine.Options, p *RecoveryPlan) (*Result, error) {
 		return nil, err
 	}
 	return &Result{
-		Plan: p, Cluster: run.cluster, Ticks: run.ticks(), Retired: run.retired,
+		Plan: recoveryPlan, Cluster: run.cluster, Ticks: run.ticks(), Retired: run.retired,
 		Divergences: run.div.list(),
 	}, nil
 }
@@ -72,18 +72,18 @@ func Run(o engine.Options, p *RecoveryPlan) (*Result, error) {
 // may be open for writing. It returns an error when the files cannot be read or cut, or the replay
 // cannot run. An engine that did not do what its log says is a *DivergenceError, returned with the
 // result, which holds the cluster as it is.
-func Recover(dir string, o engine.Options) (*Result, error) {
-	if o.Codecs == nil {
+func Recover(dir string, options engine.Options) (*Result, error) {
+	if options.Codecs == nil {
 		return nil, errors.New("recover: no codecs to read the logs with")
 	}
-	plan, err := MakeRecoveryPlan(dir, o.Codecs)
+	plan, err := MakeRecoveryPlan(dir, options.Codecs)
 	if err != nil {
 		return nil, fmt.Errorf("recover: %w", err)
 	}
 	if err := plan.Cut(); err != nil {
 		return nil, fmt.Errorf("recover: %w", err)
 	}
-	result, err := Run(o, plan)
+	result, err := Run(options, plan)
 	if err != nil {
 		return nil, fmt.Errorf("recover: %w", err)
 	}
@@ -116,19 +116,20 @@ func Recover(dir string, o engine.Options) (*Result, error) {
 //
 // A replay in which an engine differs from its log is not handed over. A checkpoint that cannot
 // make its engine is an error.
-func (r *Result) Handover(env *engine.Environment, store *config.Store) (*cluster.Cluster, error) {
-	if len(r.Divergences) > 0 {
+func (result *Result) Handover(env *engine.Environment, store *config.Store) (*cluster.Cluster,
+	error) {
+	if len(result.Divergences) > 0 {
 		return nil, errors.New("handover: the replay differs from its logs")
 	}
 	var coordinatorCheckpoint []byte
-	if e := r.Cluster.CoordinatorEngine(); e.Tick() > 0 {
+	if e := result.Cluster.CoordinatorEngine(); e.Tick() > 0 {
 		data, err := e.EncodeCheckpoint()
 		if err != nil {
 			return nil, fmt.Errorf("handover: the checkpoint of the coordinator engine: %w", err)
 		}
 		coordinatorCheckpoint = data
 	}
-	orchestrator, err := cluster.NewOrchestrator(r.Plan.dir, store)
+	orchestrator, err := cluster.NewOrchestrator(result.Plan.dir, store)
 	if err != nil {
 		return nil, fmt.Errorf("handover: %w", err)
 	}
@@ -136,11 +137,11 @@ func (r *Result) Handover(env *engine.Environment, store *config.Store) (*cluste
 	if err != nil {
 		return nil, fmt.Errorf("handover: %w", err)
 	}
-	inits, err := r.Plan.initRecords()
+	inits, err := result.Plan.initRecords()
 	if err != nil {
 		return nil, fmt.Errorf("handover: %w", err)
 	}
-	for _, handle := range r.Cluster.Engines() {
+	for _, handle := range result.Cluster.Engines() {
 		e := handle.(handoverEngineHandle)
 		id := e.StateID()
 		if id == sim.CoordinatorStateID {
@@ -151,7 +152,7 @@ func (r *Result) Handover(env *engine.Environment, store *config.Store) (*cluste
 		if byRequest && e.Tick() == 1 {
 			// it never ran: it stays when the engine that asked took the response, and not when
 			// the request still waits (it is made again, with another ID) or the engine is gone
-			keep, tick, err := r.askerTookTheResponse(init)
+			keep, tick, err := result.askerTookTheResponse(init)
 			if err != nil {
 				return nil, fmt.Errorf("handover: the engine %v: %w", id, err)
 			}
@@ -181,7 +182,7 @@ func (r *Result) Handover(env *engine.Environment, store *config.Store) (*cluste
 			again.PublishState()
 		}
 	}
-	for _, id := range r.Retired {
+	for _, id := range result.Retired {
 		env.Router.MarkRetired(id)
 	}
 	if coordinator := live.CoordinatorEngine(); coordinator.Tick() > 0 {
@@ -194,12 +195,12 @@ func (r *Result) Handover(env *engine.Environment, store *config.Store) (*cluste
 // response to its request, and the tick at which it did: the log of the engine that asked, as it
 // is kept, holds the response. It did not when the request still waits in it. An engine that asked
 // and then retired took the response when its log holds it, as one that goes on does.
-func (r *Result) askerTookTheResponse(init eventlog.Init) (bool, uint64, error) {
-	asker, found := r.Cluster.Find(init.Creator)
+func (result *Result) askerTookTheResponse(init eventlog.Init) (bool, uint64, error) {
+	asker, found := result.Cluster.Find(init.Creator)
 	if found && asker.(handoverEngineHandle).WaitsForDirectiveResponse(init.DirectiveID) {
 		return false, 0, nil
 	}
-	tick, found, err := r.Plan.directiveResponseTick(
+	tick, found, err := result.Plan.directiveResponseTick(
 		init.Creator, init.CreatorTick, init.DirectiveID,
 	)
 	return found, tick, err
@@ -210,9 +211,9 @@ type DivergenceError struct {
 	Divergences []string
 }
 
-func (e *DivergenceError) Error() string {
+func (divergenceError *DivergenceError) Error() string {
 	return fmt.Sprintf("the replay differs from the logs in %d engines:\n%s",
-		len(e.Divergences), strings.Join(e.Divergences, "\n"))
+		len(divergenceError.Divergences), strings.Join(divergenceError.Divergences, "\n"))
 }
 
 // handoverEngineHandle is what Handover needs of an engine of a cluster: to say which engine it

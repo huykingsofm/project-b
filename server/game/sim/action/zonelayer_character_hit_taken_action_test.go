@@ -250,7 +250,7 @@ func movesSetBy(
 	return moves
 }
 
-func TestAPigPlansItsFlightOnceAndPlansNoWalkWhileAWalkIsOn(t *testing.T) {
+func TestAPigPlansItsFlightAgainAtEachReactionSoItNeverStopsBetweenTwoFlights(t *testing.T) {
 	zoneLayerState, registry := aPigWorld(t)
 	hitThePig(zoneLayerState, registry, 10)
 	if moves := movesSetBy(zoneLayerState, registry, 11); moves != 1 {
@@ -259,8 +259,9 @@ func TestAPigPlansItsFlightOnceAndPlansNoWalkWhileAWalkIsOn(t *testing.T) {
 	body, _ := zoneLayerState.CharacterEntityByCharacterID(hitPig)
 	zoneLayerState.StartCharacterActivity(hitPig, action.WalkActivity{}, body.Position())
 	for tick := uint64(12); tick < 40; tick += 4 {
-		if moves := movesSetBy(zoneLayerState, registry, tick); moves != 0 {
-			t.Fatalf("at tick %d the pig set %d moves while its flight is on", tick, moves)
+		if moves := movesSetBy(zoneLayerState, registry, tick); moves != 1 {
+			t.Fatalf("at tick %d the pig set %d moves while it runs away, want 1: a flight that "+
+				"ends between two reactions leaves the pig standing until the next", tick, moves)
 		}
 	}
 }

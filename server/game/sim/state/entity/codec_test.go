@@ -17,7 +17,7 @@ func aLayerEntityID(local uint64) state.EntityID { return state.EntityID(local) 
 // everyKind is the kinds that a state could hold, all of them.
 var everyKind = []state.KindID{
 	state.CharacterKindID, state.ItemKindID, state.StaticKindID, state.ExitKindID,
-	state.RabbitCorpseKindID, state.SkillEntityKindID,
+	state.RabbitCorpseKindID, state.DeerCorpseKindID, state.SkillEntityKindID,
 }
 
 func everyEntity() []state.Entity {

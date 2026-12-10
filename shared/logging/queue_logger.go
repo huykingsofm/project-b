@@ -14,21 +14,30 @@ type queueLogger struct {
 	fields []any
 }
 
-func (l *queueLogger) Debug(msg string, kv ...any) { l.log(LevelDebug, msg, kv) }
-
-func (l *queueLogger) Info(msg string, kv ...any) { l.log(LevelInfo, msg, kv) }
-
-func (l *queueLogger) Warn(msg string, kv ...any) { l.log(LevelWarn, msg, kv) }
-
-func (l *queueLogger) Error(msg string, kv ...any) { l.log(LevelError, msg, kv) }
-
-func (l *queueLogger) With(kv ...any) Logger {
-	return &queueLogger{q: l.q, fields: appendFields(l.fields, kv)}
+func (queueLogger *queueLogger) Debug(message string, keysAndValues ...any) {
+	queueLogger.log(LevelDebug, message, keysAndValues)
 }
 
-func (l *queueLogger) log(level Level, msg string, kv []any) {
-	l.q.entries.Send(Entry{
-		Time: time.Now(), Level: level, Message: msg, Fields: appendFields(l.fields, kv),
+func (queueLogger *queueLogger) Info(message string, keysAndValues ...any) {
+	queueLogger.log(LevelInfo, message, keysAndValues)
+}
+
+func (queueLogger *queueLogger) Warn(message string, keysAndValues ...any) {
+	queueLogger.log(LevelWarn, message, keysAndValues)
+}
+
+func (queueLogger *queueLogger) Error(message string, keysAndValues ...any) {
+	queueLogger.log(LevelError, message, keysAndValues)
+}
+
+func (l *queueLogger) With(keysAndValues ...any) Logger {
+	return &queueLogger{q: l.q, fields: appendFields(l.fields, keysAndValues)}
+}
+
+func (queueLogger *queueLogger) log(level Level, message string, keysAndValues []any) {
+	queueLogger.q.entries.Send(Entry{
+		Time: time.Now(), Level: level, Message: message,
+		Fields: appendFields(queueLogger.fields, keysAndValues),
 	})
 }
 
@@ -52,28 +61,29 @@ func newQueue(warnAbove int, warnEvery time.Duration) *queue {
 }
 
 // run gives the entries to c every period, and once more when it is told to stop.
-func (q *queue) run(c Consumer, every time.Duration, stop <-chan struct{}, done chan<- struct{}) {
+func (queue *queue) run(consumer Consumer, every time.Duration, stop <-chan struct{},
+	done chan<- struct{}) {
 	defer close(done)
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
 		select {
 		case <-t.C:
-			q.flush(c)
+			queue.flush(consumer)
 		case <-stop:
-			q.flush(c)
+			queue.flush(consumer)
 			return
 		}
 	}
 }
 
 // flush gives c the entries that wait now.
-func (q *queue) flush(c Consumer) {
-	entries := q.entries.TakeNow()
+func (queue *queue) flush(consumer Consumer) {
+	entries := queue.entries.TakeNow()
 	if len(entries) == 0 {
 		return
 	}
-	if err := c.Consume(entries); err != nil {
+	if err := consumer.Consume(entries); err != nil {
 		fmt.Fprintf(
 			os.Stderr,
 			"logging: the consumer failed and %d entries are lost: %v\n",
@@ -81,5 +91,5 @@ func (q *queue) flush(c Consumer) {
 			err,
 		)
 	}
-	q.entries.Recycle(entries)
+	queue.entries.Recycle(entries)
 }

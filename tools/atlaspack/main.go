@@ -1,8 +1,9 @@
-// Command atlaspack makes the atlas of one form of a character from a folder of animation sheets
-// (animations.json and its pages), and writes it as a WebP file, running the program ffmpeg. It
-// prints the entry of the art file that describes the atlas, for the author to copy there.
+// Command atlaspack makes the atlas of one form of a character from the rig that the designer
+// hands over (a folder for each action, with its manifest.json and atlases), and writes it as a
+// WebP file, running the program ffmpeg. It prints the entry of the art file that describes the
+// atlas, for the author to copy there.
 //
-//	atlaspack -in clientdraft/assets/heo/heo-con-hoat-anh \
+//	atlaspack -in clientdraft/assets/heo/heo-con-mau-05/rig2d \
 //	    -out world/configs/character/monster/piglet.webp -id character/monster/piglet
 package main
 
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"image/png"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,7 +31,7 @@ func main() {
 
 func run(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("atlaspack", flag.ContinueOnError)
-	folder := flags.String("in", "", "the folder of the sheets, with its animations.json")
+	folder := flags.String("in", "", "the folder of the rig, with a folder for each action")
 	file := flags.String("out", "", "the WebP file written")
 	id := flags.String("id", "", "the ID of the picture in the art file")
 	listedUnder := flags.String("listed-under", "world/configs",
@@ -79,9 +81,11 @@ func run(args []string, out io.Writer) error {
 }
 
 type clipEntry struct {
-	Column          int `json:"column"`
-	Frames          int `json:"frames"`
-	FramesPerSecond int `json:"fps"`
+	Column          int     `json:"column"`
+	Frames          int     `json:"frames"`
+	FramesPerSecond float64 `json:"fps"`
+	// Loop is left out for a clip that goes round, and false for one that plays once
+	Loop *bool `json:"loop,omitempty"`
 }
 
 type atlasEntry struct {
@@ -105,9 +109,15 @@ func printEntry(
 ) error {
 	clips := map[string]clipEntry{}
 	for name, column := range atlas.ClipColumns {
-		clips[name] = clipEntry{
-			Column: column, Frames: pack.Frames, FramesPerSecond: atlas.ClipFPS[name],
+		entry := clipEntry{
+			Column: column, Frames: atlas.ClipFrames[name],
+			FramesPerSecond: math.Round(atlas.ClipFPS[name]*100) / 100,
 		}
+		if !atlas.ClipLoop[name] {
+			once := false
+			entry.Loop = &once
+		}
+		clips[name] = entry
 	}
 	entry := pictureEntry{ID: id, Image: image, Atlas: atlasEntry{
 		Cell: atlas.Cell, Columns: atlas.Columns, Baseline: atlas.Baseline, Top: atlas.Top,
