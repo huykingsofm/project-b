@@ -222,7 +222,7 @@ export class Book implements Overlay {
     this.bars.push(handle);
     const book = element('div', 'book');
     book.append(element('div', 'book-cover'), this.canvas, this.lid, this.targets, this.fold);
-    this.targets.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
+    this.root.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
     this.fold.type = 'button';
     this.fold.append(element('span', ''));
     this.fold.addEventListener('pointerdown', (event) => this.startPull(event));
@@ -515,8 +515,9 @@ export class Book implements Overlay {
   // negative number) than the ones that are shown, and draws the page again.
   private scrollInventory(rows: number): void {
     const last = inventoryLastRow(this.own?.inventory.length ?? 0);
-    const row = Math.max(0, Math.min(last, this.inventoryRow + rows));
-    if (row === this.inventoryRow || this.lastShown === undefined) return;
+    const shown = Math.min(this.inventoryRow, last);
+    const row = Math.max(0, Math.min(last, shown + rows));
+    if (row === shown || this.lastShown === undefined) return;
     this.inventoryRow = row;
     this.selection = undefined;
     this.show(...this.lastShown);
@@ -525,7 +526,8 @@ export class Book implements Overlay {
   // wheel scrolls the inventory when the wheel turns over its page.
   private wheel(event: WheelEvent): void {
     const bounds = this.targets.getBoundingClientRect();
-    const onInventory = this.current === 0 && event.clientX > bounds.left + bounds.width / 2;
+    const onInventory = this.current === 0 && event.clientX > bounds.left + bounds.width / 2 &&
+      event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
     if (!onInventory || this.shown !== 'open') return;
     event.preventDefault();
     this.scrollInventory(Math.sign(event.deltaY));
