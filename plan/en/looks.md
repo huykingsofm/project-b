@@ -19,7 +19,7 @@ A player chooses the look of their character once, when it is made. The server k
 
 - The configuration of the world lists the looks that a player can choose: `player.looks`, a list of names, like `player.skills`. The number of a look is its place in the list, from 1; 0 is none.
 - A look is a thing of the content of the kind `look` (`look.<name>.name` in the text of the world), so the client is told the looks and their names in the view of the world, as the items and the skills are.
-- The art of a look is in the art file, by its name, as the art of an item is: `looks: [{name, portrait, weaponItem, manifest}]`. `portrait` is the picture of the avatar; `weaponItem` the item whose wearer is drawn with the sword; `manifest` is the file of the designer that tells the atlas of each action and the sword ([human sprites](human-sprites.md)).
+- The art of a look is in the art file, by its name, as the art of an item is: `looks: [{name, portrait, weaponItem, outfits: [{fromMajorRealm, manifest}]}]`. `portrait` is the picture of the avatar; `weaponItem` the item whose wearer is drawn with the sword; each outfit is drawn from its major realm until the next outfit begins, and its `manifest` tells the atlas of each action ([human sprites](human-sprites.md), [outfits by realm](realm-outfits.md)). The first outfit is from major realm 0.
 
 ### 2. The server keeps the look
 

@@ -1,4 +1,4 @@
-import type { ActorAction, LookArt } from '../src/render/catalog.js';
+import type { ActorAction, LookArt, LookDocument } from '../src/render/catalog.js';
 
 // The look of a person for the tests: the eight actions that a person plays, a cell of 100 pixels,
 // and a sword.
@@ -34,5 +34,19 @@ export function aLook(name: string): LookArt {
     scale: 1,
     weaponItem: 'sword',
     actions: actionsOfALook(),
+  };
+}
+
+// aLookDocument is a look as the catalog tells it, with the outfit from major realm 0 and, for each
+// realm of `laterRealms`, another outfit that is a little higher.
+export function aLookDocument(name: string, laterRealms: number[] = []): LookDocument {
+  const base = aLook(name);
+  const outfit = (fromMajorRealm: number, restHeight: number) => ({
+    fromMajorRealm, cell: base.cell, anchor: base.anchor, restHeight, scale: base.scale,
+    actions: actionsOfALook(),
+  });
+  return {
+    name, portrait: base.portrait, weaponItem: base.weaponItem,
+    outfits: [outfit(0, base.restHeight), ...laterRealms.map((realm) => outfit(realm, base.restHeight + realm))],
   };
 }

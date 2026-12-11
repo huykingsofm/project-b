@@ -13,9 +13,9 @@ import (
 // LookFiles makes.
 const Looks = `[
 		{"name": "look_1", "portrait": "ui/cursor", "weaponItem": "sword",
-		 "manifest": "character/human/look_1/manifest.json"},
+		 "outfits": [{"fromMajorRealm": 0, "manifest": "character/human/look_1/manifest.json"}]},
 		{"name": "look_2", "portrait": "ui/cursor", "weaponItem": "sword",
-		 "manifest": "character/human/look_2/manifest.json"}]`
+		 "outfits": [{"fromMajorRealm": 0, "manifest": "character/human/look_2/manifest.json"}]}]`
 
 // Cell is how wide and high a cell of the atlases of the looks is, in pixels.
 const Cell = 10

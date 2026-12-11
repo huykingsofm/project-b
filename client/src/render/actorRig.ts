@@ -20,7 +20,7 @@ export class ActorRig {
   private ring: Container | undefined;
   private armed = false;
 
-  constructor(private readonly art: WorldArt, private readonly look: LookArt, realm: number) {
+  constructor(private readonly art: WorldArt, readonly look: LookArt, realm: number) {
     this.body.anchor.set(look.anchor[0] / look.cell, look.anchor[1] / look.cell);
     this.content.addChild(this.body);
     this.content.scale.set(look.scale);

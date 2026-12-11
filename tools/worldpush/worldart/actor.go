@@ -15,8 +15,8 @@ import (
 )
 
 // ActorBranch is the branch of the catalog of the pictures of the people: two atlases for each
-// action of a look, the body alone and the body holding the sword, as `actor/<look>/<action>` and
-// `actor/<look>/<action>-equipped`.
+// action of each outfit of a look, the body alone and the body holding the sword, as
+// `actor/<look>/<from major realm>/<action>` and the same with `-equipped` at the end.
 const ActorBranch = "actor/"
 
 // ActorEquippedSuffix ends the ID of the atlas of an action that draws the person holding the
@@ -40,15 +40,15 @@ var ActorRequiredActions = []string{
 // their frames covers.
 var ActorGaits = []string{"walk", "run"}
 
-// ActorAtlasID is the ID of the picture of the atlas of an action of a look.
-func ActorAtlasID(lookName, action string) string {
-	return ActorBranch + lookName + "/" + action
+// ActorAtlasID is the ID of the picture of the atlas of an action of an outfit of a look.
+func ActorAtlasID(lookName string, fromMajorRealm int, action string) string {
+	return fmt.Sprintf("%s%s/%d/%s", ActorBranch, lookName, fromMajorRealm, action)
 }
 
-// ActorEquippedID is the ID of the picture of the atlas of an action of a look, drawn holding the
-// sword.
-func ActorEquippedID(lookName, action string) string {
-	return ActorAtlasID(lookName, action) + ActorEquippedSuffix
+// ActorEquippedID is the ID of the picture of the atlas of an action of an outfit of a look, drawn
+// holding the sword.
+func ActorEquippedID(lookName string, fromMajorRealm int, action string) string {
+	return ActorAtlasID(lookName, fromMajorRealm, action) + ActorEquippedSuffix
 }
 
 // CatalogAction is an action of a look: the IDs of its atlas of the body alone and of the body
@@ -66,18 +66,24 @@ type CatalogAction struct {
 	DistancePerCycle float64 `json:"distancePerCycle,omitempty"`
 }
 
-// CatalogLook is how a look is drawn: its portrait, the cell of its atlases and the foot in it, how
-// high it stands, the name of the item whose wearer is drawn holding the sword, and each of its
-// actions.
+// CatalogLook is how a look is drawn: its portrait, the name of the item whose wearer is drawn
+// holding the sword, and its outfits from the first on (the one for major realm 0).
 type CatalogLook struct {
-	Name       string                   `json:"name"`
-	Portrait   string                   `json:"portrait"`
-	Cell       int                      `json:"cell"`
-	Anchor     [2]int                   `json:"anchor"`
-	RestHeight int                      `json:"restHeight"`
-	Scale      float64                  `json:"scale"`
-	WeaponItem string                   `json:"weaponItem"`
-	Actions    map[string]CatalogAction `json:"actions"`
+	Name       string          `json:"name"`
+	Portrait   string          `json:"portrait"`
+	WeaponItem string          `json:"weaponItem"`
+	Outfits    []CatalogOutfit `json:"outfits"`
+}
+
+// CatalogOutfit is the dress of a look from a major realm on: the cell of its atlases and the foot
+// in it, how high it stands, how large it is drawn, and each of its actions.
+type CatalogOutfit struct {
+	FromMajorRealm int                      `json:"fromMajorRealm"`
+	Cell           int                      `json:"cell"`
+	Anchor         [2]int                   `json:"anchor"`
+	RestHeight     int                      `json:"restHeight"`
+	Scale          float64                  `json:"scale"`
+	Actions        map[string]CatalogAction `json:"actions"`
 }
 
 type manifestDirection struct {
@@ -111,39 +117,58 @@ type manifest struct {
 	Actions    map[string]manifestAction `json:"actions"`
 }
 
-// readManifests reads the manifest of each look of the art file.
-func readManifests(directory string, looks []LookArt) (map[string]manifest, error) {
-	manifests := map[string]manifest{}
+// outfitKey names an outfit of a look: the look and the major realm it begins at.
+type outfitKey struct {
+	look           string
+	fromMajorRealm int
+}
+
+// readManifests reads the manifest of each outfit of each look of the art file.
+func readManifests(directory string, looks []LookArt) (map[outfitKey]manifest, error) {
+	manifests := map[outfitKey]manifest{}
 	for _, look := range looks {
-		var m manifest
-		data, err := os.ReadFile(filepath.Join(directory, look.Manifest))
-		if err == nil {
-			err = json.Unmarshal(data, &m)
+		for _, outfit := range look.Outfits {
+			var m manifest
+			data, err := os.ReadFile(filepath.Join(directory, outfit.Manifest))
+			if err == nil {
+				err = json.Unmarshal(data, &m)
+			}
+			if err != nil {
+				return nil, fmt.Errorf(
+					"the manifest of the outfit from major realm %d of the look %q: %w",
+					outfit.FromMajorRealm, look.Name, err,
+				)
+			}
+			manifests[outfitKey{look.Name, outfit.FromMajorRealm}] = m
 		}
-		if err != nil {
-			return nil, fmt.Errorf("the manifest of the look %q: %w", look.Name, err)
-		}
-		manifests[look.Name] = m
 	}
 	return manifests, nil
 }
 
 // webpPath is the path of a picture of the manifest, counted from the cwd of the world: the
 // designer hands over PNG files and the world holds them as WebP, with the same path.
-func webpPath(look LookArt, file string) string {
-	folder := path.Dir(filepath.ToSlash(look.Manifest))
+func webpPath(outfit OutfitArt, file string) string {
+	folder := path.Dir(filepath.ToSlash(outfit.Manifest))
 	return path.Join(folder, strings.TrimSuffix(file, ".png")+".webp")
 }
 
-func catalogLook(look LookArt, m manifest) CatalogLook {
+func catalogLook(look LookArt, manifests map[outfitKey]manifest) CatalogLook {
 	catalogLook := CatalogLook{
-		Name: look.Name, Portrait: look.Portrait, Cell: m.Cell[0], Anchor: m.Anchor,
-		RestHeight: m.RestHeight, Scale: scaleOf(m.Scale),
-		WeaponItem: look.WeaponItem,
-		Actions:    map[string]CatalogAction{},
+		Name: look.Name, Portrait: look.Portrait, WeaponItem: look.WeaponItem,
 	}
-	for name, action := range m.Actions {
-		catalogLook.Actions[name] = catalogAction(look.Name, name, action)
+	for _, outfit := range look.Outfits {
+		m := manifests[outfitKey{look.Name, outfit.FromMajorRealm}]
+		catalogOutfit := CatalogOutfit{
+			FromMajorRealm: outfit.FromMajorRealm, Cell: m.Cell[0], Anchor: m.Anchor,
+			RestHeight: m.RestHeight, Scale: scaleOf(m.Scale),
+			Actions: map[string]CatalogAction{},
+		}
+		for name, action := range m.Actions {
+			catalogOutfit.Actions[name] = catalogAction(
+				look.Name, outfit.FromMajorRealm, name, action,
+			)
+		}
+		catalogLook.Outfits = append(catalogLook.Outfits, catalogOutfit)
 	}
 	return catalogLook
 }
@@ -156,11 +181,14 @@ func scaleOf(scale float64) float64 {
 	return scale
 }
 
-func catalogAction(lookName, name string, action manifestAction) CatalogAction {
+func catalogAction(
+	lookName string, fromMajorRealm int, name string, action manifestAction,
+) CatalogAction {
 	result := CatalogAction{
-		Picture: ActorAtlasID(lookName, name), EquippedPicture: ActorEquippedID(lookName, name),
-		Frames:      len(action.DurationsMs),
-		DurationsMs: action.DurationsMs, Loop: action.Loop, HoldLastFrame: action.HoldLastFrame,
+		Picture:         ActorAtlasID(lookName, fromMajorRealm, name),
+		EquippedPicture: ActorEquippedID(lookName, fromMajorRealm, name),
+		Frames:          len(action.DurationsMs),
+		DurationsMs:     action.DurationsMs, Loop: action.Loop, HoldLastFrame: action.HoldLastFrame,
 		DistancePerCycle: action.DistancePerCycle,
 	}
 	if len(action.ImpactFrames) > 0 {
@@ -171,15 +199,19 @@ func catalogAction(lookName, name string, action manifestAction) CatalogAction {
 	return result
 }
 
-// checkActor is what is wrong with the manifest of a look: a cell, a foot or a height that makes no
-// sense, the headings that are not the sixteen in order, an action that is missing or that has an
-// atlas (the body alone, and the body holding the sword) that is not a WebP file of the size of its
-// frames, a time that is not told for each frame, an action to return to that is none, and a gait
-// with no distance.
+// checkActor is what is wrong with the manifest of an outfit of a look: a cell, a foot or a
+// height that makes no sense, the headings that are not the sixteen in order, an action that is
+// missing or that has an atlas (the body alone, and the body holding the sword) that is not a WebP
+// file of the size of its frames, a time that is not told for each frame, an action to return to
+// that is none, and a gait with no distance.
 func checkActor(
-	directory string, items []ItemArt, look LookArt, m manifest, seen map[string]bool,
+	directory string, items []ItemArt, look LookArt, outfit OutfitArt, m manifest,
+	seen map[string]bool,
 ) []string {
-	who := fmt.Sprintf("the manifest of the look %q", look.Name)
+	who := fmt.Sprintf(
+		"the manifest of the outfit from major realm %d of the look %q", outfit.FromMajorRealm,
+		look.Name,
+	)
 	var problems []string
 	if m.Cell[0] < 1 || m.Cell[0] != m.Cell[1] || m.RestHeight < 1 || m.Scale < 0 {
 		problems = append(problems, fmt.Sprintf(
@@ -213,7 +245,7 @@ func checkActor(
 			problems = append(problems, fmt.Sprintf("%s has no action %q", who, name))
 			continue
 		}
-		problems = append(problems, checkAction(directory, look, m, name, action, seen)...)
+		problems = append(problems, checkAction(directory, look, outfit, m, name, action, seen)...)
 	}
 	for name := range m.Actions {
 		if !slices.Contains(ActorRequiredActions, name) {
@@ -226,10 +258,13 @@ func checkActor(
 }
 
 func checkAction(
-	directory string, look LookArt, m manifest, name string, action manifestAction,
-	seen map[string]bool,
+	directory string, look LookArt, outfit OutfitArt, m manifest, name string,
+	action manifestAction, seen map[string]bool,
 ) []string {
-	who := fmt.Sprintf("the action %q of the look %q", name, look.Name)
+	who := fmt.Sprintf(
+		"the action %q of the outfit from major realm %d of the look %q", name,
+		outfit.FromMajorRealm, look.Name,
+	)
 	var problems []string
 	frames := len(action.DurationsMs)
 	for _, duration := range action.DurationsMs {
@@ -261,14 +296,14 @@ func checkAction(
 	}
 	wide, high := frames*m.Cell[0], len(ActorHeadings)*m.Cell[1]
 	for _, atlas := range []struct{ file, id string }{
-		{action.Atlas.Body, ActorAtlasID(look.Name, name)},
-		{action.Atlas.Equipped, ActorEquippedID(look.Name, name)},
+		{action.Atlas.Body, ActorAtlasID(look.Name, outfit.FromMajorRealm, name)},
+		{action.Atlas.Equipped, ActorEquippedID(look.Name, outfit.FromMajorRealm, name)},
 	} {
 		if !seen[atlas.id] {
 			problems = append(problems, who+" has no atlas "+atlas.id)
 			continue
 		}
-		width, height, err := webpSize(filepath.Join(directory, webpPath(look, atlas.file)))
+		width, height, err := webpSize(filepath.Join(directory, webpPath(outfit, atlas.file)))
 		if err != nil {
 			problems = append(problems, who+": "+err.Error())
 		} else if width != wide || height != high {
@@ -310,23 +345,32 @@ func webpSize(file string) (int, int, error) {
 	return 0, 0, fmt.Errorf("%s is not a WebP file of a known form", file)
 }
 
-// actorSources is the two atlases of each action of each look, for the list of sources.
+// actorSources is the two atlases of each action of each outfit of each look, for the list of
+// sources.
 func actorSources(
-	directory string, looks []LookArt, manifests map[string]manifest,
+	directory string, looks []LookArt, manifests map[outfitKey]manifest,
 ) []medium.Source {
 	var sources []medium.Source
-	source := func(id string, look LookArt, file string) {
+	source := func(id string, outfit OutfitArt, file string) {
 		sources = append(sources, medium.Source{
-			ID: id, Path: webpPath(look, file),
-			File: filepath.Join(directory, webpPath(look, file)),
+			ID: id, Path: webpPath(outfit, file),
+			File: filepath.Join(directory, webpPath(outfit, file)),
 		})
 	}
 	for _, look := range looks {
-		m := manifests[look.Name]
-		for _, name := range ActorRequiredActions {
-			if action, ok := m.Actions[name]; ok {
-				source(ActorAtlasID(look.Name, name), look, action.Atlas.Body)
-				source(ActorEquippedID(look.Name, name), look, action.Atlas.Equipped)
+		for _, outfit := range look.Outfits {
+			m := manifests[outfitKey{look.Name, outfit.FromMajorRealm}]
+			for _, name := range ActorRequiredActions {
+				if action, ok := m.Actions[name]; ok {
+					source(
+						ActorAtlasID(look.Name, outfit.FromMajorRealm, name), outfit,
+						action.Atlas.Body,
+					)
+					source(
+						ActorEquippedID(look.Name, outfit.FromMajorRealm, name), outfit,
+						action.Atlas.Equipped,
+					)
+				}
 			}
 		}
 	}
