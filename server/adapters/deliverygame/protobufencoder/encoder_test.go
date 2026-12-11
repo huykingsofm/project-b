@@ -315,6 +315,25 @@ func TestEveryEventThatAClientIsToldIsItsMessage(t *testing.T) {
 			}},
 		},
 		{
+			zonelayerevent.CharacterEffectShown{
+				CharacterID: 5, EntityID: 8, Kind: state.EffectBreakthroughSuccess,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_CharacterEffect{
+				CharacterEffect: &gamev1.CharacterEffect{
+					EntityId: 8,
+					Kind:     gamev1.CharacterEffectKind_CHARACTER_EFFECT_KIND_BREAKTHROUGH_SUCCESS,
+				},
+			}},
+		},
+		{
+			zonelayerevent.CharacterSaid{
+				CharacterID: 5, EntityID: 8, Kind: state.BubbleBreakthroughFailure, Variant: 4,
+			},
+			&gamev1.ServerMessage{Body: &gamev1.ServerMessage_Said{Said: &gamev1.Said{
+				EntityId: 8, Kind: gamev1.BubbleKind_BUBBLE_KIND_BREAKTHROUGH_FAILURE, Variant: 4,
+			}}},
+		},
+		{
 			zonelayerevent.CharacterSkillCooldownStarted{
 				CharacterID: 5, SkillID: 3, Milliseconds: 3_000,
 			},

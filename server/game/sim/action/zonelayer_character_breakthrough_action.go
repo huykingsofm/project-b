@@ -126,6 +126,11 @@ func (action ZoneLayerCharacterBreakthroughAction) Apply(
 		}
 	}
 	zoneLayerState.TellBreakthroughResult(action.CharacterID, success)
+	if success {
+		zoneLayerState.ShowCharacterEffect(action.CharacterID, state.EffectBreakthroughSuccess)
+	} else {
+		zoneLayerState.ShowCharacterEffect(action.CharacterID, state.EffectBreakthroughFailure)
+	}
 }
 
 // pillLevelsOf are the levels of the pills that the stacks name, one for each time a stack is

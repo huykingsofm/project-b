@@ -159,6 +159,11 @@ func (world *World) Command(
 		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterBreakthroughCommand{
 			CharacterID: characterID, Pills: pills,
 		})
+	case *gamev1.ClientMessage_Say:
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterSayCommand{
+			CharacterID: characterID, Kind: state.BubbleKind(body.Say.GetKind()),
+			Variant: body.Say.GetVariant(),
+		})
 	case *gamev1.ClientMessage_SpendPotential:
 		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialSpendCommand{
 			CharacterID: characterID, GroupName: body.SpendPotential.GetGroup(),

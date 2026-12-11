@@ -65,8 +65,7 @@
     "player.stats.physical_defense": 200,
     "player.looks": [
       "nam_1",
-      "nu_1",
-      "nam_original"
+      "nu_1"
     ],
     "player.skills": [
       "normal_attack"
@@ -97,6 +96,7 @@
     "player.auto.reaction_ticks": 10,
     "player.respawn_seconds": 10,
     "player.corpse_seconds": 5,
+    "player.say.min_interval_milliseconds": 1500,
     "player.inventory.slots": 40,
     "hidden.tick_milliseconds": 1000,
     "item.healing_pill.stack_limit": 20,

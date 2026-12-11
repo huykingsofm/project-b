@@ -77,6 +77,9 @@ type Character struct {
 	// bodyHidden is whether the body of a character that died is taken off the ground for all the
 	// others to see (HideDeadBody): the body is still held, and so is the sight of its character
 	bodyHidden bool
+
+	// sayReadyTick is the first tick at which the character may say a line again (Say)
+	sayReadyTick uint64
 }
 
 // NewCharacter makes a character that has just been made, with its stats and all its health. It
@@ -150,6 +153,7 @@ func DecodeCharacter(
 	}
 	character.auto = auto
 	character.bodyHidden = reader.Bool()
+	character.sayReadyTick = reader.Uvarint()
 	inventory, err := DecodeInventory(reader)
 	if err != nil {
 		return Character{}, err
@@ -214,6 +218,7 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.qiFromMajorRealm))
 	character.auto.Encode(writer)
 	writer.Bool(character.bodyHidden)
+	writer.Uvarint(character.sayReadyTick)
 	character.inventory.Encode(writer)
 	writer.Uvarint(uint64(len(character.equipment)))
 	for _, slot := range character.equipment {
@@ -259,6 +264,7 @@ func (character Character) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(character.qiFromMajorRealm))
 	hashAutoMode(hasher, character.auto)
 	hasher.Bool(character.bodyHidden)
+	hasher.U64(character.sayReadyTick)
 	hasher.U64(character.lastActivityNumber)
 	character.skills.Hash(hasher)
 	character.inventory.Hash(hasher)

@@ -63,6 +63,7 @@ var allActions = []any{
 	action.ZoneLayerCharacterRespawnAction{},
 	action.ZoneLayerCharacterBreakthroughAction{},
 	action.ZoneLayerCharacterDeadBodyHideAction{},
+	action.ZoneLayerCharacterSayAction{},
 	action.HiddenCharacterAddAction{},
 	action.HiddenCharacterShowAction{}, action.WorldPlayerJoinAction{},
 	action.HiddenCharacterRemoveAction{},

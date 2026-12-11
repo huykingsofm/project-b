@@ -96,6 +96,7 @@
     "player.auto.reaction_ticks": 10,
     "player.respawn_seconds": 10,
     "player.corpse_seconds": 5,
+    "player.say.min_interval_milliseconds": 1500,
     "player.inventory.slots": 40,
     "hidden.tick_milliseconds": 1000,
     "item.healing_pill.stack_limit": 20,

@@ -17,9 +17,8 @@ const SampleRate = 48_000
 const edgeFadeSeconds = 0.004
 
 // Recipes are every sound effect, by its ID: what each makes and how loud its loudest sample is,
-// from 0 to 1. The ones heard most often (a step) are the softest.
+// from 0 to 1. The ones heard most often are the softest.
 var Recipes = []Recipe{
-	{ID: "step", Peak: 0.22, make: step},
 	{ID: "swing", Peak: 0.32, make: swing},
 	{ID: "hit", Peak: 0.42, make: hit},
 	{ID: "death", Peak: 0.38, make: death},
@@ -29,6 +28,11 @@ var Recipes = []Recipe{
 	{ID: "dragon-flight-hit", Peak: 0.45, make: dragonFlightHit},
 	{ID: "drink", Peak: 0.28, make: drink},
 	{ID: "ui-open", Peak: 0.18, make: func(*rand.Rand) []float64 { return uiGlide(660, 990) }},
+	{ID: "level-up", Peak: 0.3, make: levelUp},
+	{ID: "breakthrough-success", Peak: 0.34, make: breakthroughSuccess},
+	{ID: "breakthrough-failure", Peak: 0.34, make: breakthroughFailure},
+	{ID: "talisman-use", Peak: 0.3, make: talismanUse},
+	{ID: "ui-bubble", Peak: 0.12, make: bubbleBlip},
 	{ID: "ui-close", Peak: 0.18, make: func(*rand.Rand) []float64 { return uiGlide(990, 660) }},
 }
 
@@ -157,15 +161,6 @@ func bell(pitchHz, seconds float64) float64 {
 	return math.Sin(2*math.Pi*pitchHz*seconds) + 0.25*math.Sin(2*math.Pi*2*pitchHz*seconds)
 }
 
-// step is a soft footfall: a low thump of noise, muffled.
-func step(noise *rand.Rand) []float64 {
-	return each(0.11, func(seconds float64, state *voice) float64 {
-		thump := state.lowpass(state.lowpass(white(noise), 900), 900)
-		tone := math.Sin(2*math.Pi*90*seconds) * 0.4
-		return (thump*3 + tone) * pluck(seconds, 0.003, 0.025)
-	})
-}
-
 // swing is the whoosh of a weapon: noise through a band that rises and falls.
 func swing(noise *rand.Rand) []float64 {
 	const length = 0.2
@@ -256,5 +251,77 @@ func drink(*rand.Rand) []float64 {
 func uiGlide(fromHz, toHz float64) []float64 {
 	return each(0.09, func(seconds float64, state *voice) float64 {
 		return state.sine(glide(fromHz, toHz, seconds, 0.06)) * pluck(seconds, 0.004, 0.03)
+	})
+}
+
+// bubbleBlip is a very short soft tick, a letter said in a bubble over a head: heard many times in
+// a line, so it is quiet and short.
+func bubbleBlip(*rand.Rand) []float64 {
+	return each(0.04, func(seconds float64, state *voice) float64 {
+		return state.sine(glide(720, 640, seconds, 0.04)) * pluck(seconds, 0.002, 0.012)
+	})
+}
+
+// levelUp is four bright notes that climb, each a bell: a character that went up a level.
+func levelUp(*rand.Rand) []float64 {
+	notes := []float64{523, 659, 784, 1047}
+	return each(0.95, func(seconds float64, _ *voice) float64 {
+		sum := 0.0
+		for index, pitch := range notes {
+			age := seconds - float64(index)*0.09
+			if age >= 0 {
+				sum += bell(pitch, age) * pluck(age, 0.004, 0.17)
+			}
+		}
+		return sum
+	})
+}
+
+// breakthroughSuccess is a sweep that climbs and opens on a bright chord: a character that went up
+// a step of its cultivation.
+func breakthroughSuccess(*rand.Rand) []float64 {
+	chord := []float64{523, 659, 784, 1047}
+	return each(1.0, func(seconds float64, state *voice) float64 {
+		sweep := 0.0
+		if seconds < 0.5 {
+			sweep = state.sine(glide(180, 900, seconds, 0.48)) * math.Min(seconds/0.12, 1) *
+				math.Min((0.5-seconds)/0.06, 1) * 0.55
+		}
+		hit := 0.0
+		if age := seconds - 0.46; age >= 0 {
+			for _, pitch := range chord {
+				hit += bell(pitch, age) * pluck(age, 0.005, 0.2)
+			}
+		}
+		return sweep + hit
+	})
+}
+
+// breakthroughFailure is a dull crack and a low tone that falls away: a breakthrough that failed.
+func breakthroughFailure(noise *rand.Rand) []float64 {
+	return each(1.0, func(seconds float64, state *voice) float64 {
+		crack := state.bandpass(white(noise), 1800, 0.9) * pluck(seconds, 0.001, 0.035) * 1.6
+		fall := state.lowpass(state.sine(glide(260, 70, seconds, 0.7)), 700) *
+			pluck(seconds, 0.006, 0.28)
+		return crack + fall
+	})
+}
+
+// talismanUse is a paper flick, a thin shimmer that climbs as the paper wears away, and a soft bell
+// at the end: a talisman that is used up.
+func talismanUse(noise *rand.Rand) []float64 {
+	return each(1.0, func(seconds float64, state *voice) float64 {
+		flick := state.bandpass(white(noise), 4200, 0.7) * pluck(seconds, 0.001, 0.025) * 1.4
+		shimmer := 0.0
+		if seconds < 0.8 {
+			shimmer = state.sine(glide(420, 1700, seconds, 0.75)) * math.Min(seconds/0.08, 1) *
+				math.Min((0.8-seconds)/0.25, 1) * 0.4
+		}
+		wear := state.lowpass(white(noise), 3000) * pluck(seconds, 0.05, 0.3) * 0.25
+		chime := 0.0
+		if age := seconds - 0.55; age >= 0 {
+			chime = (bell(880, age) + 0.6*bell(1320, age)) * pluck(age, 0.004, 0.14) * 0.5
+		}
+		return flick + shimmer + wear + chime
 	})
 }

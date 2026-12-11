@@ -7,6 +7,9 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH, SPINE } from './bookPages.js';
 const SIDE = 535;
 const SCALE = 2;
 
+// COVER_CENTER is how far the middle of the closed book is from its spine, in units of the canvas.
+export const COVER_CENTER = SIDE / 2;
+
 // CoverTexts are the words that stand on the front cover, and the families of the fonts they are
 // written in.
 export interface CoverTexts {
@@ -139,7 +142,8 @@ export function makeBookCover(
     c.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     c.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     const angle = progress * Math.PI;
-    const hinge = SPINE - (SIDE / 2) * (1 - progress);
+    // the spine stays where it is: the shut book lies on the right of it, and the cover swings to the left
+    const hinge = SPINE;
     c.drawImage(back, hinge, 0, SIDE, CANVAS_HEIGHT);
     const fringe = 38;
     c.drawImage(

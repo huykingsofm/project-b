@@ -2,7 +2,11 @@ import { create, toBinary } from '@bufbuild/protobuf';
 import { describe, expect, it } from 'vitest';
 import { Decoder } from '../src/game/decoder.js';
 import {
+  BubbleKind,
+  CharacterEffectKind,
+  CharacterEffectSchema,
   ChatMessageSchema,
+  SaidSchema,
   AttackStartedSchema,
   ChatScope,
   EngineViewSchema,
@@ -236,6 +240,41 @@ describe('Decoder', () => {
     expect(world.chat).toEqual([
       { scope: 'zonelayer', fromName: 'Binh', text: 'hello', receivedAt: 1000 },
       { scope: 'zone', fromName: 'An', text: 'hi', receivedAt: 1000 },
+    ]);
+  });
+
+  it('keeps the lines that characters said, and the chat of the ones it sees, for the scene to show', () => {
+    const { world, decoder } = started();
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'said', value: create(SaidSchema, { entityId: 12n, kind: BubbleKind.HURT, variant: 9 }) })),
+      event(0, message({ case: 'said', value: create(SaidSchema, { entityId: 12n, kind: BubbleKind.UNSPECIFIED, variant: 1 }) })),
+      event(0, message({ case: 'chatMessage', value: create(ChatMessageSchema, { scope: ChatScope.ZONELAYER, fromCharacterId: 8n, text: 'hello' }) })),
+      event(0, message({ case: 'chatMessage', value: create(ChatMessageSchema, { scope: ChatScope.ZONELAYER, fromCharacterId: 8n, text: 'this text is much too long to show' }) })),
+      event(0, message({ case: 'chatMessage', value: create(ChatMessageSchema, { scope: ChatScope.ZONELAYER, fromCharacterId: 99n, text: 'unseen' }) })),
+    ]);
+    decoder.events(ZONE, 6n, [
+      event(0, message({ case: 'chatMessage', value: create(ChatMessageSchema, { scope: ChatScope.ZONE, fromCharacterId: 7n, text: '  hi  ' }) })),
+    ]);
+
+    expect(world.zoneLayerOfSelf()?.speech).toEqual([
+      { entityId: 12n, at: 1000, line: { kind: BubbleKind.HURT, variant: 9 } },
+      { entityId: 12n, at: 1000, line: { text: 'hello' } },
+      { entityId: 12n, at: 1000, line: { text: 'bla bla' } },
+      { entityId: 11n, at: 1000, line: { text: 'hi' } },
+    ]);
+  });
+
+  it('keeps the effects that characters showed, and drops a kind it does not know', () => {
+    const { world, decoder } = started();
+
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'characterEffect', value: create(CharacterEffectSchema, { entityId: 12n, kind: CharacterEffectKind.BREAKTHROUGH_FAILURE }) })),
+      event(0, message({ case: 'characterEffect', value: create(CharacterEffectSchema, { entityId: 12n, kind: CharacterEffectKind.UNSPECIFIED }) })),
+    ]);
+
+    expect(world.zoneLayerOfSelf()?.effects).toEqual([
+      { entityId: 12n, kind: CharacterEffectKind.BREAKTHROUGH_FAILURE, at: 1000 },
     ]);
   });
 

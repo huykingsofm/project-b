@@ -106,6 +106,7 @@ var gameValues = map[string]string{
 	"player.auto.reaction_ticks":                             "10",
 	"player.respawn_seconds":                                 "10",
 	"player.corpse_seconds":                                  "5",
+	"player.say.min_interval_milliseconds":                   "1500",
 	"player.inventory.slots":                                 "20",
 	"hidden.tick_milliseconds":                               "1000",
 	"zonelayer.pickup.radius":                                "128",

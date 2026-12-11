@@ -563,3 +563,7 @@ The player taking back its spent points: what was added is taken off the stats e
 - Steps:
   1. Sends [`ZoneSpawnersSendAction`](zone.md#zonespawnerssendaction) to the zone of the zonelayer with its own ID (`Context.Self`); `onfail.Retry`.
 - Note: only the zonelayer knows its own ID, which the cluster gave it after the request.
+
+## ZoneLayerCharacterSayAction
+
+The player makes its character say a line over its head: `Kind` (`state.BubbleKind`) and the `Variant` that its client picked; the server holds no text. `State.Say` refuses a character with no body here and a kind that is none, and a character that said a line less than `player.say.min_interval_milliseconds` ago (`Character.sayReadyTick`); a dead character may say. It raises `CharacterSaid`, told to the owners of the sight that see the body and to the owner of the speaker's own sight; for a body that is off the ground the owners are none and only the character is told.

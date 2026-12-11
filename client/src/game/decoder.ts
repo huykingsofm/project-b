@@ -1,5 +1,6 @@
 import { fromBinary } from '@bufbuild/protobuf';
 import {
+  BubbleKind,
   ChatScope,
   EngineViewSchema,
   type EngineView,
@@ -22,6 +23,8 @@ import {
 import type { Text, TextValue } from '../i18n/text.js';
 import type { Text as ProtoText, TextValue as ProtoTextValue } from '../proto/game/v1/game_pb.js';
 import { cooldownOf } from './cooldown.js';
+import { isShownEffectKind } from './characterEffect.js';
+import { BUBBLE_KIND_NAMES, bubbleTextOf, type SpokenKind } from './speech.js';
 import { wholePoints } from '../ui/points.js';
 import type { Event } from '../proto/transport/v1/transport_pb.js';
 import type { SyncFailure, SyncSink } from '../sync/engineSync.js';
@@ -290,7 +293,18 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     layer.own.skillCooldowns.set(value.cooldown.skillId, cooldownOf(now, Number(value.cooldown.millisecondsLeft)));
     layer.own.version++;
   },
-  chatMessage: ({ world, now }, value) => {
+  said: ({ layer, now }, value) => {
+    if (value.kind === BubbleKind.UNSPECIFIED || !(value.kind in BUBBLE_KIND_NAMES)) return;
+    layer.speech.push({
+      entityId: value.entityId, at: now, line: { kind: value.kind as SpokenKind, variant: value.variant },
+    });
+  },
+  characterEffect: ({ layer, now }, value) => {
+    if (!isShownEffectKind(value.kind)) return;
+    layer.effects.push({ entityId: value.entityId, kind: value.kind, at: now });
+  },
+  chatMessage: ({ layer, world, now }, value) => {
+    speakChat(layer, value.fromCharacterId, value.text, now);
     world.chat.push({
       scope: scopeOf(value.scope),
       fromName: world.nameOf(value.fromCharacterId),
@@ -442,6 +456,8 @@ export class Decoder implements SyncSink {
 
   private zoneEvent(message: ServerMessage): void {
     if (message.body.case === 'chatMessage') {
+      const layer = this.world.zoneLayerOfSelf();
+      if (layer !== undefined) speakChat(layer, message.body.value.fromCharacterId, message.body.value.text, this.now());
       this.world.chat.push({
         scope: 'zone',
         fromName: this.world.nameOf(message.body.value.fromCharacterId),
@@ -456,6 +472,19 @@ export class Decoder implements SyncSink {
     // CreateCharacter, and what is in the world of the character is read from its zonelayer
     if (message.body.case === 'playerCharacterCreated') {
       this.world.ownCharacterId = message.body.value.characterId;
+    }
+  }
+}
+
+// speakChat puts the text that a character typed in the chat in a bubble over it, when the viewer
+// sees the character: a long text is shown as "bla bla" (game/speech.ts).
+function speakChat(layer: ZoneLayerModel, characterId: bigint, typed: string, now: number): void {
+  const text = bubbleTextOf(typed);
+  if (text === undefined) return;
+  for (const entity of layer.entities.values()) {
+    if (entity.character?.id === characterId) {
+      layer.speech.push({ entityId: entity.id, at: now, line: { text } });
+      return;
     }
   }
 }

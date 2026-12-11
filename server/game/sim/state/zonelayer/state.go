@@ -980,6 +980,57 @@ func (zoneLayerState *State) HideDeadBody(characterID state.CharacterID) bool {
 	return true
 }
 
+// Say lets a character say a line of the kind (the variant is the client's number of it) and
+// tells whoever sees its body, and whoever sees by the owner of its sight. It sets the tick before
+// which the character may not say another. It reports false, and changes nothing, for a character
+// with no body here, for a kind that is none, and for one that said a line too lately ago.
+func (zoneLayerState *State) Say(
+	characterID state.CharacterID, kind state.BubbleKind, variant uint32, tick, nextTick uint64,
+) bool {
+	body, found := zoneLayerState.CharacterEntityByCharacterID(characterID)
+	character := zoneLayerState.characters.Ptr(characterID)
+	if !found || character == nil || !kind.IsKnown() || tick < character.sayReadyTick {
+		return false
+	}
+	character.sayReadyTick = nextTick
+	zoneLayerState.events.Add(event.CharacterSaid{
+		CharacterID: characterID, EntityID: body.ID(), Kind: kind, Variant: variant,
+		Owners: zoneLayerState.ownersTold(*character, body),
+	})
+	return true
+}
+
+// ShowCharacterEffect tells whoever sees the body of the character, and whoever sees by the owner
+// of its sight, that it shows an effect at its feet. It does nothing for a character with no body
+// here and for a kind that is none.
+func (zoneLayerState *State) ShowCharacterEffect(
+	characterID state.CharacterID, kind state.CharacterEffectKind,
+) {
+	body, found := zoneLayerState.CharacterEntityByCharacterID(characterID)
+	character, known := zoneLayerState.characters.Get(characterID)
+	if !found || !known || !kind.IsKnown() {
+		return
+	}
+	zoneLayerState.events.Add(event.CharacterEffectShown{
+		CharacterID: characterID, EntityID: body.ID(), Kind: kind,
+		Owners: zoneLayerState.ownersTold(character, body),
+	})
+}
+
+// ownersTold are the owners of the sight that is told of something that a character does at its
+// body: the ones that see the body and the owner of the character's own sight; none for a body that
+// is off the ground, which only its character is told of.
+func (zoneLayerState *State) ownersTold(
+	character Character, body entity.CharacterEntity,
+) []state.SightOwner {
+	if character.bodyHidden {
+		return nil
+	}
+	return state.SightOwners(append(
+		zoneLayerState.ownersSeeing(state.FootprintOf(body)), character.SightOwner(),
+	)).Distinct()
+}
+
 // TellRespawnScheduled tells a character that died that it comes back after the milliseconds.
 func (zoneLayerState *State) TellRespawnScheduled(
 	characterID state.CharacterID, milliseconds uint64,

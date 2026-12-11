@@ -7,6 +7,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
@@ -82,7 +83,18 @@ func TestThePersonThatIsNotAMortalKeepsTheQiOfAKillAndGoesUpByNothing(t *testing
 
 func TestTheExperienceOfAKillTakesTheLevelsAndGivesPointsForEach(t *testing.T) {
 	zoneLayerState := theKillerOfAReward(t)
+	zoneLayerState.TakeEvents()
 	grantReward(t, zoneLayerState, 0, 350)
+	levelUps := 0
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if effect, isEffect := raised.(zonelayerevent.CharacterEffectShown); isEffect &&
+			effect.Kind == state.EffectLevelUp {
+			levelUps++
+		}
+	}
+	if levelUps != 1 {
+		t.Fatalf("%d level up effects were shown, want one for the two levels at once", levelUps)
+	}
 	character, _ := zoneLayerState.CharacterByID(1)
 	progress := character.Progress()
 	// 100 and 200 are paid, 50 is left, and each level gave 5 points

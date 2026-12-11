@@ -1,6 +1,8 @@
 import { Content } from './content.js';
 import type { Point } from './geometry.js';
 import type { Occupancy } from './occupancy.js';
+import type { CharacterEffect } from '../game/characterEffect.js';
+import type { Speech } from '../game/speech.js';
 import { OwnItems } from './ownItems.js';
 
 // The model of the world as the client knows it: for each engine that it follows, what the server
@@ -298,6 +300,12 @@ export class ZoneLayerModel {
   // inventoryFull is the last time that the server told the viewer that what its character picked
   // up did not all fit: `count` goes up with each, so a reader knows a new one
   inventoryFull?: { count: number; at: number };
+  // speech are the lines that characters said and that the scene has not shown yet, the oldest
+  // first: the scene takes each out when it shows it
+  readonly speech: Speech[] = [];
+  // effects are the effects that characters showed and that the scene has not drawn yet, the oldest
+  // first: the scene takes each out when it draws it
+  readonly effects: CharacterEffect[] = [];
 }
 
 // PickedUpItem is an item that was taken off the ground by a character: its kind and count, where

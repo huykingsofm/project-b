@@ -16,6 +16,10 @@ import { Projection } from './projection.js';
 import { FlightViews, type ShownFlight } from './flightViews.js';
 import { ZOOM_DEFAULT, zoomedBy } from './zoom.js';
 import type { WorldArt } from './worldArt.js';
+import type { ShownEffectKind } from '../game/characterEffect.js';
+import { CharacterEffectViews } from './characterEffectViews.js';
+import { BubbleViews, type BubbleOptions } from './bubbles.js';
+import type { SoundCue } from '../audio/soundMixer.js';
 
 // The scene draws the model: what is in the zonelayer of the player, as the player's camera sees
 // it. It is a function of the model and the time; it changes nothing of the model. It puts together
@@ -64,6 +68,12 @@ const PICK_REACH = 64;
 export class Scene {
   private readonly camera = new Container();
   private readonly things = new Container();
+  // bubblesOverThings hold the bubbles with the lines that characters say, over everything of the ground
+  private readonly bubblesOverThings = new Container();
+  private readonly bubbles: BubbleViews;
+  private readonly characterEffects: CharacterEffectViews;
+  // effectsOverThings hold the effects that characters show at their feet
+  private readonly effectsOverThings = new Container();
   // itemsOnTheGround are drawn over the characters and the corpses, so that none hides them
   private readonly itemsOnTheGround = new Container();
   // marksOnTheGround lie on the ground, under the characters: the circle of a charge and the ring of an exit
@@ -105,11 +115,25 @@ export class Scene {
     );
     this.things.sortableChildren = true;
     this.itemsOnTheGround.sortableChildren = true;
-    this.camera.addChild(this.ground.root, this.marksOnTheGround, this.things, this.itemsOnTheGround, this.aimRing, this.effects.root);
+    this.camera.addChild(this.ground.root, this.marksOnTheGround, this.things, this.itemsOnTheGround, this.aimRing, this.effects.root, this.effectsOverThings, this.bubblesOverThings);
+    this.bubbles = new BubbleViews(this.bubblesOverThings, this.views);
+    this.characterEffects = new CharacterEffectViews(this.effectsOverThings, worldArt, this.views);
     app.stage.addChild(this.camera);
     this.fog = new Fog(app, this.projection, worldArt);
     this.fogDarkness = options.fogDarkness ?? 0;
     this.fogMist = options.fogMist ?? 0.6;
+  }
+
+  // showCharacterEffects starts the effects that characters showed and moves the ones on that play,
+  // and gives their sounds and the kinds of the ones of the player's own character.
+  showCharacterEffects(world: WorldModel, now: number): { cues: SoundCue[]; own: ShownEffectKind[] } {
+    return this.characterEffects.update(world.zoneLayerOfSelf(), now);
+  }
+
+  // showBubbles shows the lines that characters said and moves the bubbles on, and gives the sounds
+  // that their letters make.
+  showBubbles(world: WorldModel, now: number, options: BubbleOptions): SoundCue[] {
+    return this.bubbles.update(world.zoneLayerOfSelf(), now, options);
   }
 
   // draw shows the model at the time, in milliseconds of the clock of the client.

@@ -86,6 +86,7 @@ message ClientMessage {
     SpendPotential spend_potential = 21;
     ResetPotential reset_potential = 22;
     Breakthrough breakthrough = 23;
+    Say say = 24;
   }
 }
 
@@ -218,6 +219,8 @@ message ServerMessage {
     StatChanged stat_changed = 31;
     BreakthroughResult breakthrough_result = 32;
     RespawnScheduled respawn_scheduled = 33;
+    Said said = 34;
+    CharacterEffect character_effect = 35;
   }
 }
 
@@ -723,6 +726,51 @@ message BreakthroughResult {
 // milliseconds. Only the character is told.
 message RespawnScheduled {
   uint64 milliseconds_left = 1;
+}
+
+// BubbleKind is what makes a character say a line that shows over its head. The text is the
+// client's: a line is told by its kind and the number of its variant.
+enum BubbleKind {
+  BUBBLE_KIND_UNSPECIFIED = 0;
+  BUBBLE_KIND_IDLE = 1;
+  BUBBLE_KIND_ATTACK = 2;
+  BUBBLE_KIND_HURT = 3;
+  BUBBLE_KIND_KILL = 4;
+  BUBBLE_KIND_LOW_HEALTH = 5;
+  BUBBLE_KIND_DEATH = 6;
+  BUBBLE_KIND_RESPAWN = 7;
+  BUBBLE_KIND_LEARN_SKILL = 8;
+  BUBBLE_KIND_BREAKTHROUGH_SUCCESS = 9;
+  BUBBLE_KIND_BREAKTHROUGH_FAILURE = 10;
+}
+
+// CharacterEffectKind is an effect that a character shows at its feet. The client maps it to a
+// picture and a sound.
+enum CharacterEffectKind {
+  CHARACTER_EFFECT_KIND_UNSPECIFIED = 0;
+  CHARACTER_EFFECT_KIND_LEVEL_UP = 1;
+  CHARACTER_EFFECT_KIND_BREAKTHROUGH_SUCCESS = 2;
+  CHARACTER_EFFECT_KIND_BREAKTHROUGH_FAILURE = 3;
+}
+
+// CharacterEffect is a character that shows an effect at its feet, told to whoever sees the
+// character.
+message CharacterEffect {
+  uint64 entity_id = 1;
+  CharacterEffectKind kind = 2;
+}
+
+// Say is a player making its character say a line over its head.
+message Say {
+  BubbleKind kind = 1;
+  uint32 variant = 2;
+}
+
+// Said is a character that said a line over its head, told to whoever sees the character.
+message Said {
+  uint64 entity_id = 1;
+  BubbleKind kind = 2;
+  uint32 variant = 3;
 }
 
 message MoveSkillSlot {

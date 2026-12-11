@@ -75,7 +75,7 @@ interface TextLook {
 
 function rounded(
   c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number,
-  radius: number | number[], fill?: string | null, stroke?: string | null,
+  radius: number | number[], fill?: string | CanvasGradient | null, stroke?: string | null,
 ): void {
   c.beginPath();
   c.roundRect(x, y, w, h, radius);
@@ -99,9 +99,9 @@ function write(sheet: Sheet, value: string, x: number, y: number, look: TextLook
   c.fillText(value, x, y);
 }
 
-function line(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string): void {
+function line(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string, width = 1): void {
   c.strokeStyle = color;
-  c.lineWidth = 1;
+  c.lineWidth = width;
   c.beginPath();
   c.moveTo(x1, y1);
   c.lineTo(x2, y2);
@@ -117,15 +117,123 @@ function picture(sheet: Sheet, url: string, x: number, y: number, w: number, h: 
     image.width * ratio, image.height * ratio);
 }
 
+// Each mark is a single invented carving. Forks and angular pictorial strokes share stems so the
+// marks read as one script throughout the book.
+const WARD_DRAWINGS = [
+  'M0 -14V13 M-9 3L0 -4 9 3 M-8 -9L0 -14 8 -9 M-6 12L0 7 6 12',
+  'M-7 -13L7 -8 0 -2V13 M-8 6L0 -2 8 6 M-7 10H7',
+  'M0 -13L8 -6 0 1 -8 -6Z M0 1V13 M-9 5L0 10 9 5',
+  'M-8 -12V-4L0 2 8 -4V-12 M0 -13V13 M-7 10L0 5 7 10',
+  'M-7 -10L6 -10 0 -3 7 4 0 11 -7 4 0 -3 M0 -13V-10 M0 11V14',
+  'M-8 -12L0 -7 8 -12 M0 -13V13 M-8 -2H8 M-8 10L0 4 8 10',
+  'M0 -14L8 -5 0 2 -8 -5Z M-6 12V6L0 2 6 6V12 M-10 12H10',
+  'M-8 -7L0 -13 8 -7V1L0 9 -8 1Z M0 -13V14 M-6 3L0 -2 6 3',
+];
+const WARD_MARKS = WARD_DRAWINGS.length;
+
+// wardPaths are the marks as paths, made when the first is drawn.
+let wardPaths: Path2D[] | undefined;
+
+function wardMark(c: CanvasRenderingContext2D, index: number, x: number, y: number, scale: number, width = 1.55): void {
+  wardPaths ??= WARD_DRAWINGS.map((drawing) => new Path2D(drawing));
+  const mark = wardPaths[index];
+  if (mark === undefined) return;
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  c.lineWidth = width;
+  c.stroke(mark);
+  c.restore();
+}
+
+function wardRing(c: CanvasRenderingContext2D, radius: number): void {
+  c.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const angle = ((i + 0.5) * Math.PI) / 4;
+    const x = radius * Math.cos(angle);
+    const y = radius * Math.sin(angle);
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  }
+  c.closePath();
+  c.stroke();
+}
+
+// pageWard draws the carvings of the page: a rail of marks along the outer edge and a ring of marks
+// in the middle, faint on the paper.
+function pageWard(c: CanvasRenderingContext2D, left: boolean): void {
+  c.save();
+  c.strokeStyle = '#924d37';
+  c.fillStyle = '#924d37';
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  const rail = left ? 25 : W - 25;
+  c.globalAlpha = 0.3;
+  c.lineWidth = 0.8;
+  for (const y of [140, 450]) {
+    c.beginPath();
+    c.moveTo(rail, y - 5);
+    c.lineTo(rail + 4, y);
+    c.lineTo(rail, y + 5);
+    c.lineTo(rail - 4, y);
+    c.closePath();
+    c.stroke();
+  }
+  const sequence = left ? [3, 0, 7, 4, 1, 2, 5, 6] : [6, 2, 5, 1, 4, 7, 0, 3];
+  sequence.forEach((mark, i) => {
+    const y = 161 + i * 38;
+    wardMark(c, mark, rail, y, 0.52, 1.9);
+    if (i < sequence.length - 1) {
+      c.beginPath();
+      c.arc(rail, y + 19, 1, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+
+  c.translate(W / 2, 286);
+  c.globalAlpha = 0.13;
+  c.lineWidth = 1.1;
+  wardRing(c, 118);
+  wardRing(c, 108);
+  wardRing(c, 64);
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    c.save();
+    c.rotate(angle);
+    c.beginPath();
+    c.moveTo(0, -111);
+    c.lineTo(0, -104);
+    c.moveTo(0, -75);
+    c.lineTo(0, -61);
+    c.stroke();
+    c.restore();
+    wardMark(c, (i + (left ? 2 : 5)) % WARD_MARKS, 88 * Math.sin(angle), -88 * Math.cos(angle), 0.63);
+  }
+  c.lineWidth = 1.65;
+  c.beginPath();
+  c.moveTo(0, -58);
+  c.lineTo(43, 0);
+  c.lineTo(0, 58);
+  c.lineTo(-43, 0);
+  c.closePath();
+  c.stroke();
+  wardMark(c, left ? 6 : 7, 0, 0, 2.95, 1.35);
+  for (const x of [-46, 46]) {
+    c.beginPath();
+    c.arc(x, 0, 2.3, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
 // paper draws the page: the paper and the shade of the spine, on the left or on the right.
-function paper(sheet: Sheet, left: boolean, paperUrl: string): void {
-  const { c } = sheet;
+function paper(c: CanvasRenderingContext2D, pictures: Pictures, left: boolean, paperUrl: string, standardWard = true): void {
   const edge = left ? [17, 2, 3, 15] : [2, 17, 15, 3];
   rounded(c, 0, 0, W, H, edge, '#e6c793', '#9a7145');
   c.save();
   rounded(c, 0, 0, W, H, edge);
   c.clip();
-  const texture = sheet.pictures(paperUrl);
+  const texture = pictures(paperUrl);
   if (texture !== undefined) {
     if (left) {
       c.translate(W, 0);
@@ -145,9 +253,96 @@ function paper(sheet: Sheet, left: boolean, paperUrl: string): void {
   shade.addColorStop(1, left ? '#674b2b94' : '#95683f4d');
   c.fillStyle = shade;
   c.fillRect(0, 0, W, H);
+  if (standardWard) pageWard(c, left);
   c.restore();
   rounded(c, 12, 10, W - 24, H - 20, 9, null, '#91633c78');
   rounded(c, 17, 15, W - 34, H - 30, 7, null, '#9d724c38');
+}
+
+// paintPatternedSheet draws the sheet that a page in the air shows while it turns, in place of what
+// the page holds: the paper with columns of carved slips, a marked panel at the top and the foot,
+// and a seal, on a canvas of two pixels to a unit.
+export function paintPatternedSheet(
+  target: HTMLCanvasElement, left: boolean, pictures: Pictures, paperUrl: string,
+): void {
+  target.width = W * 2;
+  target.height = H * 2;
+  const c = target.getContext('2d');
+  if (c === null) return;
+  c.scale(2, 2);
+  paper(c, pictures, left, paperUrl, false);
+  const cinnabar = '#8a4938';
+  const bark = '#8a613c';
+  const jade = '#44604b';
+  rounded(c, 29, 28, W - 58, H - 56, 6, null, '#9d633e9e');
+  rounded(c, 35, 34, W - 70, H - 68, 4, null, '#a775496a');
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  // tall ruled panels are read from top to bottom, beginning at the right
+  const start = 387;
+  const gap = 39.25;
+  const panelWidth = 31;
+  const first = 110;
+  const pitch = 30.5;
+  const lengths = left ? [10, 11, 10, 11, 11, 10, 11, 10, 9] : [11, 10, 11, 10, 11, 11, 10, 11, 9];
+  lengths.forEach((length, col) => {
+    const x = start - col * gap;
+    const glaze = c.createLinearGradient(x - panelWidth / 2, 0, x + panelWidth / 2, 0);
+    glaze.addColorStop(0, '#a66f3a39');
+    glaze.addColorStop(0.27, '#eacd9338');
+    glaze.addColorStop(0.76, '#f9e6b854');
+    glaze.addColorStop(1, '#a5754938');
+    rounded(c, x - panelWidth / 2, 70, panelWidth, 380, 5, glaze, '#9a73476c');
+    line(c, x - 12.5, 84, x - 12.5, 438, '#89684530', 0.6);
+
+    let mark = (col * 5 + (left ? 3 : 6)) % WARD_MARKS;
+    for (let row = 0; row < length; row++) {
+      const y = first + row * pitch;
+      const variation = 1 + (((row * row * 3 + (row + 4) * (col + 5)) % 17) % (WARD_MARKS - 1));
+      mark = (mark + variation) % WARD_MARKS;
+      c.strokeStyle = row === 0 ? cinnabar : col === 0 || col === 8 ? jade : bark;
+      c.globalAlpha = row === 0 ? 0.83 : 0.56 + ((col * 5 + row * 3) % 5) * 0.061;
+      wardMark(c, mark, x + (((row + col) % 3) - 1) * 0.35, y, row === 0 ? 0.83 : 0.76, 1.86);
+      if ((row + 2 * col) % 5 === 3) {
+        c.fillStyle = cinnabar;
+        c.beginPath();
+        c.arc(x, y + 13.4, 1.12, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.globalAlpha = 1;
+  });
+
+  for (const y of [82, 438]) {
+    line(c, 53, y, 407, y, '#7f563a84', 1.2);
+    line(c, 53, y + 4, 407, y + 4, '#b5835770', 0.8);
+    for (let i = 0; i <= 9; i++) {
+      const x = start + gap / 2 - i * gap;
+      line(c, x - 2, y - 2, x + 2, y + 6, '#92573a9b', 1.2);
+    }
+  }
+
+  for (const y of [53, 468]) {
+    line(c, 84, y, 193, y, '#965c3993', 0.9);
+    line(c, 267, y, 376, y, '#965c3993', 0.9);
+    c.strokeStyle = cinnabar;
+    [64, 230, 396].forEach((x, i) => {
+      wardMark(c, (i * 2 + (left ? 1 : 4)) % WARD_MARKS, x, y, i === 1 ? 0.88 : 0.59, 1.65);
+    });
+    for (const x of [203, 257]) {
+      c.fillStyle = '#a06c46a0';
+      c.beginPath();
+      c.arc(x, y, 1.6, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  const x = left ? 57 : 403;
+  rounded(c, x - 12, 456, 24, 24, 3, '#944936c4', '#82412d');
+  rounded(c, x - 9, 459, 18, 18, 2, null, '#fde2af96');
+  c.strokeStyle = '#f8dfb0';
+  wardMark(c, left ? 6 : 7, x, 468, 0.49, 2.25);
 }
 
 function seal(sheet: Sheet, mark: string, x: number, y: number, size = 36, color = '#8a3f34'): void {
@@ -328,7 +523,7 @@ export function paintPage(
   if (c === null) return;
   c.scale(2, 2);
   const sheet: Sheet = { c, view, pictures, spots };
-  paper(sheet, side === 0, paperUrl);
+  paper(c, pictures, side === 0, paperUrl);
   const { texts } = view;
   if (spread === 0) {
     if (side === 0) profilePage(sheet);

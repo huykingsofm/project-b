@@ -335,3 +335,33 @@ func TestAMonsterDoesNotTryABreakthrough(t *testing.T) {
 		t.Fatal("a monster tried a breakthrough")
 	}
 }
+
+func TestABreakthroughShowsItsEffectToWhoSeesTheCharacter(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		overrides map[string]string
+		want      state.CharacterEffectKind
+	}{
+		{"success", alwaysSucceeds, state.EffectBreakthroughSuccess},
+		{"failure", alwaysFails, state.EffectBreakthroughFailure},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			zoneLayerState, registry, pills := aBreakthroughWorld(
+				t, test.overrides, qiRefiningEarly(3_000),
+			)
+			zoneLayerState.TakeEvents()
+
+			tryBreakthrough(zoneLayerState, registry, pills[0])
+
+			var shown []zonelayerevent.CharacterEffectShown
+			for _, raised := range zoneLayerState.TakeEvents() {
+				if effect, isEffect := raised.(zonelayerevent.CharacterEffectShown); isEffect {
+					shown = append(shown, effect)
+				}
+			}
+			if len(shown) != 1 || shown[0].Kind != test.want || shown[0].CharacterID != 1 {
+				t.Fatalf("the effects shown are %+v, want one of the kind %d", shown, test.want)
+			}
+		})
+	}
+}

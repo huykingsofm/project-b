@@ -64,6 +64,9 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 15 | Cultivation | the ladders of realms for each kind of character, the pool of spiritual qi of a zone and its absorbing, the reward of a kill, experience, level and potential points with their reset, seclusion, and their HUD: [cultivation.md](cultivation.md) | `pending approval` |
 | 16 | Auto config | the auto as a tab of the settings: the kinds of target and the groups of item to pick up as bitmasks, the switch to skip the skill books it has, items first, the server that picks up, the button only on and off: [auto-config.md](auto-config.md) | `pending approval` |
 | 17 | Breakthrough | a player goes up a step by a breakthrough that succeeds by a chance (the step, the enlightenment, the surplus qi, the pills), with a cooldown and a cost of failure; the mortal holds no qi or energy; a page of the book with the character sitting: [breakthrough.md](breakthrough.md) | `agreed` |
+| 18 | Chat bubbles | a pixel bubble with a line over a character, said at random, said for an event, and from the typed chat; the client picks the line and the server tells whoever sees it: [chat-bubbles.md](chat-bubbles.md) | `agreed` |
+| 19 | Character effects | a visual effect and a sound at the feet of a character that goes up a level, goes up a step or fails a breakthrough, told to whoever sees it: [character-effects.md](character-effects.md) | `agreed` |
+| 20 | Outfits by realm | a look has an outfit for each major realm, drawn when the realm changes: [realm-outfits.md](realm-outfits.md) | `agreed` |
 
 ## Later
 

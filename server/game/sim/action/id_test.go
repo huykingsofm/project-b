@@ -64,6 +64,7 @@ func anActionOfEachKind() []sim.BaseAction {
 		action.ZoneLayerCharacterRespawnAction{},
 		action.ZoneLayerCharacterBreakthroughAction{},
 		action.ZoneLayerCharacterDeadBodyHideAction{},
+		action.ZoneLayerCharacterSayAction{},
 	}
 }
 

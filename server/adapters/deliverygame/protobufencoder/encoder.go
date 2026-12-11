@@ -281,6 +281,16 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 				Success: e.Success, CooldownMillisecondsLeft: e.Milliseconds,
 			},
 		}}
+	case zonelayerevent.CharacterEffectShown:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_CharacterEffect{
+			CharacterEffect: &gamev1.CharacterEffect{
+				EntityId: uint64(e.EntityID), Kind: gamev1.CharacterEffectKind(e.Kind),
+			},
+		}}
+	case zonelayerevent.CharacterSaid:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_Said{Said: &gamev1.Said{
+			EntityId: uint64(e.EntityID), Kind: gamev1.BubbleKind(e.Kind), Variant: e.Variant,
+		}}}
 	case zonelayerevent.CharacterRespawnScheduled:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_RespawnScheduled{
 			RespawnScheduled: &gamev1.RespawnScheduled{MillisecondsLeft: e.Milliseconds},

@@ -25,8 +25,20 @@ describe('the preferences of the player', () => {
       panPixelsPerSecond: 1200,
       keys: { skill: ['q', 'w', 'e', 'r', 't', 'y'], usable: ['z', '2', '3', '4', '5', '6'] },
       sound: DEFAULT_SOUND,
+      showBubbles: true,
       overlays: {},
     });
+  });
+
+  it('show the bubbles at the start, and keep the choice to hide them', () => {
+    const saved: KeptPreferences[] = [];
+    const preferences = new Preferences({ load: () => undefined, save: (kept) => saved.push(kept) }, 'vi');
+
+    expect(preferences.showBubbles).toBe(true);
+    preferences.setShowBubbles(false);
+
+    expect(saved.at(-1)?.showBubbles).toBe(false);
+    expect(new Preferences({ load: () => saved.at(-1), save: () => undefined }, 'vi').showBubbles).toBe(false);
   });
 
   it('keep a slot that was left with no key', () => {

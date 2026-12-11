@@ -83,4 +83,5 @@ const (
 	ZoneLayerCharacterRespawnActionID
 	ZoneLayerCharacterBreakthroughActionID
 	ZoneLayerCharacterDeadBodyHideActionID
+	ZoneLayerCharacterSayActionID
 )

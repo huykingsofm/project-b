@@ -109,6 +109,26 @@
       "file": "sound/ui-open.ogg"
     },
     {
+      "id": "level-up",
+      "file": "sound/level-up.ogg"
+    },
+    {
+      "id": "breakthrough-success",
+      "file": "sound/breakthrough-success.ogg"
+    },
+    {
+      "id": "breakthrough-failure",
+      "file": "sound/breakthrough-failure.ogg"
+    },
+    {
+      "id": "talisman-use",
+      "file": "sound/talisman-use.ogg"
+    },
+    {
+      "id": "ui-bubble",
+      "file": "sound/ui-bubble.ogg"
+    },
+    {
       "id": "ui-close",
       "file": "sound/ui-close.ogg"
     }

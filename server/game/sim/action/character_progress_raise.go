@@ -37,6 +37,9 @@ func raiseCharacterProgress(
 		return
 	}
 	zoneLayerState.SetCharacterProgress(characterID, progress)
+	if progress.Level > character.Progress().Level {
+		zoneLayerState.ShowCharacterEffect(characterID, state.EffectLevelUp)
+	}
 	if added != (state.CharacterStats{}) {
 		zoneLayerState.SetCharacterStats(characterID, character.Stats().Plus(added))
 	}
