@@ -83,7 +83,7 @@ func openLogs(o options, options engine.Options) (*logs, error) {
 	l.checkpoint = checkpoint.NewFileWriter(o.dir, 64)
 	l.options.CheckpointWriter = l.checkpoint
 	l.eventLog = eventlog.NewFileLog(o.dir, eventlog.FileLogOptions{
-		Seed: o.seed, SegmentBytes: 1 << 20, SyncEvery: time.Second, BacklogWarnAt: 64,
+		Seed: o.seed, SegmentBytes: 32 << 20, SyncEvery: time.Second, BacklogWarnAt: 64,
 	})
 	l.options.EventLog = l.eventLog
 	return l, nil

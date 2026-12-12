@@ -553,7 +553,7 @@ The player taking back its spent points: what was added is taken off the stats e
 - Steps:
   1. Nothing when the zonelayer is populated already.
   2. Reads the zone of the zonelayer from the stable view (on the next tick again when it is not there yet), tells the zonelayer the size of its map (`PrepareOccupancy`) and puts on it each of the static entities of the zone (`AddStaticEntity`), each with an ID of its own.
-  3. Sends the world a [`WorldCharacterCreateAction`](world.md#worldcharactercreateaction) for each townsfolk of the zone (`TownsfolkTemplateOf`: the species townsfolk, its role as its name, its look, its way, health 1, `townsfolk.walk_speed_per_second` and `townsfolk.radius`), at the first point of its way, with this zonelayer as the one it enters; `onfail.Drop`. The world gives it its ID and sends it back as a [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction).
+  3. Sends the world a [`WorldCharacterCreateAction`](world.md#worldcharactercreateaction) for each townsfolk of the zone (`TownsfolkTemplateOf`: the species townsfolk, its role as its name, its look, its way, health 1, `townsfolk.walk_speed_per_second`, `townsfolk.radius` and `townsfolk.visibility`), at the first point of its way, with this zonelayer as the one it enters; `onfail.Drop`. The world gives it its ID and sends it back as a [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction).
 - Example: a zone with 230 static entities and two zonelayers: each zonelayer puts its 230 on its map at its first tick or the next, and blocks the cells of their collision.
 
 ### ZoneLayerTownsfolkWalkAction

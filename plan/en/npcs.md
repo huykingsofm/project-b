@@ -18,7 +18,7 @@ People and animals of the world that no player plays and nobody fights: a villag
 - A new species, `SpeciesTownsfolk` (4): a character that no player plays and that is never a target. `Species.IsMonster` is every species but the person and the townsfolk. Auto mode never picks it (`IsTarget`) and never flees from it (only a person is a threat); a skill cast at it is refused; a hit on it does nothing; it never respawns, since it never dies.
 - Its look is a number, `LookID`, as a person's is, but counted in `townsfolk.looks` of the configuration (from 1), not in `player.looks`: the species says which list. The protocol is unchanged: `CharacterDetail.look_id` and `species` tell it.
 - Its name is the word of its role (`porter`, `ferry_chief`), sent as `CharacterDetail.name`; the client shows `townsfolk.<name>.name` of the text, and its talk is `townsfolk.<name>.talk`. Many townsfolk share a role (eight porters), so they share a name and a talk, and each has its own look.
-- Its stats are the configuration's: `townsfolk.walk_speed_per_second` and `townsfolk.radius`; its health is 1 and never taken. It is seen in sight, so a client holds only the townsfolk near its character.
+- Its stats are the configuration's: `townsfolk.walk_speed_per_second`, `townsfolk.radius` and `townsfolk.visibility`; its health is 1 and never taken. Its visibility is `all`, so every client of the zonelayer holds all its townsfolk, wherever its character is.
 
 ### 2. Where they are: the world file
 

@@ -9,16 +9,20 @@ import (
 
 // What a townsfolk is, in the configuration of the world: the looks that the townsfolk of the world
 // file are drawn with, `townsfolk.looks`, numbered from 1 in their order; how fast it walks and
-// how wide its body is, in units; how often, in ticks of the zonelayer, it looks whether it came to
-// the next point of its way; and how long it waits at a point, a time picked by chance between
-// the least and the most, in milliseconds. Sample content (R2) that the game replaces.
+// how wide its body is, in units; who is told of it, `townsfolk.visibility`; how often, in ticks
+// of the zonelayer, it looks whether it came to the next point of its way; and how long it waits
+// at a point, a time picked by chance between the least and the most, in milliseconds. Sample
+// content (R2) that the game replaces.
 var (
 	townsfolkLooks = config.NewVar[[]string]("townsfolk.looks")
 
 	townsfolkWalkSpeedPerSecond = config.NewVar[int](
 		"townsfolk.walk_speed_per_second", config.Range(1, maxStatValue),
 	)
-	townsfolkRadius        = config.NewVar[int]("townsfolk.radius", config.Range(0, 1000))
+	townsfolkRadius     = config.NewVar[int]("townsfolk.radius", config.Range(0, 1000))
+	townsfolkVisibility = config.NewVar[state.Visibility](
+		"townsfolk.visibility", config.Parse(parseVisibility),
+	)
 	townsfolkReactionTicks = config.NewVar[int](
 		"townsfolk.reaction_ticks", config.Range(1, 100_000),
 	)
@@ -50,7 +54,7 @@ func TownsfolkTemplateOf(
 			MaxHealth:          townsfolkHealth,
 			WalkSpeedPerSecond: int32(townsfolkWalkSpeedPerSecond.Get(configuration)),
 			Radius:             int32(townsfolkRadius.Get(configuration)),
-			Visibility:         state.VisibleInSight,
+			Visibility:         townsfolkVisibility.Get(configuration),
 		},
 	}
 }

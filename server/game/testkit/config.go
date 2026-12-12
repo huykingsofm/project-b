@@ -26,6 +26,7 @@ var gameValues = map[string]string{
 	"townsfolk.looks":                                `[]`,
 	"townsfolk.walk_speed_per_second":                `60`,
 	"townsfolk.radius":                               `16`,
+	"townsfolk.visibility":                           `"all"`,
 	"townsfolk.reaction_ticks":                       `10`,
 	"townsfolk.pause_min_milliseconds":               `1500`,
 	"townsfolk.pause_max_milliseconds":               `4000`,
