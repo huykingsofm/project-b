@@ -22,8 +22,9 @@ var mediaFiles = []struct{ key, file string }{
 // world file with the config of the world file at configFrom, the zones and the tunnels, and the
 // files that it points to, given by name and content and counted from its cwd. The world file
 // points to "entities.json", and to the file of each medium that the files have ("art.json",
-// "audio.json", "text.json", "fonts.json", "world-map.json"). The entry named "spawners" is not a
-// file: it is the list of spawners of the world file (none when it is left out).
+// "audio.json", "text.json", "fonts.json", "world-map.json"). The entries named "spawners" and
+// "townsfolk" are not files: they are the lists of spawners and of townsfolk of the world file
+// (none when they are left out).
 func Write(
 	t testing.TB, configFrom string, zones string, tunnels string, files map[string]string,
 ) string {
@@ -41,6 +42,10 @@ func Write(
 	if !hasSpawners {
 		spawners = `[]`
 	}
+	townsfolk, hasTownsfolk := files["townsfolk"]
+	if !hasTownsfolk {
+		townsfolk = `[]`
+	}
 	var media strings.Builder
 	for _, medium := range mediaFiles {
 		if _, has := files[medium.file]; has {
@@ -49,9 +54,9 @@ func Write(
 	}
 	world := `{"cwd": "files", "config": ` + string(config) + `, "tickMs": 50,
 		"entities": "entities.json", ` + media.String() + ` "zones": ` + zones + `,
-		"tunnels": ` + tunnels + `, "spawners": ` + spawners + `}`
+		"tunnels": ` + tunnels + `, "spawners": ` + spawners + `, "townsfolk": ` + townsfolk + `}`
 	for name, content := range files {
-		if name == "spawners" {
+		if name == "spawners" || name == "townsfolk" {
 			continue
 		}
 		path := filepath.Join(dir, "files", name)

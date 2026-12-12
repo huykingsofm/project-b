@@ -16,7 +16,7 @@ export interface BookItem {
 }
 
 // BookSlot is a slot of the equipment, with the name of what goes in it.
-export interface BookSlot {
+interface BookSlot {
   label: string;
   item: BookItem | undefined;
 }
@@ -31,7 +31,7 @@ export interface BookStat {
 
 // BookGroup is a group of potential: what its seal shows, its color, and what each point adds, in
 // lines.
-export interface BookGroup {
+interface BookGroup {
   // name is the name of the group in the content, which the commands are told by, and title what the
   // player reads
   name: string;
@@ -105,7 +105,7 @@ export interface BookView {
 
 // BookPill is a stack of breakthrough pills that the character holds: its picture, how many of it
 // are not put in the breakthrough yet, and the id of the stack the server knows it by.
-export interface BookPill {
+interface BookPill {
   name: string;
   item: BookItem;
   left: number;

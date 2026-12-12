@@ -63,7 +63,8 @@ func Load(world *worldfile.File) (*Art, error) {
 			return nil, err
 		}
 	}
-	manifests, err := readManifests(world.Directory(), a.file.Looks)
+	looks := append(slices.Clone(a.file.Looks), townsfolkAsLooks(a.file.TownsfolkLooks)...)
+	manifests, err := readManifests(world.Directory(), looks)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +106,7 @@ func (art *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 		Pictures: map[string]CatalogPicture{}, Forms: map[string]string{},
 		Types: map[string]CatalogType{}, Zones: map[string]CatalogZone{},
 		Items: art.catalogItems(), Skills: art.catalogSkills(), Looks: art.catalogLooks(),
-		StartZones: art.startZones(),
+		TownsfolkLooks: art.catalogTownsfolkLooks(), StartZones: art.startZones(),
 	}
 	urlByID := map[string]string{}
 	for _, source := range art.sources {
@@ -127,7 +128,10 @@ func (art *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 			URL: urlByID[p.ID], Atlas: p.Atlas, Frames: p.Frames,
 		}
 	}
-	for _, source := range actorSources(art.world.Directory(), art.file.Looks, art.manifests) {
+	for _, source := range slices.Concat(
+		actorSources(art.world.Directory(), art.file.Looks, art.manifests),
+		townsfolkSources(art.world.Directory(), art.file.TownsfolkLooks, art.manifests),
+	) {
 		catalog.Pictures[source.ID] = CatalogPicture{URL: urlByID[source.ID]}
 	}
 	for _, name := range worldfile.SpeciesNames() {
@@ -184,6 +188,7 @@ func (a *Art) catalogZone(number int) CatalogZone {
 			zone.Minimap = MinimapID(number)
 		}
 	}
+	zone.Pictures = append(zone.Pictures, a.townsfolkPicturesIn(number)...)
 	slices.Sort(zone.Pictures)
 	zone.Pictures = slices.Compact(zone.Pictures)
 	return zone
@@ -208,6 +213,9 @@ func (a *Art) collectSources() []medium.Source {
 		add(p.ID, p.Image)
 	}
 	sources = append(sources, actorSources(a.world.Directory(), a.file.Looks, a.manifests)...)
+	sources = append(sources, townsfolkSources(
+		a.world.Directory(), a.file.TownsfolkLooks, a.manifests,
+	)...)
 	for number := 1; number <= len(a.world.Zones); number++ {
 		if art := a.world.MapArt(number); art != nil && art.Minimap != "" {
 			add(MinimapID(number), art.Minimap)
@@ -280,7 +288,8 @@ func (a *Art) check() []string {
 	}
 	problems = append(problems, a.checkItems(seen)...)
 	problems = append(problems, a.checkSkills(seen)...)
-	return append(problems, a.checkLooks(seen)...)
+	problems = append(problems, a.checkLooks(seen)...)
+	return append(problems, a.checkTownsfolkLooks(seen)...)
 }
 
 // catalogItems is the pictures of each kind of item of the art file, by its ItemID.

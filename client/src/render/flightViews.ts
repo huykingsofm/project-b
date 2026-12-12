@@ -1,10 +1,11 @@
-import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import { lookOfSkill } from '../skills/index.js';
 import type { FlightLook } from '../skills/look.js';
 import type { Point } from '../world/geometry.js';
 import type { Entity, Flight } from '../world/model.js';
 import type { Placer } from './placer.js';
 import type { Projection } from './projection.js';
+import { PictureClips } from './pictureClips.js';
 import type { WorldArt } from './worldArt.js';
 
 // A thing of a skill that flies is drawn with the sheet that the look of its skill names: its frames
@@ -50,15 +51,17 @@ interface FlightView {
 // prediction says, and the others on the moves that the server told.
 export class FlightViews {
   private readonly views = new Map<string, FlightView>();
-  private readonly frames = new Map<string, Texture[]>();
+  private readonly clips: PictureClips;
   private mask: Texture | undefined;
 
   constructor(
     private readonly flights: Container,
-    private readonly art: WorldArt,
+    art: WorldArt,
     private readonly placer: Placer,
     private readonly projection: Projection,
-  ) {}
+  ) {
+    this.clips = new PictureClips(art);
+  }
 
   // show draws the things that fly at the time: `own` are the player's, and the entities that they
   // took over are not drawn again.
@@ -116,7 +119,7 @@ export class FlightViews {
     // the art goes on until the end of its body has passed the end of the range
     const over = (flight.rangeUnits - flight.startUnits + view.look.bodyUnits) / Math.max(flight.speedPerSecond, 1);
     if (seconds >= over ||
-      Math.floor(seconds * view.look.framesPerSecond) >= this.framesOf(view.look.art).length) {
+      Math.floor(seconds * view.look.framesPerSecond) >= this.clips.clipOf(view.look.art).textures.length) {
       this.drop(key, view);
       return;
     }
@@ -125,12 +128,12 @@ export class FlightViews {
   }
 
   private draw(view: FlightView): void {
-    const frames = this.framesOf(view.look.art);
+    const { textures: frames, offsets: allOffsets } = this.clips.clipOf(view.look.art);
     const index = Math.min(frames.length - 1, Math.floor(view.seconds * view.look.framesPerSecond));
     const frame = frames[index];
     if (frame === undefined) return;
     view.sprite.texture = frame;
-    const offsets = this.offsetsOf(view.look.art)[index] ?? [0, 0];
+    const offsets = allOffsets[index] ?? [0, 0];
     view.sprite.position.set(offsets[0], offsets[1]);
     const { origin, toward } = view.flight;
     const at = this.projection.toScreen(origin.x, origin.y);
@@ -183,24 +186,6 @@ export class FlightViews {
   private drop(key: string, view: FlightView): void {
     view.root.destroy({ children: true });
     this.views.delete(key);
-  }
-
-  // framesOf is the frames of the art, cut from its sheet once.
-  private framesOf(art: string): Texture[] {
-    let frames = this.frames.get(art);
-    if (frames === undefined) {
-      const source = this.art.texture(art).source;
-      frames = (this.art.catalog.picture(art).frames ?? []).map(
-        ([x, y, width, height]) => new Texture({ source, frame: new Rectangle(x, y, width, height) }),
-      );
-      this.frames.set(art, frames);
-    }
-    return frames;
-  }
-
-  // offsetsOf is where the top left corner of each frame is drawn from the point it is thrown from.
-  private offsetsOf(art: string): Array<[number, number]> {
-    return (this.art.catalog.picture(art).frames ?? []).map(([, , , , dx, dy]) => [dx, dy]);
   }
 
   private groundOf(screen: Point): Point {

@@ -1,6 +1,6 @@
 // POINT_UNITS is how many units a whole point of health, energy, stamina, attack and defense has: the
 // server counts in units, so that a part of a point can be paid and healed.
-export const POINT_UNITS = 100;
+const POINT_UNITS = 100;
 
 // wholePoints is an amount of units as the whole points that the player reads, rounded up (a
 // character with 40 units of health has 1 point). An amount below 0 is rounded the same way

@@ -6,13 +6,17 @@ import (
 )
 
 // CharacterTemplate is what a character that the world makes is made from: a person that joins,
-// or the monster of a spawner. It goes in the message that asks the world for the character, and
-// has a Clone because it holds a list of skills (R13).
+// the monster of a spawner, or a townsfolk. It goes in the message that asks the world for the
+// character, and has a Clone because it holds lists (R13).
 type CharacterTemplate struct {
 	Species Species
 	// Form is the form of the species that the character is made in
 	Form FormID
 	Name string
+	// LookID is the look that it is drawn with (0: none), and Way the way that it walks, for a
+	// townsfolk
+	LookID LookID
+	Way    Way
 	// Stats are the numbers that it is by (its speed, its sight, its radius and who is told of its
 	// body included), and it has all its health when it is made; Skills are the skills that it
 	// owns when it is made
@@ -47,8 +51,13 @@ func DecodeCharacterTemplate(
 ) (CharacterTemplate, error) {
 	t := CharacterTemplate{
 		Species: Species(reader.Uint[uint8]()), Form: FormID(reader.Uint[uint8]()),
-		Name: reader.String(),
+		Name: reader.String(), LookID: reader.Uint[LookID](),
 	}
+	way, err := DecodeWay(reader, version)
+	if err != nil {
+		return CharacterTemplate{}, err
+	}
+	t.Way = way
 	stats, err := DecodeCharacterStats(reader)
 	if err != nil {
 		return CharacterTemplate{}, err
@@ -81,6 +90,7 @@ func DecodeCharacterTemplate(
 // Clone returns a template that shares nothing with this one.
 func (characterTemplate CharacterTemplate) Clone() CharacterTemplate {
 	characterTemplate.Skills = characterTemplate.Skills.Clone()
+	characterTemplate.Way = characterTemplate.Way.Clone()
 	return characterTemplate
 }
 
@@ -89,6 +99,8 @@ func (characterTemplate CharacterTemplate) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(characterTemplate.Species))
 	writer.Uvarint(uint64(characterTemplate.Form))
 	writer.String(characterTemplate.Name)
+	writer.Uvarint(uint64(characterTemplate.LookID))
+	characterTemplate.Way.Encode(writer)
 	characterTemplate.Stats.Encode(writer)
 	characterTemplate.Skills.Encode(writer)
 	characterTemplate.Progress.Encode(writer)

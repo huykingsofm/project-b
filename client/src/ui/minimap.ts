@@ -16,6 +16,7 @@ const MARKERS: Record<Relation, string> = {
   ally: 'ui/marker/ally',
   enemy: 'ui/marker/enemy',
   monster: 'ui/marker/monster',
+  townsfolk: 'ui/marker/townsfolk',
 };
 
 // Minimap draws the map of the zone of the player's character in a frame, with the camera, the

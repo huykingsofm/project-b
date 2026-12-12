@@ -202,6 +202,8 @@ type File struct {
 	// Spawners are the places where monsters appear, each in a zone: a map holds terrain, things
 	// that stand on it, exits and the spawn point, and the places of the monsters are the world's.
 	Spawners []Spawner `json:"spawners"`
+	// Townsfolk are the people and the animals of the zones that no player plays.
+	Townsfolk []Townsfolk `json:"townsfolk"`
 
 	// what the paths above lead to, loaded by Load
 	cwd      string
@@ -330,6 +332,13 @@ func (file *File) Check() error {
 			)
 		}
 	}
+	for i, townsfolk := range file.Townsfolk {
+		if townsfolk.Zone < 1 || townsfolk.Zone > len(file.Zones) {
+			problems = append(
+				problems, fmt.Sprintf("the townsfolk %d is in a zone that is not there", i+1),
+			)
+		}
+	}
 	if len(problems) > 0 {
 		return errors.New("the world file does not hold together: " + strings.Join(problems, "; "))
 	}
@@ -343,6 +352,7 @@ func (file *File) Check() error {
 func (file *File) CheckParts() error {
 	problems := file.checkEntities()
 	problems = append(problems, file.checkSpawners()...)
+	problems = append(problems, file.checkTownsfolk()...)
 	for i := range file.maps {
 		problems = append(problems, file.checkMap(i)...)
 	}
@@ -402,7 +412,7 @@ func (file *File) Make(c *cluster.Cluster) error {
 			return fmt.Errorf("the map of the zone %d: %w", i+1, err)
 		}
 		commands = append(commands, command.WorldZoneAddCommand{
-			Tiles: tiles, Statics: statics, TickMs: zone.TickMs,
+			Tiles: tiles, Statics: statics, Townsfolk: file.townsfolkSpecs(i), TickMs: zone.TickMs,
 			SpiritualQiPerSecond: zone.SpiritualQi.PerSecond * state.PointUnits,
 			SpiritualQiCapacity:  zone.SpiritualQi.Capacity * state.PointUnits,
 		})

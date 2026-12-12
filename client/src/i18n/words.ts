@@ -5,7 +5,7 @@ import type { ContentThing, Text, TextValue } from './text.js';
 import { UNITS } from './units.js';
 
 // ParamValue is the value of a parameter of a message: a word, a number or an instant.
-export type ParamValue = string | number | Date;
+type ParamValue = string | number | Date;
 
 // Params are the named parameters of a message.
 export type Params = Readonly<Record<string, ParamValue>>;

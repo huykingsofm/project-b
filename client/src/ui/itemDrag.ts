@@ -2,7 +2,7 @@ import type { InventorySlot } from '../world/ownItems.js';
 
 // Dragged is what the player drags in the HUD: a stack of the inventory, what a slot of the
 // equipment holds, or the skill of a slot of the skills.
-export type Dragged =
+type Dragged =
   | { from: 'inventory'; slot: InventorySlot }
   | { from: 'equipment'; slotIndex: number }
   | { from: 'skill'; inventoryItemId: bigint };

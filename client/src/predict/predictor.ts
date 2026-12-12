@@ -23,7 +23,7 @@ const ACK_TICKS = 20;
 const ACK_MS = 200;
 
 // Options are what a Predictor may be told besides what it needs.
-export interface PredictorOptions {
+interface PredictorOptions {
   smoothing: SmootherSettings;
   // biasKept is how many of the last commands the bias of the arrival tick is the average of
   biasKept?: number;
@@ -33,7 +33,7 @@ export interface PredictorOptions {
 // goes: the direction of the stretch of its walk that the prediction is on, exact and steady, which
 // does not follow the little corrections of each frame or a slide along a wall. Nothing when the
 // prediction has no stretch to tell (a step that the server told).
-export interface Presented extends Point {
+interface Presented extends Point {
   moving: boolean;
   heading?: Point;
   // pace is how fast the prediction goes, in units a millisecond: even from tick to tick, while the

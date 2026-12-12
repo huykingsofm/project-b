@@ -25,7 +25,7 @@ export const WAYPOINT_SPACING = 64;
 // FindOptions are what a way is worked out with, besides the places: `maxPoints` is how many points
 // the server takes in a move (it tells it in Welcome), and `spacing` how far apart the points that
 // are put on a stretch are, in units (none for 0).
-export interface FindOptions {
+interface FindOptions {
   maxPoints: number;
   spacing?: number;
   // turnCost and maxDetour are how the search of the way weighs a turn (see WayOptions): by default a way

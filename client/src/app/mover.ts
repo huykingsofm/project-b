@@ -7,14 +7,14 @@ import { Route } from './route.js';
 import { Walking } from './walking.js';
 
 // Pather works out the points of a way for a body of the radius from a position to a point.
-export interface Pather {
+interface Pather {
   path(from: Point, to: Point, radius: number): Point[];
 }
 
 // Forecast is what the mover needs of the prediction of what the player did: where the character
 // will be when a command that is sent now reaches the server, which is where its way is worked out
 // from, and a way to say that a command was sent, so that it is predicted.
-export interface Forecast {
+interface Forecast {
   startOfNext(now: number): Point | undefined;
   sent(kind: string, command: unknown, seq: number, now: number): void;
 }

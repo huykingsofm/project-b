@@ -46,7 +46,7 @@ function halfCircle(centre: Point, radius: number, startAngle: number): Point[] 
 
 // directionOf is the direction from a place to a point, one unit long; to the right when they are
 // the same.
-export function directionOf(from: Point, to: Point): Point {
+function directionOf(from: Point, to: Point): Point {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   if (length === 0) return { x: 1, y: 0 };
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };

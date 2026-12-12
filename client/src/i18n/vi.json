@@ -57,6 +57,8 @@
   "ui.close": "Đóng",
   "ui.settings": "Cài đặt",
   "ui.world_map": "Bản đồ thế giới",
+  "ui.talk.hint": "Chuột phải để nói chuyện",
+  "ui.talk.goodbye": "Tạm biệt",
   "ui.settings.tab.general": "Chung",
   "ui.settings.tab.control": "Điều khiển",
   "ui.settings.tab.auto": "Auto",

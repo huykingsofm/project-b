@@ -1,7 +1,7 @@
 // The part of the picture of a tileset that a tile is, with no dependence on the renderer.
 
 // TilesetEntry is what the art tells of a tileset.
-export interface TilesetEntry {
+interface TilesetEntry {
   tileSize?: number;
   columns?: number;
   // padding is how many pixels round each tile of the picture copy its own edge

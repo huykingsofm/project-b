@@ -1,8 +1,9 @@
 import type { Container } from 'pixi.js';
-import { Rectangle, Sprite, Texture } from 'pixi.js';
+import { Sprite } from 'pixi.js';
 import type { Exit } from '../world/model.js';
 import { EXIT_PICTURE, exitFrameAt } from './exitFrame.js';
 import type { Projection } from './projection.js';
+import { PictureClips } from './pictureClips.js';
 import type { WorldArt } from './worldArt.js';
 
 // The exits of the zone are drawn as a ring of light on the ground, where the area of the exit is.
@@ -11,18 +12,20 @@ import type { WorldArt } from './worldArt.js';
 // characters.
 export class ExitViews {
   private readonly views = new Map<bigint, Sprite>();
-  private frames: Texture[] | undefined;
+  private readonly clips: PictureClips;
 
   constructor(
     // marks lie on the ground, under the characters
     private readonly marks: Container,
-    private readonly art: WorldArt,
+    art: WorldArt,
     private readonly projection: Projection,
-  ) {}
+  ) {
+    this.clips = new PictureClips(art);
+  }
 
   // show puts the ring of each exit at the time, and takes away the ring of one that is gone.
   show(exits: readonly Exit[], now: number): void {
-    const frames = this.framesOf();
+    const frames = this.clips.clipOf(EXIT_PICTURE).textures;
     const frame = frames[exitFrameAt(frames.length, now)];
     for (const [id, view] of this.views) {
       if (exits.every((exit) => exit.entityId !== id)) {
@@ -52,16 +55,5 @@ export class ExitViews {
   clear(): void {
     for (const view of this.views.values()) view.destroy();
     this.views.clear();
-  }
-
-  // framesOf is the frames of the ring, cut from its sheet once.
-  private framesOf(): Texture[] {
-    if (this.frames === undefined) {
-      const source = this.art.texture(EXIT_PICTURE).source;
-      this.frames = (this.art.catalog.picture(EXIT_PICTURE).frames ?? []).map(
-        ([x, y, width, height]) => new Texture({ source, frame: new Rectangle(x, y, width, height) }),
-      );
-    }
-    return this.frames;
   }
 }

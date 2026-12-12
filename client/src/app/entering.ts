@@ -16,7 +16,7 @@ export interface CharacterChoice {
 export type EnteringWorld = Pick<WorldModel, 'ownCharacterId' | 'zoneLayerOfSelf'>;
 
 // EnteringEvents are what Entering tells: the character stands in the world.
-export interface EnteringEvents {
+interface EnteringEvents {
   entered(): void;
 }
 

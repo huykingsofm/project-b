@@ -44,7 +44,7 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
 - Fields: `CharacterID`, `SkillID`, and the target: `TargetCharacterID` (a character of the zonelayer) or `TargetPoint` (a place, for a skill that is aimed at one); the skill reads the one it is for
 - Config: none; the numbers are the public values `skills.<name>.*` ([skill](../skill.md#numbers))
 - Steps:
-  1. Nothing if the character is not in the zonelayer, has no health, does not own the skill, or has no body, or if the skill is not cast (`SkillCastable` false: a passive skill): no order is given, and a cast with a `Seq` is told `CommandResolved{Seq}` with no entity.
+  1. Nothing if the character is not in the zonelayer, has no health, does not own the skill, or has no body, if the skill is not cast (`SkillCastable` false: a passive skill), or if its target is a townsfolk: no order is given, and a cast with a `Seq` is told `CommandResolved{Seq}` with no entity.
   2. Adds to the plan the action that the definition of the skill gives (`skillDefinitionsByID[SkillID].zoneLayerAction(CastContext{CasterID, TargetCharacterID, TargetPoint, Seq})`): for the normal attack a [`ZoneLayerCharacterNormalAttackTriggerAction`](#zonelayercharacternormalattacktriggeraction), for dragon flight a [`ZoneLayerCharacterDragonFlightTriggerAction`](#zonelayercharacterdragonflighttriggeraction), and so on.
 - The action of the skill tells a cast with a `Seq` once what became of it: `CommandResolved{Seq, [the skill entity it made]}`, no entity when it made none, or `RefusedBy` the kind of the activity that refused it.
 - What the activities of the character allow is asked by the action of the skill, not here: each skill asks it itself (`beginCharacterSkill`), so a charge can take its own second press.
@@ -76,8 +76,9 @@ State: [`state/zonelayer`](../../server/game/sim/state/zonelayer): the entities 
   1. Finds the caster and the target when it runs; nothing if either is not in the zonelayer, or for a kind that is none.
   2. `DamageOf(attack of the caster, the scale asked for, defense of the target)`, the attack and the defense of the kind (`damageStatsByKind`): [skill](../skill.md#damage); nothing if it is 0.
   3. `DamageEntity` on the body of the target (a [`DamageableEntity`](../entity/entity.md#damageableentity-interface)), with the skill.
-  4. A monster that died stands with no health for the rest of the tick, and `DamageEntity` does nothing more to it, and a [`ZoneLayerCharacterCorpseLayAction`](#zonelayercharactercorpselayaction) is set for the next tick, which lays its corpse and drops its loot; a person that died stays where it is and drops nothing.
-  5. A target that lived (whatever the damage was, even 0) gets a [`ZoneLayerCharacterHitTakenAction`](#zonelayercharacterhittakenaction) added to the plan.
+  4. Nothing for a townsfolk target: nobody hurts it.
+  5. A monster that died stands with no health for the rest of the tick, and `DamageEntity` does nothing more to it, and a [`ZoneLayerCharacterCorpseLayAction`](#zonelayercharactercorpselayaction) is set for the next tick, which lays its corpse and drops its loot; a person that died stays where it is and drops nothing.
+  6. A target that lived (whatever the damage was, even 0) gets a [`ZoneLayerCharacterHitTakenAction`](#zonelayercharacterhittakenaction) added to the plan.
 - Example: attack 10, scale 8000, defense 3: 10 * 8000 / 10000 = 8, less 3: 5 health taken; if a shield cancelled it earlier in the tick, it never runs.
 
 ### ZoneLayerCharacterRunSetAction
@@ -211,9 +212,9 @@ The player taking back its spent points: what was added is taken off the stats e
   1. Nothing if the character is already in the zonelayer.
   2. Reads the map.
   3. A copy of the character turns its times, which come as the milliseconds left, into ticks of this zonelayer, rounded up (`Character.Arrive`): when each skill is ready again, and when each modifier ends.
-  4. If the body does not fit at `At` (`TileMap.FreeForBody`, with the final radius), a monster is not made (its spawner counts it as not made: `DropPendingMonster`) and anything else uses the map's spawn.
+  4. If the body does not fit at `At` (`TileMap.FreeForBody`, with the final radius), a monster is not made (its spawner counts it as not made: `DropPendingMonster`) and anything else but a townsfolk uses the map's spawn (a townsfolk stands at the point of its way, which the world file checked).
   5. `AddCharacterEntity` with the copy, whose home is the place (`SetAutoHome`), and a [`ZoneLayerCharacterModifierExpireAction`](#zonelayercharactermodifierexpireaction) at the tick each modifier that ends ends.
-  6. A character in auto mode gets a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) for the tick `1 + ID % ReactionTicks` after this one, so the monsters that were made together do not all react at once.
+  6. A character in auto mode gets a [`ZoneLayerCharacterAutoModeRunAction`](#zonelayercharacterautomoderunaction) for the tick `1 + ID % ReactionTicks` after this one, so the monsters that were made together do not all react at once; a townsfolk whose way walks gets a [`ZoneLayerTownsfolkWalkAction`](#zonelayertownsfolkwalkaction) for the tick `1 + ID % townsfolk.reaction_ticks` after this one.
 - Note: a body that does not fit at the spawn either is put there anyway, and cannot move (`Go` does not move a body that does not fit where it is); the map leaves room at its spawn for the bodies that enter.
 - Example: a character comes through the east exit of zone 1 asking for tile (1,1) in zone 2; the place is free, so it stands there with its health and skills.
 - Example: a buff that ends at A@1200 (50 ms a tick) leaves with the character at A@1100 as 5,000 ms; it enters B (100 ms a tick) at B@300, and the buff ends at B@350.
@@ -552,7 +553,22 @@ The player taking back its spent points: what was added is taken off the stats e
 - Steps:
   1. Nothing when the zonelayer is populated already.
   2. Reads the zone of the zonelayer from the stable view (on the next tick again when it is not there yet), tells the zonelayer the size of its map (`PrepareOccupancy`) and puts on it each of the static entities of the zone (`AddStaticEntity`), each with an ID of its own.
+  3. Sends the world a [`WorldCharacterCreateAction`](world.md#worldcharactercreateaction) for each townsfolk of the zone (`TownsfolkTemplateOf`: the species townsfolk, its role as its name, its look, its way, health 1, `townsfolk.walk_speed_per_second`, `townsfolk.radius` and `townsfolk.visibility`), at the first point of its way, with this zonelayer as the one it enters; `onfail.Drop`. The world gives it its ID and sends it back as a [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction).
 - Example: a zone with 230 static entities and two zonelayers: each zonelayer puts its 230 on its map at its first tick or the next, and blocks the cells of their collision.
+
+### ZoneLayerTownsfolkWalkAction
+
+- Kind: intent, sets itself again
+- Priority: `PriorityIntent`
+- Fields: `CharacterID`, `Go` (it walks to the next point now, instead of looking whether the townsfolk stands)
+- Reads: the map from the published zone, the occupancy of the zonelayer; if the zone is not published, `ToSelf` for the next tick
+- Config: `townsfolk.reaction_ticks`, `townsfolk.pause_min_milliseconds`, `townsfolk.pause_max_milliseconds`
+- Set by: [`ZoneLayerCharacterEnterAction`](#zonelayercharacterenteraction), for a townsfolk whose way has two points or more
+- Steps:
+  1. Nothing (and it is not set again) when the character is not in the zonelayer or its way does not walk.
+  2. Without `Go`: when the townsfolk still walks, sets itself again `townsfolk.reaction_ticks` ticks later; when it stands, sets itself with `Go` after a pause picked by the random of the engine between the two pauses (in ticks of the zonelayer, at least 1).
+  3. With `Go`: sets itself without `Go` `townsfolk.reaction_ticks` ticks later, moves the way on to its next point (`AdvanceCharacterWay`: at an end it turns back), and walks to that point by the way that `TileMap.FindPath` works out (at most 256 points), as a [`ZoneLayerCharacterMoveToReplaceAction`](#zonelayercharactermovetoreplaceaction) and a [`ZoneLayerCharacterMoveToAction`](#zonelayercharactermovetoaction); with no way it stays, and the next `Go` is for the point after.
+- Example: a pig with the way (1690, 1810), (1800, 1850), (1740, 1930), a reaction of 10 ticks and pauses of 1,500 to 4,000 ms stands at its first point; 30 to 80 ticks later it walks to the second, then waits again, walks to the third, and comes back by the second.
 
 ### ZoneLayerSpawnersRequestAction
 

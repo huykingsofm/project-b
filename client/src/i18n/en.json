@@ -57,6 +57,8 @@
   "ui.close": "Close",
   "ui.settings": "Settings",
   "ui.world_map": "World map",
+  "ui.talk.hint": "Right click to talk",
+  "ui.talk.goodbye": "Goodbye",
   "ui.settings.tab.general": "General",
   "ui.settings.tab.control": "Control",
   "ui.settings.tab.auto": "Auto",

@@ -20,7 +20,7 @@ export interface Size {
 
 // OverlaySpot is where an overlay stands on the screen (its top left corner, in pixels), and the
 // offset that it was held to.
-export interface OverlaySpot {
+interface OverlaySpot {
   readonly left: number;
   readonly top: number;
   readonly offset: OverlayOffset;
@@ -37,7 +37,7 @@ export function overlaySpot(screen: Size, hudTop: number, overlay: Size, offset:
 }
 
 // KeptOffset is where the offset of an overlay is kept between visits.
-export interface KeptOffset {
+interface KeptOffset {
   readonly offset: OverlayOffset;
   keep(offset: OverlayOffset): void;
 }

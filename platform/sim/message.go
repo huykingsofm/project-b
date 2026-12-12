@@ -31,8 +31,6 @@ const (
 type Bouncer interface {
 	// Resend makes the engine send the message at its next flush.
 	Resend(m Message)
-	// Drop forgets a message and counts it.
-	Drop()
 	// Stopping reports whether the engine is stopping, when nothing is sent again.
 	Stopping() bool
 	// MaxAttempts is how many times a message is tried before it is dropped.

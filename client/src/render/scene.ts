@@ -26,7 +26,7 @@ import type { SoundCue } from '../audio/soundMixer.js';
 // the ground, the characters, the effects and the circle of the aim, and follows the player's
 // character with the camera.
 
-export interface SceneOptions {
+interface SceneOptions {
   // tickMs is the length of a tick of the server: a move is shown over one tick
   tickMs: number;
   // presentedSelf is where the player's own character is drawn at a time, with what the player did
@@ -48,7 +48,7 @@ export interface SceneOptions {
 
 // ShownFlights are the things that fly that the scene draws at a time: the player's own, where the
 // prediction says, and the things of the server that took them over and are not drawn again.
-export interface ShownFlights {
+interface ShownFlights {
   own: readonly ShownFlight[];
   takenOver: ReadonlySet<bigint>;
 }
@@ -94,6 +94,8 @@ export class Scene {
   readonly projection: Projection;
   // focus is what the camera looks at: the character, or where the player took it
   readonly focus = new CameraFocus();
+  // coveredBottom is the height of the strip at the bottom of the screen that the HUD covers, in pixels
+  coveredBottom = 0;
 
   constructor(
     private readonly app: Application,
@@ -147,6 +149,7 @@ export class Scene {
     this.camera.visible = this.worldArt.prepareZone(zoneNumberOf(layer.zoneId));
     if (!this.camera.visible) return;
     if (this.ground.use(zone, zoneNumberOf(layer.zoneId))) {
+      this.focus.leaveZone();
       this.views.clear();
       this.items.clear();
       this.flights.clear();
@@ -159,6 +162,7 @@ export class Scene {
     const self = layer.entities.get(layer.viewerEntityId);
     const at = this.focus.update(now, self === undefined ? undefined : this.placer.screenOf(self, true, now), {
       screen: this.app.screen,
+      coveredBottom: this.coveredBottom,
       map: this.mapSize(zone.widthCells * zone.cellUnit, zone.heightCells * zone.cellUnit),
       zoom: this.zoom,
     });

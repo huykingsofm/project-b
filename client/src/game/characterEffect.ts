@@ -18,7 +18,7 @@ export interface CharacterEffect {
 }
 
 // EffectLook is the picture of the art that an effect is drawn with and the sound it makes.
-export interface EffectLook {
+interface EffectLook {
   art: string;
   framesPerSecond: number;
   soundId: string;

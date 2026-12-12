@@ -38,7 +38,6 @@ func Register(codecs *sim.Codecs) error {
 func resendable(bouncer sim.Bouncer, message sim.Message,
 	deliveryFailure sim.DeliveryFailure) bool {
 	if bouncer.Stopping() {
-		bouncer.Drop()
 		return false
 	}
 	if message.Attempts() >= bouncer.MaxAttempts() {
@@ -48,7 +47,6 @@ func resendable(bouncer sim.Bouncer, message sim.Message,
 			"attempts", message.Attempts(),
 			"max_attempts", bouncer.MaxAttempts(),
 		)
-		bouncer.Drop()
 		return false
 	}
 	return true

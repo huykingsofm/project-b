@@ -21,7 +21,7 @@ export function pointAlong(from: Point, toward: Point, distance: number): Point 
 
 // unitsPerTickOf is how many units a thing that goes `perSecond` units a second goes in a tick of
 // `tickMs`, rounded with a half up: state.RoundedPerTick of the server (a tick of 0 is a second).
-export function unitsPerTickOf(perSecond: number, tickMs: number): number {
+function unitsPerTickOf(perSecond: number, tickMs: number): number {
   if (perSecond <= 0) return 0;
   const length = tickMs === 0 ? 1000 : tickMs;
   return Math.floor((perSecond * length + 500) / 1000);

@@ -12,15 +12,12 @@ import type { ZoneLayerModel } from '../world/model.js';
 // stays HOLD_MS after the last and goes. A line that comes while another is on makes the first show
 // whole, quickly, and then writes itself.
 
-// FRAME_ALPHA is how much of the ground shows through the cream of the frame: 1 is none.
-const FRAME_ALPHA = 0.82;
-const PAD_X = 4;
-const PAD_Y = 3;
-const TAIL = 3;
-const BORDER = 0x2b2118;
-const FILL = 0xfff6dc;
+const PAD_X = 6;
+const PAD_Y = 2;
+const HEAD_GAP = 4;
+const BACKGROUND = { color: 0x000000, alpha: 0.65 } as const;
 const FONT = {
-  fontFamily: 'Liberation Sans, Arial, sans-serif', fontSize: 11, fontWeight: '700', fill: BORDER,
+  fontFamily: 'Liberation Sans, Arial, sans-serif', fontSize: 11, fontWeight: '700', fill: 0xffffff,
 } as const;
 
 // BubbleOptions are what the player chose and how a line is written: `write` gives the text of a
@@ -31,7 +28,7 @@ export interface BubbleOptions {
 }
 
 // BubbleHeads says where, in the space of the scene, the top of the head of an entity is.
-export interface BubbleHeads {
+interface BubbleHeads {
   topOf(id: bigint): Point | undefined;
 }
 
@@ -74,28 +71,12 @@ class Bubble {
     const width = Math.ceil(this.text.width);
     const height = Math.ceil(this.text.height);
     this.text.text = '';
-    this.text.position.set(-Math.round(width / 2), -(height + PAD_Y + TAIL));
-    this.drawFrame(width, height);
-  }
-
-  private drawFrame(width: number, height: number): void {
-    const frame = this.frame;
-    frame.clear();
-    const w = width + PAD_X * 2;
-    const h = height + PAD_Y * 2;
-    const x = -Math.round(w / 2);
-    const y = -(h + TAIL);
-    // the cross of two rectangles leaves the corners one pixel in, as a pixel bubble has them
-    frame.rect(x + 1, y, w - 2, h).fill(BORDER);
-    frame.rect(x, y + 1, w, h - 2).fill(BORDER);
-    frame.rect(x + 2, y + 1, w - 4, h - 2).fill({ color: FILL, alpha: FRAME_ALPHA });
-    frame.rect(x + 1, y + 2, w - 2, h - 4).fill({ color: FILL, alpha: FRAME_ALPHA });
-    // the tail: three steps down to a point
-    frame.rect(-2, y + h, 5, 1).fill(BORDER);
-    frame.rect(-1, y + h + 1, 3, 1).fill(BORDER);
-    frame.rect(0, y + h + 2, 1, 1).fill(BORDER);
-    frame.rect(-1, y + h - 1, 3, 1).fill({ color: FILL, alpha: FRAME_ALPHA });
-    frame.rect(0, y + h, 1, 1).fill({ color: FILL, alpha: FRAME_ALPHA });
+    const x = -Math.round(width / 2);
+    const y = -(height + PAD_Y + HEAD_GAP);
+    this.text.position.set(x, y);
+    this.frame.clear()
+      .rect(x - PAD_X, y - PAD_Y, width + PAD_X * 2, height + PAD_Y * 2)
+      .fill(BACKGROUND);
   }
 }
 

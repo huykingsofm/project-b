@@ -25,7 +25,8 @@ type EntityView struct {
 	Group  GroupID // 0 when the character is in no group
 	// SharesSight is true when the group of the character shares its sight
 	SharesSight bool
-	// LookID is the look that its player chose, 0 for none; MajorRealm its major realm: what it
+	// LookID is the look that its player chose (of a townsfolk, its look of the townsfolk), 0
+	// for none; MajorRealm its major realm: what it
 	// looks like is the two together
 	LookID     LookID
 	MajorRealm uint8
@@ -52,5 +53,6 @@ type EntityView struct {
 }
 
 // LookID is a look that a player chooses for its character when it is made, by its place from 1 in
-// the looks of the configuration of the world; 0 is none.
+// the looks of the configuration of the world (`player.looks`), or the look of a townsfolk, by its
+// place from 1 in `townsfolk.looks`; 0 is none.
 type LookID uint32

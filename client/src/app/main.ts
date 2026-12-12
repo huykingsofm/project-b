@@ -24,6 +24,8 @@ import { AutoButton } from '../ui/autoButton.js';
 import { MenuButtons, type MenuButton } from '../ui/menuButtons.js';
 import { WORLD_MAP_BACKGROUND, WorldMapPanel } from '../ui/worldMapPanel.js';
 import { Overlays } from '../ui/overlays.js';
+import { TalkPanel } from '../ui/talkPanel.js';
+import { nearTownsfolk } from './talkOrder.js';
 import { SettingsPanel } from '../ui/settingsPanel.js';
 import { Minimap } from '../ui/minimap.js';
 import { Hud } from '../ui/hud.js';
@@ -333,6 +335,9 @@ async function main(): Promise<void> {
     refused: (activityKind: number) => tellForAWhile(() => activityRefusalText(words, activityKind)),
   };
   const mover = new Mover(sender, pather, tickMs, predictor, refusals);
+  // what a townsfolk says when the player talks to it
+  const talkPanel = new TalkPanel(words);
+  document.body.append(talkPanel.root);
   const intent = new Intent(
     session.world,
     sender,
@@ -349,6 +354,7 @@ async function main(): Promise<void> {
     { markMove: (ground, at) => scene.markMove(ground, at) },
     { forecast: predictor, thrower: ownFlights },
     refusals,
+    talkPanel,
   );
   if (debugOn(window.location.search)) {
     exposeForDebug({ world: session.world, predictor, mover, intent, clock, ownFlights, scene });
@@ -375,7 +381,9 @@ async function main(): Promise<void> {
     ? undefined
     : new WorldMapPanel(worldMapDocument, worldMapBackground, words, tooltip);
   if (worldMapPanel !== undefined) document.body.append(worldMapPanel.root);
-  const overlays = new Overlays([hud.itemBook, settingsPanel, ...(worldMapPanel === undefined ? [] : [worldMapPanel])]);
+  const overlays = new Overlays([
+    hud.itemBook, settingsPanel, talkPanel, ...(worldMapPanel === undefined ? [] : [worldMapPanel]),
+  ]);
   // each overlay stands over the HUD in the middle, or where the player dragged it by its bar
   const keptOffsetOf = (name: string) => ({
     offset: preferences.overlayOffset(name),
@@ -502,6 +510,7 @@ async function main(): Promise<void> {
     if (drawnTick !== undefined) ownFlights.update(session.world.zoneLayerOfSelf(), now, drawnTick);
     const pointedGround = mouse === undefined ? undefined : scene.groundAt(mouse.x, mouse.y);
     const caster = casterOf(session.world, settings.configNumbers);
+    scene.coveredBottom = hud.coveredBottom(app.screen.height);
     scene.draw(session.world, now, shownAim(intent.aiming, pointedActive(hud.pointedSkill, intent, now), pointedGround, caster, session.world, now), {
       own: drawnTick === undefined ? [] : ownFlights.drawnAt(drawnTick).map(
         ({ flying, distance }) => ({ key: flying.key, skillId: flying.skillId, flight: flying.flight, distance }),
@@ -561,6 +570,14 @@ async function main(): Promise<void> {
       selfEntity === undefined ? [] : mover.routeAhead(drawnAt ?? selfEntity),
     );
     worldMapPanel?.show(layerOfSelf === undefined ? undefined : zoneNumberOf(layerOfSelf.zoneId));
+    talkPanel.keepOpen((townsfolkId) => nearTownsfolk(selfEntity, layerOfSelf?.entities.get(townsfolkId)));
+    // a character that walks out from under a pointer that stays, or leaves the zonelayer, is not
+    // described any more
+    if (describedEntity !== undefined &&
+      (mouse === undefined || scene.characterAt(session.world, mouse.x, mouse.y)?.id !== describedEntity)) {
+      describedEntity = undefined;
+      tooltip.hide();
+    }
     ui.showChat(session.world.chat);
   });
 }

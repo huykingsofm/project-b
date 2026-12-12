@@ -26,8 +26,8 @@ const RIGHT_COLUMN: readonly number[] = [4, 5, 6, 7];
 
 // INVENTORY_COLUMNS and INVENTORY_ROWS are how many slots the inventory page shows across and down;
 // an inventory of more rows is scrolled.
-export const INVENTORY_COLUMNS = 5;
-export const INVENTORY_ROWS = 5;
+const INVENTORY_COLUMNS = 5;
+const INVENTORY_ROWS = 5;
 
 // The slots of the inventory page: how large each is, how far from the next one across and down, and
 // where the first stands; and the buttons that scroll the rows, at the right of the slots.

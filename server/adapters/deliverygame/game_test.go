@@ -21,12 +21,11 @@ import (
 )
 
 // theWorld is the test world of the game with its events going to a hub that runs, and the
-// directory and the game that the hub is given.
+// directory that the hub is given.
 type theWorld struct {
 	cluster   *testkit.Cluster
 	hub       *delivery.Hub[state.Tags]
 	directory *deliverygame.CharacterDirectory
-	game      *deliverygame.Game
 	released  *deliverygame.ReleasedCharacterSender
 	accounts  *deliverygametest.Accounts
 	store     *stable.StateStore
@@ -65,7 +64,7 @@ func aWorldWhoseEventsGoToAHub(t *testing.T) theWorld {
 	cluster := testkit.NewCluster(t, o, 0)
 	commands.SetCluster(cluster.Cluster)
 	return theWorld{
-		cluster: cluster, hub: hub, directory: directory, game: game, released: released,
+		cluster: cluster, hub: hub, directory: directory, released: released,
 		accounts: accounts, store: store,
 	}
 }

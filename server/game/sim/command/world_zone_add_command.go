@@ -19,6 +19,8 @@ type WorldZoneAddCommand struct {
 	SpiritualQiPerSecond, SpiritualQiCapacity uint32
 	// Statics are the static entities that each zonelayer of the zone starts with.
 	Statics []state.StaticSpec
+	// Townsfolk are the townsfolk that each zonelayer of the zone has from when it is made.
+	Townsfolk []state.TownsfolkSpec
 }
 
 // decodeWorldZoneAddCommand reads what Encode wrote.
@@ -33,9 +35,13 @@ func decodeWorldZoneAddCommand(
 	if err != nil {
 		return WorldZoneAddCommand{}, err
 	}
+	townsfolk, err := state.DecodeTownsfolkSpecs(reader, version)
+	if err != nil {
+		return WorldZoneAddCommand{}, err
+	}
 	tickMs := uint32(reader.Uvarint())
 	return WorldZoneAddCommand{
-		Tiles: tiles, Statics: statics, TickMs: tickMs,
+		Tiles: tiles, Statics: statics, Townsfolk: townsfolk, TickMs: tickMs,
 		SpiritualQiPerSecond: reader.Uint[uint32](), SpiritualQiCapacity: reader.Uint[uint32](),
 	}, reader.Err()
 }
@@ -45,7 +51,8 @@ func (WorldZoneAddCommand) ID() sim.CommandID { return WorldZoneAddCommandID }
 func (command WorldZoneAddCommand) Translate() []sim.Action[*worldstate.State] {
 	return []sim.Action[*worldstate.State]{
 		action.WorldZoneAddAction{
-			Tiles: command.Tiles, Statics: command.Statics, TickMs: command.TickMs,
+			Tiles: command.Tiles, Statics: command.Statics, Townsfolk: command.Townsfolk,
+			TickMs:               command.TickMs,
 			SpiritualQiPerSecond: command.SpiritualQiPerSecond,
 			SpiritualQiCapacity:  command.SpiritualQiCapacity,
 		},
@@ -56,6 +63,7 @@ func (command WorldZoneAddCommand) Translate() []sim.Action[*worldstate.State] {
 func (command WorldZoneAddCommand) Encode(writer *binary.Writer) error {
 	command.Tiles.Encode(writer)
 	state.EncodeStaticSpecs(writer, command.Statics)
+	state.EncodeTownsfolkSpecs(writer, command.Townsfolk)
 	writer.Uvarint(uint64(command.TickMs))
 	writer.Uvarint(uint64(command.SpiritualQiPerSecond))
 	writer.Uvarint(uint64(command.SpiritualQiCapacity))

@@ -215,6 +215,12 @@ func (action ZoneLayerCharacterAutoModeRunAction) Apply(
 	}
 }
 
+// Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
+func (action ZoneLayerCharacterAutoModeRunAction) Encode(writer *binary.Writer) {
+	writer.Uvarint(uint64(action.CharacterID))
+	writer.Uvarint(uint64(action.Round))
+}
+
 // nearestWantedItem is the nearest item that the character picks up (autoWantsItem) within its
 // sight and within the activity range of its home.
 func (action ZoneLayerCharacterAutoModeRunAction) nearestWantedItem(
@@ -251,18 +257,6 @@ func (action ZoneLayerCharacterAutoModeRunAction) pursueItem(
 	return goTo(tilemap.PointAlong(item.Position(), body.Position(), radius/2))
 }
 
-// characterWalks says whether the character is going through the points of a move.
-func characterWalks(
-	zoneLayerState *zonelayerstate.State, characterID state.CharacterID,
-) bool {
-	for _, running := range zoneLayerState.CharacterActivities(characterID) {
-		if running.Activity.Kind() == WalkActivityKindID {
-			return true
-		}
-	}
-	return false
-}
-
 // nearestThreat is where the nearest person within the threat range of the character is, when its
 // rule of running is the one that a threat sets off, and whether there is one.
 func (action ZoneLayerCharacterAutoModeRunAction) nearestThreat(
@@ -274,7 +268,7 @@ func (action ZoneLayerCharacterAutoModeRunAction) nearestThreat(
 	}
 	person, found := zoneLayerState.NearestCharacter(
 		here, auto.ThreatRange, func(other zonelayerstate.Character, _ state.Vec) bool {
-			return !other.Species().IsMonster() && other.Health() > 0
+			return other.Species() == state.SpeciesPerson && other.Health() > 0
 		},
 	)
 	body, hasBody := zoneLayerState.CharacterEntityByCharacterID(person)
@@ -323,14 +317,6 @@ func (action ZoneLayerCharacterAutoModeRunAction) runAway(
 	}
 }
 
-// abs32 is the size of a number, without its sign.
-func abs32(number int32) int32 {
-	if number < 0 {
-		return -number
-	}
-	return number
-}
-
 // keeps says whether the character goes on after the focus: it is a living target within the chase
 // range of the character and within the activity range of its home.
 func (action ZoneLayerCharacterAutoModeRunAction) keeps(
@@ -372,6 +358,26 @@ func (action ZoneLayerCharacterAutoModeRunAction) isTarget(
 		)
 }
 
+// characterWalks says whether the character is going through the points of a move.
+func characterWalks(
+	zoneLayerState *zonelayerstate.State, characterID state.CharacterID,
+) bool {
+	for _, running := range zoneLayerState.CharacterActivities(characterID) {
+		if running.Activity.Kind() == WalkActivityKindID {
+			return true
+		}
+	}
+	return false
+}
+
+// abs32 is the size of a number, without its sign.
+func abs32(number int32) int32 {
+	if number < 0 {
+		return -number
+	}
+	return number
+}
+
 // rangeSquared is the square of a range, in units.
 func rangeSquared(units int32) int64 { return int64(units) * int64(units) }
 
@@ -379,10 +385,4 @@ func rangeSquared(units int32) int64 { return int64(units) * int64(units) }
 func distanceSquared(from, to state.Vec) int64 {
 	deltaX, deltaY := int64(from.X)-int64(to.X), int64(from.Y)-int64(to.Y)
 	return deltaX*deltaX + deltaY*deltaY
-}
-
-// Encode writes the fields of the action, not its ID: EncodeAction writes the ID first.
-func (action ZoneLayerCharacterAutoModeRunAction) Encode(writer *binary.Writer) {
-	writer.Uvarint(uint64(action.CharacterID))
-	writer.Uvarint(uint64(action.Round))
 }

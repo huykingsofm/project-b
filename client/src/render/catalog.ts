@@ -70,7 +70,7 @@ export interface ActorAction {
 
 // ActorOutfit is the dress of a look from a major realm on: the cell of its atlases and the foot in
 // it, how high it stands, and its actions by name.
-export interface ActorOutfit {
+interface ActorOutfit {
   fromMajorRealm: number;
   cell: number;
   anchor: [number, number];
@@ -131,7 +131,7 @@ export interface ArtLayer {
 
 // WorldMapPlace is the point of a zone on the world map: its number, the name that its words are
 // found by (`zone.<name>.name`), and where it is on the plane of the world map.
-export interface WorldMapPlace {
+interface WorldMapPlace {
   zone: number;
   name: string;
   x: number;
@@ -161,6 +161,9 @@ export interface CatalogDocument {
   skills: Record<string, { name: string; icon: string }>;
   // looks are the pictures of each look that a player chooses, by its number from 1
   looks: Record<string, LookDocument>;
+  // townsfolkLooks are the pictures of each look of the townsfolk, by its number from 1: one outfit,
+  // no portrait and no sword
+  townsfolkLooks?: Record<string, LookDocument>;
   // worldMap is the world map, left out for a world with none
   worldMap?: WorldMapDocument;
   // startZones are the numbers of the zones, counted from 1, that a new character starts in
@@ -213,12 +216,25 @@ export class Catalog {
   // that begins at the highest realm that is not above it. It is one object for each outfit, so a
   // reader sees an outfit change as another object. Nothing for a look that it does not know.
   lookArt(lookId: number, majorRealm = 0): LookArt | undefined {
-    const look = this.document.looks[String(lookId)];
+    return this.artOfLook('person', this.document.looks[String(lookId)], lookId, majorRealm);
+  }
+
+  // townsfolkLookArt is the pictures of the look of the townsfolk with the number, nothing for one
+  // that it does not know.
+  townsfolkLookArt(lookId: number): LookArt | undefined {
+    return this.artOfLook('townsfolk', this.document.townsfolkLooks?.[String(lookId)], lookId, 0);
+  }
+
+  // artOfLook is the look as it is drawn at the major realm, one object for each outfit of each
+  // look of the list.
+  private artOfLook(
+    list: 'person' | 'townsfolk', look: LookDocument | undefined, lookId: number, majorRealm: number,
+  ): LookArt | undefined {
     if (look === undefined) return undefined;
     let outfit = look.outfits[0];
     for (const candidate of look.outfits) if (candidate.fromMajorRealm <= majorRealm) outfit = candidate;
     if (outfit === undefined) return undefined;
-    const key = `${lookId}/${outfit.fromMajorRealm}`;
+    const key = `${list}/${lookId}/${outfit.fromMajorRealm}`;
     let art = this.looksDrawn.get(key);
     if (art === undefined) {
       art = {

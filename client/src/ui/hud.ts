@@ -44,8 +44,15 @@ export class Hud {
   private readonly slots: SlotRows;
   private shown = '';
   private statsShown = true;
+  private readonly dock = element('div', 'hud-dock');
   // detail is the character that the HUD shows, which the tooltips of the meters read
   private detail: CharacterDetail | undefined;
+
+  // coveredBottom is how many pixels of the bottom of the screen the HUD covers: from the top of its
+  // dock (the bars and the skills) to the bottom of the screen.
+  coveredBottom(screenHeight: number): number {
+    return this.root.hidden ? 0 : Math.max(0, screenHeight - this.dock.getBoundingClientRect().top);
+  }
 
   // useSlot uses the item of the slot of the items that are used with the index, as its key does;
   // skillCooldownOf is the cooldown of a skill of the kind, none when it was never cast.
@@ -67,7 +74,7 @@ export class Hud {
     this.book = new Book(catalog, words, tooltip, sender, drag, cultivation);
     this.slots = new SlotRows(catalog, tooltip, sender, drag, useSlot, skillCooldownOf, skillInactive);
     const stage = element('div', 'hud-stage');
-    const dock = element('div', 'hud-dock');
+    const dock = this.dock;
     dock.append(this.makeStatPanel(), this.makePortrait(), this.makeSkills());
     stage.append(this.book.root, dock);
     root.append(stage);

@@ -173,25 +173,24 @@ func reactOnce(
 func TestAPigWalksUntilAPersonIsWithinTheThreatRangeAndRunsAwayFromThePerson(t *testing.T) {
 	zoneLayerState, registry := aPigWorld(t)
 	zoneLayerState.MoveEntityAlong(2, []state.Vec{{X: 300, Y: 800}}, 0)
-	pig, _ := zoneLayerState.CharacterByID(hitPig)
 	reactOnce(zoneLayerState, registry, 11)
-	if pig, _ = zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitWalk {
+	if pig, _ := zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitWalk {
 		t.Fatalf("the pig with no person near goes in the gait %d, want the walk", pig.Gait())
 	}
 
 	zoneLayerState.MoveEntityAlong(2, []state.Vec{hitAttackerAt}, 0)
 	reactOnce(zoneLayerState, registry, 12)
-	if pig, _ = zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitRun {
+	if pig, _ := zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitRun {
 		t.Fatalf("the pig with a person at 100 units goes in the gait %d, want the run", pig.Gait())
 	}
 
 	zoneLayerState.MoveEntityAlong(2, []state.Vec{{X: 300, Y: 800}}, 0)
 	reactOnce(zoneLayerState, registry, 13)
-	if pig, _ = zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitRun {
+	if pig, _ := zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitRun {
 		t.Fatalf("after the person left the pig goes in the gait %d, want the run on", pig.Gait())
 	}
 	reactOnce(zoneLayerState, registry, 200)
-	if pig, _ = zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitWalk {
+	if pig, _ := zoneLayerState.CharacterByID(hitPig); pig.Gait() != state.GaitWalk {
 		t.Fatalf("long after the person the pig goes in the gait %d, want the walk", pig.Gait())
 	}
 }

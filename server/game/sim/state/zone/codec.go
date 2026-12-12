@@ -32,6 +32,9 @@ func DecodeState(
 	if zoneState.statics, err = state.DecodeStaticSpecs(reader, version); err != nil {
 		return nil, err
 	}
+	if zoneState.townsfolk, err = state.DecodeTownsfolkSpecs(reader, version); err != nil {
+		return nil, err
+	}
 	length, err := count(reader)
 	if err != nil {
 		return nil, err

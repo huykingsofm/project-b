@@ -48,12 +48,12 @@ export interface LookFrame {
 }
 
 // ActivityLook draws an activity of a character, which stands where it is drawn (`casterAt`).
-export type ActivityLook = (
+type ActivityLook = (
   frame: LookFrame, key: string, caster: Entity, casterAt: Point, activity: ShownActivity,
 ) => void;
 
 // EntityLook draws a thing of the skill in the world, where it is drawn (`at`).
-export type EntityLook = (frame: LookFrame, key: string, entity: Entity, at: Point) => void;
+type EntityLook = (frame: LookFrame, key: string, entity: Entity, at: Point) => void;
 
 // FlightLook is how a thing of the skill that flies is drawn by the views of flights, which keep its
 // tail going out after it is gone: its picture, played at framesPerSecond as it flies, lifted

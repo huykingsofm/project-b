@@ -7,7 +7,7 @@ import type { Flight, ZoneLayerModel } from '../world/model.js';
 // the rule of its flight, from the tick that it was thrown in. Until the server says what became of
 // the cast, the flight and the tick are the ones the client worked out; then they are the ones of
 // the thing of the server, which takes it over (entityId) and is not drawn apart from it.
-export interface OwnFlight {
+interface OwnFlight {
   // key names it while it is drawn, the same before and after the server takes it over
   readonly key: string;
   readonly skillId: number;
@@ -24,7 +24,7 @@ interface Thrown extends OwnFlight {
 }
 
 // DrawnFlight is where an own thing that flies is at a tick: the point and how far from the origin.
-export interface DrawnFlight {
+interface DrawnFlight {
   flying: OwnFlight;
   at: Point;
   distance: number;

@@ -16,7 +16,9 @@ import (
 type WorldZoneAddAction struct {
 	Tiles   *tilemap.TileMap
 	Statics []state.StaticSpec
-	TickMs  uint32 // how long a tick of the zone is, in milliseconds
+	// Townsfolk are the townsfolk that each zonelayer of the zone has from when it is made
+	Townsfolk []state.TownsfolkSpec
+	TickMs    uint32 // how long a tick of the zone is, in milliseconds
 	// SpiritualQiPerSecond and SpiritualQiCapacity are the units of spiritual qi that the zone
 	// makes in a second and holds at most (0: none)
 	SpiritualQiPerSecond, SpiritualQiCapacity uint32
@@ -34,9 +36,13 @@ func decodeWorldZoneAddAction(
 	if err != nil {
 		return WorldZoneAddAction{}, err
 	}
+	townsfolk, err := state.DecodeTownsfolkSpecs(reader, version)
+	if err != nil {
+		return WorldZoneAddAction{}, err
+	}
 	tickMs := uint32(reader.Uvarint())
 	return WorldZoneAddAction{
-		Tiles: tiles, Statics: statics, TickMs: tickMs,
+		Tiles: tiles, Statics: statics, Townsfolk: townsfolk, TickMs: tickMs,
 		SpiritualQiPerSecond: reader.Uint[uint32](), SpiritualQiCapacity: reader.Uint[uint32](),
 	}, reader.Err()
 }
@@ -52,7 +58,7 @@ func (action WorldZoneAddAction) Clone() sim.Action[*worldstate.State] {
 	return WorldZoneAddAction{
 		Tiles: action.Tiles.Clone(), Statics: state.CloneStaticSpecs(
 			action.Statics,
-		), TickMs: action.TickMs,
+		), Townsfolk: state.CloneTownsfolkSpecs(action.Townsfolk), TickMs: action.TickMs,
 		SpiritualQiPerSecond: action.SpiritualQiPerSecond,
 		SpiritualQiCapacity:  action.SpiritualQiCapacity,
 	}
@@ -66,7 +72,9 @@ func (action WorldZoneAddAction) Apply(
 ) {
 	zone := zonestate.NewState(
 		context.Self, action.Tiles,
-	).WithStatics(action.Statics).WithTickMs(action.TickMs).WithClock(state.Clock{
+	).WithStatics(action.Statics).WithTownsfolk(action.Townsfolk).WithTickMs(
+		action.TickMs,
+	).WithClock(state.Clock{
 		UnixMs: worldState.UnixMsAt(context.Tick),
 	}).WithSpiritualQi(action.SpiritualQiPerSecond, action.SpiritualQiCapacity)
 	var start []sim.Action[*zonestate.State]
@@ -82,6 +90,7 @@ func (action WorldZoneAddAction) Apply(
 func (action WorldZoneAddAction) Encode(writer *binary.Writer) {
 	action.Tiles.Encode(writer)
 	state.EncodeStaticSpecs(writer, action.Statics)
+	state.EncodeTownsfolkSpecs(writer, action.Townsfolk)
 	writer.Uvarint(uint64(action.TickMs))
 	writer.Uvarint(uint64(action.SpiritualQiPerSecond))
 	writer.Uvarint(uint64(action.SpiritualQiCapacity))

@@ -12,7 +12,7 @@ const COLUMNS = 420;
 const ROWS = 236;
 // MARGIN is how far past the book, on each side, the stains reach, as a share of its size: the
 // tabs and the corners that stand out of it.
-export const DISSOLVE_MARGIN = 0.12;
+const DISSOLVE_MARGIN = 0.12;
 // RIM is how far past the end the edges reach, and EDGE how soft the edge of a hole is, both as a
 // share of the time that the whole book takes to wear away.
 const RIM = 0.02;
@@ -107,7 +107,7 @@ function covered(u: number, v: number): boolean {
 // dissolveField is, for each point of the grid, when the book wears away there, from 0 to 1 (the
 // right half, where the closed book is, is all within it): the nearest stain to reach it, by a
 // distance that the noise makes uneven.
-export function dissolveField(): Float32Array {
+function dissolveField(): Float32Array {
   const field = new Float32Array(COLUMNS * ROWS);
   const aspect = CANVAS_WIDTH / CANVAS_HEIGHT;
   let latest = 0;

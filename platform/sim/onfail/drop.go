@@ -6,13 +6,13 @@ import (
 	"github.com/huykingsofm/project-b/shared/codec/binary"
 )
 
-// Drop forgets the message and counts it.
+// Drop forgets the message.
 type Drop struct{}
 
 func (Drop) ID() sim.OnFailID { return DropID }
 
-// Handle drops the sim.
-func (Drop) Handle(bouncer sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) { bouncer.Drop() }
+// Handle forgets the message: it does nothing.
+func (Drop) Handle(sim.Bouncer, sim.Message, sim.DeliveryFailure) {}
 
 // Clone returns the kind itself: it holds only values.
 func (drop Drop) Clone() sim.OnFail { return drop }

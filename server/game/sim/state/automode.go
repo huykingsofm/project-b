@@ -63,6 +63,21 @@ const (
 // looks is chosen: a monster, a person of another group (or of none) or a person of its own group.
 type AutoTargetKinds uint8
 
+// IsTarget says whether a character of the species and the group is a target of a character of the
+// group, by what is chosen.
+func (autoTargetKinds AutoTargetKinds) IsTarget(species Species, group, own GroupID) bool {
+	switch {
+	case species == SpeciesTownsfolk:
+		return false
+	case species.IsMonster():
+		return autoTargetKinds&TargetMonsters != 0
+	case group != 0 && group == own:
+		return autoTargetKinds&TargetOwnGroupPlayers != 0
+	default:
+		return autoTargetKinds&TargetOtherGroupPlayers != 0
+	}
+}
+
 // AutoMode is what a character does by itself: when it is enabled, the character walks about its
 // patrol range (it stays at home when the range is 0), goes after a target that comes within its
 // engage range, and attacks it when it is within the reach of a skill that it can use, and goes
@@ -173,17 +188,4 @@ func (autoMode AutoMode) Encode(writer *binary.Writer) {
 	writer.Uint8(uint8(autoMode.PickupGroups))
 	writer.Bool(autoMode.SkipOwnedSkillBooks)
 	writer.Bool(autoMode.ItemsFirst)
-}
-
-// IsTarget says whether a character of the species and the group is a target of a character of the
-// group, by what is chosen.
-func (autoTargetKinds AutoTargetKinds) IsTarget(species Species, group, own GroupID) bool {
-	switch {
-	case species.IsMonster():
-		return autoTargetKinds&TargetMonsters != 0
-	case group != 0 && group == own:
-		return autoTargetKinds&TargetOwnGroupPlayers != 0
-	default:
-		return autoTargetKinds&TargetOtherGroupPlayers != 0
-	}
 }

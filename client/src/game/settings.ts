@@ -2,7 +2,7 @@ import { cultivationOf, type Cultivation } from './cultivation.js';
 import type { Welcome } from '../proto/transport/v1/transport_pb.js';
 
 // TERRAIN_ROAD is the number of the kind of ground that a road is, which the server tells.
-export const TERRAIN_ROAD = 1;
+const TERRAIN_ROAD = 1;
 
 // SettingsError says that what the server told in Welcome cannot be used.
 export class SettingsError extends Error {}

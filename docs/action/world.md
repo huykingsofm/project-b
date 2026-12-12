@@ -83,8 +83,8 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 
 - Kind: intent
 - Priority: `PriorityResolve`
-- Command: `WorldZoneAddCommand{Tiles, Statics, TickMs}`
-- Fields: `Tiles` (the map; copied with `Clone`), `Statics` (the static entities that each zonelayer of the zone starts with), `TickMs` (the length of a tick of the zone)
+- Command: `WorldZoneAddCommand{Tiles, Statics, Townsfolk, TickMs}`
+- Fields: `Tiles` (the map; copied with `Clone`), `Statics` (the static entities that each zonelayer of the zone starts with), `Townsfolk` (the townsfolk that each zonelayer of the zone makes: `TownsfolkSpec{Name, LookID, Way}`, which the zone holds), `TickMs` (the length of a tick of the zone)
 - Steps:
   1. `RequestCreateEngine` with the tag `TagZone` and a zone state of this world (`Context.Self`) on the map, with the clock of the world (the real time of this tick, at the tick 0 of the zone). The world lists the zone when the cluster answers, not here (R12): `State.HandleDirective` takes the answer.
 - Example: tick 1 the command; the cluster makes the zone and answers; at tick 2 the world lists it.

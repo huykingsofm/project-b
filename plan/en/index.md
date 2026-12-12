@@ -38,6 +38,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [breakthrough.md](breakthrough.md) | The breakthrough of a player to the next step: the chance by the step, the enlightenment, the surplus qi and the pills; the failure; the cooldown; the mortal that cannot hold qi or energy; the page of the book; pending approval |
 | [auto-config.md](auto-config.md) | The auto as a tab of the settings: a bitmask of whom it goes after, a bitmask of the groups of item it picks up, a switch to skip the skill books it has, a box for items first; the button only turns it on and off; pending approval |
 | [world-map.md](world-map.md) | The world map: a graph of the zones (a point each, with its name) and of the tunnels between them (a line each), that glows, most at the zone of the character; its places in a file of their own; a button beside the bag and the key N; agreed |
+| [health-bar-trail.md](health-bar-trail.md) | The bar over a head does not jump when health falls: the lost part turns gray, the number shows, then the gray drains, with the slash and plus sprites of the designer and only for a big enough change; a visual effect of the client; pending approval |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item

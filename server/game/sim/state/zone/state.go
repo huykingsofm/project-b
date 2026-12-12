@@ -76,6 +76,10 @@ type State struct {
 	// made: the zone keeps what the map starts with. The list is never changed.
 	statics []state.StaticSpec
 
+	// townsfolk are the townsfolk that every zonelayer of the zone has from when it is made. The
+	// list is never changed.
+	townsfolk []state.TownsfolkSpec
+
 	// lastEntityID is the number that the last entity of the zone was given, counted up from 1.
 	lastEntityID uint64
 
@@ -97,6 +101,13 @@ func NewState(worldID sim.StateID, tiles *tilemap.TileMap) *State {
 // the state. The zone keeps the list as it is given.
 func (zoneState *State) WithStatics(statics []state.StaticSpec) *State {
 	zoneState.statics = statics
+	return zoneState
+}
+
+// WithTownsfolk sets the townsfolk that every zonelayer of the zone has from when it is made, and
+// returns the state. The zone keeps the list as it is given.
+func (zoneState *State) WithTownsfolk(townsfolk []state.TownsfolkSpec) *State {
+	zoneState.townsfolk = townsfolk
 	return zoneState
 }
 
@@ -128,6 +139,9 @@ func (zoneState *State) SpiritualQiHeld() uint32 { return zoneState.spiritualQi.
 
 // Statics are the static entities that a zonelayer of the zone starts with.
 func (zoneState *State) Statics() []state.StaticSpec { return zoneState.statics }
+
+// Townsfolk are the townsfolk that a zonelayer of the zone has from when it is made.
+func (zoneState *State) Townsfolk() []state.TownsfolkSpec { return zoneState.townsfolk }
 
 // ExitEntityByID returns the entity with the ID when it is an exit.
 func (zoneState *State) ExitEntityByID(entityID state.EntityID) (entity.ExitEntity, bool) {
@@ -337,6 +351,7 @@ func (zoneState *State) Encode(writer *binary.Writer) error {
 	zoneState.clock.Encode(writer)
 	zoneState.tiles.Encode(writer)
 	state.EncodeStaticSpecs(writer, zoneState.statics)
+	state.EncodeTownsfolkSpecs(writer, zoneState.townsfolk)
 	writer.Uvarint(uint64(zoneState.entities.Len()))
 	for _, heldEntity := range zoneState.entities.All() {
 		if err := entity.Encode(writer, heldEntity); err != nil {
@@ -374,6 +389,11 @@ func (zoneState *State) Hash() uint64 {
 		hasher.U64(uint64(uint32(staticEntity.Origin.X)))
 		hasher.U64(uint64(uint32(staticEntity.Origin.Y)))
 	}
+	for _, townsfolk := range zoneState.townsfolk {
+		hasher.String(townsfolk.Name)
+		hasher.U64(uint64(townsfolk.LookID))
+		hasher.U64(uint64(len(townsfolk.Way.Points)))
+	}
 	for _, zoneLayer := range zoneState.zoneLayers.All() {
 		hasher.U64(uint64(zoneLayer.id))
 		hasher.U64(uint64(uint32(zoneLayer.capacity)))
@@ -395,6 +415,7 @@ func (zoneState *State) clone() *State {
 		clock:        zoneState.clock,
 		tiles:        zoneState.tiles,
 		statics:      zoneState.statics,
+		townsfolk:    zoneState.townsfolk,
 		entities:     zoneState.entities.Clone(),
 		zoneLayers:   zoneState.zoneLayers.Clone(),
 		chat:         zoneState.chat.Clone(),
@@ -420,6 +441,9 @@ type ReadOnlyZoneState interface {
 	// Statics are the static entities that a zonelayer of the zone starts with. They are not to be
 	// changed.
 	Statics() []state.StaticSpec
+	// Townsfolk are the townsfolk that a zonelayer of the zone has from when it is made. They are
+	// not to be changed.
+	Townsfolk() []state.TownsfolkSpec
 	ZoneLayerSlots() iter.Seq2[sim.StateID, ZoneLayerSlot]
 }
 

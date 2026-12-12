@@ -1,7 +1,7 @@
 // What the player does with the mouse and the keys, as it happens on the screen. This module knows
 // nothing of the game: it says where and what was pressed, and the game decides what that means.
 
-export interface PointerHandlers {
+interface PointerHandlers {
   // rightClick and leftClick say where on the canvas the button was pressed, in pixels
   rightClick(screenX: number, screenY: number): void;
   leftClick(screenX: number, screenY: number): void;
