@@ -77,8 +77,10 @@ func (action ZoneLayerCharacterEnterAction) Apply(
 	character.Arrive(context.Tick, zoneLayerState.TickMs())
 	at := action.At
 	tiles := zone.TileMap().WithOccupancy(zoneLayerState.Occupancy())
-	if !tiles.FreeForBody(at, character.FinalStats(context.Tick).Radius) {
-		if action.Character.Species().IsMonster() {
+	species := action.Character.Species()
+	if species != state.SpeciesTownsfolk &&
+		!tiles.FreeForBody(at, character.FinalStats(context.Tick).Radius) {
+		if species.IsMonster() {
 			// a monster is made at a place that was chosen for it, and is not put at the spawn
 			// point
 			zoneLayerState.DropPendingMonster(action.Character.SpawnerID())
@@ -94,6 +96,14 @@ func (action ZoneLayerCharacterEnterAction) Apply(
 				CharacterID: character.CharacterID(), ModifierID: modifier.ID,
 			})
 		}
+	}
+	if character.Way().Walks() {
+		// the townsfolk that were made together do not all set out in the same tick
+		reaction := uint64(townsfolkReactionTicks.Get(registry.Config()))
+		registry.ToSelfAt(
+			context.Tick+1+uint64(character.CharacterID())%reaction,
+			ZoneLayerTownsfolkWalkAction{CharacterID: character.CharacterID()},
+		)
 	}
 	if auto := character.Auto(); auto.Enabled && auto.ReactionTicks > 0 {
 		// the characters that were made together do not all react in the same tick

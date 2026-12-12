@@ -15,11 +15,8 @@ func (Retry) ID() sim.OnFailID { return RetryID }
 // it is for was retired, which sending it again would not change: it is dropped then, and it was
 // asked once what to do.
 func (Retry) Handle(bouncer sim.Bouncer, message sim.Message, deliveryFailure sim.DeliveryFailure) {
-	if deliveryFailure == sim.DeliveryFailureRetired {
-		bouncer.Drop()
-		return
-	}
-	if resendable(bouncer, message, deliveryFailure) {
+	retired := deliveryFailure == sim.DeliveryFailureRetired
+	if !retired && resendable(bouncer, message, deliveryFailure) {
 		bouncer.Resend(message.Again())
 	}
 }

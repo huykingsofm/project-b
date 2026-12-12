@@ -18,6 +18,9 @@ type Catalog struct {
 	Skills map[string]SkillArt `json:"skills"`
 	// Looks are the pictures of each look that a player chooses from, by its number from 1.
 	Looks map[string]CatalogLook `json:"looks"`
+	// TownsfolkLooks are the pictures of each look of the townsfolk, by its number from 1 in
+	// `townsfolk.looks`.
+	TownsfolkLooks map[string]CatalogLook `json:"townsfolkLooks"`
 	// StartZones are the numbers of the zones, counted from 1, that a new character starts in, one
 	// of which its player chooses (`player.start_zones` of the configuration).
 	StartZones []int `json:"startZones"`

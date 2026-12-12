@@ -14,8 +14,8 @@ export const VOICE_WINDOW_MS = 300;
 // MAX_VOICES is how many sounds may start within VOICE_WINDOW_MS; the sounds of others leave
 // OWN_VOICES of them to the player's own, and a sound has at most MAX_VOICES_OF_A_SOUND of them.
 export const MAX_VOICES = 8;
-export const OWN_VOICES = 2;
-export const MAX_VOICES_OF_A_SOUND = 3;
+const OWN_VOICES = 2;
+const MAX_VOICES_OF_A_SOUND = 3;
 
 // PAN_WIDTH is how far to a side a sound at the edge of the hearing is put, from 0 (the middle) to
 // 1 (all on one side): a little, so that the sides help and do not tire.

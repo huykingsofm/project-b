@@ -26,7 +26,7 @@ export function smoothingFor(cellUnits: number): SmootherSettings {
 // What the drawn character follows: where it should be, how fast that goes, and how fast the
 // character goes (its speed now, which is not the speed of the place that it follows when that stands
 // still).
-export interface Pursuit {
+interface Pursuit {
   target: Point;
   // velocity is in units for each millisecond
   velocity: Point;

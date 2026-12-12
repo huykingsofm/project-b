@@ -14,7 +14,7 @@ export const IDLE_REPEAT_MS = 10_000;
 // SAME_KIND_GAP_MS is the least time between two lines of one kind.
 export const SAME_KIND_GAP_MS = 5_000;
 // LOW_HEALTH_RATIO is the part of its health under which a character says that it is low.
-export const LOW_HEALTH_RATIO = 0.25;
+const LOW_HEALTH_RATIO = 0.25;
 // SAY_CHANCE is the chance that an event makes the character say a line, by kind: the events that
 // happen often in a fight say little (the more often, the smaller the chance), so that the bubbles
 // are not noise; the rare ones always say.
@@ -55,7 +55,7 @@ export interface SpeechInput {
 }
 
 // SpeechRequest is a line that the character says: its kind and the variant that was picked.
-export interface SpeechRequest {
+interface SpeechRequest {
   kind: SpokenKind;
   variant: number;
 }

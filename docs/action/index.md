@@ -67,7 +67,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | `onfail.Redirect{To}` | 2 | sends it again to `To`, another engine | a state ID |
 | `onfail.Compensate{With}` | 3 | sends `With`, the message that undoes what the first set going | a message: where it goes, its actions, its own `OnFail` |
 | `onfail.Escalate{To}` | 4 | gives the message to `To` to decide | a state ID |
-| `onfail.Drop{}` | 5 | forgets the message and counts it | nothing |
+| `onfail.Drop{}` | 5 | forgets the message | nothing |
 
 | Package | Holds |
 |---|---|
@@ -183,6 +183,7 @@ Every message carries an `OnFail`: data, not a function, so the message can be w
 | zonelayer | [ZoneLayerChatSendAction](zonelayer.md#zonelayerchatsendaction) | intent, message |
 | zonelayer | [ZoneLayerClockSyncAction](zonelayer.md#zonelayerclocksyncaction) | system |
 | zonelayer | [ZoneLayerSpawnersRequestAction](zonelayer.md#zonelayerspawnersrequestaction) | system |
+| zonelayer | [ZoneLayerTownsfolkWalkAction](zonelayer.md#zonelayertownsfolkwalkaction) | intent |
 | hidden | [HiddenCharacterAddAction](hidden.md#hiddencharacteraddaction) | message |
 | hidden | [HiddenCharacterRemoveAction](hidden.md#hiddencharacterremoveaction) | intent |
 | hidden | [HiddenCharacterShowAction](hidden.md#hiddencharactershowaction) | intent |

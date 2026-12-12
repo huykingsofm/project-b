@@ -245,7 +245,9 @@ func checkActor(
 			problems = append(problems, fmt.Sprintf("%s has no action %q", who, name))
 			continue
 		}
-		problems = append(problems, checkAction(directory, look, outfit, m, name, action, seen)...)
+		problems = append(
+			problems, checkAction(directory, look, outfit, m, name, action, true, seen)...,
+		)
 	}
 	for name := range m.Actions {
 		if !slices.Contains(ActorRequiredActions, name) {
@@ -257,9 +259,13 @@ func checkActor(
 	return problems
 }
 
+// checkAction is what is wrong with an action of the manifest of an outfit of a look: a time that
+// is not told for each frame, an action to return to that is none, an impact outside the frames, a
+// gait with no distance, and an atlas that is not a WebP file of the size of its frames: the body
+// alone, and the body holding the sword when withEquipped says that the look has one.
 func checkAction(
 	directory string, look LookArt, outfit OutfitArt, m manifest, name string,
-	action manifestAction, seen map[string]bool,
+	action manifestAction, withEquipped bool, seen map[string]bool,
 ) []string {
 	who := fmt.Sprintf(
 		"the action %q of the outfit from major realm %d of the look %q", name,
@@ -295,10 +301,15 @@ func checkAction(
 		))
 	}
 	wide, high := frames*m.Cell[0], len(ActorHeadings)*m.Cell[1]
-	for _, atlas := range []struct{ file, id string }{
+	atlases := []struct{ file, id string }{
 		{action.Atlas.Body, ActorAtlasID(look.Name, outfit.FromMajorRealm, name)},
-		{action.Atlas.Equipped, ActorEquippedID(look.Name, outfit.FromMajorRealm, name)},
-	} {
+	}
+	if withEquipped {
+		atlases = append(atlases, struct{ file, id string }{
+			action.Atlas.Equipped, ActorEquippedID(look.Name, outfit.FromMajorRealm, name),
+		})
+	}
+	for _, atlas := range atlases {
 		if !seen[atlas.id] {
 			problems = append(problems, who+" has no atlas "+atlas.id)
 			continue

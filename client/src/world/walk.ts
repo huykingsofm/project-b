@@ -19,7 +19,7 @@ export interface Walk {
   readonly begun: boolean;
 }
 
-export interface WalkStep {
+interface WalkStep {
   walk: Walk;
   // the positions that the body went through in the tick: one for each point it reached, and the
   // one it is at the end; none when it went nowhere
@@ -94,7 +94,7 @@ export function stepWalk(
   return { walk: { points: walk.points, next, began, traveled, begun }, path, left };
 }
 
-export interface WalkEnd {
+interface WalkEnd {
   // reached says whether the body ends on the last point
   reached: boolean;
   // first is how much of its speed the body has in the tick that it reached the last point in, for

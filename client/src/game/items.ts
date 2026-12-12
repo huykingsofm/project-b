@@ -51,7 +51,7 @@ export function isLearned(own: OwnItems, inventoryItemId: bigint): boolean {
 
 // canLearn says whether the skill of the kind can be learned: a slot of the skills is empty and no
 // slot holds a skill of its kind.
-export function canLearn(own: OwnItems, kind: ItemKind): boolean {
+function canLearn(own: OwnItems, kind: ItemKind): boolean {
   return own.skillSlots.some((slot) => slot.skill === undefined) &&
     !own.skillSlots.some((slot) => slot.skill?.skillId === kind.skillId);
 }
@@ -69,7 +69,7 @@ export function countOfItem(own: OwnItems, itemId: number): number {
 
 // firstStackOfItem is the first stack of the kind in the inventory, which a slot of the items that
 // are used takes one from.
-export function firstStackOfItem(own: OwnItems, itemId: number): InventorySlot | undefined {
+function firstStackOfItem(own: OwnItems, itemId: number): InventorySlot | undefined {
   return own.inventory.find((slot) => slot.itemId === itemId && slot.count > 0);
 }
 
@@ -85,7 +85,7 @@ export function stackToUseFromSlot(
 
 // itemReady says whether an item of the kind can be used at the time, in milliseconds of the clock
 // of the client.
-export function itemReady(own: OwnItems, itemId: number, now: number): boolean {
+function itemReady(own: OwnItems, itemId: number, now: number): boolean {
   return now >= (own.itemCooldowns.get(itemId)?.readyAt ?? 0);
 }
 

@@ -17,7 +17,6 @@ import (
 type recorder struct {
 	mu      sync.Mutex
 	entries []logging.Entry
-	batches int
 	err     error
 }
 
@@ -25,7 +24,6 @@ func (recorder *recorder) Consume(es []logging.Entry) error {
 	recorder.mu.Lock()
 	defer recorder.mu.Unlock()
 	recorder.entries = append(recorder.entries, es...)
-	recorder.batches++
 	return recorder.err
 }
 
@@ -324,7 +322,7 @@ func BenchmarkEncodePerEntry(b *testing.B) {
 	}
 	b.ReportAllocs()
 
-	for i := 0; b.Loop(); i += len(batch) {
+	for b.Loop() {
 		_ = c.Consume(batch)
 	}
 }

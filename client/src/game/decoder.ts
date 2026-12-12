@@ -52,7 +52,7 @@ import {
 } from '../world/model.js';
 
 // What the decoder tells whoever runs the client, besides changing the model.
-export interface DecoderEvents {
+interface DecoderEvents {
   // failed says that an engine can no longer be followed: the client enters the world again
   failed(engine: bigint, failure: SyncFailure): void;
 }

@@ -16,7 +16,7 @@ import './settings.css';
 
 // SettingsChoices are what the panel shows and changes: the language, how fast the camera pans, the
 // keys of the slots and the sound, each change kept by the owner.
-export interface SettingsChoices {
+interface SettingsChoices {
   readonly language: string;
   readonly panPixelsPerSecond: number;
   readonly keys: { readonly current: SlotKeys };

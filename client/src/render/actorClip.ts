@@ -27,13 +27,13 @@ export interface ActorState {
 }
 
 // ActorPlay is an action and a frame of it.
-export interface ActorPlay {
+interface ActorPlay {
   name: string;
   action: ActorAction;
   frame: number;
 }
 
-export type ActorStateName =
+type ActorStateName =
   'corpse' | 'struck' | 'attacking' | 'running' | 'walking' | 'meditating' | 'standing';
 
 // ACTOR_STATE_PRIORITY is the states from the one that wins over the others.
@@ -49,7 +49,7 @@ export const ATTACK_ACTION_BY_SKILL: ReadonlyMap<number, string> = new Map([
 ]);
 
 // DEFAULT_ATTACK_ACTION is what a skill that is not in the table plays.
-export const DEFAULT_ATTACK_ACTION = 'punch-forward';
+const DEFAULT_ATTACK_ACTION = 'punch-forward';
 
 // attackActionOf is the name of the action that casting the skill plays.
 export function attackActionOf(skillId: number | undefined): string {
@@ -57,7 +57,7 @@ export function attackActionOf(skillId: number | undefined): string {
 }
 
 // totalOf is how long an action lasts, in milliseconds.
-export function totalOf(action: ActorAction): number {
+function totalOf(action: ActorAction): number {
   return action.durationsMs.reduce((sum, duration) => sum + duration, 0);
 }
 

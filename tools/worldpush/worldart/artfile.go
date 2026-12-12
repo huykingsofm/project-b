@@ -20,6 +20,9 @@ type ArtFile struct {
 	// Looks are the pictures of each look that a player chooses from, by the name that the
 	// configuration calls it by (`player.looks`). The catalog tells them by their numbers.
 	Looks []LookArt `json:"looks"`
+	// TownsfolkLooks are the pictures of each look of the townsfolk, by the name that the
+	// configuration calls it by (`townsfolk.looks`). The catalog tells them by their numbers.
+	TownsfolkLooks []TownsfolkLookArt `json:"townsfolkLooks"`
 }
 
 // LookArt is how a look is drawn: the ID of its portrait (the avatar), the name of the item that

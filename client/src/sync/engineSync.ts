@@ -10,7 +10,7 @@ import type {
 import { StateRefusalReason } from '../proto/transport/v1/transport_pb.js';
 
 // SyncPort is what Sync needs of the connection: to ask for a state.
-export interface SyncPort {
+interface SyncPort {
   requestState(engine: bigint, generation: bigint, minTick: bigint): void;
 }
 

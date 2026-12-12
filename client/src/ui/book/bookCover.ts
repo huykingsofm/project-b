@@ -12,7 +12,7 @@ export const COVER_CENTER = SIDE / 2;
 
 // CoverTexts are the words that stand on the front cover, and the families of the fonts they are
 // written in.
-export interface CoverTexts {
+interface CoverTexts {
   kicker: string;
   title: string;
   titleFont: string;

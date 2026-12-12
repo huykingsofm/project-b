@@ -68,6 +68,7 @@ In the order they are done. 1 is the design of phase 2, and what is left of the 
 | 19 | Character effects | a visual effect and a sound at the feet of a character that goes up a level, goes up a step or fails a breakthrough, told to whoever sees it: [character-effects.md](character-effects.md) | `agreed` |
 | 20 | Outfits by realm | a look has an outfit for each major realm, drawn when the realm changes: [realm-outfits.md](realm-outfits.md) | `agreed` |
 | 21 | World map | a graph of the zones and the tunnels, each zone a point with its name, that glows, most at the zone of the character; its places in `world-map.json`; a button beside the bag and the key `N`: [world-map.md](world-map.md) | `built` |
+| 22 | Health bar trail | the bar over a character loses health in three steps (the lost part turns gray, the number shows, the gray drains), a heal is eased; a visual effect of the client, no server: [health-bar-trail.md](health-bar-trail.md) | `pending approval` |
 
 ## Later
 

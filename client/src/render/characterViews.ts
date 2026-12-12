@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { steadyFacing } from '../game/facing.js';
 import type { Point } from '../world/geometry.js';
-import { SPECIES_PERSON, type Entity } from '../world/model.js';
+import { isTownsfolk, SPECIES_PERSON, type Entity } from '../world/model.js';
 import type { ClientKey } from '../i18n/clientWords.js';
 import { ACTIVITY_KINDS, activityTagged } from '../skills/activities.js';
 import { ActorRig } from './actorRig.js';
@@ -45,10 +45,12 @@ interface EntityView {
 // CORPSE_FALL_MS is how long a corpse that was just laid takes to fall over, in milliseconds.
 const CORPSE_FALL_MS = 300;
 
-// CharacterWords are what the names over the heads are written with: the name of a species in the
-// language of the player, and the family of the font of the language.
+// CharacterWords are what the names over the heads are written with: the name of a species and of
+// the role of a townsfolk in the language of the player, and the family of the font of the
+// language.
 export interface CharacterWords {
   nameOf(kind: 'form', formNumber: number): string;
+  thingName(kind: 'townsfolk', name: string): string;
   t(key: ClientKey): string;
   readonly language: { readonly fonts: { readonly text: string } };
 }
@@ -113,9 +115,7 @@ export class CharacterViews {
     } else {
       this.showPerson(entity, view, view.rig, at.moving, castAge, now);
     }
-    // a monster has no name of its own: it is called by its form
-    view.name.text = detail.name !== '' || this.words === undefined
-      ? detail.name : this.words.nameOf('form', formNumberOf(detail.species, detail.formId));
+    view.name.text = this.nameOf(entity);
     const font = this.words === undefined ? undefined : [this.words.language.fonts.text, 'sans-serif'];
     if (font !== undefined && String(view.name.style.fontFamily) !== String(font)) view.name.style.fontFamily = font;
     view.name.alpha = entity.dead ? 0.5 : 1;
@@ -124,7 +124,7 @@ export class CharacterViews {
     view.status.style.fontFamily = view.name.style.fontFamily;
     view.status.position.y = view.name.position.y - STATUS_ABOVE_NAME;
     view.status.alpha = view.name.alpha;
-    drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
+    if (view.bar.visible) drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
     const impact = this.impactMs(entity.hit?.skillId);
     if (entity.hit !== undefined && entity.hit !== view.lastHit && now >= entity.hit.at + impact) {
       view.lastHit = entity.hit;
@@ -237,12 +237,23 @@ export class CharacterViews {
     return look?.actions[attackActionOf(skillId)]?.impactMs ?? 0;
   }
 
-  // lookOf is the look that a person is drawn with: the look that its player chose, or the first
-  // look of the catalog for a person that has none.
+  // nameOf is the name written over the head of a character: a person's own, the name of the role of
+  // a townsfolk, and for a monster, which has no name of its own, the name of its form.
+  private nameOf(entity: Entity): string {
+    const detail = entity.character;
+    if (detail === undefined) return '';
+    if (this.words === undefined) return detail.name;
+    if (isTownsfolk(entity)) return this.words.thingName('townsfolk', detail.name);
+    return detail.name !== '' ? detail.name : this.words.nameOf('form', formNumberOf(detail.species, detail.formId));
+  }
+
+  // lookOf is the look that a person or a townsfolk is drawn with: the look that its player chose,
+  // the look of the townsfolk, or the first look of the catalog for one that has none.
   private lookOf(entity: Entity): LookArt {
     const catalog = this.art.catalog;
     const realm = entity.character?.majorRealm ?? 0;
-    const look = catalog.lookArt(entity.character?.lookId ?? 0, realm) ??
+    const lookId = entity.character?.lookId ?? 0;
+    const look = (isTownsfolk(entity) ? catalog.townsfolkLookArt(lookId) : catalog.lookArt(lookId, realm)) ??
       catalog.lookArt(catalog.lookIds()[0] ?? 0, realm);
     if (look === undefined) throw new Error('the catalog has no look');
     return look;
@@ -289,7 +300,8 @@ export class CharacterViews {
     const root = new Container();
     const shadow = new Graphics();
     const species = entity.character?.species ?? SPECIES_PERSON;
-    const isMonster = species !== SPECIES_PERSON;
+    const townsfolk = isTownsfolk(entity);
+    const isMonster = species !== SPECIES_PERSON && !townsfolk;
     shadow.ellipse(0, 0, isMonster ? 12 : 18, isMonster ? 5 : 7).fill({ color: 0x000000, alpha: 0.28 });
     if (isSelf) shadow.ellipse(0, 0, 22, 9).stroke({ color: 0xfff1a8, alpha: 0.9, width: 2 });
     const rig = isMonster
@@ -297,7 +309,10 @@ export class CharacterViews {
       : this.actorRigOf(entity);
     const name = new Text({
       text: '',
-      style: { fontSize: 12, fill: isSelf ? 0xfff1a8 : 0xffffff, stroke: { color: 0x000000, width: 3 } },
+      style: {
+        fontSize: 12, fill: isSelf ? 0xfff1a8 : townsfolk ? TOWNSFOLK_NAME_COLOR : 0xffffff,
+        stroke: { color: 0x000000, width: 3 },
+      },
     });
     const status = new Text({
       text: '',
@@ -308,6 +323,8 @@ export class CharacterViews {
     const look = isMonster ? undefined : this.lookOf(entity);
     name.position.set(0, look === undefined ? -MONSTER_NAME_HEIGHT : -(look.restHeight * look.scale + HEAD_TO_NAME));
     const bar = new Graphics();
+    // a townsfolk is never hurt: it has no bar of health
+    bar.visible = !townsfolk;
     bar.position.set(-20, look === undefined ? -MONSTER_BAR_HEIGHT : -(look.restHeight * look.scale + HEAD_TO_BAR));
     root.addChild(shadow, rig.root, name, status, bar);
     if (rig instanceof MonsterRig) placeLabels(rig, name, bar);
@@ -331,6 +348,9 @@ const HEAD_TO_BAR = 7;
 // STATUS_ABOVE_NAME is how far over the name the status of a character is written, in pixels.
 const STATUS_ABOVE_NAME = 14;
 const HEAD_TO_NAME = 9;
+// TOWNSFOLK_NAME_COLOR is the colour of the name of a townsfolk, apart from the white of the others and
+// the yellow of the player's own.
+const TOWNSFOLK_NAME_COLOR = 0xffc98a;
 // BUBBLE_GAP is how far over the name a bubble stands when the character has no status, in pixels.
 const BUBBLE_GAP = 4;
 

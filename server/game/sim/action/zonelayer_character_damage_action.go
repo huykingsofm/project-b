@@ -14,7 +14,8 @@ import (
 // the defense that the kind of damage reads (damageStatsByKind, state.DamageOf). It is in
 // the plan after the action that caused it and after the effects that may change it, and an
 // effect that runs before it may change the stats or cancel it. It does nothing when the caster
-// or the target is not in the zonelayer, and for a kind of damage that is none. A hit that leaves
+// or the target is not in the zonelayer, for a target that is a townsfolk (it takes no damage), and
+// for a kind of damage that is none. A hit that leaves
 // the target alive, whatever its damage, is followed by ZoneLayerCharacterHitTakenAction, and one
 // that kills by ZoneLayerCharacterKillRewardGrantAction, for the caster.
 type ZoneLayerCharacterDamageAction struct {
@@ -62,7 +63,8 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 	target, targetFound := zoneLayerState.CharacterByID(action.TargetCharacterID)
 	targetBody, hasBody := zoneLayerState.CharacterEntityByCharacterID(action.TargetCharacterID)
 	statsOf, known := damageStatsByKind[action.Kind]
-	if !found || !targetFound || !hasBody || !known || targetBody.Health() <= 0 {
+	if !found || !targetFound || !hasBody || !known || targetBody.Health() <= 0 ||
+		target.Species() == state.SpeciesTownsfolk {
 		return
 	}
 	breakCharacterActivitiesByOtherAction(
@@ -80,7 +82,7 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 		})
 		return
 	}
-	if !target.Species().IsMonster() {
+	if target.Species() == state.SpeciesPerson {
 		setRespawnOfPerson(context, registry, zoneLayerState, action.TargetCharacterID)
 	}
 	spiritualQi, experience := killRewardOf(target, registry.Config())

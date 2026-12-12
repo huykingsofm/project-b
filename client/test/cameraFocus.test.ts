@@ -3,7 +3,7 @@ import {
   CameraFocus, DOUBLE_PRESS_MS, EDGE_RELEASE_SHARE, EDGE_SHARE, PAN_PIXELS_PER_SECOND,
 } from '../src/render/cameraFocus.js';
 
-const SPACE = { screen: { width: 1000, height: 800 }, map: { width: 5000, height: 5000 }, zoom: 1 };
+const SPACE = { screen: { width: 1000, height: 800 }, coveredBottom: 0, map: { width: 5000, height: 5000 }, zoom: 1 };
 
 // a camera that has been looking at a character at (1000, 1000)
 function started() {
@@ -13,6 +13,27 @@ function started() {
 }
 
 describe('CameraFocus', () => {
+  it('looks at the character again in a new zone, unlocked as it was', () => {
+    const camera = started();
+    camera.space(1000);
+    camera.space(1000 + DOUBLE_PRESS_MS);
+    camera.pointerAt({ x: 995, y: 400 });
+    camera.update(2000, { x: 1000, y: 1000 }, SPACE);
+    camera.pointerAt(undefined);
+    camera.leaveZone();
+    expect(camera.update(2100, { x: 300, y: 4000 }, SPACE)).toEqual({ x: 500, y: 4000 });
+    expect(camera.isLocked).toBe(false);
+  });
+
+
+  it('lets the bottom edge of the map come up above the strip that the HUD covers, and no other edge', () => {
+    const covered = { ...SPACE, coveredBottom: 200 };
+    const camera = new CameraFocus();
+    expect(camera.update(0, { x: 2500, y: 5000 }, covered)).toEqual({ x: 2500, y: 4800 });
+    expect(new CameraFocus().update(0, { x: 2500, y: 5000 }, SPACE)).toEqual({ x: 2500, y: 4600 });
+    expect(new CameraFocus().update(0, { x: 2500, y: 0 }, covered)).toEqual({ x: 2500, y: 400 });
+  });
+
   it('is free where it was while the character is not on the ground, and follows it again when it is', () => {
     const camera = started();
     camera.pointerAt({ x: 995, y: 400 });
@@ -177,7 +198,7 @@ describe('CameraFocus', () => {
   });
 
   it('puts the middle of the map in the middle of the screen on an axis where the map is smaller', () => {
-    const small = { screen: { width: 1000, height: 800 }, map: { width: 600, height: 5000 }, zoom: 1 };
+    const small = { screen: { width: 1000, height: 800 }, coveredBottom: 0, map: { width: 600, height: 5000 }, zoom: 1 };
     const camera = new CameraFocus();
     expect(camera.update(0, { x: 10, y: 2000 }, small)).toEqual({ x: 300, y: 2000 });
     expect(camera.update(16, { x: 590, y: 2000 }, small)).toEqual({ x: 300, y: 2000 });

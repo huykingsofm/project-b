@@ -2,7 +2,7 @@ import type { WorldMapDocument } from '../render/catalog.js';
 
 // WorldMapPoint is a zone as the world map draws it: its number, the key of its name, where it is on
 // the plane, and whether the player's character is in it.
-export interface WorldMapPoint {
+interface WorldMapPoint {
   zone: number;
   nameKey: string;
   x: number;
@@ -12,7 +12,7 @@ export interface WorldMapPoint {
 
 // WorldMapLine is a link between two zones as the world map draws it: its two ends on the plane, and
 // whether one of them is the zone of the player's character.
-export interface WorldMapLine {
+interface WorldMapLine {
   from: { x: number; y: number };
   to: { x: number; y: number };
   touchesHere: boolean;

@@ -4,7 +4,9 @@ import type { Settings } from '../game/settings.js';
 import { NORMAL_ATTACK_KEY, PICK_UP_KEY, type KeyBindings } from '../game/keyBindings.js';
 import type { Cooldown } from '../game/cooldown.js';
 import type { Point } from '../world/geometry.js';
-import { NORMAL_ATTACK_SKILL_ID, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
+import {
+  isTownsfolk, NORMAL_ATTACK_SKILL_ID, type Entity, type WorldModel, type ZoneLayerModel,
+} from '../world/model.js';
 import { CastOnCharacterOrder } from './castOnCharacterOrder.js';
 import { Caster } from './caster.js';
 import { casterOf, type SkillCaster } from '../skills/caster.js';
@@ -13,11 +15,12 @@ import { Casting, type CastForecast, type Refusals, type Thrower } from './casti
 import type { Mover } from './mover.js';
 import { PickUpOrder } from './pickUpOrder.js';
 import { SkillCooldowns } from './skillCooldowns.js';
+import { TalkOrder, type Talks } from './talkOrder.js';
 
 // What the intent needs of the screen: which character or item is under a point, which place of the
 // ground a point shows, which place of the ground the mouse is on (none when it is off the screen),
 // and where the player's character is drawn.
-export interface Picker {
+interface Picker {
   characterAt(screenX: number, screenY: number): Entity | undefined;
   itemAt(screenX: number, screenY: number): Entity | undefined;
   groundAt(screenX: number, screenY: number): Point;
@@ -26,7 +29,7 @@ export interface Picker {
 }
 
 // What the intent needs of the screen to tell the player that a move was given: where to.
-export interface MoveMarks {
+interface MoveMarks {
   markMove(ground: Point, now: number): void;
 }
 
@@ -36,15 +39,15 @@ export const ROUTE_SHOWN_FROM_CELLS = 20;
 
 // CastPrediction is what the intent shows of a cast before the server says what became of it: where
 // the character will be when it takes effect, and the thing that it throws.
-export interface CastPrediction {
+interface CastPrediction {
   forecast: CastForecast;
   thrower: Thrower;
 }
 
 // Intent turns what the player does into commands: it holds the skill that the player is aiming,
 // casts a skill at a point at once, and hands an order on a character or an item to the Caster
-// (the attack, which goes on until the target dies, and the pick-up) and a place of the ground to the
-// Mover. A move, a cast and a pick-up replace each other, as they do on the server. A skill that is
+// (the attack, which goes on until the target dies, the pick-up, and the talk to a townsfolk) and a
+// place of the ground to the Mover. A move, a cast and a pick-up replace each other, as they do on the server. A skill that is
 // held (dragon flight) is cast when its key goes down, and again, to let it go, when the key comes
 // up or the left mouse is clicked. Nothing gives up an aim or a charge but what the game does.
 export class Intent {
@@ -68,6 +71,7 @@ export class Intent {
     private readonly marks?: MoveMarks,
     prediction?: CastPrediction,
     private readonly refusals?: Refusals,
+    private readonly talks?: Talks,
   ) {
     this.casting = new Casting(
       sender, mover, this.cooldowns, prediction?.forecast, prediction?.thrower, refusals,
@@ -122,13 +126,17 @@ export class Intent {
     if (this.held?.key === key) this.letGo(now);
   }
 
-  // rightClick goes to the point, attacks the character that is under it until it dies, or picks up
-  // the item.
+  // rightClick goes to the point, attacks the character that is under it until it dies, talks to the
+  // townsfolk, or picks up the item.
   rightClick(screenX: number, screenY: number, now: number): void {
     this.aimed = undefined;
     // a skill that is held and keeps the walk stays held: an attack waits for its charge to end
     if (this.held?.skill.client.keepsWalk !== true) this.held = undefined;
     const target = this.picker.characterAt(screenX, screenY);
+    if (target !== undefined && isTownsfolk(target)) {
+      if (this.talks !== undefined) this.caster.start(new TalkOrder(target.id, this.talks), now);
+      return;
+    }
     if (target !== undefined) {
       const attack = normalAttackOf(this.world.selfEntity()?.character?.skills ?? [], this.skillCaster());
       if (attack !== undefined) this.castOn(attack, target, now);
@@ -166,8 +174,9 @@ export class Intent {
       return;
     }
     this.aimed = undefined;
+    // a townsfolk is never a target: nobody fights it
     const target = this.picker.characterAt(screenX, screenY);
-    if (target !== undefined) this.castOn(skill, target, now);
+    if (target !== undefined && !isTownsfolk(target)) this.castOn(skill, target, now);
   }
 
   // cancelCourse drops the way and the order that the player had given the character, and the aim.

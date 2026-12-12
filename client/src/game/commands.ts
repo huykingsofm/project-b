@@ -42,7 +42,7 @@ export const MOVE_TO_KIND = 'moveTo';
 export const STAND_KIND = 'stand';
 // RUN_KIND is the command that sets the gait: it changes the speed of the ticks from the one it takes
 // effect in, which is what the moves are worked out with.
-export const RUN_KIND = 'run';
+const RUN_KIND = 'run';
 
 // The commands that a player gives, as the messages of game.v1. The character that acts is never
 // in them: the server knows it from the connection.

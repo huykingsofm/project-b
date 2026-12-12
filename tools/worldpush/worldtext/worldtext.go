@@ -31,6 +31,14 @@ const TextFolder = "text/"
 // (`zone.<name>.name`).
 const ZoneKind = "zone"
 
+// TownsfolkKind is the kind of thing that the name and the talk of a townsfolk are keyed by, with
+// the word of its role (`townsfolk.<name>.name`, TalkKey).
+const TownsfolkKind = "townsfolk"
+
+// TalkKey is the key of what a townsfolk says to a player who talks to it, by the word of its
+// role: "townsfolk.porter.talk".
+func TalkKey(name string) string { return TownsfolkKind + "." + name + ".talk" }
+
 // DescriptionKey is the key of the description of a thing of the content, a template over its
 // properties: "item.healing_pill.description".
 func DescriptionKey(kind, name string) string { return kind + "." + name + ".description" }
@@ -106,8 +114,9 @@ func Load(world *worldfile.File) (*Text, error) {
 	if err != nil {
 		return nil, err
 	}
-	problems = append(problems,
-		text.check(file.Languages, append(requiredKeys(things), zoneNames...))...)
+	problems = append(problems, text.check(
+		file.Languages, slices.Concat(requiredKeys(things), zoneNames, townsfolkKeysOf(world)),
+	)...)
 	problems = append(problems, text.checkTemplates(things)...)
 	if len(problems) > 0 {
 		return nil, errors.New("the text of the world does not hold together: " +
@@ -245,6 +254,16 @@ func zoneNameKeysOf(world *worldfile.File) ([]string, error) {
 		keys = append(keys, NameKey(ZoneKind, name))
 	}
 	return keys, nil
+}
+
+// townsfolkKeysOf are the keys of the name and the talk of each role of the townsfolk of the world.
+func townsfolkKeysOf(world *worldfile.File) []string {
+	var keys []string
+	for _, townsfolk := range world.Townsfolk {
+		keys = append(keys, NameKey(TownsfolkKind, townsfolk.Name), TalkKey(townsfolk.Name))
+	}
+	slices.Sort(keys)
+	return slices.Compact(keys)
 }
 
 // requiredKeys are the keys that every language has: the name of each thing, and the line of each

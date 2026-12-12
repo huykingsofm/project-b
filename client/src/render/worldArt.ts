@@ -16,7 +16,7 @@ const TEXTURE_BRANCHES = ['ground/', 'character/', 'effect/', 'actor/'];
 const ZONES_KEPT = 2;
 
 // CellPart is a rectangle of a cell of an atlas, in the pixels of that cell.
-export interface CellPart {
+interface CellPart {
   x: number;
   y: number;
   width: number;
@@ -24,7 +24,7 @@ export interface CellPart {
 }
 
 // SpriteArt is a picture of a thing, with the point of it that stands on the ground in pixels.
-export interface SpriteArt {
+interface SpriteArt {
   texture: Texture;
   anchorX: number;
   anchorY: number;

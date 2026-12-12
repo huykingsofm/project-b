@@ -53,7 +53,7 @@ describe('the place of a point of the minimap', () => {
 
 describe('the camera that jumps', () => {
   it('goes to the place at once and stays there, not locked on the character', () => {
-    const space = { screen: { width: 1000, height: 800 }, map: { width: 5000, height: 5000 }, zoom: 1 };
+    const space = { screen: { width: 1000, height: 800 }, coveredBottom: 0, map: { width: 5000, height: 5000 }, zoom: 1 };
     const camera = new CameraFocus();
     camera.update(0, { x: 1000, y: 1000 }, space);
     camera.jumpTo({ x: 3000, y: 2500 });

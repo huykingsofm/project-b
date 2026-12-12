@@ -1,16 +1,10 @@
-import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import { outlineOf } from '../game/skillArea.js';
 import type { ClipPlacement, LookCanvas, Paint } from '../skills/look.js';
 import type { Point } from '../world/geometry.js';
 import type { Projection } from './projection.js';
+import { PictureClips } from './pictureClips.js';
 import type { WorldArt } from './worldArt.js';
-
-// Clip is the frames of a picture, cut once: each with where its top left corner is drawn from the
-// point it stands on.
-interface Clip {
-  textures: Texture[];
-  offsets: Array<[number, number]>;
-}
 
 // PixiLookCanvas is the canvas that the looks of the skills draw with: each frame, the shapes that
 // the looks ask for are drawn, under their keys, and the ones that no look asked for again are taken
@@ -19,18 +13,20 @@ interface Clip {
 export class PixiLookCanvas implements LookCanvas {
   private readonly sprites = new Map<string, Sprite>();
   private readonly shapes = new Map<string, Graphics>();
-  private readonly clips = new Map<string, Clip>();
+  private readonly clips: PictureClips;
   private drawn = new Set<string>();
 
   constructor(
     private readonly things: Container,
     private readonly marks: Container,
-    private readonly art: WorldArt,
+    art: WorldArt,
     private readonly projection: Projection,
-  ) {}
+  ) {
+    this.clips = new PictureClips(art);
+  }
 
   clip(key: string, art: string, at: Point, elapsedMilliseconds: number, placement: ClipPlacement): boolean {
-    const clip = this.clipOf(art);
+    const clip = this.clips.clipOf(art);
     const played = Math.floor((Math.max(0, elapsedMilliseconds) / 1000) * placement.framesPerSecond);
     const count = clip.textures.length - (placement.fromFrame ?? 0);
     if (count <= 0 || (!placement.loops && played >= count)) return false;
@@ -127,20 +123,5 @@ export class PixiLookCanvas implements LookCanvas {
       this.shapes.set(key, shape);
     }
     return shape;
-  }
-
-  // clipOf is the frames of the picture, cut from its sheet once.
-  private clipOf(id: string): Clip {
-    let clip = this.clips.get(id);
-    if (clip === undefined) {
-      const source = this.art.texture(id).source;
-      const frames = this.art.catalog.picture(id).frames ?? [];
-      clip = {
-        textures: frames.map(([x, y, width, height]) => new Texture({ source, frame: new Rectangle(x, y, width, height) })),
-        offsets: frames.map(([, , , , dx, dy]) => [dx, dy]),
-      };
-      this.clips.set(id, clip);
-    }
-    return clip;
   }
 }

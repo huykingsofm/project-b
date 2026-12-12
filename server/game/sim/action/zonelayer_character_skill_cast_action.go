@@ -15,7 +15,8 @@ import (
 // zonelayer (skillDefinition.zoneLayerAction) to the plan: what the skill does is the business of
 // that action, which also decides what it does to the activities of the character (a skill breaks
 // a walk: beginCharacterSkill). It does nothing when the character is dead, is not in the
-// zonelayer, does not own the skill, or owns one that is not cast (a passive skill), and then tells
+// zonelayer, does not own the skill, owns one that is not cast (a passive skill), or aims at a
+// townsfolk, which nobody fights, and then tells
 // a cast with a number that it made nothing; otherwise the action of the skill tells it.
 type ZoneLayerCharacterSkillCastAction struct {
 	CharacterID       state.CharacterID
@@ -61,7 +62,9 @@ func (action ZoneLayerCharacterSkillCastAction) Apply(
 	caster, found := zoneLayerState.CharacterByID(action.CharacterID)
 	_, owns := caster.SkillByID(action.SkillID)
 	_, hasBody := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
-	if !found || caster.Health() <= 0 || !owns || !SkillCastable(action.SkillID) || !hasBody {
+	target, _ := zoneLayerState.CharacterByID(action.TargetCharacterID)
+	if !found || caster.Health() <= 0 || !owns || !SkillCastable(action.SkillID) || !hasBody ||
+		target.Species() == state.SpeciesTownsfolk {
 		resolveCharacterCast(zoneLayerState, action.CharacterID, action.Seq)
 		return
 	}

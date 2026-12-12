@@ -11,11 +11,11 @@ import { NORMAL_ATTACK } from './normalAttack.js';
 
 // SkillAim is what a kind of skill is cast at: a character, which the caster goes to until it is in
 // reach, or a point of the ground, which it is cast toward from where the caster is.
-export type SkillAim = 'character' | 'point';
+type SkillAim = 'character' | 'point';
 
 // SkillPress is how the key of a skill casts it: `aim` aims it, and a click casts it; `hold` casts
 // it at once toward the mouse, and its release, or a left click, casts it again (a charge let go).
-export type SkillPress = 'aim' | 'hold';
+type SkillPress = 'aim' | 'hold';
 
 // ClientSkill is what the client knows of a kind of skill, in the file of the skill: how it is
 // aimed and pressed, whether it is made again, what its press predicts, what of the activities of

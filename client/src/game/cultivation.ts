@@ -4,7 +4,7 @@
 
 // PotentialEffect is how much of a stat (by its name in the content) a point of potential in a group
 // adds.
-export interface PotentialEffect {
+interface PotentialEffect {
   stat: string;
   perPoint: number;
 }
@@ -21,7 +21,7 @@ export interface PotentialGroup {
 // by their names (the first step of a realm adds none: the realm does), the chance of a breakthrough
 // from it before anything adds to it, in basis points, and how long its attempt makes the character
 // wait.
-export interface CultivationStep {
+interface CultivationStep {
   name: string;
   qiToGoUp: number;
   stats: Readonly<Record<string, number>>;
@@ -30,7 +30,7 @@ export interface CultivationStep {
 }
 
 // CultivationRealm is a major realm: its name, what reaching its first step adds, and its steps.
-export interface CultivationRealm {
+interface CultivationRealm {
   name: string;
   entryStats: Readonly<Record<string, number>>;
   steps: readonly CultivationStep[];
@@ -59,7 +59,7 @@ export interface Cultivation {
 }
 
 // QI_UNITS is how many units of spiritual qi a whole point has.
-export const QI_UNITS = 100;
+const QI_UNITS = 100;
 
 interface LadderText {
   name: string;

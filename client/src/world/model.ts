@@ -33,17 +33,25 @@ export function zoneNumberOf(zoneId: bigint): number {
   return Number(zoneId & ((1n << 56n) - 1n));
 }
 
-// SPECIES_PERSON is the species of a person, which the server tells; any other is a monster, drawn
-// with the atlas that the catalog tells for its number.
+// SPECIES_PERSON is the species of a person, which the server tells; any other but a townsfolk is a
+// monster, drawn with the atlas that the catalog tells for its number.
 export const SPECIES_PERSON = 0;
 // SPECIES_RABBIT is the species of a rabbit, which the corpse of a rabbit is told as.
 export const SPECIES_RABBIT = 1;
 // SPECIES_DEER is the species of a deer, which the corpse of a deer is told as.
 export const SPECIES_DEER = 3;
+// SPECIES_TOWNSFOLK is the species of a townsfolk: a person or an animal of the world that no player
+// plays and nobody fights, drawn with its look of the townsfolk, and talked to.
+export const SPECIES_TOWNSFOLK = 4;
+
+// isTownsfolk says whether the entity is the body of a townsfolk.
+export function isTownsfolk(entity: { character?: { species: number } }): boolean {
+  return entity.character?.species === SPECIES_TOWNSFOLK;
+}
 
 // VISIBLE_TO_ALL is the visibility of a body that everyone who watches the zonelayer is told of,
 // wherever they are; 0 is the ones that see it.
-export const VISIBLE_TO_ALL = 1;
+const VISIBLE_TO_ALL = 1;
 
 // CharacterStats are the numbers that a character is by, as the server tells them, and anything can
 // change them while it plays.
@@ -92,7 +100,7 @@ export interface CharacterProgress {
 // KnownOfCharacter is what the viewer knows of a character beyond what everyone who sees it knows:
 // all of it for the character of the viewer, and what the group shares for another of its group
 // (the stats it does not know are 0). The server tells it wherever the character is, in sight or not.
-export interface KnownOfCharacter {
+interface KnownOfCharacter {
   stats: CharacterStats;
   progress: CharacterProgress;
 }
@@ -186,7 +194,7 @@ export interface Flight {
 
 // SkillEntityShape is what the skill of a thing in the world told of it, the message of its skill:
 // the dragons of dragon flight, flying with the reach of their body.
-export type SkillEntityShape = { skill: 'dragonFlight'; flight: Flight; radiusUnits: number };
+type SkillEntityShape = { skill: 'dragonFlight'; flight: Flight; radiusUnits: number };
 
 // SkillEntityDetail is a thing that a skill put in the world: its skill, the body of its caster (0n
 // when it is gone), when it started on the clock of the client, and what its skill told of it.
@@ -319,7 +327,7 @@ export interface PickedUpItem {
   at: number;
 }
 
-export interface TrailStep {
+interface TrailStep {
   tick: number;
   // where the character was at the end of the tick, and where it was before it
   x: number;
@@ -328,7 +336,7 @@ export interface TrailStep {
   fromY: number;
 }
 
-export interface ResolvedCommand {
+interface ResolvedCommand {
   seq: number;
   tick: number;
   // the entities that it made (dragons, a ring), none when it made nothing

@@ -7,7 +7,8 @@ import type { Point } from '../world/geometry.js';
 //
 // Whatever it is looking at, the screen shows nothing outside the map: the middle of the screen is held
 // half a screen from each edge of the map, and the middle of the map for an axis on which the map is
-// smaller than the screen.
+// smaller than the screen. The strip at the bottom of the screen that the HUD covers is not counted as
+// screen: the bottom edge of the map can come up above it, where the ground can be clicked.
 
 // DOUBLE_PRESS_MS is the longest time between two presses of space that make a double press.
 export const DOUBLE_PRESS_MS = 300;
@@ -26,13 +27,15 @@ export const PAN_PIXELS_PER_SECOND = 900;
 export const PAN_SPEED = { min: 300, max: 2000, step: 50 } as const;
 // RECENTER_MS is how long the camera takes to come back to the character: it goes to where the
 // character is as it comes, and stays there when it has come, so it does not follow it after.
-export const RECENTER_MS = 180;
+const RECENTER_MS = 180;
 // the longest time that a frame moves the camera by, so that a frame that came late does not throw it
 const FRAME_LIMIT_MS = 100;
 
-export interface CameraSpace {
+interface CameraSpace {
   // width and height of the screen, in pixels
   screen: { width: number; height: number };
+  // coveredBottom is the height of the strip at the bottom of the screen that the HUD covers, in pixels
+  coveredBottom: number;
   // the size of the map, in the pixels of the ground (the zoom of the ground, not of the camera)
   map: { width: number; height: number };
   // zoom is how much the camera enlarges the ground
@@ -77,6 +80,14 @@ export class CameraFocus {
   jumpTo(place: Point): void {
     this.locked = false;
     this.focus = { x: place.x, y: place.y };
+    this.recentering = undefined;
+  }
+
+  // leaveZone forgets where the camera looked: the place was of the ground of the zone that is left, and
+  // means nothing on the next. The camera looks at the character on the first frame there, and goes on
+  // locked or unlocked as it was.
+  leaveZone(): void {
+    this.focus = undefined;
     this.recentering = undefined;
   }
 
@@ -144,12 +155,13 @@ export class CameraFocus {
 // within is the place nearest to `focus` that the camera may look at: one where the screen shows
 // nothing outside the map. A map that is smaller than the screen on an axis is centred on it.
 function within(focus: Point, space: CameraSpace): Point {
-  return { x: keep(focus.x, space.map.width, space.screen.width / space.zoom),
-    y: keep(focus.y, space.map.height, space.screen.height / space.zoom) };
+  return { x: keep(focus.x, space.map.width, space.screen.width / space.zoom, 0),
+    y: keep(focus.y, space.map.height, space.screen.height / space.zoom, space.coveredBottom / space.zoom) };
 }
 
-// keep is `at` held so that a view `view` wide, centred on it, stays inside a map `map` wide.
-function keep(at: number, map: number, view: number): number {
+// keep is `at` held so that a view `view` wide, centred on it, stays inside a map `map` wide, but for
+// `covered` at its far end, which the view may go past because something covers it.
+function keep(at: number, map: number, view: number, covered: number): number {
   if (view >= map) return map / 2;
-  return Math.min(map - view / 2, Math.max(view / 2, at));
+  return Math.min(map - view / 2 + covered, Math.max(view / 2, at));
 }

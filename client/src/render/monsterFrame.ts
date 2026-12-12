@@ -6,7 +6,7 @@ export const CAST_MS = 380;
 
 // MONSTER_SCALE is how large a cell of the sheet of a monster is drawn: a rabbit is about as high
 // as a tile.
-export const MONSTER_SCALE = 0.5;
+const MONSTER_SCALE = 0.5;
 // MONSTER_HOP is how far a monster goes, in units, for one turn of the frames of its walk.
 export const MONSTER_HOP = 60;
 const IDLE_TURNS_PER_SECOND = 0.8;
@@ -28,7 +28,7 @@ export interface MonsterFrame {
   index: number;
 }
 
-export interface MonsterInput {
+interface MonsterInput {
   // travel is how far the monster has gone in all, in units
   travel: number;
   moving: boolean;

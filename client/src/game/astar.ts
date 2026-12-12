@@ -168,7 +168,7 @@ function lengthOf(from: Point, places: readonly Point[]): number {
 
 // TURN_CELLS is how many cells of length a turn of 45 degrees costs the way, and MAX_DETOUR is how
 // much longer than the shortest way the way that turns less may be (1.2 is a fifth).
-export const TURN_CELLS = 2;
+const TURN_CELLS = 2;
 export const MAX_DETOUR = 1.2;
 
 // MinQueue is the places waiting to be looked at, the one with the least estimate first.

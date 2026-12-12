@@ -3,7 +3,7 @@ import type { ClientKey } from './clientWords.js';
 
 // UnitWord is how an amount in a unit is written: the key of its message and the value that the
 // message is given as `{value}`.
-export interface UnitWord {
+interface UnitWord {
   readonly key: ClientKey;
   readonly value: number | Date;
 }

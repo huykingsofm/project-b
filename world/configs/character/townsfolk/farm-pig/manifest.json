@@ -1,0 +1,97 @@
+{
+  "cell": [
+    104,
+    104
+  ],
+  "anchor": [
+    52,
+    88
+  ],
+  "restHeight": 75,
+  "scale": 0.453,
+  "directions": [
+    {
+      "id": "east"
+    },
+    {
+      "id": "ese"
+    },
+    {
+      "id": "southeast"
+    },
+    {
+      "id": "sse"
+    },
+    {
+      "id": "south"
+    },
+    {
+      "id": "ssw"
+    },
+    {
+      "id": "southwest"
+    },
+    {
+      "id": "wsw"
+    },
+    {
+      "id": "west"
+    },
+    {
+      "id": "wnw"
+    },
+    {
+      "id": "northwest"
+    },
+    {
+      "id": "nnw"
+    },
+    {
+      "id": "north"
+    },
+    {
+      "id": "nne"
+    },
+    {
+      "id": "northeast"
+    },
+    {
+      "id": "ene"
+    }
+  ],
+  "actions": {
+    "stand": {
+      "durationsMs": [
+        135,
+        135,
+        135,
+        135,
+        135,
+        135,
+        135,
+        135
+      ],
+      "atlas": {
+        "body": "stand/atlas-body.png"
+      },
+      "loop": true
+    },
+    "walk": {
+      "durationsMs": [
+        92,
+        92,
+        92,
+        92,
+        92,
+        92,
+        92,
+        92
+      ],
+      "atlas": {
+        "body": "walk/atlas-body.png"
+      },
+      "loop": true,
+      "distancePerCycle": 46
+    }
+  }
+}

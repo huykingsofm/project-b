@@ -66,6 +66,8 @@ type Character struct {
 	spawnerID   state.EntityID
 	corpseTicks uint32
 	auto        state.AutoMode
+	// way is the way that a townsfolk walks
+	way state.Way
 	// qiFromMajorRealm is the first major realm in which it holds spiritual qi and energy
 	qiFromMajorRealm uint32
 
@@ -152,6 +154,9 @@ func DecodeCharacter(
 		return Character{}, err
 	}
 	character.auto = auto
+	if character.way, err = state.DecodeWay(reader, version); err != nil {
+		return Character{}, err
+	}
 	character.bodyHidden = reader.Bool()
 	character.sayReadyTick = reader.Uvarint()
 	inventory, err := DecodeInventory(reader)
@@ -192,6 +197,7 @@ func (character Character) Clone() Character {
 	character.skillSlots = slices.Clone(character.skillSlots)
 	character.usableItemSlots = slices.Clone(character.usableItemSlots)
 	character.itemCooldowns = slices.Clone(character.itemCooldowns)
+	character.way = character.way.Clone()
 	return character
 }
 
@@ -217,6 +223,7 @@ func (character Character) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(character.corpseTicks))
 	writer.Uvarint(uint64(character.qiFromMajorRealm))
 	character.auto.Encode(writer)
+	character.way.Encode(writer)
 	writer.Bool(character.bodyHidden)
 	writer.Uvarint(character.sayReadyTick)
 	character.inventory.Encode(writer)
@@ -263,6 +270,14 @@ func (character Character) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(character.corpseTicks))
 	hasher.U64(uint64(character.qiFromMajorRealm))
 	hashAutoMode(hasher, character.auto)
+	hasher.U64(uint64(len(character.way.Points)))
+	for _, point := range character.way.Points {
+		hasher.U64(uint64(uint32(point.X)))
+		hasher.U64(uint64(uint32(point.Y)))
+	}
+	hasher.U64(uint64(character.way.Next))
+	hasher.Bool(character.way.Backward)
+	hasher.U64(uint64(character.way.Facing))
 	hasher.Bool(character.bodyHidden)
 	hasher.U64(character.sayReadyTick)
 	hasher.U64(character.lastActivityNumber)
@@ -573,6 +588,7 @@ func NewCharacterOfTemplate(
 	character.progress = characterTemplate.Progress
 	character.SetGroup(group)
 	character.species, character.formID = characterTemplate.Species, characterTemplate.Form
+	character.lookID, character.way = characterTemplate.LookID, characterTemplate.Way.Clone()
 	character.spawnerID, character.corpseTicks, character.auto = spawnerID,
 		characterTemplate.CorpseTicks, characterTemplate.Auto
 	character.qiFromMajorRealm = characterTemplate.QiFromMajorRealm
@@ -598,6 +614,9 @@ func (character Character) FormID() state.FormID { return character.formID }
 
 // HitsTaken is how many times the character was hit since it took its form.
 func (character Character) HitsTaken() uint32 { return character.hitsTaken }
+
+// Way is the way that a townsfolk walks.
+func (character Character) Way() state.Way { return character.way }
 
 // SpawnerID is the spawner that made the character, 0 when none did.
 func (character Character) SpawnerID() state.EntityID { return character.spawnerID }

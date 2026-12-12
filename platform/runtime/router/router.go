@@ -103,19 +103,7 @@ func (router *Router) Deliver(message sim.Message) (sim.DeliveryFailure, bool) {
 func (router *Router) Return(message sim.Message, deliveryFailure sim.DeliveryFailure) {
 	from := message.Head().From
 	ch, ok := router.data.Load().chans[from]
-	if !ok {
-		logging.Warn(
-			"returned sim lost: its sender is gone",
-			"from",
-			from,
-			"dest",
-			message.Dest(),
-			"reason",
-			deliveryFailure,
-		)
-		return
-	}
-	if !ch.SendBack(ReturnedMessage{Message: message, Reason: deliveryFailure}) {
+	if !ok || !ch.SendBack(ReturnedMessage{Message: message, Reason: deliveryFailure}) {
 		logging.Warn(
 			"returned sim lost: its sender is gone",
 			"from",

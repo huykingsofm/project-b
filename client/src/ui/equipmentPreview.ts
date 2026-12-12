@@ -8,11 +8,11 @@ import type { LookArt } from '../render/catalog.js';
 export const FRONT_HEADING = 4;
 
 // HEADINGS is how many headings the atlases have.
-export const HEADINGS = 16;
+const HEADINGS = 16;
 
 // PreviewFrame is what the preview draws at a time: the cell of the atlas, and whether the atlas is
 // the one of the body holding the sword.
-export interface PreviewFrame {
+interface PreviewFrame {
   column: number;
   row: number;
   armed: boolean;

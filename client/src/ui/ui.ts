@@ -15,7 +15,7 @@ const CHAT_LINES = 8;
 // LoginChoice is what a player chose at the login: to go on with the guest that the browser keeps
 // (continue), or a name, the group that they typed, the look and the zone to start in that they
 // chose for a new guest or a temporary account.
-export type LoginChoice =
+type LoginChoice =
   | { kind: 'continue' }
   | { kind: 'guest' | 'temporary'; name: string; group: string; lookId: number; startZone: number };
 
@@ -23,7 +23,7 @@ export type LoginChoice =
 // only), and going on with the guest that the browser keeps, after the player logged out; and the
 // looks that a new character is made with and the zones that it starts in, the first of each
 // chosen at the start.
-export interface LoginOptions {
+interface LoginOptions {
   withTemporary: boolean;
   keptGuest: boolean;
   looks: readonly LookChoice[];

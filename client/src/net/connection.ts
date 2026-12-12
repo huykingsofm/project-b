@@ -14,7 +14,7 @@ import {
 } from '../proto/transport/v1/transport_pb.js';
 import { CloseCode, type Transport } from './transport.js';
 
-export const PROTOCOL_VERSION = 1;
+const PROTOCOL_VERSION = 1;
 
 type ClientBody = NonNullable<MessageInitShape<typeof ClientFrameSchema>['body']>;
 
@@ -22,18 +22,18 @@ type ClientBody = NonNullable<MessageInitShape<typeof ClientFrameSchema>['body']
 // development makes one), or a guest with the token that the browser made and keeps.
 export type Credentials = { temporary: string } | { guest: string };
 
-export interface CloseInfo {
+interface CloseInfo {
   code: number;
   reason: string;
 }
 
-export interface ConnectionEvents {
+interface ConnectionEvents {
   // frame is each frame that the server sends after Welcome, in order
   frame(frame: ServerFrame): void;
   closed(info: CloseInfo): void;
 }
 
-export interface ConnectionOptions {
+interface ConnectionOptions {
   // heartbeatMs is how often the client says something, so that a quiet player is not closed as
   // silent (the server closes one that is silent for two periods of 10 seconds); 0 sends none
   heartbeatMs?: number;
@@ -184,7 +184,7 @@ export class Connection {
 }
 
 // LoginError is why a login did not end in a Welcome: the server closed the connection.
-export class LoginError extends Error {
+class LoginError extends Error {
   constructor(readonly info: CloseInfo) {
     super(`the login was closed with ${info.code}: ${info.reason}`);
   }

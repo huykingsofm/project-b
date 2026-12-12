@@ -366,6 +366,17 @@ func (zoneLayerState *State) SetAutoFocus(characterID, focus state.CharacterID) 
 	return true
 }
 
+// AdvanceCharacterWay makes the point after the next one of the way of a townsfolk its next
+// (state.Way.Advanced), and returns the way. It reports whether the character is in the zonelayer.
+func (zoneLayerState *State) AdvanceCharacterWay(characterID state.CharacterID) (state.Way, bool) {
+	character := zoneLayerState.characters.Ptr(characterID)
+	if character == nil {
+		return state.Way{}, false
+	}
+	character.way = character.way.Advanced()
+	return character.way, true
+}
+
 // SetAutoMode sets what a character does by itself. It reports whether the character is in the
 // zonelayer.
 func (zoneLayerState *State) SetAutoMode(characterID state.CharacterID, auto state.AutoMode) bool {
@@ -403,7 +414,8 @@ func (zoneLayerState *State) SetCharacterSkill(
 	})
 }
 
-// AddCharacterEntity gives a character a body at a position, and returns the entity.
+// AddCharacterEntity gives a character a body at a position, and returns the entity. The body of a
+// townsfolk faces the facing of its way.
 func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Vec) state.EntityID {
 	zoneLayerState.lastEntityID++
 	id := state.EntityID(zoneLayerState.lastEntityID)
@@ -412,6 +424,9 @@ func (zoneLayerState *State) AddCharacterEntity(character Character, at state.Ve
 		id, at, stats.Radius, character.health, stats.MaxHealth, character.energy, stats.MaxEnergy,
 	).
 		SeenBy(stats.Visibility)
+	if character.species == state.SpeciesTownsfolk {
+		heldEntity = heldEntity.FacedTo(character.way.Facing)
+	}
 	zoneLayerState.entities.Set(heldEntity.ID(), heldEntity)
 	zoneLayerState.addToGrid(heldEntity)
 	character.health, character.energy = 0, 0 // from here on they are the body's

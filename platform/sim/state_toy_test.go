@@ -200,7 +200,7 @@ const (
 func (testDrop) ID() sim.OnFailID {
 	return testDropID
 }
-func (testDrop) Handle(bouncer sim.Bouncer, _ sim.Message, _ sim.DeliveryFailure) { bouncer.Drop() }
+func (testDrop) Handle(sim.Bouncer, sim.Message, sim.DeliveryFailure) {}
 func (testDrop testDrop) Clone() sim.OnFail {
 	return testDrop
 }

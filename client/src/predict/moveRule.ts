@@ -8,7 +8,7 @@ import type { Point } from '../world/geometry.js';
 const TICKS_MAX = 100_000;
 
 // MoveCommand is a move of the player: the points that were sent.
-export interface MoveCommand {
+interface MoveCommand {
   points: readonly Point[];
 }
 

@@ -19,7 +19,7 @@ export const BLIP_GAP_MS = 60;
 // since the last step (the frame around it is made for it), `shown` the letters that show, `alpha`
 // how much of it is seen, and `blip` whether letters came that make a tick. `alive` is false once
 // the bubble has nothing left to show.
-export interface BubbleFrame {
+interface BubbleFrame {
   began: string | undefined;
   shown: string;
   alpha: number;

@@ -118,11 +118,9 @@ func SkillsOf(world *worldfile.File) (Skills, error) {
 	}
 	skills := Skills{Languages: words.Words()}
 	for _, name := range action.SkillNames() {
-		skill, err := skillOf(name, configuration, document, catalog, properties, activities)
-		if err != nil {
-			return Skills{}, err
-		}
-		skills.Skills = append(skills.Skills, skill)
+		skills.Skills = append(
+			skills.Skills, skillOf(name, configuration, document, catalog, properties, activities),
+		)
 	}
 	slices.SortFunc(skills.Skills, func(a, b Skill) int { return a.ID - b.ID })
 	return skills, nil
@@ -131,7 +129,7 @@ func SkillsOf(world *worldfile.File) (Skills, error) {
 func skillOf(
 	name string, configuration config.ReadOnlySnapshot, document map[string]string,
 	catalog worldart.Catalog, properties map[string][]Property, activities map[string]Activity,
-) (Skill, error) {
+) Skill {
 	skillID, _ := action.SkillIDByName(name)
 	skill := Skill{
 		ID: int(skillID), Name: name, Castable: action.SkillCastable(skillID),
@@ -181,7 +179,7 @@ func skillOf(
 		}
 		skill.TaughtBy = append(skill.TaughtBy, item)
 	}
-	return skill, nil
+	return skill
 }
 
 // ownersOf are the ones that own the skill: a player, since every skill is taught to players by an

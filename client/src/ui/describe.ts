@@ -2,12 +2,12 @@ import type { ClientKey } from '../i18n/clientWords.js';
 import type { ContentThing } from '../i18n/text.js';
 import type { Params, Words } from '../i18n/words.js';
 import { formNumberOf } from '../render/catalog.js';
-import type { CharacterDetail } from '../world/model.js';
+import { SPECIES_TOWNSFOLK, type CharacterDetail } from '../world/model.js';
 import { wholePoints } from './points.js';
 
 // Description is what the tooltip shows of what the pointer rests on: a title, a description, and
 // lines, each in the language of the player.
-export interface Description {
+interface Description {
   readonly title: string;
   readonly description?: string;
   readonly lines: readonly string[];
@@ -52,7 +52,11 @@ const DESCRIBERS: {
     title: words.t(subject.title),
     lines: [words.t('ui.describe.meter', { value: wholePoints(subject.value), max: wholePoints(subject.max) })],
   }),
-  character: (words, { detail }) => ({
+  // a townsfolk is called by its role, is never hurt, and is talked to with the right button
+  character: (words, { detail }) => detail.species === SPECIES_TOWNSFOLK ? {
+    title: words.thingName('townsfolk', detail.name),
+    lines: [words.t('ui.talk.hint')],
+  } : ({
     title: detail.name !== '' ? detail.name : words.nameOf('form', formNumberOf(detail.species, detail.formId)),
     lines: [
       ...(detail.progress.level > 0 ? [words.t('ui.level', { level: detail.progress.level })] : []),

@@ -18,7 +18,7 @@ export interface Session {
   settings: Settings;
 }
 
-export interface SessionEvents {
+interface SessionEvents {
   refused(code: number): void;
   closed(code: number): void;
   failed(failure: SyncFailure): void;

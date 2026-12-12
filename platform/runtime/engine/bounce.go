@@ -25,14 +25,10 @@ var _ sim.Bouncer = bouncerAt{}
 type bouncer struct {
 	resend   func(m sim.Message)
 	stopping bool
-	dropped  uint64
 }
 
 // Resend keeps a message to be sent at the next flush.
 func (bouncer *bouncer) Resend(message sim.Message) { bouncer.resend(message) }
-
-// Drop forgets a message and counts it.
-func (bouncer *bouncer) Drop() { bouncer.dropped++ }
 
 // Stopping reports whether the engine is stopping.
 func (bouncer *bouncer) Stopping() bool { return bouncer.stopping }
@@ -50,7 +46,6 @@ func (bouncer *bouncer) handle(configuration config.ReadOnlySnapshot, message si
 			"message dropped: it says nothing of what a failed delivery means",
 			"from", message.Head().From, "dest", message.Dest(), "reason", deliveryFailure,
 		)
-		bouncer.Drop()
 		return
 	}
 	onFail.Handle(bouncerAt{bouncer, configuration}, message, deliveryFailure)

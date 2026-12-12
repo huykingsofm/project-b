@@ -5,7 +5,7 @@ import type { Cultivation, BreakthroughNumbers } from './cultivation.js';
 // the same function as the server's, tested against the same cases.
 
 // BASIS_POINTS_WHOLE is a whole, in basis points.
-export const BASIS_POINTS_WHOLE = 10_000;
+const BASIS_POINTS_WHOLE = 10_000;
 
 // BreakthroughAttempt is what decides the chance of a breakthrough.
 export interface BreakthroughAttempt {
@@ -47,7 +47,7 @@ export function breakthroughChance(numbers: BreakthroughNumbers, attempt: Breakt
 }
 
 // NextStep is the step that a breakthrough reaches, with the stats that reaching it adds.
-export interface NextStep {
+interface NextStep {
   majorRealm: number;
   minorRealm: number;
   stats: Readonly<Record<string, number>>;

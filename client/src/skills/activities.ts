@@ -9,7 +9,7 @@ import { DRAGON_FLIGHT_SKILL_ID, type ShownActivity } from '../world/model.js';
 
 export const WALK_ACTIVITY_KIND = 1;
 export const DRAGON_FLIGHT_CHARGE_ACTIVITY_KIND = 2;
-export const SECLUSION_ACTIVITY_KIND = 3;
+const SECLUSION_ACTIVITY_KIND = 3;
 
 // ActivityTag is a tag that a kind of activity declares: what it is (move, skill, the skill it is
 // of), what it refuses (rooted: a walk; busy: a skill or an attack), and what breaks it.
@@ -25,7 +25,7 @@ export type ActivityTag =
 
 // ActivityKind is a kind of activity: its tags, the words of its name, and the skill that it is of,
 // whose look draws it (0 for none).
-export interface ActivityKind {
+interface ActivityKind {
   tags: ReadonlySet<ActivityTag>;
   nameKey: ClientKey;
   // statusKey is the words written over the head of a character that is in the activity, none for
