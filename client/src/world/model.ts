@@ -250,6 +250,8 @@ export interface Entity {
   // struckAt is when an attack last hit it, in milliseconds of the clock of the client, for the
   // effect of the hit to show
   struckAt?: number;
+  // struckBy is the entity that last hit it with an attack, for the push of the blow to go away from it
+  struckBy?: bigint;
   dead: boolean;
   // activities are what the character does that lasts, in the order that they started; none for an
   // entity that is not a character

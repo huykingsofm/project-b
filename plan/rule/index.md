@@ -16,7 +16,7 @@ Layers never import each other. A layer reaches another through a small interfac
 
 ### [R2. Business stays in its own layer (hard)](r02-business-in-own-layer.md)
 
-A layer never carries the business of another: inner layers offer mechanisms that know nothing of their users. The platform and shared code carry none of this game's business; since the tag `base-v1` the business enters through the extension points of the base, and sample content is allowed when marked as an example.
+A layer never carries the business of another: inner layers offer mechanisms that know nothing of their users. The platform and shared code carry none of this game's business; since the tag `base-v1` the business enters through the extension points of the base, and sample content is allowed when marked as an example. What only the client uses (the color of a skill, how an effect looks) stays on the client, never in a server config variable or the proto.
 
 ### [R3. Where shared code lives (hard)](r03-shared-code.md)
 

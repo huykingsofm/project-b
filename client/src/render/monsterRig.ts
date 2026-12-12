@@ -3,6 +3,7 @@ import type { Atlas } from './catalog.js';
 import type { Facing } from './directions.js';
 import { headHeightOf, scaleOf, type MonsterFrame } from './monsterFrame.js';
 import { columnOf, FACINGS_DRAWN, rowOfFacing } from './monsterSheet.js';
+import { Flash } from './flash.js';
 import { outlineFilter } from './outline.js';
 import type { WorldArt } from './worldArt.js';
 
@@ -13,6 +14,7 @@ export class MonsterRig {
   readonly root = new Container();
   readonly atlas: Atlas;
   private readonly sprite = new Sprite();
+  private readonly flash = new Flash(this.sprite);
   private highlighted = false;
 
   constructor(private readonly art: WorldArt, private readonly atlasId: string) {
@@ -32,6 +34,12 @@ export class MonsterRig {
     if (on === this.highlighted) return;
     this.highlighted = on;
     this.root.filters = on ? [outlineFilter()] : [];
+  }
+
+  // setStruck whitens the monster by an amount, from 0 to 1, and moves it by a few pixels from where it stands.
+  setStruck(flash: number, dx: number, dy: number): void {
+    this.flash.set(flash);
+    this.root.position.set(dx, dy);
   }
 
   // show puts the monster in the facing, of the index given, and the frame.
