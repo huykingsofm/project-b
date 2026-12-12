@@ -5,9 +5,15 @@ import { tileFrame } from './tileFrame.js';
 // The pictures that the world is drawn with, loaded from the catalog once the player is in: the
 // ground, the characters, the people, the effects and the items that lie on the ground. The
 // pictures of the HUD are not among them: they are shown from their URLs before the player is in.
+// The pictures of the ground of a zone (`pictures` of the zone in the catalog) are loaded when the
+// character goes to the zone, and let go when it has been in ZONES_KEPT other zones since.
 
 // TEXTURE_BRANCHES are the branches of the catalog whose pictures are loaded as textures.
 const TEXTURE_BRANCHES = ['ground/', 'character/', 'effect/', 'actor/'];
+
+// ZONES_KEPT is how many zones keep the pictures of their ground: the one that the character is in
+// and the one it came from, for a way back.
+const ZONES_KEPT = 2;
 
 // CellPart is a rectangle of a cell of an atlas, in the pixels of that cell.
 export interface CellPart {
@@ -26,6 +32,10 @@ export interface SpriteArt {
 
 export interface WorldArt {
   readonly catalog: Catalog;
+  // prepareZone says whether the pictures of the ground of the zone with the number, counted from 1,
+  // are loaded, and starts to load them when they are not; a load that failed starts again at the
+  // next call
+  prepareZone(zoneNumber: number): boolean;
   // texture is the whole picture with the ID
   texture(id: string): Texture;
   // atlas is how the picture with the ID is cut into cells
@@ -51,15 +61,21 @@ export interface WorldArt {
 // loadWorldArt loads the pictures of the catalog that the world is drawn with.
 export async function loadWorldArt(catalog: Catalog): Promise<WorldArt> {
   const textures = new Map<string, Texture>();
-  const itemsOnTheGround = Object.values(catalog.document.items).map((item) => item.ground);
+  const document = catalog.document;
+  const picturesOfZone = (zoneNumber: number): readonly string[] =>
+    document.zones[String(zoneNumber)]?.pictures ?? [];
+  const ofSomeZone = new Set(Object.values(document.zones).flatMap((zone) => zone.pictures ?? []));
+  const itemsOnTheGround = Object.values(document.items).map((item) => item.ground);
   const ids = [
     ...new Set([...TEXTURE_BRANCHES.flatMap((branch) => catalog.idsUnder(branch)), ...itemsOnTheGround]),
-  ];
-  await Promise.all(
-    ids.map(async (id) => {
-      textures.set(id, await Assets.load<Texture>(catalog.url(id)));
-    }),
-  );
+  ].filter((id) => !ofSomeZone.has(id));
+  const load = (list: readonly string[]): Promise<void[]> =>
+    Promise.all(
+      list.map(async (id) => {
+        textures.set(id, await Assets.load<Texture>(catalog.url(id)));
+      }),
+    );
+  await load(ids);
   const textureOf = (id: string): Texture => {
     const texture = textures.get(id);
     if (texture === undefined) throw new Error(`the art has no picture ${id}`);
@@ -79,9 +95,44 @@ export async function loadWorldArt(catalog: Catalog): Promise<WorldArt> {
     }
     return texture;
   };
-  const document = catalog.document;
+  // keptZones are the zones whose pictures are loaded, the one gone to last at the end
+  const keptZones: number[] = [];
+  const loadingZones = new Set<number>();
+  const letGo = (id: string): void => {
+    for (const [key, texture] of parts) {
+      if (!key.startsWith(`${id}#`)) continue;
+      texture.destroy();
+      parts.delete(key);
+    }
+    textures.delete(id);
+    void Assets.unload(catalog.url(id));
+  };
+  const keepZone = (zoneNumber: number): void => {
+    const at = keptZones.indexOf(zoneNumber);
+    if (at >= 0) keptZones.splice(at, 1);
+    keptZones.push(zoneNumber);
+    while (keptZones.length > ZONES_KEPT) {
+      const gone = keptZones.shift() ?? 0;
+      const stillUsed = new Set(keptZones.flatMap(picturesOfZone));
+      for (const id of picturesOfZone(gone)) if (!stillUsed.has(id)) letGo(id);
+    }
+  };
+  const prepareZone = (zoneNumber: number): boolean => {
+    if (keptZones.includes(zoneNumber)) {
+      if (keptZones.at(-1) !== zoneNumber) keepZone(zoneNumber);
+      return true;
+    }
+    if (loadingZones.has(zoneNumber)) return false;
+    loadingZones.add(zoneNumber);
+    load(picturesOfZone(zoneNumber)).then(
+      () => keepZone(zoneNumber),
+      (error: unknown) => console.error(`the ground of the zone ${zoneNumber} is not loaded`, error),
+    ).finally(() => loadingZones.delete(zoneNumber));
+    return false;
+  };
   return {
     catalog,
+    prepareZone,
     texture: textureOf,
     atlas: atlasOf,
     cell: (id, row, column, cellPart) => {

@@ -129,7 +129,7 @@ func newSightWorldInGroups(
 		}
 		w.clients = append(w.clients, w.attach(state.PlayerID(100+i)))
 		creates[i] = command.WorldPlayerCharacterCreateCommand{
-			PlayerID: state.PlayerID(100 + i), Name: "p", GroupID: group, LookID: 1,
+			PlayerID: state.PlayerID(100 + i), Name: "p", GroupID: group, LookID: 1, StartZone: 1,
 		}
 	}
 	testkit.EnterPlayers(t, cluster, creates...)

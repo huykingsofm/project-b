@@ -59,7 +59,9 @@ func TestWhatAClientIsGivenForARealWorldIsTheProtocolOfItsStateAndItsEvents(t *t
 		t.Fatal(err)
 	}
 	testkit.EnterPlayers(
-		t, cluster, command.WorldPlayerCharacterCreateCommand{PlayerID: 31, Name: "An", LookID: 1},
+		t, cluster, command.WorldPlayerCharacterCreateCommand{
+			PlayerID: 31, Name: "An", LookID: 1, StartZone: 1,
+		},
 	)
 	testkit.Steps(t, cluster, 8)
 	hub.WaitUntilCaughtUp()

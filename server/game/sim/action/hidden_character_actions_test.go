@@ -63,7 +63,9 @@ func TestAHiddenCharacterLeavesForTheHiddenEngineWithWhereItStoodAndTheRealTime(
 					"compensation", message.To, message.OnFail())
 			}
 			hidden := message.Actions[0].(action.HiddenCharacterAddAction).Hidden
-			want := hiddenstate.From{ZoneLayerID: hiddenTestLayerID, Position: test.wantFrom}
+			want := hiddenstate.From{
+				ZoneID: hiddenTestZoneID, ZoneLayerID: hiddenTestLayerID, Position: test.wantFrom,
+			}
 			if hidden.From != want || hidden.HiddenAtUnixMilliseconds != 1_001_000 {
 				t.Fatalf("it is hidden from %+v at %d, want %+v at 1001000",
 					hidden.From, hidden.HiddenAtUnixMilliseconds, want)
@@ -151,10 +153,10 @@ func TestAShownCharacterGoesBackWithTheRealTimeThatPassedTakenOff(t *testing.T) 
 		{name: "with a clock never set no time passes",
 			layerPublished: true, wantToZoneLayer: true, wantAttackLeft: 10_000,
 			wantBuffLeft: 3_000},
-		{name: "a zonelayer that is full sends it to the spawn of the first zone",
+		{name: "a zonelayer that is full sends it to the spawn of the zone it stood in",
 			layerPublished: true, layerFull: true, clockUnixMs: 1_001_000,
 			wantAttackLeft: 9_000, wantBuffLeft: 2_000},
-		{name: "a zonelayer that is gone sends it to the spawn of the first zone",
+		{name: "a zonelayer that is gone sends it to the spawn of the zone it stood in",
 			clockUnixMs: 1_001_000, wantAttackLeft: 9_000, wantBuffLeft: 2_000},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -265,7 +267,7 @@ func hiddenTestCharacter(t *testing.T) hiddenstate.HiddenCharacter {
 	return hiddenstate.HiddenCharacter{
 		Character: left,
 		From: hiddenstate.From{
-			ZoneLayerID: hiddenTestLayerID, Position: hiddenTestAt,
+			ZoneID: hiddenTestZoneID, ZoneLayerID: hiddenTestLayerID, Position: hiddenTestAt,
 		},
 		HiddenAtUnixMilliseconds: 1_000_000,
 	}

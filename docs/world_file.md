@@ -10,6 +10,7 @@
 | audio file | the songs and the sounds, each with an ID, the playlist of each zone, and the sounds of each skill and item; read by the package `tools/worldpush/worldaudio`, not by the server |
 | text file | the languages of the words of the content, each with the file of its words (by key, an ICU message each); read by the package `tools/worldpush/worldtext`, not by the server |
 | fonts file | the faces of the fonts, each a WOFF2 file with its family, style, weight and range of characters; read by the package `tools/worldpush/worldfont`, not by the server |
+| world map file | the point of each zone on the world map, with the name of the zone; read by the package `tools/worldpush/worldmap`, not by the server ([world map](../plan/en/world-map.md)) |
 | map file | one map: its size, spawn, walls, exits, the entities that stand on it, and its ground |
 
 ## The world file
@@ -19,7 +20,7 @@
 | `cwd` | the directory the paths below are counted from, itself counted from the directory of the world file unless it is absolute (the directory of the world file when left out); worlds that use the same `cwd` share their entities, art and maps |
 | `config` | the JSON value of every variable of the [configuration](config.md), by name; the variable that is `Fixed` (`world.cell_unit`) must have the value that the program is built with |
 | `tickMs` | how long a tick of the world engine is, in milliseconds |
-| `entities`, `art`, `audio`, `text`, `fonts` | the paths of the entities file, the art file, the audio file, the text file and the fonts file (all but `entities` may be left out) |
+| `entities`, `art`, `audio`, `text`, `fonts`, `worldMap` | the paths of the entities file, the art file, the audio file, the text file, the fonts file and the world map file (all but `entities` may be left out) |
 | `zones[]` | the zones, numbered 1, 2, ... in this order: `map` (the path of its map file), `tickMs`, `layers` (how many zonelayers it has when it is made), `capacity` (the characters each holds), `regenEveryMs` (how long it takes to heal the characters of a zonelayer, 0 for never), `spiritualQi` (`perSecond` and `capacity`, in whole points: the pool of spiritual qi that the zone makes and that its characters take in; none for a zone with no qi) |
 | `spawners[]` | the places where monsters appear: `zone` (the number of a zone), `species` (`rabbit`, `pig`, `deer`), `center` (`{x, y}` in units, inside the map of the zone) and `radius` (units, 0 or more); how many, how often and what a monster is are in the configuration, since the world file holds places only |
 | `tunnels[]` | `a` and `b`, each `{zone, exit}`: the number of a zone and the ID of an exit of its map. A tunnel is an exit at each end, one in each direction; a character that takes the exit at `a` comes out at the `arrival` of the exit at `b`, and the other way round |
@@ -82,9 +83,11 @@ The art is read and checked by the package `tools/worldpush/worldart` (`worldart
 | `pictures` | by ID: `url`, and how it is drawn: a tileset `ground/tileset/<id>` (`tileSize`, `columns`, `padding`), a sprite `ground/sprite/<id>` (`anchorX`, `anchorY`), the minimap of a zone `minimap/zone-<n>`, a picture of `pictures` (`atlas` when it has one) |
 | `forms` | by the number of a form (`species << 8 | form`): the ID of its atlas (`256` → `character/monster/rabbit`, `512` → `character/monster/piglet`, `513` → `character/monster/student`) |
 | `types` | by the number of a type: `name`, `sprite` (an ID), `ground`, `footX`, `footY` |
-| `zones` | by the number of a zone (from 1): `layers` (each with `tileset` as an ID) and `minimap` (an ID) |
+| `zones` | by the number of a zone (from 1): `layers` (each with `tileset` as an ID), `minimap` (an ID) and `pictures`, the IDs of the pictures that its ground is drawn with (the tilesets of its layers and the sprites of the types that its map places, sorted), which the client loads when its character goes to the zone |
 | `items` | by the `ItemID` of a kind of item: `name`, `icon` and `ground`, as in the art file |
 | `skills` | by the `SkillID` of a skill that has an icon: `name`, `icon` |
+| `startZones` | the numbers of the zones that a new character starts in (`player.start_zones` of the configuration), of which the player chooses one when it makes its character |
+| `worldMap` | the [world map file](#the-world-map-file) with `links[]`: `a` and `b`, the numbers of two zones that a tunnel joins, once for each pair, in the order of the tunnels; left out for a world with no world map file |
 | `looks` | by the number of a look (its place in `player.looks`, from 1): `name`, `portrait` (an ID), `cell`, `anchor`, `restHeight`, `weapon` (`item`, `picture` an ID, `cell`) and `actions` by name, each with `picture` (an ID), `frames`, `durationsMs`, `loop`, `holdLastFrame`, `impactMs`, `distancePerCycle` and `weapons`: for each heading and frame `[layer, a, b, c, d, tx, ty]` |
 
 The server does not read the art and gives no picture: it tells the clients only numbers (the zone, the type, the species, the item, the skill). `tools/worldpush` reads the art, puts the pictures and the catalog in the store, or writes the catalog of the pictures on the disk for development (`-local`), and the client reads the catalog from there. The pictures and the catalog are not a state: nothing of them is in the log, the checkpoints or the hash.
@@ -140,6 +143,15 @@ The fonts are read and checked by the package `tools/worldpush/worldfont` (`worl
 `Fonts.Catalog(urlOf)` is `faces[]`, in the order of the file: `family`, `style`, `weight`, `unicodeRange` and `url`, what a `@font-face` of CSS says.
 
 `tools/worldpush` puts the words, the fonts and their catalogs in the store as it puts the pictures and the audio, each medium in its folder (`text/`, `fonts/`), or writes the catalogs on the disk for development (`-local`). They are not a state: nothing of them is in the log, the checkpoints or the hash.
+
+## The world map file
+
+| Key | Meaning |
+|---|---|
+| `width`, `height` | the size of the plane that the points are on, in its own units (more than 0); the client fits it in its panel |
+| `zones[]` | every zone of the world, once: `zone` (its number, from 1), `name` (a lower-case word with digits and `_`, no two alike; the words of the zone are `zone.<name>.name` in the [text file](#the-text-file), in every language) and `x`, `y` (its point, on the plane) |
+
+The client draws it on the picture `ui/world-map/background` of the art file, when there is one, stretched over the plane (so the plane has the shape of the picture), with each point on the place of the picture that shows its zone. The lines between the zones are not in it: `tools/worldpush/worldmap` makes one for each pair of zones that `tunnels[]` of the world file joins. `worldmap.Load(file)` reads and checks it, and refuses a zone with no point or with two, a point of a zone that is not in the world, a name that is no word or is twice, a point off the plane and a plane with no size. The catalog of the art tells it as `worldMap`, and `worldtext` asks every language for the name of each zone.
 
 ## The map file
 

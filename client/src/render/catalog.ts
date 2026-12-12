@@ -129,19 +129,42 @@ export interface ArtLayer {
   cells: Array<[number, number, number]>;
 }
 
+// WorldMapPlace is the point of a zone on the world map: its number, the name that its words are
+// found by (`zone.<name>.name`), and where it is on the plane of the world map.
+export interface WorldMapPlace {
+  zone: number;
+  name: string;
+  x: number;
+  y: number;
+}
+
+// WorldMapDocument is the world map: the size of its plane, in its own units, the point of each
+// zone, and a link for each pair of zones that a tunnel joins, by their numbers.
+export interface WorldMapDocument {
+  width: number;
+  height: number;
+  zones: WorldMapPlace[];
+  links: Array<{ a: number; b: number }>;
+}
+
 export interface CatalogDocument {
   pictures: Record<string, CatalogPicture>;
   // forms is the ID of the atlas of each form of a species, by its number (formNumberOf)
   forms: Record<string, string>;
   types: Record<string, ArtType>;
-  // minimap is the ID of the picture of the whole map
-  zones: Record<string, { layers: ArtLayer[] | null; minimap?: string }>;
+  // minimap is the ID of the picture of the whole map; pictures are the IDs of the pictures that
+  // its ground is drawn with, which are loaded when the character goes to the zone
+  zones: Record<string, { layers: ArtLayer[] | null; minimap?: string; pictures?: string[] }>;
   // items are the pictures of each kind of item, by its number; skills the icon of each skill that
   // has one, by its number
   items: Record<string, ItemArt>;
   skills: Record<string, { name: string; icon: string }>;
   // looks are the pictures of each look that a player chooses, by its number from 1
   looks: Record<string, LookDocument>;
+  // worldMap is the world map, left out for a world with none
+  worldMap?: WorldMapDocument;
+  // startZones are the numbers of the zones, counted from 1, that a new character starts in
+  startZones?: number[];
 }
 
 // Catalog answers what the catalog tells; an ID that it does not tell is an error that names it.
@@ -210,6 +233,16 @@ export class Catalog {
   // lookIds are the numbers of the looks that a player chooses from, in order.
   lookIds(): number[] {
     return Object.keys(this.document.looks).map(Number).sort((a, b) => a - b);
+  }
+
+  // worldMap is the world map of the world, or nothing for a world with none.
+  worldMap(): WorldMapDocument | undefined {
+    return this.document.worldMap;
+  }
+
+  // startZones is the numbers of the zones, counted from 1, that a new character starts in.
+  startZones(): number[] {
+    return this.document.startZones ?? [];
   }
 
   // minimapOf is the URL of the picture of the whole map of the zone with the number, counted from

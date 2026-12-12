@@ -22,6 +22,7 @@ var gameValues = map[string]string{
 	"player.stats.physical_attack":                   "100",
 	"player.stats.physical_defense":                  "0",
 	"player.looks":                                   `["look_1","look_2"]`,
+	"player.start_zones":                             `[1,2]`,
 	"player.skills":                                  `["normal_attack"]`,
 	"skills.normal_attack.min_range_units":           "64",
 	"skills.normal_attack.damage_scale_basis_points": "10000",

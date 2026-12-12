@@ -10,6 +10,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldmap"
 	"os"
 	"path/filepath"
 	"slices"
@@ -47,6 +48,8 @@ type Art struct {
 	sources []medium.Source
 	// manifests are the manifests of the outfits of the looks
 	manifests map[outfitKey]manifest
+	// worldMap is the world map of the world, nil for a world with none
+	worldMap *worldmap.WorldMap
 }
 
 // Load reads the art of the world and checks it: every picture is a file, no ID is used twice, a
@@ -65,6 +68,9 @@ func Load(world *worldfile.File) (*Art, error) {
 		return nil, err
 	}
 	a.manifests = manifests
+	if a.worldMap, err = worldmap.Load(world); err != nil {
+		return nil, err
+	}
 	a.sources = a.collectSources()
 	if problems := a.check(); len(problems) > 0 {
 		return nil, errors.New("the art of the world does not hold together: " +
@@ -99,6 +105,7 @@ func (art *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 		Pictures: map[string]CatalogPicture{}, Forms: map[string]string{},
 		Types: map[string]CatalogType{}, Zones: map[string]CatalogZone{},
 		Items: art.catalogItems(), Skills: art.catalogSkills(), Looks: art.catalogLooks(),
+		StartZones: art.startZones(),
 	}
 	urlByID := map[string]string{}
 	for _, source := range art.sources {
@@ -148,23 +155,37 @@ func (art *Art) Catalog(urlOf func(medium.Source) string) Catalog {
 		}
 		catalog.Zones[strconv.Itoa(number)] = zone
 	}
+	catalog.WorldMap = art.worldMap
 	return catalog
 }
 
 func (a *Art) catalogZone(number int) CatalogZone {
-	zone := CatalogZone{Layers: []CatalogLayer{}}
+	zone := CatalogZone{Layers: []CatalogLayer{}, Pictures: []string{}}
+	spriteOf := map[string]string{}
+	for _, t := range a.world.StaticTypes() {
+		if t.Art != "" {
+			spriteOf[t.Name] = SpriteBranch + t.Art
+		}
+	}
+	for _, name := range a.world.PlacedTypes(number) {
+		if sprite, ok := spriteOf[name]; ok {
+			zone.Pictures = append(zone.Pictures, sprite)
+		}
+	}
 	art := a.world.MapArt(number)
-	if art == nil {
-		return zone
+	if art != nil {
+		for _, layer := range art.Layers {
+			zone.Layers = append(zone.Layers, CatalogLayer{
+				Name: layer.Name, Tileset: TilesetBranch + layer.Tileset, Cells: layer.Cells,
+			})
+			zone.Pictures = append(zone.Pictures, TilesetBranch+layer.Tileset)
+		}
+		if art.Minimap != "" {
+			zone.Minimap = MinimapID(number)
+		}
 	}
-	for _, layer := range art.Layers {
-		zone.Layers = append(zone.Layers, CatalogLayer{
-			Name: layer.Name, Tileset: TilesetBranch + layer.Tileset, Cells: layer.Cells,
-		})
-	}
-	if art.Minimap != "" {
-		zone.Minimap = MinimapID(number)
-	}
+	slices.Sort(zone.Pictures)
+	zone.Pictures = slices.Compact(zone.Pictures)
 	return zone
 }
 
@@ -395,6 +416,16 @@ func (art *Art) lookNames() []string {
 		return nil
 	}
 	return action.PlayerLookNames(store.Snapshot())
+}
+
+// startZones are the numbers of the zones that a new character starts in, by the configuration of
+// the world, or none when the configuration does not hold together (the world reports it).
+func (art *Art) startZones() []int {
+	store, err := config.NewStore(art.world.ConfigDocument())
+	if err != nil {
+		return []int{}
+	}
+	return action.PlayerStartZones(store.Snapshot())
 }
 
 // checkPicture is what is wrong with a picture of the list of the art file: an ID under no branch,

@@ -163,6 +163,8 @@ const (
 	RefusalReason_REFUSAL_REASON_NO_CHARACTER RefusalReason = 107
 	// the look for CreateCharacter is not one of the looks of the world
 	RefusalReason_REFUSAL_REASON_BAD_LOOK RefusalReason = 108
+	// the zone to start in for CreateCharacter is not one that a new character starts in
+	RefusalReason_REFUSAL_REASON_BAD_START_ZONE RefusalReason = 109
 )
 
 // Enum value maps for RefusalReason.
@@ -178,18 +180,20 @@ var (
 		106: "REFUSAL_REASON_HAS_CHARACTER",
 		107: "REFUSAL_REASON_NO_CHARACTER",
 		108: "REFUSAL_REASON_BAD_LOOK",
+		109: "REFUSAL_REASON_BAD_START_ZONE",
 	}
 	RefusalReason_value = map[string]int32{
-		"REFUSAL_REASON_UNSPECIFIED":   0,
-		"REFUSAL_REASON_BAD_MESSAGE":   100,
-		"REFUSAL_REASON_BAD_NAME":      101,
-		"REFUSAL_REASON_BAD_MOVE":      102,
-		"REFUSAL_REASON_BAD_TEXT":      103,
-		"REFUSAL_REASON_NOT_IN_WORLD":  104,
-		"REFUSAL_REASON_BUSY":          105,
-		"REFUSAL_REASON_HAS_CHARACTER": 106,
-		"REFUSAL_REASON_NO_CHARACTER":  107,
-		"REFUSAL_REASON_BAD_LOOK":      108,
+		"REFUSAL_REASON_UNSPECIFIED":    0,
+		"REFUSAL_REASON_BAD_MESSAGE":    100,
+		"REFUSAL_REASON_BAD_NAME":       101,
+		"REFUSAL_REASON_BAD_MOVE":       102,
+		"REFUSAL_REASON_BAD_TEXT":       103,
+		"REFUSAL_REASON_NOT_IN_WORLD":   104,
+		"REFUSAL_REASON_BUSY":           105,
+		"REFUSAL_REASON_HAS_CHARACTER":  106,
+		"REFUSAL_REASON_NO_CHARACTER":   107,
+		"REFUSAL_REASON_BAD_LOOK":       108,
+		"REFUSAL_REASON_BAD_START_ZONE": 109,
 	}
 )
 
@@ -1261,7 +1265,10 @@ type CreateCharacter struct {
 	// no group. The server does not check it yet.
 	GroupId uint64 `protobuf:"varint,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	// the look that the player chose, one of the content things of the kind look
-	LookId        uint32 `protobuf:"varint,3,opt,name=look_id,json=lookId,proto3" json:"look_id,omitempty"`
+	LookId uint32 `protobuf:"varint,3,opt,name=look_id,json=lookId,proto3" json:"look_id,omitempty"`
+	// the number of the zone, counted from 1, that the player chose to start in, one of
+	// player.start_zones
+	StartZone     uint32 `protobuf:"varint,4,opt,name=start_zone,json=startZone,proto3" json:"start_zone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1313,6 +1320,13 @@ func (x *CreateCharacter) GetGroupId() uint64 {
 func (x *CreateCharacter) GetLookId() uint32 {
 	if x != nil {
 		return x.LookId
+	}
+	return 0
+}
+
+func (x *CreateCharacter) GetStartZone() uint32 {
+	if x != nil {
+		return x.StartZone
 	}
 	return 0
 }
@@ -7658,11 +7672,13 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\rpickup_groups\x18\x03 \x01(\rR\fpickupGroups\x123\n" +
 	"\x16skip_owned_skill_books\x18\x04 \x01(\bR\x13skipOwnedSkillBooks\x12\x1f\n" +
 	"\vitems_first\x18\x05 \x01(\bR\n" +
-	"itemsFirst\"Y\n" +
+	"itemsFirst\"x\n" +
 	"\x0fCreateCharacter\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x19\n" +
 	"\bgroup_id\x18\x02 \x01(\x04R\agroupId\x12\x17\n" +
-	"\alook_id\x18\x03 \x01(\rR\x06lookId\"\v\n" +
+	"\alook_id\x18\x03 \x01(\rR\x06lookId\x12\x1d\n" +
+	"\n" +
+	"start_zone\x18\x04 \x01(\rR\tstartZone\"\v\n" +
 	"\tJoinWorld\".\n" +
 	"\x06MoveTo\x12$\n" +
 	"\x06points\x18\x01 \x03(\v2\f.game.v1.VecR\x06points\"\x95\x01\n" +
@@ -8117,7 +8133,7 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\tChatScope\x12\x1a\n" +
 	"\x16CHAT_SCOPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14CHAT_SCOPE_ZONELAYER\x10\x01\x12\x13\n" +
-	"\x0fCHAT_SCOPE_ZONE\x10\x02*\xc0\x02\n" +
+	"\x0fCHAT_SCOPE_ZONE\x10\x02*\xe3\x02\n" +
 	"\rRefusalReason\x12\x1e\n" +
 	"\x1aREFUSAL_REASON_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aREFUSAL_REASON_BAD_MESSAGE\x10d\x12\x1b\n" +
@@ -8128,7 +8144,8 @@ const file_game_v1_game_proto_rawDesc = "" +
 	"\x13REFUSAL_REASON_BUSY\x10i\x12 \n" +
 	"\x1cREFUSAL_REASON_HAS_CHARACTER\x10j\x12\x1f\n" +
 	"\x1bREFUSAL_REASON_NO_CHARACTER\x10k\x12\x1b\n" +
-	"\x17REFUSAL_REASON_BAD_LOOK\x10l*9\n" +
+	"\x17REFUSAL_REASON_BAD_LOOK\x10l\x12!\n" +
+	"\x1dREFUSAL_REASON_BAD_START_ZONE\x10m*9\n" +
 	"\x04Gait\x12\x14\n" +
 	"\x10GAIT_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tGAIT_WALK\x10\x01\x12\f\n" +

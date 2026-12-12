@@ -14,16 +14,17 @@ import (
 
 // WorldPlayerCharacterCreateAction makes the character of a player that has none, and keeps it in
 // the hidden engine until the player joins (WorldPlayerJoinAction): a new character comes into the
-// world the way one that comes back does, at the spawn of the first zone since it stood in no
-// zonelayer. The world gives the ID, since it keeps what a character holds (R12), and makes no
-// second character for a player, whatever its client sends. The player is told with
-// PlayerCharacterCreated. When the world has no hidden engine yet, or the look is not one that a
-// player chooses from (the gateway refuses it before), nothing happens.
+// world the way one that comes back does, at the spawn of the zone that the player chose to start
+// in, since it stood in no zonelayer. The world gives the ID, since it keeps what a character holds
+// (R12), and makes no second character for a player, whatever its client sends. The player is told
+// with PlayerCharacterCreated. When the world has no hidden engine yet, or the look or the zone is
+// not one that a player chooses from (the gateway refuses them before), nothing happens.
 type WorldPlayerCharacterCreateAction struct {
-	PlayerID state.PlayerID
-	Name     string
-	GroupID  state.GroupID // 0 for none
-	LookID   state.LookID
+	PlayerID  state.PlayerID
+	Name      string
+	GroupID   state.GroupID // 0 for none
+	LookID    state.LookID
+	StartZone int // the number of the zone, counted from 1
 }
 
 // decodeWorldPlayerCharacterCreateAction reads what Encode wrote.
@@ -33,6 +34,7 @@ func decodeWorldPlayerCharacterCreateAction(
 	action := WorldPlayerCharacterCreateAction{
 		PlayerID: reader.Uint[state.PlayerID](), Name: reader.String(),
 		GroupID: reader.Uint[state.GroupID](), LookID: reader.Uint[state.LookID](),
+		StartZone: int(reader.Uvarint()),
 	}
 	return action, reader.Err()
 }
@@ -57,8 +59,9 @@ func (action WorldPlayerCharacterCreateAction) Apply(
 	registry *sim.ActionRegistry[*worldstate.State],
 	_ *sim.Plan[*worldstate.State],
 ) {
-	hiddenID := worldState.HiddenID()
-	if hiddenID == 0 || !isPlayerLook(action.LookID, registry.Config()) {
+	hiddenID, zones := worldState.HiddenID(), worldState.ZoneIDs()
+	if hiddenID == 0 || !isPlayerLook(action.LookID, registry.Config()) ||
+		!isPlayerStartZone(action.StartZone, registry.Config()) || action.StartZone > len(zones) {
 		return
 	}
 	characterID, isNew := worldState.CreateCharacterOfPlayer(action.PlayerID, action.Name)
@@ -84,7 +87,8 @@ func (action WorldPlayerCharacterCreateAction) Apply(
 	)
 	registry.Send(hiddenID, onfail.Compensate{With: undo}, HiddenCharacterAddAction{
 		Hidden: hiddenstate.HiddenCharacter{
-			Character: character, HiddenAtUnixMilliseconds: worldState.UnixMsAt(context.Tick),
+			Character: character, From: hiddenstate.From{ZoneID: zones[action.StartZone-1]},
+			HiddenAtUnixMilliseconds: worldState.UnixMsAt(context.Tick),
 		},
 	})
 }
@@ -95,4 +99,5 @@ func (action WorldPlayerCharacterCreateAction) Encode(writer *binary.Writer) {
 	writer.String(action.Name)
 	writer.Uvarint(uint64(action.GroupID))
 	writer.Uvarint(uint64(action.LookID))
+	writer.Uvarint(uint64(action.StartZone))
 }

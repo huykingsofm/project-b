@@ -21,7 +21,8 @@ import { Scene, type ShownAim } from '../render/scene.js';
 import { OverlayPlacement, type OverlayOffset } from '../ui/overlayPlacement.js';
 import { Ui } from '../ui/ui.js';
 import { AutoButton } from '../ui/autoButton.js';
-import { MenuButtons } from '../ui/menuButtons.js';
+import { MenuButtons, type MenuButton } from '../ui/menuButtons.js';
+import { WORLD_MAP_BACKGROUND, WorldMapPanel } from '../ui/worldMapPanel.js';
 import { Overlays } from '../ui/overlays.js';
 import { SettingsPanel } from '../ui/settingsPanel.js';
 import { Minimap } from '../ui/minimap.js';
@@ -33,7 +34,8 @@ import { groupIdOf, sayLine, setRun, setSeclusion } from '../game/commands.js';
 import { OwnSpeech, OwnSpeechReader } from '../game/ownSpeech.js';
 import { bubbleTextOfSpeech } from '../i18n/bubbleLines.js';
 import { lookChoicesOf } from '../ui/lookChoices.js';
-import { CAMERA_KEY, keyLabel, MEDITATE_KEY, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
+import { startChoicesOf } from '../ui/startChoices.js';
+import { CAMERA_KEY, keyLabel, MEDITATE_KEY, PANELS_KEY, SETTINGS_KEY, WORLD_MAP_KEY } from '../game/keyBindings.js';
 import { findPath } from '../game/pathfinding.js';
 import { SettingsError } from '../game/settings.js';
 import type { ClientMessage } from '../proto/game/v1/game_pb.js';
@@ -174,13 +176,15 @@ async function main(): Promise<void> {
   const secureCookies = location.protocol === 'https:';
   const keptToken = guestTokenOf(document.cookie);
   const lookChoices = lookChoicesOf(catalog);
-  let firstChoice: { name: string; group: string; lookId: number } | undefined;
+  const startChoices = startChoicesOf(catalog);
+  let firstChoice: { name: string; group: string; lookId: number; startZone: number } | undefined;
   let credentials: Credentials;
   if (keptToken !== undefined && !isLoggedOut(document.cookie)) {
     credentials = { guest: keptToken };
   } else {
     const choice = await ui.askLogin({
       withTemporary: import.meta.env.DEV, keptGuest: keptToken !== undefined, looks: lookChoices,
+      starts: startChoices,
     });
     if (choice.kind === 'continue' && keptToken !== undefined) {
       document.cookie = loggedOutCookie(false, secureCookies);
@@ -203,12 +207,16 @@ async function main(): Promise<void> {
     firstChoice = undefined;
     if (choice === undefined) {
       ui.setStatus();
-      const asked = await ui.askLogin({ withTemporary: false, keptGuest: false, looks: lookChoices });
+      const asked = await ui.askLogin({
+        withTemporary: false, keptGuest: false, looks: lookChoices, starts: startChoices,
+      });
       // a form with no kept guest is never answered with continue
-      choice = asked.kind === 'continue' ? { name: '', group: '', lookId: 0 } : asked;
+      choice = asked.kind === 'continue' ? { name: '', group: '', lookId: 0, startZone: 0 } : asked;
       ui.setStatus(() => words.t('ui.status.entering'));
     }
-    return { name: choice.name, groupId: groupIdOf(choice.group), lookId: choice.lookId };
+    return {
+      name: choice.name, groupId: groupIdOf(choice.group), lookId: choice.lookId, startZone: choice.startZone,
+    };
   };
   ui.setStatus(() => words.t('ui.status.entering'));
   // the pictures of the world load while the character enters
@@ -360,7 +368,14 @@ async function main(): Promise<void> {
   };
   const settingsPanel = new SettingsPanel(preferences, words, tooltip, logOut, playerAuto);
   document.body.append(settingsPanel.root);
-  const overlays = new Overlays([hud.itemBook, settingsPanel]);
+  // the world map, for a world that has one
+  const worldMapDocument = catalog.worldMap();
+  const worldMapBackground = catalog.document.pictures[WORLD_MAP_BACKGROUND]?.url;
+  const worldMapPanel = worldMapDocument === undefined
+    ? undefined
+    : new WorldMapPanel(worldMapDocument, worldMapBackground, words, tooltip);
+  if (worldMapPanel !== undefined) document.body.append(worldMapPanel.root);
+  const overlays = new Overlays([hud.itemBook, settingsPanel, ...(worldMapPanel === undefined ? [] : [worldMapPanel])]);
   // each overlay stands over the HUD in the middle, or where the player dragged it by its bar
   const keptOffsetOf = (name: string) => ({
     offset: preferences.overlayOffset(name),
@@ -368,9 +383,12 @@ async function main(): Promise<void> {
   });
   new OverlayPlacement(hud.itemBook.root, hud.itemBook.bars, () => hud.top, keptOffsetOf('items'));
   new OverlayPlacement(settingsPanel.root, [settingsPanel.bar], () => hud.top, keptOffsetOf('settings'));
-  // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,
-  // for the sound of one that opens or closes
-  let panelsWereOpen = [false, false];
+  if (worldMapPanel !== undefined) {
+    new OverlayPlacement(worldMapPanel.root, [worldMapPanel.bar], () => hud.top, keptOffsetOf('world-map'));
+  }
+  // panelsWereOpen is whether the panels of the items, of the settings and of the world map were open
+  // the last frame, for the sound of one that opens or closes
+  let panelsWereOpen = [false, false, false];
   let bookWasDissolving = false;
   const showPreferences = () => {
     scene.focus.panPixelsPerSecond = preferences.panPixelsPerSecond;
@@ -389,11 +407,16 @@ async function main(): Promise<void> {
     const secluded = activityTagged(session.world.selfEntity()?.activities, 'seclusion') !== undefined;
     sender.send(setSeclusion(!secluded));
   };
+  const worldMapButtons: MenuButton[] = worldMapPanel === undefined ? [] : [{
+    picture: 'ui/menu/world-map', name: 'ui.world_map', key: keyLabel(WORLD_MAP_KEY),
+    press: () => overlays.toggle(worldMapPanel),
+  }];
   const menuButtons = new MenuButtons(document.body.appendChild(document.createElement('nav')), catalog, words, tooltip, [
     {
       picture: 'ui/menu/inventory', name: 'ui.inventory', key: keyLabel(PANELS_KEY),
       press: () => overlays.toggle(hud.itemBook),
     },
+    ...worldMapButtons,
     {
       picture: 'ui/menu/meditate', name: 'ui.seclusion', key: keyLabel(MEDITATE_KEY),
       press: toggleSeclusion,
@@ -442,6 +465,9 @@ async function main(): Promise<void> {
       if (key === CAMERA_KEY) scene.focus.space(performance.now());
       else if (key === PANELS_KEY) overlays.toggle(hud.itemBook);
       else if (key === MEDITATE_KEY) toggleSeclusion();
+      else if (key === WORLD_MAP_KEY) {
+        if (worldMapPanel !== undefined) overlays.toggle(worldMapPanel);
+      }
       // Esc closes the overlay that is open, and opens the settings when none is
       else if (key === SETTINGS_KEY && !overlays.closeOpen()) overlays.toggle(settingsPanel);
       else intent.key(key, performance.now());
@@ -498,7 +524,7 @@ async function main(): Promise<void> {
     musicPlayer.update(now);
     soundMixer.hearFrom(session.world.selfEntity());
     for (const cue of soundCues?.cuesOf(layerOfSelf, now) ?? []) soundMixer.play(cue, now);
-    const panelsOpen = [hud.itemBook.isOpen, settingsPanel.isOpen];
+    const panelsOpen = [hud.itemBook.isOpen, settingsPanel.isOpen, worldMapPanel?.isOpen ?? false];
     panelsOpen.forEach((open, index) => {
       if (open === panelsWereOpen[index]) return;
       soundMixer.play({ soundId: open ? AUDIO_SOUNDS.panelOpen : AUDIO_SOUNDS.panelClose, own: true }, now);
@@ -534,6 +560,7 @@ async function main(): Promise<void> {
       session.world, enemies, drawnAt, scene.groundViewport(),
       selfEntity === undefined ? [] : mover.routeAhead(drawnAt ?? selfEntity),
     );
+    worldMapPanel?.show(layerOfSelf === undefined ? undefined : zoneNumberOf(layerOfSelf.zoneId));
     ui.showChat(session.world.chat);
   });
 }

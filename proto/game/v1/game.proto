@@ -57,6 +57,8 @@ enum RefusalReason {
   REFUSAL_REASON_NO_CHARACTER = 107;
   // the look for CreateCharacter is not one of the looks of the world
   REFUSAL_REASON_BAD_LOOK = 108;
+  // the zone to start in for CreateCharacter is not one that a new character starts in
+  REFUSAL_REASON_BAD_START_ZONE = 109;
 }
 
 // ClientMessage is a command of a player: an intent, never a position or a result. The acting
@@ -119,6 +121,9 @@ message CreateCharacter {
   uint64 group_id = 2;
   // the look that the player chose, one of the content things of the kind look
   uint32 look_id = 3;
+  // the number of the zone, counted from 1, that the player chose to start in, one of
+  // player.start_zones
+  uint32 start_zone = 4;
 }
 
 // JoinWorld brings the character of the player into the world: a new one at the spawn of the first

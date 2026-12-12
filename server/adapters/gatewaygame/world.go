@@ -5,6 +5,7 @@
 package gatewaygame
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -50,6 +51,8 @@ type Config struct {
 	MaxTextBytes int
 	// LookCount is how many looks a player chooses from, numbered from 1
 	LookCount int
+	// StartZones are the numbers of the zones, counted from 1, that a new character starts in
+	StartZones []int
 }
 
 // Directory says who plays whom and where each character is; the directory of the delivery does.
@@ -209,9 +212,13 @@ func (world *World) createCharacter(
 	if lookID == 0 || int(lookID) > world.config.LookCount {
 		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_LOOK)
 	}
+	startZone := int(create.GetStartZone())
+	if !slices.Contains(world.config.StartZones, startZone) {
+		return refusal(gamev1.RefusalReason_REFUSAL_REASON_BAD_START_ZONE)
+	}
 	return sent(world.commands.SendToWorld(command.WorldPlayerCharacterCreateCommand{
 		PlayerID: playerID, Name: name, GroupID: state.GroupID(create.GetGroupId()),
-		LookID: state.LookID(lookID),
+		LookID: state.LookID(lookID), StartZone: startZone,
 	}))
 }
 

@@ -49,7 +49,9 @@ func characterWithSkills() zonelayerstate.Character {
 // examples has a command of every kind.
 var examples = []sim.BaseCommand{
 	command.WorldChatPrivateSendCommand{FromID: 10, ToID: 20, Text: "psst"},
-	command.WorldPlayerCharacterCreateCommand{PlayerID: 1 << 40, Name: "An", GroupID: 7, LookID: 1},
+	command.WorldPlayerCharacterCreateCommand{
+		PlayerID: 1 << 40, Name: "An", GroupID: 7, LookID: 1, StartZone: 1,
+	},
 	command.WorldPlayerJoinCommand{PlayerID: 1 << 40, CharacterID: 3},
 	command.ZoneCharacterEnterCommand{Character: characterWithSkills()},
 	command.ZoneCharacterEnterCommand{

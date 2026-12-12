@@ -48,10 +48,14 @@ export const RUN_KIND = 'run';
 // in them: the server knows it from the connection.
 
 // createCharacter asks for the character of a player that has none, with the name, in the group
-// (0n: none), with the look that the player chose. It stays out of the world until joinWorld.
-export function createCharacter(name: string, groupId: bigint, lookId: number): ClientMessage {
+// (0n: none), with the look and the zone to start in (its number, counted from 1) that the player
+// chose. It stays out of the world until joinWorld.
+export function createCharacter(name: string, groupId: bigint, lookId: number, startZone: number): ClientMessage {
   return create(ClientMessageSchema, {
-    body: { case: 'createCharacter', value: create(CreateCharacterSchema, { name, groupId, lookId }) },
+    body: {
+      case: 'createCharacter',
+      value: create(CreateCharacterSchema, { name, groupId, lookId, startZone }),
+    },
   });
 }
 

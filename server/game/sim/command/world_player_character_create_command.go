@@ -10,12 +10,14 @@ import (
 )
 
 // WorldPlayerCharacterCreateCommand asks to make the character of a player, with the name, in the
-// group with the ID (0: in none), with the look that the player chose.
+// group with the ID (0: in none), with the look and the zone to start in (its number, counted from
+// 1) that the player chose.
 type WorldPlayerCharacterCreateCommand struct {
-	PlayerID state.PlayerID
-	Name     string
-	GroupID  state.GroupID
-	LookID   state.LookID
+	PlayerID  state.PlayerID
+	Name      string
+	GroupID   state.GroupID
+	LookID    state.LookID
+	StartZone int
 }
 
 // decodeWorldPlayerCharacterCreateCommand reads what Encode wrote.
@@ -25,6 +27,7 @@ func decodeWorldPlayerCharacterCreateCommand(
 	command := WorldPlayerCharacterCreateCommand{
 		PlayerID: reader.Uint[state.PlayerID](), Name: reader.String(),
 		GroupID: reader.Uint[state.GroupID](), LookID: reader.Uint[state.LookID](),
+		StartZone: int(reader.Uvarint()),
 	}
 	return command, reader.Err()
 }
@@ -37,7 +40,7 @@ func (command WorldPlayerCharacterCreateCommand) Translate() []sim.Action[*world
 	return []sim.Action[*worldstate.State]{
 		action.WorldPlayerCharacterCreateAction{
 			PlayerID: command.PlayerID, Name: command.Name, GroupID: command.GroupID,
-			LookID: command.LookID,
+			LookID: command.LookID, StartZone: command.StartZone,
 		},
 	}
 }
@@ -48,5 +51,6 @@ func (command WorldPlayerCharacterCreateCommand) Encode(writer *binary.Writer) e
 	writer.String(command.Name)
 	writer.Uvarint(uint64(command.GroupID))
 	writer.Uvarint(uint64(command.LookID))
+	writer.Uvarint(uint64(command.StartZone))
 	return nil
 }

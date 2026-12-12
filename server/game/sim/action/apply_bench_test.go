@@ -336,7 +336,9 @@ func BenchmarkApplyWorldActions(b *testing.B) {
 		), 10)
 	benchApply(b, "PlayerCharacterCreate", world, nil,
 		sim.Action[*worldstate.State](
-			action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1},
+			action.WorldPlayerCharacterCreateAction{
+				PlayerID: 5, Name: "An", LookID: 1, StartZone: 1,
+			},
 		), 10)
 	benchApply(b, "PlayerJoin", world, nil,
 		sim.Action[*worldstate.State](action.WorldPlayerJoinAction{PlayerID: 5, CharacterID: 1}),

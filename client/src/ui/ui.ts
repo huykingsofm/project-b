@@ -2,6 +2,7 @@ import { KEY_FACTOR } from '../render/zoom.js';
 import { askToConfirm } from './confirmQuestion.js';
 import { element } from './element.js';
 import type { LookChoice, ShownBody } from './lookChoices.js';
+import type { StartChoice } from './startChoices.js';
 import type { Words } from '../i18n/words.js';
 import type { ChatLine } from '../world/model.js';
 
@@ -12,19 +13,21 @@ import type { ChatLine } from '../world/model.js';
 const CHAT_LINES = 8;
 
 // LoginChoice is what a player chose at the login: to go on with the guest that the browser keeps
-// (continue), or a name, the group that they typed and the look that they chose for a new guest or
-// a temporary account.
+// (continue), or a name, the group that they typed, the look and the zone to start in that they
+// chose for a new guest or a temporary account.
 export type LoginChoice =
   | { kind: 'continue' }
-  | { kind: 'guest' | 'temporary'; name: string; group: string; lookId: number };
+  | { kind: 'guest' | 'temporary'; name: string; group: string; lookId: number; startZone: number };
 
 // LoginOptions say what the login offers besides a new guest: a temporary account (development
 // only), and going on with the guest that the browser keeps, after the player logged out; and the
-// looks that a new character is made with, the first chosen at the start.
+// looks that a new character is made with and the zones that it starts in, the first of each
+// chosen at the start.
 export interface LoginOptions {
   withTemporary: boolean;
   keptGuest: boolean;
   looks: readonly LookChoice[];
+  starts: readonly StartChoice[];
 }
 
 export class Ui {
@@ -109,7 +112,8 @@ export class Ui {
       form.append(title);
       if (options.keptGuest) form.append(goOn, note);
       const looks = this.lookPicker(options.looks);
-      form.append(input, group, looks.root, button);
+      const starts = this.startPicker(options.starts);
+      form.append(input, group, looks.root, starts.root, button);
       if (options.withTemporary) form.append(temporary);
       let asking = false;
       const choose = async (kind: 'guest' | 'temporary') => {
@@ -126,7 +130,7 @@ export class Ui {
           if (!confirmed) return;
         }
         form.remove();
-        resolve({ kind, name, group: group.value, lookId: looks.chosen() });
+        resolve({ kind, name, group: group.value, lookId: looks.chosen(), startZone: starts.chosen() });
       };
       form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -182,6 +186,38 @@ export class Ui {
     this.words.bind(show);
     root.hidden = looks.length === 0;
     return { root, chosen: () => chosen?.lookId ?? 0 };
+  }
+
+  // startPicker is the part of the login that shows the zones to start in, each as a button with its
+  // name, the chosen one pressed; chosen is its number.
+  private startPicker(starts: readonly StartChoice[]): { root: HTMLElement; chosen: () => number } {
+    const root = element('fieldset', 'login-starts');
+    const legend = element('legend', '');
+    const grid = element('div', 'login-start-grid');
+    root.append(legend, grid);
+    let chosen = starts[0];
+    const buttons = starts.map((start) => {
+      const button = element('button', 'login-start');
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        chosen = start;
+        show();
+      });
+      return { start, button };
+    });
+    const show = () => {
+      legend.textContent = this.words.t('ui.login.start');
+      for (const { start, button } of buttons) {
+        button.textContent = start.nameKey === undefined
+          ? this.words.t('ui.login.zone', { number: start.zone })
+          : this.words.message(start.nameKey);
+        button.setAttribute('aria-pressed', String(start === chosen));
+      }
+    };
+    grid.append(...buttons.map(({ button }) => button));
+    this.words.bind(show);
+    root.hidden = starts.length === 0;
+    return { root, chosen: () => chosen?.zone ?? 0 };
   }
 
   onChat(listener: (text: string) => void): void {

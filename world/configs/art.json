@@ -1,470 +1,3988 @@
 {
   "tilesets": [
     {
-      "id": "terrain-1",
-      "image": "1/terrain.webp",
-      "tileSize": 64,
-      "columns": 64,
-      "padding": 1
+      "id": "willow-landing-land",
+      "image": "willow-landing/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
     },
     {
-      "id": "terrain-2",
-      "image": "2/terrain.webp",
-      "tileSize": 64,
+      "id": "bamboo-creek-hamlet-land",
+      "image": "bamboo-creek-hamlet/land.webp",
+      "tileSize": 128,
       "padding": 1,
-      "columns": 60
+      "columns": 30
+    },
+    {
+      "id": "pottery-hamlet-land",
+      "image": "pottery-hamlet/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "wheatfield-hamlet-land",
+      "image": "wheatfield-hamlet/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "deer-hill-hamlet-land",
+      "image": "deer-hill-hamlet/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "peach-spring-hamlet-land",
+      "image": "peach-spring-hamlet/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "fish-lamp-town-land",
+      "image": "fish-lamp-town/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "red-lantern-ward-land",
+      "image": "red-lantern-ward/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "red-furnace-town-land",
+      "image": "red-furnace-town/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "cloud-market-street-land",
+      "image": "cloud-market-street/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "wind-horse-post-town-land",
+      "image": "wind-horse-post-town/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "hundred-herb-town-land",
+      "image": "hundred-herb-town/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "willow-pond-water-court-land",
+      "image": "willow-pond-water-court/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "tianji-pavilion-land",
+      "image": "tianji-pavilion/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "mystic-sword-manor-land",
+      "image": "mystic-sword-manor/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "star-net-observatory-land",
+      "image": "star-net-observatory/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "stone-gate-mountain-path-land",
+      "image": "stone-gate-mountain-path/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "peach-brook-herb-garden-land",
+      "image": "peach-brook-herb-garden/land.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "misty-marsh-land-0-0",
+      "image": "misty-marsh/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "misty-marsh-land-1-0",
+      "image": "misty-marsh/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "misty-marsh-land-0-1",
+      "image": "misty-marsh/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "misty-marsh-land-1-1",
+      "image": "misty-marsh/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "ancient-wood-grove-land-0-0",
+      "image": "ancient-wood-grove/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "ancient-wood-grove-land-1-0",
+      "image": "ancient-wood-grove/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "ancient-wood-grove-land-0-1",
+      "image": "ancient-wood-grove/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "ancient-wood-grove-land-1-1",
+      "image": "ancient-wood-grove/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "black-rock-rift-land-0-0",
+      "image": "black-rock-rift/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "black-rock-rift-land-1-0",
+      "image": "black-rock-rift/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "black-rock-rift-land-0-1",
+      "image": "black-rock-rift/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "black-rock-rift-land-1-1",
+      "image": "black-rock-rift/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "red-sand-vein-land-0-0",
+      "image": "red-sand-vein/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "red-sand-vein-land-1-0",
+      "image": "red-sand-vein/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "red-sand-vein-land-0-1",
+      "image": "red-sand-vein/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "red-sand-vein-land-1-1",
+      "image": "red-sand-vein/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "white-cloud-ridge-land-0-0",
+      "image": "white-cloud-ridge/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "white-cloud-ridge-land-1-0",
+      "image": "white-cloud-ridge/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "white-cloud-ridge-land-0-1",
+      "image": "white-cloud-ridge/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "white-cloud-ridge-land-1-1",
+      "image": "white-cloud-ridge/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "desolate-pavilion-road-land-0-0",
+      "image": "desolate-pavilion-road/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "desolate-pavilion-road-land-1-0",
+      "image": "desolate-pavilion-road/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "desolate-pavilion-road-land-0-1",
+      "image": "desolate-pavilion-road/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "desolate-pavilion-road-land-1-1",
+      "image": "desolate-pavilion-road/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "jade-spring-valley-land-0-0",
+      "image": "jade-spring-valley/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "jade-spring-valley-land-1-0",
+      "image": "jade-spring-valley/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "jade-spring-valley-land-0-1",
+      "image": "jade-spring-valley/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "jade-spring-valley-land-1-1",
+      "image": "jade-spring-valley/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "golden-leaf-forest-land-0-0",
+      "image": "golden-leaf-forest/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "golden-leaf-forest-land-1-0",
+      "image": "golden-leaf-forest/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "golden-leaf-forest-land-0-1",
+      "image": "golden-leaf-forest/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "golden-leaf-forest-land-1-1",
+      "image": "golden-leaf-forest/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "purple-star-terrace-land-0-0",
+      "image": "purple-star-terrace/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "purple-star-terrace-land-1-0",
+      "image": "purple-star-terrace/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "purple-star-terrace-land-0-1",
+      "image": "purple-star-terrace/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "purple-star-terrace-land-1-1",
+      "image": "purple-star-terrace/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "myriad-veins-realm-land-0-0",
+      "image": "myriad-veins-realm/land-0-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "myriad-veins-realm-land-1-0",
+      "image": "myriad-veins-realm/land-1-0.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "myriad-veins-realm-land-0-1",
+      "image": "myriad-veins-realm/land-0-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
+    },
+    {
+      "id": "myriad-veins-realm-land-1-1",
+      "image": "myriad-veins-realm/land-1-1.webp",
+      "tileSize": 128,
+      "padding": 1,
+      "columns": 30
     }
   ],
   "sprites": [
     {
-      "id": "barrel-pair",
-      "image": "1/props/barrel-pair.webp",
-      "anchorX": 64,
-      "anchorY": 58
+      "id": "willow-landing-bench",
+      "image": "willow-landing/bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
     },
     {
-      "id": "bench",
-      "image": "1/props/bench.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "blossom",
-      "image": "1/props/blossom.webp",
+      "id": "willow-landing-blossom",
+      "image": "willow-landing/blossom.webp",
       "anchorX": 86,
-      "anchorY": 131
+      "anchorY": 151
     },
     {
-      "id": "bridge-1-1",
-      "image": "1/props/bridge-1-1.webp",
-      "anchorX": 54,
-      "anchorY": 145
+      "id": "willow-landing-blue-lotus",
+      "image": "willow-landing/blue-lotus.webp",
+      "anchorX": 159,
+      "anchorY": 303
     },
     {
-      "id": "bridge-1-2",
-      "image": "1/props/bridge-1-2.webp",
-      "anchorX": 62,
-      "anchorY": 177
+      "id": "willow-landing-cave",
+      "image": "willow-landing/cave.webp",
+      "anchorX": 63,
+      "anchorY": 68
     },
     {
-      "id": "bridge-2-1",
-      "image": "1/props/bridge-2-1.webp",
-      "anchorX": 52,
-      "anchorY": 134
+      "id": "willow-landing-cottage-simple",
+      "image": "willow-landing/cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
     },
     {
-      "id": "bridge-2-2",
-      "image": "1/props/bridge-2-2.webp",
-      "anchorX": 58,
-      "anchorY": 123
+      "id": "willow-landing-drying-rack",
+      "image": "willow-landing/drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
     },
     {
-      "id": "cave",
-      "image": "1/props/cave.webp",
-      "anchorX": 64,
-      "anchorY": 58
+      "id": "willow-landing-fence",
+      "image": "willow-landing/fence.webp",
+      "anchorX": 48,
+      "anchorY": 43
     },
     {
-      "id": "cottage-simple",
-      "image": "1/props/cottage-simple.webp",
-      "anchorX": 192,
-      "anchorY": 268
+      "id": "willow-landing-fern-carpet",
+      "image": "willow-landing/fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
     },
     {
-      "id": "crate-stack",
-      "image": "1/props/crate-stack.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "drying-rack",
-      "image": "1/props/drying-rack.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "fence",
-      "image": "1/props/fence.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "field-bundle",
-      "image": "1/props/field-bundle.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "gold-tree",
-      "image": "1/props/gold-tree.webp",
+      "id": "willow-landing-gold-tree",
+      "image": "willow-landing/gold-tree.webp",
       "anchorX": 110,
-      "anchorY": 183
+      "anchorY": 210
     },
     {
-      "id": "hall",
-      "image": "1/props/hall.webp",
-      "anchorX": 110,
+      "id": "willow-landing-grain-feeder",
+      "image": "willow-landing/grain-feeder.webp",
+      "anchorX": 178,
+      "anchorY": 286
+    },
+    {
+      "id": "willow-landing-hall",
+      "image": "willow-landing/hall.webp",
+      "anchorX": 108,
       "anchorY": 171
     },
     {
-      "id": "haystack",
-      "image": "1/props/haystack.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "inn",
-      "image": "1/props/inn.webp",
-      "anchorX": 110,
-      "anchorY": 163
-    },
-    {
-      "id": "lantern",
-      "image": "1/props/lantern.webp",
-      "anchorX": 53,
-      "anchorY": 153
-    },
-    {
-      "id": "maple",
-      "image": "1/props/maple.webp",
-      "anchorX": 86,
-      "anchorY": 147
-    },
-    {
-      "id": "market-cart",
-      "image": "1/props/market-cart.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "notice",
-      "image": "1/props/notice.webp",
-      "anchorX": 176,
-      "anchorY": 273
-    },
-    {
-      "id": "oak",
-      "image": "1/props/oak.webp",
-      "anchorX": 86,
-      "anchorY": 150
-    },
-    {
-      "id": "pine",
-      "image": "1/props/pine.webp",
-      "anchorX": 70,
-      "anchorY": 158
-    },
-    {
-      "id": "produce-table",
-      "image": "1/props/produce-table.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "ridge-shelf",
-      "image": "1/props/ridge-shelf.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "ridge-spur",
-      "image": "1/props/ridge-spur.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "rocks",
-      "image": "1/props/rocks.webp",
-      "anchorX": 86,
-      "anchorY": 141
-    },
-    {
-      "id": "stall-cream",
-      "image": "1/props/stall-cream.webp",
-      "anchorX": 64,
-      "anchorY": 93
-    },
-    {
-      "id": "stall-jade",
-      "image": "1/props/stall-jade.webp",
-      "anchorX": 64,
-      "anchorY": 93
-    },
-    {
-      "id": "stall-rust",
-      "image": "1/props/stall-rust.webp",
-      "anchorX": 64,
-      "anchorY": 93
-    },
-    {
-      "id": "waypost",
-      "image": "1/props/waypost.webp",
-      "anchorX": 64,
-      "anchorY": 58
-    },
-    {
-      "id": "well",
-      "image": "1/props/well.webp",
-      "anchorX": 143,
-      "anchorY": 263
-    },
-    {
-      "id": "willow",
-      "image": "1/props/willow.webp",
-      "anchorX": 110,
-      "anchorY": 179
-    },
-    {
-      "id": "yard-pond",
-      "image": "1/props/yard-pond.webp",
-      "anchorX": 96,
-      "anchorY": 77
-    },
-    {
-      "id": "thien-co-cac-notice",
-      "image": "2/props/thien-co-cac-notice.webp",
-      "anchorX": 176,
-      "anchorY": 312
-    },
-    {
-      "id": "thien-co-cac-crate-stack",
-      "image": "2/props/thien-co-cac-crate-stack.webp",
-      "anchorX": 51,
-      "anchorY": 44
-    },
-    {
-      "id": "thien-co-cac-field-bundle",
-      "image": "2/props/thien-co-cac-field-bundle.webp",
-      "anchorX": 47,
-      "anchorY": 29
-    },
-    {
-      "id": "thien-co-cac-inn",
-      "image": "2/props/thien-co-cac-inn.webp",
+      "id": "willow-landing-inn",
+      "image": "willow-landing/inn.webp",
       "anchorX": 97,
-      "anchorY": 181
+      "anchorY": 183
     },
     {
-      "id": "thien-co-cac-stall-jade",
-      "image": "2/props/thien-co-cac-stall-jade.webp",
-      "anchorX": 46,
-      "anchorY": 86
+      "id": "willow-landing-maple",
+      "image": "willow-landing/maple.webp",
+      "anchorX": 86,
+      "anchorY": 165
     },
     {
-      "id": "thien-co-cac-market-cart",
-      "image": "2/props/thien-co-cac-market-cart.webp",
-      "anchorX": 54,
-      "anchorY": 38
+      "id": "willow-landing-notice",
+      "image": "willow-landing/notice.webp",
+      "anchorX": 176,
+      "anchorY": 314
     },
     {
-      "id": "thien-co-cac-barrel-pair",
-      "image": "2/props/thien-co-cac-barrel-pair.webp",
-      "anchorX": 51,
-      "anchorY": 35
+      "id": "willow-landing-oak",
+      "image": "willow-landing/oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
     },
     {
-      "id": "thien-co-cac-workshop",
-      "image": "2/props/thien-co-cac-workshop.webp",
-      "anchorX": 260,
-      "anchorY": 284
+      "id": "willow-landing-pine",
+      "image": "willow-landing/pine.webp",
+      "anchorX": 70,
+      "anchorY": 172
     },
     {
-      "id": "thien-co-cac-workbench",
-      "image": "2/props/thien-co-cac-workbench.webp",
-      "anchorX": 74,
-      "anchorY": 100
+      "id": "willow-landing-ridge-shelf",
+      "image": "willow-landing/ridge-shelf.webp",
+      "anchorX": 53,
+      "anchorY": 46
     },
     {
-      "id": "thien-co-cac-cogs",
-      "image": "2/props/thien-co-cac-cogs.webp",
-      "anchorX": 51,
-      "anchorY": 63
-    },
-    {
-      "id": "thien-co-cac-drying-rack",
-      "image": "2/props/thien-co-cac-drying-rack.webp",
-      "anchorX": 48,
+      "id": "willow-landing-ridge-spur",
+      "image": "willow-landing/ridge-spur.webp",
+      "anchorX": 55,
       "anchorY": 52
     },
     {
-      "id": "thien-co-cac-kho-day",
-      "image": "2/props/thien-co-cac-kho-day.webp",
-      "anchorX": 122,
-      "anchorY": 203
+      "id": "willow-landing-rocks",
+      "image": "willow-landing/rocks.webp",
+      "anchorX": 85,
+      "anchorY": 172
     },
     {
-      "id": "thien-co-cac-armillary",
-      "image": "2/props/thien-co-cac-armillary.webp",
-      "anchorX": 247,
-      "anchorY": 428
+      "id": "willow-landing-sect-reeds",
+      "image": "willow-landing/sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
     },
     {
-      "id": "thien-co-cac-plans",
-      "image": "2/props/thien-co-cac-plans.webp",
+      "id": "willow-landing-slope-ferns",
+      "image": "willow-landing/slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "willow-landing-stall-cream",
+      "image": "willow-landing/stall-cream.webp",
       "anchorX": 51,
-      "anchorY": 117
+      "anchorY": 88
     },
     {
-      "id": "thien-co-cac-chinh-cac",
-      "image": "2/props/thien-co-cac-chinh-cac.webp",
-      "anchorX": 210,
-      "anchorY": 322
+      "id": "willow-landing-stall-jade",
+      "image": "willow-landing/stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 88
     },
     {
-      "id": "thien-co-cac-lantern",
-      "image": "2/props/thien-co-cac-lantern.webp",
-      "anchorX": 50,
-      "anchorY": 129
-    },
-    {
-      "id": "thien-co-cac-flag",
-      "image": "2/props/thien-co-cac-flag.webp",
-      "anchorX": 44,
-      "anchorY": 144
-    },
-    {
-      "id": "thien-co-cac-pavilion",
-      "image": "2/props/thien-co-cac-pavilion.webp",
-      "anchorX": 114,
-      "anchorY": 243
-    },
-    {
-      "id": "thien-co-cac-bench",
-      "image": "2/props/thien-co-cac-bench.webp",
+      "id": "willow-landing-waypost",
+      "image": "willow-landing/waypost.webp",
       "anchorX": 47,
-      "anchorY": 26
+      "anchorY": 54
     },
     {
-      "id": "thien-co-cac-fence",
-      "image": "2/props/thien-co-cac-fence.webp",
+      "id": "willow-landing-well",
+      "image": "willow-landing/well.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "willow-landing-willow",
+      "image": "willow-landing/willow.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "bamboo-creek-hamlet-bench",
+      "image": "bamboo-creek-hamlet/bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "bamboo-creek-hamlet-blue-bamboo",
+      "image": "bamboo-creek-hamlet/blue-bamboo.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "bamboo-creek-hamlet-cottage-simple",
+      "image": "bamboo-creek-hamlet/cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "bamboo-creek-hamlet-crate-stack",
+      "image": "bamboo-creek-hamlet/crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "bamboo-creek-hamlet-drying-rack",
+      "image": "bamboo-creek-hamlet/drying-rack.webp",
       "anchorX": 48,
-      "anchorY": 41
+      "anchorY": 54
     },
     {
-      "id": "thien-co-cac-tang-do",
-      "image": "2/props/thien-co-cac-tang-do.webp",
-      "anchorX": 150,
-      "anchorY": 224
+      "id": "bamboo-creek-hamlet-fence",
+      "image": "bamboo-creek-hamlet/fence.webp",
+      "anchorX": 48,
+      "anchorY": 43
     },
     {
-      "id": "thien-co-cac-windvane",
-      "image": "2/props/thien-co-cac-windvane.webp",
-      "anchorX": 107,
+      "id": "bamboo-creek-hamlet-fern-carpet",
+      "image": "bamboo-creek-hamlet/fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "bamboo-creek-hamlet-hall",
+      "image": "bamboo-creek-hamlet/hall.webp",
+      "anchorX": 108,
+      "anchorY": 171
+    },
+    {
+      "id": "bamboo-creek-hamlet-herbal-clinic",
+      "image": "bamboo-creek-hamlet/herbal-clinic.webp",
+      "anchorX": 200,
+      "anchorY": 396
+    },
+    {
+      "id": "bamboo-creek-hamlet-inn",
+      "image": "bamboo-creek-hamlet/inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "bamboo-creek-hamlet-jar-shed",
+      "image": "bamboo-creek-hamlet/jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "bamboo-creek-hamlet-jars",
+      "image": "bamboo-creek-hamlet/jars.webp",
+      "anchorX": 161,
+      "anchorY": 297
+    },
+    {
+      "id": "bamboo-creek-hamlet-notice",
+      "image": "bamboo-creek-hamlet/notice.webp",
+      "anchorX": 176,
+      "anchorY": 314
+    },
+    {
+      "id": "bamboo-creek-hamlet-pine",
+      "image": "bamboo-creek-hamlet/pine.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "bamboo-creek-hamlet-produce-table",
+      "image": "bamboo-creek-hamlet/produce-table.webp",
+      "anchorX": 51,
+      "anchorY": 36
+    },
+    {
+      "id": "bamboo-creek-hamlet-rocks",
+      "image": "bamboo-creek-hamlet/rocks.webp",
+      "anchorX": 85,
+      "anchorY": 172
+    },
+    {
+      "id": "bamboo-creek-hamlet-sect-reeds",
+      "image": "bamboo-creek-hamlet/sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "bamboo-creek-hamlet-sect-workshop",
+      "image": "bamboo-creek-hamlet/sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "bamboo-creek-hamlet-slope-ferns",
+      "image": "bamboo-creek-hamlet/slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "bamboo-creek-hamlet-stall-jade",
+      "image": "bamboo-creek-hamlet/stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 88
+    },
+    {
+      "id": "bamboo-creek-hamlet-well",
+      "image": "bamboo-creek-hamlet/well.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "bamboo-creek-hamlet-willow",
+      "image": "bamboo-creek-hamlet/willow.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "pottery-hamlet-cottage-simple",
+      "image": "pottery-hamlet/cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "pottery-hamlet-crate-stack",
+      "image": "pottery-hamlet/crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "pottery-hamlet-domed-kiln",
+      "image": "pottery-hamlet/domed-kiln.webp",
+      "anchorX": 188,
+      "anchorY": 343
+    },
+    {
+      "id": "pottery-hamlet-drying-rack",
+      "image": "pottery-hamlet/drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "pottery-hamlet-fence",
+      "image": "pottery-hamlet/fence.webp",
+      "anchorX": 48,
+      "anchorY": 43
+    },
+    {
+      "id": "pottery-hamlet-fern-carpet",
+      "image": "pottery-hamlet/fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "pottery-hamlet-gold-tree",
+      "image": "pottery-hamlet/gold-tree.webp",
+      "anchorX": 110,
+      "anchorY": 210
+    },
+    {
+      "id": "pottery-hamlet-hall",
+      "image": "pottery-hamlet/hall.webp",
+      "anchorX": 108,
+      "anchorY": 171
+    },
+    {
+      "id": "pottery-hamlet-inn",
+      "image": "pottery-hamlet/inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "pottery-hamlet-jar-shed",
+      "image": "pottery-hamlet/jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "pottery-hamlet-jars",
+      "image": "pottery-hamlet/jars.webp",
+      "anchorX": 161,
+      "anchorY": 297
+    },
+    {
+      "id": "pottery-hamlet-maple",
+      "image": "pottery-hamlet/maple.webp",
+      "anchorX": 86,
+      "anchorY": 165
+    },
+    {
+      "id": "pottery-hamlet-market-cart",
+      "image": "pottery-hamlet/market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "pottery-hamlet-mineral-basin",
+      "image": "pottery-hamlet/mineral-basin.webp",
+      "anchorX": 204,
+      "anchorY": 298
+    },
+    {
+      "id": "pottery-hamlet-oak",
+      "image": "pottery-hamlet/oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "pottery-hamlet-produce-table",
+      "image": "pottery-hamlet/produce-table.webp",
+      "anchorX": 51,
+      "anchorY": 36
+    },
+    {
+      "id": "pottery-hamlet-rocks",
+      "image": "pottery-hamlet/rocks.webp",
+      "anchorX": 85,
+      "anchorY": 172
+    },
+    {
+      "id": "pottery-hamlet-sect-reeds",
+      "image": "pottery-hamlet/sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "pottery-hamlet-slope-ferns",
+      "image": "pottery-hamlet/slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "pottery-hamlet-stall-rust",
+      "image": "pottery-hamlet/stall-rust.webp",
+      "anchorX": 52,
+      "anchorY": 88
+    },
+    {
+      "id": "pottery-hamlet-well",
+      "image": "pottery-hamlet/well.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "wheatfield-hamlet-bench",
+      "image": "wheatfield-hamlet/bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "wheatfield-hamlet-cottage-simple",
+      "image": "wheatfield-hamlet/cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "wheatfield-hamlet-crate-stack",
+      "image": "wheatfield-hamlet/crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "wheatfield-hamlet-drying-rack",
+      "image": "wheatfield-hamlet/drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "wheatfield-hamlet-fence",
+      "image": "wheatfield-hamlet/fence.webp",
+      "anchorX": 48,
+      "anchorY": 43
+    },
+    {
+      "id": "wheatfield-hamlet-fern-carpet",
+      "image": "wheatfield-hamlet/fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "wheatfield-hamlet-gold-tree",
+      "image": "wheatfield-hamlet/gold-tree.webp",
+      "anchorX": 110,
+      "anchorY": 210
+    },
+    {
+      "id": "wheatfield-hamlet-grain-feeder",
+      "image": "wheatfield-hamlet/grain-feeder.webp",
+      "anchorX": 178,
+      "anchorY": 286
+    },
+    {
+      "id": "wheatfield-hamlet-hall",
+      "image": "wheatfield-hamlet/hall.webp",
+      "anchorX": 108,
+      "anchorY": 171
+    },
+    {
+      "id": "wheatfield-hamlet-inn",
+      "image": "wheatfield-hamlet/inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "wheatfield-hamlet-jar-shed",
+      "image": "wheatfield-hamlet/jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "wheatfield-hamlet-jars",
+      "image": "wheatfield-hamlet/jars.webp",
+      "anchorX": 161,
+      "anchorY": 297
+    },
+    {
+      "id": "wheatfield-hamlet-market-cart",
+      "image": "wheatfield-hamlet/market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "wheatfield-hamlet-notice",
+      "image": "wheatfield-hamlet/notice.webp",
+      "anchorX": 176,
+      "anchorY": 314
+    },
+    {
+      "id": "wheatfield-hamlet-oak",
+      "image": "wheatfield-hamlet/oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "wheatfield-hamlet-produce-table",
+      "image": "wheatfield-hamlet/produce-table.webp",
+      "anchorX": 51,
+      "anchorY": 36
+    },
+    {
+      "id": "wheatfield-hamlet-rocks",
+      "image": "wheatfield-hamlet/rocks.webp",
+      "anchorX": 85,
+      "anchorY": 172
+    },
+    {
+      "id": "wheatfield-hamlet-sect-reeds",
+      "image": "wheatfield-hamlet/sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "wheatfield-hamlet-slope-ferns",
+      "image": "wheatfield-hamlet/slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "wheatfield-hamlet-stall-cream",
+      "image": "wheatfield-hamlet/stall-cream.webp",
+      "anchorX": 51,
+      "anchorY": 88
+    },
+    {
+      "id": "wheatfield-hamlet-well",
+      "image": "wheatfield-hamlet/well.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "wheatfield-hamlet-willow",
+      "image": "wheatfield-hamlet/willow.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "deer-hill-hamlet-beast-shelter",
+      "image": "deer-hill-hamlet/beast-shelter.webp",
+      "anchorX": 187,
+      "anchorY": 299
+    },
+    {
+      "id": "deer-hill-hamlet-beast-shrine",
+      "image": "deer-hill-hamlet/beast-shrine.webp",
+      "anchorX": 166,
+      "anchorY": 347
+    },
+    {
+      "id": "deer-hill-hamlet-bench",
+      "image": "deer-hill-hamlet/bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "deer-hill-hamlet-cottage-simple",
+      "image": "deer-hill-hamlet/cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "deer-hill-hamlet-crate-stack",
+      "image": "deer-hill-hamlet/crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "deer-hill-hamlet-drying-rack",
+      "image": "deer-hill-hamlet/drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "deer-hill-hamlet-fence",
+      "image": "deer-hill-hamlet/fence.webp",
+      "anchorX": 48,
+      "anchorY": 43
+    },
+    {
+      "id": "deer-hill-hamlet-fern-carpet",
+      "image": "deer-hill-hamlet/fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "deer-hill-hamlet-hall",
+      "image": "deer-hill-hamlet/hall.webp",
+      "anchorX": 108,
+      "anchorY": 171
+    },
+    {
+      "id": "deer-hill-hamlet-inn",
+      "image": "deer-hill-hamlet/inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "deer-hill-hamlet-jar-shed",
+      "image": "deer-hill-hamlet/jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "deer-hill-hamlet-jars",
+      "image": "deer-hill-hamlet/jars.webp",
+      "anchorX": 161,
+      "anchorY": 297
+    },
+    {
+      "id": "deer-hill-hamlet-maple",
+      "image": "deer-hill-hamlet/maple.webp",
+      "anchorX": 86,
+      "anchorY": 165
+    },
+    {
+      "id": "deer-hill-hamlet-notice",
+      "image": "deer-hill-hamlet/notice.webp",
+      "anchorX": 176,
+      "anchorY": 314
+    },
+    {
+      "id": "deer-hill-hamlet-oak",
+      "image": "deer-hill-hamlet/oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "deer-hill-hamlet-pine",
+      "image": "deer-hill-hamlet/pine.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "deer-hill-hamlet-produce-table",
+      "image": "deer-hill-hamlet/produce-table.webp",
+      "anchorX": 51,
+      "anchorY": 36
+    },
+    {
+      "id": "deer-hill-hamlet-ridge-shelf",
+      "image": "deer-hill-hamlet/ridge-shelf.webp",
+      "anchorX": 53,
+      "anchorY": 46
+    },
+    {
+      "id": "deer-hill-hamlet-ridge-spur",
+      "image": "deer-hill-hamlet/ridge-spur.webp",
+      "anchorX": 55,
+      "anchorY": 52
+    },
+    {
+      "id": "deer-hill-hamlet-rocks",
+      "image": "deer-hill-hamlet/rocks.webp",
+      "anchorX": 85,
+      "anchorY": 172
+    },
+    {
+      "id": "deer-hill-hamlet-sect-reeds",
+      "image": "deer-hill-hamlet/sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "deer-hill-hamlet-sect-workshop",
+      "image": "deer-hill-hamlet/sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "deer-hill-hamlet-slope-ferns",
+      "image": "deer-hill-hamlet/slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "deer-hill-hamlet-timber-lookout",
+      "image": "deer-hill-hamlet/timber-lookout.webp",
+      "anchorX": 167,
+      "anchorY": 368
+    },
+    {
+      "id": "deer-hill-hamlet-well",
+      "image": "deer-hill-hamlet/well.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "peach-spring-hamlet-bench",
+      "image": "peach-spring-hamlet/bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "peach-spring-hamlet-blossom",
+      "image": "peach-spring-hamlet/blossom.webp",
+      "anchorX": 86,
+      "anchorY": 151
+    },
+    {
+      "id": "peach-spring-hamlet-care-station",
+      "image": "peach-spring-hamlet/care-station.webp",
+      "anchorX": 198,
+      "anchorY": 295
+    },
+    {
+      "id": "peach-spring-hamlet-cottage-simple",
+      "image": "peach-spring-hamlet/cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "peach-spring-hamlet-crate-stack",
+      "image": "peach-spring-hamlet/crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "peach-spring-hamlet-drying-rack",
+      "image": "peach-spring-hamlet/drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "peach-spring-hamlet-fence",
+      "image": "peach-spring-hamlet/fence.webp",
+      "anchorX": 48,
+      "anchorY": 43
+    },
+    {
+      "id": "peach-spring-hamlet-fern-carpet",
+      "image": "peach-spring-hamlet/fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "peach-spring-hamlet-hall",
+      "image": "peach-spring-hamlet/hall.webp",
+      "anchorX": 108,
+      "anchorY": 171
+    },
+    {
+      "id": "peach-spring-hamlet-inn",
+      "image": "peach-spring-hamlet/inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "peach-spring-hamlet-jar-shed",
+      "image": "peach-spring-hamlet/jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "peach-spring-hamlet-maple",
+      "image": "peach-spring-hamlet/maple.webp",
+      "anchorX": 86,
+      "anchorY": 165
+    },
+    {
+      "id": "peach-spring-hamlet-notice",
+      "image": "peach-spring-hamlet/notice.webp",
+      "anchorX": 176,
+      "anchorY": 314
+    },
+    {
+      "id": "peach-spring-hamlet-oak",
+      "image": "peach-spring-hamlet/oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "peach-spring-hamlet-produce-table",
+      "image": "peach-spring-hamlet/produce-table.webp",
+      "anchorX": 51,
+      "anchorY": 36
+    },
+    {
+      "id": "peach-spring-hamlet-rocks",
+      "image": "peach-spring-hamlet/rocks.webp",
+      "anchorX": 85,
+      "anchorY": 172
+    },
+    {
+      "id": "peach-spring-hamlet-sect-reeds",
+      "image": "peach-spring-hamlet/sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "peach-spring-hamlet-slope-ferns",
+      "image": "peach-spring-hamlet/slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "peach-spring-hamlet-stall-rust",
+      "image": "peach-spring-hamlet/stall-rust.webp",
+      "anchorX": 52,
+      "anchorY": 88
+    },
+    {
+      "id": "peach-spring-hamlet-well",
+      "image": "peach-spring-hamlet/well.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "fish-lamp-town-town-barrel-pair",
+      "image": "fish-lamp-town/town-barrel-pair.webp",
+      "anchorX": 51,
+      "anchorY": 37
+    },
+    {
+      "id": "fish-lamp-town-town-bench",
+      "image": "fish-lamp-town/town-bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "fish-lamp-town-town-boat-landing",
+      "image": "fish-lamp-town/town-boat-landing.webp",
+      "anchorX": 192,
+      "anchorY": 334
+    },
+    {
+      "id": "fish-lamp-town-town-cottage-simple",
+      "image": "fish-lamp-town/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "fish-lamp-town-town-crate-stack",
+      "image": "fish-lamp-town/town-crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "fish-lamp-town-town-drying-rack",
+      "image": "fish-lamp-town/town-drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "fish-lamp-town-town-inn",
+      "image": "fish-lamp-town/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "fish-lamp-town-town-jar-shed",
+      "image": "fish-lamp-town/town-jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "fish-lamp-town-town-lantern",
+      "image": "fish-lamp-town/town-lantern.webp",
+      "anchorX": 50,
+      "anchorY": 131
+    },
+    {
+      "id": "fish-lamp-town-town-market-cart",
+      "image": "fish-lamp-town/town-market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "fish-lamp-town-town-sect-workshop",
+      "image": "fish-lamp-town/town-sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "fish-lamp-town-town-stall-rust",
+      "image": "fish-lamp-town/town-stall-rust.webp",
+      "anchorX": 52,
+      "anchorY": 88
+    },
+    {
+      "id": "fish-lamp-town-town-stilt-watch",
+      "image": "fish-lamp-town/town-stilt-watch.webp",
+      "anchorX": 161,
+      "anchorY": 399
+    },
+    {
+      "id": "fish-lamp-town-town-stone-jetty",
+      "image": "fish-lamp-town/town-stone-jetty.webp",
+      "anchorX": 197,
+      "anchorY": 291
+    },
+    {
+      "id": "fish-lamp-town-town-willow",
+      "image": "fish-lamp-town/town-willow.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "red-lantern-ward-town-bench",
+      "image": "red-lantern-ward/town-bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "red-lantern-ward-town-clay-drying",
+      "image": "red-lantern-ward/town-clay-drying.webp",
+      "anchorX": 192,
+      "anchorY": 297
+    },
+    {
+      "id": "red-lantern-ward-town-clay-planters",
+      "image": "red-lantern-ward/town-clay-planters.webp",
+      "anchorX": 146,
       "anchorY": 255
     },
     {
-      "id": "thien-co-cac-pine",
-      "image": "2/props/thien-co-cac-pine.webp",
-      "anchorX": 70,
-      "anchorY": 170
+      "id": "red-lantern-ward-town-cottage-simple",
+      "image": "red-lantern-ward/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
     },
     {
-      "id": "thien-co-cac-ridge-shelf-m",
-      "image": "2/props/thien-co-cac-ridge-shelf-m.webp",
-      "anchorX": 53,
-      "anchorY": 44
+      "id": "red-lantern-ward-town-domed-kiln",
+      "image": "red-lantern-ward/town-domed-kiln.webp",
+      "anchorX": 188,
+      "anchorY": 343
     },
     {
-      "id": "thien-co-cac-rocks",
-      "image": "2/props/thien-co-cac-rocks.webp",
-      "anchorX": 85,
-      "anchorY": 170
+      "id": "red-lantern-ward-town-hanging-gourds",
+      "image": "red-lantern-ward/town-hanging-gourds.webp",
+      "anchorX": 182,
+      "anchorY": 307
     },
     {
-      "id": "thien-co-cac-rocks-m",
-      "image": "2/props/thien-co-cac-rocks-m.webp",
-      "anchorX": 85,
-      "anchorY": 170
+      "id": "red-lantern-ward-town-inn",
+      "image": "red-lantern-ward/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
     },
     {
-      "id": "thien-co-cac-pine-m",
-      "image": "2/props/thien-co-cac-pine-m.webp",
-      "anchorX": 70,
-      "anchorY": 170
+      "id": "red-lantern-ward-town-jars",
+      "image": "red-lantern-ward/town-jars.webp",
+      "anchorX": 161,
+      "anchorY": 297
     },
     {
-      "id": "thien-co-cac-ridge-shelf",
-      "image": "2/props/thien-co-cac-ridge-shelf.webp",
-      "anchorX": 53,
-      "anchorY": 44
+      "id": "red-lantern-ward-town-lantern",
+      "image": "red-lantern-ward/town-lantern.webp",
+      "anchorX": 50,
+      "anchorY": 131
     },
     {
-      "id": "thien-co-cac-gold-tree-m",
-      "image": "2/props/thien-co-cac-gold-tree-m.webp",
-      "anchorX": 110,
-      "anchorY": 208
+      "id": "red-lantern-ward-town-market-cart",
+      "image": "red-lantern-ward/town-market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
     },
     {
-      "id": "thien-co-cac-gold-tree",
-      "image": "2/props/thien-co-cac-gold-tree.webp",
-      "anchorX": 110,
-      "anchorY": 208
+      "id": "red-lantern-ward-town-produce-table",
+      "image": "red-lantern-ward/town-produce-table.webp",
+      "anchorX": 51,
+      "anchorY": 36
     },
     {
-      "id": "thien-co-cac-oak-m",
-      "image": "2/props/thien-co-cac-oak-m.webp",
-      "anchorX": 86,
-      "anchorY": 170
+      "id": "red-lantern-ward-town-sect-hall",
+      "image": "red-lantern-ward/town-sect-hall.webp",
+      "anchorX": 117,
+      "anchorY": 187
     },
     {
-      "id": "thien-co-cac-oak",
-      "image": "2/props/thien-co-cac-oak.webp",
-      "anchorX": 86,
-      "anchorY": 170
+      "id": "red-lantern-ward-town-sect-pavilion",
+      "image": "red-lantern-ward/town-sect-pavilion.webp",
+      "anchorX": 114,
+      "anchorY": 245
     },
     {
-      "id": "thien-co-cac-ridge-spur",
-      "image": "2/props/thien-co-cac-ridge-spur.webp",
-      "anchorX": 55,
-      "anchorY": 50
+      "id": "red-lantern-ward-town-sect-workshop",
+      "image": "red-lantern-ward/town-sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
     },
     {
-      "id": "thien-co-cac-maple-m",
-      "image": "2/props/thien-co-cac-maple-m.webp",
-      "anchorX": 86,
-      "anchorY": 163
+      "id": "red-lantern-ward-town-stall-cream",
+      "image": "red-lantern-ward/town-stall-cream.webp",
+      "anchorX": 51,
+      "anchorY": 88
     },
     {
-      "id": "thien-co-cac-maple",
-      "image": "2/props/thien-co-cac-maple.webp",
-      "anchorX": 86,
-      "anchorY": 163
+      "id": "red-lantern-ward-town-stall-jade",
+      "image": "red-lantern-ward/town-stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 88
     },
     {
-      "id": "thien-co-cac-ridge-spur-m",
-      "image": "2/props/thien-co-cac-ridge-spur-m.webp",
-      "anchorX": 55,
-      "anchorY": 50
+      "id": "red-lantern-ward-town-stall-rust",
+      "image": "red-lantern-ward/town-stall-rust.webp",
+      "anchorX": 52,
+      "anchorY": 88
     },
     {
-      "id": "thien-co-cac-wet-rocks",
-      "image": "2/props/thien-co-cac-wet-rocks.webp",
-      "anchorX": 53,
-      "anchorY": 52
-    },
-    {
-      "id": "thien-co-cac-field-bundle-m",
-      "image": "2/props/thien-co-cac-field-bundle-m.webp",
+      "id": "red-lantern-ward-town-waypost",
+      "image": "red-lantern-ward/town-waypost.webp",
       "anchorX": 47,
-      "anchorY": 29
+      "anchorY": 54
     },
     {
-      "id": "thien-co-cac-reeds",
-      "image": "2/props/thien-co-cac-reeds.webp",
-      "anchorX": 37,
-      "anchorY": 86
+      "id": "red-furnace-town-town-barrel-pair",
+      "image": "red-furnace-town/town-barrel-pair.webp",
+      "anchorX": 51,
+      "anchorY": 37
     },
     {
-      "id": "thien-co-cac-wet-rocks-m",
-      "image": "2/props/thien-co-cac-wet-rocks-m.webp",
+      "id": "red-furnace-town-town-bench",
+      "image": "red-furnace-town/town-bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "red-furnace-town-town-cottage-simple",
+      "image": "red-furnace-town/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "red-furnace-town-town-crate-stack",
+      "image": "red-furnace-town/town-crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "red-furnace-town-town-domed-kiln",
+      "image": "red-furnace-town/town-domed-kiln.webp",
+      "anchorX": 188,
+      "anchorY": 343
+    },
+    {
+      "id": "red-furnace-town-town-gear-bench",
+      "image": "red-furnace-town/town-gear-bench.webp",
+      "anchorX": 172,
+      "anchorY": 229
+    },
+    {
+      "id": "red-furnace-town-town-grind-bench",
+      "image": "red-furnace-town/town-grind-bench.webp",
+      "anchorX": 167,
+      "anchorY": 240
+    },
+    {
+      "id": "red-furnace-town-town-inn",
+      "image": "red-furnace-town/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "red-furnace-town-town-jar-shed",
+      "image": "red-furnace-town/town-jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "red-furnace-town-town-market-cart",
+      "image": "red-furnace-town/town-market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "red-furnace-town-town-mineral-basin",
+      "image": "red-furnace-town/town-mineral-basin.webp",
+      "anchorX": 204,
+      "anchorY": 298
+    },
+    {
+      "id": "red-furnace-town-town-sect-cogs",
+      "image": "red-furnace-town/town-sect-cogs.webp",
+      "anchorX": 51,
+      "anchorY": 65
+    },
+    {
+      "id": "red-furnace-town-town-sect-workshop",
+      "image": "red-furnace-town/town-sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "red-furnace-town-town-slate-stack",
+      "image": "red-furnace-town/town-slate-stack.webp",
+      "anchorX": 162,
+      "anchorY": 318
+    },
+    {
+      "id": "red-furnace-town-town-sword-rack",
+      "image": "red-furnace-town/town-sword-rack.webp",
+      "anchorX": 175,
+      "anchorY": 269
+    },
+    {
+      "id": "red-furnace-town-town-terracotta-forge",
+      "image": "red-furnace-town/town-terracotta-forge.webp",
+      "anchorX": 179,
+      "anchorY": 391
+    },
+    {
+      "id": "red-furnace-town-town-timber-lookout",
+      "image": "red-furnace-town/town-timber-lookout.webp",
+      "anchorX": 167,
+      "anchorY": 368
+    },
+    {
+      "id": "red-furnace-town-town-waypost",
+      "image": "red-furnace-town/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "cloud-market-street-town-barrel-pair",
+      "image": "cloud-market-street/town-barrel-pair.webp",
+      "anchorX": 51,
+      "anchorY": 37
+    },
+    {
+      "id": "cloud-market-street-town-cottage-simple",
+      "image": "cloud-market-street/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "cloud-market-street-town-crate-stack",
+      "image": "cloud-market-street/town-crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "cloud-market-street-town-hall",
+      "image": "cloud-market-street/town-hall.webp",
+      "anchorX": 108,
+      "anchorY": 171
+    },
+    {
+      "id": "cloud-market-street-town-inn",
+      "image": "cloud-market-street/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "cloud-market-street-town-jar-shed",
+      "image": "cloud-market-street/town-jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "cloud-market-street-town-lantern",
+      "image": "cloud-market-street/town-lantern.webp",
+      "anchorX": 50,
+      "anchorY": 131
+    },
+    {
+      "id": "cloud-market-street-town-market-cart",
+      "image": "cloud-market-street/town-market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "cloud-market-street-town-produce-table",
+      "image": "cloud-market-street/town-produce-table.webp",
+      "anchorX": 51,
+      "anchorY": 36
+    },
+    {
+      "id": "cloud-market-street-town-sect-workshop",
+      "image": "cloud-market-street/town-sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "cloud-market-street-town-stall-cream",
+      "image": "cloud-market-street/town-stall-cream.webp",
+      "anchorX": 51,
+      "anchorY": 88
+    },
+    {
+      "id": "cloud-market-street-town-stall-jade",
+      "image": "cloud-market-street/town-stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 88
+    },
+    {
+      "id": "cloud-market-street-town-stall-rust",
+      "image": "cloud-market-street/town-stall-rust.webp",
+      "anchorX": 52,
+      "anchorY": 88
+    },
+    {
+      "id": "cloud-market-street-town-waypost",
+      "image": "cloud-market-street/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "wind-horse-post-town-town-barrel-pair",
+      "image": "wind-horse-post-town/town-barrel-pair.webp",
+      "anchorX": 51,
+      "anchorY": 37
+    },
+    {
+      "id": "wind-horse-post-town-town-beast-shelter",
+      "image": "wind-horse-post-town/town-beast-shelter.webp",
+      "anchorX": 187,
+      "anchorY": 299
+    },
+    {
+      "id": "wind-horse-post-town-town-care-station",
+      "image": "wind-horse-post-town/town-care-station.webp",
+      "anchorX": 198,
+      "anchorY": 295
+    },
+    {
+      "id": "wind-horse-post-town-town-cottage-simple",
+      "image": "wind-horse-post-town/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "wind-horse-post-town-town-crate-stack",
+      "image": "wind-horse-post-town/town-crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "wind-horse-post-town-town-feeding-trough",
+      "image": "wind-horse-post-town/town-feeding-trough.webp",
+      "anchorX": 169,
+      "anchorY": 174
+    },
+    {
+      "id": "wind-horse-post-town-town-grain-feeder",
+      "image": "wind-horse-post-town/town-grain-feeder.webp",
+      "anchorX": 178,
+      "anchorY": 286
+    },
+    {
+      "id": "wind-horse-post-town-town-haystack",
+      "image": "wind-horse-post-town/town-haystack.webp",
+      "anchorX": 47,
+      "anchorY": 47
+    },
+    {
+      "id": "wind-horse-post-town-town-inn",
+      "image": "wind-horse-post-town/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "wind-horse-post-town-town-market-cart",
+      "image": "wind-horse-post-town/town-market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "wind-horse-post-town-town-pen-corner",
+      "image": "wind-horse-post-town/town-pen-corner.webp",
+      "anchorX": 192,
+      "anchorY": 258
+    },
+    {
+      "id": "wind-horse-post-town-town-sect-workshop",
+      "image": "wind-horse-post-town/town-sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "wind-horse-post-town-town-split-log-fence",
+      "image": "wind-horse-post-town/town-split-log-fence.webp",
+      "anchorX": 154,
+      "anchorY": 183
+    },
+    {
+      "id": "wind-horse-post-town-town-stall-jade",
+      "image": "wind-horse-post-town/town-stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 88
+    },
+    {
+      "id": "wind-horse-post-town-town-timber-lookout",
+      "image": "wind-horse-post-town/town-timber-lookout.webp",
+      "anchorX": 167,
+      "anchorY": 368
+    },
+    {
+      "id": "wind-horse-post-town-town-waypost",
+      "image": "wind-horse-post-town/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "wind-horse-post-town-town-wind-pennant",
+      "image": "wind-horse-post-town/town-wind-pennant.webp",
+      "anchorX": 139,
+      "anchorY": 368
+    },
+    {
+      "id": "hundred-herb-town-town-bench",
+      "image": "hundred-herb-town/town-bench.webp",
+      "anchorX": 47,
+      "anchorY": 28
+    },
+    {
+      "id": "hundred-herb-town-town-care-station",
+      "image": "hundred-herb-town/town-care-station.webp",
+      "anchorX": 198,
+      "anchorY": 295
+    },
+    {
+      "id": "hundred-herb-town-town-clay-drying",
+      "image": "hundred-herb-town/town-clay-drying.webp",
+      "anchorX": 192,
+      "anchorY": 297
+    },
+    {
+      "id": "hundred-herb-town-town-clay-planters",
+      "image": "hundred-herb-town/town-clay-planters.webp",
+      "anchorX": 146,
+      "anchorY": 255
+    },
+    {
+      "id": "hundred-herb-town-town-cottage-simple",
+      "image": "hundred-herb-town/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "hundred-herb-town-town-drying-rack",
+      "image": "hundred-herb-town/town-drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "hundred-herb-town-town-hanging-gourds",
+      "image": "hundred-herb-town/town-hanging-gourds.webp",
+      "anchorX": 182,
+      "anchorY": 307
+    },
+    {
+      "id": "hundred-herb-town-town-herbal-clinic",
+      "image": "hundred-herb-town/town-herbal-clinic.webp",
+      "anchorX": 200,
+      "anchorY": 396
+    },
+    {
+      "id": "hundred-herb-town-town-inn",
+      "image": "hundred-herb-town/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "hundred-herb-town-town-jar-shed",
+      "image": "hundred-herb-town/town-jar-shed.webp",
+      "anchorX": 194,
+      "anchorY": 331
+    },
+    {
+      "id": "hundred-herb-town-town-jars",
+      "image": "hundred-herb-town/town-jars.webp",
+      "anchorX": 161,
+      "anchorY": 297
+    },
+    {
+      "id": "hundred-herb-town-town-medicine-table",
+      "image": "hundred-herb-town/town-medicine-table.webp",
+      "anchorX": 192,
+      "anchorY": 265
+    },
+    {
+      "id": "hundred-herb-town-town-mineral-basin",
+      "image": "hundred-herb-town/town-mineral-basin.webp",
+      "anchorX": 204,
+      "anchorY": 298
+    },
+    {
+      "id": "hundred-herb-town-town-ritual-pavilion",
+      "image": "hundred-herb-town/town-ritual-pavilion.webp",
+      "anchorX": 162,
+      "anchorY": 374
+    },
+    {
+      "id": "hundred-herb-town-town-sun-cauldron",
+      "image": "hundred-herb-town/town-sun-cauldron.webp",
+      "anchorX": 159,
+      "anchorY": 375
+    },
+    {
+      "id": "hundred-herb-town-town-waypost",
+      "image": "hundred-herb-town/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "willow-pond-water-court-town-blue-bamboo",
+      "image": "willow-pond-water-court/town-blue-bamboo.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "willow-pond-water-court-town-cottage-simple",
+      "image": "willow-pond-water-court/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "willow-pond-water-court-town-drying-rack",
+      "image": "willow-pond-water-court/town-drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "willow-pond-water-court-town-inn",
+      "image": "willow-pond-water-court/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "willow-pond-water-court-town-moss-boulders",
+      "image": "willow-pond-water-court/town-moss-boulders.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "willow-pond-water-court-town-sect-flag",
+      "image": "willow-pond-water-court/town-sect-flag.webp",
+      "anchorX": 44,
+      "anchorY": 146
+    },
+    {
+      "id": "willow-pond-water-court-town-sect-hall",
+      "image": "willow-pond-water-court/town-sect-hall.webp",
+      "anchorX": 117,
+      "anchorY": 187
+    },
+    {
+      "id": "willow-pond-water-court-town-sect-pavilion",
+      "image": "willow-pond-water-court/town-sect-pavilion.webp",
+      "anchorX": 114,
+      "anchorY": 245
+    },
+    {
+      "id": "willow-pond-water-court-town-sect-windvane",
+      "image": "willow-pond-water-court/town-sect-windvane.webp",
+      "anchorX": 107,
+      "anchorY": 257
+    },
+    {
+      "id": "willow-pond-water-court-town-silver-reeds",
+      "image": "willow-pond-water-court/town-silver-reeds.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "willow-pond-water-court-town-stall-jade",
+      "image": "willow-pond-water-court/town-stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 88
+    },
+    {
+      "id": "willow-pond-water-court-town-waypost",
+      "image": "willow-pond-water-court/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "willow-pond-water-court-town-weeping-willow",
+      "image": "willow-pond-water-court/town-weeping-willow.webp",
+      "anchorX": 176,
+      "anchorY": 343
+    },
+    {
+      "id": "tianji-pavilion-town-armillary",
+      "image": "tianji-pavilion/town-armillary.webp",
+      "anchorX": 145,
+      "anchorY": 365
+    },
+    {
+      "id": "tianji-pavilion-town-crate-stack",
+      "image": "tianji-pavilion/town-crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "tianji-pavilion-town-formation-dial",
+      "image": "tianji-pavilion/town-formation-dial.webp",
+      "anchorX": 199,
+      "anchorY": 297
+    },
+    {
+      "id": "tianji-pavilion-town-gear-array",
+      "image": "tianji-pavilion/town-gear-array.webp",
+      "anchorX": 136,
+      "anchorY": 291
+    },
+    {
+      "id": "tianji-pavilion-town-gear-bench",
+      "image": "tianji-pavilion/town-gear-bench.webp",
+      "anchorX": 172,
+      "anchorY": 229
+    },
+    {
+      "id": "tianji-pavilion-town-gold-tree",
+      "image": "tianji-pavilion/town-gold-tree.webp",
+      "anchorX": 110,
+      "anchorY": 210
+    },
+    {
+      "id": "tianji-pavilion-town-maple",
+      "image": "tianji-pavilion/town-maple.webp",
+      "anchorX": 86,
+      "anchorY": 165
+    },
+    {
+      "id": "tianji-pavilion-town-notice",
+      "image": "tianji-pavilion/town-notice.webp",
+      "anchorX": 176,
+      "anchorY": 314
+    },
+    {
+      "id": "tianji-pavilion-town-pine",
+      "image": "tianji-pavilion/town-pine.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "tianji-pavilion-town-ridge-shelf",
+      "image": "tianji-pavilion/town-ridge-shelf.webp",
       "anchorX": 53,
+      "anchorY": 46
+    },
+    {
+      "id": "tianji-pavilion-town-ridge-spur",
+      "image": "tianji-pavilion/town-ridge-spur.webp",
+      "anchorX": 55,
       "anchorY": 52
     },
     {
-      "id": "thien-co-cac-reeds-m",
-      "image": "2/props/thien-co-cac-reeds-m.webp",
+      "id": "tianji-pavilion-town-sect-flag",
+      "image": "tianji-pavilion/town-sect-flag.webp",
+      "anchorX": 44,
+      "anchorY": 146
+    },
+    {
+      "id": "tianji-pavilion-town-sect-hall",
+      "image": "tianji-pavilion/town-sect-hall.webp",
+      "anchorX": 117,
+      "anchorY": 187
+    },
+    {
+      "id": "tianji-pavilion-town-sect-pavilion",
+      "image": "tianji-pavilion/town-sect-pavilion.webp",
+      "anchorX": 114,
+      "anchorY": 245
+    },
+    {
+      "id": "tianji-pavilion-town-sect-workshop",
+      "image": "tianji-pavilion/town-sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "tianji-pavilion-town-waypost",
+      "image": "tianji-pavilion/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "mystic-sword-manor-town-alpine-pine",
+      "image": "mystic-sword-manor/town-alpine-pine.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "mystic-sword-manor-town-blade-tablets",
+      "image": "mystic-sword-manor/town-blade-tablets.webp",
+      "anchorX": 178,
+      "anchorY": 304
+    },
+    {
+      "id": "mystic-sword-manor-town-duel-dais",
+      "image": "mystic-sword-manor/town-duel-dais.webp",
+      "anchorX": 195,
+      "anchorY": 282
+    },
+    {
+      "id": "mystic-sword-manor-town-granite-outcrop",
+      "image": "mystic-sword-manor/town-granite-outcrop.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "mystic-sword-manor-town-granite-talus",
+      "image": "mystic-sword-manor/town-granite-talus.webp",
+      "anchorX": 149,
+      "anchorY": 202
+    },
+    {
+      "id": "mystic-sword-manor-town-grind-bench",
+      "image": "mystic-sword-manor/town-grind-bench.webp",
+      "anchorX": 167,
+      "anchorY": 240
+    },
+    {
+      "id": "mystic-sword-manor-town-mountain-gate",
+      "image": "mystic-sword-manor/town-mountain-gate.webp",
+      "anchorX": 204,
+      "anchorY": 326
+    },
+    {
+      "id": "mystic-sword-manor-town-mountain-juniper",
+      "image": "mystic-sword-manor/town-mountain-juniper.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "mystic-sword-manor-town-ridge-watch",
+      "image": "mystic-sword-manor/town-ridge-watch.webp",
+      "anchorX": 149,
+      "anchorY": 369
+    },
+    {
+      "id": "mystic-sword-manor-town-sect-flag",
+      "image": "mystic-sword-manor/town-sect-flag.webp",
+      "anchorX": 44,
+      "anchorY": 146
+    },
+    {
+      "id": "mystic-sword-manor-town-sword-archive",
+      "image": "mystic-sword-manor/town-sword-archive.webp",
+      "anchorX": 202,
+      "anchorY": 364
+    },
+    {
+      "id": "mystic-sword-manor-town-sword-dummies",
+      "image": "mystic-sword-manor/town-sword-dummies.webp",
+      "anchorX": 175,
+      "anchorY": 202
+    },
+    {
+      "id": "mystic-sword-manor-town-sword-rack",
+      "image": "mystic-sword-manor/town-sword-rack.webp",
+      "anchorX": 175,
+      "anchorY": 269
+    },
+    {
+      "id": "mystic-sword-manor-town-sword-stele",
+      "image": "mystic-sword-manor/town-sword-stele.webp",
+      "anchorX": 102,
+      "anchorY": 364
+    },
+    {
+      "id": "mystic-sword-manor-town-waypost",
+      "image": "mystic-sword-manor/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "mystic-sword-manor-town-yard-arch",
+      "image": "mystic-sword-manor/town-yard-arch.webp",
+      "anchorX": 182,
+      "anchorY": 315
+    },
+    {
+      "id": "star-net-observatory-town-courtyard-cypress",
+      "image": "star-net-observatory/town-courtyard-cypress.webp",
+      "anchorX": 82,
+      "anchorY": 280
+    },
+    {
+      "id": "star-net-observatory-town-crystal-shale",
+      "image": "star-net-observatory/town-crystal-shale.webp",
+      "anchorX": 138,
+      "anchorY": 285
+    },
+    {
+      "id": "star-net-observatory-town-hall",
+      "image": "star-net-observatory/town-hall.webp",
+      "anchorX": 108,
+      "anchorY": 171
+    },
+    {
+      "id": "star-net-observatory-town-inn",
+      "image": "star-net-observatory/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "star-net-observatory-town-mossy-fir",
+      "image": "star-net-observatory/town-mossy-fir.webp",
+      "anchorX": 156,
+      "anchorY": 281
+    },
+    {
+      "id": "star-net-observatory-town-sect-armillary",
+      "image": "star-net-observatory/town-sect-armillary.webp",
+      "anchorX": 247,
+      "anchorY": 430
+    },
+    {
+      "id": "star-net-observatory-town-sect-cogs",
+      "image": "star-net-observatory/town-sect-cogs.webp",
+      "anchorX": 51,
+      "anchorY": 65
+    },
+    {
+      "id": "star-net-observatory-town-sect-flag",
+      "image": "star-net-observatory/town-sect-flag.webp",
+      "anchorX": 44,
+      "anchorY": 146
+    },
+    {
+      "id": "star-net-observatory-town-sect-hall",
+      "image": "star-net-observatory/town-sect-hall.webp",
+      "anchorX": 117,
+      "anchorY": 187
+    },
+    {
+      "id": "star-net-observatory-town-sect-pavilion",
+      "image": "star-net-observatory/town-sect-pavilion.webp",
+      "anchorX": 114,
+      "anchorY": 245
+    },
+    {
+      "id": "star-net-observatory-town-sect-plans",
+      "image": "star-net-observatory/town-sect-plans.webp",
+      "anchorX": 51,
+      "anchorY": 119
+    },
+    {
+      "id": "star-net-observatory-town-sect-windvane",
+      "image": "star-net-observatory/town-sect-windvane.webp",
+      "anchorX": 107,
+      "anchorY": 257
+    },
+    {
+      "id": "star-net-observatory-town-sect-workshop",
+      "image": "star-net-observatory/town-sect-workshop.webp",
+      "anchorX": 260,
+      "anchorY": 286
+    },
+    {
+      "id": "star-net-observatory-town-slate-mass",
+      "image": "star-net-observatory/town-slate-mass.webp",
+      "anchorX": 188,
+      "anchorY": 298
+    },
+    {
+      "id": "star-net-observatory-town-waypost",
+      "image": "star-net-observatory/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "stone-gate-mountain-path-town-alpine-pine",
+      "image": "stone-gate-mountain-path/town-alpine-pine.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "stone-gate-mountain-path-town-cave",
+      "image": "stone-gate-mountain-path/town-cave.webp",
+      "anchorX": 63,
+      "anchorY": 68
+    },
+    {
+      "id": "stone-gate-mountain-path-town-cottage-simple",
+      "image": "stone-gate-mountain-path/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "stone-gate-mountain-path-town-crate-stack",
+      "image": "stone-gate-mountain-path/town-crate-stack.webp",
+      "anchorX": 51,
+      "anchorY": 46
+    },
+    {
+      "id": "stone-gate-mountain-path-town-pine",
+      "image": "stone-gate-mountain-path/town-pine.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "stone-gate-mountain-path-town-ridge-shelf",
+      "image": "stone-gate-mountain-path/town-ridge-shelf.webp",
+      "anchorX": 53,
+      "anchorY": 46
+    },
+    {
+      "id": "stone-gate-mountain-path-town-ridge-spur",
+      "image": "stone-gate-mountain-path/town-ridge-spur.webp",
+      "anchorX": 55,
+      "anchorY": 52
+    },
+    {
+      "id": "stone-gate-mountain-path-town-sect-flag",
+      "image": "stone-gate-mountain-path/town-sect-flag.webp",
+      "anchorX": 44,
+      "anchorY": 146
+    },
+    {
+      "id": "stone-gate-mountain-path-town-sect-hall",
+      "image": "stone-gate-mountain-path/town-sect-hall.webp",
+      "anchorX": 117,
+      "anchorY": 187
+    },
+    {
+      "id": "stone-gate-mountain-path-town-sect-pavilion",
+      "image": "stone-gate-mountain-path/town-sect-pavilion.webp",
+      "anchorX": 114,
+      "anchorY": 245
+    },
+    {
+      "id": "stone-gate-mountain-path-town-sect-windvane",
+      "image": "stone-gate-mountain-path/town-sect-windvane.webp",
+      "anchorX": 107,
+      "anchorY": 257
+    },
+    {
+      "id": "stone-gate-mountain-path-town-sect-workbench",
+      "image": "stone-gate-mountain-path/town-sect-workbench.webp",
+      "anchorX": 74,
+      "anchorY": 102
+    },
+    {
+      "id": "stone-gate-mountain-path-town-waypost",
+      "image": "stone-gate-mountain-path/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "peach-brook-herb-garden-town-blossom",
+      "image": "peach-brook-herb-garden/town-blossom.webp",
+      "anchorX": 86,
+      "anchorY": 151
+    },
+    {
+      "id": "peach-brook-herb-garden-town-cottage-simple",
+      "image": "peach-brook-herb-garden/town-cottage-simple.webp",
+      "anchorX": 186,
+      "anchorY": 302
+    },
+    {
+      "id": "peach-brook-herb-garden-town-drying-rack",
+      "image": "peach-brook-herb-garden/town-drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "peach-brook-herb-garden-town-ginkgo",
+      "image": "peach-brook-herb-garden/town-ginkgo.webp",
+      "anchorX": 152,
+      "anchorY": 237
+    },
+    {
+      "id": "peach-brook-herb-garden-town-inn",
+      "image": "peach-brook-herb-garden/town-inn.webp",
+      "anchorX": 97,
+      "anchorY": 183
+    },
+    {
+      "id": "peach-brook-herb-garden-town-market-cart",
+      "image": "peach-brook-herb-garden/town-market-cart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "peach-brook-herb-garden-town-medicine-table",
+      "image": "peach-brook-herb-garden/town-medicine-table.webp",
+      "anchorX": 192,
+      "anchorY": 265
+    },
+    {
+      "id": "peach-brook-herb-garden-town-oak",
+      "image": "peach-brook-herb-garden/town-oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "peach-brook-herb-garden-town-sect-flag",
+      "image": "peach-brook-herb-garden/town-sect-flag.webp",
+      "anchorX": 44,
+      "anchorY": 146
+    },
+    {
+      "id": "peach-brook-herb-garden-town-sect-pavilion",
+      "image": "peach-brook-herb-garden/town-sect-pavilion.webp",
+      "anchorX": 114,
+      "anchorY": 245
+    },
+    {
+      "id": "peach-brook-herb-garden-town-stall-cream",
+      "image": "peach-brook-herb-garden/town-stall-cream.webp",
+      "anchorX": 51,
+      "anchorY": 88
+    },
+    {
+      "id": "peach-brook-herb-garden-town-stall-jade",
+      "image": "peach-brook-herb-garden/town-stall-jade.webp",
+      "anchorX": 46,
+      "anchorY": 88
+    },
+    {
+      "id": "peach-brook-herb-garden-town-waypost",
+      "image": "peach-brook-herb-garden/town-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "peach-brook-herb-garden-town-well",
+      "image": "peach-brook-herb-garden/town-well.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "misty-marsh-wild-sect-reeds-flip",
+      "image": "misty-marsh/wild-sect-reeds-flip.webp",
       "anchorX": 37,
-      "anchorY": 86
+      "anchorY": 88
+    },
+    {
+      "id": "misty-marsh-wild-sect-reeds",
+      "image": "misty-marsh/wild-sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "misty-marsh-wild-silver-reeds",
+      "image": "misty-marsh/wild-silver-reeds.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "misty-marsh-wild-silver-reeds-flip",
+      "image": "misty-marsh/wild-silver-reeds-flip.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "misty-marsh-wild-willow",
+      "image": "misty-marsh/wild-willow.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "misty-marsh-wild-weeping-willow-flip",
+      "image": "misty-marsh/wild-weeping-willow-flip.webp",
+      "anchorX": 176,
+      "anchorY": 343
+    },
+    {
+      "id": "misty-marsh-wild-sect-wet-rocks-flip",
+      "image": "misty-marsh/wild-sect-wet-rocks-flip.webp",
+      "anchorX": 53,
+      "anchorY": 54
+    },
+    {
+      "id": "misty-marsh-wild-sect-wet-rocks",
+      "image": "misty-marsh/wild-sect-wet-rocks.webp",
+      "anchorX": 53,
+      "anchorY": 54
+    },
+    {
+      "id": "misty-marsh-wild-weeping-willow",
+      "image": "misty-marsh/wild-weeping-willow.webp",
+      "anchorX": 176,
+      "anchorY": 343
+    },
+    {
+      "id": "misty-marsh-wild-mossy-fir-flip",
+      "image": "misty-marsh/wild-mossy-fir-flip.webp",
+      "anchorX": 156,
+      "anchorY": 281
+    },
+    {
+      "id": "misty-marsh-wild-willow-flip",
+      "image": "misty-marsh/wild-willow-flip.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "misty-marsh-wild-mossy-fir",
+      "image": "misty-marsh/wild-mossy-fir.webp",
+      "anchorX": 156,
+      "anchorY": 281
+    },
+    {
+      "id": "misty-marsh-wild-reed-bank-flip",
+      "image": "misty-marsh/wild-reed-bank-flip.webp",
+      "anchorX": 184,
+      "anchorY": 248
+    },
+    {
+      "id": "misty-marsh-wild-reed-bank",
+      "image": "misty-marsh/wild-reed-bank.webp",
+      "anchorX": 184,
+      "anchorY": 248
+    },
+    {
+      "id": "misty-marsh-wild-beast-shelter",
+      "image": "misty-marsh/wild-beast-shelter.webp",
+      "anchorX": 187,
+      "anchorY": 299
+    },
+    {
+      "id": "misty-marsh-wild-shore-lotus-flip",
+      "image": "misty-marsh/wild-shore-lotus-flip.webp",
+      "anchorX": 152,
+      "anchorY": 206
+    },
+    {
+      "id": "misty-marsh-wild-pond-lotuses",
+      "image": "misty-marsh/wild-pond-lotuses.webp",
+      "anchorX": 177,
+      "anchorY": 265
+    },
+    {
+      "id": "misty-marsh-wild-waypost-flip",
+      "image": "misty-marsh/wild-waypost-flip.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "misty-marsh-wild-split-log-fence-flip",
+      "image": "misty-marsh/wild-split-log-fence-flip.webp",
+      "anchorX": 154,
+      "anchorY": 183
+    },
+    {
+      "id": "misty-marsh-wild-boat-landing-flip",
+      "image": "misty-marsh/wild-boat-landing-flip.webp",
+      "anchorX": 192,
+      "anchorY": 334
+    },
+    {
+      "id": "misty-marsh-wild-split-log-fence",
+      "image": "misty-marsh/wild-split-log-fence.webp",
+      "anchorX": 154,
+      "anchorY": 183
+    },
+    {
+      "id": "misty-marsh-wild-drying-rack",
+      "image": "misty-marsh/wild-drying-rack.webp",
+      "anchorX": 48,
+      "anchorY": 54
+    },
+    {
+      "id": "misty-marsh-wild-stilt-watch",
+      "image": "misty-marsh/wild-stilt-watch.webp",
+      "anchorX": 161,
+      "anchorY": 399
+    },
+    {
+      "id": "ancient-wood-grove-wild-fern-carpet-flip",
+      "image": "ancient-wood-grove/wild-fern-carpet-flip.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "ancient-wood-grove-wild-fern-carpet",
+      "image": "ancient-wood-grove/wild-fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "ancient-wood-grove-wild-slope-ferns",
+      "image": "ancient-wood-grove/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "ancient-wood-grove-wild-slope-ferns-flip",
+      "image": "ancient-wood-grove/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "ancient-wood-grove-wild-sect-reeds-flip",
+      "image": "ancient-wood-grove/wild-sect-reeds-flip.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "ancient-wood-grove-wild-sect-reeds",
+      "image": "ancient-wood-grove/wild-sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "ancient-wood-grove-wild-oak-flip",
+      "image": "ancient-wood-grove/wild-oak-flip.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "ancient-wood-grove-wild-oak",
+      "image": "ancient-wood-grove/wild-oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "ancient-wood-grove-wild-ancient-pine-flip",
+      "image": "ancient-wood-grove/wild-ancient-pine-flip.webp",
+      "anchorX": 198,
+      "anchorY": 368
+    },
+    {
+      "id": "ancient-wood-grove-wild-moss-ledge-flip",
+      "image": "ancient-wood-grove/wild-moss-ledge-flip.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "ancient-wood-grove-wild-ridge-cedar",
+      "image": "ancient-wood-grove/wild-ridge-cedar.webp",
+      "anchorX": 211,
+      "anchorY": 379
+    },
+    {
+      "id": "ancient-wood-grove-wild-mossy-fir",
+      "image": "ancient-wood-grove/wild-mossy-fir.webp",
+      "anchorX": 156,
+      "anchorY": 281
+    },
+    {
+      "id": "ancient-wood-grove-wild-mossy-fir-flip",
+      "image": "ancient-wood-grove/wild-mossy-fir-flip.webp",
+      "anchorX": 156,
+      "anchorY": 281
+    },
+    {
+      "id": "ancient-wood-grove-wild-ridge-cedar-flip",
+      "image": "ancient-wood-grove/wild-ridge-cedar-flip.webp",
+      "anchorX": 211,
+      "anchorY": 379
+    },
+    {
+      "id": "ancient-wood-grove-wild-moss-boulders",
+      "image": "ancient-wood-grove/wild-moss-boulders.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "ancient-wood-grove-wild-ancient-pine",
+      "image": "ancient-wood-grove/wild-ancient-pine.webp",
+      "anchorX": 198,
+      "anchorY": 368
+    },
+    {
+      "id": "ancient-wood-grove-wild-blade-standing-stone",
+      "image": "ancient-wood-grove/wild-blade-standing-stone.webp",
+      "anchorX": 118,
+      "anchorY": 299
+    },
+    {
+      "id": "ancient-wood-grove-wild-timber-lookout",
+      "image": "ancient-wood-grove/wild-timber-lookout.webp",
+      "anchorX": 167,
+      "anchorY": 368
+    },
+    {
+      "id": "ancient-wood-grove-wild-moss-boulders-flip",
+      "image": "ancient-wood-grove/wild-moss-boulders-flip.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "ancient-wood-grove-wild-rocks-flip",
+      "image": "ancient-wood-grove/wild-rocks-flip.webp",
+      "anchorX": 85,
+      "anchorY": 172
+    },
+    {
+      "id": "ancient-wood-grove-wild-rocks",
+      "image": "ancient-wood-grove/wild-rocks.webp",
+      "anchorX": 85,
+      "anchorY": 172
+    },
+    {
+      "id": "ancient-wood-grove-wild-waypost",
+      "image": "ancient-wood-grove/wild-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "ancient-wood-grove-wild-timber-lookout-flip",
+      "image": "ancient-wood-grove/wild-timber-lookout-flip.webp",
+      "anchorX": 167,
+      "anchorY": 368
+    },
+    {
+      "id": "ancient-wood-grove-wild-moss-ledge",
+      "image": "ancient-wood-grove/wild-moss-ledge.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "ancient-wood-grove-wild-beast-shrine",
+      "image": "ancient-wood-grove/wild-beast-shrine.webp",
+      "anchorX": 166,
+      "anchorY": 347
+    },
+    {
+      "id": "ancient-wood-grove-wild-beast-shelter",
+      "image": "ancient-wood-grove/wild-beast-shelter.webp",
+      "anchorX": 187,
+      "anchorY": 299
+    },
+    {
+      "id": "ancient-wood-grove-wild-fallen-pine-flip",
+      "image": "ancient-wood-grove/wild-fallen-pine-flip.webp",
+      "anchorX": 245,
+      "anchorY": 506
+    },
+    {
+      "id": "ancient-wood-grove-wild-beast-shrine-flip",
+      "image": "ancient-wood-grove/wild-beast-shrine-flip.webp",
+      "anchorX": 166,
+      "anchorY": 347
+    },
+    {
+      "id": "ancient-wood-grove-wild-handcart",
+      "image": "ancient-wood-grove/wild-handcart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "ancient-wood-grove-wild-cave",
+      "image": "ancient-wood-grove/wild-cave.webp",
+      "anchorX": 63,
+      "anchorY": 68
+    },
+    {
+      "id": "black-rock-rift-wild-sect-wet-rocks-flip",
+      "image": "black-rock-rift/wild-sect-wet-rocks-flip.webp",
+      "anchorX": 53,
+      "anchorY": 54
+    },
+    {
+      "id": "black-rock-rift-wild-sect-reeds-flip",
+      "image": "black-rock-rift/wild-sect-reeds-flip.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "black-rock-rift-wild-slope-ferns",
+      "image": "black-rock-rift/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "black-rock-rift-wild-sect-wet-rocks",
+      "image": "black-rock-rift/wild-sect-wet-rocks.webp",
+      "anchorX": 53,
+      "anchorY": 54
+    },
+    {
+      "id": "black-rock-rift-wild-sect-reeds",
+      "image": "black-rock-rift/wild-sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "black-rock-rift-wild-slope-ferns-flip",
+      "image": "black-rock-rift/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "black-rock-rift-wild-slate-mass",
+      "image": "black-rock-rift/wild-slate-mass.webp",
+      "anchorX": 188,
+      "anchorY": 298
+    },
+    {
+      "id": "black-rock-rift-wild-slate-shards",
+      "image": "black-rock-rift/wild-slate-shards.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "black-rock-rift-wild-cinnabar-rock",
+      "image": "black-rock-rift/wild-cinnabar-rock.webp",
+      "anchorX": 193,
+      "anchorY": 330
+    },
+    {
+      "id": "black-rock-rift-wild-granite-outcrop-flip",
+      "image": "black-rock-rift/wild-granite-outcrop-flip.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "black-rock-rift-wild-slate-mass-flip",
+      "image": "black-rock-rift/wild-slate-mass-flip.webp",
+      "anchorX": 188,
+      "anchorY": 298
+    },
+    {
+      "id": "black-rock-rift-wild-granite-outcrop",
+      "image": "black-rock-rift/wild-granite-outcrop.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "black-rock-rift-wild-mountain-juniper",
+      "image": "black-rock-rift/wild-mountain-juniper.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "black-rock-rift-wild-cinnabar-rock-flip",
+      "image": "black-rock-rift/wild-cinnabar-rock-flip.webp",
+      "anchorX": 193,
+      "anchorY": 330
+    },
+    {
+      "id": "black-rock-rift-wild-slate-shards-flip",
+      "image": "black-rock-rift/wild-slate-shards-flip.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "black-rock-rift-wild-alpine-pine-flip",
+      "image": "black-rock-rift/wild-alpine-pine-flip.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "black-rock-rift-wild-pine-flip",
+      "image": "black-rock-rift/wild-pine-flip.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "black-rock-rift-wild-alpine-pine",
+      "image": "black-rock-rift/wild-alpine-pine.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "black-rock-rift-wild-mountain-juniper-flip",
+      "image": "black-rock-rift/wild-mountain-juniper-flip.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "black-rock-rift-wild-pine",
+      "image": "black-rock-rift/wild-pine.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "black-rock-rift-wild-beast-shelter",
+      "image": "black-rock-rift/wild-beast-shelter.webp",
+      "anchorX": 187,
+      "anchorY": 299
+    },
+    {
+      "id": "black-rock-rift-wild-wind-pennant",
+      "image": "black-rock-rift/wild-wind-pennant.webp",
+      "anchorX": 139,
+      "anchorY": 368
+    },
+    {
+      "id": "black-rock-rift-wild-slate-stack-flip",
+      "image": "black-rock-rift/wild-slate-stack-flip.webp",
+      "anchorX": 162,
+      "anchorY": 318
+    },
+    {
+      "id": "black-rock-rift-wild-waypost",
+      "image": "black-rock-rift/wild-waypost.webp",
+      "anchorX": 47,
+      "anchorY": 54
+    },
+    {
+      "id": "black-rock-rift-wild-gear-bench",
+      "image": "black-rock-rift/wild-gear-bench.webp",
+      "anchorX": 172,
+      "anchorY": 229
+    },
+    {
+      "id": "black-rock-rift-wild-crystal-shale-flip",
+      "image": "black-rock-rift/wild-crystal-shale-flip.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "black-rock-rift-wild-grind-bench-flip",
+      "image": "black-rock-rift/wild-grind-bench-flip.webp",
+      "anchorX": 167,
+      "anchorY": 240
+    },
+    {
+      "id": "black-rock-rift-wild-transit-gears-flip",
+      "image": "black-rock-rift/wild-transit-gears-flip.webp",
+      "anchorX": 171,
+      "anchorY": 327
+    },
+    {
+      "id": "black-rock-rift-wild-cave-flip",
+      "image": "black-rock-rift/wild-cave-flip.webp",
+      "anchorX": 63,
+      "anchorY": 68
+    },
+    {
+      "id": "black-rock-rift-wild-transit-gears",
+      "image": "black-rock-rift/wild-transit-gears.webp",
+      "anchorX": 171,
+      "anchorY": 327
+    },
+    {
+      "id": "red-sand-vein-wild-sect-wet-rocks-flip",
+      "image": "red-sand-vein/wild-sect-wet-rocks-flip.webp",
+      "anchorX": 53,
+      "anchorY": 54
+    },
+    {
+      "id": "red-sand-vein-wild-sect-reeds",
+      "image": "red-sand-vein/wild-sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "red-sand-vein-wild-sect-wet-rocks",
+      "image": "red-sand-vein/wild-sect-wet-rocks.webp",
+      "anchorX": 53,
+      "anchorY": 54
+    },
+    {
+      "id": "red-sand-vein-wild-sect-reeds-flip",
+      "image": "red-sand-vein/wild-sect-reeds-flip.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "red-sand-vein-wild-slope-ferns",
+      "image": "red-sand-vein/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "red-sand-vein-wild-slope-ferns-flip",
+      "image": "red-sand-vein/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "red-sand-vein-wild-cinnabar-rock",
+      "image": "red-sand-vein/wild-cinnabar-rock.webp",
+      "anchorX": 193,
+      "anchorY": 330
+    },
+    {
+      "id": "red-sand-vein-wild-crystal-shale",
+      "image": "red-sand-vein/wild-crystal-shale.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "red-sand-vein-wild-crystal-shale-flip",
+      "image": "red-sand-vein/wild-crystal-shale-flip.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "red-sand-vein-wild-cinnabar-rock-flip",
+      "image": "red-sand-vein/wild-cinnabar-rock-flip.webp",
+      "anchorX": 193,
+      "anchorY": 330
+    },
+    {
+      "id": "red-sand-vein-wild-slate-shards-flip",
+      "image": "red-sand-vein/wild-slate-shards-flip.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "red-sand-vein-wild-slate-shards",
+      "image": "red-sand-vein/wild-slate-shards.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "red-sand-vein-wild-autumn-ginkgo-flip",
+      "image": "red-sand-vein/wild-autumn-ginkgo-flip.webp",
+      "anchorX": 195,
+      "anchorY": 359
+    },
+    {
+      "id": "red-sand-vein-wild-mountain-juniper",
+      "image": "red-sand-vein/wild-mountain-juniper.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "red-sand-vein-wild-autumn-ginkgo",
+      "image": "red-sand-vein/wild-autumn-ginkgo.webp",
+      "anchorX": 195,
+      "anchorY": 359
+    },
+    {
+      "id": "red-sand-vein-wild-mountain-juniper-flip",
+      "image": "red-sand-vein/wild-mountain-juniper-flip.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "red-sand-vein-wild-gear-bench-flip",
+      "image": "red-sand-vein/wild-gear-bench-flip.webp",
+      "anchorX": 172,
+      "anchorY": 229
+    },
+    {
+      "id": "red-sand-vein-wild-transit-gears",
+      "image": "red-sand-vein/wild-transit-gears.webp",
+      "anchorX": 171,
+      "anchorY": 327
+    },
+    {
+      "id": "red-sand-vein-wild-slate-stack",
+      "image": "red-sand-vein/wild-slate-stack.webp",
+      "anchorX": 162,
+      "anchorY": 318
+    },
+    {
+      "id": "red-sand-vein-wild-slate-mass",
+      "image": "red-sand-vein/wild-slate-mass.webp",
+      "anchorX": 188,
+      "anchorY": 298
+    },
+    {
+      "id": "red-sand-vein-wild-beast-shelter",
+      "image": "red-sand-vein/wild-beast-shelter.webp",
+      "anchorX": 187,
+      "anchorY": 299
+    },
+    {
+      "id": "white-cloud-ridge-wild-slope-ferns-flip",
+      "image": "white-cloud-ridge/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "white-cloud-ridge-wild-sect-reeds-flip",
+      "image": "white-cloud-ridge/wild-sect-reeds-flip.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "white-cloud-ridge-wild-silver-reeds-flip",
+      "image": "white-cloud-ridge/wild-silver-reeds-flip.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "white-cloud-ridge-wild-silver-reeds",
+      "image": "white-cloud-ridge/wild-silver-reeds.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "white-cloud-ridge-wild-sect-reeds",
+      "image": "white-cloud-ridge/wild-sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "white-cloud-ridge-wild-slope-ferns",
+      "image": "white-cloud-ridge/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "white-cloud-ridge-wild-alpine-pine-flip",
+      "image": "white-cloud-ridge/wild-alpine-pine-flip.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "white-cloud-ridge-wild-mountain-juniper",
+      "image": "white-cloud-ridge/wild-mountain-juniper.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "white-cloud-ridge-wild-granite-outcrop",
+      "image": "white-cloud-ridge/wild-granite-outcrop.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "white-cloud-ridge-wild-granite-outcrop-flip",
+      "image": "white-cloud-ridge/wild-granite-outcrop-flip.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "white-cloud-ridge-wild-granite-talus-flip",
+      "image": "white-cloud-ridge/wild-granite-talus-flip.webp",
+      "anchorX": 149,
+      "anchorY": 202
+    },
+    {
+      "id": "white-cloud-ridge-wild-alpine-pine",
+      "image": "white-cloud-ridge/wild-alpine-pine.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "white-cloud-ridge-wild-granite-talus",
+      "image": "white-cloud-ridge/wild-granite-talus.webp",
+      "anchorX": 149,
+      "anchorY": 202
+    },
+    {
+      "id": "white-cloud-ridge-wild-pine-flip",
+      "image": "white-cloud-ridge/wild-pine-flip.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "white-cloud-ridge-wild-mossy-fir",
+      "image": "white-cloud-ridge/wild-mossy-fir.webp",
+      "anchorX": 156,
+      "anchorY": 281
+    },
+    {
+      "id": "white-cloud-ridge-wild-slate-shards",
+      "image": "white-cloud-ridge/wild-slate-shards.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "white-cloud-ridge-wild-slate-shards-flip",
+      "image": "white-cloud-ridge/wild-slate-shards-flip.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "white-cloud-ridge-wild-pine",
+      "image": "white-cloud-ridge/wild-pine.webp",
+      "anchorX": 70,
+      "anchorY": 172
+    },
+    {
+      "id": "white-cloud-ridge-wild-mountain-juniper-flip",
+      "image": "white-cloud-ridge/wild-mountain-juniper-flip.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "white-cloud-ridge-wild-mossy-fir-flip",
+      "image": "white-cloud-ridge/wild-mossy-fir-flip.webp",
+      "anchorX": 156,
+      "anchorY": 281
+    },
+    {
+      "id": "white-cloud-ridge-wild-wind-pennant",
+      "image": "white-cloud-ridge/wild-wind-pennant.webp",
+      "anchorX": 139,
+      "anchorY": 368
+    },
+    {
+      "id": "white-cloud-ridge-wild-blade-standing-stone-flip",
+      "image": "white-cloud-ridge/wild-blade-standing-stone-flip.webp",
+      "anchorX": 118,
+      "anchorY": 299
+    },
+    {
+      "id": "white-cloud-ridge-wild-ridge-steps-flip",
+      "image": "white-cloud-ridge/wild-ridge-steps-flip.webp",
+      "anchorX": 195,
+      "anchorY": 227
+    },
+    {
+      "id": "white-cloud-ridge-wild-reed-bank",
+      "image": "white-cloud-ridge/wild-reed-bank.webp",
+      "anchorX": 184,
+      "anchorY": 248
+    },
+    {
+      "id": "white-cloud-ridge-wild-scope-deck",
+      "image": "white-cloud-ridge/wild-scope-deck.webp",
+      "anchorX": 158,
+      "anchorY": 325
+    },
+    {
+      "id": "white-cloud-ridge-wild-wind-pennant-flip",
+      "image": "white-cloud-ridge/wild-wind-pennant-flip.webp",
+      "anchorX": 139,
+      "anchorY": 368
+    },
+    {
+      "id": "desolate-pavilion-road-wild-sect-reeds",
+      "image": "desolate-pavilion-road/wild-sect-reeds.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "desolate-pavilion-road-wild-fern-carpet",
+      "image": "desolate-pavilion-road/wild-fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "desolate-pavilion-road-wild-slope-ferns",
+      "image": "desolate-pavilion-road/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "desolate-pavilion-road-wild-sect-reeds-flip",
+      "image": "desolate-pavilion-road/wild-sect-reeds-flip.webp",
+      "anchorX": 37,
+      "anchorY": 88
+    },
+    {
+      "id": "desolate-pavilion-road-wild-fern-carpet-flip",
+      "image": "desolate-pavilion-road/wild-fern-carpet-flip.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "desolate-pavilion-road-wild-slope-ferns-flip",
+      "image": "desolate-pavilion-road/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "desolate-pavilion-road-wild-oak-flip",
+      "image": "desolate-pavilion-road/wild-oak-flip.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "desolate-pavilion-road-wild-granite-talus",
+      "image": "desolate-pavilion-road/wild-granite-talus.webp",
+      "anchorX": 149,
+      "anchorY": 202
+    },
+    {
+      "id": "desolate-pavilion-road-wild-granite-talus-flip",
+      "image": "desolate-pavilion-road/wild-granite-talus-flip.webp",
+      "anchorX": 149,
+      "anchorY": 202
+    },
+    {
+      "id": "desolate-pavilion-road-wild-moss-ledge",
+      "image": "desolate-pavilion-road/wild-moss-ledge.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "desolate-pavilion-road-wild-moss-boulders",
+      "image": "desolate-pavilion-road/wild-moss-boulders.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "desolate-pavilion-road-wild-ancient-pine-flip",
+      "image": "desolate-pavilion-road/wild-ancient-pine-flip.webp",
+      "anchorX": 198,
+      "anchorY": 368
+    },
+    {
+      "id": "desolate-pavilion-road-wild-willow-flip",
+      "image": "desolate-pavilion-road/wild-willow-flip.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "desolate-pavilion-road-wild-oak",
+      "image": "desolate-pavilion-road/wild-oak.webp",
+      "anchorX": 86,
+      "anchorY": 172
+    },
+    {
+      "id": "desolate-pavilion-road-wild-ancient-pine",
+      "image": "desolate-pavilion-road/wild-ancient-pine.webp",
+      "anchorX": 198,
+      "anchorY": 368
+    },
+    {
+      "id": "desolate-pavilion-road-wild-moss-ledge-flip",
+      "image": "desolate-pavilion-road/wild-moss-ledge-flip.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "desolate-pavilion-road-wild-willow",
+      "image": "desolate-pavilion-road/wild-willow.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "desolate-pavilion-road-wild-gold-tree-flip",
+      "image": "desolate-pavilion-road/wild-gold-tree-flip.webp",
+      "anchorX": 110,
+      "anchorY": 210
+    },
+    {
+      "id": "desolate-pavilion-road-wild-gold-tree",
+      "image": "desolate-pavilion-road/wild-gold-tree.webp",
+      "anchorX": 110,
+      "anchorY": 210
+    },
+    {
+      "id": "desolate-pavilion-road-wild-moss-boulders-flip",
+      "image": "desolate-pavilion-road/wild-moss-boulders-flip.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "desolate-pavilion-road-wild-beast-shrine-flip",
+      "image": "desolate-pavilion-road/wild-beast-shrine-flip.webp",
+      "anchorX": 166,
+      "anchorY": 347
+    },
+    {
+      "id": "desolate-pavilion-road-wild-ridge-watch",
+      "image": "desolate-pavilion-road/wild-ridge-watch.webp",
+      "anchorX": 149,
+      "anchorY": 369
+    },
+    {
+      "id": "desolate-pavilion-road-wild-grove-stele-flip",
+      "image": "desolate-pavilion-road/wild-grove-stele-flip.webp",
+      "anchorX": 118,
+      "anchorY": 299
+    },
+    {
+      "id": "desolate-pavilion-road-wild-timber-lookout-flip",
+      "image": "desolate-pavilion-road/wild-timber-lookout-flip.webp",
+      "anchorX": 167,
+      "anchorY": 368
+    },
+    {
+      "id": "desolate-pavilion-road-wild-yard-arch-flip",
+      "image": "desolate-pavilion-road/wild-yard-arch-flip.webp",
+      "anchorX": 182,
+      "anchorY": 315
+    },
+    {
+      "id": "desolate-pavilion-road-wild-grove-stele",
+      "image": "desolate-pavilion-road/wild-grove-stele.webp",
+      "anchorX": 118,
+      "anchorY": 299
+    },
+    {
+      "id": "desolate-pavilion-road-wild-blade-tablets",
+      "image": "desolate-pavilion-road/wild-blade-tablets.webp",
+      "anchorX": 178,
+      "anchorY": 304
+    },
+    {
+      "id": "desolate-pavilion-road-wild-well-flip",
+      "image": "desolate-pavilion-road/wild-well-flip.webp",
+      "anchorX": 122,
+      "anchorY": 283
+    },
+    {
+      "id": "desolate-pavilion-road-wild-feeding-trough-flip",
+      "image": "desolate-pavilion-road/wild-feeding-trough-flip.webp",
+      "anchorX": 169,
+      "anchorY": 174
+    },
+    {
+      "id": "desolate-pavilion-road-wild-handcart",
+      "image": "desolate-pavilion-road/wild-handcart.webp",
+      "anchorX": 54,
+      "anchorY": 40
+    },
+    {
+      "id": "desolate-pavilion-road-wild-grain-feeder-flip",
+      "image": "desolate-pavilion-road/wild-grain-feeder-flip.webp",
+      "anchorX": 178,
+      "anchorY": 286
+    },
+    {
+      "id": "desolate-pavilion-road-wild-split-log-fence-flip",
+      "image": "desolate-pavilion-road/wild-split-log-fence-flip.webp",
+      "anchorX": 154,
+      "anchorY": 183
+    },
+    {
+      "id": "desolate-pavilion-road-wild-blade-tablets-flip",
+      "image": "desolate-pavilion-road/wild-blade-tablets-flip.webp",
+      "anchorX": 178,
+      "anchorY": 304
+    },
+    {
+      "id": "jade-spring-valley-wild-silver-reeds-flip",
+      "image": "jade-spring-valley/wild-silver-reeds-flip.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "jade-spring-valley-wild-silver-reeds",
+      "image": "jade-spring-valley/wild-silver-reeds.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "jade-spring-valley-wild-weeping-willow-flip",
+      "image": "jade-spring-valley/wild-weeping-willow-flip.webp",
+      "anchorX": 176,
+      "anchorY": 343
+    },
+    {
+      "id": "jade-spring-valley-wild-crystal-shale-flip",
+      "image": "jade-spring-valley/wild-crystal-shale-flip.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "jade-spring-valley-wild-willow-flip",
+      "image": "jade-spring-valley/wild-willow-flip.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "jade-spring-valley-wild-weeping-willow",
+      "image": "jade-spring-valley/wild-weeping-willow.webp",
+      "anchorX": 176,
+      "anchorY": 343
+    },
+    {
+      "id": "jade-spring-valley-wild-blue-bamboo",
+      "image": "jade-spring-valley/wild-blue-bamboo.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "jade-spring-valley-wild-willow",
+      "image": "jade-spring-valley/wild-willow.webp",
+      "anchorX": 105,
+      "anchorY": 206
+    },
+    {
+      "id": "jade-spring-valley-wild-crystal-shale",
+      "image": "jade-spring-valley/wild-crystal-shale.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "jade-spring-valley-wild-blue-bamboo-flip",
+      "image": "jade-spring-valley/wild-blue-bamboo-flip.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "jade-spring-valley-wild-moss-ledge-flip",
+      "image": "jade-spring-valley/wild-moss-ledge-flip.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "jade-spring-valley-wild-moss-boulders-flip",
+      "image": "jade-spring-valley/wild-moss-boulders-flip.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "jade-spring-valley-wild-moss-ledge",
+      "image": "jade-spring-valley/wild-moss-ledge.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "jade-spring-valley-wild-moss-boulders",
+      "image": "jade-spring-valley/wild-moss-boulders.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "jade-spring-valley-wild-mineral-basin",
+      "image": "jade-spring-valley/wild-mineral-basin.webp",
+      "anchorX": 204,
+      "anchorY": 298
+    },
+    {
+      "id": "jade-spring-valley-wild-mineral-basin-flip",
+      "image": "jade-spring-valley/wild-mineral-basin-flip.webp",
+      "anchorX": 204,
+      "anchorY": 298
+    },
+    {
+      "id": "jade-spring-valley-wild-ritual-pavilion-flip",
+      "image": "jade-spring-valley/wild-ritual-pavilion-flip.webp",
+      "anchorX": 162,
+      "anchorY": 374
+    },
+    {
+      "id": "jade-spring-valley-wild-pond-lotuses",
+      "image": "jade-spring-valley/wild-pond-lotuses.webp",
+      "anchorX": 177,
+      "anchorY": 265
+    },
+    {
+      "id": "jade-spring-valley-wild-pond-lotuses-flip",
+      "image": "jade-spring-valley/wild-pond-lotuses-flip.webp",
+      "anchorX": 177,
+      "anchorY": 265
+    },
+    {
+      "id": "jade-spring-valley-wild-blue-lotus-flip",
+      "image": "jade-spring-valley/wild-blue-lotus-flip.webp",
+      "anchorX": 159,
+      "anchorY": 303
+    },
+    {
+      "id": "jade-spring-valley-wild-water-lantern-flip",
+      "image": "jade-spring-valley/wild-water-lantern-flip.webp",
+      "anchorX": 157,
+      "anchorY": 398
+    },
+    {
+      "id": "jade-spring-valley-wild-boat-landing-flip",
+      "image": "jade-spring-valley/wild-boat-landing-flip.webp",
+      "anchorX": 192,
+      "anchorY": 334
+    },
+    {
+      "id": "jade-spring-valley-wild-hot-well",
+      "image": "jade-spring-valley/wild-hot-well.webp",
+      "anchorX": 197,
+      "anchorY": 304
+    },
+    {
+      "id": "jade-spring-valley-wild-spring-stairs",
+      "image": "jade-spring-valley/wild-spring-stairs.webp",
+      "anchorX": 209,
+      "anchorY": 272
+    },
+    {
+      "id": "jade-spring-valley-wild-blade-standing-stone-flip",
+      "image": "jade-spring-valley/wild-blade-standing-stone-flip.webp",
+      "anchorX": 118,
+      "anchorY": 299
+    },
+    {
+      "id": "jade-spring-valley-wild-jade-altar",
+      "image": "jade-spring-valley/wild-jade-altar.webp",
+      "anchorX": 170,
+      "anchorY": 206
+    },
+    {
+      "id": "jade-spring-valley-wild-jade-ritual-flip",
+      "image": "jade-spring-valley/wild-jade-ritual-flip.webp",
+      "anchorX": 178,
+      "anchorY": 210
+    },
+    {
+      "id": "golden-leaf-forest-wild-fern-carpet",
+      "image": "golden-leaf-forest/wild-fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "golden-leaf-forest-wild-field-bundle-flip",
+      "image": "golden-leaf-forest/wild-field-bundle-flip.webp",
+      "anchorX": 47,
+      "anchorY": 31
+    },
+    {
+      "id": "golden-leaf-forest-wild-slope-ferns-flip",
+      "image": "golden-leaf-forest/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "golden-leaf-forest-wild-field-bundle",
+      "image": "golden-leaf-forest/wild-field-bundle.webp",
+      "anchorX": 47,
+      "anchorY": 31
+    },
+    {
+      "id": "golden-leaf-forest-wild-slope-ferns",
+      "image": "golden-leaf-forest/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "golden-leaf-forest-wild-fern-carpet-flip",
+      "image": "golden-leaf-forest/wild-fern-carpet-flip.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "golden-leaf-forest-wild-gold-tree-flip",
+      "image": "golden-leaf-forest/wild-gold-tree-flip.webp",
+      "anchorX": 110,
+      "anchorY": 210
+    },
+    {
+      "id": "golden-leaf-forest-wild-ancient-pine",
+      "image": "golden-leaf-forest/wild-ancient-pine.webp",
+      "anchorX": 198,
+      "anchorY": 368
+    },
+    {
+      "id": "golden-leaf-forest-wild-gold-tree",
+      "image": "golden-leaf-forest/wild-gold-tree.webp",
+      "anchorX": 110,
+      "anchorY": 210
+    },
+    {
+      "id": "golden-leaf-forest-wild-ginkgo-flip",
+      "image": "golden-leaf-forest/wild-ginkgo-flip.webp",
+      "anchorX": 152,
+      "anchorY": 237
+    },
+    {
+      "id": "golden-leaf-forest-wild-ginkgo",
+      "image": "golden-leaf-forest/wild-ginkgo.webp",
+      "anchorX": 152,
+      "anchorY": 237
+    },
+    {
+      "id": "golden-leaf-forest-wild-autumn-ginkgo",
+      "image": "golden-leaf-forest/wild-autumn-ginkgo.webp",
+      "anchorX": 195,
+      "anchorY": 359
+    },
+    {
+      "id": "golden-leaf-forest-wild-autumn-ginkgo-flip",
+      "image": "golden-leaf-forest/wild-autumn-ginkgo-flip.webp",
+      "anchorX": 195,
+      "anchorY": 359
+    },
+    {
+      "id": "golden-leaf-forest-wild-moss-boulders",
+      "image": "golden-leaf-forest/wild-moss-boulders.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "golden-leaf-forest-wild-cinnabar-rock",
+      "image": "golden-leaf-forest/wild-cinnabar-rock.webp",
+      "anchorX": 193,
+      "anchorY": 330
+    },
+    {
+      "id": "golden-leaf-forest-wild-ancient-pine-flip",
+      "image": "golden-leaf-forest/wild-ancient-pine-flip.webp",
+      "anchorX": 198,
+      "anchorY": 368
+    },
+    {
+      "id": "golden-leaf-forest-wild-blade-tablets-flip",
+      "image": "golden-leaf-forest/wild-blade-tablets-flip.webp",
+      "anchorX": 178,
+      "anchorY": 304
+    },
+    {
+      "id": "golden-leaf-forest-wild-cinnabar-rock-flip",
+      "image": "golden-leaf-forest/wild-cinnabar-rock-flip.webp",
+      "anchorX": 193,
+      "anchorY": 330
+    },
+    {
+      "id": "golden-leaf-forest-wild-moss-boulders-flip",
+      "image": "golden-leaf-forest/wild-moss-boulders-flip.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "golden-leaf-forest-wild-moss-ledge-flip",
+      "image": "golden-leaf-forest/wild-moss-ledge-flip.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "golden-leaf-forest-wild-moss-ledge",
+      "image": "golden-leaf-forest/wild-moss-ledge.webp",
+      "anchorX": 199,
+      "anchorY": 203
+    },
+    {
+      "id": "golden-leaf-forest-wild-mineral-basin",
+      "image": "golden-leaf-forest/wild-mineral-basin.webp",
+      "anchorX": 204,
+      "anchorY": 298
+    },
+    {
+      "id": "golden-leaf-forest-wild-timber-lookout",
+      "image": "golden-leaf-forest/wild-timber-lookout.webp",
+      "anchorX": 167,
+      "anchorY": 368
+    },
+    {
+      "id": "golden-leaf-forest-wild-beast-shrine-flip",
+      "image": "golden-leaf-forest/wild-beast-shrine-flip.webp",
+      "anchorX": 166,
+      "anchorY": 347
+    },
+    {
+      "id": "golden-leaf-forest-wild-jade-altar",
+      "image": "golden-leaf-forest/wild-jade-altar.webp",
+      "anchorX": 170,
+      "anchorY": 206
+    },
+    {
+      "id": "golden-leaf-forest-wild-beast-guardian-flip",
+      "image": "golden-leaf-forest/wild-beast-guardian-flip.webp",
+      "anchorX": 153,
+      "anchorY": 324
+    },
+    {
+      "id": "golden-leaf-forest-wild-beast-shrine",
+      "image": "golden-leaf-forest/wild-beast-shrine.webp",
+      "anchorX": 166,
+      "anchorY": 347
+    },
+    {
+      "id": "golden-leaf-forest-wild-care-station-flip",
+      "image": "golden-leaf-forest/wild-care-station-flip.webp",
+      "anchorX": 198,
+      "anchorY": 295
+    },
+    {
+      "id": "purple-star-terrace-wild-silver-reeds-flip",
+      "image": "purple-star-terrace/wild-silver-reeds-flip.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "purple-star-terrace-wild-slope-ferns",
+      "image": "purple-star-terrace/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "purple-star-terrace-wild-slope-ferns-flip",
+      "image": "purple-star-terrace/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "purple-star-terrace-wild-fern-carpet-flip",
+      "image": "purple-star-terrace/wild-fern-carpet-flip.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "purple-star-terrace-wild-fern-carpet",
+      "image": "purple-star-terrace/wild-fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "purple-star-terrace-wild-silver-reeds",
+      "image": "purple-star-terrace/wild-silver-reeds.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "purple-star-terrace-wild-slate-shards",
+      "image": "purple-star-terrace/wild-slate-shards.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "purple-star-terrace-wild-crystal-shale-flip",
+      "image": "purple-star-terrace/wild-crystal-shale-flip.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "purple-star-terrace-wild-blue-bamboo-flip",
+      "image": "purple-star-terrace/wild-blue-bamboo-flip.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "purple-star-terrace-wild-crystal-shale",
+      "image": "purple-star-terrace/wild-crystal-shale.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "purple-star-terrace-wild-blue-bamboo",
+      "image": "purple-star-terrace/wild-blue-bamboo.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "purple-star-terrace-wild-granite-outcrop-flip",
+      "image": "purple-star-terrace/wild-granite-outcrop-flip.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "purple-star-terrace-wild-granite-outcrop",
+      "image": "purple-star-terrace/wild-granite-outcrop.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "purple-star-terrace-wild-alpine-pine",
+      "image": "purple-star-terrace/wild-alpine-pine.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "purple-star-terrace-wild-mountain-juniper",
+      "image": "purple-star-terrace/wild-mountain-juniper.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "purple-star-terrace-wild-alpine-pine-flip",
+      "image": "purple-star-terrace/wild-alpine-pine-flip.webp",
+      "anchorX": 177,
+      "anchorY": 318
+    },
+    {
+      "id": "purple-star-terrace-wild-slate-shards-flip",
+      "image": "purple-star-terrace/wild-slate-shards-flip.webp",
+      "anchorX": 144,
+      "anchorY": 217
+    },
+    {
+      "id": "purple-star-terrace-wild-mountain-juniper-flip",
+      "image": "purple-star-terrace/wild-mountain-juniper-flip.webp",
+      "anchorX": 158,
+      "anchorY": 234
+    },
+    {
+      "id": "purple-star-terrace-wild-stone-lantern-flip",
+      "image": "purple-star-terrace/wild-stone-lantern-flip.webp",
+      "anchorX": 123,
+      "anchorY": 320
+    },
+    {
+      "id": "purple-star-terrace-wild-blade-tablets-flip",
+      "image": "purple-star-terrace/wild-blade-tablets-flip.webp",
+      "anchorX": 178,
+      "anchorY": 304
+    },
+    {
+      "id": "purple-star-terrace-wild-formation-dial",
+      "image": "purple-star-terrace/wild-formation-dial.webp",
+      "anchorX": 199,
+      "anchorY": 297
+    },
+    {
+      "id": "purple-star-terrace-wild-prism-column",
+      "image": "purple-star-terrace/wild-prism-column.webp",
+      "anchorX": 100,
+      "anchorY": 347
+    },
+    {
+      "id": "purple-star-terrace-wild-star-table-flip",
+      "image": "purple-star-terrace/wild-star-table-flip.webp",
+      "anchorX": 188,
+      "anchorY": 270
+    },
+    {
+      "id": "purple-star-terrace-wild-armillary-flip",
+      "image": "purple-star-terrace/wild-armillary-flip.webp",
+      "anchorX": 145,
+      "anchorY": 365
+    },
+    {
+      "id": "purple-star-terrace-wild-ridge-watch",
+      "image": "purple-star-terrace/wild-ridge-watch.webp",
+      "anchorX": 149,
+      "anchorY": 369
+    },
+    {
+      "id": "purple-star-terrace-wild-scope-deck-flip",
+      "image": "purple-star-terrace/wild-scope-deck-flip.webp",
+      "anchorX": 158,
+      "anchorY": 325
+    },
+    {
+      "id": "purple-star-terrace-wild-compass-inlay",
+      "image": "purple-star-terrace/wild-compass-inlay.webp",
+      "anchorX": 146,
+      "anchorY": 236
+    },
+    {
+      "id": "myriad-veins-realm-wild-slope-ferns",
+      "image": "myriad-veins-realm/wild-slope-ferns.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "myriad-veins-realm-wild-silver-reeds-flip",
+      "image": "myriad-veins-realm/wild-silver-reeds-flip.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "myriad-veins-realm-wild-fern-carpet-flip",
+      "image": "myriad-veins-realm/wild-fern-carpet-flip.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "myriad-veins-realm-wild-fern-carpet",
+      "image": "myriad-veins-realm/wild-fern-carpet.webp",
+      "anchorX": 156,
+      "anchorY": 188
+    },
+    {
+      "id": "myriad-veins-realm-wild-slope-ferns-flip",
+      "image": "myriad-veins-realm/wild-slope-ferns-flip.webp",
+      "anchorX": 189,
+      "anchorY": 175
+    },
+    {
+      "id": "myriad-veins-realm-wild-silver-reeds",
+      "image": "myriad-veins-realm/wild-silver-reeds.webp",
+      "anchorX": 155,
+      "anchorY": 274
+    },
+    {
+      "id": "myriad-veins-realm-wild-moss-boulders-flip",
+      "image": "myriad-veins-realm/wild-moss-boulders-flip.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "myriad-veins-realm-wild-courtyard-cypress",
+      "image": "myriad-veins-realm/wild-courtyard-cypress.webp",
+      "anchorX": 82,
+      "anchorY": 280
+    },
+    {
+      "id": "myriad-veins-realm-wild-crystal-shale-flip",
+      "image": "myriad-veins-realm/wild-crystal-shale-flip.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "myriad-veins-realm-wild-granite-outcrop",
+      "image": "myriad-veins-realm/wild-granite-outcrop.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "myriad-veins-realm-wild-moss-boulders",
+      "image": "myriad-veins-realm/wild-moss-boulders.webp",
+      "anchorX": 187,
+      "anchorY": 266
+    },
+    {
+      "id": "myriad-veins-realm-wild-courtyard-cypress-flip",
+      "image": "myriad-veins-realm/wild-courtyard-cypress-flip.webp",
+      "anchorX": 82,
+      "anchorY": 280
+    },
+    {
+      "id": "myriad-veins-realm-wild-blossom",
+      "image": "myriad-veins-realm/wild-blossom.webp",
+      "anchorX": 86,
+      "anchorY": 151
+    },
+    {
+      "id": "myriad-veins-realm-wild-blossom-flip",
+      "image": "myriad-veins-realm/wild-blossom-flip.webp",
+      "anchorX": 86,
+      "anchorY": 151
+    },
+    {
+      "id": "myriad-veins-realm-wild-blue-bamboo-flip",
+      "image": "myriad-veins-realm/wild-blue-bamboo-flip.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "myriad-veins-realm-wild-prism-column-flip",
+      "image": "myriad-veins-realm/wild-prism-column-flip.webp",
+      "anchorX": 100,
+      "anchorY": 347
+    },
+    {
+      "id": "myriad-veins-realm-wild-blue-bamboo",
+      "image": "myriad-veins-realm/wild-blue-bamboo.webp",
+      "anchorX": 151,
+      "anchorY": 285
+    },
+    {
+      "id": "myriad-veins-realm-wild-granite-outcrop-flip",
+      "image": "myriad-veins-realm/wild-granite-outcrop-flip.webp",
+      "anchorX": 205,
+      "anchorY": 307
+    },
+    {
+      "id": "myriad-veins-realm-wild-crystal-shale",
+      "image": "myriad-veins-realm/wild-crystal-shale.webp",
+      "anchorX": 166,
+      "anchorY": 285
+    },
+    {
+      "id": "myriad-veins-realm-wild-ritual-pavilion-flip",
+      "image": "myriad-veins-realm/wild-ritual-pavilion-flip.webp",
+      "anchorX": 162,
+      "anchorY": 374
+    },
+    {
+      "id": "myriad-veins-realm-wild-stone-lantern",
+      "image": "myriad-veins-realm/wild-stone-lantern.webp",
+      "anchorX": 123,
+      "anchorY": 320
+    },
+    {
+      "id": "myriad-veins-realm-wild-blade-standing-stone-flip",
+      "image": "myriad-veins-realm/wild-blade-standing-stone-flip.webp",
+      "anchorX": 118,
+      "anchorY": 299
+    },
+    {
+      "id": "myriad-veins-realm-wild-blue-lotus",
+      "image": "myriad-veins-realm/wild-blue-lotus.webp",
+      "anchorX": 159,
+      "anchorY": 303
+    },
+    {
+      "id": "myriad-veins-realm-wild-prism-column",
+      "image": "myriad-veins-realm/wild-prism-column.webp",
+      "anchorX": 100,
+      "anchorY": 347
+    },
+    {
+      "id": "myriad-veins-realm-wild-jade-altar",
+      "image": "myriad-veins-realm/wild-jade-altar.webp",
+      "anchorX": 170,
+      "anchorY": 206
+    },
+    {
+      "id": "myriad-veins-realm-wild-nguyen-tam",
+      "image": "myriad-veins-realm/wild-nguyen-tam.webp",
+      "anchorX": 201,
+      "anchorY": 382
+    },
+    {
+      "id": "myriad-veins-realm-wild-formation-dial",
+      "image": "myriad-veins-realm/wild-formation-dial.webp",
+      "anchorX": 199,
+      "anchorY": 297
+    },
+    {
+      "id": "myriad-veins-realm-wild-ridge-steps",
+      "image": "myriad-veins-realm/wild-ridge-steps.webp",
+      "anchorX": 195,
+      "anchorY": 227
+    },
+    {
+      "id": "myriad-veins-realm-wild-sun-cauldron-flip",
+      "image": "myriad-veins-realm/wild-sun-cauldron-flip.webp",
+      "anchorX": 159,
+      "anchorY": 375
+    },
+    {
+      "id": "myriad-veins-realm-wild-jade-altar-flip",
+      "image": "myriad-veins-realm/wild-jade-altar-flip.webp",
+      "anchorX": 170,
+      "anchorY": 206
     }
   ],
   "pictures": [
@@ -776,6 +4294,14 @@
       "image": "ui/menu/settings.webp"
     },
     {
+      "id": "ui/menu/world-map",
+      "image": "ui/menu/world-map.webp"
+    },
+    {
+      "id": "ui/world-map/background",
+      "image": "ui/world-map/background.webp"
+    },
+    {
       "id": "ui/minimap/frame",
       "image": "ui/minimap/frame.webp"
     },
@@ -878,273 +4404,3223 @@
     {
       "id": "effect/character/level-up",
       "image": "effect/character/level-up.webp",
-      "frames": [[0, 0, 160, 176, -80, -140], [160, 0, 160, 176, -80, -140], [320, 0, 160, 176, -80, -140], [480, 0, 160, 176, -80, -140], [640, 0, 160, 176, -80, -140], [800, 0, 160, 176, -80, -140], [960, 0, 160, 176, -80, -140], [0, 176, 160, 176, -80, -140], [160, 176, 160, 176, -80, -140], [320, 176, 160, 176, -80, -140], [480, 176, 160, 176, -80, -140], [640, 176, 160, 176, -80, -140], [800, 176, 160, 176, -80, -140], [960, 176, 160, 176, -80, -140], [0, 352, 160, 176, -80, -140], [160, 352, 160, 176, -80, -140], [320, 352, 160, 176, -80, -140], [480, 352, 160, 176, -80, -140], [640, 352, 160, 176, -80, -140], [800, 352, 160, 176, -80, -140], [960, 352, 160, 176, -80, -140], [0, 528, 160, 176, -80, -140], [160, 528, 160, 176, -80, -140], [320, 528, 160, 176, -80, -140], [480, 528, 160, 176, -80, -140], [640, 528, 160, 176, -80, -140], [800, 528, 160, 176, -80, -140], [960, 528, 160, 176, -80, -140], [0, 704, 160, 176, -80, -140], [160, 704, 160, 176, -80, -140], [320, 704, 160, 176, -80, -140], [480, 704, 160, 176, -80, -140], [640, 704, 160, 176, -80, -140], [800, 704, 160, 176, -80, -140]]
+      "frames": [
+        [
+          0,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ]
+      ]
     },
     {
       "id": "effect/character/breakthrough-success",
       "image": "effect/character/breakthrough-success.webp",
-      "frames": [[0, 0, 160, 176, -80, -140], [160, 0, 160, 176, -80, -140], [320, 0, 160, 176, -80, -140], [480, 0, 160, 176, -80, -140], [640, 0, 160, 176, -80, -140], [800, 0, 160, 176, -80, -140], [960, 0, 160, 176, -80, -140], [1120, 0, 160, 176, -80, -140], [0, 176, 160, 176, -80, -140], [160, 176, 160, 176, -80, -140], [320, 176, 160, 176, -80, -140], [480, 176, 160, 176, -80, -140], [640, 176, 160, 176, -80, -140], [800, 176, 160, 176, -80, -140], [960, 176, 160, 176, -80, -140], [1120, 176, 160, 176, -80, -140], [0, 352, 160, 176, -80, -140], [160, 352, 160, 176, -80, -140], [320, 352, 160, 176, -80, -140], [480, 352, 160, 176, -80, -140], [640, 352, 160, 176, -80, -140], [800, 352, 160, 176, -80, -140], [960, 352, 160, 176, -80, -140], [1120, 352, 160, 176, -80, -140], [0, 528, 160, 176, -80, -140], [160, 528, 160, 176, -80, -140], [320, 528, 160, 176, -80, -140], [480, 528, 160, 176, -80, -140], [640, 528, 160, 176, -80, -140], [800, 528, 160, 176, -80, -140], [960, 528, 160, 176, -80, -140], [1120, 528, 160, 176, -80, -140], [0, 704, 160, 176, -80, -140], [160, 704, 160, 176, -80, -140], [320, 704, 160, 176, -80, -140], [480, 704, 160, 176, -80, -140], [640, 704, 160, 176, -80, -140], [800, 704, 160, 176, -80, -140], [960, 704, 160, 176, -80, -140], [1120, 704, 160, 176, -80, -140], [0, 880, 160, 176, -80, -140], [160, 880, 160, 176, -80, -140], [320, 880, 160, 176, -80, -140], [480, 880, 160, 176, -80, -140], [640, 880, 160, 176, -80, -140], [800, 880, 160, 176, -80, -140], [960, 880, 160, 176, -80, -140], [1120, 880, 160, 176, -80, -140], [0, 1056, 160, 176, -80, -140], [160, 1056, 160, 176, -80, -140], [320, 1056, 160, 176, -80, -140], [480, 1056, 160, 176, -80, -140], [640, 1056, 160, 176, -80, -140], [800, 1056, 160, 176, -80, -140], [960, 1056, 160, 176, -80, -140]]
+      "frames": [
+        [
+          0,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          1056,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          1056,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          1056,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          1056,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          1056,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          1056,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          1056,
+          160,
+          176,
+          -80,
+          -140
+        ]
+      ]
     },
     {
       "id": "effect/character/breakthrough-failure",
       "image": "effect/character/breakthrough-failure.webp",
-      "frames": [[0, 0, 160, 176, -80, -140], [160, 0, 160, 176, -80, -140], [320, 0, 160, 176, -80, -140], [480, 0, 160, 176, -80, -140], [640, 0, 160, 176, -80, -140], [800, 0, 160, 176, -80, -140], [960, 0, 160, 176, -80, -140], [1120, 0, 160, 176, -80, -140], [0, 176, 160, 176, -80, -140], [160, 176, 160, 176, -80, -140], [320, 176, 160, 176, -80, -140], [480, 176, 160, 176, -80, -140], [640, 176, 160, 176, -80, -140], [800, 176, 160, 176, -80, -140], [960, 176, 160, 176, -80, -140], [1120, 176, 160, 176, -80, -140], [0, 352, 160, 176, -80, -140], [160, 352, 160, 176, -80, -140], [320, 352, 160, 176, -80, -140], [480, 352, 160, 176, -80, -140], [640, 352, 160, 176, -80, -140], [800, 352, 160, 176, -80, -140], [960, 352, 160, 176, -80, -140], [1120, 352, 160, 176, -80, -140], [0, 528, 160, 176, -80, -140], [160, 528, 160, 176, -80, -140], [320, 528, 160, 176, -80, -140], [480, 528, 160, 176, -80, -140], [640, 528, 160, 176, -80, -140], [800, 528, 160, 176, -80, -140], [960, 528, 160, 176, -80, -140], [1120, 528, 160, 176, -80, -140], [0, 704, 160, 176, -80, -140], [160, 704, 160, 176, -80, -140], [320, 704, 160, 176, -80, -140], [480, 704, 160, 176, -80, -140], [640, 704, 160, 176, -80, -140], [800, 704, 160, 176, -80, -140], [960, 704, 160, 176, -80, -140], [1120, 704, 160, 176, -80, -140], [0, 880, 160, 176, -80, -140], [160, 880, 160, 176, -80, -140], [320, 880, 160, 176, -80, -140], [480, 880, 160, 176, -80, -140], [640, 880, 160, 176, -80, -140], [800, 880, 160, 176, -80, -140], [960, 880, 160, 176, -80, -140], [1120, 880, 160, 176, -80, -140]]
+      "frames": [
+        [
+          0,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          0,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          176,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          352,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          528,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          704,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          0,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          160,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          320,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          480,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          640,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          800,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          960,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ],
+        [
+          1120,
+          880,
+          160,
+          176,
+          -80,
+          -140
+        ]
+      ]
     },
     {
       "id": "effect/portal",
       "image": "effect/portal.webp",
-      "frames": [[0, 0, 64, 64, -32, -32], [64, 0, 64, 64, -32, -32], [128, 0, 64, 64, -32, -32], [192, 0, 64, 64, -32, -32], [256, 0, 64, 64, -32, -32], [320, 0, 64, 64, -32, -32], [384, 0, 64, 64, -32, -32], [448, 0, 64, 64, -32, -32], [512, 0, 64, 64, -32, -32], [576, 0, 64, 64, -32, -32], [640, 0, 64, 64, -32, -32], [704, 0, 64, 64, -32, -32], [768, 0, 64, 64, -32, -32], [832, 0, 64, 64, -32, -32], [896, 0, 64, 64, -32, -32], [960, 0, 64, 64, -32, -32]]
+      "frames": [
+        [
+          0,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          64,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          128,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          192,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          256,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          320,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          384,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          448,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          512,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          576,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          640,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          704,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          768,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          832,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          896,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ],
+        [
+          960,
+          0,
+          64,
+          64,
+          -32,
+          -32
+        ]
+      ]
     },
     {
       "id": "effect/skill/dragon-flight",
       "image": "effect/skill/dragon-flight.webp",
       "frames": [
-        [2038, 737, 7, 22, 88, -11],
-        [2030, 1483, 10, 24, 88, -12],
-        [190, 1549, 14, 24, 88, -12],
-        [169, 1549, 17, 28, 88, -14],
-        [2025, 1415, 20, 32, 88, -16],
-        [2002, 1483, 24, 36, 88, -18],
-        [1971, 1483, 27, 44, 88, -22],
-        [1936, 1483, 31, 48, 88, -24],
-        [1655, 1483, 34, 50, 88, -25],
-        [1473, 1483, 37, 52, 88, -26],
-        [1302, 1483, 41, 54, 88, -27],
-        [1995, 1344, 44, 56, 88, -28],
-        [1996, 896, 47, 58, 88, -29],
-        [1971, 1415, 50, 56, 88, -28],
-        [1152, 1483, 54, 56, 88, -28],
-        [1347, 1483, 57, 54, 88, -27],
-        [1408, 1483, 61, 54, 88, -27],
-        [1514, 1483, 65, 52, 88, -26],
-        [1583, 1483, 68, 52, 88, -26],
-        [1693, 1483, 71, 50, 88, -25],
-        [1768, 1483, 75, 50, 88, -25],
-        [2, 1549, 78, 48, 88, -24],
-        [84, 1549, 81, 48, 88, -25],
-        [1847, 1483, 85, 49, 88, -26],
-        [1210, 1483, 88, 56, 88, -29],
-        [950, 1483, 92, 57, 88, -29],
-        [1939, 1199, 95, 59, 88, -31],
-        [626, 1483, 98, 58, 88, -31],
-        [1046, 1483, 102, 57, 88, -31],
-        [728, 1483, 105, 58, 88, -32],
-        [837, 1483, 109, 58, 88, -32],
-        [510, 1483, 112, 59, 88, -32],
-        [391, 1483, 115, 60, 88, -33],
-        [138, 1483, 119, 61, 88, -33],
-        [1712, 1415, 122, 62, 88, -33],
-        [261, 1483, 126, 61, 88, -32],
-        [1838, 1415, 129, 62, 88, -32],
-        [2, 1483, 132, 62, 88, -32],
-        [1265, 1415, 136, 63, 88, -32],
-        [1405, 1415, 139, 63, 88, -32],
-        [1698, 1344, 143, 64, 88, -33],
-        [1845, 1344, 146, 64, 88, -33],
-        [980, 1344, 149, 65, 88, -33],
-        [1881, 1272, 153, 66, 88, -34],
-        [734, 1272, 156, 67, 88, -34],
-        [1548, 1415, 160, 63, 88, -30],
-        [2, 1415, 163, 64, 88, -31],
-        [169, 1415, 166, 64, 88, -31],
-        [339, 1415, 170, 64, 88, -31],
-        [1133, 1344, 173, 65, 88, -32],
-        [513, 1415, 176, 64, 88, -32],
-        [693, 1415, 180, 64, 88, -32],
-        [1310, 1344, 183, 65, 88, -32],
-        [877, 1415, 187, 64, 88, -31],
-        [185, 1344, 190, 66, 88, -32],
-        [1068, 1415, 193, 64, 88, -29],
-        [1497, 1344, 197, 65, 88, -30],
-        [379, 1344, 200, 66, 88, -30],
-        [583, 1344, 203, 66, 88, -30],
-        [894, 1272, 207, 67, 88, -30],
-        [1518, 1199, 210, 68, 88, -31],
-        [1210, 1125, 214, 69, 88, -31],
-        [1428, 1125, 217, 69, 88, -31],
-        [1649, 1125, 217, 69, 91, -31],
-        [889, 1050, 218, 70, 94, -31],
-        [1111, 1050, 218, 70, 97, -31],
-        [1723, 974, 217, 71, 101, -32],
-        [2, 1050, 218, 71, 104, -32],
-        [2, 974, 218, 72, 107, -32],
-        [224, 974, 218, 72, 111, -32],
-        [444, 896, 218, 73, 114, -33],
-        [666, 896, 217, 73, 118, -33],
-        [887, 896, 218, 73, 121, -33],
-        [1109, 896, 218, 73, 124, -33],
-        [1331, 896, 217, 73, 128, -33],
-        [1552, 896, 218, 73, 131, -33],
-        [443, 817, 217, 74, 135, -33],
-        [664, 817, 217, 74, 138, -33],
-        [885, 817, 218, 74, 141, -33],
-        [886, 737, 217, 75, 145, -34],
-        [1107, 737, 217, 75, 148, -34],
-        [1328, 737, 217, 75, 152, -34],
-        [1551, 496, 217, 76, 155, -35],
-        [1772, 496, 217, 76, 158, -35],
-        [2, 577, 217, 76, 162, -35],
-        [223, 577, 217, 76, 165, -35],
-        [1549, 333, 217, 77, 168, -35],
-        [1770, 333, 217, 77, 172, -35],
-        [2, 415, 217, 77, 175, -35],
-        [223, 415, 216, 77, 179, -35],
-        [1771, 86, 217, 78, 182, -36],
-        [2, 169, 217, 78, 185, -36],
-        [223, 169, 216, 78, 189, -36],
-        [443, 169, 216, 78, 192, -36],
-        [663, 169, 216, 78, 196, -36],
-        [883, 169, 216, 78, 199, -36],
-        [1103, 169, 217, 78, 202, -36],
-        [1324, 169, 216, 78, 206, -36],
-        [1544, 169, 217, 78, 209, -36],
-        [1765, 169, 216, 78, 213, -36],
-        [2, 251, 216, 78, 216, -36],
-        [222, 251, 217, 78, 219, -36],
-        [443, 251, 216, 78, 223, -36],
-        [663, 251, 216, 78, 226, -36],
-        [883, 251, 217, 78, 229, -36],
-        [1104, 251, 216, 78, 233, -36],
-        [1324, 251, 216, 78, 236, -36],
-        [1544, 251, 216, 78, 240, -36],
-        [1764, 251, 216, 78, 243, -36],
-        [443, 415, 216, 77, 246, -35],
-        [444, 577, 216, 76, 250, -35],
-        [664, 577, 216, 76, 253, -35],
-        [884, 577, 216, 76, 257, -35],
-        [663, 415, 216, 77, 260, -36],
-        [1104, 577, 216, 76, 263, -36],
-        [883, 415, 216, 77, 267, -37],
-        [1324, 577, 216, 76, 270, -37],
-        [1103, 415, 217, 77, 273, -38],
-        [1544, 577, 216, 76, 277, -38],
-        [1764, 577, 216, 76, 280, -39],
-        [2, 657, 216, 76, 284, -39],
-        [222, 657, 216, 76, 287, -40],
-        [442, 657, 217, 76, 290, -40],
-        [663, 657, 216, 76, 294, -40],
-        [1324, 415, 216, 77, 297, -41],
-        [1544, 415, 216, 77, 301, -41],
-        [1764, 415, 216, 77, 304, -41],
-        [883, 657, 217, 76, 307, -41],
-        [1104, 657, 216, 76, 311, -41],
-        [1324, 657, 216, 76, 314, -41],
-        [1544, 657, 217, 76, 317, -41],
-        [1549, 737, 216, 75, 321, -41],
-        [1769, 737, 217, 75, 324, -41],
-        [2, 817, 216, 75, 328, -41],
-        [1107, 817, 216, 74, 331, -41],
-        [1327, 817, 217, 74, 334, -41],
-        [1548, 817, 216, 74, 338, -41],
-        [1768, 817, 217, 74, 341, -41],
-        [2, 896, 217, 74, 344, -41],
-        [1765, 657, 217, 76, 348, -42],
-        [2, 737, 217, 76, 351, -42],
-        [223, 737, 216, 76, 355, -42],
-        [2, 496, 217, 77, 358, -42],
-        [223, 496, 217, 77, 361, -42],
-        [444, 496, 217, 77, 365, -41],
-        [665, 496, 217, 77, 368, -41],
-        [886, 496, 218, 77, 371, -41],
-        [2, 333, 217, 78, 375, -41],
-        [223, 333, 217, 78, 378, -41],
-        [444, 333, 217, 78, 382, -41],
-        [665, 333, 217, 78, 385, -41],
-        [2, 86, 218, 79, 388, -41],
-        [224, 86, 217, 79, 392, -41],
-        [445, 86, 217, 79, 395, -41],
-        [666, 86, 217, 79, 399, -41],
-        [887, 86, 217, 79, 402, -41],
-        [2, 2, 218, 80, 405, -41],
-        [224, 2, 217, 80, 409, -41],
-        [445, 2, 217, 80, 412, -41],
-        [666, 2, 218, 80, 415, -41],
-        [888, 2, 217, 80, 419, -41],
-        [1109, 2, 218, 80, 422, -41],
-        [1331, 2, 217, 80, 426, -41],
-        [1552, 2, 217, 80, 429, -41],
-        [1773, 2, 218, 80, 432, -41],
-        [1108, 86, 217, 79, 436, -40],
-        [1329, 86, 217, 79, 439, -40],
-        [1550, 86, 217, 79, 443, -40],
-        [886, 333, 217, 78, 446, -40],
-        [1107, 333, 217, 78, 449, -40],
-        [1328, 333, 217, 78, 453, -40],
-        [1108, 496, 218, 77, 456, -40],
-        [1330, 496, 217, 77, 460, -40],
-        [443, 737, 217, 76, 463, -40],
-        [664, 737, 218, 76, 466, -40],
-        [222, 817, 217, 75, 470, -40],
-        [223, 896, 217, 74, 473, -40],
-        [1774, 896, 218, 73, 476, -39],
-        [446, 974, 217, 72, 480, -39],
-        [667, 974, 218, 72, 483, -39],
-        [224, 1050, 218, 71, 486, -38],
-        [446, 1050, 217, 71, 490, -38],
-        [667, 1050, 218, 71, 493, -38],
-        [1333, 1050, 216, 70, 497, -37],
-        [1553, 1050, 213, 70, 500, -37],
-        [2, 1199, 210, 69, 503, -36],
-        [216, 1199, 206, 69, 507, -36],
-        [1732, 1199, 203, 68, 510, -35],
-        [2, 1272, 199, 68, 514, -35],
-        [1105, 1272, 196, 67, 517, -34],
-        [1305, 1272, 193, 67, 520, -34],
-        [1502, 1272, 189, 67, 524, -34],
-        [790, 1344, 186, 66, 527, -33],
-        [1695, 1272, 182, 67, 531, -33],
-        [2, 1344, 179, 67, 534, -33],
-        [205, 1272, 176, 68, 537, -33],
-        [385, 1272, 172, 68, 541, -33],
-        [561, 1272, 169, 68, 544, -33],
-        [1870, 1125, 166, 69, 547, -33],
-        [426, 1199, 162, 69, 551, -33],
-        [1770, 1050, 159, 70, 554, -34],
-        [2, 1125, 155, 70, 558, -34],
-        [161, 1125, 152, 70, 561, -34],
-        [317, 1125, 149, 70, 564, -34],
-        [470, 1125, 145, 70, 568, -34],
-        [619, 1125, 142, 70, 571, -34],
-        [592, 1199, 138, 69, 575, -33],
-        [734, 1199, 135, 69, 578, -33],
-        [873, 1199, 132, 69, 581, -33],
-        [1009, 1199, 128, 69, 585, -33],
-        [1141, 1199, 125, 69, 588, -33],
-        [1270, 1199, 122, 69, 591, -33],
-        [1396, 1199, 118, 69, 595, -33],
-        [765, 1125, 115, 70, 598, -33],
-        [1933, 1050, 111, 70, 602, -33],
-        [884, 1125, 108, 70, 605, -32],
-        [996, 1125, 105, 70, 608, -32],
-        [1105, 1125, 101, 70, 612, -32],
-        [1944, 974, 98, 71, 615, -32],
-        [889, 974, 94, 72, 619, -33],
-        [987, 974, 91, 72, 622, -33],
-        [1082, 974, 88, 72, 625, -32],
-        [1174, 974, 85, 72, 628, -32],
-        [1263, 974, 81, 72, 632, -32],
-        [1348, 974, 78, 72, 635, -32],
-        [1430, 974, 74, 72, 639, -32],
-        [1508, 974, 71, 72, 642, -32],
-        [1583, 974, 68, 72, 645, -32],
-        [1655, 974, 64, 72, 649, -32],
-        [1985, 169, 61, 72, 652, -32],
-        [1984, 251, 57, 72, 656, -31],
-        [1992, 86, 54, 70, 659, -29],
-        [1995, 2, 51, 66, 662, -26],
-        [1991, 333, 47, 66, 666, -26],
-        [1984, 415, 44, 66, 669, -26],
-        [1993, 496, 40, 65, 673, -26],
-        [1984, 577, 37, 63, 676, -26],
-        [1986, 657, 34, 63, 679, -26],
-        [1990, 737, 30, 61, 683, -26],
-        [1989, 817, 27, 59, 686, -26],
-        [2020, 817, 23, 56, 690, -25],
-        [2025, 577, 20, 54, 693, -25],
-        [2024, 657, 17, 46, 696, -23],
-        [2032, 415, 13, 42, 700, -21],
-        [2024, 737, 10, 35, 703, -17],
-        [2037, 496, 7, 26, 706, -13]
+        [
+          2038,
+          737,
+          7,
+          22,
+          88,
+          -11
+        ],
+        [
+          2030,
+          1483,
+          10,
+          24,
+          88,
+          -12
+        ],
+        [
+          190,
+          1549,
+          14,
+          24,
+          88,
+          -12
+        ],
+        [
+          169,
+          1549,
+          17,
+          28,
+          88,
+          -14
+        ],
+        [
+          2025,
+          1415,
+          20,
+          32,
+          88,
+          -16
+        ],
+        [
+          2002,
+          1483,
+          24,
+          36,
+          88,
+          -18
+        ],
+        [
+          1971,
+          1483,
+          27,
+          44,
+          88,
+          -22
+        ],
+        [
+          1936,
+          1483,
+          31,
+          48,
+          88,
+          -24
+        ],
+        [
+          1655,
+          1483,
+          34,
+          50,
+          88,
+          -25
+        ],
+        [
+          1473,
+          1483,
+          37,
+          52,
+          88,
+          -26
+        ],
+        [
+          1302,
+          1483,
+          41,
+          54,
+          88,
+          -27
+        ],
+        [
+          1995,
+          1344,
+          44,
+          56,
+          88,
+          -28
+        ],
+        [
+          1996,
+          896,
+          47,
+          58,
+          88,
+          -29
+        ],
+        [
+          1971,
+          1415,
+          50,
+          56,
+          88,
+          -28
+        ],
+        [
+          1152,
+          1483,
+          54,
+          56,
+          88,
+          -28
+        ],
+        [
+          1347,
+          1483,
+          57,
+          54,
+          88,
+          -27
+        ],
+        [
+          1408,
+          1483,
+          61,
+          54,
+          88,
+          -27
+        ],
+        [
+          1514,
+          1483,
+          65,
+          52,
+          88,
+          -26
+        ],
+        [
+          1583,
+          1483,
+          68,
+          52,
+          88,
+          -26
+        ],
+        [
+          1693,
+          1483,
+          71,
+          50,
+          88,
+          -25
+        ],
+        [
+          1768,
+          1483,
+          75,
+          50,
+          88,
+          -25
+        ],
+        [
+          2,
+          1549,
+          78,
+          48,
+          88,
+          -24
+        ],
+        [
+          84,
+          1549,
+          81,
+          48,
+          88,
+          -25
+        ],
+        [
+          1847,
+          1483,
+          85,
+          49,
+          88,
+          -26
+        ],
+        [
+          1210,
+          1483,
+          88,
+          56,
+          88,
+          -29
+        ],
+        [
+          950,
+          1483,
+          92,
+          57,
+          88,
+          -29
+        ],
+        [
+          1939,
+          1199,
+          95,
+          59,
+          88,
+          -31
+        ],
+        [
+          626,
+          1483,
+          98,
+          58,
+          88,
+          -31
+        ],
+        [
+          1046,
+          1483,
+          102,
+          57,
+          88,
+          -31
+        ],
+        [
+          728,
+          1483,
+          105,
+          58,
+          88,
+          -32
+        ],
+        [
+          837,
+          1483,
+          109,
+          58,
+          88,
+          -32
+        ],
+        [
+          510,
+          1483,
+          112,
+          59,
+          88,
+          -32
+        ],
+        [
+          391,
+          1483,
+          115,
+          60,
+          88,
+          -33
+        ],
+        [
+          138,
+          1483,
+          119,
+          61,
+          88,
+          -33
+        ],
+        [
+          1712,
+          1415,
+          122,
+          62,
+          88,
+          -33
+        ],
+        [
+          261,
+          1483,
+          126,
+          61,
+          88,
+          -32
+        ],
+        [
+          1838,
+          1415,
+          129,
+          62,
+          88,
+          -32
+        ],
+        [
+          2,
+          1483,
+          132,
+          62,
+          88,
+          -32
+        ],
+        [
+          1265,
+          1415,
+          136,
+          63,
+          88,
+          -32
+        ],
+        [
+          1405,
+          1415,
+          139,
+          63,
+          88,
+          -32
+        ],
+        [
+          1698,
+          1344,
+          143,
+          64,
+          88,
+          -33
+        ],
+        [
+          1845,
+          1344,
+          146,
+          64,
+          88,
+          -33
+        ],
+        [
+          980,
+          1344,
+          149,
+          65,
+          88,
+          -33
+        ],
+        [
+          1881,
+          1272,
+          153,
+          66,
+          88,
+          -34
+        ],
+        [
+          734,
+          1272,
+          156,
+          67,
+          88,
+          -34
+        ],
+        [
+          1548,
+          1415,
+          160,
+          63,
+          88,
+          -30
+        ],
+        [
+          2,
+          1415,
+          163,
+          64,
+          88,
+          -31
+        ],
+        [
+          169,
+          1415,
+          166,
+          64,
+          88,
+          -31
+        ],
+        [
+          339,
+          1415,
+          170,
+          64,
+          88,
+          -31
+        ],
+        [
+          1133,
+          1344,
+          173,
+          65,
+          88,
+          -32
+        ],
+        [
+          513,
+          1415,
+          176,
+          64,
+          88,
+          -32
+        ],
+        [
+          693,
+          1415,
+          180,
+          64,
+          88,
+          -32
+        ],
+        [
+          1310,
+          1344,
+          183,
+          65,
+          88,
+          -32
+        ],
+        [
+          877,
+          1415,
+          187,
+          64,
+          88,
+          -31
+        ],
+        [
+          185,
+          1344,
+          190,
+          66,
+          88,
+          -32
+        ],
+        [
+          1068,
+          1415,
+          193,
+          64,
+          88,
+          -29
+        ],
+        [
+          1497,
+          1344,
+          197,
+          65,
+          88,
+          -30
+        ],
+        [
+          379,
+          1344,
+          200,
+          66,
+          88,
+          -30
+        ],
+        [
+          583,
+          1344,
+          203,
+          66,
+          88,
+          -30
+        ],
+        [
+          894,
+          1272,
+          207,
+          67,
+          88,
+          -30
+        ],
+        [
+          1518,
+          1199,
+          210,
+          68,
+          88,
+          -31
+        ],
+        [
+          1210,
+          1125,
+          214,
+          69,
+          88,
+          -31
+        ],
+        [
+          1428,
+          1125,
+          217,
+          69,
+          88,
+          -31
+        ],
+        [
+          1649,
+          1125,
+          217,
+          69,
+          91,
+          -31
+        ],
+        [
+          889,
+          1050,
+          218,
+          70,
+          94,
+          -31
+        ],
+        [
+          1111,
+          1050,
+          218,
+          70,
+          97,
+          -31
+        ],
+        [
+          1723,
+          974,
+          217,
+          71,
+          101,
+          -32
+        ],
+        [
+          2,
+          1050,
+          218,
+          71,
+          104,
+          -32
+        ],
+        [
+          2,
+          974,
+          218,
+          72,
+          107,
+          -32
+        ],
+        [
+          224,
+          974,
+          218,
+          72,
+          111,
+          -32
+        ],
+        [
+          444,
+          896,
+          218,
+          73,
+          114,
+          -33
+        ],
+        [
+          666,
+          896,
+          217,
+          73,
+          118,
+          -33
+        ],
+        [
+          887,
+          896,
+          218,
+          73,
+          121,
+          -33
+        ],
+        [
+          1109,
+          896,
+          218,
+          73,
+          124,
+          -33
+        ],
+        [
+          1331,
+          896,
+          217,
+          73,
+          128,
+          -33
+        ],
+        [
+          1552,
+          896,
+          218,
+          73,
+          131,
+          -33
+        ],
+        [
+          443,
+          817,
+          217,
+          74,
+          135,
+          -33
+        ],
+        [
+          664,
+          817,
+          217,
+          74,
+          138,
+          -33
+        ],
+        [
+          885,
+          817,
+          218,
+          74,
+          141,
+          -33
+        ],
+        [
+          886,
+          737,
+          217,
+          75,
+          145,
+          -34
+        ],
+        [
+          1107,
+          737,
+          217,
+          75,
+          148,
+          -34
+        ],
+        [
+          1328,
+          737,
+          217,
+          75,
+          152,
+          -34
+        ],
+        [
+          1551,
+          496,
+          217,
+          76,
+          155,
+          -35
+        ],
+        [
+          1772,
+          496,
+          217,
+          76,
+          158,
+          -35
+        ],
+        [
+          2,
+          577,
+          217,
+          76,
+          162,
+          -35
+        ],
+        [
+          223,
+          577,
+          217,
+          76,
+          165,
+          -35
+        ],
+        [
+          1549,
+          333,
+          217,
+          77,
+          168,
+          -35
+        ],
+        [
+          1770,
+          333,
+          217,
+          77,
+          172,
+          -35
+        ],
+        [
+          2,
+          415,
+          217,
+          77,
+          175,
+          -35
+        ],
+        [
+          223,
+          415,
+          216,
+          77,
+          179,
+          -35
+        ],
+        [
+          1771,
+          86,
+          217,
+          78,
+          182,
+          -36
+        ],
+        [
+          2,
+          169,
+          217,
+          78,
+          185,
+          -36
+        ],
+        [
+          223,
+          169,
+          216,
+          78,
+          189,
+          -36
+        ],
+        [
+          443,
+          169,
+          216,
+          78,
+          192,
+          -36
+        ],
+        [
+          663,
+          169,
+          216,
+          78,
+          196,
+          -36
+        ],
+        [
+          883,
+          169,
+          216,
+          78,
+          199,
+          -36
+        ],
+        [
+          1103,
+          169,
+          217,
+          78,
+          202,
+          -36
+        ],
+        [
+          1324,
+          169,
+          216,
+          78,
+          206,
+          -36
+        ],
+        [
+          1544,
+          169,
+          217,
+          78,
+          209,
+          -36
+        ],
+        [
+          1765,
+          169,
+          216,
+          78,
+          213,
+          -36
+        ],
+        [
+          2,
+          251,
+          216,
+          78,
+          216,
+          -36
+        ],
+        [
+          222,
+          251,
+          217,
+          78,
+          219,
+          -36
+        ],
+        [
+          443,
+          251,
+          216,
+          78,
+          223,
+          -36
+        ],
+        [
+          663,
+          251,
+          216,
+          78,
+          226,
+          -36
+        ],
+        [
+          883,
+          251,
+          217,
+          78,
+          229,
+          -36
+        ],
+        [
+          1104,
+          251,
+          216,
+          78,
+          233,
+          -36
+        ],
+        [
+          1324,
+          251,
+          216,
+          78,
+          236,
+          -36
+        ],
+        [
+          1544,
+          251,
+          216,
+          78,
+          240,
+          -36
+        ],
+        [
+          1764,
+          251,
+          216,
+          78,
+          243,
+          -36
+        ],
+        [
+          443,
+          415,
+          216,
+          77,
+          246,
+          -35
+        ],
+        [
+          444,
+          577,
+          216,
+          76,
+          250,
+          -35
+        ],
+        [
+          664,
+          577,
+          216,
+          76,
+          253,
+          -35
+        ],
+        [
+          884,
+          577,
+          216,
+          76,
+          257,
+          -35
+        ],
+        [
+          663,
+          415,
+          216,
+          77,
+          260,
+          -36
+        ],
+        [
+          1104,
+          577,
+          216,
+          76,
+          263,
+          -36
+        ],
+        [
+          883,
+          415,
+          216,
+          77,
+          267,
+          -37
+        ],
+        [
+          1324,
+          577,
+          216,
+          76,
+          270,
+          -37
+        ],
+        [
+          1103,
+          415,
+          217,
+          77,
+          273,
+          -38
+        ],
+        [
+          1544,
+          577,
+          216,
+          76,
+          277,
+          -38
+        ],
+        [
+          1764,
+          577,
+          216,
+          76,
+          280,
+          -39
+        ],
+        [
+          2,
+          657,
+          216,
+          76,
+          284,
+          -39
+        ],
+        [
+          222,
+          657,
+          216,
+          76,
+          287,
+          -40
+        ],
+        [
+          442,
+          657,
+          217,
+          76,
+          290,
+          -40
+        ],
+        [
+          663,
+          657,
+          216,
+          76,
+          294,
+          -40
+        ],
+        [
+          1324,
+          415,
+          216,
+          77,
+          297,
+          -41
+        ],
+        [
+          1544,
+          415,
+          216,
+          77,
+          301,
+          -41
+        ],
+        [
+          1764,
+          415,
+          216,
+          77,
+          304,
+          -41
+        ],
+        [
+          883,
+          657,
+          217,
+          76,
+          307,
+          -41
+        ],
+        [
+          1104,
+          657,
+          216,
+          76,
+          311,
+          -41
+        ],
+        [
+          1324,
+          657,
+          216,
+          76,
+          314,
+          -41
+        ],
+        [
+          1544,
+          657,
+          217,
+          76,
+          317,
+          -41
+        ],
+        [
+          1549,
+          737,
+          216,
+          75,
+          321,
+          -41
+        ],
+        [
+          1769,
+          737,
+          217,
+          75,
+          324,
+          -41
+        ],
+        [
+          2,
+          817,
+          216,
+          75,
+          328,
+          -41
+        ],
+        [
+          1107,
+          817,
+          216,
+          74,
+          331,
+          -41
+        ],
+        [
+          1327,
+          817,
+          217,
+          74,
+          334,
+          -41
+        ],
+        [
+          1548,
+          817,
+          216,
+          74,
+          338,
+          -41
+        ],
+        [
+          1768,
+          817,
+          217,
+          74,
+          341,
+          -41
+        ],
+        [
+          2,
+          896,
+          217,
+          74,
+          344,
+          -41
+        ],
+        [
+          1765,
+          657,
+          217,
+          76,
+          348,
+          -42
+        ],
+        [
+          2,
+          737,
+          217,
+          76,
+          351,
+          -42
+        ],
+        [
+          223,
+          737,
+          216,
+          76,
+          355,
+          -42
+        ],
+        [
+          2,
+          496,
+          217,
+          77,
+          358,
+          -42
+        ],
+        [
+          223,
+          496,
+          217,
+          77,
+          361,
+          -42
+        ],
+        [
+          444,
+          496,
+          217,
+          77,
+          365,
+          -41
+        ],
+        [
+          665,
+          496,
+          217,
+          77,
+          368,
+          -41
+        ],
+        [
+          886,
+          496,
+          218,
+          77,
+          371,
+          -41
+        ],
+        [
+          2,
+          333,
+          217,
+          78,
+          375,
+          -41
+        ],
+        [
+          223,
+          333,
+          217,
+          78,
+          378,
+          -41
+        ],
+        [
+          444,
+          333,
+          217,
+          78,
+          382,
+          -41
+        ],
+        [
+          665,
+          333,
+          217,
+          78,
+          385,
+          -41
+        ],
+        [
+          2,
+          86,
+          218,
+          79,
+          388,
+          -41
+        ],
+        [
+          224,
+          86,
+          217,
+          79,
+          392,
+          -41
+        ],
+        [
+          445,
+          86,
+          217,
+          79,
+          395,
+          -41
+        ],
+        [
+          666,
+          86,
+          217,
+          79,
+          399,
+          -41
+        ],
+        [
+          887,
+          86,
+          217,
+          79,
+          402,
+          -41
+        ],
+        [
+          2,
+          2,
+          218,
+          80,
+          405,
+          -41
+        ],
+        [
+          224,
+          2,
+          217,
+          80,
+          409,
+          -41
+        ],
+        [
+          445,
+          2,
+          217,
+          80,
+          412,
+          -41
+        ],
+        [
+          666,
+          2,
+          218,
+          80,
+          415,
+          -41
+        ],
+        [
+          888,
+          2,
+          217,
+          80,
+          419,
+          -41
+        ],
+        [
+          1109,
+          2,
+          218,
+          80,
+          422,
+          -41
+        ],
+        [
+          1331,
+          2,
+          217,
+          80,
+          426,
+          -41
+        ],
+        [
+          1552,
+          2,
+          217,
+          80,
+          429,
+          -41
+        ],
+        [
+          1773,
+          2,
+          218,
+          80,
+          432,
+          -41
+        ],
+        [
+          1108,
+          86,
+          217,
+          79,
+          436,
+          -40
+        ],
+        [
+          1329,
+          86,
+          217,
+          79,
+          439,
+          -40
+        ],
+        [
+          1550,
+          86,
+          217,
+          79,
+          443,
+          -40
+        ],
+        [
+          886,
+          333,
+          217,
+          78,
+          446,
+          -40
+        ],
+        [
+          1107,
+          333,
+          217,
+          78,
+          449,
+          -40
+        ],
+        [
+          1328,
+          333,
+          217,
+          78,
+          453,
+          -40
+        ],
+        [
+          1108,
+          496,
+          218,
+          77,
+          456,
+          -40
+        ],
+        [
+          1330,
+          496,
+          217,
+          77,
+          460,
+          -40
+        ],
+        [
+          443,
+          737,
+          217,
+          76,
+          463,
+          -40
+        ],
+        [
+          664,
+          737,
+          218,
+          76,
+          466,
+          -40
+        ],
+        [
+          222,
+          817,
+          217,
+          75,
+          470,
+          -40
+        ],
+        [
+          223,
+          896,
+          217,
+          74,
+          473,
+          -40
+        ],
+        [
+          1774,
+          896,
+          218,
+          73,
+          476,
+          -39
+        ],
+        [
+          446,
+          974,
+          217,
+          72,
+          480,
+          -39
+        ],
+        [
+          667,
+          974,
+          218,
+          72,
+          483,
+          -39
+        ],
+        [
+          224,
+          1050,
+          218,
+          71,
+          486,
+          -38
+        ],
+        [
+          446,
+          1050,
+          217,
+          71,
+          490,
+          -38
+        ],
+        [
+          667,
+          1050,
+          218,
+          71,
+          493,
+          -38
+        ],
+        [
+          1333,
+          1050,
+          216,
+          70,
+          497,
+          -37
+        ],
+        [
+          1553,
+          1050,
+          213,
+          70,
+          500,
+          -37
+        ],
+        [
+          2,
+          1199,
+          210,
+          69,
+          503,
+          -36
+        ],
+        [
+          216,
+          1199,
+          206,
+          69,
+          507,
+          -36
+        ],
+        [
+          1732,
+          1199,
+          203,
+          68,
+          510,
+          -35
+        ],
+        [
+          2,
+          1272,
+          199,
+          68,
+          514,
+          -35
+        ],
+        [
+          1105,
+          1272,
+          196,
+          67,
+          517,
+          -34
+        ],
+        [
+          1305,
+          1272,
+          193,
+          67,
+          520,
+          -34
+        ],
+        [
+          1502,
+          1272,
+          189,
+          67,
+          524,
+          -34
+        ],
+        [
+          790,
+          1344,
+          186,
+          66,
+          527,
+          -33
+        ],
+        [
+          1695,
+          1272,
+          182,
+          67,
+          531,
+          -33
+        ],
+        [
+          2,
+          1344,
+          179,
+          67,
+          534,
+          -33
+        ],
+        [
+          205,
+          1272,
+          176,
+          68,
+          537,
+          -33
+        ],
+        [
+          385,
+          1272,
+          172,
+          68,
+          541,
+          -33
+        ],
+        [
+          561,
+          1272,
+          169,
+          68,
+          544,
+          -33
+        ],
+        [
+          1870,
+          1125,
+          166,
+          69,
+          547,
+          -33
+        ],
+        [
+          426,
+          1199,
+          162,
+          69,
+          551,
+          -33
+        ],
+        [
+          1770,
+          1050,
+          159,
+          70,
+          554,
+          -34
+        ],
+        [
+          2,
+          1125,
+          155,
+          70,
+          558,
+          -34
+        ],
+        [
+          161,
+          1125,
+          152,
+          70,
+          561,
+          -34
+        ],
+        [
+          317,
+          1125,
+          149,
+          70,
+          564,
+          -34
+        ],
+        [
+          470,
+          1125,
+          145,
+          70,
+          568,
+          -34
+        ],
+        [
+          619,
+          1125,
+          142,
+          70,
+          571,
+          -34
+        ],
+        [
+          592,
+          1199,
+          138,
+          69,
+          575,
+          -33
+        ],
+        [
+          734,
+          1199,
+          135,
+          69,
+          578,
+          -33
+        ],
+        [
+          873,
+          1199,
+          132,
+          69,
+          581,
+          -33
+        ],
+        [
+          1009,
+          1199,
+          128,
+          69,
+          585,
+          -33
+        ],
+        [
+          1141,
+          1199,
+          125,
+          69,
+          588,
+          -33
+        ],
+        [
+          1270,
+          1199,
+          122,
+          69,
+          591,
+          -33
+        ],
+        [
+          1396,
+          1199,
+          118,
+          69,
+          595,
+          -33
+        ],
+        [
+          765,
+          1125,
+          115,
+          70,
+          598,
+          -33
+        ],
+        [
+          1933,
+          1050,
+          111,
+          70,
+          602,
+          -33
+        ],
+        [
+          884,
+          1125,
+          108,
+          70,
+          605,
+          -32
+        ],
+        [
+          996,
+          1125,
+          105,
+          70,
+          608,
+          -32
+        ],
+        [
+          1105,
+          1125,
+          101,
+          70,
+          612,
+          -32
+        ],
+        [
+          1944,
+          974,
+          98,
+          71,
+          615,
+          -32
+        ],
+        [
+          889,
+          974,
+          94,
+          72,
+          619,
+          -33
+        ],
+        [
+          987,
+          974,
+          91,
+          72,
+          622,
+          -33
+        ],
+        [
+          1082,
+          974,
+          88,
+          72,
+          625,
+          -32
+        ],
+        [
+          1174,
+          974,
+          85,
+          72,
+          628,
+          -32
+        ],
+        [
+          1263,
+          974,
+          81,
+          72,
+          632,
+          -32
+        ],
+        [
+          1348,
+          974,
+          78,
+          72,
+          635,
+          -32
+        ],
+        [
+          1430,
+          974,
+          74,
+          72,
+          639,
+          -32
+        ],
+        [
+          1508,
+          974,
+          71,
+          72,
+          642,
+          -32
+        ],
+        [
+          1583,
+          974,
+          68,
+          72,
+          645,
+          -32
+        ],
+        [
+          1655,
+          974,
+          64,
+          72,
+          649,
+          -32
+        ],
+        [
+          1985,
+          169,
+          61,
+          72,
+          652,
+          -32
+        ],
+        [
+          1984,
+          251,
+          57,
+          72,
+          656,
+          -31
+        ],
+        [
+          1992,
+          86,
+          54,
+          70,
+          659,
+          -29
+        ],
+        [
+          1995,
+          2,
+          51,
+          66,
+          662,
+          -26
+        ],
+        [
+          1991,
+          333,
+          47,
+          66,
+          666,
+          -26
+        ],
+        [
+          1984,
+          415,
+          44,
+          66,
+          669,
+          -26
+        ],
+        [
+          1993,
+          496,
+          40,
+          65,
+          673,
+          -26
+        ],
+        [
+          1984,
+          577,
+          37,
+          63,
+          676,
+          -26
+        ],
+        [
+          1986,
+          657,
+          34,
+          63,
+          679,
+          -26
+        ],
+        [
+          1990,
+          737,
+          30,
+          61,
+          683,
+          -26
+        ],
+        [
+          1989,
+          817,
+          27,
+          59,
+          686,
+          -26
+        ],
+        [
+          2020,
+          817,
+          23,
+          56,
+          690,
+          -25
+        ],
+        [
+          2025,
+          577,
+          20,
+          54,
+          693,
+          -25
+        ],
+        [
+          2024,
+          657,
+          17,
+          46,
+          696,
+          -23
+        ],
+        [
+          2032,
+          415,
+          13,
+          42,
+          700,
+          -21
+        ],
+        [
+          2024,
+          737,
+          10,
+          35,
+          703,
+          -17
+        ],
+        [
+          2037,
+          496,
+          7,
+          26,
+          706,
+          -13
+        ]
       ]
     }
   ],
@@ -1251,12 +7727,30 @@
       "portrait": "ui/portrait/nam_1",
       "weaponItem": "sword",
       "outfits": [
-        {"fromMajorRealm": 0, "manifest": "character/human/nam_1/manifest.json"},
-        {"fromMajorRealm": 1, "manifest": "character/human/nam_1/luyen-khi/manifest.json"},
-        {"fromMajorRealm": 2, "manifest": "character/human/nam_1/truc-co/manifest.json"},
-        {"fromMajorRealm": 3, "manifest": "character/human/nam_1/kim-dan/manifest.json"},
-        {"fromMajorRealm": 4, "manifest": "character/human/nam_1/nguyen-anh/manifest.json"},
-        {"fromMajorRealm": 5, "manifest": "character/human/nam_1/hoa-than/manifest.json"}
+        {
+          "fromMajorRealm": 0,
+          "manifest": "character/human/nam_1/manifest.json"
+        },
+        {
+          "fromMajorRealm": 1,
+          "manifest": "character/human/nam_1/luyen-khi/manifest.json"
+        },
+        {
+          "fromMajorRealm": 2,
+          "manifest": "character/human/nam_1/truc-co/manifest.json"
+        },
+        {
+          "fromMajorRealm": 3,
+          "manifest": "character/human/nam_1/kim-dan/manifest.json"
+        },
+        {
+          "fromMajorRealm": 4,
+          "manifest": "character/human/nam_1/nguyen-anh/manifest.json"
+        },
+        {
+          "fromMajorRealm": 5,
+          "manifest": "character/human/nam_1/hoa-than/manifest.json"
+        }
       ]
     },
     {
@@ -1264,12 +7758,30 @@
       "portrait": "ui/portrait/nu_1",
       "weaponItem": "sword",
       "outfits": [
-        {"fromMajorRealm": 0, "manifest": "character/human/nu_1/manifest.json"},
-        {"fromMajorRealm": 1, "manifest": "character/human/nu_1/luyen-khi/manifest.json"},
-        {"fromMajorRealm": 2, "manifest": "character/human/nu_1/truc-co/manifest.json"},
-        {"fromMajorRealm": 3, "manifest": "character/human/nu_1/kim-dan/manifest.json"},
-        {"fromMajorRealm": 4, "manifest": "character/human/nu_1/nguyen-anh/manifest.json"},
-        {"fromMajorRealm": 5, "manifest": "character/human/nu_1/hoa-than/manifest.json"}
+        {
+          "fromMajorRealm": 0,
+          "manifest": "character/human/nu_1/manifest.json"
+        },
+        {
+          "fromMajorRealm": 1,
+          "manifest": "character/human/nu_1/luyen-khi/manifest.json"
+        },
+        {
+          "fromMajorRealm": 2,
+          "manifest": "character/human/nu_1/truc-co/manifest.json"
+        },
+        {
+          "fromMajorRealm": 3,
+          "manifest": "character/human/nu_1/kim-dan/manifest.json"
+        },
+        {
+          "fromMajorRealm": 4,
+          "manifest": "character/human/nu_1/nguyen-anh/manifest.json"
+        },
+        {
+          "fromMajorRealm": 5,
+          "manifest": "character/human/nu_1/hoa-than/manifest.json"
+        }
       ]
     }
   ]
