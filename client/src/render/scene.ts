@@ -1,9 +1,10 @@
-import { Container, Graphics, type Application, type Texture } from 'pixi.js';
+import { Container, Graphics, type Application } from 'pixi.js';
 import type { Point } from '../world/geometry.js';
 import { litCircles } from '../world/sight.js';
 import { zoneNumberOf, type Entity, type WorldModel, type ZoneLayerModel } from '../world/model.js';
 import { outlineOf, type AreaOnGround } from '../game/skillArea.js';
 import { type CharacterWords, CharacterViews } from './characterViews.js';
+import { shakeOf, type HitWeight } from './hitFeel.js';
 import { CameraFocus } from './cameraFocus.js';
 import { ActivityViews } from './activityViews.js';
 import { Effects } from './effects.js';
@@ -11,6 +12,8 @@ import { ExitViews } from './exitViews.js';
 import { Fog } from './fog.js';
 import { Ground } from './ground.js';
 import { ItemViews } from './itemViews.js';
+import { motionReduced } from './motion.js';
+import { PictureClips } from './pictureClips.js';
 import { Placer, type PresentedSelf } from './placer.js';
 import { Projection } from './projection.js';
 import { FlightViews, type ShownFlight } from './flightViews.js';
@@ -91,6 +94,8 @@ export class Scene {
   private readonly fogDarkness: number;
   private readonly fogMist: number;
   private zoom = ZOOM_DEFAULT;
+  // shaking is the last blow that the player's own character gave or took, and when: it shakes the screen
+  private shaking: { weight: HitWeight; at: number } | undefined;
   readonly projection: Projection;
   // focus is what the camera looks at: the character, or where the player took it
   readonly focus = new CameraFocus();
@@ -100,14 +105,14 @@ export class Scene {
   constructor(
     private readonly app: Application,
     private readonly worldArt: WorldArt,
-    magic: readonly Texture[],
     options: SceneOptions,
   ) {
     this.projection = new Projection(1);
     this.placer = new Placer(this.projection, options.tickMs, options.presentedSelf, options.drawnTickAt);
     this.ground = new Ground(worldArt, this.projection, this.things);
-    this.effects = new Effects(magic);
-    this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection,
+    const clips = new PictureClips(worldArt);
+    this.effects = new Effects(clips);
+    this.views = new CharacterViews(this.things, worldArt, this.placer, this.effects, this.projection, clips,
       options.words);
     this.items = new ItemViews(this.itemsOnTheGround, worldArt, this.placer);
     this.exits = new ExitViews(this.marksOnTheGround, worldArt, this.projection);
@@ -166,10 +171,11 @@ export class Scene {
       map: this.mapSize(zone.widthCells * zone.cellUnit, zone.heightCells * zone.cellUnit),
       zoom: this.zoom,
     });
+    const shake = this.shakeAt(now);
     if (at !== undefined) {
       this.camera.position.set(
-        this.app.screen.width / 2 - at.x * this.zoom,
-        this.app.screen.height / 2 - at.y * this.zoom,
+        this.app.screen.width / 2 - at.x * this.zoom + shake.x,
+        this.app.screen.height / 2 - at.y * this.zoom + shake.y,
       );
     }
     this.views.keepOnly(layer.entities);
@@ -186,6 +192,14 @@ export class Scene {
     this.showAim(self, aim, now);
     this.showFog(layer, self, now);
     this.effects.animate(now);
+  }
+
+  // shakeAt is by how much the screen is moved at the time: by the last blow of the player's own
+  // character that was felt, and none when the player asked for less motion.
+  private shakeAt(now: number): { x: number; y: number } {
+    for (const weight of this.views.felt.splice(0)) this.shaking = { weight, at: now };
+    if (this.shaking === undefined || motionReduced()) return { x: 0, y: 0 };
+    return shakeOf(this.shaking.weight, now - this.shaking.at);
   }
 
   // mapSize is the size of a map of that many units, in the pixels of the ground.

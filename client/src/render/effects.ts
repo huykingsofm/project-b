@@ -1,8 +1,12 @@
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { wholePoints } from '../ui/points.js';
-import { MAGIC_FRAMES } from './magic.js';
+import type { HitWeight } from './hitFeel.js';
+import type { PictureClips } from './pictureClips.js';
 
 const EFFECT_MS = 460;
+const HIT_FRAMES_PER_SECOND = 30;
+// HIT_HEIGHT is how high over the feet of a target the middle of the picture of a hit is, in pixels
+const HIT_HEIGHT = 34;
 const FLOATER_MS = 900;
 // the mark of a move: four arrows, one at each side of the point, that point at it and close in on it,
 // from MARK_FAR to MARK_NEAR pixels in MARK_MS, as strong all the time, and go. An arrow is MARK_LENGTH
@@ -20,6 +24,8 @@ const MARK_EDGE_COLOR = 0xbeffc8;
 interface Timed {
   display: Sprite | Text;
   born: number;
+  // frames are the pictures of a sprite that plays, one every 1/HIT_FRAMES_PER_SECOND of a second
+  frames?: readonly Texture[];
 }
 
 interface Mark {
@@ -27,27 +33,32 @@ interface Mark {
   born: number;
 }
 
-// Effects are what shows for a moment on the screen: the effect of an attack that hit, the
+// Effects are what shows for a moment on the screen: the effect of a blow that hit, the
 // damage over the head of a character, and the mark of a move. Each has a time of its own and goes when it is over.
 export class Effects {
   readonly root = new Container();
   private readonly timed: Timed[] = [];
   private readonly marks: Mark[] = [];
 
-  constructor(private readonly magic: readonly Texture[]) {}
+  constructor(private readonly clips: PictureClips) {}
 
   // isFresh says whether something that happened at a time is recent enough to be shown.
   isFresh(at: number, now: number): boolean {
     return now - at < EFFECT_MS;
   }
 
-  // hit shows the effect of an attack that hit, on the body of the target at a point of the screen.
-  hit(x: number, y: number, now: number): void {
-    const effect = new Sprite(this.magic[0]);
-    effect.anchor.set(0.5);
-    effect.position.set(x, y - 34);
+  // hit shows the effect of a blow that hit, on the body of the target at a point of the screen: the
+  // picture of its weight, drawn in the colour of the skill.
+  hit(x: number, y: number, weight: HitWeight, tint: number, now: number): void {
+    const clip = this.clips.clipOf(`effect/hit/${weight}`);
+    const offset = clip.offsets[0];
+    const first = clip.textures[0];
+    if (offset === undefined || first === undefined) return;
+    const effect = new Sprite(first);
+    effect.tint = tint;
+    effect.position.set(x + offset[0], y - HIT_HEIGHT + offset[1]);
     this.root.addChild(effect);
-    this.timed.push({ display: effect, born: now });
+    this.timed.push({ display: effect, born: now, frames: clip.textures });
   }
 
   // damage shows what the health of a character went up or down by, over its head.
@@ -79,14 +90,13 @@ export class Effects {
       if (item === undefined) continue;
       const age = now - item.born;
       if (item.display instanceof Sprite) {
-        if (age >= EFFECT_MS) {
+        const texture = item.frames?.[Math.floor((age / 1000) * HIT_FRAMES_PER_SECOND)];
+        if (texture === undefined) {
           item.display.destroy();
           this.timed.splice(i, 1);
           continue;
         }
-        const frame = Math.min(MAGIC_FRAMES - 1, Math.floor((age / EFFECT_MS) * MAGIC_FRAMES));
-        const texture = this.magic[frame];
-        if (texture !== undefined) item.display.texture = texture;
+        item.display.texture = texture;
       } else {
         if (age >= FLOATER_MS) {
           item.display.destroy();

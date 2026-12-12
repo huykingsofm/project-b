@@ -1,6 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
 import { playOf, type ActorState } from './actorClip.js';
 import type { LookArt } from './catalog.js';
+import { Flash } from './flash.js';
 import { outlineFilter } from './outline.js';
 import { ringOf } from './realmRing.js';
 import type { WorldArt } from './worldArt.js';
@@ -15,6 +16,7 @@ export class ActorRig {
   // content is in the pixels of a cell of the atlas, with its origin at the foot
   private readonly content = new Container();
   private readonly body = new Sprite();
+  private readonly flash = new Flash(this.body);
   private highlighted = false;
   private realm = -1;
   private ring: Container | undefined;
@@ -48,6 +50,12 @@ export class ActorRig {
     if (on === this.highlighted) return;
     this.highlighted = on;
     this.root.filters = on ? [outlineFilter()] : [];
+  }
+
+  // setStruck whitens the person by an amount, from 0 to 1, and moves it by a few pixels from where it stands.
+  setStruck(flash: number, dx: number, dy: number): void {
+    this.flash.set(flash);
+    this.root.position.set(dx, dy);
   }
 
   // show puts the person in the heading, 0 to 15, in the action and the frame that its state plays.

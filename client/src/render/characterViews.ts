@@ -12,6 +12,13 @@ import { MonsterRig } from './monsterRig.js';
 import { columnOf, rowOfFacing } from './monsterSheet.js';
 import { facingOf } from './directions.js';
 import type { Effects } from './effects.js';
+import {
+  bodyAlphaOf, DEATH_MOTES, DEATH_MOTES_RISE_PX_PER_SECOND, DEATH_MOTES_TINT, deathMotesFrames,
+} from './deathMotes.js';
+import { flashOf, HIT_FEEL, hitTintOf, hitWeightOf, pushOf, type HitWeight } from './hitFeel.js';
+import { HealthBarView } from './healthBarView.js';
+import { motionReduced } from './motion.js';
+import type { PictureClips } from './pictureClips.js';
 import type { Placer } from './placer.js';
 import type { Projection } from './projection.js';
 import type { WorldArt } from './worldArt.js';
@@ -25,7 +32,14 @@ interface EntityView {
   status: Text;
   bar: Graphics;
   lastHit: object | undefined;
-  lastStruck: number | undefined;
+  isSelf: boolean;
+  // feel is the last blow that this character felt: when, how hard, and the way that it was pushed
+  // (a unit step on the screen, or none when the blow came from no known place)
+  feel: { at: number; weight: HitWeight; dirX: number; dirY: number } | undefined;
+  barView: HealthBarView;
+  // deathMotes are the copies of the strip of motes that rise from a person who died, while they play; deathMotesPlayed says that they were shown for this death
+  deathMotes: Sprite[];
+  deathMotesPlayed: boolean;
   // travel is how far the character has gone in all, in units, and last where it was drawn
   travel: number;
   last: Point;
@@ -63,6 +77,9 @@ export class CharacterViews {
   private readonly corpses = new Map<bigint, Sprite>();
   // highlighted is the character whose outline is on, if any
   private highlighted: bigint | undefined;
+  // felt are the blows that the player's own character gave or took since the scene last took them,
+  // for the screen to shake
+  readonly felt: HitWeight[] = [];
 
   constructor(
     // things is where the views are put, sorted with the props by how far down the screen they are
@@ -71,6 +88,7 @@ export class CharacterViews {
     private readonly placer: Placer,
     private readonly effects: Effects,
     private readonly projection: Projection,
+    private readonly clips: PictureClips,
     private readonly words?: CharacterWords,
   ) {}
 
@@ -79,6 +97,7 @@ export class CharacterViews {
     const detail = entity.character;
     if (detail === undefined) return;
     const view = this.views.get(entity.id) ?? this.make(entity, isSelf, now);
+    view.isSelf = isSelf;
     const at = this.placer.screenOf(entity, isSelf, now);
     view.root.position.set(at.x, at.y);
     view.root.zIndex = at.y;
@@ -118,22 +137,114 @@ export class CharacterViews {
     view.name.text = this.nameOf(entity);
     const font = this.words === undefined ? undefined : [this.words.language.fonts.text, 'sans-serif'];
     if (font !== undefined && String(view.name.style.fontFamily) !== String(font)) view.name.style.fontFamily = font;
-    view.name.alpha = entity.dead ? 0.5 : 1;
+    // a person's body fades out with the motes that rise from it, and is clear when the server takes it off the ground
+    const solid = view.rig instanceof ActorRig && view.deadSince !== undefined ? bodyAlphaOf(now - view.deadSince) : 1;
+    view.rig.root.alpha = solid;
+    view.shadow.alpha = solid;
+    view.bar.alpha = solid;
+    view.name.alpha = (entity.dead ? 0.5 : 1) * solid;
     const statusKey = entity.activities?.map((each) => ACTIVITY_KINDS.get(each.kind)?.statusKey).find((key) => key !== undefined);
     view.status.text = statusKey === undefined || this.words === undefined ? '' : this.words.t(statusKey);
     view.status.style.fontFamily = view.name.style.fontFamily;
     view.status.position.y = view.name.position.y - STATUS_ABOVE_NAME;
     view.status.alpha = view.name.alpha;
-    if (view.bar.visible) drawBar(view.bar, detail.health, detail.stats.maxHealth, entity.dead);
     const impact = this.impactMs(entity.hit?.skillId);
+    if (view.bar.visible) {
+      view.barView.show(
+        { health: detail.health, maxHealth: detail.stats.maxHealth, hit: entity.hit, impactMs: impact, now },
+        entity.dead,
+      );
+    }
     if (entity.hit !== undefined && entity.hit !== view.lastHit && now >= entity.hit.at + impact) {
       view.lastHit = entity.hit;
-      if (this.effects.isFresh(entity.hit.at + impact, now)) this.effects.damage(at.x, at.y, entity.hit.change, now);
+      if (this.effects.isFresh(entity.hit.at + impact, now)) {
+        this.effects.damage(at.x, at.y, entity.hit.change, now);
+        if (entity.hit.change < 0) this.strike(entity, view, at, now);
+      }
     }
-    if (entity.struckAt !== undefined && entity.struckAt !== view.lastStruck && now >= entity.struckAt + impact) {
-      view.lastStruck = entity.struckAt;
-      if (this.effects.isFresh(entity.struckAt + impact, now)) this.effects.hit(at.x, at.y, now);
+    this.showStruck(view, now);
+    if (view.rig instanceof ActorRig) this.showDeathMotes(entity, view, now);
+  }
+
+  // showDeathMotes plays the motes over a person that went down, a while after it did, copy after copy until
+  // its body is clear, and takes them away when it lives again.
+  private showDeathMotes(entity: Entity, view: EntityView, now: number): void {
+    if (!entity.dead || view.deadSince === undefined) {
+      for (const copy of view.deathMotes.splice(0)) copy.destroy();
+      view.deathMotesPlayed = false;
+      return;
     }
+    const clip = this.clips.clipOf(DEATH_MOTES);
+    const frames = deathMotesFrames(now - view.deadSince, clip.textures.length);
+    if (frames.every((shown) => shown === undefined)) {
+      if (view.deathMotes.length > 0) {
+        for (const copy of view.deathMotes.splice(0)) copy.destroy();
+        view.deathMotesPlayed = true;
+      }
+      return;
+    }
+    if (view.deathMotesPlayed || motionReduced()) return;
+    while (view.deathMotes.length < frames.length) {
+      const copy = new Sprite();
+      copy.eventMode = 'none';
+      view.root.addChildAt(copy, view.root.getChildIndex(view.rig.root) + 1);
+      view.deathMotes.push(copy);
+    }
+    frames.forEach((shown, number) => {
+      const copy = view.deathMotes[number];
+      const texture = shown === undefined ? undefined : clip.textures[shown.frame];
+      const offset = shown === undefined ? undefined : clip.offsets[shown.frame];
+      if (copy === undefined) return;
+      copy.visible = texture !== undefined && offset !== undefined;
+      if (shown === undefined || texture === undefined || offset === undefined) return;
+      copy.tint = DEATH_MOTES_TINT;
+      copy.blendMode = 'add';
+      // every other copy is turned the other way round, about the foot
+      copy.scale.x = number % 2 === 0 ? 1 : -1;
+      copy.texture = texture;
+      copy.position.set(
+        number % 2 === 0 ? offset[0] : -offset[0],
+        offset[1] - (shown.ageMs / 1000) * DEATH_MOTES_RISE_PX_PER_SECOND,
+      );
+    });
+  }
+
+  // strike shows a blow that took health from a character at the moment that it lands: the picture of
+  // its weight in the colour of its skill, and what the body and the screen feel of it.
+  private strike(entity: Entity, view: EntityView, at: Point, now: number): void {
+    const hit = entity.hit;
+    if (hit === undefined) return;
+    const weight = hitWeightOf(hit.change, entity.character?.stats.maxHealth ?? 0);
+    this.effects.hit(at.x, at.y, weight, hitTintOf(hit.skillId), now);
+    // the attack that told the hit says who gave it; a skill tells none, and pushes no one
+    const told = entity.struckAt !== undefined && Math.abs(entity.struckAt - hit.at) < STRIKE_MATCH_MS;
+    const attacker = told && entity.struckBy !== undefined ? this.views.get(entity.struckBy) : undefined;
+    let dirX = 0;
+    let dirY = 0;
+    if (attacker !== undefined) {
+      const length = Math.hypot(at.x - attacker.root.x, at.y - attacker.root.y);
+      if (length > 0) {
+        dirX = (at.x - attacker.root.x) / length;
+        dirY = (at.y - attacker.root.y) / length;
+      }
+    }
+    view.feel = { at: now, weight, dirX, dirY };
+    if (view.isSelf || attacker?.isSelf === true) this.felt.push(weight);
+  }
+
+  // showStruck whitens the body that felt a blow, and pushes it back and in again, until it is over.
+  private showStruck(view: EntityView, now: number): void {
+    const feel = view.feel;
+    if (feel === undefined) return;
+    const age = now - feel.at;
+    const { flashMs, pushMs } = HIT_FEEL[feel.weight];
+    if (age >= Math.max(flashMs, pushMs)) {
+      view.rig.setStruck(0, 0, 0);
+      view.feel = undefined;
+      return;
+    }
+    const push = motionReduced() ? 0 : pushOf(feel.weight, age);
+    view.rig.setStruck(flashOf(feel.weight, age), feel.dirX * push, feel.dirY * push);
   }
 
   // keepOnly drops the views of the characters that are not among the entities any more.
@@ -331,7 +442,9 @@ export class CharacterViews {
     this.things.addChild(root);
     const at = this.placer.screenOf(entity, isSelf, now);
     const view: EntityView = {
-      root, rig, shadow, name, status, bar, lastHit: undefined, lastStruck: undefined, travel: 0, last: at, lastAt: now, facing: entity.facing,
+      root, rig, shadow, name, status, bar, lastHit: undefined, isSelf, feel: undefined,
+      barView: new HealthBarView(root, bar, this.clips, entity.character?.health ?? 0), deathMotes: [],
+      deathMotesPlayed: false, travel: 0, last: at, lastAt: now, facing: entity.facing,
       worn: -1, deadSince: undefined, form: entity.character?.formId ?? 0,
     };
     this.views.set(entity.id, view);
@@ -351,6 +464,8 @@ const HEAD_TO_NAME = 9;
 // TOWNSFOLK_NAME_COLOR is the colour of the name of a townsfolk, apart from the white of the others and
 // the yellow of the player's own.
 const TOWNSFOLK_NAME_COLOR = 0xffc98a;
+// STRIKE_MATCH_MS is how close in time an attack and the health that it took must be to be one blow.
+const STRIKE_MATCH_MS = 300;
 // BUBBLE_GAP is how far over the name a bubble stands when the character has no status, in pixels.
 const BUBBLE_GAP = 4;
 
@@ -361,8 +476,3 @@ function placeLabels(rig: MonsterRig, name: Text, bar: Graphics): void {
   bar.position.y = -(head === undefined ? MONSTER_BAR_HEIGHT : head + HEAD_TO_BAR);
 }
 
-function drawBar(bar: Graphics, health: number, maxHealth: number, dead: boolean): void {
-  const ratio = maxHealth > 0 ? Math.max(0, Math.min(1, health / maxHealth)) : 0;
-  bar.clear().rect(0, 0, 40, 5).fill(0x000000);
-  if (!dead) bar.rect(1, 1, 38 * ratio, 3).fill(ratio > 0.4 ? 0x6ed16e : 0xe0664f);
-}

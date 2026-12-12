@@ -16,7 +16,6 @@ import { WebAudioOutput } from '../audio/webAudioOutput.js';
 import { CATALOG_URL, loadCatalog, type Catalog } from '../render/catalog.js';
 import { loadWorldArt, type WorldArt } from '../render/worldArt.js';
 import { wheelFactor } from '../render/zoom.js';
-import { makeMagicFrames } from '../render/magic.js';
 import { Scene, type ShownAim } from '../render/scene.js';
 import { OverlayPlacement, type OverlayOffset } from '../ui/overlayPlacement.js';
 import { Ui } from '../ui/ui.js';
@@ -170,7 +169,6 @@ async function main(): Promise<void> {
   const minimap = new Minimap(document.body.appendChild(document.createElement('div')), catalog, words,
     fogDarknessOf(window.location.search));
   const enemies = new EnemyMemory();
-  const magic = makeMagicFrames();
 
   // a browser that keeps a token logs in as its guest at once, unless the player logged out; then,
   // and in a browser that keeps none, the player is asked first. A new guest makes a new token, in
@@ -295,7 +293,7 @@ async function main(): Promise<void> {
     smoothing: smoothingFor(settings.cellUnit),
   });
   const ownFlights = new OwnFlights(tickMs, () => predictor.ackWaitMs());
-  const scene = new Scene(app, worldArt, magic, {
+  const scene = new Scene(app, worldArt, {
     tickMs,
     presentedSelf: () => predictor.presented(),
     drawnTickAt: (now) => clock.drawnTickAt(now, OTHERS_BUFFER_TICKS),

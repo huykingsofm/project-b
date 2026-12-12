@@ -97,6 +97,23 @@ describe('Decoder', () => {
     expect(entity?.steps).toEqual([entity?.motion]);
   });
 
+  it('forgets the steps of the viewer when its character appears again at another place', () => {
+    const { world, decoder } = started();
+    const layer = world.zoneLayers.get(ZONELAYER);
+    decoder.events(ZONELAYER, 6n, [
+      event(0, message({ case: 'entityMoved', value: create(EntityMovedSchema, { entityId: 11n, from: create(VecSchema, { x: 1500, y: 2500 }), path: [create(VecSchema, { x: 1600, y: 2500 })] }) })),
+      event(1, message({ case: 'entityDisappeared', value: create(EntityDisappearedSchema, { entityId: 11n }) })),
+    ]);
+    expect(layer?.trail.length).toBeGreaterThan(0);
+
+    decoder.events(ZONELAYER, 7n, [
+      event(0, message({ case: 'entityAppeared', value: create(EntityAppearedSchema, { entity: character(11n, 7n, 'An', 400, 400) }) })),
+    ]);
+
+    expect(layer?.trail).toEqual([]);
+    expect(layer?.entities.get(11n)?.x).toBe(400);
+  });
+
   it('turns an entity the way the server says, when it moves and when it attacks', () => {
     const { world, decoder, tick } = started();
     const layer = world.zoneLayers.get(ZONELAYER);

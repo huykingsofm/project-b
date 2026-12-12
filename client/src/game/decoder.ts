@@ -115,6 +115,9 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
     if (incoming === undefined) return;
     if (value.from !== undefined) incoming.appeared = { from: { x: value.from.x, y: value.from.y }, at: now };
     giveKnown(layer, incoming);
+    // the player's own character that appears again (it came back after it died) is at a place that the
+    // steps it took before do not lead to: they are of the body that was
+    if (incoming.id === layer.viewerEntityId) layer.trail.length = 0;
     layer.entities.set(incoming.id, incoming);
     if (incoming.static !== undefined) refreshOccupancy(world, layer);
   },
@@ -244,7 +247,10 @@ const ZONE_LAYER_EVENTS: { [K in Body['case'] & string]?: ZoneLayerEvent<Value<K
       attacker.swing = { at: now, skillId: NORMAL_ATTACK_SKILL_ID };
     }
     const target = layer.entities.get(value.targetEntityId);
-    if (value.hit && target !== undefined) target.struckAt = now;
+    if (value.hit && target !== undefined) {
+      target.struckAt = now;
+      target.struckBy = attacker.id;
+    }
   },
   healthChanged: ({ layer, now }, value) => {
     const entity = layer.entities.get(value.entityId);
