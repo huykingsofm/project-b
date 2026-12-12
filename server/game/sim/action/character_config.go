@@ -66,6 +66,9 @@ func characterTemplateOf(
 	template := definition.templateOf(configuration, tickMs)
 	template.Form = form
 	template.Skills = definition.startingSkillsOf(configuration)
+	template.QiFromMajorRealm = uint32(
+		characterDefinitionsBySpecies[species].cultivation.qiFromMajorRealm.Get(configuration),
+	)
 	return template, true
 }
 

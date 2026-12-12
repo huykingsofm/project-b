@@ -24,6 +24,8 @@ export interface KeptPreferences {
   panPixelsPerSecond: number;
   keys: SlotKeys;
   sound: SoundPreferences;
+  // showBubbles is whether the bubbles with the lines that characters say are shown
+  showBubbles: boolean;
   // overlays are how far each overlay was moved from its middle, by its name
   overlays: Readonly<Record<string, OverlayOffset>>;
 }
@@ -43,6 +45,7 @@ export class Preferences {
   private chosenLanguage: string;
   private pan: number;
   private soundPreferences: SoundPreferences;
+  private bubbles: boolean;
   private overlays: Record<string, OverlayOffset>;
   private readonly listeners: Array<() => void> = [];
 
@@ -56,6 +59,7 @@ export class Preferences {
       ? panSpeedWithin(fields['panPixelsPerSecond'])
       : PAN_PIXELS_PER_SECOND;
     this.soundPreferences = soundOf(fields['sound']);
+    this.bubbles = typeof fields['showBubbles'] === 'boolean' ? fields['showBubbles'] : true;
     this.overlays = overlaysOf(fields['overlays']);
   }
 
@@ -90,6 +94,17 @@ export class Preferences {
   // setSound sets how loud the game is: a volume is held from 0 to 1.
   setSound(sound: SoundPreferences): void {
     this.soundPreferences = soundOf(sound);
+    this.changed();
+  }
+
+  // showBubbles is whether the bubbles over the characters, with the lines that they say, are shown.
+  get showBubbles(): boolean {
+    return this.bubbles;
+  }
+
+  // setShowBubbles shows the bubbles or hides them.
+  setShowBubbles(show: boolean): void {
+    this.bubbles = show;
     this.changed();
   }
 
@@ -131,7 +146,7 @@ export class Preferences {
   private changed(): void {
     this.memory.save({
       language: this.chosenLanguage, panPixelsPerSecond: this.pan, keys: this.keys.current, sound: this.sound,
-      overlays: this.overlays,
+      showBubbles: this.bubbles, overlays: this.overlays,
     });
     for (const listener of this.listeners) listener();
   }

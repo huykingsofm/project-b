@@ -1,3 +1,4 @@
+import { cooldownLeft } from '../game/cooldown.js';
 import { Application } from 'pixi.js';
 import { watchPointer } from '../input/pointer.js';
 import type { Credentials } from '../net/connection.js';
@@ -28,7 +29,9 @@ import { Hud } from '../ui/hud.js';
 import { Collision } from '../world/collision.js';
 import { EnemyMemory } from '../world/enemyMemory.js';
 import { ExitTaker } from './exitTaker.js';
-import { groupIdOf, setRun, setSeclusion } from '../game/commands.js';
+import { groupIdOf, sayLine, setRun, setSeclusion } from '../game/commands.js';
+import { OwnSpeech, OwnSpeechReader } from '../game/ownSpeech.js';
+import { bubbleTextOfSpeech } from '../i18n/bubbleLines.js';
 import { lookChoicesOf } from '../ui/lookChoices.js';
 import { CAMERA_KEY, keyLabel, MEDITATE_KEY, PANELS_KEY, SETTINGS_KEY } from '../game/keyBindings.js';
 import { findPath } from '../game/pathfinding.js';
@@ -368,6 +371,7 @@ async function main(): Promise<void> {
   // panelsWereOpen is whether the panels of the items and of the settings were open the last frame,
   // for the sound of one that opens or closes
   let panelsWereOpen = [false, false];
+  let bookWasDissolving = false;
   const showPreferences = () => {
     scene.focus.panPixelsPerSecond = preferences.panPixelsPerSecond;
     hud.showKeys(preferences.keys.current);
@@ -458,6 +462,8 @@ async function main(): Promise<void> {
     },
     { passive: false },
   );
+  const ownSpeech = new OwnSpeech(Math.random);
+  const ownSpeechReader = new OwnSpeechReader();
   const zoneReady = new ZoneReady();
   const exitTaker = new ExitTaker(sender);
   app.ticker.add(() => {
@@ -478,6 +484,16 @@ async function main(): Promise<void> {
     });
     scene.highlight(session.world, mouse);
     const layerOfSelf = session.world.zoneLayerOfSelf();
+    const speechInput = ownSpeechReader.read(layerOfSelf, now);
+    if (speechInput !== undefined) {
+      for (const line of ownSpeech.update(speechInput, now)) sender.send(sayLine(line.kind, line.variant));
+    }
+    const shownEffects = scene.showCharacterEffects(session.world, now);
+    for (const cue of shownEffects.cues) soundMixer.play(cue, now);
+    for (const kind of shownEffects.own) hud.itemBook.playEffect(kind, now);
+    for (const cue of scene.showBubbles(session.world, now, {
+      enabled: preferences.showBubbles, write: (speech) => bubbleTextOfSpeech(speech, words),
+    })) soundMixer.play(cue, now);
     if (layerOfSelf !== undefined) musicPlayer.playZone(zoneNumberOf(layerOfSelf.zoneId), now);
     musicPlayer.update(now);
     soundMixer.hearFrom(session.world.selfEntity());
@@ -488,6 +504,11 @@ async function main(): Promise<void> {
       soundMixer.play({ soundId: open ? AUDIO_SOUNDS.panelOpen : AUDIO_SOUNDS.panelClose, own: true }, now);
     });
     panelsWereOpen = panelsOpen;
+    // the shut book wears away like a used talisman
+    if (hud.itemBook.isDissolving && !bookWasDissolving) {
+      soundMixer.play({ soundId: AUDIO_SOUNDS.talismanUse, own: true }, now);
+    }
+    bookWasDissolving = hud.itemBook.isDissolving;
     if (layerOfSelf !== undefined) layerOfSelf.swingsOfOwnFromServer = playerAuto.isOn;
     enemies.update(layerOfSelf);
     const selfZone = session.world.zoneOfSelf();
@@ -504,6 +525,8 @@ async function main(): Promise<void> {
       tellForAWhile(() => words.t('ui.status.inventory_full'));
       menuButtons.warn('ui.inventory');
     }
+    const respawnLeft = cooldownLeft(layerOfSelf?.own.respawnCooldown, now);
+    ui.showRespawn(respawnLeft > 0 ? String(Math.ceil(respawnLeft / 1000)) : undefined);
     hud.show(selfEntity?.character, selfZone?.cellUnit ?? 0, groundSpeed, speedPercent, layerOfSelf?.own,
       session.world.itemKinds, now);
     const drawnAt = predictor.presented() ?? undefined;

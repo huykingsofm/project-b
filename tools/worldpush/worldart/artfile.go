@@ -23,13 +23,21 @@ type ArtFile struct {
 }
 
 // LookArt is how a look is drawn: the ID of its portrait (the avatar), the name of the item that
-// its sword is drawn for, and the file of its manifest, which says the atlas of each action and how
-// each is played (actor.go). The path of the manifest is counted from the cwd of the world.
+// its sword is drawn for, and its outfits, one for each major realm from which the look is drawn
+// in another dress.
 type LookArt struct {
-	Name       string `json:"name"`
-	Portrait   string `json:"portrait"`
-	WeaponItem string `json:"weaponItem"`
-	Manifest   string `json:"manifest"`
+	Name       string      `json:"name"`
+	Portrait   string      `json:"portrait"`
+	WeaponItem string      `json:"weaponItem"`
+	Outfits    []OutfitArt `json:"outfits"`
+}
+
+// OutfitArt is the dress of a look from a major realm on, until the next outfit: the file of its
+// manifest, which says the atlas of each action and how each is played (actor.go). The path of the
+// manifest is counted from the cwd of the world.
+type OutfitArt struct {
+	FromMajorRealm int    `json:"fromMajorRealm"`
+	Manifest       string `json:"manifest"`
 }
 
 // ItemArt is how a kind of item is drawn: the ID of its icon (in the inventory and the slots) and

@@ -48,7 +48,7 @@ func (action ZoneLayerCharacterItemEquipAction) Apply(
 	registry *sim.ActionRegistry[*zonelayerstate.State], _ *sim.Plan[*zonelayerstate.State],
 ) {
 	character, found := zoneLayerState.CharacterByID(action.CharacterID)
-	if !found {
+	if !found || character.Health() <= 0 {
 		return
 	}
 	breakCharacterActivitiesByOtherAction(

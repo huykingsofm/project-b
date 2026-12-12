@@ -9,12 +9,14 @@ const SWORD = 1;
 const DRAGON_FLIGHT = 2;
 const PILL = 3;
 const FUR = 4;
+const PILL_OF_BREAKTHROUGH = 5;
 
 const KINDS = new Map<number, ItemKind>([
-  [SWORD, { itemId: SWORD, group: 'equipment', equipmentSlotIndex: 0, skillId: 0 }],
-  [DRAGON_FLIGHT, { itemId: DRAGON_FLIGHT, group: 'activeSkill', equipmentSlotIndex: 0, skillId: 5 }],
-  [PILL, { itemId: PILL, group: 'usable', equipmentSlotIndex: 0, skillId: 0 }],
-  [FUR, { itemId: FUR, group: 'material', equipmentSlotIndex: 0, skillId: 0 }],
+  [SWORD, { itemId: SWORD, group: 'equipment', equipmentSlotIndex: 0, skillId: 0, pillLevel: 0 }],
+  [DRAGON_FLIGHT, { itemId: DRAGON_FLIGHT, group: 'activeSkill', equipmentSlotIndex: 0, skillId: 5, pillLevel: 0 }],
+  [PILL, { itemId: PILL, group: 'usable', equipmentSlotIndex: 0, skillId: 0, pillLevel: 0 }],
+  [FUR, { itemId: FUR, group: 'material', equipmentSlotIndex: 0, skillId: 0, pillLevel: 0 }],
+  [PILL_OF_BREAKTHROUGH, { itemId: PILL_OF_BREAKTHROUGH, group: 'breakthroughPill', equipmentSlotIndex: 0, skillId: 0, pillLevel: 1 }],
 ]);
 
 const stack = (inventoryItemId: bigint, itemId: number, count: number): InventorySlot =>
@@ -58,6 +60,14 @@ describe('itemActionsOf', () => {
     expect(itemActionsOf(own.inventory[0] ?? empty, own, KINDS)).toEqual(['use', 'delete']);
     expect(itemActionsOf(empty, own, KINDS)).toEqual([]);
     expect(itemActionsOf(stack(9n, 99, 1), own, KINDS)).toEqual([]);
+  });
+});
+
+describe('itemActionsOf for a breakthrough pill', () => {
+  it('can be split and deleted but not used, as only a breakthrough uses it', () => {
+    const own = ownWith(stack(5n, PILL_OF_BREAKTHROUGH, 3));
+
+    expect(itemActionsOf(own.inventory[0] ?? empty, own, KINDS)).toEqual(['split', 'delete']);
   });
 });
 

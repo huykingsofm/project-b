@@ -48,4 +48,6 @@ const (
 	ZoneLayerCharacterSeclusionSetCommandID
 	ZoneLayerCharacterPotentialSpendCommandID
 	ZoneLayerCharacterPotentialResetCommandID
+	ZoneLayerCharacterBreakthroughCommandID
+	ZoneLayerCharacterSayCommandID
 )

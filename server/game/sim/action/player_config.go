@@ -22,6 +22,19 @@ var (
 	playerSkills   = config.NewVar[[]string]("player.skills")
 	playerLooks    = config.NewVar[[]string]("player.looks", config.Check(atLeastOneLook))
 
+	// playerRespawnSeconds is how long a person that died waits to come back at the spawn point
+	playerRespawnSeconds = config.NewVar[int]("player.respawn_seconds", config.Range(0, 3600))
+
+	// playerCorpseSeconds is how long the body of a person that died lies where it fell before it
+	// is taken off the ground; its sight stays
+	playerCorpseSeconds = config.NewVar[int]("player.corpse_seconds", config.Range(0, 3600))
+
+	// playerSayMinIntervalMilliseconds is how long a person waits between two lines that show over
+	// its head
+	playerSayMinIntervalMilliseconds = config.NewVar[int](
+		"player.say.min_interval_milliseconds", config.Range(0, 600_000),
+	)
+
 	playerInventorySlots = config.NewVar[int]("player.inventory.slots", config.Range(0, 1000))
 
 	playerAutoActivityRange = config.NewVar[int](

@@ -7,18 +7,23 @@ import (
 	"github.com/huykingsofm/project-b/server/game/sim/action"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
+	zonelayerevent "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer/event"
 	"github.com/huykingsofm/project-b/server/game/testkit"
 )
 
 // theKillerOfAReward is a person of the first step of the ladder of the test configuration
-// (mortal, 1,000 to go up; qi_refining, early 2,000 to go up and late with no step after it), with
+// (mortal, none to go up; qi_refining, early 2,000 to go up and late with no step after it), with
 // 10,000 most health, in a zonelayer.
 func theKillerOfAReward(t *testing.T) *zonelayerstate.State {
 	t.Helper()
 	zoneLayerState := zonelayerstate.NewState(1, 9).WithTickMs(50)
-	character, err := zonelayerstate.NewCharacter(
-		1, "An", state.CharacterStats{MaxHealth: 10_000, WalkSpeedPerSecond: 250, Radius: 256},
-	)
+	character, err := zonelayerstate.NewCharacterOfTemplate(1, state.CharacterTemplate{
+		Name: "An",
+		Stats: state.CharacterStats{
+			MaxHealth: 10_000, WalkSpeedPerSecond: 250, Radius: 256,
+		},
+		QiFromMajorRealm: 1,
+	}, state.Group{}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,31 +45,37 @@ func grantReward(
 	)
 }
 
-func TestTheQiOfAKillTakesTheStepsThatItPaysForAndKeepsTheRest(t *testing.T) {
+func TestAMortalIsGivenNoQiByAKill(t *testing.T) {
+	zoneLayerState := theKillerOfAReward(t)
+
+	grantReward(t, zoneLayerState, 5_000, 0)
+
+	character, _ := zoneLayerState.CharacterByID(1)
+	if progress := character.Progress(); progress.SpiritualQi != 0 || progress.MajorRealm != 0 {
+		t.Fatalf("the progress is %+v, want a mortal with no qi", progress)
+	}
+}
+
+func TestThePersonThatIsNotAMortalKeepsTheQiOfAKillAndGoesUpByNothing(t *testing.T) {
 	for _, test := range []struct {
-		name           string
-		spiritualQi    uint32
-		major, minor   uint8
-		wantQi         uint32
-		wantMostHealth int32
+		name        string
+		spiritualQi uint32
+		wantQi      uint32
 	}{
-		{"short of the first step", 900, 0, 0, 900, 10_000},
-		{"the first step, with 300 left", 1_300, 1, 0, 300, 11_000},
-		{"two steps at once", 3_000, 1, 1, 0, 11_500},
-		{"the last step goes on adding up", 3_500, 1, 1, 500, 11_500},
+		{"short of the step", 900, 900},
+		{"more than the step asks", 3_500, 3_500},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			zoneLayerState := theKillerOfAReward(t)
+			zoneLayerState.SetCharacterProgress(1, state.CharacterProgress{MajorRealm: 1})
+
 			grantReward(t, zoneLayerState, test.spiritualQi, 0)
+
 			character, _ := zoneLayerState.CharacterByID(1)
 			progress := character.Progress()
-			if progress.MajorRealm != test.major || progress.MinorRealm != test.minor ||
+			if progress.MajorRealm != 1 || progress.MinorRealm != 0 ||
 				progress.SpiritualQi != test.wantQi {
-				t.Fatalf("the progress is %+v, want realm %d.%d and %d qi",
-					progress, test.major, test.minor, test.wantQi)
-			}
-			if got := character.Stats().MaxHealth; got != test.wantMostHealth {
-				t.Fatalf("the most health is %d, want %d", got, test.wantMostHealth)
+				t.Fatalf("the progress is %+v, want realm 1.0 with %d qi", progress, test.wantQi)
 			}
 		})
 	}
@@ -72,7 +83,18 @@ func TestTheQiOfAKillTakesTheStepsThatItPaysForAndKeepsTheRest(t *testing.T) {
 
 func TestTheExperienceOfAKillTakesTheLevelsAndGivesPointsForEach(t *testing.T) {
 	zoneLayerState := theKillerOfAReward(t)
+	zoneLayerState.TakeEvents()
 	grantReward(t, zoneLayerState, 0, 350)
+	levelUps := 0
+	for _, raised := range zoneLayerState.TakeEvents() {
+		if effect, isEffect := raised.(zonelayerevent.CharacterEffectShown); isEffect &&
+			effect.Kind == state.EffectLevelUp {
+			levelUps++
+		}
+	}
+	if levelUps != 1 {
+		t.Fatalf("%d level up effects were shown, want one for the two levels at once", levelUps)
+	}
 	character, _ := zoneLayerState.CharacterByID(1)
 	progress := character.Progress()
 	// 100 and 200 are paid, 50 is left, and each level gave 5 points

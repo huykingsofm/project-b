@@ -86,15 +86,20 @@ export class CameraFocus {
   }
 
   // update is the place of the ground, in pixels, that the middle of the screen shows at the time, for
-  // a character at `self`.
-  update(now: number, self: Point, space: CameraSpace): Point {
+  // a character at `self`. A character that is not on the ground (it died, and waits to come back)
+  // has the camera free where it was, to be pushed as an unlocked one is; nothing when it never
+  // looked at anything.
+  update(now: number, self: Point, space: CameraSpace): Point;
+  update(now: number, self: Point | undefined, space: CameraSpace): Point | undefined;
+  update(now: number, self: Point | undefined, space: CameraSpace): Point | undefined {
     const elapsed = this.lastFrameAt === undefined ? 0 : Math.min(FRAME_LIMIT_MS, Math.max(0, now - this.lastFrameAt));
     this.lastFrameAt = now;
-    if (this.locked || this.focus === undefined) {
+    if (self !== undefined && (this.locked || this.focus === undefined)) {
       this.focus = within({ x: self.x, y: self.y }, space);
       this.recentering = undefined;
       return { x: this.focus.x, y: this.focus.y };
     }
+    if (this.focus === undefined) return undefined;
     const focus = this.focus;
     const push = this.push(space.screen);
     if (push.x !== 0 || push.y !== 0) {
@@ -102,7 +107,7 @@ export class CameraFocus {
       const step = (this.panPixelsPerSecond * elapsed) / 1000 / space.zoom;
       focus.x += push.x * step;
       focus.y += push.y * step;
-    } else if (this.recentering !== undefined) {
+    } else if (this.recentering !== undefined && self !== undefined) {
       const { from, at } = this.recentering;
       const progress = Math.min(1, Math.max(0, (now - at) / RECENTER_MS));
       const eased = 1 - (1 - progress) ** 3;

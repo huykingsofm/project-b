@@ -1,6 +1,7 @@
 package worldart_test
 
 import (
+	"fmt"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"maps"
 	"strconv"
@@ -152,19 +153,24 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 		t.Errorf("the items are %+v", catalog.Items)
 	}
 	second := catalog.Looks["2"]
-	punch := second.Actions["punch-down"]
-	if second.Name != "look_2" || second.Portrait != "ui/cursor" || second.Cell != 10 ||
-		second.Anchor != [2]int{5, 7} || second.RestHeight != 6 || second.Scale != 1 ||
+	if len(second.Outfits) != 1 {
+		t.Fatalf("the outfits are %+v", second.Outfits)
+	}
+	outfit := second.Outfits[0]
+	punch := outfit.Actions["punch-down"]
+	if second.Name != "look_2" || second.Portrait != "ui/cursor" || outfit.Cell != 10 ||
+		outfit.FromMajorRealm != 0 ||
+		outfit.Anchor != [2]int{5, 7} || outfit.RestHeight != 6 || outfit.Scale != 1 ||
 		second.WeaponItem != "sword" ||
-		len(second.Actions) != len(worldart.ActorRequiredActions) ||
-		punch.Picture != "actor/look_2/punch-down" ||
-		punch.EquippedPicture != "actor/look_2/punch-down-equipped" || punch.Frames != 2 ||
+		len(outfit.Actions) != len(worldart.ActorRequiredActions) ||
+		punch.Picture != "actor/look_2/0/punch-down" ||
+		punch.EquippedPicture != "actor/look_2/0/punch-down-equipped" || punch.Frames != 2 ||
 		punch.ImpactMs != 50 || punch.DistancePerCycle != 0 || !punch.Loop ||
-		second.Actions["walk"].DistancePerCycle != 30 ||
+		outfit.Actions["walk"].DistancePerCycle != 30 ||
 		len(catalog.Looks) != 2 {
 		t.Errorf("the looks are %+v", catalog.Looks)
 	}
-	if picture := catalog.Pictures["actor/look_1/fall-equipped"]; picture.URL !=
+	if picture := catalog.Pictures["actor/look_1/0/fall-equipped"]; picture.URL !=
 		"/at/character/human/look_1/fall/atlas-equipped.webp" {
 		t.Errorf("the atlas is %+v", picture)
 	}
@@ -198,6 +204,17 @@ func TestTheSourcesAreEveryPictureOfTheArtByID(t *testing.T) {
 	if got := strings.Join(ids, " "); got != want {
 		t.Errorf("the sources are %s, want %s", got, want)
 	}
+}
+
+// outfits is the outfits of the first look of the art file, one beginning at each major realm.
+func outfits(fromMajorRealms ...int) string {
+	var each []string
+	for _, realm := range fromMajorRealms {
+		each = append(each, fmt.Sprintf(
+			`{"fromMajorRealm": %d, "manifest": "character/human/look_1/manifest.json"}`, realm,
+		))
+	}
+	return `"outfits": [` + strings.Join(each, ", ") + `]`
 }
 
 func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
@@ -267,35 +284,44 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 		},
 		"a portrait of a look that is none": {
 			with("art.json", `"portrait": "ui/cursor", "weaponItem": "sword",
-		 "manifest": "character/human/look_1/manifest.json"`,
+		 "outfits": [{"fromMajorRealm": 0, "manifest": "character/human/look_1/manifest.json"}]`,
 				`"portrait": "ui/none", "weaponItem": "sword",
-		 "manifest": "character/human/look_1/manifest.json"`),
+		 "outfits": [{"fromMajorRealm": 0, "manifest": "character/human/look_1/manifest.json"}]`),
 			`the look "look_1" has the portrait "ui/none", which is none`,
 		},
 		"a sword of an item that is none": {
 			with("art.json", `"weaponItem": "sword"`, `"weaponItem": "spear"`),
-			`the manifest of the look "look_1" has the sword "spear", which is no item of the art`,
+			`the manifest of the outfit from major realm 0 of the look "look_1" has the sword ` +
+				`"spear", which is no item of the art`,
 		},
 		"an atlas that is outside its frames": {
 			with("character/human/look_2/walk/atlas-body.webp",
 				worldarttest.WebP(20, 160), worldarttest.WebP(20, 150)),
-			`the action "walk" of the look "look_2" has the atlas actor/look_2/walk of 20 ` +
-				`by 150 pixels, want 20 by 160`,
+			`the action "walk" of the outfit from major realm 0 of the look "look_2" has the ` +
+				`atlas actor/look_2/0/walk of 20 by 150 pixels, want 20 by 160`,
 		},
 		"an atlas that is no WebP file": {
 			with("character/human/look_2/walk/atlas-body.webp",
 				worldarttest.WebP(20, 160), "png"),
-			`the action "walk" of the look "look_2"`,
+			`the action "walk" of the outfit from major realm 0 of the look "look_2"`,
 		},
 		"an action with a time too few": {
 			with("character/human/look_2/manifest.json", `"durationsMs":[50,70]`,
 				`"durationsMs":[50]`),
-			`has the atlas actor/look_2/fall of 20 by 160 pixels, want 10 by 160 for 1 frames`,
+			`has the atlas actor/look_2/0/fall of 20 by 160 pixels, want 10 by 160 for 1 frames`,
 		},
 		"an action to return to that is none": {
 			with("character/human/look_2/manifest.json", `"returnTo":"stand"`,
 				`"returnTo":"crawl"`),
 			`returns to "crawl", which is no action`,
+		},
+		"an outfit that does not begin at major realm 0": {
+			with("art.json", outfits(0), outfits(1)),
+			`the look "look_1" has no outfit from major realm 0`,
+		},
+		"outfits that do not go up": {
+			with("art.json", outfits(0), outfits(0, 0)),
+			`the outfits of the look "look_1" do not go up in major realm`,
 		},
 		"a gait with no distance": {
 			with("character/human/look_2/manifest.json", `"distancePerCycle":30`,
@@ -309,7 +335,7 @@ func TestArtThatDoesNotHoldTogetherIsRefusedWithWhatIsWrong(t *testing.T) {
 		"an atlas of the sword that is none": {
 			with("character/human/look_2/walk/atlas-equipped.webp",
 				worldarttest.WebP(20, 160), "png"),
-			`the action "walk" of the look "look_2"`,
+			`the action "walk" of the outfit from major realm 0 of the look "look_2"`,
 		},
 		"a frame of a sheet with no width": {
 			with("art.json", `[7, 0, 10, 22,`, `[7, 0, 0, 22,`),

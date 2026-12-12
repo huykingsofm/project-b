@@ -190,9 +190,15 @@ func TestAPersonThatDiesLeavesNoCorpseAndStaysWhereItIs(t *testing.T) {
 	if plan.Len() != 1 {
 		t.Fatal("a person that died dropped loot, or gave its killer no reward")
 	}
-	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 ||
-		len(reg.TakeSelf()) != 0 {
-		t.Fatal("a person that died left a corpse or something to remove")
+	later := reg.TakeSelf()
+	if len(zoneLayerState.EntityIDsOfKind(state.RabbitCorpseKindID)) != 0 || len(later) != 2 {
+		t.Fatal("a person that died left a corpse, or set more than its respawn and hiding")
+	}
+	if _, respawns := later[0].Action.(action.ZoneLayerCharacterRespawnAction); !respawns {
+		t.Fatalf("a person that died set %T for later, want its respawn", later[0].Action)
+	}
+	if _, hides := later[1].Action.(action.ZoneLayerCharacterDeadBodyHideAction); !hides {
+		t.Fatalf("a person that died set %T for later, want the hiding", later[1].Action)
 	}
 }
 

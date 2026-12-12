@@ -10,6 +10,7 @@ import (
 // experience, takes the steps of its ladder and the levels of its table that they pay for, adds the
 // stats of the steps it reached to its stats, and tells it, and whoever sees it when its major
 // realm changed. A species with no ladder takes no qi, and one with no levels takes no experience.
+// A character in a realm below the one its species holds qi from (Character.HoldsNoQi) takes no qi.
 func raiseCharacterProgress(
 	zoneLayerState *zonelayerstate.State, characterID state.CharacterID,
 	spiritualQi, experience uint32, configuration config.ReadOnlySnapshot,
@@ -23,9 +24,10 @@ func raiseCharacterProgress(
 	levels := definition.cultivation.levels.Get(configuration)
 	progress := character.Progress()
 	var added state.CharacterStats
-	if len(ladder) > 0 {
+	if len(ladder) > 0 && !character.HoldsNoQi() {
+		kind := state.ClimbKind(definition.cultivation.climbsBy.Get(configuration))
 		progress.SpiritualQi = addCapped(progress.SpiritualQi, spiritualQi)
-		progress, added = ladder.climb(progress)
+		progress, added = climbRulesByKind[kind](ladder, progress)
 	}
 	if len(levels.ExperienceToGoUp) > 0 {
 		progress.Experience = addCapped(progress.Experience, experience)
@@ -35,6 +37,9 @@ func raiseCharacterProgress(
 		return
 	}
 	zoneLayerState.SetCharacterProgress(characterID, progress)
+	if progress.Level > character.Progress().Level {
+		zoneLayerState.ShowCharacterEffect(characterID, state.EffectLevelUp)
+	}
 	if added != (state.CharacterStats{}) {
 		zoneLayerState.SetCharacterStats(characterID, character.Stats().Plus(added))
 	}

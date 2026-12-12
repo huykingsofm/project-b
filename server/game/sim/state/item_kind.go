@@ -10,14 +10,17 @@ const (
 	PassiveSkillItemGroup
 	UsableItemGroup
 	MaterialItemGroup
+	BreakthroughPillItemGroup
 )
 
 // ItemKind is what a client is told of a kind of item, so that it offers only what the kind can
 // do: its group, the slot of the equipment that it is worn in (for equipment) and the skill that it
-// teaches (for an item of a skill, 0 otherwise).
+// teaches (for an item of a skill, 0 otherwise), and the level of a breakthrough pill (0 for any
+// other item).
 type ItemKind struct {
 	ItemID        ItemID
 	Group         ItemGroup
 	EquipmentSlot int
 	SkillID       SkillID
+	PillLevel     uint8
 }

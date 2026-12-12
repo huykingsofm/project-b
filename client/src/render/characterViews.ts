@@ -89,6 +89,7 @@ export class CharacterViews {
     if (at.moving) view.travel += going ?? Math.hypot(dx, dy);
     view.lastAt = now;
     if (view.rig instanceof MonsterRig && detail.formId !== view.form) this.remake(entity, view);
+    if (view.rig instanceof ActorRig && view.rig.look !== this.lookOf(entity)) this.dress(entity, view);
     view.last = { x: at.x, y: at.y };
     // the server tells the facing of the player's own character a round trip late, so while it walks
     // on what the player did, it looks the way that the stretch of its walk goes, and not the way
@@ -197,6 +198,14 @@ export class CharacterViews {
     return view === undefined ? undefined : { x: view.root.x, y: view.root.y };
   }
 
+  // topOf is where on the screen the top of what is written over the head of an entity is, or nothing
+  // when it has no view: a bubble stands on it.
+  topOf(id: bigint): Point | undefined {
+    const view = this.views.get(id);
+    if (view === undefined) return undefined;
+    return { x: view.root.x, y: view.root.y + view.name.position.y - view.name.height - (view.status.text === '' ? BUBBLE_GAP : STATUS_ABOVE_NAME) };
+  }
+
   // remake draws a monster that took another form with the sheet of the form, where it stands.
   private remake(entity: Entity, view: EntityView): void {
     const detail = entity.character;
@@ -207,6 +216,16 @@ export class CharacterViews {
     view.rig = rig;
     placeLabels(rig, view.name, view.bar);
     view.form = detail.formId;
+    if (this.highlighted === entity.id) rig.setHighlighted(true);
+  }
+
+  // dress draws a person in the outfit that its realm picks now, where it stands.
+  private dress(entity: Entity, view: EntityView): void {
+    const rig = this.actorRigOf(entity);
+    view.root.addChildAt(rig.root, view.root.getChildIndex(view.rig.root));
+    view.rig.root.destroy({ children: true });
+    view.rig = rig;
+    view.worn = -1;
     if (this.highlighted === entity.id) rig.setHighlighted(true);
   }
 
@@ -222,7 +241,9 @@ export class CharacterViews {
   // look of the catalog for a person that has none.
   private lookOf(entity: Entity): LookArt {
     const catalog = this.art.catalog;
-    const look = catalog.lookArt(entity.character?.lookId ?? 0) ?? catalog.lookArt(catalog.lookIds()[0] ?? 0);
+    const realm = entity.character?.majorRealm ?? 0;
+    const look = catalog.lookArt(entity.character?.lookId ?? 0, realm) ??
+      catalog.lookArt(catalog.lookIds()[0] ?? 0, realm);
     if (look === undefined) throw new Error('the catalog has no look');
     return look;
   }
@@ -310,6 +331,8 @@ const HEAD_TO_BAR = 7;
 // STATUS_ABOVE_NAME is how far over the name the status of a character is written, in pixels.
 const STATUS_ABOVE_NAME = 14;
 const HEAD_TO_NAME = 9;
+// BUBBLE_GAP is how far over the name a bubble stands when the character has no status, in pixels.
+const BUBBLE_GAP = 4;
 
 // placeLabels puts the name and the bar of a monster over its head.
 function placeLabels(rig: MonsterRig, name: Text, bar: Graphics): void {

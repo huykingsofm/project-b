@@ -68,7 +68,7 @@ func TestEverySkillAndItemIsFoundByItsName(t *testing.T) {
 		}
 	}
 	names := action.ItemNames()
-	if len(names) != 12 || !slices.IsSorted(names) || names[0] != "belt" {
+	if len(names) != 17 || !slices.IsSorted(names) || names[0] != "belt" {
 		t.Fatalf("the names of the items are %v", names)
 	}
 	for _, name := range names {

@@ -60,7 +60,7 @@ func (action ZoneLayerCharacterSeclusionSetAction) Apply(
 		}
 		return
 	}
-	if inSeclusion {
+	if inSeclusion || character.Health() <= 0 || character.HoldsNoQi() {
 		return
 	}
 	if _, busy := characterActivityTagged(

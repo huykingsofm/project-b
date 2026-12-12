@@ -7,7 +7,16 @@ const told = {
   'world.cell_unit': '16',
   'terrain.road.speed_delta_per_second': '20',
   'zonelayer.pickup.radius': '128',
-  'cultivation.person.ladder': '[{"name":"mortal","steps":[{"qi_to_go_up":1000},{"qi_to_go_up":2000}]}]',
+  'cultivation.person.ladder': '[{"name":"mortal","entry_stats":{},"steps":[{"name":"a","qi_to_go_up":1000,"stats":{},' +
+    '"breakthrough_base_basis_points":5000,"breakthrough_cooldown_milliseconds":600000},{"name":"b","qi_to_go_up":2000,' +
+    '"stats":{"max_health":100},"breakthrough_base_basis_points":0,"breakthrough_cooldown_milliseconds":0}]}]',
+  'cultivation.person.breakthrough.enlightenment_basis_points': '20',
+  'cultivation.person.breakthrough.surplus_basis_points': '2000',
+  'cultivation.person.breakthrough.greatest_basis_points': '9500',
+  'cultivation.person.breakthrough.pill_basis_points': '1000',
+  'cultivation.person.breakthrough.pill_minor_step_loss_basis_points': '100',
+  'cultivation.person.breakthrough.pill_higher_level_basis_points': '1000',
+  'cultivation.person.breakthrough.pills_at_most': '3',
   'cultivation.person.levels': '{"experience_to_go_up":[50,100],"points_per_level":5}',
   'potential.groups': '[{"name":"strength","stats":[]}]',
 };
@@ -25,8 +34,28 @@ describe('settingsOf', () => {
       configNumbers: new Map([
         ['world.cell_unit', 16], ['terrain.road.speed_delta_per_second', 20],
         ['zonelayer.pickup.radius', 128],
+        ['cultivation.person.breakthrough.enlightenment_basis_points', 20],
+        ['cultivation.person.breakthrough.surplus_basis_points', 2000],
+        ['cultivation.person.breakthrough.greatest_basis_points', 9500],
+        ['cultivation.person.breakthrough.pill_basis_points', 1000],
+        ['cultivation.person.breakthrough.pill_minor_step_loss_basis_points', 100],
+        ['cultivation.person.breakthrough.pill_higher_level_basis_points', 1000],
+        ['cultivation.person.breakthrough.pills_at_most', 3],
       ]),
-      cultivation: { qiToGoUp: [[1000, 2000]], experienceToGoUp: [50, 100], groups: [{ name: 'strength', stats: [] }] },
+      cultivation: {
+        realms: [{
+          name: 'mortal', entryStats: {},
+          steps: [
+            { name: 'a', qiToGoUp: 1000, stats: {}, breakthroughBaseBasisPoints: 5000, breakthroughCooldownMilliseconds: 600000 },
+            { name: 'b', qiToGoUp: 2000, stats: { max_health: 100 }, breakthroughBaseBasisPoints: 0, breakthroughCooldownMilliseconds: 0 },
+          ],
+        }],
+        breakthrough: {
+          enlightenmentBasisPoints: 20, surplusBasisPoints: 2000, greatestBasisPoints: 9500, pillBasisPoints: 1000,
+          pillMinorStepLossBasisPoints: 100, pillHigherLevelBasisPoints: 1000, pillsAtMost: 3,
+        },
+        experienceToGoUp: [50, 100], groups: [{ name: 'strength', stats: [] }],
+      },
     });
   });
 

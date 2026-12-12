@@ -43,6 +43,10 @@ export class Mover {
   // the place nearest to it that the character can reach. A point with no way to it sends nothing.
   // When showRoute is true the way is kept to be shown (routeAhead); any other order drops it.
   goTo(self: Entity, to: Point, now: number, showRoute = false): void {
+    if (self.dead) {
+      this.forget();
+      return;
+    }
     const refusedBy = moveRefusedBy(self.activities);
     if (refusedBy !== 0) {
       this.forget();
@@ -77,6 +81,10 @@ export class Mover {
   // keepOn sends the character again to its destination when it has stopped on the way to it, from
   // where the server last said it was.
   keepOn(self: Entity, now: number): void {
+    if (self.dead) {
+      this.forget();
+      return;
+    }
     if (moveRefusedBy(self.activities) !== 0) {
       this.forget();
       return;

@@ -9,12 +9,17 @@ import (
 // species cultivate, all beginning with the prefix (`cultivation.person`): the ladder of its
 // realms (`<prefix>.ladder`), the table of its levels (`<prefix>.levels`) and the experience that
 // whoever kills one of them is given (`<prefix>.experience_when_killed`), and when they absorb the
-// spiritual qi of their zone (`<prefix>.absorbs_when`, a state.AbsorbWhenKind).
+// spiritual qi of their zone (`<prefix>.absorbs_when`, a state.AbsorbWhenKind) and how they go up
+// the steps (`<prefix>.climbs_by`, a state.ClimbKind), and from which major realm they hold
+// spiritual qi and energy (`<prefix>.qi_from_major_realm`: 0 from the start, 1 from the first realm
+// after the mortal).
 type speciesCultivationVars struct {
 	ladder               config.Var[cultivationLadder]
 	levels               config.Var[levelTable]
 	experienceWhenKilled config.Var[int]
 	absorbsWhen          config.Var[int]
+	climbsBy             config.Var[int]
+	qiFromMajorRealm     config.Var[int]
 }
 
 // newSpeciesCultivationVars declares the variables of a species, whose names begin with the prefix.
@@ -34,6 +39,12 @@ func newSpeciesCultivationVars(prefix string, told bool) speciesCultivationVars 
 		),
 		absorbsWhen: config.NewVar[int](
 			prefix+".absorbs_when", config.Range(0, int(state.AbsorbInSeclusion)),
+		),
+		climbsBy: config.NewVar[int](
+			prefix+".climbs_by", config.Range(0, int(state.ClimbByBreakthrough)),
+		),
+		qiFromMajorRealm: config.NewVar[int](
+			prefix+".qi_from_major_realm", config.Range(0, maxProgressNumber),
 		),
 	}
 }

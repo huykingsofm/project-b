@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from '../src/render/catalog.js';
-import { aLook } from './looks.js';
+import { aLookDocument } from './looks.js';
 
 const catalog = new Catalog({
   pictures: {
@@ -17,8 +17,8 @@ const catalog = new Catalog({
   },
   skills: { '3': { name: 'dragon_flight', icon: 'ui/icon/skill/dragon-flight' } },
   looks: {
-    '2': aLook('look_2'),
-    '1': aLook('look_1'),
+    '2': aLookDocument('look_2'),
+    '1': aLookDocument('look_1', [1]),
   },
 });
 
@@ -27,6 +27,15 @@ describe('Catalog', () => {
     expect(catalog.lookIds()).toEqual([1, 2]);
     expect(catalog.lookArt(2)?.name).toBe('look_2');
     expect(catalog.lookArt(3)).toBeUndefined();
+  });
+
+  it('gives the outfit that begins at the highest major realm that is not above the realm', () => {
+    expect(catalog.lookArt(1, 0)?.restHeight).toBe(60);
+    expect(catalog.lookArt(1, 1)?.restHeight).toBe(61);
+    expect(catalog.lookArt(1, 5)?.restHeight).toBe(61);
+    expect(catalog.lookArt(1, 1)).toBe(catalog.lookArt(1, 2));
+    expect(catalog.lookArt(1, 0)).not.toBe(catalog.lookArt(1, 1));
+    expect(catalog.lookArt(2, 3)?.restHeight).toBe(60);
   });
 
   it('gives the URL that the catalog tells for an ID', () => {

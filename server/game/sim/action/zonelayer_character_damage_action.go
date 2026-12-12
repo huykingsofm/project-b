@@ -80,6 +80,9 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 		})
 		return
 	}
+	if !target.Species().IsMonster() {
+		setRespawnOfPerson(context, registry, zoneLayerState, action.TargetCharacterID)
+	}
 	spiritualQi, experience := killRewardOf(target, registry.Config())
 	if spiritualQi+experience > 0 {
 		plan.Append(ZoneLayerCharacterKillRewardGrantAction{
@@ -88,7 +91,8 @@ func (action ZoneLayerCharacterDamageAction) Apply(
 		})
 	}
 	// a monster that died stands with no health for this tick, and is replaced by its corpse, with
-	// its loot dropped, in the next; a person that died stays where it is
+	// its loot dropped, in the next; a person that died stays where it is until it respawns
+	// (ZoneLayerCharacterRespawnAction)
 	if target.Species().IsMonster() {
 		laying := ZoneLayerCharacterCorpseLayAction{CharacterID: action.TargetCharacterID}
 		registry.ToSelfAt(context.Tick+1, laying)

@@ -22,6 +22,9 @@ import {
   SetSeclusionSchema,
   SpendPotentialSchema,
   ResetPotentialSchema,
+  BreakthroughSchema,
+  type BubbleKind,
+  SaySchema,
   UnlearnSkillSchema,
   UseItemSchema,
   type ChatScope,
@@ -220,5 +223,20 @@ export function spendPotential(group: string, points: number): ClientMessage {
 export function resetPotential(): ClientMessage {
   return create(ClientMessageSchema, {
     body: { case: 'resetPotential', value: create(ResetPotentialSchema, {}) },
+  });
+}
+
+// say makes the character say a line over its head: the kind of line and the variant that was picked.
+export function sayLine(kind: BubbleKind, variant: number): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'say', value: create(SaySchema, { kind, variant }) },
+  });
+}
+
+// breakthrough tries to take the character up a step of its cultivation with the pills in the
+// stacks of the inventory (a stack named twice gives two pills).
+export function breakthrough(inventoryItemIds: readonly bigint[]): ClientMessage {
+  return create(ClientMessageSchema, {
+    body: { case: 'breakthrough', value: create(BreakthroughSchema, { inventoryItemIds: [...inventoryItemIds] }) },
   });
 }

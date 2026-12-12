@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from '../src/render/catalog.js';
 import { lookChoicesOf } from '../src/ui/lookChoices.js';
-import { aLook } from './looks.js';
+import { aLookDocument } from './looks.js';
 
 const catalog = new Catalog({
   pictures: {
@@ -9,7 +9,7 @@ const catalog = new Catalog({
     'actor/look/stand': { url: '/stand.webp' },
   },
   forms: {}, types: {}, zones: {}, items: {}, skills: {},
-  looks: { '1': aLook('look_1') },
+  looks: { '1': aLookDocument('look_1') },
 });
 
 describe('lookChoicesOf', () => {

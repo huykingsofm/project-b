@@ -16,6 +16,11 @@ export const AUDIO_SOUNDS = {
   itemLand: 'sfx/item-land',
   panelOpen: 'sfx/ui-open',
   panelClose: 'sfx/ui-close',
+  talismanUse: 'sfx/talisman-use',
+  bubble: 'sfx/ui-bubble',
+  levelUp: 'sfx/level-up',
+  breakthroughSuccess: 'sfx/breakthrough-success',
+  breakthroughFailure: 'sfx/breakthrough-failure',
 } as const;
 
 // SkillSounds are the IDs of the sounds of a skill: when it is cast and when it hits; either may be

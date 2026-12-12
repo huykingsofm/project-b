@@ -23,6 +23,9 @@ type CharacterProgress struct {
 	PotentialPoints      uint32
 	PotentialSpentPoints uint32
 	PotentialAdded       CharacterStats
+	// BreakthroughReadyTick is the first tick at which the character can try a breakthrough again,
+	// 0 for at once
+	BreakthroughReadyTick uint64
 }
 
 // DecodeCharacterProgress reads what Encode wrote.
@@ -42,6 +45,7 @@ func DecodeCharacterProgress(reader *binary.Reader) (CharacterProgress, error) {
 		return CharacterProgress{}, err
 	}
 	progress.PotentialAdded = added
+	progress.BreakthroughReadyTick = reader.Uvarint()
 	return progress, reader.Err()
 }
 
@@ -55,6 +59,7 @@ func (characterProgress CharacterProgress) Encode(writer *binary.Writer) {
 	writer.Uvarint(uint64(characterProgress.PotentialPoints))
 	writer.Uvarint(uint64(characterProgress.PotentialSpentPoints))
 	characterProgress.PotentialAdded.Encode(writer)
+	writer.Uvarint(characterProgress.BreakthroughReadyTick)
 }
 
 // Hash works the progress into the hash of a state.
@@ -67,4 +72,5 @@ func (characterProgress CharacterProgress) Hash(hasher *sim.Hasher) {
 	hasher.U64(uint64(characterProgress.PotentialPoints))
 	hasher.U64(uint64(characterProgress.PotentialSpentPoints))
 	characterProgress.PotentialAdded.Hash(hasher)
+	hasher.U64(characterProgress.BreakthroughReadyTick)
 }

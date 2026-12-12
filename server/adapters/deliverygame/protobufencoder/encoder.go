@@ -128,6 +128,7 @@ func (encoder Encoder) EncodeWorldView(_ sim.StateID, view world.WorldView) ([]b
 		kinds = append(kinds, &gamev1.ItemKind{
 			ItemId: uint32(kind.ItemID), Group: gamev1.ItemGroup(kind.Group),
 			EquipmentSlotIndex: uint32(kind.EquipmentSlot), SkillId: uint32(kind.SkillID),
+			PillLevel: uint32(kind.PillLevel),
 		})
 	}
 	return proto.Marshal(&gamev1.EngineView{Body: &gamev1.EngineView_World{
@@ -273,6 +274,26 @@ func serverMessageOf(event sim.Event) *gamev1.ServerMessage {
 			ItemCooldownStarted: &gamev1.ItemCooldownStarted{Cooldown: &gamev1.ItemCooldown{
 				ItemId: uint32(e.ItemID), MillisecondsLeft: e.Milliseconds,
 			}},
+		}}
+	case zonelayerevent.CharacterBreakthroughResult:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_BreakthroughResult{
+			BreakthroughResult: &gamev1.BreakthroughResult{
+				Success: e.Success, CooldownMillisecondsLeft: e.Milliseconds,
+			},
+		}}
+	case zonelayerevent.CharacterEffectShown:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_CharacterEffect{
+			CharacterEffect: &gamev1.CharacterEffect{
+				EntityId: uint64(e.EntityID), Kind: gamev1.CharacterEffectKind(e.Kind),
+			},
+		}}
+	case zonelayerevent.CharacterSaid:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_Said{Said: &gamev1.Said{
+			EntityId: uint64(e.EntityID), Kind: gamev1.BubbleKind(e.Kind), Variant: e.Variant,
+		}}}
+	case zonelayerevent.CharacterRespawnScheduled:
+		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_RespawnScheduled{
+			RespawnScheduled: &gamev1.RespawnScheduled{MillisecondsLeft: e.Milliseconds},
 		}}
 	case zonelayerevent.CharacterSkillCooldownStarted:
 		return &gamev1.ServerMessage{Body: &gamev1.ServerMessage_SkillCooldownStarted{
@@ -586,6 +607,7 @@ func ownSlotsOf(message *gamev1.ZoneLayerView, view zonelayer.ZoneLayerView) {
 			ItemId: uint32(cooldown.ItemID), MillisecondsLeft: cooldown.MillisecondsLeft,
 		})
 	}
+	message.OwnBreakthroughMillisecondsLeft = view.OwnBreakthroughMillisecondsLeft
 	for _, cooldown := range view.OwnSkillCooldowns {
 		message.OwnSkillCooldowns = append(message.OwnSkillCooldowns, &gamev1.SkillCooldown{
 			SkillId: uint32(cooldown.SkillID), MillisecondsLeft: cooldown.MillisecondsLeft,

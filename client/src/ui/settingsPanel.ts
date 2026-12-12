@@ -21,9 +21,11 @@ export interface SettingsChoices {
   readonly panPixelsPerSecond: number;
   readonly keys: { readonly current: SlotKeys };
   readonly sound: SoundPreferences;
+  readonly showBubbles: boolean;
   setLanguage(code: string): void;
   setPanSpeed(pixelsPerSecond: number): void;
   setSound(sound: SoundPreferences): void;
+  setShowBubbles(show: boolean): void;
   bindKey(slot: KeyedSlot, key: string): KeyRefusal | undefined;
   clearKey(slot: KeyedSlot): void;
   resetKeys(): void;
@@ -84,6 +86,7 @@ export class SettingsPanel {
     soundEffectsVolume: element('output', 'settings-value'),
   };
   private readonly mute = document.createElement('input');
+  private readonly showBubbles = document.createElement('input');
   private readonly languageButtons = new Map<string, HTMLButtonElement>();
   private readonly keyButtons = new Map<string, HTMLButtonElement>();
   private readonly autoBoxes: Array<() => void> = [];
@@ -183,8 +186,23 @@ export class SettingsPanel {
       this.languageButtons.set(language.code, button);
       list.append(button);
     }
-    page.append(name, list, this.makeLogOut());
+    page.append(name, list, this.makeShowBubbles(), this.makeLogOut());
     return page;
+  }
+
+  // makeShowBubbles is the box that shows or hides the bubbles with the lines that characters say.
+  private makeShowBubbles(): HTMLElement {
+    const label = element('label', 'settings-row');
+    const name = element('span', '');
+    this.words.bind(() => {
+      name.textContent = this.words.t('ui.settings.show_bubbles');
+    });
+    this.showBubbles.type = 'checkbox';
+    this.showBubbles.addEventListener('change', () => {
+      this.choices.setShowBubbles(this.showBubbles.checked);
+    });
+    label.append(name, this.showBubbles);
+    return label;
   }
 
   // makeLogOut is the red button of the log out, which asks first.
@@ -417,6 +435,7 @@ export class SettingsPanel {
       this.volumeValues[volume].textContent = `${percent} %`;
     }
     this.mute.checked = sound.muted;
+    this.showBubbles.checked = this.choices.showBubbles;
     for (const show of this.autoBoxes) show();
     const keys = this.choices.keys.current;
     for (const row of Object.keys(DEFAULT_KEYS) as SlotRow[]) {

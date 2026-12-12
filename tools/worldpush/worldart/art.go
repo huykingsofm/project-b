@@ -45,8 +45,8 @@ type Art struct {
 	world   *worldfile.File
 	file    ArtFile
 	sources []medium.Source
-	// manifests are the manifests of the looks, by the name of the look
-	manifests map[string]manifest
+	// manifests are the manifests of the outfits of the looks
+	manifests map[outfitKey]manifest
 }
 
 // Load reads the art of the world and checks it: every picture is a file, no ID is used twice, a
@@ -344,7 +344,7 @@ func (art *Art) catalogLooks() map[string]CatalogLook {
 	looks := map[string]CatalogLook{}
 	for _, look := range art.file.Looks {
 		if index := slices.Index(names, look.Name); index >= 0 {
-			looks[strconv.Itoa(index+1)] = catalogLook(look, art.manifests[look.Name])
+			looks[strconv.Itoa(index+1)] = catalogLook(look, art.manifests)
 		}
 	}
 	return looks
@@ -369,8 +369,12 @@ func (art *Art) checkLooks(seen map[string]bool) []string {
 				"the look %q has the portrait %q, which is none", look.Name, look.Portrait,
 			))
 		}
-		problems = append(problems, checkActor(
-			art.world.Directory(), art.file.Items, look, art.manifests[look.Name], seen)...)
+		problems = append(problems, checkOutfits(look)...)
+		for _, outfit := range look.Outfits {
+			problems = append(problems, checkActor(
+				art.world.Directory(), art.file.Items, look, outfit,
+				art.manifests[outfitKey{look.Name, outfit.FromMajorRealm}], seen)...)
+		}
 	}
 	if art.world.Art == "" {
 		return problems
@@ -443,5 +447,25 @@ func checkPicture(picture Picture) []string {
 		}
 	}
 	slices.Sort(problems) // the clips are a map: their order is not the same each time
+	return problems
+}
+
+// checkOutfits is what is wrong with the outfits of a look: none, the first not from major realm 0,
+// or the realms that do not go up.
+func checkOutfits(look LookArt) []string {
+	var problems []string
+	if len(look.Outfits) == 0 || look.Outfits[0].FromMajorRealm != 0 {
+		problems = append(problems, fmt.Sprintf(
+			"the look %q has no outfit from major realm 0", look.Name,
+		))
+	}
+	for index := 1; index < len(look.Outfits); index++ {
+		if look.Outfits[index].FromMajorRealm <= look.Outfits[index-1].FromMajorRealm {
+			problems = append(problems, fmt.Sprintf(
+				"the outfits of the look %q do not go up in major realm", look.Name,
+			))
+			break
+		}
+	}
 	return problems
 }

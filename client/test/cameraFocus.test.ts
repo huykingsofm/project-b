@@ -13,6 +13,19 @@ function started() {
 }
 
 describe('CameraFocus', () => {
+  it('is free where it was while the character is not on the ground, and follows it again when it is', () => {
+    const camera = started();
+    camera.pointerAt({ x: 995, y: 400 });
+    const pushed = camera.update(100, undefined, SPACE);
+    expect(pushed?.x).toBeGreaterThan(1000);
+    camera.pointerAt(undefined);
+    expect(camera.update(200, { x: 1500, y: 1500 }, SPACE)).toEqual({ x: 1500, y: 1500 });
+  });
+
+  it('shows nothing when the character was never on the ground', () => {
+    expect(new CameraFocus().update(0, undefined, SPACE)).toBeUndefined();
+  });
+
   it('follows the character at first', () => {
     const camera = started();
     expect(camera.isLocked).toBe(true);

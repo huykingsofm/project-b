@@ -151,6 +151,19 @@ func (world *World) Command(
 		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterSeclusionSetCommand{
 			CharacterID: characterID, On: body.SetSeclusion.GetOn(),
 		})
+	case *gamev1.ClientMessage_Breakthrough:
+		pills := make([]state.InventoryItemID, 0, len(body.Breakthrough.GetInventoryItemIds()))
+		for _, id := range body.Breakthrough.GetInventoryItemIds() {
+			pills = append(pills, state.InventoryItemID(id))
+		}
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterBreakthroughCommand{
+			CharacterID: characterID, Pills: pills,
+		})
+	case *gamev1.ClientMessage_Say:
+		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterSayCommand{
+			CharacterID: characterID, Kind: state.BubbleKind(body.Say.GetKind()),
+			Variant: body.Say.GetVariant(),
+		})
 	case *gamev1.ClientMessage_SpendPotential:
 		return world.sendToZoneLayer(tags, command.ZoneLayerCharacterPotentialSpendCommand{
 			CharacterID: characterID, GroupName: body.SpendPotential.GetGroup(),

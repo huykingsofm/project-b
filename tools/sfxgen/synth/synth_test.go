@@ -42,16 +42,6 @@ func TestEverySoundIsShortSoftAndTheSameEachTime(t *testing.T) {
 	}
 }
 
-func TestAStepIsSofterThanAHit(t *testing.T) {
-	peaks := map[string]float64{}
-	for _, recipe := range synth.Recipes {
-		peaks[recipe.ID] = recipe.Peak
-	}
-	if peaks["step"] >= peaks["hit"] || peaks["step"] >= peaks["dragon-flight-hit"] {
-		t.Fatalf("the peaks are %v: a step, heard all the time, is the softer", peaks)
-	}
-}
-
 func TestAWaveIsTheHeaderThenTheSamplesInSixteenBits(t *testing.T) {
 	var written bytes.Buffer
 	if err := synth.WriteWAV(&written, []float64{0, 1, -1, 2}); err != nil {

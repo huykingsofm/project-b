@@ -68,9 +68,29 @@ export interface ActorAction {
   distancePerCycle?: number;
 }
 
-// LookArt is how a look that a player chooses is drawn: the ID of its portrait (the avatar), the
-// cell of its atlases and the foot in it, how high it stands, the name of the item whose wearer holds
-// the sword, and its actions by name.
+// ActorOutfit is the dress of a look from a major realm on: the cell of its atlases and the foot in
+// it, how high it stands, and its actions by name.
+export interface ActorOutfit {
+  fromMajorRealm: number;
+  cell: number;
+  anchor: [number, number];
+  restHeight: number;
+  // scale is how large it is drawn: 1 draws a pixel of the atlas as a unit of the ground
+  scale: number;
+  actions: Record<string, ActorAction>;
+}
+
+// LookDocument is a look as the catalog tells it: the ID of its portrait (the avatar), the name of
+// the item whose wearer holds the sword, and its outfits, the first from major realm 0.
+export interface LookDocument {
+  name: string;
+  portrait: string;
+  weaponItem: string;
+  outfits: ActorOutfit[];
+}
+
+// LookArt is how a look that a player chooses is drawn at a major realm: its portrait, the name of
+// the item whose wearer holds the sword, and the outfit that the realm picks, flat.
 export interface LookArt {
   name: string;
   portrait: string;
@@ -121,11 +141,13 @@ export interface CatalogDocument {
   items: Record<string, ItemArt>;
   skills: Record<string, { name: string; icon: string }>;
   // looks are the pictures of each look that a player chooses, by its number from 1
-  looks: Record<string, LookArt>;
+  looks: Record<string, LookDocument>;
 }
 
 // Catalog answers what the catalog tells; an ID that it does not tell is an error that names it.
 export class Catalog {
+  private readonly looksDrawn = new Map<string, LookArt>();
+
   constructor(readonly document: CatalogDocument) {}
 
   // picture is the picture with the ID
@@ -164,9 +186,25 @@ export class Catalog {
     return this.document.skills[String(skillId)]?.icon;
   }
 
-  // lookArt is the pictures of the look with the number, or nothing for a look that it does not know
-  lookArt(lookId: number): LookArt | undefined {
-    return this.document.looks[String(lookId)];
+  // lookArt is the pictures of the look with the number as they are at the major realm: the outfit
+  // that begins at the highest realm that is not above it. It is one object for each outfit, so a
+  // reader sees an outfit change as another object. Nothing for a look that it does not know.
+  lookArt(lookId: number, majorRealm = 0): LookArt | undefined {
+    const look = this.document.looks[String(lookId)];
+    if (look === undefined) return undefined;
+    let outfit = look.outfits[0];
+    for (const candidate of look.outfits) if (candidate.fromMajorRealm <= majorRealm) outfit = candidate;
+    if (outfit === undefined) return undefined;
+    const key = `${lookId}/${outfit.fromMajorRealm}`;
+    let art = this.looksDrawn.get(key);
+    if (art === undefined) {
+      art = {
+        name: look.name, portrait: look.portrait, weaponItem: look.weaponItem, cell: outfit.cell,
+        anchor: outfit.anchor, restHeight: outfit.restHeight, scale: outfit.scale, actions: outfit.actions,
+      };
+      this.looksDrawn.set(key, art);
+    }
+    return art;
   }
 
   // lookIds are the numbers of the looks that a player chooses from, in order.

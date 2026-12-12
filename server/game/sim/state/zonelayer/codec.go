@@ -66,6 +66,11 @@ func DecodeState(
 	}
 	for _, characterID := range zoneLayerState.characters.Keys() {
 		zoneLayerState.fileViewer(characterID)
+		if character, _ := zoneLayerState.characters.Get(characterID); character.bodyHidden {
+			if bodyID, linked := zoneLayerState.bodies.GetByV1(characterID); linked {
+				zoneLayerState.grid.Remove(bodyID)
+			}
+		}
 	}
 	zoneLayerState.lastEntityID = reader.Uvarint()
 	cellCols, cellRows := reader.Int[int32](), reader.Int[int32]()

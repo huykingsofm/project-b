@@ -48,6 +48,8 @@ func Register(codecs *sim.Codecs) error {
 		codecs.RegisterCommand(decodeZoneLayerCharacterRunSetCommand),
 		codecs.RegisterCommand(decodeZoneLayerCharacterSeclusionSetCommand),
 		codecs.RegisterCommand(decodeZoneLayerCharacterPotentialSpendCommand),
+		codecs.RegisterCommand(decodeZoneLayerCharacterBreakthroughCommand),
+		codecs.RegisterCommand(decodeZoneLayerCharacterSayCommand),
 		codecs.RegisterCommand(decodeZoneLayerCharacterPotentialResetCommand),
 	)
 }

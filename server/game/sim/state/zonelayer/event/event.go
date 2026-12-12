@@ -46,6 +46,10 @@ const (
 	CharacterGaitChangedID
 	CharacterStaminaChangedID
 	CharacterStatChangedID
+	CharacterBreakthroughResultID
+	CharacterRespawnScheduledID
+	CharacterSaidID
+	CharacterEffectShownID
 )
 
 // ID names a kind of event of a zonelayer, so that a client or an encoder can tell the kinds apart

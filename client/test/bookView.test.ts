@@ -3,6 +3,7 @@ import { effectLines, effectText, groupsOf, slotsOf, statRowsOf } from '../src/u
 import { inventoryLastRow } from '../src/ui/book/bookPages.js';
 import type { CharacterDetail } from '../src/world/model.js';
 import type { OwnItems } from '../src/world/ownItems.js';
+import { EMPTY_CULTIVATION } from './cultivationFixture.js';
 
 const names = {
   statName: (name: string) => `stat:${name}`,
@@ -31,8 +32,7 @@ describe('book view', () => {
 
   it('gives each group its seal, its title and its color, and a color to a group it does not know', () => {
     const cultivation = {
-      qiToGoUp: [], experienceToGoUp: [],
-      groups: [{ name: 'strength', stats: [] }, { name: 'other', stats: [] }],
+      ...EMPTY_CULTIVATION, groups: [{ name: 'strength', stats: [] }, { name: 'other', stats: [] }],
     };
     const groups = groupsOf(cultivation, names, 'en', (group) => `seal:${group}`);
     expect(groups.map((group) => [group.name, group.title, group.seal])).toEqual([

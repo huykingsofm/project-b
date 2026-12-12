@@ -19,6 +19,11 @@ type cultivationStep struct {
 	QiToGoUp     int         `json:"qi_to_go_up"`
 	QiWhenKilled int         `json:"qi_when_killed"`
 	Stats        statAmounts `json:"stats"`
+	// BreakthroughBaseBasisPoints is the chance of a breakthrough from the step before anything
+	// adds to it, and BreakthroughCooldownMilliseconds how long its attempt, won or lost, keeps the
+	// character from another; the last step of a ladder has none of them.
+	BreakthroughBaseBasisPoints      int `json:"breakthrough_base_basis_points"`
+	BreakthroughCooldownMilliseconds int `json:"breakthrough_cooldown_milliseconds"`
 }
 
 // cultivationMajorRealm is a major realm: its name, what reaching its first step adds, and its
@@ -43,6 +48,37 @@ func (ladder cultivationLadder) qiWhenKilledAt(majorRealm, minorRealm uint8) uin
 	return uint32(ladder[majorRealm].Steps[minorRealm].QiWhenKilled)
 }
 
+// stepAt is the step at the major and minor realm, and false where the ladder has none.
+func (ladder cultivationLadder) stepAt(majorRealm, minorRealm uint8) (cultivationStep, bool) {
+	if int(majorRealm) >= len(ladder) || int(minorRealm) >= len(ladder[majorRealm].Steps) {
+		return cultivationStep{}, false
+	}
+	return ladder[majorRealm].Steps[minorRealm], true
+}
+
+// advance moves the progress to the step after its own, with no qi taken, and returns it with the
+// stats that the step adds. It reports false, and changes nothing, at the last step of the ladder.
+func (ladder cultivationLadder) advance(
+	progress state.CharacterProgress,
+) (state.CharacterProgress, statAmounts, bool) {
+	if int(progress.MajorRealm) >= len(ladder) ||
+		int(progress.MinorRealm) >= len(ladder[progress.MajorRealm].Steps) {
+		return progress, statAmounts{}, false
+	}
+	realm := ladder[progress.MajorRealm]
+	switch {
+	case int(progress.MinorRealm)+1 < len(realm.Steps):
+		progress.MinorRealm++
+		return progress, realm.Steps[progress.MinorRealm].Stats, true
+	case int(progress.MajorRealm)+1 < len(ladder):
+		progress.MajorRealm++
+		progress.MinorRealm = 0
+		return progress, ladder[progress.MajorRealm].EntryStats, true
+	default:
+		return progress, statAmounts{}, false
+	}
+}
+
 // climb takes the steps that the qi of the progress pays for: each takes the qi it costs off and
 // moves the progress to the next step, until the qi is short, or the step is the last. It returns
 // the progress after them and the stats that the steps it reached add.
@@ -50,29 +86,19 @@ func (ladder cultivationLadder) climb(
 	progress state.CharacterProgress,
 ) (state.CharacterProgress, state.CharacterStats) {
 	var added state.CharacterStats
-	for int(progress.MajorRealm) < len(ladder) &&
-		int(progress.MinorRealm) < len(ladder[progress.MajorRealm].Steps) {
-		realm := ladder[progress.MajorRealm]
-		cost := realm.Steps[progress.MinorRealm].QiToGoUp
-		if cost <= 0 || progress.SpiritualQi < uint32(cost) {
-			break
-		}
-		var gained statAmounts
-		switch {
-		case int(progress.MinorRealm)+1 < len(realm.Steps):
-			progress.MinorRealm++
-			gained = realm.Steps[progress.MinorRealm].Stats
-		case int(progress.MajorRealm)+1 < len(ladder):
-			progress.MajorRealm++
-			progress.MinorRealm = 0
-			gained = ladder[progress.MajorRealm].EntryStats
-		default:
+	for {
+		step, found := ladder.stepAt(progress.MajorRealm, progress.MinorRealm)
+		if !found || step.QiToGoUp <= 0 || progress.SpiritualQi < uint32(step.QiToGoUp) {
 			return progress, added
 		}
-		progress.SpiritualQi -= uint32(cost)
+		next, gained, advanced := ladder.advance(progress)
+		if !advanced {
+			return progress, added
+		}
+		progress = next
+		progress.SpiritualQi -= uint32(step.QiToGoUp)
 		added = added.Plus(statsOfNames(gained))
 	}
-	return progress, added
 }
 
 // check refuses a ladder with a major realm that has no step, a step that costs or gives less than
@@ -88,6 +114,12 @@ func (ladder cultivationLadder) check() error {
 		for minorIndex, step := range realm.Steps {
 			if step.QiToGoUp < 0 || step.QiWhenKilled < 0 {
 				return fmt.Errorf("the step %d.%d has a negative qi", majorIndex, minorIndex)
+			}
+			if step.BreakthroughBaseBasisPoints < 0 ||
+				step.BreakthroughBaseBasisPoints > basisPointsWhole ||
+				step.BreakthroughCooldownMilliseconds < 0 {
+				return fmt.Errorf("the step %d.%d has a breakthrough that is out of range",
+					majorIndex, minorIndex)
 			}
 			if err := checkStatNames(step.Stats); err != nil {
 				return fmt.Errorf("the step %d.%d: %w", majorIndex, minorIndex, err)

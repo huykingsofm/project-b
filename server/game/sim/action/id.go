@@ -80,4 +80,8 @@ const (
 	ZoneLayerCharacterSeclusionSetActionID
 	ZoneLayerCharacterPotentialSpendActionID
 	ZoneLayerCharacterPotentialResetActionID
+	ZoneLayerCharacterRespawnActionID
+	ZoneLayerCharacterBreakthroughActionID
+	ZoneLayerCharacterDeadBodyHideActionID
+	ZoneLayerCharacterSayActionID
 )
