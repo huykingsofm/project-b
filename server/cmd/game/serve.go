@@ -208,7 +208,8 @@ func serve(ctx context.Context, o options, announce func(addr string)) error {
 		}, hub, accounts,
 		gatewaygame.New(directory, commands, accounts, gatewaygame.Config{
 			MaxMovePoints: maxMovePoints, MaxTextBytes: maxTextBytes,
-			LookCount: action.PlayerLookCount(configStore.Snapshot()),
+			LookCount:  action.PlayerLookCount(configStore.Snapshot()),
+			StartZones: action.PlayerStartZones(configStore.Snapshot()),
 		}),
 	)
 	mux := http.NewServeMux()

@@ -97,7 +97,7 @@ export class Scene {
 
   constructor(
     private readonly app: Application,
-    worldArt: WorldArt,
+    private readonly worldArt: WorldArt,
     magic: readonly Texture[],
     options: SceneOptions,
   ) {
@@ -143,6 +143,9 @@ export class Scene {
     const layer = world.zoneLayerOfSelf();
     const zone = world.zoneOfSelf();
     if (layer === undefined || zone === undefined) return;
+    // the world is not shown while the pictures of the ground of the zone load
+    this.camera.visible = this.worldArt.prepareZone(zoneNumberOf(layer.zoneId));
+    if (!this.camera.visible) return;
     if (this.ground.use(zone, zoneNumberOf(layer.zoneId))) {
       this.views.clear();
       this.items.clear();

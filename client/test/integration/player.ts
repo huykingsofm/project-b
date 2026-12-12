@@ -84,7 +84,7 @@ export class Player {
     const sync = new Sync(player.connection, sink);
     const entering = new Entering(
       { send: (message) => player.connection.sendCommand(message) }, player.world,
-      () => Promise.resolve({ name, groupId: 0n, lookId: 1 }), { entered: () => {} },
+      () => Promise.resolve({ name, groupId: 0n, lookId: 1, startZone: 1 }), { entered: () => {} },
     );
     player.connection.listen({
       frame: (frame) => {

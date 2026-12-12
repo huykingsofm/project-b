@@ -37,6 +37,7 @@ The plan covers everything an online game needs: the simulation engine, space, c
 | [chat-bubbles.md](chat-bubbles.md) | The pixel bubble with a line over a character: said at random after a minute idle, said for an event, and the typed chat; the client picks the line and tells the server, which tells whoever sees it; agreed |
 | [breakthrough.md](breakthrough.md) | The breakthrough of a player to the next step: the chance by the step, the enlightenment, the surplus qi and the pills; the failure; the cooldown; the mortal that cannot hold qi or energy; the page of the book; pending approval |
 | [auto-config.md](auto-config.md) | The auto as a tab of the settings: a bitmask of whom it goes after, a bitmask of the groups of item it picks up, a switch to skip the skill books it has, a box for items first; the button only turns it on and off; pending approval |
+| [world-map.md](world-map.md) | The world map: a graph of the zones (a point each, with its name) and of the tunnels between them (a line each), that glows, most at the zone of the character; its places in a file of their own; a button beside the bag and the key N; agreed |
 | [roadmap.md](roadmap.md) | What is to be done soonest, in order |
 
 ## Status of an item

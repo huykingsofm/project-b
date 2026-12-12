@@ -67,7 +67,9 @@ func (action ZoneLayerCharacterHideAction) Apply(
 		return
 	}
 	body, _ := zoneLayerState.CharacterEntityByCharacterID(action.CharacterID)
-	from := hiddenstate.From{ZoneLayerID: context.Self, Position: body.Position()}
+	from := hiddenstate.From{
+		ZoneID: zoneLayerState.ZoneID(), ZoneLayerID: context.Self, Position: body.Position(),
+	}
 	character, _ := zoneLayerState.RemoveCharacterEntityToMove(action.CharacterID)
 	if standing.Health() <= 0 {
 		character.SetHealth(standing.FinalStats(context.Tick).MaxHealth)

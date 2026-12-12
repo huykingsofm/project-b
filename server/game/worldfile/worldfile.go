@@ -33,8 +33,42 @@ import (
 	"github.com/huykingsofm/project-b/shared/text"
 )
 
+// WallRowCell is the character of a wall in a row of WallRows.
+const WallRowCell = '#'
+
+const (
+	// stepsToMakeZones is how many ticks of the engines it takes the world to ask for the zones and
+	// to take the answers; stepsToMakeLayers is the same for the zones and their zonelayers;
+	// stepsToJoin is for the exits and the spawners.
+	stepsToMakeZones  = 3
+	stepsToMakeLayers = 4
+	stepsToJoin       = 3
+)
+
 // WorldID is the ID of the world engine of a cluster that Make makes: the first of its type.
 var WorldID = sim.NewStateID(state.WorldType, 1)
+
+// speciesByName is the species that the world file names in a spawner.
+var speciesByName = map[string]state.Species{
+	"rabbit": state.SpeciesRabbit, "pig": state.SpeciesPig, "deer": state.SpeciesDeer,
+}
+
+// formNamesBySpecies is the names of the forms of each species that a spawner makes, by the number
+// of the form, in the order of the forms of the species in the package action. A species with one
+// form names it as the species.
+var formNamesBySpecies = map[state.Species][]string{
+	state.SpeciesRabbit: {"rabbit"},
+	state.SpeciesPig:    {"piglet", "student"},
+	state.SpeciesDeer:   {"deer"},
+}
+
+// spawnerRefillNamesBySpecies is, for a species, the variable of the configuration that says how
+// many milliseconds pass between one monster that a spawner makes and the next.
+var spawnerRefillNamesBySpecies = map[state.Species]string{
+	state.SpeciesRabbit: "monster.rabbit.spawner.refill_every_milliseconds",
+	state.SpeciesPig:    "monster.pig.spawner.refill_every_milliseconds",
+	state.SpeciesDeer:   "monster.deer.spawner.refill_every_milliseconds",
+}
 
 // SpeciesNames are the names of the species that a world file may name, sorted.
 func SpeciesNames() []string { return slices.Sorted(maps.Keys(speciesByName)) }
@@ -75,48 +109,20 @@ func SpeciesNumber(name string) (state.Species, bool) {
 	return species, ok
 }
 
-const (
-	// stepsToMakeZones is how many ticks of the engines it takes the world to ask for the zones and
-	// to take the answers; stepsToMakeLayers is the same for the zones and their zonelayers;
-	// stepsToJoin is for the exits and the spawners.
-	stepsToMakeZones  = 3
-	stepsToMakeLayers = 4
-	stepsToJoin       = 3
-)
+// ZoneID is the ID of the zone with the number in Zones, counted from 0.
+func ZoneID(number int) sim.StateID { return sim.NewStateID(state.ZoneType, uint64(number)+1) }
 
-// File is what the world file says, with the files that it points to once they are loaded.
-type File struct {
-	// Cwd is the directory that the paths of the files below are counted from, itself counted
-	// from the directory of the world file unless it is absolute (the directory of the world file
-	// when it is left out).
-	Cwd string `json:"cwd"`
-	// Config is the JSON value of every variable of the configuration, by name.
-	Config map[string]json.RawMessage `json:"config"`
-	// TickMs is how long a tick of the world is, in milliseconds.
-	TickMs uint32 `json:"tickMs"`
-	// Entities is the path of the file of the types of entity. The other files are the media
-	// that tools/worldpush publishes for the clients, each left out for a world that has none:
-	// Art the file of the art (the package worldart reads it), Audio the file of the songs and the
-	// sounds (worldaudio), Text the file of the words of the content in each language (worldtext)
-	// and Fonts the file of the fonts (worldfont).
-	Entities string `json:"entities"`
-	Art      string `json:"art"`
-	Audio    string `json:"audio"`
-	Text     string `json:"text"`
-	Fonts    string `json:"fonts"`
-	// Zones are numbered 1, 2, ... in this order; the zonelayers in the order of their zones.
-	Zones []Zone `json:"zones"`
-	// Tunnels join the exits of the maps of the zones, by the number of the zone and the ID of
-	// the exit.
-	Tunnels []Tunnel `json:"tunnels"`
-	// Spawners are the places where monsters appear, each in a zone: a map holds terrain, things
-	// that stand on it, exits and the spawn point, and the places of the monsters are the world's.
-	Spawners []Spawner `json:"spawners"`
+// Point is a place: in units for a spawn, an arrival and an origin, in cells for the ends of an
+// exit.
+type Point struct {
+	X int32 `json:"x"`
+	Y int32 `json:"y"`
+}
 
-	// what the paths above lead to, loaded by Load
-	cwd      string
-	entities EntitiesFile
-	maps     []MapFile
+// SpiritualQi is the spiritual qi that a zone makes and holds, in whole points.
+type SpiritualQi struct {
+	PerSecond uint32 `json:"perSecond"`
+	Capacity  uint32 `json:"capacity"`
 }
 
 // Zone is a zone: the map it is on, how long its tick is, and its zonelayers, which all have the
@@ -141,10 +147,18 @@ type Zone struct {
 	SpiritualQi SpiritualQi `json:"spiritualQi"`
 }
 
-// SpiritualQi is the spiritual qi that a zone makes and holds, in whole points.
-type SpiritualQi struct {
-	PerSecond uint32 `json:"perSecond"`
-	Capacity  uint32 `json:"capacity"`
+// TunnelEnd is an exit of the map of a zone.
+type TunnelEnd struct {
+	// Zone is the number of the zone, counted from 1.
+	Zone int `json:"zone"`
+	// Exit is the ID of the exit in the map of the zone.
+	Exit string `json:"exit"`
+}
+
+// Tunnel joins two exits, one in each direction.
+type Tunnel struct {
+	A TunnelEnd `json:"a"`
+	B TunnelEnd `json:"b"`
 }
 
 // Spawner is a place where monsters of a species appear: a circle of units round a center, in a
@@ -158,28 +172,41 @@ type Spawner struct {
 	Radius  int32  `json:"radius"`
 }
 
-// Tunnel joins two exits, one in each direction.
-type Tunnel struct {
-	A TunnelEnd `json:"a"`
-	B TunnelEnd `json:"b"`
-}
+// File is what the world file says, with the files that it points to once they are loaded.
+type File struct {
+	// Cwd is the directory that the paths of the files below are counted from, itself counted
+	// from the directory of the world file unless it is absolute (the directory of the world file
+	// when it is left out).
+	Cwd string `json:"cwd"`
+	// Config is the JSON value of every variable of the configuration, by name.
+	Config map[string]json.RawMessage `json:"config"`
+	// TickMs is how long a tick of the world is, in milliseconds.
+	TickMs uint32 `json:"tickMs"`
+	// Entities is the path of the file of the types of entity. The other files are the media
+	// that tools/worldpush publishes for the clients, each left out for a world that has none:
+	// Art the file of the art (the package worldart reads it), Audio the file of the songs and the
+	// sounds (worldaudio), Text the file of the words of the content in each language (worldtext),
+	// Fonts the file of the fonts (worldfont) and WorldMap the file of the place of each zone on
+	// the world map (worldmap).
+	Entities string `json:"entities"`
+	Art      string `json:"art"`
+	Audio    string `json:"audio"`
+	Text     string `json:"text"`
+	Fonts    string `json:"fonts"`
+	WorldMap string `json:"worldMap"`
+	// Zones are numbered 1, 2, ... in this order; the zonelayers in the order of their zones.
+	Zones []Zone `json:"zones"`
+	// Tunnels join the exits of the maps of the zones, by the number of the zone and the ID of
+	// the exit.
+	Tunnels []Tunnel `json:"tunnels"`
+	// Spawners are the places where monsters appear, each in a zone: a map holds terrain, things
+	// that stand on it, exits and the spawn point, and the places of the monsters are the world's.
+	Spawners []Spawner `json:"spawners"`
 
-// TunnelEnd is an exit of the map of a zone.
-type TunnelEnd struct {
-	// Zone is the number of the zone, counted from 1.
-	Zone int `json:"zone"`
-	// Exit is the ID of the exit in the map of the zone.
-	Exit string `json:"exit"`
-}
-
-// WallRowCell is the character of a wall in a row of WallRows.
-const WallRowCell = '#'
-
-// Point is a place: in units for a spawn, an arrival and an origin, in cells for the ends of an
-// exit.
-type Point struct {
-	X int32 `json:"x"`
-	Y int32 `json:"y"`
+	// what the paths above lead to, loaded by Load
+	cwd      string
+	entities EntitiesFile
+	maps     []MapFile
 }
 
 // Load reads the world file at the path and the files that it points to. It returns an error when a
@@ -220,35 +247,6 @@ func Parse(data []byte) (*File, error) {
 	return &f, nil
 }
 
-// decodeStrict reads JSON into a value and refuses a field that the value does not have.
-func decodeStrict(data []byte, into any, what string) error {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(into); err != nil {
-		return fmt.Errorf("%s is not well formed: %w", what, err)
-	}
-	return nil
-}
-
-// loadParts reads the file of the entities and the file of each map; the file of the art is read by
-// the package worldart.
-func (file *File) loadParts() error {
-	if file.Entities != "" {
-		if err := file.ReadJSON(file.Entities, "the file of the entities",
-			&file.entities); err != nil {
-			return err
-		}
-	}
-	file.maps = make([]MapFile, len(file.Zones))
-	for i, zone := range file.Zones {
-		what := fmt.Sprintf("the map of the zone %d", i+1)
-		if err := file.ReadJSON(zone.Map, what, &file.maps[i]); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // ConfigDocument is the configuration of the file as the document that a config.Store takes: the
 // text of the JSON value of each variable, by name.
 func (file *File) ConfigDocument() map[string]string {
@@ -272,6 +270,20 @@ func (file *File) MapArt(zoneNumber int) *MapArt {
 		return nil
 	}
 	return file.maps[zoneNumber-1].Art
+}
+
+// PlacedTypes are the names of the types of the static entities that the map of the zone with the
+// number, counted from 1, places, each once and sorted; none for a zone that is not there.
+func (file *File) PlacedTypes(zoneNumber int) []string {
+	if zoneNumber < 1 || zoneNumber > len(file.maps) {
+		return nil
+	}
+	var names []string
+	for _, placement := range file.maps[zoneNumber-1].Placements {
+		names = append(names, placement.Type)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 // ReadJSON reads the file at the path, counted from the cwd, into a value, and refuses a field that
@@ -324,38 +336,6 @@ func (file *File) Check() error {
 	return nil
 }
 
-// checkTicks says what of the times of the file does not come to whole ticks in the tick of the
-// zone. A speed is not checked: how far a character goes in a tick is rounded
-// (state.RoundedPerTick).
-func (file *File) checkTicks(number int, zone Zone) []string {
-	if zone.TickMs == 0 {
-		return []string{fmt.Sprintf("the zone %d has no tick (tickMs)", number)}
-	}
-	var problems []string
-	tick := uint64(zone.TickMs)
-	if zone.RegenEveryMs%tick != 0 {
-		problems = append(problems, fmt.Sprintf(
-			"the zone %d heals every %d ms, which is not a whole number of its ticks of %d ms",
-			number, zone.RegenEveryMs, tick,
-		))
-	}
-	return problems
-}
-
-// number is the value of a variable of the config that is a whole number, and whether the file
-// gives one: a file that leaves a variable out is refused by CheckConfig, not here.
-func (file *File) number(name string) (uint64, bool) {
-	raw, ok := file.Config[name]
-	if !ok {
-		return 0, false
-	}
-	var n uint64
-	if err := json.Unmarshal(raw, &n); err != nil {
-		return 0, false
-	}
-	return n, true
-}
-
 // CheckParts returns an error that names what does not hold together in the files that the world
 // file points to: a type that two entities share, a placement of a type that is not there, a
 // tunnel to an exit that is not in the map, a map that cannot be made. The art is checked by the
@@ -387,60 +367,6 @@ func (file *File) CheckParts() error {
 	return nil
 }
 
-func (file *File) staticType(name string) *StaticType {
-	for i := range file.entities.Static {
-		if file.entities.Static[i].Name == name {
-			return &file.entities.Static[i]
-		}
-	}
-	return nil
-}
-
-func (file *File) checkEntities() []string {
-	var problems []string
-	ids, names := map[uint16]bool{}, map[string]bool{}
-	for _, t := range file.entities.Static {
-		if t.ID == 0 || ids[t.ID] || t.Name == "" || names[t.Name] {
-			addf(&problems, "the type %q has an ID or a name that is used", t.Name)
-		}
-		ids[t.ID], names[t.Name] = true, true
-		if err := t.Collision.check(); err != nil {
-			addf(&problems, "the type %q: %v", t.Name, err)
-		}
-		if _, err := t.visibility(); err != nil {
-			addf(&problems, "the type %q: %v", t.Name, err)
-		}
-	}
-	return problems
-}
-
-func (file *File) checkMap(i int) []string {
-	m, number := &file.maps[i], i+1
-	var problems []string
-	if _, err := file.makeTileMap(i); err != nil {
-		addf(&problems, "the map of the zone %d: %v", number, err)
-	}
-	for _, p := range m.Placements {
-		t := file.staticType(p.Type)
-		if t == nil {
-			addf(&problems, "the map of the zone %d puts %q, which is none", number, p.Type)
-			continue
-		}
-		if _, err := t.staticSpec(state.Vec{X: p.Origin.X, Y: p.Origin.Y}, scaleOf(p)); err != nil {
-			addf(&problems, "the map of the zone %d, a %q: %v", number, p.Type, err)
-		}
-	}
-	return problems
-}
-
-// scaleOf is the scale of a placement in thousandths, 1000 when it says none.
-func scaleOf(placement Placement) int32 {
-	if placement.Scale == 0 {
-		return 1000
-	}
-	return int32(math.Round(placement.Scale * 1000))
-}
-
 // CheckConfig returns an error that names every declared variable that Config leaves out. A name
 // that no package declares is kept and read by config.Lazy, so it is not refused. It is asked once
 // every package of the program is linked, since a package declares its variables as it starts.
@@ -456,9 +382,6 @@ func (file *File) CheckConfig() error {
 	}
 	return nil
 }
-
-// ZoneID is the ID of the zone with the number in Zones, counted from 0.
-func ZoneID(number int) sim.StateID { return sim.NewStateID(state.ZoneType, uint64(number)+1) }
 
 // Make makes the world of the files in the cluster: the world engine, its hidden engine, the zones
 // with their maps and the static entities that stand on them, the zonelayers of each zone, and the
@@ -526,6 +449,136 @@ func (file *File) Make(c *cluster.Cluster) error {
 	return stepping.Steps(c, stepsToJoin)
 }
 
+// loadParts reads the file of the entities and the file of each map; the file of the art is read by
+// the package worldart.
+func (file *File) loadParts() error {
+	if file.Entities != "" {
+		if err := file.ReadJSON(file.Entities, "the file of the entities",
+			&file.entities); err != nil {
+			return err
+		}
+	}
+	file.maps = make([]MapFile, len(file.Zones))
+	for i, zone := range file.Zones {
+		what := fmt.Sprintf("the map of the zone %d", i+1)
+		if err := file.ReadJSON(zone.Map, what, &file.maps[i]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkTicks says what of the times of the file does not come to whole ticks in the tick of the
+// zone. A speed is not checked: how far a character goes in a tick is rounded
+// (state.RoundedPerTick).
+func (file *File) checkTicks(number int, zone Zone) []string {
+	if zone.TickMs == 0 {
+		return []string{fmt.Sprintf("the zone %d has no tick (tickMs)", number)}
+	}
+	var problems []string
+	tick := uint64(zone.TickMs)
+	if zone.RegenEveryMs%tick != 0 {
+		problems = append(problems, fmt.Sprintf(
+			"the zone %d heals every %d ms, which is not a whole number of its ticks of %d ms",
+			number, zone.RegenEveryMs, tick,
+		))
+	}
+	return problems
+}
+
+// number is the value of a variable of the config that is a whole number, and whether the file
+// gives one: a file that leaves a variable out is refused by CheckConfig, not here.
+func (file *File) number(name string) (uint64, bool) {
+	raw, ok := file.Config[name]
+	if !ok {
+		return 0, false
+	}
+	var n uint64
+	if err := json.Unmarshal(raw, &n); err != nil {
+		return 0, false
+	}
+	return n, true
+}
+
+func (file *File) staticType(name string) *StaticType {
+	for i := range file.entities.Static {
+		if file.entities.Static[i].Name == name {
+			return &file.entities.Static[i]
+		}
+	}
+	return nil
+}
+
+func (file *File) checkEntities() []string {
+	var problems []string
+	ids, names := map[uint16]bool{}, map[string]bool{}
+	for _, t := range file.entities.Static {
+		if t.ID == 0 || ids[t.ID] || t.Name == "" || names[t.Name] {
+			addf(&problems, "the type %q has an ID or a name that is used", t.Name)
+		}
+		ids[t.ID], names[t.Name] = true, true
+		if err := t.Collision.check(); err != nil {
+			addf(&problems, "the type %q: %v", t.Name, err)
+		}
+		if _, err := t.visibility(); err != nil {
+			addf(&problems, "the type %q: %v", t.Name, err)
+		}
+	}
+	return problems
+}
+
+func (file *File) checkMap(i int) []string {
+	m, number := &file.maps[i], i+1
+	var problems []string
+	if _, err := file.makeTileMap(i); err != nil {
+		addf(&problems, "the map of the zone %d: %v", number, err)
+	}
+	for _, p := range m.Placements {
+		t := file.staticType(p.Type)
+		if t == nil {
+			addf(&problems, "the map of the zone %d puts %q, which is none", number, p.Type)
+			continue
+		}
+		if _, err := t.staticSpec(state.Vec{X: p.Origin.X, Y: p.Origin.Y}, scaleOf(p)); err != nil {
+			addf(&problems, "the map of the zone %d, a %q: %v", number, p.Type, err)
+		}
+	}
+	return problems
+}
+
+// checkSpawners says what of the spawners of the file is wrong: a species that is none, a center
+// outside the map of its zone, a radius below 0, a time of the configuration that is not a whole
+// number of the ticks of the zone.
+func (file *File) checkSpawners() []string {
+	var problems []string
+	for k, spawner := range file.Spawners {
+		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, spawner.Zone)
+		if spawner.Zone < 1 || spawner.Zone > len(file.maps) {
+			continue // Check says that the zone is not there
+		}
+		m, tick := &file.maps[spawner.Zone-1], uint64(file.Zones[spawner.Zone-1].TickMs)
+		species, known := speciesByName[spawner.Species]
+		switch {
+		case !known:
+			addf(&problems, "%s is of %q, which is no species", which, spawner.Species)
+			continue
+		case spawner.Radius < 0:
+			addf(&problems, "%s has a radius below 0", which)
+		}
+		width, height := m.WidthCells*tilemap.CellSize, m.HeightCells*tilemap.CellSize
+		if c := spawner.Center; c.X < 0 || c.Y < 0 || c.X >= width || c.Y >= height {
+			addf(&problems, "%s is outside the map", which)
+		}
+		name := spawnerRefillNamesBySpecies[species]
+		refill, ok := file.number(name)
+		if ok && tick != 0 && refill%tick != 0 {
+			addf(&problems, "%s makes a monster every %d ms (%s), which is not a whole number of "+
+				"ticks of %d ms", which, refill, name, tick)
+		}
+	}
+	return problems
+}
+
 // makeZoneLayers asks each zone for its zonelayers, by the commands of the game, and steps the
 // cluster until they are made: the zone asks, the cluster makes the engines, the zone takes the
 // answers.
@@ -550,8 +603,6 @@ func (file *File) makeZoneLayers(c *cluster.Cluster) error {
 
 // exitOf is the exit that the end of a tunnel is at: CheckParts has seen that it is there.
 func (file *File) exitOf(end TunnelEnd) *MapExit { return file.maps[end.Zone-1].exit(end.Exit) }
-
-func cellOf(point Point) tilemap.Cell { return tilemap.Cell{X: point.X, Y: point.Y} }
 
 // staticSpecs are the static entities that stand on the map of the zone with the number (counted
 // from 0) when a zonelayer is made.
@@ -588,6 +639,26 @@ func (file *File) makeTileMap(zone int) (*tilemap.TileMap, error) {
 	)
 }
 
+// decodeStrict reads JSON into a value and refuses a field that the value does not have.
+func decodeStrict(data []byte, into any, what string) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(into); err != nil {
+		return fmt.Errorf("%s is not well formed: %w", what, err)
+	}
+	return nil
+}
+
+// scaleOf is the scale of a placement in thousandths, 1000 when it says none.
+func scaleOf(placement Placement) int32 {
+	if placement.Scale == 0 {
+		return 1000
+	}
+	return int32(math.Round(placement.Scale * 1000))
+}
+
+func cellOf(point Point) tilemap.Cell { return tilemap.Cell{X: point.X, Y: point.Y} }
+
 func send(
 	world *engine.Engine[*worldstate.State], commands []sim.Command[*worldstate.State],
 ) error {
@@ -620,59 +691,4 @@ func makeWorld(
 // addf adds a problem to the list.
 func addf(problems *[]string, format string, args ...any) {
 	*problems = append(*problems, fmt.Sprintf(format, args...))
-}
-
-// speciesByName is the species that the world file names in a spawner.
-var speciesByName = map[string]state.Species{
-	"rabbit": state.SpeciesRabbit, "pig": state.SpeciesPig, "deer": state.SpeciesDeer,
-}
-
-// formNamesBySpecies is the names of the forms of each species that a spawner makes, by the number
-// of the form, in the order of the forms of the species in the package action. A species with one
-// form names it as the species.
-var formNamesBySpecies = map[state.Species][]string{
-	state.SpeciesRabbit: {"rabbit"},
-	state.SpeciesPig:    {"piglet", "student"},
-	state.SpeciesDeer:   {"deer"},
-}
-
-// spawnerRefillNamesBySpecies is, for a species, the variable of the configuration that says how
-// many milliseconds pass between one monster that a spawner makes and the next.
-var spawnerRefillNamesBySpecies = map[state.Species]string{
-	state.SpeciesRabbit: "monster.rabbit.spawner.refill_every_milliseconds",
-	state.SpeciesPig:    "monster.pig.spawner.refill_every_milliseconds",
-	state.SpeciesDeer:   "monster.deer.spawner.refill_every_milliseconds",
-}
-
-// checkSpawners says what of the spawners of the file is wrong: a species that is none, a center
-// outside the map of its zone, a radius below 0, a time of the configuration that is not a whole
-// number of the ticks of the zone.
-func (file *File) checkSpawners() []string {
-	var problems []string
-	for k, spawner := range file.Spawners {
-		which := fmt.Sprintf("the spawner %d of the zone %d", k+1, spawner.Zone)
-		if spawner.Zone < 1 || spawner.Zone > len(file.maps) {
-			continue // Check says that the zone is not there
-		}
-		m, tick := &file.maps[spawner.Zone-1], uint64(file.Zones[spawner.Zone-1].TickMs)
-		species, known := speciesByName[spawner.Species]
-		switch {
-		case !known:
-			addf(&problems, "%s is of %q, which is no species", which, spawner.Species)
-			continue
-		case spawner.Radius < 0:
-			addf(&problems, "%s has a radius below 0", which)
-		}
-		width, height := m.WidthCells*tilemap.CellSize, m.HeightCells*tilemap.CellSize
-		if c := spawner.Center; c.X < 0 || c.Y < 0 || c.X >= width || c.Y >= height {
-			addf(&problems, "%s is outside the map", which)
-		}
-		name := spawnerRefillNamesBySpecies[species]
-		refill, ok := file.number(name)
-		if ok && tick != 0 && refill%tick != 0 {
-			addf(&problems, "%s makes a monster every %d ms (%s), which is not a whole number of "+
-				"ticks of %d ms", which, refill, name, tick)
-		}
-	}
-	return problems
 }

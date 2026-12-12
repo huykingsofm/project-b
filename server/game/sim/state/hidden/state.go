@@ -17,8 +17,10 @@ import (
 	"github.com/huykingsofm/project-b/shared/stablemap"
 )
 
-// From is where a hidden character stood: the zonelayer and the position it comes back to.
+// From is where a hidden character stood: the zone, and the zonelayer and the position it comes
+// back to. A new character stood nowhere: its zone is the one it starts in, with no zonelayer (0).
 type From struct {
+	ZoneID      sim.StateID
 	ZoneLayerID sim.StateID
 	Position    state.Vec
 }
@@ -40,6 +42,7 @@ func (hiddenCharacter HiddenCharacter) Clone() HiddenCharacter {
 // Encode writes the hidden character.
 func (hiddenCharacter HiddenCharacter) Encode(writer *binary.Writer) {
 	hiddenCharacter.Character.Encode(writer)
+	writer.Uvarint(uint64(hiddenCharacter.From.ZoneID))
 	writer.Uvarint(uint64(hiddenCharacter.From.ZoneLayerID))
 	hiddenCharacter.From.Position.Encode(writer)
 	writer.Uvarint(hiddenCharacter.HiddenAtUnixMilliseconds)
@@ -51,6 +54,7 @@ func (hiddenCharacter HiddenCharacter) Hash(hasher *sim.Hasher) {
 	character.Hash(hasher)
 	hasher.U64(uint64(uint32(character.Health())))
 	hasher.U64(uint64(uint32(character.Energy())))
+	hasher.U64(uint64(hiddenCharacter.From.ZoneID))
 	hasher.U64(uint64(hiddenCharacter.From.ZoneLayerID))
 	hasher.U64(uint64(uint32(hiddenCharacter.From.Position.X)))
 	hasher.U64(uint64(uint32(hiddenCharacter.From.Position.Y)))

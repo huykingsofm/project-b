@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/huykingsofm/project-b/server/game/worldfile/worldfiletest"
 	"github.com/huykingsofm/project-b/tools/worldpush/worldart"
 	"github.com/huykingsofm/project-b/tools/worldpush/worldart/worldarttest"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldmap"
 )
 
 // configFrom is the small world file of the repository, whose config the worlds of the tests take.
@@ -118,6 +120,9 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	if minimap := catalog.Pictures["minimap/zone-1"]; minimap.URL != "/at/maps/1-minimap.png" {
 		t.Errorf("the minimap is %+v", minimap)
 	}
+	if catalog.WorldMap != nil {
+		t.Errorf("a world with no world map has %+v", catalog.WorldMap)
+	}
 	if dragon := catalog.Pictures["effect/dragon"]; len(dragon.Frames) != 2 ||
 		dragon.Frames[1] != (worldart.Frame{7, 0, 10, 22, 88, -11}) {
 		t.Errorf("the sheet of the dragon is %+v", dragon)
@@ -143,8 +148,12 @@ func TestTheCatalogTellsEveryPictureByItsBranchAndTheNumbersOfTheServerByTheirID
 	}
 	zone := catalog.Zones["1"]
 	if len(zone.Layers) != 1 || zone.Layers[0].Tileset != "ground/tileset/ground" ||
-		zone.Minimap != "minimap/zone-1" {
+		zone.Minimap != "minimap/zone-1" ||
+		!slices.Equal(zone.Pictures, []string{"ground/sprite/oak", "ground/tileset/ground"}) {
 		t.Errorf("the zone 1 is %+v", zone)
+	}
+	if !slices.Equal(catalog.StartZones, []int{1}) {
+		t.Errorf("the zones to start in are %v", catalog.StartZones)
 	}
 	swordID, _ := action.ItemIDByName("sword")
 	sword := catalog.Items[strconv.Itoa(int(swordID))]
@@ -368,5 +377,22 @@ func TestAWorldWithNoArtFileHasNoPictureAndIsNotAskedForAnAtlas(t *testing.T) {
 	if len(catalog.Pictures) != 0 || len(catalog.Forms) != 0 || len(catalog.Types) != 2 ||
 		len(catalog.Items) != 0 {
 		t.Errorf("the catalog is %+v", catalog)
+	}
+}
+
+func TestTheCatalogTellsTheWorldMapOfTheWorld(t *testing.T) {
+	files := theFiles()
+	files["world-map.json"] = `{"width": 100, "height": 60,
+		"zones": [{"zone": 1, "name": "village", "x": 50, "y": 30}]}`
+	art, err := loadArt(t, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worldMap := art.Catalog(func(source medium.Source) string { return source.Path }).WorldMap
+	want := worldmap.Place{Zone: 1, Name: "village", X: 50, Y: 30}
+	if worldMap == nil || worldMap.Width != 100 || worldMap.Height != 60 ||
+		len(worldMap.Zones) != 1 || worldMap.Zones[0] != want || len(worldMap.Links) != 0 {
+		t.Errorf("the world map is %+v, want the plane 100 by 60 with %+v and no link",
+			worldMap, want)
 	}
 }

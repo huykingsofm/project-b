@@ -31,13 +31,13 @@ State: [`state/hidden`](../../server/game/sim/state/hidden): the characters that
 - Sent by: [`WorldPlayerJoinAction`](world.md#worldplayerjoinaction), with `onfail.Retry`
 - Command: `HiddenCharacterShowCommand{CharacterID}`, sent by the game of the delivery for a character whose hiding it asked for and that is hidden while a connection holds its player again (the `JoinWorld` of that player found it still in its zonelayer)
 - Fields: `CharacterID`
-- Reads: the published world (its first zone; `ToSelf` for the next tick while it has published nothing), the published zonelayer `From` and its zone (whether the zonelayer is still there and how many it holds)
+- Reads: the published zonelayer `From` and its zone (whether the zonelayer is still there and how many it holds)
 - Steps:
   1. Nothing for a character that the engine does not hold.
   2. `ShowCharacter`: the engine lets the character go and says so (`CharacterShown`).
   3. `Elapse`: the real time of this tick, by the clock of the hidden engine, less `HiddenAtUnixMilliseconds`, is taken off its times. Nothing is taken when either is 0 (a clock never set).
-  4. When the zonelayer `From` published a copy, its zone lists it, and it holds fewer characters than its capacity, sends [`ZoneLayerCharacterEnterAction`](zonelayer.md#zonelayercharacterenteraction) to it, at `From.Position`. Otherwise sends [`ZoneCharacterEnterAction`](zone.md#zonecharacterenteraction) to the first zone of the world, which puts it at the spawn. Either message has `onfail.Compensate` with a `HiddenCharacterAddAction` that hides it again, from now.
-- Example: the guest 1 used its attack of 10 s cooldown and its buff of 3 s was on; it is hidden at 1,000,000 and shown when the clock says 1,004,000: it enters its zonelayer at its place with 6 s of cooldown left, and the buff, which ended, keeps 1 ms and ends at the first tick of the zonelayer, told as `CharacterModifierRemoved{Reason: expired}`. When the zonelayer is full, or was retired, the character enters the first zone at its spawn, as a new character does (it stood in no zonelayer).
+  4. When the zonelayer `From` published a copy, its zone lists it, and it holds fewer characters than its capacity, sends [`ZoneLayerCharacterEnterAction`](zonelayer.md#zonelayercharacterenteraction) to it, at `From.Position`. Otherwise sends [`ZoneCharacterEnterAction`](zone.md#zonecharacterenteraction) to the zone `From.ZoneID` (the zone it stood in, or the one a new character starts in), which puts it at the spawn. Either message has `onfail.Compensate` with a `HiddenCharacterAddAction` that hides it again, from now.
+- Example: the guest 1 used its attack of 10 s cooldown and its buff of 3 s was on; it is hidden at 1,000,000 and shown when the clock says 1,004,000: it enters its zonelayer at its place with 6 s of cooldown left, and the buff, which ended, keeps 1 ms and ends at the first tick of the zonelayer, told as `CharacterModifierRemoved{Reason: expired}`. When the zonelayer is full, or was retired, the character enters the zone it stood in at its spawn, as a new character enters the zone it starts in (it stood in no zonelayer).
 
 ## HiddenClockSyncAction
 

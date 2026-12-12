@@ -52,7 +52,8 @@ func DecodeHiddenCharacter(
 	hiddenCharacter := HiddenCharacter{
 		Character: character,
 		From: From{
-			ZoneLayerID: reader.Uint[sim.StateID](), Position: state.DecodeVec(reader, version),
+			ZoneID: reader.Uint[sim.StateID](), ZoneLayerID: reader.Uint[sim.StateID](),
+			Position: state.DecodeVec(reader, version),
 		},
 		HiddenAtUnixMilliseconds: reader.Uvarint(),
 	}

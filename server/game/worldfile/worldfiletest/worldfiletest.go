@@ -11,16 +11,19 @@ import (
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 )
 
-// mediaFiles are the files of the media that the world file names when the files hold one: the
-// file "art.json" is named by the key "art".
-var mediaFiles = []string{"art", "audio", "text", "fonts"}
+// mediaFiles are the files of the media that the world file names when the files hold one, each by
+// the key of the world file that names it.
+var mediaFiles = []struct{ key, file string }{
+	{"art", "art.json"}, {"audio", "audio.json"}, {"text", "text.json"}, {"fonts", "fonts.json"},
+	{"worldMap", "world-map.json"},
+}
 
 // Write writes the files of a world to a directory and returns the path of its world file: the
 // world file with the config of the world file at configFrom, the zones and the tunnels, and the
 // files that it points to, given by name and content and counted from its cwd. The world file
 // points to "entities.json", and to the file of each medium that the files have ("art.json",
-// "audio.json", "text.json", "fonts.json"). The entry named "spawners" is not a file: it is the
-// list of spawners of the world file (none when it is left out).
+// "audio.json", "text.json", "fonts.json", "world-map.json"). The entry named "spawners" is not a
+// file: it is the list of spawners of the world file (none when it is left out).
 func Write(
 	t testing.TB, configFrom string, zones string, tunnels string, files map[string]string,
 ) string {
@@ -39,9 +42,9 @@ func Write(
 		spawners = `[]`
 	}
 	var media strings.Builder
-	for _, name := range mediaFiles {
-		if _, has := files[name+".json"]; has {
-			media.WriteString(`"` + name + `": "` + name + `.json", `)
+	for _, medium := range mediaFiles {
+		if _, has := files[medium.file]; has {
+			media.WriteString(`"` + medium.key + `": "` + medium.file + `", `)
 		}
 	}
 	world := `{"cwd": "files", "config": ` + string(config) + `, "tickMs": 50,

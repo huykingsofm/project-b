@@ -10,8 +10,9 @@ import (
 
 // What a person is when a player joins, in the configuration of the world: the values of the
 // character of a test world, sample content (R2) that the game of cultivation replaces with its
-// own. The looks that a player chooses from are `player.looks`, at least one. The stats are
-// `player.stats.*`, the progress `player.progress.*`, and the number of slots of its inventory
+// own. The looks that a player chooses from are `player.looks`, at least one, and the zones that a
+// new character starts in, by their numbers from 1, `player.start_zones`, at least one. The stats
+// are `player.stats.*`, the progress `player.progress.*`, and the number of slots of its inventory
 // `player.inventory.slots`; its slots of equipment are those of equipment_slot.go. The auto mode is
 // in units, from the place where the mode is turned on (the activity range) or from where the
 // character is (the chase range), and the reaction is in ticks of the zonelayer; a person never
@@ -21,6 +22,7 @@ var (
 	playerProgress = newCharacterProgressVars("player.progress")
 	playerSkills   = config.NewVar[[]string]("player.skills")
 	playerLooks    = config.NewVar[[]string]("player.looks", config.Check(atLeastOneLook))
+	playerStarts   = config.NewVar[[]int]("player.start_zones", config.Check(atLeastOneStart))
 
 	// playerRespawnSeconds is how long a person that died waits to come back at the spawn point
 	playerRespawnSeconds = config.NewVar[int]("player.respawn_seconds", config.Range(0, 3600))
@@ -75,6 +77,26 @@ func PlayerLookNames(configuration config.ReadOnlySnapshot) []string {
 // PlayerLookCount is how many looks a player chooses from: the looks are numbered from 1 to it.
 func PlayerLookCount(configuration config.ReadOnlySnapshot) int {
 	return len(playerLooks.Get(configuration))
+}
+
+// atLeastOneStart refuses a list of the zones that a new character starts in that has none: a
+// player could make no character.
+func atLeastOneStart(zones []int) error {
+	if len(zones) == 0 {
+		return errors.New("a new character has no zone to start in")
+	}
+	return nil
+}
+
+// PlayerStartZones are the numbers of the zones, counted from 1, that a new character starts in,
+// one of which its player chooses.
+func PlayerStartZones(configuration config.ReadOnlySnapshot) []int {
+	return slices.Clone(playerStarts.Get(configuration))
+}
+
+// isPlayerStartZone says whether the zone with the number is one that a new character starts in.
+func isPlayerStartZone(zoneNumber int, configuration config.ReadOnlySnapshot) bool {
+	return slices.Contains(playerStarts.Get(configuration), zoneNumber)
 }
 
 // isPlayerLook says whether the look is one that a player chooses from.

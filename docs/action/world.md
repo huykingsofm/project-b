@@ -38,9 +38,9 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 
 - Kind: intent
 - Priority: `PriorityIntent`
-- Command: `WorldPlayerCharacterCreateCommand{PlayerID, Name, GroupID}`, which the gateway's game sends for `CreateCharacter` ([gateway](../gateway.md))
+- Command: `WorldPlayerCharacterCreateCommand{PlayerID, Name, GroupID, LookID, StartZone}`, which the gateway's game sends for `CreateCharacter` ([gateway](../gateway.md))
 - Fields: `PlayerID`, `Name`, `GroupID` (0: no group)
-- Config (sample content, R2): `player.stats.*` (the stats: [skill](../skill.md); the sight, in units, is `player.stats.sight_units`: [sight](../sight.md)), `player.looks` (the names of the looks that a player chooses from when it makes its character, at least one: the world does not start with none; a look is a content thing of the kind `look`, numbered from 1 in the order of the list), `player.skills` (the numbers of each skill are the same for everyone, `skills.<name>.<number>`: [skill](../skill.md#numbers)), and the ranges and the reaction of its auto mode, `player.auto.activity_range`, `.engage_range`, `.chase_range` and `.reaction_ticks` ([monster](../monster.md#auto-mode-of-a-person))
+- Config (sample content, R2): `player.stats.*` (the stats: [skill](../skill.md); the sight, in units, is `player.stats.sight_units`: [sight](../sight.md)), `player.looks` (the names of the looks that a player chooses from when it makes its character, at least one: the world does not start with none; a look is a content thing of the kind `look`, numbered from 1 in the order of the list), `player.start_zones` (the numbers of the zones, from 1, that a new character starts in, at least one; the player chooses one, and a character of a zone that is none or not in the list is not made), `player.skills` (the numbers of each skill are the same for everyone, `skills.<name>.<number>`: [skill](../skill.md#numbers)), and the ranges and the reaction of its auto mode, `player.auto.activity_range`, `.engage_range`, `.chase_range` and `.reaction_ticks` ([monster](../monster.md#auto-mode-of-a-person))
 - Steps:
   1. Nothing happens when the world has no hidden engine yet.
   2. `CreateCharacterOfPlayer`: a player that has a character gets no second one, and nothing more happens (the gateway refuses it first, with `HAS_CHARACTER`; this holds when two arrive before the world answers). Otherwise the player gets the next character ID (one above the last given, never given twice), kept with its name, and is told (`PlayerCharacterCreated`).
@@ -55,8 +55,8 @@ State: [`state/world`](../../server/game/sim/state/world): private messages betw
 - Fields: `PlayerID`, `CharacterID`
 - Steps:
   1. Nothing happens, with a warning, when the player does not play that character, and nothing when the world has no hidden engine.
-  2. Sends [`HiddenCharacterShowAction`](hidden.md#hiddencharactershowaction) to the hidden engine, with `onfail.Retry`. A new character comes out at the spawn of the first zone, one that comes back at its zonelayer and its place; a character that the hidden engine does not hold (it stands in a zonelayer, and a second connection of the player joins) is left alone.
-- Example: the player 5 plays the character 1, which is hidden: it joins, and the character enters the first zone at its spawn.
+  2. Sends [`HiddenCharacterShowAction`](hidden.md#hiddencharactershowaction) to the hidden engine, with `onfail.Retry`. A new character comes out at the spawn of the zone it starts in, one that comes back at its zonelayer and its place; a character that the hidden engine does not hold (it stands in a zonelayer, and a second connection of the player joins) is left alone.
+- Example: the player 5 plays the character 1, which is hidden: it joins, and the character enters the zone that its player chose to start in, at its spawn.
 
 ## WorldClockSyncAction
 

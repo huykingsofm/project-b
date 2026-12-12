@@ -68,7 +68,7 @@ CREATE TABLE account_characters (
 
 | Message | Taken when | Refused with |
 |---|---|---|
-| `CreateCharacter{name, group_id}` | the player has no character | `REFUSAL_REASON_HAS_CHARACTER` (106); `BAD_NAME` for a wrong name |
+| `CreateCharacter{name, group_id, look_id, start_zone}` | the player has no character | `REFUSAL_REASON_HAS_CHARACTER` (106); `BAD_NAME` for a wrong name, `BAD_LOOK` and `BAD_START_ZONE` (109) for a look or a zone that is not offered |
 | `JoinWorld{}` | the player has a character | `REFUSAL_REASON_NO_CHARACTER` (107) |
 
 - The flow, for both kinds of account (a temporary account never has a character when it logs in):
@@ -91,13 +91,13 @@ CREATE TABLE account_characters (
 | `ZoneLayerCharacterHideAction{CharacterID}` | zonelayer | takes the character out to move it (`RemoveCharacterEntityToMove`), turns its times into milliseconds (`Leave`), notes the real time (`Clock.UnixMsAt`), and sends `HiddenCharacterAddAction` with `onfail.Compensate` that puts it back; a dead character is healed whole and comes back at the spawn |
 | `HiddenCharacterAddAction` | hidden | keeps the character and emits `CharacterHidden` |
 | `HiddenCharacterRemoveAction{CharacterID}` | hidden | takes the character out for good, emits `CharacterRemoved`, and sends `WorldCharacterForgetAction`: a temporary account's character that never joined |
-| `HiddenCharacterShowAction{CharacterID}` | hidden | takes the character out and lets its time pass (`Elapse`); when the zonelayer `From` still exists and has room, sends `ZoneLayerCharacterEnterAction{At: From.Position}`; otherwise `ZoneCharacterEnterAction` to the first zone (its spawn); both with `onfail.Compensate` that hides it again |
+| `HiddenCharacterShowAction{CharacterID}` | hidden | takes the character out and lets its time pass (`Elapse`); when the zonelayer `From` still exists and has room, sends `ZoneLayerCharacterEnterAction{At: From.Position}`; otherwise `ZoneCharacterEnterAction` to `From.ZoneID`, the zone it stood in or starts in (its spawn); both with `onfail.Compensate` that hides it again |
 
 - The world makes and lets in the character of a player, each with a command of the same name:
 
 | Action | What it does |
 |---|---|
-| `WorldPlayerCharacterCreateAction{PlayerID, Name, GroupID}` | when the player has no character: a new ID, the character of the template, kept with `PlayerCharacterCreated`, and sent to the hidden engine (`HiddenCharacterAddAction`, with no zonelayer, so it comes out at the spawn of the first zone); the world forgets it again when it is not taken |
+| `WorldPlayerCharacterCreateAction{PlayerID, Name, GroupID, LookID, StartZone}` | when the player has no character: a new ID, the character of the template, kept with `PlayerCharacterCreated`, and sent to the hidden engine (`HiddenCharacterAddAction`, from the zone it starts in with no zonelayer, so it comes out at the spawn of that zone); the world forgets it again when it is not taken |
 | `WorldPlayerJoinAction{PlayerID, CharacterID}` | when the player plays that character: `HiddenCharacterShowAction` to the hidden engine; a character that is not hidden (it stands in a zonelayer) is left alone |
 
 - So a new character and one that comes back take one way into the world: out of the hidden engine.

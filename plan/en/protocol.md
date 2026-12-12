@@ -49,7 +49,7 @@ A command is an intent. The acting character is never in it: the session holds t
 
 | Message | Fields | Becomes |
 |---|---|---|
-| `CreateCharacter` | the name of the character and its group | `WorldPlayerCharacterCreateCommand`: the world makes the character of a player that has none and keeps it in the hidden engine; the player is told with `PlayerCharacterCreated`; refused with `HAS_CHARACTER` when it has one |
+| `CreateCharacter` | the name of the character, its group, its look and the zone it starts in (one of `player.start_zones`) | `WorldPlayerCharacterCreateCommand`: the world makes the character of a player that has none and keeps it in the hidden engine; the player is told with `PlayerCharacterCreated`; refused with `HAS_CHARACTER` when it has one |
 | `JoinWorld` | nothing | `WorldPlayerJoinCommand`: the character of the player comes out of the hidden engine, at the spawn of the first zone or at its place; refused with `NO_CHARACTER` when it has none |
 | `MoveTo` | the points, in units (1 to 512) | `ZoneLayerCharacterMoveToCommand`: the character goes through the points in order, at its speed, a step straight toward each; the client works out the way, and a wall in the way of a step ends the move; it replaces any order the character has |
 | `CastSkill` | the skill, and the character or the point that it is cast on | `ZoneLayerCharacterSkillCastCommand`: every skill that is cast, the normal attack (1) included; it replaces any order the character has, and the server ignores it when the character does not own the skill, the skill is passive, or the target is out of range |

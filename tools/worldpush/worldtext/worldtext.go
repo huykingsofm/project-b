@@ -1,11 +1,11 @@
 // Package worldtext reads the words of the content of a world, one file for each language, and
 // checks them: every language has every key that another has; every thing of the content that the
 // server tells (a kind of item, a skill, a stat, a slot of the equipment, a kind of damage, a
-// realm, a species) has its name in every language, and every property that a description shows
-// has its line (`property.<name>.line`, a stat being written by its name); a description
-// (`<kind>.<name>.description`) names only properties of its thing, and a line only `{value}`. A
-// word is an ICU message, which the client formats (plan/en/i18n.md); the server does not read the
-// words.
+// realm, a species) and every zone of the world map has its name in every language, and every
+// property that a description shows has its line (`property.<name>.line`, a stat being written by
+// its name); a description (`<kind>.<name>.description`) names only properties of its thing, and a
+// line only `{value}`. A word is an ICU message, which the client formats (plan/en/i18n.md); the
+// server does not read the words.
 package worldtext
 
 import (
@@ -21,10 +21,15 @@ import (
 	"github.com/huykingsofm/project-b/server/game/worldfile"
 	sharedtext "github.com/huykingsofm/project-b/shared/text"
 	"github.com/huykingsofm/project-b/tools/worldpush/medium"
+	"github.com/huykingsofm/project-b/tools/worldpush/worldmap"
 )
 
 // TextFolder is the folder of the bucket that the words are in.
 const TextFolder = "text/"
+
+// ZoneKind is the kind of thing that the name of a zone of the world map is keyed by
+// (`zone.<name>.name`).
+const ZoneKind = "zone"
 
 // DescriptionKey is the key of the description of a thing of the content, a template over its
 // properties: "item.healing_pill.description".
@@ -97,7 +102,12 @@ func Load(world *worldfile.File) (*Text, error) {
 	if err != nil {
 		return nil, err
 	}
-	problems = append(problems, text.check(file.Languages, requiredKeys(things))...)
+	zoneNames, err := zoneNameKeysOf(world)
+	if err != nil {
+		return nil, err
+	}
+	problems = append(problems,
+		text.check(file.Languages, append(requiredKeys(things), zoneNames...))...)
 	problems = append(problems, text.checkTemplates(things)...)
 	if len(problems) > 0 {
 		return nil, errors.New("the text of the world does not hold together: " +
@@ -221,6 +231,20 @@ func contentThingsOf(world *worldfile.File) ([]sharedtext.ContentThing, error) {
 		return nil, fmt.Errorf("the config of the world file: %w", err)
 	}
 	return append(action.ContentThings(store.Snapshot()), worldfile.FormContentThings()...), nil
+}
+
+// zoneNameKeysOf are the keys of the names of the zones of the world map of the world, none for a
+// world with no world map.
+func zoneNameKeysOf(world *worldfile.File) ([]string, error) {
+	worldMap, err := worldmap.Load(world)
+	if err != nil || worldMap == nil {
+		return nil, err
+	}
+	var keys []string
+	for _, name := range worldMap.Names() {
+		keys = append(keys, NameKey(ZoneKind, name))
+	}
+	return keys, nil
 }
 
 // requiredKeys are the keys that every language has: the name of each thing, and the line of each

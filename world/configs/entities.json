@@ -2,763 +2,6559 @@
   "static": [
     {
       "id": 1,
-      "name": "barrel-pair",
+      "name": "willow-landing-bench",
+      "art": "willow-landing-bench",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 64,
-        "depth": 30
-      },
-      "art": "barrel-pair"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 2,
-      "name": "bench",
+      "name": "willow-landing-blossom",
+      "art": "willow-landing-blossom",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "bench"
+      }
     },
     {
       "id": 3,
-      "name": "blossom",
+      "name": "willow-landing-blue-lotus",
+      "art": "willow-landing-blue-lotus",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 50,
-        "depth": 29
-      },
-      "art": "blossom"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 4,
-      "name": "bridge-1-1",
+      "name": "willow-landing-cave",
+      "art": "willow-landing-cave",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "ground": true,
-      "art": "bridge-1-1"
+      }
     },
     {
       "id": 5,
-      "name": "bridge-1-2",
+      "name": "willow-landing-cottage-simple",
+      "art": "willow-landing-cottage-simple",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "ground": true,
-      "art": "bridge-1-2"
+      }
     },
     {
       "id": 6,
-      "name": "bridge-2-1",
+      "name": "willow-landing-drying-rack",
+      "art": "willow-landing-drying-rack",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "ground": true,
-      "art": "bridge-2-1"
+      }
     },
     {
       "id": 7,
-      "name": "bridge-2-2",
+      "name": "willow-landing-fence",
+      "art": "willow-landing-fence",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "ground": true,
-      "art": "bridge-2-2"
+      }
     },
     {
       "id": 8,
-      "name": "cave",
+      "name": "willow-landing-fern-carpet",
+      "art": "willow-landing-fern-carpet",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 66,
-        "depth": 33
-      },
-      "art": "cave"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 9,
-      "name": "cottage-simple",
+      "name": "willow-landing-gold-tree",
+      "art": "willow-landing-gold-tree",
+      "ground": false,
       "collision": {
-        "shape": "rect",
-        "width": 292,
-        "depth": 91
-      },
-      "art": "cottage-simple"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 10,
-      "name": "crate-stack",
+      "name": "willow-landing-grain-feeder",
+      "art": "willow-landing-grain-feeder",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 63,
-        "depth": 30
-      },
-      "art": "crate-stack"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 11,
-      "name": "drying-rack",
+      "name": "willow-landing-hall",
+      "art": "willow-landing-hall",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 72,
-        "depth": 31
-      },
-      "art": "drying-rack"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 12,
-      "name": "fence",
+      "name": "willow-landing-inn",
+      "art": "willow-landing-inn",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 73,
-        "depth": 31
-      },
-      "art": "fence"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 13,
-      "name": "field-bundle",
+      "name": "willow-landing-maple",
+      "art": "willow-landing-maple",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 52,
-        "depth": 25
-      },
-      "art": "field-bundle"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 14,
-      "name": "gold-tree",
+      "name": "willow-landing-notice",
+      "art": "willow-landing-notice",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 62,
-        "depth": 46
-      },
-      "art": "gold-tree"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 15,
-      "name": "hall",
+      "name": "willow-landing-oak",
+      "art": "willow-landing-oak",
+      "ground": false,
       "collision": {
-        "shape": "rect",
-        "width": 154,
-        "depth": 62
-      },
-      "art": "hall"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 16,
-      "name": "haystack",
+      "name": "willow-landing-pine",
+      "art": "willow-landing-pine",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 63,
-        "depth": 30
-      },
-      "art": "haystack"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 17,
-      "name": "inn",
+      "name": "willow-landing-ridge-shelf",
+      "art": "willow-landing-ridge-shelf",
+      "ground": false,
       "collision": {
-        "shape": "rect",
-        "width": 163,
-        "depth": 73
-      },
-      "art": "inn"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 18,
-      "name": "lantern",
+      "name": "willow-landing-ridge-spur",
+      "art": "willow-landing-ridge-spur",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 57,
-        "depth": 48
-      },
-      "art": "lantern"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 19,
-      "name": "maple",
+      "name": "willow-landing-rocks",
+      "art": "willow-landing-rocks",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 52,
-        "depth": 33
-      },
-      "art": "maple"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 20,
-      "name": "market-cart",
+      "name": "willow-landing-sect-reeds",
+      "art": "willow-landing-sect-reeds",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 73,
-        "depth": 27
-      },
-      "art": "market-cart"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 21,
-      "name": "notice",
+      "name": "willow-landing-slope-ferns",
+      "art": "willow-landing-slope-ferns",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 208,
-        "depth": 63
-      },
-      "art": "notice"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 22,
-      "name": "oak",
+      "name": "willow-landing-stall-cream",
+      "art": "willow-landing-stall-cream",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 62,
-        "depth": 40
-      },
-      "art": "oak"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 23,
-      "name": "pine",
+      "name": "willow-landing-stall-jade",
+      "art": "willow-landing-stall-jade",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 35,
-        "depth": 26
-      },
-      "art": "pine"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 24,
-      "name": "produce-table",
+      "name": "willow-landing-waypost",
+      "art": "willow-landing-waypost",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 68,
-        "depth": 29
-      },
-      "art": "produce-table"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 25,
-      "name": "ridge-shelf",
+      "name": "willow-landing-well",
+      "art": "willow-landing-well",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 72,
-        "depth": 24
-      },
-      "art": "ridge-shelf"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 26,
-      "name": "ridge-spur",
+      "name": "willow-landing-willow",
+      "art": "willow-landing-willow",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 67,
-        "depth": 26
-      },
-      "art": "ridge-spur"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 27,
-      "name": "rocks",
+      "name": "bamboo-creek-hamlet-bench",
+      "art": "bamboo-creek-hamlet-bench",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 120,
-        "depth": 62
-      },
-      "art": "rocks"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 28,
-      "name": "stall-cream",
+      "name": "bamboo-creek-hamlet-blue-bamboo",
+      "art": "bamboo-creek-hamlet-blue-bamboo",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 78,
-        "depth": 27
-      },
-      "art": "stall-cream"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 29,
-      "name": "stall-jade",
+      "name": "bamboo-creek-hamlet-cottage-simple",
+      "art": "bamboo-creek-hamlet-cottage-simple",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 78,
-        "depth": 27
-      },
-      "art": "stall-jade"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 30,
-      "name": "stall-rust",
+      "name": "bamboo-creek-hamlet-crate-stack",
+      "art": "bamboo-creek-hamlet-crate-stack",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 78,
-        "depth": 27
-      },
-      "art": "stall-rust"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 31,
-      "name": "waypost",
+      "name": "bamboo-creek-hamlet-drying-rack",
+      "art": "bamboo-creek-hamlet-drying-rack",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "waypost"
+      }
     },
     {
       "id": 32,
-      "name": "well",
+      "name": "bamboo-creek-hamlet-fence",
+      "art": "bamboo-creek-hamlet-fence",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 154,
-        "depth": 110
-      },
-      "art": "well"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 33,
-      "name": "willow",
+      "name": "bamboo-creek-hamlet-fern-carpet",
+      "art": "bamboo-creek-hamlet-fern-carpet",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 62,
-        "depth": 45
-      },
-      "art": "willow"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 34,
-      "name": "yard-pond",
+      "name": "bamboo-creek-hamlet-hall",
+      "art": "bamboo-creek-hamlet-hall",
+      "ground": false,
       "collision": {
-        "shape": "ellipse",
-        "width": 131,
-        "depth": 100
-      },
-      "art": "yard-pond"
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     },
     {
       "id": 35,
-      "name": "thien-co-cac-barrel-pair",
+      "name": "bamboo-creek-hamlet-herbal-clinic",
+      "art": "bamboo-creek-hamlet-herbal-clinic",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-barrel-pair"
+      }
     },
     {
       "id": 36,
-      "name": "thien-co-cac-bench",
+      "name": "bamboo-creek-hamlet-inn",
+      "art": "bamboo-creek-hamlet-inn",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-bench"
+      }
     },
     {
       "id": 37,
-      "name": "thien-co-cac-chinh-cac",
+      "name": "bamboo-creek-hamlet-jar-shed",
+      "art": "bamboo-creek-hamlet-jar-shed",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-chinh-cac"
+      }
     },
     {
       "id": 38,
-      "name": "thien-co-cac-crate-stack",
+      "name": "bamboo-creek-hamlet-jars",
+      "art": "bamboo-creek-hamlet-jars",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-crate-stack"
+      }
     },
     {
       "id": 39,
-      "name": "thien-co-cac-drying-rack",
+      "name": "bamboo-creek-hamlet-notice",
+      "art": "bamboo-creek-hamlet-notice",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-drying-rack"
+      }
     },
     {
       "id": 40,
-      "name": "thien-co-cac-fence",
+      "name": "bamboo-creek-hamlet-pine",
+      "art": "bamboo-creek-hamlet-pine",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-fence"
+      }
     },
     {
       "id": 41,
-      "name": "thien-co-cac-field-bundle",
+      "name": "bamboo-creek-hamlet-produce-table",
+      "art": "bamboo-creek-hamlet-produce-table",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-field-bundle",
-      "ground": true
+      }
     },
     {
       "id": 42,
-      "name": "thien-co-cac-field-bundle-m",
+      "name": "bamboo-creek-hamlet-rocks",
+      "art": "bamboo-creek-hamlet-rocks",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-field-bundle-m",
-      "ground": true
+      }
     },
     {
       "id": 43,
-      "name": "thien-co-cac-gold-tree",
+      "name": "bamboo-creek-hamlet-sect-reeds",
+      "art": "bamboo-creek-hamlet-sect-reeds",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-gold-tree"
+      }
     },
     {
       "id": 44,
-      "name": "thien-co-cac-gold-tree-m",
+      "name": "bamboo-creek-hamlet-sect-workshop",
+      "art": "bamboo-creek-hamlet-sect-workshop",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-gold-tree-m"
+      }
     },
     {
       "id": 45,
-      "name": "thien-co-cac-inn",
+      "name": "bamboo-creek-hamlet-slope-ferns",
+      "art": "bamboo-creek-hamlet-slope-ferns",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-inn"
+      }
     },
     {
       "id": 46,
-      "name": "thien-co-cac-kho-day",
+      "name": "bamboo-creek-hamlet-stall-jade",
+      "art": "bamboo-creek-hamlet-stall-jade",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-kho-day"
+      }
     },
     {
       "id": 47,
-      "name": "thien-co-cac-lantern",
+      "name": "bamboo-creek-hamlet-well",
+      "art": "bamboo-creek-hamlet-well",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-lantern"
+      }
     },
     {
       "id": 48,
-      "name": "thien-co-cac-maple",
+      "name": "bamboo-creek-hamlet-willow",
+      "art": "bamboo-creek-hamlet-willow",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-maple"
+      }
     },
     {
       "id": 49,
-      "name": "thien-co-cac-maple-m",
+      "name": "pottery-hamlet-cottage-simple",
+      "art": "pottery-hamlet-cottage-simple",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-maple-m"
+      }
     },
     {
       "id": 50,
-      "name": "thien-co-cac-market-cart",
+      "name": "pottery-hamlet-crate-stack",
+      "art": "pottery-hamlet-crate-stack",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-market-cart"
+      }
     },
     {
       "id": 51,
-      "name": "thien-co-cac-notice",
+      "name": "pottery-hamlet-domed-kiln",
+      "art": "pottery-hamlet-domed-kiln",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-notice"
+      }
     },
     {
       "id": 52,
-      "name": "thien-co-cac-oak",
+      "name": "pottery-hamlet-drying-rack",
+      "art": "pottery-hamlet-drying-rack",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-oak"
+      }
     },
     {
       "id": 53,
-      "name": "thien-co-cac-oak-m",
+      "name": "pottery-hamlet-fence",
+      "art": "pottery-hamlet-fence",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-oak-m"
+      }
     },
     {
       "id": 54,
-      "name": "thien-co-cac-pine",
+      "name": "pottery-hamlet-fern-carpet",
+      "art": "pottery-hamlet-fern-carpet",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-pine"
+      }
     },
     {
       "id": 55,
-      "name": "thien-co-cac-pine-m",
+      "name": "pottery-hamlet-gold-tree",
+      "art": "pottery-hamlet-gold-tree",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-pine-m"
+      }
     },
     {
       "id": 56,
-      "name": "thien-co-cac-ridge-shelf",
+      "name": "pottery-hamlet-hall",
+      "art": "pottery-hamlet-hall",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-ridge-shelf"
+      }
     },
     {
       "id": 57,
-      "name": "thien-co-cac-ridge-shelf-m",
+      "name": "pottery-hamlet-inn",
+      "art": "pottery-hamlet-inn",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-ridge-shelf-m"
+      }
     },
     {
       "id": 58,
-      "name": "thien-co-cac-ridge-spur",
+      "name": "pottery-hamlet-jar-shed",
+      "art": "pottery-hamlet-jar-shed",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-ridge-spur"
+      }
     },
     {
       "id": 59,
-      "name": "thien-co-cac-ridge-spur-m",
+      "name": "pottery-hamlet-jars",
+      "art": "pottery-hamlet-jars",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-ridge-spur-m"
+      }
     },
     {
       "id": 60,
-      "name": "thien-co-cac-rocks",
+      "name": "pottery-hamlet-maple",
+      "art": "pottery-hamlet-maple",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-rocks"
+      }
     },
     {
       "id": 61,
-      "name": "thien-co-cac-rocks-m",
+      "name": "pottery-hamlet-market-cart",
+      "art": "pottery-hamlet-market-cart",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-rocks-m"
+      }
     },
     {
       "id": 62,
-      "name": "thien-co-cac-armillary",
+      "name": "pottery-hamlet-mineral-basin",
+      "art": "pottery-hamlet-mineral-basin",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-armillary"
+      }
     },
     {
       "id": 63,
-      "name": "thien-co-cac-cogs",
+      "name": "pottery-hamlet-oak",
+      "art": "pottery-hamlet-oak",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-cogs"
+      }
     },
     {
       "id": 64,
-      "name": "thien-co-cac-flag",
+      "name": "pottery-hamlet-produce-table",
+      "art": "pottery-hamlet-produce-table",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-flag"
+      }
     },
     {
       "id": 65,
-      "name": "thien-co-cac-pavilion",
+      "name": "pottery-hamlet-rocks",
+      "art": "pottery-hamlet-rocks",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-pavilion"
+      }
     },
     {
       "id": 66,
-      "name": "thien-co-cac-plans",
+      "name": "pottery-hamlet-sect-reeds",
+      "art": "pottery-hamlet-sect-reeds",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-plans"
+      }
     },
     {
       "id": 67,
-      "name": "thien-co-cac-reeds",
+      "name": "pottery-hamlet-slope-ferns",
+      "art": "pottery-hamlet-slope-ferns",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-reeds",
-      "ground": true
+      }
     },
     {
       "id": 68,
-      "name": "thien-co-cac-reeds-m",
+      "name": "pottery-hamlet-stall-rust",
+      "art": "pottery-hamlet-stall-rust",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-reeds-m",
-      "ground": true
+      }
     },
     {
       "id": 69,
-      "name": "thien-co-cac-wet-rocks",
+      "name": "pottery-hamlet-well",
+      "art": "pottery-hamlet-well",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-wet-rocks",
-      "ground": true
+      }
     },
     {
       "id": 70,
-      "name": "thien-co-cac-wet-rocks-m",
+      "name": "wheatfield-hamlet-bench",
+      "art": "wheatfield-hamlet-bench",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-wet-rocks-m",
-      "ground": true
+      }
     },
     {
       "id": 71,
-      "name": "thien-co-cac-windvane",
+      "name": "wheatfield-hamlet-cottage-simple",
+      "art": "wheatfield-hamlet-cottage-simple",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-windvane"
+      }
     },
     {
       "id": 72,
-      "name": "thien-co-cac-workbench",
+      "name": "wheatfield-hamlet-crate-stack",
+      "art": "wheatfield-hamlet-crate-stack",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-workbench"
+      }
     },
     {
       "id": 73,
-      "name": "thien-co-cac-workshop",
+      "name": "wheatfield-hamlet-drying-rack",
+      "art": "wheatfield-hamlet-drying-rack",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-workshop"
+      }
     },
     {
       "id": 74,
-      "name": "thien-co-cac-stall-jade",
+      "name": "wheatfield-hamlet-fence",
+      "art": "wheatfield-hamlet-fence",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-stall-jade"
+      }
     },
     {
       "id": 75,
-      "name": "thien-co-cac-tang-do",
+      "name": "wheatfield-hamlet-fern-carpet",
+      "art": "wheatfield-hamlet-fern-carpet",
+      "ground": false,
       "collision": {
         "shape": "none",
         "width": 16,
         "depth": 16
-      },
-      "art": "thien-co-cac-tang-do"
+      }
+    },
+    {
+      "id": 76,
+      "name": "wheatfield-hamlet-gold-tree",
+      "art": "wheatfield-hamlet-gold-tree",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 77,
+      "name": "wheatfield-hamlet-grain-feeder",
+      "art": "wheatfield-hamlet-grain-feeder",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 78,
+      "name": "wheatfield-hamlet-hall",
+      "art": "wheatfield-hamlet-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 79,
+      "name": "wheatfield-hamlet-inn",
+      "art": "wheatfield-hamlet-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 80,
+      "name": "wheatfield-hamlet-jar-shed",
+      "art": "wheatfield-hamlet-jar-shed",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 81,
+      "name": "wheatfield-hamlet-jars",
+      "art": "wheatfield-hamlet-jars",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 82,
+      "name": "wheatfield-hamlet-market-cart",
+      "art": "wheatfield-hamlet-market-cart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 83,
+      "name": "wheatfield-hamlet-notice",
+      "art": "wheatfield-hamlet-notice",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 84,
+      "name": "wheatfield-hamlet-oak",
+      "art": "wheatfield-hamlet-oak",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 85,
+      "name": "wheatfield-hamlet-produce-table",
+      "art": "wheatfield-hamlet-produce-table",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 86,
+      "name": "wheatfield-hamlet-rocks",
+      "art": "wheatfield-hamlet-rocks",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 87,
+      "name": "wheatfield-hamlet-sect-reeds",
+      "art": "wheatfield-hamlet-sect-reeds",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 88,
+      "name": "wheatfield-hamlet-slope-ferns",
+      "art": "wheatfield-hamlet-slope-ferns",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 89,
+      "name": "wheatfield-hamlet-stall-cream",
+      "art": "wheatfield-hamlet-stall-cream",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 90,
+      "name": "wheatfield-hamlet-well",
+      "art": "wheatfield-hamlet-well",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 91,
+      "name": "wheatfield-hamlet-willow",
+      "art": "wheatfield-hamlet-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 92,
+      "name": "deer-hill-hamlet-beast-shelter",
+      "art": "deer-hill-hamlet-beast-shelter",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 93,
+      "name": "deer-hill-hamlet-beast-shrine",
+      "art": "deer-hill-hamlet-beast-shrine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 94,
+      "name": "deer-hill-hamlet-bench",
+      "art": "deer-hill-hamlet-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 95,
+      "name": "deer-hill-hamlet-cottage-simple",
+      "art": "deer-hill-hamlet-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 96,
+      "name": "deer-hill-hamlet-crate-stack",
+      "art": "deer-hill-hamlet-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 97,
+      "name": "deer-hill-hamlet-drying-rack",
+      "art": "deer-hill-hamlet-drying-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 98,
+      "name": "deer-hill-hamlet-fence",
+      "art": "deer-hill-hamlet-fence",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 99,
+      "name": "deer-hill-hamlet-fern-carpet",
+      "art": "deer-hill-hamlet-fern-carpet",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 100,
+      "name": "deer-hill-hamlet-hall",
+      "art": "deer-hill-hamlet-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 101,
+      "name": "deer-hill-hamlet-inn",
+      "art": "deer-hill-hamlet-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 102,
+      "name": "deer-hill-hamlet-jar-shed",
+      "art": "deer-hill-hamlet-jar-shed",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 103,
+      "name": "deer-hill-hamlet-jars",
+      "art": "deer-hill-hamlet-jars",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 104,
+      "name": "deer-hill-hamlet-maple",
+      "art": "deer-hill-hamlet-maple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 105,
+      "name": "deer-hill-hamlet-notice",
+      "art": "deer-hill-hamlet-notice",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 106,
+      "name": "deer-hill-hamlet-oak",
+      "art": "deer-hill-hamlet-oak",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 107,
+      "name": "deer-hill-hamlet-pine",
+      "art": "deer-hill-hamlet-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 108,
+      "name": "deer-hill-hamlet-produce-table",
+      "art": "deer-hill-hamlet-produce-table",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 109,
+      "name": "deer-hill-hamlet-ridge-shelf",
+      "art": "deer-hill-hamlet-ridge-shelf",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 110,
+      "name": "deer-hill-hamlet-ridge-spur",
+      "art": "deer-hill-hamlet-ridge-spur",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 111,
+      "name": "deer-hill-hamlet-rocks",
+      "art": "deer-hill-hamlet-rocks",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 112,
+      "name": "deer-hill-hamlet-sect-reeds",
+      "art": "deer-hill-hamlet-sect-reeds",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 113,
+      "name": "deer-hill-hamlet-sect-workshop",
+      "art": "deer-hill-hamlet-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 114,
+      "name": "deer-hill-hamlet-slope-ferns",
+      "art": "deer-hill-hamlet-slope-ferns",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 115,
+      "name": "deer-hill-hamlet-timber-lookout",
+      "art": "deer-hill-hamlet-timber-lookout",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 116,
+      "name": "deer-hill-hamlet-well",
+      "art": "deer-hill-hamlet-well",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 117,
+      "name": "peach-spring-hamlet-bench",
+      "art": "peach-spring-hamlet-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 118,
+      "name": "peach-spring-hamlet-blossom",
+      "art": "peach-spring-hamlet-blossom",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 119,
+      "name": "peach-spring-hamlet-care-station",
+      "art": "peach-spring-hamlet-care-station",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 120,
+      "name": "peach-spring-hamlet-cottage-simple",
+      "art": "peach-spring-hamlet-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 121,
+      "name": "peach-spring-hamlet-crate-stack",
+      "art": "peach-spring-hamlet-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 122,
+      "name": "peach-spring-hamlet-drying-rack",
+      "art": "peach-spring-hamlet-drying-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 123,
+      "name": "peach-spring-hamlet-fence",
+      "art": "peach-spring-hamlet-fence",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 124,
+      "name": "peach-spring-hamlet-fern-carpet",
+      "art": "peach-spring-hamlet-fern-carpet",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 125,
+      "name": "peach-spring-hamlet-hall",
+      "art": "peach-spring-hamlet-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 126,
+      "name": "peach-spring-hamlet-inn",
+      "art": "peach-spring-hamlet-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 127,
+      "name": "peach-spring-hamlet-jar-shed",
+      "art": "peach-spring-hamlet-jar-shed",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 128,
+      "name": "peach-spring-hamlet-maple",
+      "art": "peach-spring-hamlet-maple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 129,
+      "name": "peach-spring-hamlet-notice",
+      "art": "peach-spring-hamlet-notice",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 130,
+      "name": "peach-spring-hamlet-oak",
+      "art": "peach-spring-hamlet-oak",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 131,
+      "name": "peach-spring-hamlet-produce-table",
+      "art": "peach-spring-hamlet-produce-table",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 132,
+      "name": "peach-spring-hamlet-rocks",
+      "art": "peach-spring-hamlet-rocks",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 133,
+      "name": "peach-spring-hamlet-sect-reeds",
+      "art": "peach-spring-hamlet-sect-reeds",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 134,
+      "name": "peach-spring-hamlet-slope-ferns",
+      "art": "peach-spring-hamlet-slope-ferns",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 135,
+      "name": "peach-spring-hamlet-stall-rust",
+      "art": "peach-spring-hamlet-stall-rust",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 136,
+      "name": "peach-spring-hamlet-well",
+      "art": "peach-spring-hamlet-well",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 137,
+      "name": "fish-lamp-town-town-barrel-pair",
+      "art": "fish-lamp-town-town-barrel-pair",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 138,
+      "name": "fish-lamp-town-town-bench",
+      "art": "fish-lamp-town-town-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 139,
+      "name": "fish-lamp-town-town-boat-landing",
+      "art": "fish-lamp-town-town-boat-landing",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 140,
+      "name": "fish-lamp-town-town-cottage-simple",
+      "art": "fish-lamp-town-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 141,
+      "name": "fish-lamp-town-town-crate-stack",
+      "art": "fish-lamp-town-town-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 142,
+      "name": "fish-lamp-town-town-drying-rack",
+      "art": "fish-lamp-town-town-drying-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 143,
+      "name": "fish-lamp-town-town-inn",
+      "art": "fish-lamp-town-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 144,
+      "name": "fish-lamp-town-town-jar-shed",
+      "art": "fish-lamp-town-town-jar-shed",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 145,
+      "name": "fish-lamp-town-town-lantern",
+      "art": "fish-lamp-town-town-lantern",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 146,
+      "name": "fish-lamp-town-town-market-cart",
+      "art": "fish-lamp-town-town-market-cart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 147,
+      "name": "fish-lamp-town-town-sect-workshop",
+      "art": "fish-lamp-town-town-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 148,
+      "name": "fish-lamp-town-town-stall-rust",
+      "art": "fish-lamp-town-town-stall-rust",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 149,
+      "name": "fish-lamp-town-town-stilt-watch",
+      "art": "fish-lamp-town-town-stilt-watch",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 150,
+      "name": "fish-lamp-town-town-stone-jetty",
+      "art": "fish-lamp-town-town-stone-jetty",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 151,
+      "name": "fish-lamp-town-town-willow",
+      "art": "fish-lamp-town-town-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 152,
+      "name": "red-lantern-ward-town-bench",
+      "art": "red-lantern-ward-town-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 153,
+      "name": "red-lantern-ward-town-clay-drying",
+      "art": "red-lantern-ward-town-clay-drying",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 154,
+      "name": "red-lantern-ward-town-clay-planters",
+      "art": "red-lantern-ward-town-clay-planters",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 155,
+      "name": "red-lantern-ward-town-cottage-simple",
+      "art": "red-lantern-ward-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 156,
+      "name": "red-lantern-ward-town-domed-kiln",
+      "art": "red-lantern-ward-town-domed-kiln",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 157,
+      "name": "red-lantern-ward-town-hanging-gourds",
+      "art": "red-lantern-ward-town-hanging-gourds",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 158,
+      "name": "red-lantern-ward-town-inn",
+      "art": "red-lantern-ward-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 159,
+      "name": "red-lantern-ward-town-jars",
+      "art": "red-lantern-ward-town-jars",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 160,
+      "name": "red-lantern-ward-town-lantern",
+      "art": "red-lantern-ward-town-lantern",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 161,
+      "name": "red-lantern-ward-town-market-cart",
+      "art": "red-lantern-ward-town-market-cart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 162,
+      "name": "red-lantern-ward-town-produce-table",
+      "art": "red-lantern-ward-town-produce-table",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 163,
+      "name": "red-lantern-ward-town-sect-hall",
+      "art": "red-lantern-ward-town-sect-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 164,
+      "name": "red-lantern-ward-town-sect-pavilion",
+      "art": "red-lantern-ward-town-sect-pavilion",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 165,
+      "name": "red-lantern-ward-town-sect-workshop",
+      "art": "red-lantern-ward-town-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 166,
+      "name": "red-lantern-ward-town-stall-cream",
+      "art": "red-lantern-ward-town-stall-cream",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 167,
+      "name": "red-lantern-ward-town-stall-jade",
+      "art": "red-lantern-ward-town-stall-jade",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 168,
+      "name": "red-lantern-ward-town-stall-rust",
+      "art": "red-lantern-ward-town-stall-rust",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 169,
+      "name": "red-lantern-ward-town-waypost",
+      "art": "red-lantern-ward-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 170,
+      "name": "red-furnace-town-town-barrel-pair",
+      "art": "red-furnace-town-town-barrel-pair",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 171,
+      "name": "red-furnace-town-town-bench",
+      "art": "red-furnace-town-town-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 172,
+      "name": "red-furnace-town-town-cottage-simple",
+      "art": "red-furnace-town-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 173,
+      "name": "red-furnace-town-town-crate-stack",
+      "art": "red-furnace-town-town-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 174,
+      "name": "red-furnace-town-town-domed-kiln",
+      "art": "red-furnace-town-town-domed-kiln",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 175,
+      "name": "red-furnace-town-town-gear-bench",
+      "art": "red-furnace-town-town-gear-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 176,
+      "name": "red-furnace-town-town-grind-bench",
+      "art": "red-furnace-town-town-grind-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 177,
+      "name": "red-furnace-town-town-inn",
+      "art": "red-furnace-town-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 178,
+      "name": "red-furnace-town-town-jar-shed",
+      "art": "red-furnace-town-town-jar-shed",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 179,
+      "name": "red-furnace-town-town-market-cart",
+      "art": "red-furnace-town-town-market-cart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 180,
+      "name": "red-furnace-town-town-mineral-basin",
+      "art": "red-furnace-town-town-mineral-basin",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 181,
+      "name": "red-furnace-town-town-sect-cogs",
+      "art": "red-furnace-town-town-sect-cogs",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 182,
+      "name": "red-furnace-town-town-sect-workshop",
+      "art": "red-furnace-town-town-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 183,
+      "name": "red-furnace-town-town-slate-stack",
+      "art": "red-furnace-town-town-slate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 184,
+      "name": "red-furnace-town-town-sword-rack",
+      "art": "red-furnace-town-town-sword-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 185,
+      "name": "red-furnace-town-town-terracotta-forge",
+      "art": "red-furnace-town-town-terracotta-forge",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 186,
+      "name": "red-furnace-town-town-timber-lookout",
+      "art": "red-furnace-town-town-timber-lookout",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 187,
+      "name": "red-furnace-town-town-waypost",
+      "art": "red-furnace-town-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 188,
+      "name": "cloud-market-street-town-barrel-pair",
+      "art": "cloud-market-street-town-barrel-pair",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 189,
+      "name": "cloud-market-street-town-cottage-simple",
+      "art": "cloud-market-street-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 190,
+      "name": "cloud-market-street-town-crate-stack",
+      "art": "cloud-market-street-town-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 191,
+      "name": "cloud-market-street-town-hall",
+      "art": "cloud-market-street-town-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 192,
+      "name": "cloud-market-street-town-inn",
+      "art": "cloud-market-street-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 193,
+      "name": "cloud-market-street-town-jar-shed",
+      "art": "cloud-market-street-town-jar-shed",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 194,
+      "name": "cloud-market-street-town-lantern",
+      "art": "cloud-market-street-town-lantern",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 195,
+      "name": "cloud-market-street-town-market-cart",
+      "art": "cloud-market-street-town-market-cart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 196,
+      "name": "cloud-market-street-town-produce-table",
+      "art": "cloud-market-street-town-produce-table",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 197,
+      "name": "cloud-market-street-town-sect-workshop",
+      "art": "cloud-market-street-town-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 198,
+      "name": "cloud-market-street-town-stall-cream",
+      "art": "cloud-market-street-town-stall-cream",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 199,
+      "name": "cloud-market-street-town-stall-jade",
+      "art": "cloud-market-street-town-stall-jade",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 200,
+      "name": "cloud-market-street-town-stall-rust",
+      "art": "cloud-market-street-town-stall-rust",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 201,
+      "name": "cloud-market-street-town-waypost",
+      "art": "cloud-market-street-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 202,
+      "name": "wind-horse-post-town-town-barrel-pair",
+      "art": "wind-horse-post-town-town-barrel-pair",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 203,
+      "name": "wind-horse-post-town-town-beast-shelter",
+      "art": "wind-horse-post-town-town-beast-shelter",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 204,
+      "name": "wind-horse-post-town-town-care-station",
+      "art": "wind-horse-post-town-town-care-station",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 205,
+      "name": "wind-horse-post-town-town-cottage-simple",
+      "art": "wind-horse-post-town-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 206,
+      "name": "wind-horse-post-town-town-crate-stack",
+      "art": "wind-horse-post-town-town-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 207,
+      "name": "wind-horse-post-town-town-feeding-trough",
+      "art": "wind-horse-post-town-town-feeding-trough",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 208,
+      "name": "wind-horse-post-town-town-grain-feeder",
+      "art": "wind-horse-post-town-town-grain-feeder",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 209,
+      "name": "wind-horse-post-town-town-haystack",
+      "art": "wind-horse-post-town-town-haystack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 210,
+      "name": "wind-horse-post-town-town-inn",
+      "art": "wind-horse-post-town-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 211,
+      "name": "wind-horse-post-town-town-market-cart",
+      "art": "wind-horse-post-town-town-market-cart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 212,
+      "name": "wind-horse-post-town-town-pen-corner",
+      "art": "wind-horse-post-town-town-pen-corner",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 213,
+      "name": "wind-horse-post-town-town-sect-workshop",
+      "art": "wind-horse-post-town-town-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 214,
+      "name": "wind-horse-post-town-town-split-log-fence",
+      "art": "wind-horse-post-town-town-split-log-fence",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 215,
+      "name": "wind-horse-post-town-town-stall-jade",
+      "art": "wind-horse-post-town-town-stall-jade",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 216,
+      "name": "wind-horse-post-town-town-timber-lookout",
+      "art": "wind-horse-post-town-town-timber-lookout",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 217,
+      "name": "wind-horse-post-town-town-waypost",
+      "art": "wind-horse-post-town-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 218,
+      "name": "wind-horse-post-town-town-wind-pennant",
+      "art": "wind-horse-post-town-town-wind-pennant",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 219,
+      "name": "hundred-herb-town-town-bench",
+      "art": "hundred-herb-town-town-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 220,
+      "name": "hundred-herb-town-town-care-station",
+      "art": "hundred-herb-town-town-care-station",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 221,
+      "name": "hundred-herb-town-town-clay-drying",
+      "art": "hundred-herb-town-town-clay-drying",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 222,
+      "name": "hundred-herb-town-town-clay-planters",
+      "art": "hundred-herb-town-town-clay-planters",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 223,
+      "name": "hundred-herb-town-town-cottage-simple",
+      "art": "hundred-herb-town-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 224,
+      "name": "hundred-herb-town-town-drying-rack",
+      "art": "hundred-herb-town-town-drying-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 225,
+      "name": "hundred-herb-town-town-hanging-gourds",
+      "art": "hundred-herb-town-town-hanging-gourds",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 226,
+      "name": "hundred-herb-town-town-herbal-clinic",
+      "art": "hundred-herb-town-town-herbal-clinic",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 227,
+      "name": "hundred-herb-town-town-inn",
+      "art": "hundred-herb-town-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 228,
+      "name": "hundred-herb-town-town-jar-shed",
+      "art": "hundred-herb-town-town-jar-shed",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 229,
+      "name": "hundred-herb-town-town-jars",
+      "art": "hundred-herb-town-town-jars",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 230,
+      "name": "hundred-herb-town-town-medicine-table",
+      "art": "hundred-herb-town-town-medicine-table",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 231,
+      "name": "hundred-herb-town-town-mineral-basin",
+      "art": "hundred-herb-town-town-mineral-basin",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 232,
+      "name": "hundred-herb-town-town-ritual-pavilion",
+      "art": "hundred-herb-town-town-ritual-pavilion",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 233,
+      "name": "hundred-herb-town-town-sun-cauldron",
+      "art": "hundred-herb-town-town-sun-cauldron",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 234,
+      "name": "hundred-herb-town-town-waypost",
+      "art": "hundred-herb-town-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 235,
+      "name": "willow-pond-water-court-town-blue-bamboo",
+      "art": "willow-pond-water-court-town-blue-bamboo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 236,
+      "name": "willow-pond-water-court-town-cottage-simple",
+      "art": "willow-pond-water-court-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 237,
+      "name": "willow-pond-water-court-town-drying-rack",
+      "art": "willow-pond-water-court-town-drying-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 238,
+      "name": "willow-pond-water-court-town-inn",
+      "art": "willow-pond-water-court-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 239,
+      "name": "willow-pond-water-court-town-moss-boulders",
+      "art": "willow-pond-water-court-town-moss-boulders",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 240,
+      "name": "willow-pond-water-court-town-sect-flag",
+      "art": "willow-pond-water-court-town-sect-flag",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 241,
+      "name": "willow-pond-water-court-town-sect-hall",
+      "art": "willow-pond-water-court-town-sect-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 242,
+      "name": "willow-pond-water-court-town-sect-pavilion",
+      "art": "willow-pond-water-court-town-sect-pavilion",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 243,
+      "name": "willow-pond-water-court-town-sect-windvane",
+      "art": "willow-pond-water-court-town-sect-windvane",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 244,
+      "name": "willow-pond-water-court-town-silver-reeds",
+      "art": "willow-pond-water-court-town-silver-reeds",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 245,
+      "name": "willow-pond-water-court-town-stall-jade",
+      "art": "willow-pond-water-court-town-stall-jade",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 246,
+      "name": "willow-pond-water-court-town-waypost",
+      "art": "willow-pond-water-court-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 247,
+      "name": "willow-pond-water-court-town-weeping-willow",
+      "art": "willow-pond-water-court-town-weeping-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 248,
+      "name": "tianji-pavilion-town-armillary",
+      "art": "tianji-pavilion-town-armillary",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 249,
+      "name": "tianji-pavilion-town-crate-stack",
+      "art": "tianji-pavilion-town-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 250,
+      "name": "tianji-pavilion-town-formation-dial",
+      "art": "tianji-pavilion-town-formation-dial",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 251,
+      "name": "tianji-pavilion-town-gear-array",
+      "art": "tianji-pavilion-town-gear-array",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 252,
+      "name": "tianji-pavilion-town-gear-bench",
+      "art": "tianji-pavilion-town-gear-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 253,
+      "name": "tianji-pavilion-town-gold-tree",
+      "art": "tianji-pavilion-town-gold-tree",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 254,
+      "name": "tianji-pavilion-town-maple",
+      "art": "tianji-pavilion-town-maple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 255,
+      "name": "tianji-pavilion-town-notice",
+      "art": "tianji-pavilion-town-notice",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 256,
+      "name": "tianji-pavilion-town-pine",
+      "art": "tianji-pavilion-town-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 257,
+      "name": "tianji-pavilion-town-ridge-shelf",
+      "art": "tianji-pavilion-town-ridge-shelf",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 258,
+      "name": "tianji-pavilion-town-ridge-spur",
+      "art": "tianji-pavilion-town-ridge-spur",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 259,
+      "name": "tianji-pavilion-town-sect-flag",
+      "art": "tianji-pavilion-town-sect-flag",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 260,
+      "name": "tianji-pavilion-town-sect-hall",
+      "art": "tianji-pavilion-town-sect-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 261,
+      "name": "tianji-pavilion-town-sect-pavilion",
+      "art": "tianji-pavilion-town-sect-pavilion",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 262,
+      "name": "tianji-pavilion-town-sect-workshop",
+      "art": "tianji-pavilion-town-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 263,
+      "name": "tianji-pavilion-town-waypost",
+      "art": "tianji-pavilion-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 264,
+      "name": "mystic-sword-manor-town-alpine-pine",
+      "art": "mystic-sword-manor-town-alpine-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 265,
+      "name": "mystic-sword-manor-town-blade-tablets",
+      "art": "mystic-sword-manor-town-blade-tablets",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 266,
+      "name": "mystic-sword-manor-town-duel-dais",
+      "art": "mystic-sword-manor-town-duel-dais",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 267,
+      "name": "mystic-sword-manor-town-granite-outcrop",
+      "art": "mystic-sword-manor-town-granite-outcrop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 268,
+      "name": "mystic-sword-manor-town-granite-talus",
+      "art": "mystic-sword-manor-town-granite-talus",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 269,
+      "name": "mystic-sword-manor-town-grind-bench",
+      "art": "mystic-sword-manor-town-grind-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 270,
+      "name": "mystic-sword-manor-town-mountain-gate",
+      "art": "mystic-sword-manor-town-mountain-gate",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 271,
+      "name": "mystic-sword-manor-town-mountain-juniper",
+      "art": "mystic-sword-manor-town-mountain-juniper",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 272,
+      "name": "mystic-sword-manor-town-ridge-watch",
+      "art": "mystic-sword-manor-town-ridge-watch",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 273,
+      "name": "mystic-sword-manor-town-sect-flag",
+      "art": "mystic-sword-manor-town-sect-flag",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 274,
+      "name": "mystic-sword-manor-town-sword-archive",
+      "art": "mystic-sword-manor-town-sword-archive",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 275,
+      "name": "mystic-sword-manor-town-sword-dummies",
+      "art": "mystic-sword-manor-town-sword-dummies",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 276,
+      "name": "mystic-sword-manor-town-sword-rack",
+      "art": "mystic-sword-manor-town-sword-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 277,
+      "name": "mystic-sword-manor-town-sword-stele",
+      "art": "mystic-sword-manor-town-sword-stele",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 278,
+      "name": "mystic-sword-manor-town-waypost",
+      "art": "mystic-sword-manor-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 279,
+      "name": "mystic-sword-manor-town-yard-arch",
+      "art": "mystic-sword-manor-town-yard-arch",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 280,
+      "name": "star-net-observatory-town-courtyard-cypress",
+      "art": "star-net-observatory-town-courtyard-cypress",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 281,
+      "name": "star-net-observatory-town-crystal-shale",
+      "art": "star-net-observatory-town-crystal-shale",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 282,
+      "name": "star-net-observatory-town-hall",
+      "art": "star-net-observatory-town-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 283,
+      "name": "star-net-observatory-town-inn",
+      "art": "star-net-observatory-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 284,
+      "name": "star-net-observatory-town-mossy-fir",
+      "art": "star-net-observatory-town-mossy-fir",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 285,
+      "name": "star-net-observatory-town-sect-armillary",
+      "art": "star-net-observatory-town-sect-armillary",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 286,
+      "name": "star-net-observatory-town-sect-cogs",
+      "art": "star-net-observatory-town-sect-cogs",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 287,
+      "name": "star-net-observatory-town-sect-flag",
+      "art": "star-net-observatory-town-sect-flag",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 288,
+      "name": "star-net-observatory-town-sect-hall",
+      "art": "star-net-observatory-town-sect-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 289,
+      "name": "star-net-observatory-town-sect-pavilion",
+      "art": "star-net-observatory-town-sect-pavilion",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 290,
+      "name": "star-net-observatory-town-sect-plans",
+      "art": "star-net-observatory-town-sect-plans",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 291,
+      "name": "star-net-observatory-town-sect-windvane",
+      "art": "star-net-observatory-town-sect-windvane",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 292,
+      "name": "star-net-observatory-town-sect-workshop",
+      "art": "star-net-observatory-town-sect-workshop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 293,
+      "name": "star-net-observatory-town-slate-mass",
+      "art": "star-net-observatory-town-slate-mass",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 294,
+      "name": "star-net-observatory-town-waypost",
+      "art": "star-net-observatory-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 295,
+      "name": "stone-gate-mountain-path-town-alpine-pine",
+      "art": "stone-gate-mountain-path-town-alpine-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 296,
+      "name": "stone-gate-mountain-path-town-cave",
+      "art": "stone-gate-mountain-path-town-cave",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 297,
+      "name": "stone-gate-mountain-path-town-cottage-simple",
+      "art": "stone-gate-mountain-path-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 298,
+      "name": "stone-gate-mountain-path-town-crate-stack",
+      "art": "stone-gate-mountain-path-town-crate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 299,
+      "name": "stone-gate-mountain-path-town-pine",
+      "art": "stone-gate-mountain-path-town-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 300,
+      "name": "stone-gate-mountain-path-town-ridge-shelf",
+      "art": "stone-gate-mountain-path-town-ridge-shelf",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 301,
+      "name": "stone-gate-mountain-path-town-ridge-spur",
+      "art": "stone-gate-mountain-path-town-ridge-spur",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 302,
+      "name": "stone-gate-mountain-path-town-sect-flag",
+      "art": "stone-gate-mountain-path-town-sect-flag",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 303,
+      "name": "stone-gate-mountain-path-town-sect-hall",
+      "art": "stone-gate-mountain-path-town-sect-hall",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 304,
+      "name": "stone-gate-mountain-path-town-sect-pavilion",
+      "art": "stone-gate-mountain-path-town-sect-pavilion",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 305,
+      "name": "stone-gate-mountain-path-town-sect-windvane",
+      "art": "stone-gate-mountain-path-town-sect-windvane",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 306,
+      "name": "stone-gate-mountain-path-town-sect-workbench",
+      "art": "stone-gate-mountain-path-town-sect-workbench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 307,
+      "name": "stone-gate-mountain-path-town-waypost",
+      "art": "stone-gate-mountain-path-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 308,
+      "name": "peach-brook-herb-garden-town-blossom",
+      "art": "peach-brook-herb-garden-town-blossom",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 309,
+      "name": "peach-brook-herb-garden-town-cottage-simple",
+      "art": "peach-brook-herb-garden-town-cottage-simple",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 310,
+      "name": "peach-brook-herb-garden-town-drying-rack",
+      "art": "peach-brook-herb-garden-town-drying-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 311,
+      "name": "peach-brook-herb-garden-town-ginkgo",
+      "art": "peach-brook-herb-garden-town-ginkgo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 312,
+      "name": "peach-brook-herb-garden-town-inn",
+      "art": "peach-brook-herb-garden-town-inn",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 313,
+      "name": "peach-brook-herb-garden-town-market-cart",
+      "art": "peach-brook-herb-garden-town-market-cart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 314,
+      "name": "peach-brook-herb-garden-town-medicine-table",
+      "art": "peach-brook-herb-garden-town-medicine-table",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 315,
+      "name": "peach-brook-herb-garden-town-oak",
+      "art": "peach-brook-herb-garden-town-oak",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 316,
+      "name": "peach-brook-herb-garden-town-sect-flag",
+      "art": "peach-brook-herb-garden-town-sect-flag",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 317,
+      "name": "peach-brook-herb-garden-town-sect-pavilion",
+      "art": "peach-brook-herb-garden-town-sect-pavilion",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 318,
+      "name": "peach-brook-herb-garden-town-stall-cream",
+      "art": "peach-brook-herb-garden-town-stall-cream",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 319,
+      "name": "peach-brook-herb-garden-town-stall-jade",
+      "art": "peach-brook-herb-garden-town-stall-jade",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 320,
+      "name": "peach-brook-herb-garden-town-waypost",
+      "art": "peach-brook-herb-garden-town-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 321,
+      "name": "peach-brook-herb-garden-town-well",
+      "art": "peach-brook-herb-garden-town-well",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 322,
+      "name": "misty-marsh-wild-sect-reeds-flip",
+      "art": "misty-marsh-wild-sect-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 323,
+      "name": "misty-marsh-wild-sect-reeds",
+      "art": "misty-marsh-wild-sect-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 324,
+      "name": "misty-marsh-wild-silver-reeds",
+      "art": "misty-marsh-wild-silver-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 325,
+      "name": "misty-marsh-wild-silver-reeds-flip",
+      "art": "misty-marsh-wild-silver-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 326,
+      "name": "misty-marsh-wild-willow",
+      "art": "misty-marsh-wild-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 327,
+      "name": "misty-marsh-wild-weeping-willow-flip",
+      "art": "misty-marsh-wild-weeping-willow-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 328,
+      "name": "misty-marsh-wild-sect-wet-rocks-flip",
+      "art": "misty-marsh-wild-sect-wet-rocks-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 329,
+      "name": "misty-marsh-wild-sect-wet-rocks",
+      "art": "misty-marsh-wild-sect-wet-rocks",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 330,
+      "name": "misty-marsh-wild-weeping-willow",
+      "art": "misty-marsh-wild-weeping-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 331,
+      "name": "misty-marsh-wild-mossy-fir-flip",
+      "art": "misty-marsh-wild-mossy-fir-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 332,
+      "name": "misty-marsh-wild-willow-flip",
+      "art": "misty-marsh-wild-willow-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 333,
+      "name": "misty-marsh-wild-mossy-fir",
+      "art": "misty-marsh-wild-mossy-fir",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 334,
+      "name": "misty-marsh-wild-reed-bank-flip",
+      "art": "misty-marsh-wild-reed-bank-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 335,
+      "name": "misty-marsh-wild-reed-bank",
+      "art": "misty-marsh-wild-reed-bank",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 336,
+      "name": "misty-marsh-wild-beast-shelter",
+      "art": "misty-marsh-wild-beast-shelter",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 337,
+      "name": "misty-marsh-wild-shore-lotus-flip",
+      "art": "misty-marsh-wild-shore-lotus-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 338,
+      "name": "misty-marsh-wild-pond-lotuses",
+      "art": "misty-marsh-wild-pond-lotuses",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 339,
+      "name": "misty-marsh-wild-waypost-flip",
+      "art": "misty-marsh-wild-waypost-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 340,
+      "name": "misty-marsh-wild-split-log-fence-flip",
+      "art": "misty-marsh-wild-split-log-fence-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 341,
+      "name": "misty-marsh-wild-boat-landing-flip",
+      "art": "misty-marsh-wild-boat-landing-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 342,
+      "name": "misty-marsh-wild-split-log-fence",
+      "art": "misty-marsh-wild-split-log-fence",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 343,
+      "name": "misty-marsh-wild-drying-rack",
+      "art": "misty-marsh-wild-drying-rack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 344,
+      "name": "misty-marsh-wild-stilt-watch",
+      "art": "misty-marsh-wild-stilt-watch",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 345,
+      "name": "ancient-wood-grove-wild-fern-carpet-flip",
+      "art": "ancient-wood-grove-wild-fern-carpet-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 346,
+      "name": "ancient-wood-grove-wild-fern-carpet",
+      "art": "ancient-wood-grove-wild-fern-carpet",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 347,
+      "name": "ancient-wood-grove-wild-slope-ferns",
+      "art": "ancient-wood-grove-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 348,
+      "name": "ancient-wood-grove-wild-slope-ferns-flip",
+      "art": "ancient-wood-grove-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 349,
+      "name": "ancient-wood-grove-wild-sect-reeds-flip",
+      "art": "ancient-wood-grove-wild-sect-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 350,
+      "name": "ancient-wood-grove-wild-sect-reeds",
+      "art": "ancient-wood-grove-wild-sect-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 351,
+      "name": "ancient-wood-grove-wild-oak-flip",
+      "art": "ancient-wood-grove-wild-oak-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 352,
+      "name": "ancient-wood-grove-wild-oak",
+      "art": "ancient-wood-grove-wild-oak",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 353,
+      "name": "ancient-wood-grove-wild-ancient-pine-flip",
+      "art": "ancient-wood-grove-wild-ancient-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 354,
+      "name": "ancient-wood-grove-wild-moss-ledge-flip",
+      "art": "ancient-wood-grove-wild-moss-ledge-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 355,
+      "name": "ancient-wood-grove-wild-ridge-cedar",
+      "art": "ancient-wood-grove-wild-ridge-cedar",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 356,
+      "name": "ancient-wood-grove-wild-mossy-fir",
+      "art": "ancient-wood-grove-wild-mossy-fir",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 357,
+      "name": "ancient-wood-grove-wild-mossy-fir-flip",
+      "art": "ancient-wood-grove-wild-mossy-fir-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 358,
+      "name": "ancient-wood-grove-wild-ridge-cedar-flip",
+      "art": "ancient-wood-grove-wild-ridge-cedar-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 359,
+      "name": "ancient-wood-grove-wild-moss-boulders",
+      "art": "ancient-wood-grove-wild-moss-boulders",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 360,
+      "name": "ancient-wood-grove-wild-ancient-pine",
+      "art": "ancient-wood-grove-wild-ancient-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 361,
+      "name": "ancient-wood-grove-wild-blade-standing-stone",
+      "art": "ancient-wood-grove-wild-blade-standing-stone",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 362,
+      "name": "ancient-wood-grove-wild-timber-lookout",
+      "art": "ancient-wood-grove-wild-timber-lookout",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 363,
+      "name": "ancient-wood-grove-wild-moss-boulders-flip",
+      "art": "ancient-wood-grove-wild-moss-boulders-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 364,
+      "name": "ancient-wood-grove-wild-rocks-flip",
+      "art": "ancient-wood-grove-wild-rocks-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 365,
+      "name": "ancient-wood-grove-wild-rocks",
+      "art": "ancient-wood-grove-wild-rocks",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 366,
+      "name": "ancient-wood-grove-wild-waypost",
+      "art": "ancient-wood-grove-wild-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 367,
+      "name": "ancient-wood-grove-wild-timber-lookout-flip",
+      "art": "ancient-wood-grove-wild-timber-lookout-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 368,
+      "name": "ancient-wood-grove-wild-moss-ledge",
+      "art": "ancient-wood-grove-wild-moss-ledge",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 369,
+      "name": "ancient-wood-grove-wild-beast-shrine",
+      "art": "ancient-wood-grove-wild-beast-shrine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 370,
+      "name": "ancient-wood-grove-wild-beast-shelter",
+      "art": "ancient-wood-grove-wild-beast-shelter",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 371,
+      "name": "ancient-wood-grove-wild-fallen-pine-flip",
+      "art": "ancient-wood-grove-wild-fallen-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 372,
+      "name": "ancient-wood-grove-wild-beast-shrine-flip",
+      "art": "ancient-wood-grove-wild-beast-shrine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 373,
+      "name": "ancient-wood-grove-wild-handcart",
+      "art": "ancient-wood-grove-wild-handcart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 374,
+      "name": "ancient-wood-grove-wild-cave",
+      "art": "ancient-wood-grove-wild-cave",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 375,
+      "name": "black-rock-rift-wild-sect-wet-rocks-flip",
+      "art": "black-rock-rift-wild-sect-wet-rocks-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 376,
+      "name": "black-rock-rift-wild-sect-reeds-flip",
+      "art": "black-rock-rift-wild-sect-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 377,
+      "name": "black-rock-rift-wild-slope-ferns",
+      "art": "black-rock-rift-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 378,
+      "name": "black-rock-rift-wild-sect-wet-rocks",
+      "art": "black-rock-rift-wild-sect-wet-rocks",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 379,
+      "name": "black-rock-rift-wild-sect-reeds",
+      "art": "black-rock-rift-wild-sect-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 380,
+      "name": "black-rock-rift-wild-slope-ferns-flip",
+      "art": "black-rock-rift-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 381,
+      "name": "black-rock-rift-wild-slate-mass",
+      "art": "black-rock-rift-wild-slate-mass",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 382,
+      "name": "black-rock-rift-wild-slate-shards",
+      "art": "black-rock-rift-wild-slate-shards",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 383,
+      "name": "black-rock-rift-wild-cinnabar-rock",
+      "art": "black-rock-rift-wild-cinnabar-rock",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 384,
+      "name": "black-rock-rift-wild-granite-outcrop-flip",
+      "art": "black-rock-rift-wild-granite-outcrop-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 385,
+      "name": "black-rock-rift-wild-slate-mass-flip",
+      "art": "black-rock-rift-wild-slate-mass-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 386,
+      "name": "black-rock-rift-wild-granite-outcrop",
+      "art": "black-rock-rift-wild-granite-outcrop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 387,
+      "name": "black-rock-rift-wild-mountain-juniper",
+      "art": "black-rock-rift-wild-mountain-juniper",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 388,
+      "name": "black-rock-rift-wild-cinnabar-rock-flip",
+      "art": "black-rock-rift-wild-cinnabar-rock-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 389,
+      "name": "black-rock-rift-wild-slate-shards-flip",
+      "art": "black-rock-rift-wild-slate-shards-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 390,
+      "name": "black-rock-rift-wild-alpine-pine-flip",
+      "art": "black-rock-rift-wild-alpine-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 391,
+      "name": "black-rock-rift-wild-pine-flip",
+      "art": "black-rock-rift-wild-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 392,
+      "name": "black-rock-rift-wild-alpine-pine",
+      "art": "black-rock-rift-wild-alpine-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 393,
+      "name": "black-rock-rift-wild-mountain-juniper-flip",
+      "art": "black-rock-rift-wild-mountain-juniper-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 394,
+      "name": "black-rock-rift-wild-pine",
+      "art": "black-rock-rift-wild-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 395,
+      "name": "black-rock-rift-wild-beast-shelter",
+      "art": "black-rock-rift-wild-beast-shelter",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 396,
+      "name": "black-rock-rift-wild-wind-pennant",
+      "art": "black-rock-rift-wild-wind-pennant",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 397,
+      "name": "black-rock-rift-wild-slate-stack-flip",
+      "art": "black-rock-rift-wild-slate-stack-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 398,
+      "name": "black-rock-rift-wild-waypost",
+      "art": "black-rock-rift-wild-waypost",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 399,
+      "name": "black-rock-rift-wild-gear-bench",
+      "art": "black-rock-rift-wild-gear-bench",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 400,
+      "name": "black-rock-rift-wild-crystal-shale-flip",
+      "art": "black-rock-rift-wild-crystal-shale-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 401,
+      "name": "black-rock-rift-wild-grind-bench-flip",
+      "art": "black-rock-rift-wild-grind-bench-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 402,
+      "name": "black-rock-rift-wild-transit-gears-flip",
+      "art": "black-rock-rift-wild-transit-gears-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 403,
+      "name": "black-rock-rift-wild-cave-flip",
+      "art": "black-rock-rift-wild-cave-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 404,
+      "name": "black-rock-rift-wild-transit-gears",
+      "art": "black-rock-rift-wild-transit-gears",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 405,
+      "name": "red-sand-vein-wild-sect-wet-rocks-flip",
+      "art": "red-sand-vein-wild-sect-wet-rocks-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 406,
+      "name": "red-sand-vein-wild-sect-reeds",
+      "art": "red-sand-vein-wild-sect-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 407,
+      "name": "red-sand-vein-wild-sect-wet-rocks",
+      "art": "red-sand-vein-wild-sect-wet-rocks",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 408,
+      "name": "red-sand-vein-wild-sect-reeds-flip",
+      "art": "red-sand-vein-wild-sect-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 409,
+      "name": "red-sand-vein-wild-slope-ferns",
+      "art": "red-sand-vein-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 410,
+      "name": "red-sand-vein-wild-slope-ferns-flip",
+      "art": "red-sand-vein-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 411,
+      "name": "red-sand-vein-wild-cinnabar-rock",
+      "art": "red-sand-vein-wild-cinnabar-rock",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 412,
+      "name": "red-sand-vein-wild-crystal-shale",
+      "art": "red-sand-vein-wild-crystal-shale",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 413,
+      "name": "red-sand-vein-wild-crystal-shale-flip",
+      "art": "red-sand-vein-wild-crystal-shale-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 414,
+      "name": "red-sand-vein-wild-cinnabar-rock-flip",
+      "art": "red-sand-vein-wild-cinnabar-rock-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 415,
+      "name": "red-sand-vein-wild-slate-shards-flip",
+      "art": "red-sand-vein-wild-slate-shards-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 416,
+      "name": "red-sand-vein-wild-slate-shards",
+      "art": "red-sand-vein-wild-slate-shards",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 417,
+      "name": "red-sand-vein-wild-autumn-ginkgo-flip",
+      "art": "red-sand-vein-wild-autumn-ginkgo-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 418,
+      "name": "red-sand-vein-wild-mountain-juniper",
+      "art": "red-sand-vein-wild-mountain-juniper",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 419,
+      "name": "red-sand-vein-wild-autumn-ginkgo",
+      "art": "red-sand-vein-wild-autumn-ginkgo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 420,
+      "name": "red-sand-vein-wild-mountain-juniper-flip",
+      "art": "red-sand-vein-wild-mountain-juniper-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 421,
+      "name": "red-sand-vein-wild-gear-bench-flip",
+      "art": "red-sand-vein-wild-gear-bench-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 422,
+      "name": "red-sand-vein-wild-transit-gears",
+      "art": "red-sand-vein-wild-transit-gears",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 423,
+      "name": "red-sand-vein-wild-slate-stack",
+      "art": "red-sand-vein-wild-slate-stack",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 424,
+      "name": "red-sand-vein-wild-slate-mass",
+      "art": "red-sand-vein-wild-slate-mass",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 425,
+      "name": "red-sand-vein-wild-beast-shelter",
+      "art": "red-sand-vein-wild-beast-shelter",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 426,
+      "name": "white-cloud-ridge-wild-slope-ferns-flip",
+      "art": "white-cloud-ridge-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 427,
+      "name": "white-cloud-ridge-wild-sect-reeds-flip",
+      "art": "white-cloud-ridge-wild-sect-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 428,
+      "name": "white-cloud-ridge-wild-silver-reeds-flip",
+      "art": "white-cloud-ridge-wild-silver-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 429,
+      "name": "white-cloud-ridge-wild-silver-reeds",
+      "art": "white-cloud-ridge-wild-silver-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 430,
+      "name": "white-cloud-ridge-wild-sect-reeds",
+      "art": "white-cloud-ridge-wild-sect-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 431,
+      "name": "white-cloud-ridge-wild-slope-ferns",
+      "art": "white-cloud-ridge-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 432,
+      "name": "white-cloud-ridge-wild-alpine-pine-flip",
+      "art": "white-cloud-ridge-wild-alpine-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 433,
+      "name": "white-cloud-ridge-wild-mountain-juniper",
+      "art": "white-cloud-ridge-wild-mountain-juniper",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 434,
+      "name": "white-cloud-ridge-wild-granite-outcrop",
+      "art": "white-cloud-ridge-wild-granite-outcrop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 435,
+      "name": "white-cloud-ridge-wild-granite-outcrop-flip",
+      "art": "white-cloud-ridge-wild-granite-outcrop-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 436,
+      "name": "white-cloud-ridge-wild-granite-talus-flip",
+      "art": "white-cloud-ridge-wild-granite-talus-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 437,
+      "name": "white-cloud-ridge-wild-alpine-pine",
+      "art": "white-cloud-ridge-wild-alpine-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 438,
+      "name": "white-cloud-ridge-wild-granite-talus",
+      "art": "white-cloud-ridge-wild-granite-talus",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 439,
+      "name": "white-cloud-ridge-wild-pine-flip",
+      "art": "white-cloud-ridge-wild-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 440,
+      "name": "white-cloud-ridge-wild-mossy-fir",
+      "art": "white-cloud-ridge-wild-mossy-fir",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 441,
+      "name": "white-cloud-ridge-wild-slate-shards",
+      "art": "white-cloud-ridge-wild-slate-shards",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 442,
+      "name": "white-cloud-ridge-wild-slate-shards-flip",
+      "art": "white-cloud-ridge-wild-slate-shards-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 443,
+      "name": "white-cloud-ridge-wild-pine",
+      "art": "white-cloud-ridge-wild-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 444,
+      "name": "white-cloud-ridge-wild-mountain-juniper-flip",
+      "art": "white-cloud-ridge-wild-mountain-juniper-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 445,
+      "name": "white-cloud-ridge-wild-mossy-fir-flip",
+      "art": "white-cloud-ridge-wild-mossy-fir-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 446,
+      "name": "white-cloud-ridge-wild-wind-pennant",
+      "art": "white-cloud-ridge-wild-wind-pennant",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 447,
+      "name": "white-cloud-ridge-wild-blade-standing-stone-flip",
+      "art": "white-cloud-ridge-wild-blade-standing-stone-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 448,
+      "name": "white-cloud-ridge-wild-ridge-steps-flip",
+      "art": "white-cloud-ridge-wild-ridge-steps-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 449,
+      "name": "white-cloud-ridge-wild-reed-bank",
+      "art": "white-cloud-ridge-wild-reed-bank",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 450,
+      "name": "white-cloud-ridge-wild-scope-deck",
+      "art": "white-cloud-ridge-wild-scope-deck",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 451,
+      "name": "white-cloud-ridge-wild-wind-pennant-flip",
+      "art": "white-cloud-ridge-wild-wind-pennant-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 452,
+      "name": "desolate-pavilion-road-wild-sect-reeds",
+      "art": "desolate-pavilion-road-wild-sect-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 453,
+      "name": "desolate-pavilion-road-wild-fern-carpet",
+      "art": "desolate-pavilion-road-wild-fern-carpet",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 454,
+      "name": "desolate-pavilion-road-wild-slope-ferns",
+      "art": "desolate-pavilion-road-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 455,
+      "name": "desolate-pavilion-road-wild-sect-reeds-flip",
+      "art": "desolate-pavilion-road-wild-sect-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 456,
+      "name": "desolate-pavilion-road-wild-fern-carpet-flip",
+      "art": "desolate-pavilion-road-wild-fern-carpet-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 457,
+      "name": "desolate-pavilion-road-wild-slope-ferns-flip",
+      "art": "desolate-pavilion-road-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 458,
+      "name": "desolate-pavilion-road-wild-oak-flip",
+      "art": "desolate-pavilion-road-wild-oak-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 459,
+      "name": "desolate-pavilion-road-wild-granite-talus",
+      "art": "desolate-pavilion-road-wild-granite-talus",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 460,
+      "name": "desolate-pavilion-road-wild-granite-talus-flip",
+      "art": "desolate-pavilion-road-wild-granite-talus-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 461,
+      "name": "desolate-pavilion-road-wild-moss-ledge",
+      "art": "desolate-pavilion-road-wild-moss-ledge",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 462,
+      "name": "desolate-pavilion-road-wild-moss-boulders",
+      "art": "desolate-pavilion-road-wild-moss-boulders",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 463,
+      "name": "desolate-pavilion-road-wild-ancient-pine-flip",
+      "art": "desolate-pavilion-road-wild-ancient-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 464,
+      "name": "desolate-pavilion-road-wild-willow-flip",
+      "art": "desolate-pavilion-road-wild-willow-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 465,
+      "name": "desolate-pavilion-road-wild-oak",
+      "art": "desolate-pavilion-road-wild-oak",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 466,
+      "name": "desolate-pavilion-road-wild-ancient-pine",
+      "art": "desolate-pavilion-road-wild-ancient-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 467,
+      "name": "desolate-pavilion-road-wild-moss-ledge-flip",
+      "art": "desolate-pavilion-road-wild-moss-ledge-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 468,
+      "name": "desolate-pavilion-road-wild-willow",
+      "art": "desolate-pavilion-road-wild-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 469,
+      "name": "desolate-pavilion-road-wild-gold-tree-flip",
+      "art": "desolate-pavilion-road-wild-gold-tree-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 470,
+      "name": "desolate-pavilion-road-wild-gold-tree",
+      "art": "desolate-pavilion-road-wild-gold-tree",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 471,
+      "name": "desolate-pavilion-road-wild-moss-boulders-flip",
+      "art": "desolate-pavilion-road-wild-moss-boulders-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 472,
+      "name": "desolate-pavilion-road-wild-beast-shrine-flip",
+      "art": "desolate-pavilion-road-wild-beast-shrine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 473,
+      "name": "desolate-pavilion-road-wild-ridge-watch",
+      "art": "desolate-pavilion-road-wild-ridge-watch",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 474,
+      "name": "desolate-pavilion-road-wild-grove-stele-flip",
+      "art": "desolate-pavilion-road-wild-grove-stele-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 475,
+      "name": "desolate-pavilion-road-wild-timber-lookout-flip",
+      "art": "desolate-pavilion-road-wild-timber-lookout-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 476,
+      "name": "desolate-pavilion-road-wild-yard-arch-flip",
+      "art": "desolate-pavilion-road-wild-yard-arch-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 477,
+      "name": "desolate-pavilion-road-wild-grove-stele",
+      "art": "desolate-pavilion-road-wild-grove-stele",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 478,
+      "name": "desolate-pavilion-road-wild-blade-tablets",
+      "art": "desolate-pavilion-road-wild-blade-tablets",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 479,
+      "name": "desolate-pavilion-road-wild-well-flip",
+      "art": "desolate-pavilion-road-wild-well-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 480,
+      "name": "desolate-pavilion-road-wild-feeding-trough-flip",
+      "art": "desolate-pavilion-road-wild-feeding-trough-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 481,
+      "name": "desolate-pavilion-road-wild-handcart",
+      "art": "desolate-pavilion-road-wild-handcart",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 482,
+      "name": "desolate-pavilion-road-wild-grain-feeder-flip",
+      "art": "desolate-pavilion-road-wild-grain-feeder-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 483,
+      "name": "desolate-pavilion-road-wild-split-log-fence-flip",
+      "art": "desolate-pavilion-road-wild-split-log-fence-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 484,
+      "name": "desolate-pavilion-road-wild-blade-tablets-flip",
+      "art": "desolate-pavilion-road-wild-blade-tablets-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 485,
+      "name": "jade-spring-valley-wild-silver-reeds-flip",
+      "art": "jade-spring-valley-wild-silver-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 486,
+      "name": "jade-spring-valley-wild-silver-reeds",
+      "art": "jade-spring-valley-wild-silver-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 487,
+      "name": "jade-spring-valley-wild-weeping-willow-flip",
+      "art": "jade-spring-valley-wild-weeping-willow-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 488,
+      "name": "jade-spring-valley-wild-crystal-shale-flip",
+      "art": "jade-spring-valley-wild-crystal-shale-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 489,
+      "name": "jade-spring-valley-wild-willow-flip",
+      "art": "jade-spring-valley-wild-willow-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 490,
+      "name": "jade-spring-valley-wild-weeping-willow",
+      "art": "jade-spring-valley-wild-weeping-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 491,
+      "name": "jade-spring-valley-wild-blue-bamboo",
+      "art": "jade-spring-valley-wild-blue-bamboo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 492,
+      "name": "jade-spring-valley-wild-willow",
+      "art": "jade-spring-valley-wild-willow",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 493,
+      "name": "jade-spring-valley-wild-crystal-shale",
+      "art": "jade-spring-valley-wild-crystal-shale",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 494,
+      "name": "jade-spring-valley-wild-blue-bamboo-flip",
+      "art": "jade-spring-valley-wild-blue-bamboo-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 495,
+      "name": "jade-spring-valley-wild-moss-ledge-flip",
+      "art": "jade-spring-valley-wild-moss-ledge-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 496,
+      "name": "jade-spring-valley-wild-moss-boulders-flip",
+      "art": "jade-spring-valley-wild-moss-boulders-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 497,
+      "name": "jade-spring-valley-wild-moss-ledge",
+      "art": "jade-spring-valley-wild-moss-ledge",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 498,
+      "name": "jade-spring-valley-wild-moss-boulders",
+      "art": "jade-spring-valley-wild-moss-boulders",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 499,
+      "name": "jade-spring-valley-wild-mineral-basin",
+      "art": "jade-spring-valley-wild-mineral-basin",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 500,
+      "name": "jade-spring-valley-wild-mineral-basin-flip",
+      "art": "jade-spring-valley-wild-mineral-basin-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 501,
+      "name": "jade-spring-valley-wild-ritual-pavilion-flip",
+      "art": "jade-spring-valley-wild-ritual-pavilion-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 502,
+      "name": "jade-spring-valley-wild-pond-lotuses",
+      "art": "jade-spring-valley-wild-pond-lotuses",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 503,
+      "name": "jade-spring-valley-wild-pond-lotuses-flip",
+      "art": "jade-spring-valley-wild-pond-lotuses-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 504,
+      "name": "jade-spring-valley-wild-blue-lotus-flip",
+      "art": "jade-spring-valley-wild-blue-lotus-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 505,
+      "name": "jade-spring-valley-wild-water-lantern-flip",
+      "art": "jade-spring-valley-wild-water-lantern-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 506,
+      "name": "jade-spring-valley-wild-boat-landing-flip",
+      "art": "jade-spring-valley-wild-boat-landing-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 507,
+      "name": "jade-spring-valley-wild-hot-well",
+      "art": "jade-spring-valley-wild-hot-well",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 508,
+      "name": "jade-spring-valley-wild-spring-stairs",
+      "art": "jade-spring-valley-wild-spring-stairs",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 509,
+      "name": "jade-spring-valley-wild-blade-standing-stone-flip",
+      "art": "jade-spring-valley-wild-blade-standing-stone-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 510,
+      "name": "jade-spring-valley-wild-jade-altar",
+      "art": "jade-spring-valley-wild-jade-altar",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 511,
+      "name": "jade-spring-valley-wild-jade-ritual-flip",
+      "art": "jade-spring-valley-wild-jade-ritual-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 512,
+      "name": "golden-leaf-forest-wild-fern-carpet",
+      "art": "golden-leaf-forest-wild-fern-carpet",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 513,
+      "name": "golden-leaf-forest-wild-field-bundle-flip",
+      "art": "golden-leaf-forest-wild-field-bundle-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 514,
+      "name": "golden-leaf-forest-wild-slope-ferns-flip",
+      "art": "golden-leaf-forest-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 515,
+      "name": "golden-leaf-forest-wild-field-bundle",
+      "art": "golden-leaf-forest-wild-field-bundle",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 516,
+      "name": "golden-leaf-forest-wild-slope-ferns",
+      "art": "golden-leaf-forest-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 517,
+      "name": "golden-leaf-forest-wild-fern-carpet-flip",
+      "art": "golden-leaf-forest-wild-fern-carpet-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 518,
+      "name": "golden-leaf-forest-wild-gold-tree-flip",
+      "art": "golden-leaf-forest-wild-gold-tree-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 519,
+      "name": "golden-leaf-forest-wild-ancient-pine",
+      "art": "golden-leaf-forest-wild-ancient-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 520,
+      "name": "golden-leaf-forest-wild-gold-tree",
+      "art": "golden-leaf-forest-wild-gold-tree",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 521,
+      "name": "golden-leaf-forest-wild-ginkgo-flip",
+      "art": "golden-leaf-forest-wild-ginkgo-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 522,
+      "name": "golden-leaf-forest-wild-ginkgo",
+      "art": "golden-leaf-forest-wild-ginkgo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 523,
+      "name": "golden-leaf-forest-wild-autumn-ginkgo",
+      "art": "golden-leaf-forest-wild-autumn-ginkgo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 524,
+      "name": "golden-leaf-forest-wild-autumn-ginkgo-flip",
+      "art": "golden-leaf-forest-wild-autumn-ginkgo-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 525,
+      "name": "golden-leaf-forest-wild-moss-boulders",
+      "art": "golden-leaf-forest-wild-moss-boulders",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 526,
+      "name": "golden-leaf-forest-wild-cinnabar-rock",
+      "art": "golden-leaf-forest-wild-cinnabar-rock",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 527,
+      "name": "golden-leaf-forest-wild-ancient-pine-flip",
+      "art": "golden-leaf-forest-wild-ancient-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 528,
+      "name": "golden-leaf-forest-wild-blade-tablets-flip",
+      "art": "golden-leaf-forest-wild-blade-tablets-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 529,
+      "name": "golden-leaf-forest-wild-cinnabar-rock-flip",
+      "art": "golden-leaf-forest-wild-cinnabar-rock-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 530,
+      "name": "golden-leaf-forest-wild-moss-boulders-flip",
+      "art": "golden-leaf-forest-wild-moss-boulders-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 531,
+      "name": "golden-leaf-forest-wild-moss-ledge-flip",
+      "art": "golden-leaf-forest-wild-moss-ledge-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 532,
+      "name": "golden-leaf-forest-wild-moss-ledge",
+      "art": "golden-leaf-forest-wild-moss-ledge",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 533,
+      "name": "golden-leaf-forest-wild-mineral-basin",
+      "art": "golden-leaf-forest-wild-mineral-basin",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 534,
+      "name": "golden-leaf-forest-wild-timber-lookout",
+      "art": "golden-leaf-forest-wild-timber-lookout",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 535,
+      "name": "golden-leaf-forest-wild-beast-shrine-flip",
+      "art": "golden-leaf-forest-wild-beast-shrine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 536,
+      "name": "golden-leaf-forest-wild-jade-altar",
+      "art": "golden-leaf-forest-wild-jade-altar",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 537,
+      "name": "golden-leaf-forest-wild-beast-guardian-flip",
+      "art": "golden-leaf-forest-wild-beast-guardian-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 538,
+      "name": "golden-leaf-forest-wild-beast-shrine",
+      "art": "golden-leaf-forest-wild-beast-shrine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 539,
+      "name": "golden-leaf-forest-wild-care-station-flip",
+      "art": "golden-leaf-forest-wild-care-station-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 540,
+      "name": "purple-star-terrace-wild-silver-reeds-flip",
+      "art": "purple-star-terrace-wild-silver-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 541,
+      "name": "purple-star-terrace-wild-slope-ferns",
+      "art": "purple-star-terrace-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 542,
+      "name": "purple-star-terrace-wild-slope-ferns-flip",
+      "art": "purple-star-terrace-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 543,
+      "name": "purple-star-terrace-wild-fern-carpet-flip",
+      "art": "purple-star-terrace-wild-fern-carpet-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 544,
+      "name": "purple-star-terrace-wild-fern-carpet",
+      "art": "purple-star-terrace-wild-fern-carpet",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 545,
+      "name": "purple-star-terrace-wild-silver-reeds",
+      "art": "purple-star-terrace-wild-silver-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 546,
+      "name": "purple-star-terrace-wild-slate-shards",
+      "art": "purple-star-terrace-wild-slate-shards",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 547,
+      "name": "purple-star-terrace-wild-crystal-shale-flip",
+      "art": "purple-star-terrace-wild-crystal-shale-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 548,
+      "name": "purple-star-terrace-wild-blue-bamboo-flip",
+      "art": "purple-star-terrace-wild-blue-bamboo-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 549,
+      "name": "purple-star-terrace-wild-crystal-shale",
+      "art": "purple-star-terrace-wild-crystal-shale",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 550,
+      "name": "purple-star-terrace-wild-blue-bamboo",
+      "art": "purple-star-terrace-wild-blue-bamboo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 551,
+      "name": "purple-star-terrace-wild-granite-outcrop-flip",
+      "art": "purple-star-terrace-wild-granite-outcrop-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 552,
+      "name": "purple-star-terrace-wild-granite-outcrop",
+      "art": "purple-star-terrace-wild-granite-outcrop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 553,
+      "name": "purple-star-terrace-wild-alpine-pine",
+      "art": "purple-star-terrace-wild-alpine-pine",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 554,
+      "name": "purple-star-terrace-wild-mountain-juniper",
+      "art": "purple-star-terrace-wild-mountain-juniper",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 555,
+      "name": "purple-star-terrace-wild-alpine-pine-flip",
+      "art": "purple-star-terrace-wild-alpine-pine-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 556,
+      "name": "purple-star-terrace-wild-slate-shards-flip",
+      "art": "purple-star-terrace-wild-slate-shards-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 557,
+      "name": "purple-star-terrace-wild-mountain-juniper-flip",
+      "art": "purple-star-terrace-wild-mountain-juniper-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 558,
+      "name": "purple-star-terrace-wild-stone-lantern-flip",
+      "art": "purple-star-terrace-wild-stone-lantern-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 559,
+      "name": "purple-star-terrace-wild-blade-tablets-flip",
+      "art": "purple-star-terrace-wild-blade-tablets-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 560,
+      "name": "purple-star-terrace-wild-formation-dial",
+      "art": "purple-star-terrace-wild-formation-dial",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 561,
+      "name": "purple-star-terrace-wild-prism-column",
+      "art": "purple-star-terrace-wild-prism-column",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 562,
+      "name": "purple-star-terrace-wild-star-table-flip",
+      "art": "purple-star-terrace-wild-star-table-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 563,
+      "name": "purple-star-terrace-wild-armillary-flip",
+      "art": "purple-star-terrace-wild-armillary-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 564,
+      "name": "purple-star-terrace-wild-ridge-watch",
+      "art": "purple-star-terrace-wild-ridge-watch",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 565,
+      "name": "purple-star-terrace-wild-scope-deck-flip",
+      "art": "purple-star-terrace-wild-scope-deck-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 566,
+      "name": "purple-star-terrace-wild-compass-inlay",
+      "art": "purple-star-terrace-wild-compass-inlay",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 567,
+      "name": "myriad-veins-realm-wild-slope-ferns",
+      "art": "myriad-veins-realm-wild-slope-ferns",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 568,
+      "name": "myriad-veins-realm-wild-silver-reeds-flip",
+      "art": "myriad-veins-realm-wild-silver-reeds-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 569,
+      "name": "myriad-veins-realm-wild-fern-carpet-flip",
+      "art": "myriad-veins-realm-wild-fern-carpet-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 570,
+      "name": "myriad-veins-realm-wild-fern-carpet",
+      "art": "myriad-veins-realm-wild-fern-carpet",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 571,
+      "name": "myriad-veins-realm-wild-slope-ferns-flip",
+      "art": "myriad-veins-realm-wild-slope-ferns-flip",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 572,
+      "name": "myriad-veins-realm-wild-silver-reeds",
+      "art": "myriad-veins-realm-wild-silver-reeds",
+      "ground": true,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 573,
+      "name": "myriad-veins-realm-wild-moss-boulders-flip",
+      "art": "myriad-veins-realm-wild-moss-boulders-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 574,
+      "name": "myriad-veins-realm-wild-courtyard-cypress",
+      "art": "myriad-veins-realm-wild-courtyard-cypress",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 575,
+      "name": "myriad-veins-realm-wild-crystal-shale-flip",
+      "art": "myriad-veins-realm-wild-crystal-shale-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 576,
+      "name": "myriad-veins-realm-wild-granite-outcrop",
+      "art": "myriad-veins-realm-wild-granite-outcrop",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 577,
+      "name": "myriad-veins-realm-wild-moss-boulders",
+      "art": "myriad-veins-realm-wild-moss-boulders",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 578,
+      "name": "myriad-veins-realm-wild-courtyard-cypress-flip",
+      "art": "myriad-veins-realm-wild-courtyard-cypress-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 579,
+      "name": "myriad-veins-realm-wild-blossom",
+      "art": "myriad-veins-realm-wild-blossom",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 580,
+      "name": "myriad-veins-realm-wild-blossom-flip",
+      "art": "myriad-veins-realm-wild-blossom-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 581,
+      "name": "myriad-veins-realm-wild-blue-bamboo-flip",
+      "art": "myriad-veins-realm-wild-blue-bamboo-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 582,
+      "name": "myriad-veins-realm-wild-prism-column-flip",
+      "art": "myriad-veins-realm-wild-prism-column-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 583,
+      "name": "myriad-veins-realm-wild-blue-bamboo",
+      "art": "myriad-veins-realm-wild-blue-bamboo",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 584,
+      "name": "myriad-veins-realm-wild-granite-outcrop-flip",
+      "art": "myriad-veins-realm-wild-granite-outcrop-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 585,
+      "name": "myriad-veins-realm-wild-crystal-shale",
+      "art": "myriad-veins-realm-wild-crystal-shale",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 586,
+      "name": "myriad-veins-realm-wild-ritual-pavilion-flip",
+      "art": "myriad-veins-realm-wild-ritual-pavilion-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 587,
+      "name": "myriad-veins-realm-wild-stone-lantern",
+      "art": "myriad-veins-realm-wild-stone-lantern",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 588,
+      "name": "myriad-veins-realm-wild-blade-standing-stone-flip",
+      "art": "myriad-veins-realm-wild-blade-standing-stone-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 589,
+      "name": "myriad-veins-realm-wild-blue-lotus",
+      "art": "myriad-veins-realm-wild-blue-lotus",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 590,
+      "name": "myriad-veins-realm-wild-prism-column",
+      "art": "myriad-veins-realm-wild-prism-column",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 591,
+      "name": "myriad-veins-realm-wild-jade-altar",
+      "art": "myriad-veins-realm-wild-jade-altar",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 592,
+      "name": "myriad-veins-realm-wild-nguyen-tam",
+      "art": "myriad-veins-realm-wild-nguyen-tam",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 593,
+      "name": "myriad-veins-realm-wild-formation-dial",
+      "art": "myriad-veins-realm-wild-formation-dial",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 594,
+      "name": "myriad-veins-realm-wild-ridge-steps",
+      "art": "myriad-veins-realm-wild-ridge-steps",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 595,
+      "name": "myriad-veins-realm-wild-sun-cauldron-flip",
+      "art": "myriad-veins-realm-wild-sun-cauldron-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
+    },
+    {
+      "id": 596,
+      "name": "myriad-veins-realm-wild-jade-altar-flip",
+      "art": "myriad-veins-realm-wild-jade-altar-flip",
+      "ground": false,
+      "collision": {
+        "shape": "none",
+        "width": 16,
+        "depth": 16
+      }
     }
   ]
 }

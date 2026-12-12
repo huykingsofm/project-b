@@ -23,7 +23,7 @@ function anEntering(names: string[]) {
       },
     },
     world,
-    () => Promise.resolve({ name: names.shift() ?? 'none', groupId: 7n, lookId: 2 }),
+    () => Promise.resolve({ name: names.shift() ?? 'none', groupId: 7n, lookId: 2, startZone: 3 }),
     { entered: () => (entered += 1) },
   );
   return { entering, sent, world, entered: () => entered };
@@ -58,7 +58,7 @@ describe('Entering', () => {
     await flush();
     expect(cases(sent)).toEqual(['createCharacter']);
     const create = sent[0]?.body;
-    expect(create?.case === 'createCharacter' && create.value).toMatchObject({ name: 'An', groupId: 7n, lookId: 2 });
+    expect(create?.case === 'createCharacter' && create.value).toMatchObject({ name: 'An', groupId: 7n, lookId: 2, startZone: 3 });
     entering.check();
     expect(cases(sent)).toEqual(['createCharacter']);
     world.ownCharacterId = 1n;

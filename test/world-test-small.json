@@ -67,6 +67,7 @@
       "look_1",
       "look_2"
     ],
+    "player.start_zones": [1],
     "player.skills": [
       "normal_attack"
     ],

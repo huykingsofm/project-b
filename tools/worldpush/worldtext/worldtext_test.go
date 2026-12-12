@@ -157,3 +157,28 @@ func TestAPropertyThatADescriptionShowsHasItsLineInEveryLanguage(t *testing.T) {
 		t.Errorf("a stat needs no line: %v", err)
 	}
 }
+
+func TestEveryLanguageHasTheNameOfEachZoneOfTheWorldMap(t *testing.T) {
+	path := worldfiletest.Write(t, "../../../test/world-test-small.json",
+		`[{"map": "map.json", "tickMs": 50, "layers": 1, "capacity": 5}]`, `[]`,
+		map[string]string{
+			"entities.json": `{"static": []}`,
+			"map.json":      `{"widthCells": 40, "heightCells": 20, "spawn": {"x": 32, "y": 32}}`,
+			"world-map.json": `{"width": 10, "height": 10,
+				"zones": [{"zone": 1, "name": "village", "x": 5, "y": 5}]}`,
+			"text.json": `{"languages": [{"code": "vi", "file": "text/vi.json"},
+				{"code": "en", "file": "text/en.json"}]}`,
+			"text/vi.json": `{` + namesOfTheContent(t, named("tên")) + `}`,
+			"text/en.json": `{` + namesOfTheContent(t, named("name")) + `}`,
+		})
+	world, err := worldfile.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = worldtext.Load(world)
+	want := worldtext.NameKey(worldtext.ZoneKind, "village")
+	if err == nil || !strings.Contains(err.Error(), `the language "vi" has no `+want) ||
+		!strings.Contains(err.Error(), `the language "en" has no `+want) {
+		t.Fatalf("the error is %v, want one that names %s in vi and in en", err, want)
+	}
+}

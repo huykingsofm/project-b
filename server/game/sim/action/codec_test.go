@@ -212,7 +212,7 @@ func everyAction() map[sim.ActionID]sim.BaseAction {
 			CharacterID: 3,
 		},
 		action.WorldPlayerCharacterCreateActionID: action.WorldPlayerCharacterCreateAction{
-			PlayerID: 1 << 40, Name: "An", GroupID: 7, LookID: 1,
+			PlayerID: 1 << 40, Name: "An", GroupID: 7, LookID: 1, StartZone: 3,
 		},
 		action.WorldCharacterCreateActionID: action.WorldCharacterCreateAction{
 			Template: aTemplate(), Group: 6, SpawnerID: 2, ZoneLayerID: 9, At: at,

@@ -50,7 +50,9 @@ func createdCharacterOf(
 
 func TestANewCharacterIsKeptInTheHiddenEngineAndThePlayerIsTold(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, true)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
+	create := action.WorldPlayerCharacterCreateAction{
+		PlayerID: 5, Name: "An", LookID: 1, StartZone: 1,
+	}
 
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
@@ -62,9 +64,9 @@ func TestANewCharacterIsKeptInTheHiddenEngineAndThePlayerIsTold(t *testing.T) {
 		character.Stats().SightUnits != 1024 {
 		t.Fatalf("the character is %+v", character)
 	}
-	if hidden.From != (hiddenstate.From{}) {
-		t.Fatalf("a new character comes from %+v, want no zonelayer: it comes out at the spawn",
-			hidden.From)
+	if want := (hiddenstate.From{ZoneID: worldState.ZoneIDs()[0]}); hidden.From != want {
+		t.Fatalf("a new character comes from %+v, want %+v: the zone it starts in, with no "+
+			"zonelayer, so it comes out at the spawn", hidden.From, want)
 	}
 	created, want := worldState.TakeEvents(), event.PlayerCharacterCreated{
 		PlayerID: 5, CharacterID: 1, Name: "An",
@@ -76,7 +78,9 @@ func TestANewCharacterIsKeptInTheHiddenEngineAndThePlayerIsTold(t *testing.T) {
 
 func TestANewCharacterThatCannotBeDeliveredIsForgottenAgainByTheWorld(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, true)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
+	create := action.WorldPlayerCharacterCreateAction{
+		PlayerID: 5, Name: "An", LookID: 1, StartZone: 1,
+	}
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	message, _ := createdCharacterOf(t, reg.Take())
@@ -92,12 +96,16 @@ func TestANewCharacterThatCannotBeDeliveredIsForgottenAgainByTheWorld(t *testing
 
 func TestAPlayerThatHasACharacterGetsNoSecondOne(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, true)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
+	create := action.WorldPlayerCharacterCreateAction{
+		PlayerID: 5, Name: "An", LookID: 1, StartZone: 1,
+	}
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 	reg.Take()
 	worldState.TakeEvents()
 
-	again := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "another name", LookID: 1}
+	again := action.WorldPlayerCharacterCreateAction{
+		PlayerID: 5, Name: "another name", LookID: 1, StartZone: 1,
+	}
 	again.Apply(&sim.Context{Tick: 11, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
 	if messages, events := reg.Take(), worldState.TakeEvents(); len(messages) != 0 ||
@@ -113,7 +121,9 @@ func TestAPlayerThatHasACharacterGetsNoSecondOne(t *testing.T) {
 func TestALookThatIsNotOneOfTheLooksOfTheWorldMakesNoCharacter(t *testing.T) {
 	for _, lookID := range []state.LookID{0, 3} {
 		worldState, reg := worldWithHiddenTestHiddenID(t, true)
-		create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: lookID}
+		create := action.WorldPlayerCharacterCreateAction{
+			PlayerID: 5, Name: "An", LookID: lookID, StartZone: 1,
+		}
 
 		create.Apply(
 			&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State](),
@@ -127,9 +137,46 @@ func TestALookThatIsNotOneOfTheLooksOfTheWorldMakesNoCharacter(t *testing.T) {
 	}
 }
 
+func TestANewCharacterComesOutInTheZoneThatItsPlayerChoseToStartIn(t *testing.T) {
+	worldState, reg := worldWithHiddenTestHiddenID(t, true)
+	create := action.WorldPlayerCharacterCreateAction{
+		PlayerID: 5, Name: "An", LookID: 1, StartZone: 2,
+	}
+
+	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
+
+	_, hidden := createdCharacterOf(t, reg.Take())
+	if want := (hiddenstate.From{ZoneID: worldState.ZoneIDs()[1]}); hidden.From != want {
+		t.Fatalf("a new character that starts in the zone 2 comes from %+v, want %+v",
+			hidden.From, want)
+	}
+}
+
+func TestAZoneThatIsNotOneToStartInMakesNoCharacter(t *testing.T) {
+	for _, startZone := range []int{0, 3} {
+		worldState, reg := worldWithHiddenTestHiddenID(t, true)
+		create := action.WorldPlayerCharacterCreateAction{
+			PlayerID: 5, Name: "An", LookID: 1, StartZone: startZone,
+		}
+
+		create.Apply(
+			&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State](),
+		)
+
+		if _, ok := worldState.CharacterOfPlayer(5); ok || len(
+			worldState.TakeEvents(),
+		) != 0 || len(reg.Take()) != 0 {
+			t.Fatalf("a player was given a character that starts in the zone %d, of the "+
+				"zones 1 and 2 to start in", startZone)
+		}
+	}
+}
+
 func TestAWorldWithNoHiddenEngineMakesNoCharacter(t *testing.T) {
 	worldState, reg := worldWithHiddenTestHiddenID(t, false)
-	create := action.WorldPlayerCharacterCreateAction{PlayerID: 5, Name: "An", LookID: 1}
+	create := action.WorldPlayerCharacterCreateAction{
+		PlayerID: 5, Name: "An", LookID: 1, StartZone: 1,
+	}
 
 	create.Apply(&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State]())
 
@@ -152,7 +199,7 @@ func TestANewCharacterIsInTheGroupThatThePlayerGaveAndTheWorldKeepsIt(t *testing
 		t.Run(test.name, func(t *testing.T) {
 			worldState, reg := worldWithHiddenTestHiddenID(t, true)
 			action.WorldPlayerCharacterCreateAction{
-				PlayerID: 5, Name: "An", GroupID: test.groupID, LookID: 1,
+				PlayerID: 5, Name: "An", GroupID: test.groupID, LookID: 1, StartZone: 1,
 			}.Apply(
 				&sim.Context{Tick: 10, Self: 9}, worldState, reg, sim.NewPlan[*worldstate.State](),
 			)

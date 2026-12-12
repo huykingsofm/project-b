@@ -5,7 +5,6 @@ import (
 	"github.com/huykingsofm/project-b/platform/sim/onfail"
 	"github.com/huykingsofm/project-b/server/game/sim/state"
 	hiddenstate "github.com/huykingsofm/project-b/server/game/sim/state/hidden"
-	worldstate "github.com/huykingsofm/project-b/server/game/sim/state/world"
 	zonestate "github.com/huykingsofm/project-b/server/game/sim/state/zone"
 	zonelayerstate "github.com/huykingsofm/project-b/server/game/sim/state/zonelayer"
 	"github.com/huykingsofm/project-b/shared/codec"
@@ -13,12 +12,11 @@ import (
 )
 
 // HiddenCharacterShowAction lets a hidden character go back to the world, when its player is held
-// again. The real time that passed since it was hidden, by the clock of the hidden engine, is
-// taken off its times (zonelayer.Character.Elapse). It goes to the zonelayer it stood in, at its
-// place, when that zonelayer is still there and has room by what it and its zone published;
-// otherwise to the first zone of the world, which puts it at its spawn (ZoneCharacterEnterAction).
-// When it is not taken, it is hidden again. A character that the engine does not hold is left
-// alone.
+// again. The real time that passed since it was hidden, by the clock of the hidden engine, is taken
+// off its times (zonelayer.Character.Elapse). It goes to the zonelayer it stood in, at its place,
+// when that zonelayer is still there and has room by what it and its zone published; otherwise to
+// the zone it stood in, or starts in, which puts it at its spawn (ZoneCharacterEnterAction). When
+// it is not taken, it is hidden again. A character that the engine does not hold is left alone.
 type HiddenCharacterShowAction struct {
 	CharacterID state.CharacterID
 }
@@ -46,11 +44,6 @@ func (action HiddenCharacterShowAction) Apply(
 	registry *sim.ActionRegistry[*hiddenstate.State],
 	_ *sim.Plan[*hiddenstate.State],
 ) {
-	world, err := registry.Get[worldstate.ReadOnlyWorldState](hiddenState.WorldID())
-	if err != nil {
-		registry.ToSelf(action)
-		return
-	}
 	hidden, ok := hiddenState.ShowCharacter(action.CharacterID)
 	if !ok {
 		return
@@ -74,13 +67,9 @@ func (action HiddenCharacterShowAction) Apply(
 		)
 		return
 	}
-	zones := world.ZoneIDs()
-	if len(zones) == 0 {
-		hiddenState.HideCharacter(again)
-		return
-	}
 	registry.Send(
-		zones[0], onfail.Compensate{With: undo}, ZoneCharacterEnterAction{Character: character},
+		hidden.From.ZoneID, onfail.Compensate{With: undo},
+		ZoneCharacterEnterAction{Character: character},
 	)
 }
 

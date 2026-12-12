@@ -308,6 +308,7 @@ func (bot *bot) OnMessage(_ *gws.Conn, message *gws.Message) {
 		bot.command(&gamev1.ClientMessage{Body: &gamev1.ClientMessage_CreateCharacter{
 			CreateCharacter: &gamev1.CreateCharacter{
 				Name: fmt.Sprintf("bot%d", bot.index), GroupId: bot.crowd.groupOf(bot.index),
+				StartZone: 1,
 			},
 		}})
 	case *transportv1.ServerFrame_Subscribed:

@@ -1,5 +1,7 @@
 package worldart
 
+import "github.com/huykingsofm/project-b/tools/worldpush/worldmap"
+
 // Catalog is everything that the client draws, as JSON: every picture by its ID, and the tables
 // from the numbers that the server tells (a species, a type of static entity, a zone, a kind of
 // item, a skill) to the IDs of their pictures. A zone is told by its number, counted from 1.
@@ -16,6 +18,12 @@ type Catalog struct {
 	Skills map[string]SkillArt `json:"skills"`
 	// Looks are the pictures of each look that a player chooses from, by its number from 1.
 	Looks map[string]CatalogLook `json:"looks"`
+	// StartZones are the numbers of the zones, counted from 1, that a new character starts in, one
+	// of which its player chooses (`player.start_zones` of the configuration).
+	StartZones []int `json:"startZones"`
+	// WorldMap is the point of each zone on the world map and the links between them (none for a
+	// world with no world map).
+	WorldMap *worldmap.WorldMap `json:"worldMap,omitempty"`
 }
 
 // CatalogPicture is a picture of the catalog: its URL and how it is drawn, as its branch says (a
@@ -46,11 +54,14 @@ type CatalogType struct {
 	FootY  int32  `json:"footY"`
 }
 
-// CatalogZone is the ground of a zone: its layers of tiles, from the lowest, and the ID of the
-// picture of its whole map (none for a map with none).
+// CatalogZone is the ground of a zone: its layers of tiles, from the lowest, the ID of the picture
+// of its whole map (none for a map with none), and the IDs of the pictures that its ground is drawn
+// with (the tilesets of its layers and the sprites of the types that its map places), sorted, which
+// a client loads when it goes to the zone.
 type CatalogZone struct {
-	Layers  []CatalogLayer `json:"layers"`
-	Minimap string         `json:"minimap,omitempty"`
+	Layers   []CatalogLayer `json:"layers"`
+	Minimap  string         `json:"minimap,omitempty"`
+	Pictures []string       `json:"pictures"`
 }
 
 // CatalogLayer is a layer of the ground: the ID of its tileset, and its cells as [x, y, the number
